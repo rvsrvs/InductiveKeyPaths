@@ -31,7 +31,7 @@ extension InductiveKeyPath: InductiveKeyPathElement {
         switch self {
             case .leaf(let kp):
                 return kp
-            case .branch(let kp, let child, _):
+            case .branch(let kp, let child):
                 return kp.appending(path: child.keyPath)
         }
     }
@@ -42,7 +42,7 @@ extension InductiveKeyPath: Hashable, Equatable {
         switch self {
         case .leaf(let kp):
             hasher.combine(kp)
-        case .branch(let kp, let child, _):
+        case .branch(let kp, let child):
             hasher.combine(kp)
             child.hash(into: &hasher)
         }
@@ -52,7 +52,7 @@ extension InductiveKeyPath: Hashable, Equatable {
         switch (lhs, rhs) {
         case (.leaf(let l), .leaf(let r)):
             return l == r
-        case (.branch(let lkp, let lchild, _), .branch(let rkp, let rchild, _)):
+        case (.branch(let lkp, let lchild), .branch(let rkp, let rchild)):
             return lkp == rkp && lchild.isEqual(to: rchild)
         default:
             return false
@@ -63,35 +63,39 @@ extension InductiveKeyPath: Hashable, Equatable {
         return self == other
     }
 
-    public func isSuperpath<N>(of other: InductiveKeyPath<Root, N, Value>) -> Bool {
+    public func isSuperpath<N, OtherValue>(of other: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
         let mine   = componentKeyPaths
-        let theirs = componentKeyPaths
+        let theirs = other.componentKeyPaths
         guard mine.count <= theirs.count else { return false }
         return zip(mine, theirs).allSatisfy { $0 == $1 }
     }
 
-    public func isSubpath<N>(of other: InductiveKeyPath<Root, N, Value>) -> Bool {
+    public func isSubpath<N, OtherValue>(of other: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
         other.isSuperpath(of: self)
     }
 
-    public static func >= <N>(lhs: Self, rhs: InductiveKeyPath<Root, N, Value>) -> Bool {
+    public static func >= <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
         lhs.isSuperpath(of: rhs)
     }
 
-    public static func <= <N>(lhs: Self, rhs: InductiveKeyPath<Root, N, Value>) -> Bool {
+    public static func <= <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
         lhs.isSubpath(of: rhs)
     }
 
-    public static func > <N>(lhs: Self, rhs: InductiveKeyPath<Root, N, Value>) -> Bool {
+    public static func > <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
         lhs.isSuperpath(of: rhs) && !rhs.isSuperpath(of: lhs)
     }
 
-    public static func < <N>(lhs: Self, rhs: InductiveKeyPath<Root, N, Value>) -> Bool {
+    public static func < <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
         lhs.isSubpath(of: rhs) && !rhs.isSubpath(of: lhs)
     }
 }
 
-extension InductiveKeyPath {
+internal protocol _InductiveKeyPathComponents {
+    var componentKeyPaths: [AnyKeyPath] { get }
+}
+
+extension InductiveKeyPath: _InductiveKeyPathComponents {
     /// The flat sequence of single-hop key paths that make up this path.
     ///
     /// The identity path (`#inductive(\Root.self)`) yields an empty sequence,
@@ -105,7 +109,7 @@ extension InductiveKeyPath {
                 if kpRR == identity { return [] }
             }
             return [kp]
-        case .branch(let kp, let child, let nextType):
+        case .branch(let kp, let child):
             let childComponents = (child as? any _InductiveKeyPathComponents)?.componentKeyPaths
                 ?? [child.keyPath]
             return [kp] + childComponents

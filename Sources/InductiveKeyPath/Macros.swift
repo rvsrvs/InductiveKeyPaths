@@ -7,6 +7,6 @@
 /// The key path literal must have an explicit root type.
 /// Subscripts and optional-chain components are not supported in v1.
 @freestanding(expression)
-public macro inductive<Root, Value>(
+public macro inductive<Root, Next, Value>(
     _ keyPath: KeyPath<Root, Value>
-) -> any InductiveKeyPathElement<Root, Value> = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveMacro")
+) -> InductiveKeyPath<Root, Next, Value> = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveMacro")
