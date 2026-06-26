@@ -1,0 +1,67 @@
+// swift-tools-version: 6.0
+import CompilerPluginSupport
+import PackageDescription
+
+let package = Package(
+    name: "InductiveKeyPath",
+    platforms: [
+        .macOS(.v15),
+        .iOS(.v18),
+        .watchOS(.v11),
+        .tvOS(.v18),
+        .macCatalyst(.v18),
+    ],
+    products: [
+        .library(
+            name: "InductiveKeyPath",
+            targets: ["InductiveKeyPath"]
+        ),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/pointfreeco/swift-macro-testing", from: "0.6.5"),
+        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.2"),
+        .package(url: "https://github.com/swiftlang/swift-syntax", exact: "603.0.1"),
+    ],
+    targets: [
+        // Public library: InductiveKeyPath type + #inductive macro declaration.
+        .target(
+            name: "InductiveKeyPath",
+            dependencies: ["InductiveKeyPathMacros"]
+        ),
+
+        // Compiler plugin + macro implementation.
+        // Tests can import this target directly to reference InductiveMacro.self.
+        .macro(
+            name: "InductiveKeyPathMacros",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "SwiftDiagnostics", package: "swift-syntax"),
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+            ]
+        ),
+
+        // Test utilities: recording-mode helper (mirrors TestUtils in reference project).
+        .target(
+            name: "MacroTestUtils",
+            dependencies: [
+                .product(name: "MacroTesting", package: "swift-macro-testing"),
+                .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
+            ],
+            path: "Tests/MacroTestUtils"
+        ),
+
+        // Test target.
+        .testTarget(
+            name: "InductiveKeyPathTests",
+            dependencies: [
+                "InductiveKeyPath",
+                "InductiveKeyPathMacros",
+                "MacroTestUtils",
+                .product(name: "MacroTesting", package: "swift-macro-testing"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+            ]
+        ),
+    ]
+)
