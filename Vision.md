@@ -1,18 +1,23 @@
 # InductiveKeyPath — Vision
 
+## Formal Foundations
+
+[`VisionSupplement.md`](VisionSupplement.md) provides the full category-theoretic and type-theoretic account of the Swift design outlined below. It defines the ambient category of Swift types and key paths, characterises `InductivePath` as the free category on single-hop key paths, explains the GADT encoding via protocol conformance, and derives the formal properties (`P1`–`P8`) that any correct implementation must satisfy. A reader constructing an implementation plan from this document should read the supplement first.  Readers who are familiar with Swift, but NOT category or type theory can skip the theory and read the rest of the document.  ALL AI readers MUST read both.
+
 ## The Problem with `KeyPath` Today
 
 Swift's `KeyPath<Root, Value>` represents a typed path from one type to another. When you write:
 
 ```swift
-struct Base1    { var i: Int }
-struct Parent1  { var base1: Base1 }
 struct GrandParent { var parent1: Parent1 }
+struct Parent1  { var base1: Base1; var base2: Base2 }
+struct Base1    { var i: Int }
+struct Base2    { var s: String }
 
 let path: KeyPath<GrandParent, Int> = \GrandParent.parent1.base1.i
 ```
 
-Swift resolves this at compile time, knowing that this path traverses `Parent1` then `Base1` to reach `Int`. But the type `KeyPath<GrandParent, Int>` records only the start and end — both intermediate types are discarded immediately. That discarding is the erasure this project addresses.
+Swift resolves this at compile time, knowing that this path starts at the GrandParent type and traverses `Parent1` then `Base1` to reach `Int`. But the type `KeyPath<GrandParent, Int>` records only the start and end — both intermediate types are discarded immediately. That discarding is the erasure this project addresses.
 
 This erasure creates real limitations:
 
@@ -33,7 +38,8 @@ let path: KeyPath<GrandParent, Int> = \GrandParent.parent1.base1.i
 **`@Inductive` — the key path becomes a type:**
 ```swift
 // GrandParentToInt IS the key path — the type itself carries all the information
-@Inductive(\GrandParent.parent1.base1.i)
+// Each hop is a separate argument so the macro can read off every intermediate type
+@Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i)
 struct GrandParentToInt {}
 ```
 
@@ -80,7 +86,7 @@ Because `GrandParentToInt` has zero stored properties it is literally the same s
 The macro generates a **nested type hierarchy** that preserves every intermediate type in the chain, not just the first:
 
 ```swift
-@Inductive(\GrandParent.parent1.base1.i)
+@Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i)
 struct GrandParentToInt {}
 ```
 
@@ -114,37 +120,61 @@ This is not an implementation detail — it is the guarantee that the inductive 
 
 ## What the Macro Generates
 
-`@Inductive` is an **attached macro** that fills in a struct declaration from a key path literal. For a three-hop path it generates:
+`@Inductive` is an **attached macro** that fills in a struct declaration with an `InductivePath` conformance. It accepts two input syntaxes:
+
+**Variadic single-hop** (canonical form): each hop is a separate argument with an explicit root type.
+```swift
+@Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+struct GrandParentToInt {}
+```
+Writing the root type explicitly in every argument — `\T.property` rather than `\.property` — allows the macro to read off each intermediate type (`Parent1`, `Base1`) purely from the syntactic argument list, without consulting the type checker. This is what enables the correctly-typed `_Tail` hierarchy to be constructed at macro expansion time.
+
+**Composed single-hop**: a one-component key path, identical to the variadic form with one argument.
+```swift
+@Inductive(\Base1.i)
+struct Base1ToInt {}
+```
+
+**Composed multi-hop**: a multi-component key path literal with an explicit root. The macro generates the same nested struct hierarchy as the variadic form. Because intermediate root types are not syntactically available in the argument list, inner `step` and `value` declarations use relative key paths (`\.base1`, `\.i`). Swift infers the intermediate root types through the `step.appending(path: _Tail.value)` composition chain. A fixit note suggests the equivalent variadic form, where every argument carries its root type explicitly.
+```swift
+// Works. A note suggests the explicit variadic form.
+// note: prefer: @Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+@Inductive(\GrandParent.parent1.base1.i)
+struct GrandParentToInt {}
+```
+
+For a three-hop variadic path the macro generates:
 
 ```swift
 struct GrandParentToInt: InductivePath {
     typealias Root  = GrandParent
-    typealias Value = Int
-    typealias Tail  = _Tail
+    typealias Value = Int            // inferred by the type checker via the composition chain
     static let  step: KeyPath<GrandParent, Parent1> = \GrandParent.parent1
-    static var  value: KeyPath<GrandParent, Int>    { step.appending(path: _Tail.value)! }
-    static var  componentKeyPaths: [AnyKeyPath]     { [step] + _Tail.componentKeyPaths }
+    static var  value: KeyPath<GrandParent, Int>    { step.appending(path: Tail.value)! }
+    static var  componentKeyPaths: [AnyKeyPath]     { [step] + Tail.componentKeyPaths }
+    static var  pathCase: InductivePathCase<Root, Value> { .branch(step, Tail()) }
 
-    struct _Tail: InductivePath {
+    struct Tail: InductivePath {
         typealias Root  = Parent1
         typealias Value = Int
-        typealias Tail  = _Tail
-        static let  step: KeyPath<Parent1, Base1> = \Parent1.base1
-        static var  value: KeyPath<Parent1, Int>  { step.appending(path: _Tail.value)! }
-        static var  componentKeyPaths: [AnyKeyPath] { [step] + _Tail.componentKeyPaths }
+        static let  step: KeyPath<Parent1, Base1>   = \Parent1.base1
+        static var  value: KeyPath<Parent1, Int>    { step.appending(path: Tail.value)! }
+        static var  componentKeyPaths: [AnyKeyPath] { [step] + Tail.componentKeyPaths }
+        static var  pathCase: InductivePathCase<Root, Value> { .branch(step, Tail()) }
 
-        struct _Tail: InductivePath {   // leaf — Tail = Never signals termination
+        struct Tail: InductivePath {   // leaf — Tail = Never signals termination
             typealias Root  = Base1
             typealias Value = Int
             typealias Tail  = Never     // ← no further hops
-            static let value: KeyPath<Base1, Int> = \Base1.i
+            static let value: KeyPath<Base1, Int>  = \Base1.i
             static var componentKeyPaths: [AnyKeyPath] { [value] }
+            static var pathCase: InductivePathCase<Root, Value> { .leaf(value) }
         }
     }
 }
 ```
 
-The `_Tail` name is always the same at each level — each one is scoped inside its parent type, so there are no naming collisions regardless of path depth. The recursion terminates when there is only one component left: the leaf sets `typealias Tail = Never`, which is the uniform signal that the chain ends here.
+The `Tail` name is always the same at each level — each one is scoped inside its parent type, so there are no naming collisions regardless of path depth. Swift's member lookup resolves `Tail` within any struct body to the nested type named `Tail` (a member of the current type), not to the enclosing type itself, so `Tail.value` at a branch node correctly reaches the next level's `value` property. The recursion terminates when there is only one component left: the leaf sets `typealias Tail = Never`, which is the uniform signal that the chain ends here.
 
 Natural nesting handles arbitrary path depth with no fixed arity limit.
 
@@ -155,8 +185,9 @@ public protocol InductivePath: Hashable, Sendable, ~Copyable, ~Escapable {
     associatedtype Root:  ~Copyable & ~Escapable
     associatedtype Value: ~Copyable & ~Escapable
     associatedtype Tail:  InductivePath           // Never for leaf, concrete type for branch
-    static var value:             KeyPath<Root, Value> { get }
-    static var componentKeyPaths: [AnyKeyPath]         { get }
+    static var value:             KeyPath<Root, Value>          { get }
+    static var componentKeyPaths: [AnyKeyPath]                  { get }
+    static var pathCase:          InductivePathCase<Root, Value> { get }
 }
 ```
 
@@ -170,8 +201,9 @@ extension Never: InductivePath {
     public typealias Root  = Never
     public typealias Value = Never
     public typealias Tail  = Never
-    public static var value: KeyPath<Never, Never> { fatalError("unreachable") }
-    public static var componentKeyPaths: [AnyKeyPath] { [] }
+    public static var value: KeyPath<Never, Never>              { fatalError("unreachable") }
+    public static var componentKeyPaths: [AnyKeyPath]           { [] }
+    public static var pathCase: InductivePathCase<Never, Never> { fatalError("unreachable") }
 }
 ```
 
@@ -181,16 +213,16 @@ Default implementations on the protocol:
 
 ```swift
 extension InductivePath {
-    // Equality: one value per type — always true for same-type comparison
+    // Intensional equality: one value per type — always true for same-type comparison
     public static func == (lhs: Self, rhs: Self) -> Bool { true }
 
-    // Hash: determined by key path sequence, not type identity
-    // Two independently-declared types for the same path hash equally
+    // Extensional hash: determined by component sequence, aligned with ~=
+    // Same components → same hash, regardless of declared type name
     public func hash(into hasher: inout Hasher) {
         for kp in Self.componentKeyPaths { hasher.combine(kp) }
     }
 
-    // Cross-type equality: same key path sequence → equal
+    // Named form of extensional equality (cross-type)
     public func isEqual<Other: InductivePath>(to other: Other) -> Bool {
         Self.componentKeyPaths == Other.componentKeyPaths
     }
@@ -207,15 +239,24 @@ extension InductivePath {
         other.isSuperpath(of: self)
     }
 }
+
+// Extensional pattern-match operator: the primary cross-type equality relation.
+// ~= is true when pattern and value have the same component sequence — i.e.,
+// they represent the same morphism in the free category, regardless of declared type.
+public func ~= <L: InductivePath, R: InductivePath>(pattern: L, value: R) -> Bool {
+    L.componentKeyPaths == R.componentKeyPaths
+}
 ```
 
-Because `Hashable` uses the key path sequence rather than type identity, two independently declared types for the same path are equal through `AnyHashable`:
+`==` is **intensional** — true only within a single type (and trivially so, since each type has exactly one value). `~=` is **extensional** — true across any two types whose component sequences are identical. `hash(into:)` is aligned with `~=`: same components → same hash. The `Hashable` contract is satisfied because `a == b` (same type) implies same components implies same hash.
 
 ```swift
-@Inductive(\GrandParent.parent1.base1.i) struct PathA {}
-@Inductive(\GrandParent.parent1.base1.i) struct PathB {}
+@Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i) struct PathA {}
+@Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i) struct PathB {}
 
-AnyHashable(PathA()) == AnyHashable(PathB())  // true — same component sequence
+PathA() == PathB()           // does not compile — different types, == is homogeneous
+PathA() ~= PathB()           // true  — same component sequence
+PathA().isEqual(to: PathB()) // true  — named form of ~=
 ```
 
 ## Runtime Pattern Matching: The Sum Type View
@@ -228,7 +269,8 @@ public enum InductivePathCase<Root, Value> {
     case branch(AnyKeyPath, any InductivePath)
 }
 
-// On the protocol:
+// Required by the InductivePath protocol — see "The Protocol" above.
+// @Inductive generates the implementation for each struct; Never uses fatalError.
 static var pathCase: InductivePathCase<Root, Value> { get }
 ```
 
@@ -274,14 +316,15 @@ full.isSubpath(of: partial)     // true
 partial.isSuperpath(of: full)   // true
 ```
 
-**Heterogeneous collections where equality is by content:**
+**Extensional matching across independently declared types:**
 ```swift
-// Different declared types, same path sequence — stored as one entry
-let paths: Set<AnyHashable> = [
-    AnyHashable(GrandParentToInt()),
-    AnyHashable(AlsoGrandParentToInt())   // same path, different name
-]
-// paths.count == 1
+// ~= checks component sequence — same morphism in the free category
+@Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i) struct PathA {}
+@Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i) struct PathB {}
+
+PathA() ~= PathB()           // true  — same components
+PathA().isEqual(to: PathB()) // true  — named form
+PathA() ~= GrandParentToParent1()  // false — different components
 ```
 
 ## Relationship to the Macros Package
@@ -297,7 +340,3 @@ InductivePath<Root, Value>   — D = KeyPath<Root, Value>, with inductive struct
 `Functions<A, R>: DependentTypes` lifts a **structural** function type constructor `(A) -> R` to the type level. `InductivePath<Root, Value>: DependentTypes<KeyPath<Root, Value>>` lifts a **nominal** type constructor — `KeyPath` — to the type level. The additional inductive structure (`Tail`, `step`, `componentKeyPaths`) recovers the composition evidence that `KeyPath`'s nominal constructor discards.
 
 A future `@InductiveType` macro in the macros package will generalise this pattern to any inductively structured nominal type. `@Inductive` is the prototype, with the KeyPath decomposition schema baked in.
-
-## Formal Foundations
-
-[`VisionSupplement.md`](VisionSupplement.md) provides the full category-theoretic and type-theoretic account of this design. It defines the ambient category of Swift types and key paths, characterises `InductivePath` as the free category on single-hop key paths, explains the GADT encoding via protocol conformance, and derives the formal properties (`P1`–`P8`) that any correct implementation must satisfy. A reader constructing an implementation plan from this document should read the supplement first.

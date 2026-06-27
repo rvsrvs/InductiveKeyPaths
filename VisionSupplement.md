@@ -141,8 +141,9 @@ extension Never: InductivePath {
     public typealias Root  = Never
     public typealias Value = Never
     public typealias Tail  = Never
-    public static var value: KeyPath<Never, Never> { fatalError("unreachable") }
-    public static var componentKeyPaths: [AnyKeyPath] { [] }
+    public static var value: KeyPath<Never, Never>              { fatalError("unreachable") }
+    public static var componentKeyPaths: [AnyKeyPath]           { [] }
+    public static var pathCase: InductivePathCase<Never, Never> { fatalError("unreachable") }
 }
 ```
 
@@ -153,7 +154,7 @@ expressible without a special base-case form. The compile-time predicate
 is always true (since `Never: InductivePath`), so the branch case is
 `where P.Tail != Never`.
 
-### 4.4 The Nested _Tail Structure as Inductive Recursion
+### 4.4 The Nested Tail Structure as Inductive Recursion
 
 The Swift struct hierarchy for a three-hop path is the direct structural unfolding
 of the inductive definition above:
@@ -168,10 +169,10 @@ InductivePath(GrandParent, Int)
 ```
 
 Each constructor application becomes a distinct named struct type nested inside
-its parent. The name `_Tail` is reused at each level because Swift's scoping
-rules make each one a distinct type; the outer type refers to its own `_Tail`,
-not any deeper one. This is the Swift encoding of an anonymous inductive
-recursion.
+its parent. The name `Tail` is reused at each level because Swift's scoping
+rules make each one a distinct type; the outer type refers to its own `Tail`
+(a nested-type member), not any deeper one. This is the Swift encoding of an
+anonymous inductive recursion.
 
 ---
 
@@ -186,19 +187,30 @@ the type-erased form) while preserving the order and identity of each hop.
 
 Two `InductivePath` types represent the **same morphism** in the free category
 if and only if they have equal `componentKeyPaths` sequences. This is the
-equality relation on the free category's hom-sets, and it is the basis for
-`Hashable` conformance:
+**extensional equality** relation on the free category's hom-sets, and it is
+expressed through `~=` and `Hashable`:
 
 ```swift
+// Extensional pattern-match: same components → same morphism
+public func ~= <L: InductivePath, R: InductivePath>(pattern: L, value: R) -> Bool {
+    L.componentKeyPaths == R.componentKeyPaths
+}
+
+// Hash aligned with ~=: same components → same hash
 public func hash(into hasher: inout Hasher) {
     for kp in Self.componentKeyPaths { hasher.combine(kp) }
 }
 ```
 
-Two independently declared types for the same path are equal via `AnyHashable`
-because they hash and compare equal component-wise. This is a quotient of
-type-level identity by component-sequence equality — the type system identifies
-types that are categorically indistinguishable as morphisms.
+The `Equatable.==` operator is **intensional**: it is trivially `true` within a
+single type (one value per type) and never called across types (Swift's
+`Equatable` is homogeneous). The `Hashable` contract is satisfied because
+`a == b` (same type) implies same components implies same hash.
+
+`~=` is the primary cross-type equality operator. It implements the quotient of
+type-level identity by component-sequence equality — identifying types that are
+categorically indistinguishable as morphisms. Two independently declared types
+for the same path are `~=`-equal and hash to the same value, but are not `==`-equal.
 
 ### 5.2 Cut Elimination of the Identity Morphism
 
@@ -319,9 +331,13 @@ are distinct even though `KeyPath<A, B>` is semantically a projection `A → B`.
 
 ## 8. The @Inductive Macro as a Term Former
 
-`@Inductive` is the term former for the free category encoding. It takes as
-input a **type-indexed sequence of generating morphisms** expressed as variadic
-single-hop key path literals:
+`@Inductive` is the term former for the free category encoding. It accepts two
+syntactic forms:
+
+### 8.1 Variadic Single-Hop (Canonical Form)
+
+The canonical input is a **type-indexed sequence of generating morphisms**,
+each expressed as a single-hop key path literal with an explicit root type:
 
 ```swift
 @Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i)
@@ -342,10 +358,48 @@ thereby constitutes a complete description of one generating morphism, and the
 macro can construct the nested `_Tail` struct hierarchy with correct source
 objects at each level purely from the syntactic argument list.
 
+A composed single-hop literal `\T.property` (one component, explicit root) is
+syntactically identical to the variadic form with one argument and is treated the
+same way: it produces a leaf form with `Tail = Never`.
+
+### 8.2 Composed Multi-Hop (Accepted, With Note)
+
+A composed multi-hop key path literal (one argument, N > 1 components) is fully
+accepted and generates the same nested struct hierarchy as the variadic form.
+Because intermediate root types are not syntactically available from a composed
+literal, inner `step` and `value` declarations use relative key path literals
+(`\.base1`, `\.i`). Swift infers the intermediate root types through the
+`step.appending(path: _Tail.value)` composition chain at the point where the
+outermost `value` property resolves its return type:
+
+```swift
+// Accepted. A fixit note suggests the explicit variadic form.
+// note: prefer: @Inductive(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+@Inductive(\GrandParent.parent1.base1.i)
+struct GrandParentToInt {}
+```
+
+This is the same technique the current `#inductive` ExpressionMacro already uses
+successfully: `#inductive(\GrandParent.parent1.base1.i)` generates
+`InductiveKeyPath(\GrandParent.parent1, \.base1, \.i)` where the relative inner
+paths `\.base1` and `\.i` are resolved by Swift's left-to-right generic
+constraint propagation across the initializer argument list.
+
+The variadic form remains canonical because it makes every intermediate root type
+explicit in the source, which improves readability and avoids relying on Swift's
+bidirectional inference. The macro emits a **fixit note** (not a warning, not an
+error) suggesting the equivalent variadic form. The composed form is implemented
+as if the user had written the variadic form, with inner levels using relative
+key paths where explicit types are unavailable.
+
+### 8.3 Macro Output
+
 The macro output is a nested type hierarchy in the free category: the annotated
-struct is the outermost morphism, and each `_Tail` is the inductive remainder.
-The generated conformance to `InductivePath` witnesses that the struct is a
-well-formed term of the free category.
+struct is the outermost morphism, each `_Tail` is the inductive remainder, and
+the generated conformance to `InductivePath` witnesses that the struct is a
+well-formed term of the free category. The generated `pathCase` property provides
+the runtime elimination form: `.branch(step, _Tail())` for branch nodes and
+`.leaf(value)` for leaf nodes.
 
 ---
 
@@ -374,12 +428,17 @@ contribute zero to the count.
 // leaf, identity value (\.self): P.componentKeyPaths == []
 ```
 
-**P4 — Cross-type equality (quotient property)**  
+**P4 — Extensional matching (quotient property)**  
 If `P.componentKeyPaths == Q.componentKeyPaths` for any two `InductivePath`
 types `P` and `Q`:
 ```
-AnyHashable(P()) == AnyHashable(Q())
+P() ~= Q()                     // extensional match
+P().isEqual(to: Q())           // named form — true
+P().hashValue == Q().hashValue // equal hashes (Hashable aligned with ~=)
 ```
+Note: `AnyHashable(P()) == AnyHashable(Q())` is NOT guaranteed — `AnyHashable`
+uses `==` which is intensional (same-type only). Cross-type extensional equality
+is accessed through `~=` or `isEqual(to:)`.
 
 **P5 — Partial order reflexivity**  
 ```
