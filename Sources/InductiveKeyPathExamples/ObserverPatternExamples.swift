@@ -87,8 +87,8 @@ public func runObserverPatternExamples() {
     print()
 
     // Two independently constructed paths representing the same chain.
-    let keyA: InductiveKeyPath<Blog, Post, Int> = #inductive(\Blog.featured.engagement.views)
-    let keyB = InductiveKeyPath(\Blog.featured, InductiveKeyPath(\Post.engagement, \Engagement.views))
+    let keyA: InductiveKeyPath<_, Post, Int> = #inductive(\Blog.featured.engagement.views)
+    let keyB = InductiveKeyPath(\Blog.featured, .init(\Post.engagement, \Engagement.views))
 
     var table: [InductiveKeyPath<Blog, Post, Int>: String] = [:]
     table[keyA] = "registered via #inductive"

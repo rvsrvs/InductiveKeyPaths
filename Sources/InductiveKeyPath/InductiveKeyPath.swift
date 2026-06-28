@@ -36,6 +36,11 @@ public extension InductiveKeyPath {
     }
 }
 
+extension KeyPath: InductiveKeyPathElement {
+    typealias Next = Never
+    public var keyPath: Self { self }
+}
+
 public extension InductiveKeyPath where Next == Never {
     init(keyPath: KeyPath<Root, Value>) {
         self = .leaf(keyPath)

@@ -47,7 +47,7 @@ public func runDeepChainExamples() {
     print()
 
     // 6-hop path — six nested levels, the innermost a 2-arg call.
-    let headcount: InductiveKeyPath<Company, Division, Int> =
+    let headcount: InductiveKeyPath<_, Division, _> =
         #inductive(\Company.division.region.hub.department.team.headcount)
 
     print("6-hop  \\Company.division.region.hub.department.team.headcount")
@@ -63,9 +63,9 @@ public func runDeepChainExamples() {
     print()
 
     // Partial order works correctly across all depths.
-    let division:   InductiveKeyPath<Company, Never, Division>  = #inductive(\Company.division)
-    let region:     InductiveKeyPath<Company, Division, Region> = #inductive(\Company.division.region)
-    let teamName:   InductiveKeyPath<Company, Division, String> =
+    let division:   InductiveKeyPath<_, Never, _>  = #inductive(\Company.division)
+    let region:     InductiveKeyPath<_, Division, _> = #inductive(\Company.division.region)
+    let teamName:   InductiveKeyPath<_, Division, _> =
         #inductive(\Company.division.region.hub.department.team.name)
 
     print("Partial order on deep chains:")
