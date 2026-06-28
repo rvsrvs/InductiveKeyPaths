@@ -4,7 +4,7 @@ import InductiveKeyPath
 ///
 /// The macro's code generator uses a uniform recursive strategy: for chains of
 /// 1 component it emits a leaf call; for 2 components a direct 2-arg call; for
-/// 3 or more it emits the first 2 key paths plus a recursively nested
+/// 3 or more it prepends the first key path around a recursively nested
 /// InductiveKeyPath tail.  These examples confirm that componentKeyPaths and
 /// the partial order work correctly at any depth.
 public func runDeepChainExamples() {
@@ -29,7 +29,6 @@ public func runDeepChainExamples() {
     )
 
     // 4-hop path — Company → Division → Region → Hub → String
-    // Macro emits: InductiveKeyPath(\Company.division, \.region, \.hub, \.city)
     let hubCity: InductiveKeyPath<Company, Division, String> =
         #inductive(\Company.division.region.hub.city)
 
@@ -39,7 +38,6 @@ public func runDeepChainExamples() {
     print()
 
     // 5-hop path — Company → Division → Region → Hub → Department → String
-    // Macro emits: InductiveKeyPath(\Company.division, \.region, InductiveKeyPath(\.hub, \.department, InductiveKeyPath(keyPath: \.name)))
     let deptName: InductiveKeyPath<Company, Division, String> =
         #inductive(\Company.division.region.hub.department.name)
 
@@ -48,13 +46,7 @@ public func runDeepChainExamples() {
     print("  Components: \(deptName.componentKeyPaths.count)")
     print()
 
-    // 6-hop path — three nested levels, the innermost a 2-arg call.
-    // Macro emits:
-    //   InductiveKeyPath(
-    //     \Company.division, \.region,
-    //     InductiveKeyPath(\.hub, \.department,
-    //       InductiveKeyPath(\.team, \.headcount))
-    //   )
+    // 6-hop path — six nested levels, the innermost a 2-arg call.
     let headcount: InductiveKeyPath<Company, Division, Int> =
         #inductive(\Company.division.region.hub.department.team.headcount)
 
@@ -88,11 +80,15 @@ public func runDeepChainExamples() {
     // Equality — same component sequence means equal, regardless of how constructed.
     let headcountManual = InductiveKeyPath(
         \Company.division,
-        \Division.region,
         InductiveKeyPath(
-            \Region.hub,
-            \Hub.department,
-            InductiveKeyPath(\Department.team, \Team.headcount)
+            \Division.region,
+            InductiveKeyPath(
+                \Region.hub,
+                InductiveKeyPath(
+                    \Hub.department,
+                    InductiveKeyPath(\Department.team, \Team.headcount)
+                )
+            )
         )
     )
     print("Manual construction equals #inductive expansion:")

@@ -101,8 +101,8 @@ private extension InductiveMacro {
         case 2:
             return "InductiveKeyPath(\(kp(0)), \(kp(1)))"
         default:
-            let tail = generate(root: nil, components: Array(components.dropFirst(2)))
-            return "InductiveKeyPath(\(kp(0)), \(kp(1)), \(tail))"
+            let tail = generate(root: nil, components: Array(components.dropFirst(1)))
+            return "InductiveKeyPath(\(kp(0)), \(tail))"
         }
     }
 }

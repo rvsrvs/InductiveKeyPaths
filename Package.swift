@@ -63,11 +63,19 @@ let package = Package(
             path: "Tests/MacroTestUtils"
         ),
 
-        // Test target.
+        // Runtime, keyPath, and partial-order tests (black-box, no macro plugin).
         .testTarget(
             name: "InductiveKeyPathTests",
             dependencies: [
                 "InductiveKeyPath",
+            ]
+        ),
+
+        // White-box expansion tests for the #inductive macro (separate target so
+        // the macro plugin can be loaded and InductiveMacro.self can be referenced).
+        .testTarget(
+            name: "InductiveMacroTests",
+            dependencies: [
                 "InductiveKeyPathMacros",
                 "MacroTestUtils",
                 .product(name: "MacroTesting", package: "swift-macro-testing"),

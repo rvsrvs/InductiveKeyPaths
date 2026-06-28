@@ -53,15 +53,14 @@ public extension InductiveKeyPath {
         self = .branch(keyPath: kp1, child: leaf)
     }
 
-    init<A: Sendable, TailNext: Sendable>(
+    init<TailNext>(
         _ kp1: KeyPath<Root, Next>,
-        _ kp2: KeyPath<Next, A>,
-        _ tail: InductiveKeyPath<A, TailNext, Value>
+        _ tail: InductiveKeyPath<Next, TailNext, Value>
     ) {
-        let inner = InductiveKeyPath<Next, A, Value>(keyPath: kp2, child: tail)
-        self = .branch(keyPath: kp1, child: inner)
+        self = .branch(keyPath: kp1, child: tail)
     }
 }
+
 extension InductiveKeyPath: InductiveKeyPathElement {
     public var keyPath: KeyPath<Root, Value> {
         switch self {
