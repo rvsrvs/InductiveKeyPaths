@@ -26,6 +26,42 @@ public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable {
     case leaf(KeyPath<Root, Value>)
 }
 
+// MARK: - Initializers
+public extension InductiveKeyPath {
+    init<NextNext>(
+        keyPath: KeyPath<Root, Next>,
+        child: InductiveKeyPath<Next, NextNext, Value>
+    ) {
+        self = .branch(keyPath: keyPath, child: child)
+    }
+}
+
+public extension InductiveKeyPath where Next == Never {
+    init(keyPath: KeyPath<Root, Value>) {
+        self = .leaf(keyPath)
+    }
+}
+
+// MARK: - Composing initializers
+
+public extension InductiveKeyPath {
+    init(
+        _ kp1: KeyPath<Root, Next>,
+        _ kp2: KeyPath<Next, Value>
+    ) {
+        let leaf = InductiveKeyPath<Next, Never, Value>(keyPath: kp2)
+        self = .branch(keyPath: kp1, child: leaf)
+    }
+
+    init<A: Sendable, TailNext: Sendable>(
+        _ kp1: KeyPath<Root, Next>,
+        _ kp2: KeyPath<Next, A>,
+        _ tail: InductiveKeyPath<A, TailNext, Value>
+    ) {
+        let inner = InductiveKeyPath<Next, A, Value>(keyPath: kp2, child: tail)
+        self = .branch(keyPath: kp1, child: inner)
+    }
+}
 extension InductiveKeyPath: InductiveKeyPathElement {
     public var keyPath: KeyPath<Root, Value> {
         switch self {
@@ -91,11 +127,17 @@ extension InductiveKeyPath: Hashable, Equatable {
     }
 }
 
-internal protocol _InductiveKeyPathComponents {
+@_spi(Internals)
+public protocol _InductiveKeyPathComponents {
     var componentKeyPaths: [AnyKeyPath] { get }
 }
 
-extension InductiveKeyPath: _InductiveKeyPathComponents {
+// Conformance declaration — SPI-gated so external modules can downcast to
+// `any _InductiveKeyPathComponents` when they import with the SPI token.
+@_spi(Internals)
+extension InductiveKeyPath: _InductiveKeyPathComponents {}
+
+extension InductiveKeyPath {
     /// The flat sequence of single-hop key paths that make up this path.
     ///
     /// The identity path (`#inductive(\Root.self)`) yields an empty sequence,
@@ -114,87 +156,5 @@ extension InductiveKeyPath: _InductiveKeyPathComponents {
                 ?? [child.keyPath]
             return [kp] + childComponents
         }
-    }
-}
-
-// MARK: - Initializers
-
-public extension InductiveKeyPath {
-    init<NextNext>(
-        keyPath: KeyPath<Root, Next>,
-        child: InductiveKeyPath<Next, NextNext, Value>
-    ) {
-        self = .branch(keyPath: keyPath, child: child)
-    }
-}
-
-public extension InductiveKeyPath where Next == Never {
-    init(keyPath: KeyPath<Root, Value>) {
-        self = .leaf(keyPath)
-    }
-}
-
-// MARK: - Composing initializers
-
-public extension InductiveKeyPath {
-    init(
-        _ kp1: KeyPath<Root, Next>,
-        _ kp2: KeyPath<Next, Value>
-    ) {
-        let leaf = InductiveKeyPath<Next, Never, Value>(keyPath: kp2)
-        self = .branch(keyPath: kp1, child: leaf)
-    }
-
-    init<A: Sendable>(
-        _ kp1: KeyPath<Root, Next>,
-        _ kp2: KeyPath<Next, A>,
-        _ kp3: KeyPath<A, Value>
-    ) {
-        let leaf = InductiveKeyPath<_, Never, _>(keyPath: kp3)
-        let inner = InductiveKeyPath<Next, _, _>(keyPath: kp2, child: leaf)
-        self = .branch(keyPath: kp1, child: inner)
-    }
-
-    init<A: Sendable, B: Sendable>(
-        _ kp1: KeyPath<Root, Next>,
-        _ kp2: KeyPath<Next, A>,
-        _ kp3: KeyPath<A, B>,
-        _ kp4: KeyPath<B, Value>
-    ) {
-        let leaf = InductiveKeyPath<_, Never, _>(keyPath: kp4)
-        let inner2 = InductiveKeyPath<A, _, _>.branch(keyPath: kp3, child: leaf)
-        let inner1 = InductiveKeyPath<Next, _, _>.branch(keyPath: kp2, child: inner2)
-        self = .branch(keyPath: kp1, child: inner1)
-    }
-
-    init<A: Sendable, B: Sendable, C: Sendable>(
-        _ kp1: KeyPath<Root, Next>,
-        _ kp2: KeyPath<Next, A>,
-        _ kp3: KeyPath<A, B>,
-        _ kp4: KeyPath<B, C>,
-        _ kp5: KeyPath<C, Value>
-    ) {
-        let leaf = InductiveKeyPath<_, Never, _>(keyPath: kp5)
-        let inner3 = InductiveKeyPath<B, _, _>.branch(keyPath: kp4, child: leaf)
-        let inner2 = InductiveKeyPath<A, _, _>.branch(keyPath: kp3, child: inner3)
-        let inner1 = InductiveKeyPath<Next, _, _>.branch(keyPath: kp2, child: inner2)
-        self = .branch(keyPath: kp1, child: inner1)
-    }
-
-    /// For chains deeper than 5, pass the first 5 key paths and an `InductiveKeyPath`
-    /// rooted at the output type of the 5th key path as the tail.
-    init<A: Sendable, B: Sendable, C: Sendable, D: Sendable, TailNext: Sendable>(
-        _ kp1: KeyPath<Root, Next>,
-        _ kp2: KeyPath<Next, A>,
-        _ kp3: KeyPath<A, B>,
-        _ kp4: KeyPath<B, C>,
-        _ kp5: KeyPath<C, D>,
-        _ tail: InductiveKeyPath<D, TailNext, Value>
-    ) {
-        let inner4 = InductiveKeyPath<C, D, Value>.branch(keyPath: kp5, child: tail)
-        let inner3 = InductiveKeyPath<B, C, Value>.branch(keyPath: kp4, child: inner4)
-        let inner2 = InductiveKeyPath<A, B, Value>.branch(keyPath: kp3, child: inner3)
-        let inner1 = InductiveKeyPath<Next, A, Value>.branch(keyPath: kp2, child: inner2)
-        self = .branch(keyPath: kp1, child: inner1)
     }
 }

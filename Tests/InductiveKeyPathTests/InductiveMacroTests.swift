@@ -46,7 +46,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\GrandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath(\\GrandParent.parent1, \\.base1, \\.i)"
+            "InductiveKeyPath(\\GrandParent.parent1, \\.base1, InductiveKeyPath(keyPath: \\.i))"
         }
     }
 
@@ -54,17 +54,17 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath(\\PrimalAncestor.ancestor, \\.greatGrandParent, \\.grandParent, \\.parent1, \\.base1, InductiveKeyPath(keyPath: \\.i))"
+            "InductiveKeyPath(\\PrimalAncestor.ancestor, \\.greatGrandParent, InductiveKeyPath(\\.grandParent, \\.parent1, InductiveKeyPath(\\.base1, \\.i)))"
         }
     }
 
-    // 7 components: head of 5 + a two-component tail.
-    // Verifies the generate() recursive case produces a 2-arg tail, not a leaf.
+    // 7 components: three nested levels, the deepest terminating in a leaf.
+    // Verifies the generate() recursive case steps by 2 at every level.
     @Test func sevenComponents_twoComponentTail() {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.s.dummy)"
         } expansion: {
-            "InductiveKeyPath(\\PrimalAncestor.ancestor, \\.greatGrandParent, \\.grandParent, \\.parent1, \\.base1, InductiveKeyPath(\\.s, \\.dummy))"
+            "InductiveKeyPath(\\PrimalAncestor.ancestor, \\.greatGrandParent, InductiveKeyPath(\\.grandParent, \\.parent1, InductiveKeyPath(\\.base1, \\.s, InductiveKeyPath(keyPath: \\.dummy))))"
         }
     }
 
@@ -102,20 +102,20 @@ struct InductiveMacroRuntimeTests {
 
     @Test func threeComponents_equalsManual() {
         let ikp: InductiveKeyPath<GrandParent, Parent1, Int> = #inductive(\GrandParent.parent1.base1.i)
-        let expected = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let expected = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(expected.isEqual(to: ikp))
     }
 
     @Test func sixComponents_deepChain() {
         let ikp: InductiveKeyPath<PrimalAncestor, Ancestor, Int> = #inductive(\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i)
-        let leaf = InductiveKeyPath<Base1, Never, Int>(keyPath: \Base1.i)
         let expected = InductiveKeyPath(
             \PrimalAncestor.ancestor,
             \Ancestor.greatGrandParent,
-            \GreatGrandParent.grandParent,
-            \GrandParent.parent1,
-            \Parent1.base1,
-            leaf
+            InductiveKeyPath(
+                \GreatGrandParent.grandParent,
+                \GrandParent.parent1,
+                InductiveKeyPath(\Parent1.base1, \Base1.i)
+            )
         )
         #expect(expected.isEqual(to: ikp))
     }
@@ -155,7 +155,7 @@ struct InductiveKeyPathKeyPathTests {
     // MARK: Three components
 
     @Test func threeComponents_matchesAppendedKeyPath() {
-        let ikp = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let ikp = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         let expected = (\GrandParent.parent1)
             .appending(path: \Parent1.base1)
             .appending(path: \Base1.i)
@@ -168,7 +168,7 @@ struct InductiveKeyPathKeyPathTests {
             parent1: Parent1(base1: Base1(i: 99, s: "x"), base2: Base2(), i: 0),
             i: 0
         )
-        let ikp = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let ikp = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(gp[keyPath: ikp.keyPath] == 99)
     }
 
@@ -183,8 +183,7 @@ struct InductiveKeyPathKeyPathTests {
         let ikp = InductiveKeyPath(
             \GreatGrandParent.grandParent,
             \GrandParent.parent1,
-            \Parent1.base1,
-            \Base1.s
+            InductiveKeyPath(\Parent1.base1, \Base1.s)
         )
         #expect(ggp[keyPath: ikp.keyPath] == "seven")
     }
@@ -200,9 +199,11 @@ struct InductiveKeyPathKeyPathTests {
         let ikp = InductiveKeyPath(
             \Ancestor.greatGrandParent,
             \GreatGrandParent.grandParent,
-            \GrandParent.parent1,
-            \Parent1.base1,
-            \Base1.s
+            InductiveKeyPath(
+                \GrandParent.parent1,
+                \Parent1.base1,
+                InductiveKeyPath(keyPath: \Base1.s)
+            )
         )
         #expect(ancestor[keyPath: ikp.keyPath] == "deep")
     }
@@ -217,14 +218,14 @@ struct InductiveKeyPathKeyPathTests {
                 i: 0
             )
         )))
-        let leaf = InductiveKeyPath<Base1, Never, Int>(keyPath: \Base1.i)
         let ikp = InductiveKeyPath(
             \PrimalAncestor.ancestor,
             \Ancestor.greatGrandParent,
-            \GreatGrandParent.grandParent,
-            \GrandParent.parent1,
-            \Parent1.base1,
-            leaf
+            InductiveKeyPath(
+                \GreatGrandParent.grandParent,
+                \GrandParent.parent1,
+                InductiveKeyPath(\Parent1.base1, \Base1.i)
+            )
         )
         #expect(root[keyPath: ikp.keyPath] == 123)
     }
@@ -305,7 +306,7 @@ struct InductiveKeyPathPartialOrderTests {
     }
 
     @Test func threeHop_hasThreeComponents() {
-        let i = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let i = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(i.componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i])
     }
 
@@ -469,7 +470,7 @@ struct InductiveKeyPathPartialOrderTests {
     @Test func operators_greaterThanOrEqual_reflexive() {
         let gp1 = InductiveKeyPath<GrandParent, Never, GrandParent>(keyPath: \GrandParent.self)
         let p1  = InductiveKeyPath<GrandParent, Never, Parent1>(keyPath: \GrandParent.parent1)
-        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(gp1 >= gp1)
         #expect(p1  >= p1)
         #expect(i   >= i)
@@ -477,7 +478,7 @@ struct InductiveKeyPathPartialOrderTests {
 
     @Test func operators_lessThanOrEqual_reflexive() {
         let gp1 = InductiveKeyPath<GrandParent, Never, GrandParent>(keyPath: \GrandParent.self)
-        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(gp1 <= gp1)
         #expect(i   <= i)
     }
@@ -486,7 +487,7 @@ struct InductiveKeyPathPartialOrderTests {
         let gp1 = InductiveKeyPath<GrandParent, Never, GrandParent>(keyPath: \GrandParent.self)
         let p1  = InductiveKeyPath<GrandParent, Never, Parent1>(keyPath: \GrandParent.parent1)
         let b1  = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1)
-        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(gp1 >= p1)
         #expect(gp1 >= b1)
         #expect(gp1 >= i)
@@ -501,7 +502,7 @@ struct InductiveKeyPathPartialOrderTests {
         let gp1 = InductiveKeyPath<GrandParent, Never, GrandParent>(keyPath: \GrandParent.self)
         let p1  = InductiveKeyPath<GrandParent, Never, Parent1>(keyPath: \GrandParent.parent1)
         let b1  = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1)
-        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(i  <= b1)
         #expect(i  <= p1)
         #expect(i  <= gp1)
@@ -515,7 +516,7 @@ struct InductiveKeyPathPartialOrderTests {
     @Test func operators_strictGreaterThan() {
         let gp1 = InductiveKeyPath<GrandParent, Never, GrandParent>(keyPath: \GrandParent.self)
         let p1  = InductiveKeyPath<GrandParent, Never, Parent1>(keyPath: \GrandParent.parent1)
-        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(gp1 > p1)
         #expect(gp1 > i)
         #expect(p1  > i)
@@ -527,7 +528,7 @@ struct InductiveKeyPathPartialOrderTests {
         let gp1 = InductiveKeyPath<GrandParent, Never, GrandParent>(keyPath: \GrandParent.self)
         let p1  = InductiveKeyPath<GrandParent, Never, Parent1>(keyPath: \GrandParent.parent1)
         let b1  = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1)
-        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, \Base1.i)
+        let i   = InductiveKeyPath(\GrandParent.parent1, \Parent1.base1, InductiveKeyPath(keyPath: \Base1.i))
         #expect(i  < b1)
         #expect(i  < p1)
         #expect(i  < gp1)

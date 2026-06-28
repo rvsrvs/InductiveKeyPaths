@@ -98,13 +98,11 @@ private extension InductiveMacro {
         switch components.count {
         case 1:
             return "InductiveKeyPath(keyPath: \(kp(0)))"
-        case 2...5:
-            let args = components.indices.map { kp($0) }.joined(separator: ", ")
-            return "InductiveKeyPath(\(args))"
+        case 2:
+            return "InductiveKeyPath(\(kp(0)), \(kp(1)))"
         default:
-            let head = (0..<5).map { kp($0) }.joined(separator: ", ")
-            let tail = generate(root: nil, components: Array(components.dropFirst(5)))
-            return "InductiveKeyPath(\(head), \(tail))"
+            let tail = generate(root: nil, components: Array(components.dropFirst(2)))
+            return "InductiveKeyPath(\(kp(0)), \(kp(1)), \(tail))"
         }
     }
 }

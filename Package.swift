@@ -16,6 +16,10 @@ let package = Package(
             name: "InductiveKeyPath",
             targets: ["InductiveKeyPath"]
         ),
+        .executable(
+            name: "InductiveKeyPathExamples",
+            targets: ["InductiveKeyPathExamples"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/pointfreeco/swift-macro-testing", from: "0.6.5"),
@@ -40,6 +44,13 @@ let package = Package(
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             ]
+        ),
+
+        // Runnable examples showcasing the #inductive macro.
+        .executableTarget(
+            name: "InductiveKeyPathExamples",
+            dependencies: ["InductiveKeyPath"],
+            path: "Sources/InductiveKeyPathExamples"
         ),
 
         // Test utilities: recording-mode helper (mirrors TestUtils in reference project).
