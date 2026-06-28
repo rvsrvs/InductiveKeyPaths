@@ -64,3 +64,10 @@ struct BOD: @unchecked Sendable {
         
     }
 }
+
+struct CutElimination {
+    let emailPath: InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.profile.contact.email)
+    let emailPath2: InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.self.profile.self.contact.self.email)
+    let emailPath3: InductiveKeyPath<_, Blog, _> = #inductive(\Blog.self.owner.self.profile.self.contact.self.email)
+    #keypath("emailPath4", \Blog.self.owner.self.profile.self.contact.self.email)
+}

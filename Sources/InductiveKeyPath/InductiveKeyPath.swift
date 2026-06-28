@@ -17,7 +17,6 @@ extension InductiveKeyPathElement {
 }
 
 // MARK: - InductiveKeyPath
-
 public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable {
     case branch(
         keyPath: KeyPath<Root, Next>,
@@ -27,15 +26,6 @@ public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable {
 }
 
 // MARK: - Initializers
-public extension InductiveKeyPath {
-    init<NextNext>(
-        keyPath: KeyPath<Root, Next>,
-        child: InductiveKeyPath<Next, NextNext, Value>
-    ) {
-        self = .branch(keyPath: keyPath, child: child)
-    }
-}
-
 extension KeyPath: InductiveKeyPathElement {
     typealias Next = Never
     public var keyPath: Self { self }
@@ -78,14 +68,11 @@ extension InductiveKeyPath: InductiveKeyPathElement {
 }
 
 extension InductiveKeyPath: Hashable, Equatable {
+    // Hash is aligned with ~= (extensional equality): determined by the
+    // cut-eliminated component sequence, not the structural representation.
+    // Paths that differ only by identity hops hash identically.
     public func hash(into hasher: inout Hasher) {
-        switch self {
-        case .leaf(let kp):
-            hasher.combine(kp)
-        case .branch(let kp, let child):
-            hasher.combine(kp)
-            child.hash(into: &hasher)
-        }
+        for kp in componentKeyPaths { hasher.combine(kp) }
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
@@ -131,6 +118,57 @@ extension InductiveKeyPath: Hashable, Equatable {
     }
 }
 
+// MARK: - Extensional match (~=)
+
+extension InductiveKeyPath {
+    // ~= is extensional equality: true when both paths have the same cut-eliminated
+    // component sequence, regardless of structural representation or Next type.
+    //
+    // Defined as a static method (not a free function) so it takes priority over
+    // the standard library's Equatable ~= overload for same-type operands.
+    //
+    // Same Root and Value are required — different destinations are never extensionally
+    // equivalent. The rhs Next (N2) is free, allowing:
+    //   path1 ~= path2  — same Next, differ only by identity hops  (structural ≠, extensional =)
+    //   path1 ~= path3  — different Next due to leading identity hop (different Swift types, extensional =)
+    public static func ~= <N2>(lhs: Self, rhs: InductiveKeyPath<Root, N2, Value>) -> Bool {
+        lhs.componentKeyPaths == rhs.componentKeyPaths
+    }
+}
+
+// MARK: - Extensional partial order (>=~, <=~, >~, <~)
+
+// Extensional counterparts to the intensional >=, <=, >, < static methods.
+// As free functions with both operands generic, they mirror ~= in design:
+// both sides can have any Next type (cross-Next), and unlike ~= the Value
+// types can differ (a superpath leads to a different destination than its subpath).
+// Same Root constraint is preserved — prefix comparison across unrelated
+// root types is not meaningful.
+infix operator >=~: ComparisonPrecedence
+infix operator <=~: ComparisonPrecedence
+infix operator >~:  ComparisonPrecedence
+infix operator <~:  ComparisonPrecedence
+
+public func >=~ <Root, N1, V1, N2, V2>(
+    lhs: InductiveKeyPath<Root, N1, V1>,
+    rhs: InductiveKeyPath<Root, N2, V2>
+) -> Bool { lhs.isSuperpath(of: rhs) }
+
+public func <=~ <Root, N1, V1, N2, V2>(
+    lhs: InductiveKeyPath<Root, N1, V1>,
+    rhs: InductiveKeyPath<Root, N2, V2>
+) -> Bool { rhs.isSuperpath(of: lhs) }
+
+public func >~ <Root, N1, V1, N2, V2>(
+    lhs: InductiveKeyPath<Root, N1, V1>,
+    rhs: InductiveKeyPath<Root, N2, V2>
+) -> Bool { lhs.isSuperpath(of: rhs) && !rhs.isSuperpath(of: lhs) }
+
+public func <~ <Root, N1, V1, N2, V2>(
+    lhs: InductiveKeyPath<Root, N1, V1>,
+    rhs: InductiveKeyPath<Root, N2, V2>
+) -> Bool { rhs.isSuperpath(of: lhs) && !lhs.isSuperpath(of: rhs) }
+
 @_spi(Internals)
 public protocol _InductiveKeyPathComponents {
     var componentKeyPaths: [AnyKeyPath] { get }
@@ -158,6 +196,11 @@ extension InductiveKeyPath {
         case .branch(let kp, let child):
             let childComponents = (child as? any _InductiveKeyPathComponents)?.componentKeyPaths
                 ?? [child.keyPath]
+            // Cut-eliminate identity hops in branch position (Next == Root means kp is \.self).
+            if let kpSelf = kp as? KeyPath<Root, Root> {
+                let identity: KeyPath<Root, Root> = \.self
+                if kpSelf == identity { return childComponents }
+            }
             return [kp] + childComponents
         }
     }
