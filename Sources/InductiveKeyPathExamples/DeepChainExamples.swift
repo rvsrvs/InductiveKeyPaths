@@ -1,6 +1,20 @@
 import InductiveKeyPath
 
-/// Demonstrates #inductive on paths with 5 and 6 components.
+/// A namespace struct that collects deep-chain path constants using #keypath.
+///
+/// #keypath works at type-member scope — the only context where Swift 6's
+/// @freestanding(declaration, names: arbitrary) resolves introduced names.
+/// In function bodies or at global scope, use `let x = #inductive(...)` instead.
+private struct DeepChainPaths {
+    #keypath("hubCity",   \Company.division.region.hub.city)
+    #keypath("deptName",  \Company.division.region.hub.department.name)
+    #keypath("headcount", \Company.division.region.hub.department.team.headcount)
+    #keypath("division",  \Company.division)
+    #keypath("region",    \Company.division.region)
+    #keypath("teamName",  \Company.division.region.hub.department.team.name)
+}
+
+/// Demonstrates #keypath and #inductive on paths with 5 and 6 components.
 ///
 /// The macro's code generator uses a uniform recursive strategy: for chains of
 /// 1 component it emits a leaf call; for 2 components a direct 2-arg call; for
@@ -28,53 +42,41 @@ public func runDeepChainExamples() {
         )
     )
 
-    // 4-hop path — Company → Division → Region → Hub → String
-    let hubCity: InductiveKeyPath<Company, Division, String> =
-        #inductive(\Company.division.region.hub.city)
+    let p = DeepChainPaths()
 
+    // 4-hop path — Company → Division → Region → Hub → String
     print("4-hop  \\Company.division.region.hub.city")
-    print("  Value: \(company[keyPath: hubCity.keyPath])")
-    print("  Components: \(hubCity.componentKeyPaths.count)")
+    print("  Value: \(company[keyPath: p.hubCity.keyPath])")
+    print("  Components: \(p.hubCity.componentKeyPaths.count)")
     print()
 
     // 5-hop path — Company → Division → Region → Hub → Department → String
-    let deptName: InductiveKeyPath<Company, Division, String> =
-        #inductive(\Company.division.region.hub.department.name)
-
     print("5-hop  \\Company.division.region.hub.department.name")
-    print("  Value: \(company[keyPath: deptName.keyPath])")
-    print("  Components: \(deptName.componentKeyPaths.count)")
+    print("  Value: \(company[keyPath: p.deptName.keyPath])")
+    print("  Components: \(p.deptName.componentKeyPaths.count)")
     print()
 
     // 6-hop path — six nested levels, the innermost a 2-arg call.
-    let headcount: InductiveKeyPath<_, Division, _> =
-        #inductive(\Company.division.region.hub.department.team.headcount)
-
     print("6-hop  \\Company.division.region.hub.department.team.headcount")
-    print("  Value: \(company[keyPath: headcount.keyPath])")
-    print("  Components: \(headcount.componentKeyPaths.count)")
+    print("  Value: \(company[keyPath: p.headcount.keyPath])")
+    print("  Components: \(p.headcount.componentKeyPaths.count)")
     print()
 
     // componentKeyPaths for the 6-hop path — full structural breakdown.
     print("componentKeyPaths breakdown for the 6-hop path:")
-    for (i, kp) in headcount.componentKeyPaths.enumerated() {
+    for (i, kp) in p.headcount.componentKeyPaths.enumerated() {
         print("  [\(i)]: \(kp)")
     }
     print()
 
     // Partial order works correctly across all depths.
-    let division:   InductiveKeyPath<_, Never, _>  = #inductive(\Company.division)
-    let region:     InductiveKeyPath<_, Division, _> = #inductive(\Company.division.region)
-    let teamName:   InductiveKeyPath<_, Division, _> =
-        #inductive(\Company.division.region.hub.department.team.name)
-
     print("Partial order on deep chains:")
-    print("  division >= headcount:  \(division >= headcount)")   // true — ancestor
-    print("  region   >= headcount:  \(region   >= headcount)")   // true — ancestor
-    print("  headcount >= division:  \(headcount >= division)")   // false — descendant
-    print("  teamName >= headcount:  \(teamName >= headcount)")   // false — sibling
-    print("  headcount >= teamName:  \(headcount >= teamName)")   // false — sibling
-    print("  division >= teamName:   \(division >= teamName)")    // true — common ancestor
+    print("  division >= headcount:  \(p.division >= p.headcount)")   // true — ancestor
+    print("  region   >= headcount:  \(p.region   >= p.headcount)")   // true — ancestor
+    print("  headcount >= division:  \(p.headcount >= p.division)")   // false — descendant
+    print("  teamName >= headcount:  \(p.teamName >= p.headcount)")   // false — sibling
+    print("  headcount >= teamName:  \(p.headcount >= p.teamName)")   // false — sibling
+    print("  division >= teamName:   \(p.division >= p.teamName)")    // true — common ancestor
     print()
 
     // Equality — same component sequence means equal, regardless of how constructed.
@@ -91,7 +93,7 @@ public func runDeepChainExamples() {
             )
         )
     )
-    print("Manual construction equals #inductive expansion:")
-    print("  headcount == headcountManual: \(headcount == headcountManual)")
+    print("Manual construction equals #keypath expansion:")
+    print("  headcount == headcountManual: \(p.headcount == headcountManual)")
     print()
 }

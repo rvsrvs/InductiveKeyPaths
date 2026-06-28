@@ -64,3 +64,85 @@ struct InductiveMacroExpansionTests {
         }
     }
 }
+
+@Suite(
+    "KeyPathDeclarationMacro expansion",
+    .macros(["keypath": KeypathMacro.self], record: RecordingUtilities.recordMode)
+)
+struct KeyPathDeclarationMacroExpansionTests {
+
+    @Test func singleHop_leaf() {
+        assertMacro {
+            """
+            #keypath("division", \\Company.division)
+            """
+        } expansion: {
+            """
+            let division = InductiveKeyPath(keyPath: \\Company.division)
+            """
+        }
+    }
+
+    @Test func twoHop() {
+        assertMacro {
+            """
+            #keypath("region", \\Company.division.region)
+            """
+        } expansion: {
+            """
+            let region = InductiveKeyPath(\\Company.division, \\.region)
+            """
+        }
+    }
+
+    @Test func fourHop() {
+        assertMacro {
+            """
+            #keypath("hubCity", \\Company.division.region.hub.city)
+            """
+        } expansion: {
+            """
+            let hubCity = InductiveKeyPath(\\Company.division, InductiveKeyPath(\\.region, InductiveKeyPath(\\.hub, \\.city)))
+            """
+        }
+    }
+
+    @Test func sixHop_withPublicAccess() {
+        assertMacro {
+            """
+            #keypath("headcount", \\Company.division.region.hub.department.team.headcount, access: .public)
+            """
+        } expansion: {
+            """
+            public let headcount = InductiveKeyPath(\\Company.division, InductiveKeyPath(\\.region, InductiveKeyPath(\\.hub, InductiveKeyPath(\\.department, InductiveKeyPath(\\.team, \\.headcount)))))
+            """
+        }
+    }
+
+    @Test func internalAccess_omitsModifier() {
+        assertMacro {
+            """
+            #keypath("region", \\Company.division.region, access: .internal)
+            """
+        } expansion: {
+            """
+            let region = InductiveKeyPath(\\Company.division, \\.region)
+            """
+        }
+    }
+
+    @Test func missingRootType_emitsDiagnostic() {
+        assertMacro {
+            """
+            #keypath("region", \\.division.region)
+            """
+        } diagnostics: {
+            """
+            #keypath("region", \\.division.region)
+            ╰─ 🛑 #keypath requires an explicit root type, e.g. \\Root.a not \\.a
+            """
+        } expansion: {
+            ""
+        }
+    }
+}
