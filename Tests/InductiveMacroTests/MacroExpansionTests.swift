@@ -131,6 +131,54 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
+    @Test func static_noAccess() {
+        assertMacro {
+            """
+            #keypath("region", \\Company.division.region, static: true)
+            """
+        } expansion: {
+            """
+            static let region = InductiveKeyPath(\\Company.division, \\.region)
+            """
+        }
+    }
+
+    @Test func static_withPublicAccess() {
+        assertMacro {
+            """
+            #keypath("hubCity", \\Company.division.region.hub.city, access: .public, static: true)
+            """
+        } expansion: {
+            """
+            public static let hubCity = InductiveKeyPath(\\Company.division, InductiveKeyPath(\\.region, InductiveKeyPath(\\.hub, \\.city)))
+            """
+        }
+    }
+
+    @Test func static_withInternalAccess_omitsModifier() {
+        assertMacro {
+            """
+            #keypath("region", \\Company.division.region, access: .internal, static: true)
+            """
+        } expansion: {
+            """
+            static let region = InductiveKeyPath(\\Company.division, \\.region)
+            """
+        }
+    }
+
+    @Test func static_false_producesLet() {
+        assertMacro {
+            """
+            #keypath("region", \\Company.division.region, static: false)
+            """
+        } expansion: {
+            """
+            let region = InductiveKeyPath(\\Company.division, \\.region)
+            """
+        }
+    }
+
     @Test func missingRootType_emitsDiagnostic() {
         assertMacro {
             """

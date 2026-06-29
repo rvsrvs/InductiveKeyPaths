@@ -46,3 +46,26 @@ public macro keypath<Root, Value>(
     _ keyPath: KeyPath<Root, Value>,
     access: KeyPathAccess
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "KeypathMacro")
+
+/// Declares a named `static let` binding for an `InductiveKeyPath`.
+///
+///     #keypath("hubCity", \Company.division.region.hub.city, static: true)
+///     // expands to: static let hubCity = InductiveKeyPath(\Company.division, ...)
+@freestanding(declaration, names: arbitrary)
+public macro keypath<Root, Value>(
+    _ name: String,
+    _ keyPath: KeyPath<Root, Value>,
+    `static`: Bool
+) = #externalMacro(module: "InductiveKeyPathMacros", type: "KeypathMacro")
+
+/// Declares a named `static let` binding with an explicit access modifier.
+///
+///     #keypath("hubCity", \Company.division.region.hub.city, access: .public, static: true)
+///     // expands to: public static let hubCity = InductiveKeyPath(\Company.division, ...)
+@freestanding(declaration, names: arbitrary)
+public macro keypath<Root, Value>(
+    _ name: String,
+    _ keyPath: KeyPath<Root, Value>,
+    access: KeyPathAccess,
+    `static`: Bool
+) = #externalMacro(module: "InductiveKeyPathMacros", type: "KeypathMacro")

@@ -198,8 +198,13 @@ public struct KeypathMacro: DeclarationMacro {
             accessPrefix = ""
         }
 
+        let isStatic = args.first(where: { $0.label?.text == "static" })
+            .flatMap { $0.expression.as(BooleanLiteralExprSyntax.self) }
+            .map { $0.literal.text == "true" } ?? false
+        let bindingKeyword = isStatic ? "static let " : "let "
+
         let expr = InductiveMacro.generate(root: rootType, components: components)
-        let decl: DeclSyntax = "\(raw: accessPrefix)let \(raw: name) = \(raw: expr)"
+        let decl: DeclSyntax = "\(raw: accessPrefix)\(raw: bindingKeyword)\(raw: name) = \(raw: expr)"
         return [decl]
     }
 }

@@ -43,32 +43,32 @@ struct Engagement {
 
 // MARK: - Enterprise Org Hierarchy (used for deep-chain examples)
 
-struct Company {
-    var name: String
-    var division: Division
+public struct Company {
+    public var name: String
+    public var division: Division
 }
 
-struct Division {
-    var name: String
-    var region: Region
+public struct Division {
+    public var name: String
+    public var region: Region
 }
 
-struct Region {
-    var name: String
-    var hub: Hub
+public struct Region {
+    public var name: String
+    public var hub: Hub
 }
 
-struct Hub {
-    var city: String
-    var department: Department
+public struct Hub {
+    public var city: String
+    public var department: Department
 }
 
-struct Department {
-    var name: String
-    var team: Team
+public struct Department {
+    public var name: String
+    public var team: Team
 }
 
-struct Team {
-    var name: String
-    var headcount: Int
+public struct Team {
+    public var name: String
+    public var headcount: Int
 }
