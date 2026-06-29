@@ -1,4 +1,4 @@
-import InductiveKeyPath
+@_spi(Internals) import InductiveKeyPath
 
 /// A namespace struct that collects deep-chain path constants using #keypath.
 ///

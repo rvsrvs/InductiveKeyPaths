@@ -1,4 +1,4 @@
-// swift-tools-version: 6.3
+// swift-tools-version: 6.4
 import CompilerPluginSupport
 import PackageDescription
 
@@ -22,6 +22,7 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.4.0"),
         .package(url: "https://github.com/pointfreeco/swift-macro-testing", from: "0.6.5"),
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.2"),
         .package(url: "https://github.com/swiftlang/swift-syntax", exact: "603.0.1"),
@@ -30,7 +31,10 @@ let package = Package(
         // Public library: InductiveKeyPath type + #inductive macro declaration.
         .target(
             name: "InductiveKeyPath",
-            dependencies: ["InductiveKeyPathMacros"]
+            dependencies: ["InductiveKeyPathMacros"],
+            plugins: [
+//                .plugin(name: "Generate Documentation", package: "swift-docc-plugin"),
+            ]
         ),
 
         // Compiler plugin + macro implementation.
@@ -43,6 +47,9 @@ let package = Package(
                 .product(name: "SwiftDiagnostics", package: "swift-syntax"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+            ],
+            plugins: [
+//                .plugin(name: "Generate Documentation", package: "swift-docc-plugin"),
             ]
         ),
 

@@ -1,4 +1,4 @@
-import InductiveKeyPath
+@_spi(Internals) import InductiveKeyPath
 
 /// Demonstrates the core #inductive macro usage and what it preserves over plain KeyPath.
 ///

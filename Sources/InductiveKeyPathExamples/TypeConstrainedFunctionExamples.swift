@@ -1,4 +1,4 @@
-import InductiveKeyPath
+@_spi(Internals) import InductiveKeyPath
 
 /// Demonstrates how InductiveKeyPath<Root, Next, Value> enables functions
 /// that only accept paths passing through a specific intermediate type.

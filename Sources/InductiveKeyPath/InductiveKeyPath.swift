@@ -21,7 +21,8 @@ extension InductiveKeyPathElement {
 /// A type-safe, inductively-defined key path from `Root` to `Value` through an
 /// intermediate type `Next`.
 ///
-/// ## Why `any InductiveKeyPathElement<Next, Value>` in `branch`
+/// ## Why is there `any InductiveKeyPathElement<Next, Value>` in the
+/// `branch` case?
 ///
 /// In a language with Generalized Algebraic Data Types (GADTs), the `branch`
 /// case could introduce its own generic parameter for the child's internal
@@ -66,8 +67,7 @@ public extension InductiveKeyPath {
         _ kp1: KeyPath<Root, Next>,
         _ kp2: KeyPath<Next, Value>
     ) {
-        let leaf = InductiveKeyPath<Next, Never, Value>(keyPath: kp2)
-        self = .branch(keyPath: kp1, child: leaf)
+        self = .branch(keyPath: kp1, child: InductiveKeyPath<_, Never, _>(keyPath: kp2))
     }
 
     init<TailNext>(
@@ -140,74 +140,6 @@ extension InductiveKeyPath: Hashable, Equatable {
     }
 }
 
-// MARK: - Extensional match (~=)
-
-// ~= is extensional equality: true when both paths have the same cut-eliminated
-// component sequence, regardless of structural representation or Next type.
-//
-// Two overloads handle the two cases:
-//
-//   same-type free function (Next shared): for path1 ~= path2 (same Next type).
-//     A free function is required here because Swift's overload resolution prefers
-//     the stdlib's free function ~=<T:Equatable>(a:T,b:T) over a static member when
-//     both operands share the same type. This same-type free function is more
-//     structurally specific (constrains both sides to the same IKP<Root,Next,Value>)
-//     than either the static member or the stdlib overload, so it wins.
-//
-//   cross-Next static member (N2 free): for path1 ~= path3 (different Next types).
-//     The stdlib's ~=<T> cannot unify across different types, so only our static
-//     member applies. Defined as a static member (not a free function) to avoid
-//     introducing a cross-Next free function that would be ambiguous with the stdlib
-//     for same-type calls.
-//
-// Same Root and Value are required — different destinations are never extensionally
-// equivalent.
-public func ~= <Root, Next, Value>(
-    lhs: InductiveKeyPath<Root, Next, Value>,
-    rhs: InductiveKeyPath<Root, Next, Value>
-) -> Bool {
-    lhs.componentKeyPaths == rhs.componentKeyPaths
-}
-
-extension InductiveKeyPath {
-    public static func ~= <N2>(lhs: Self, rhs: InductiveKeyPath<Root, N2, Value>) -> Bool {
-        lhs.componentKeyPaths == rhs.componentKeyPaths
-    }
-}
-
-// MARK: - Extensional partial order (>=~, <=~, >~, <~)
-
-// Extensional counterparts to the intensional >=, <=, >, < static methods.
-// As free functions with both operands generic, they mirror ~= in design:
-// both sides can have any Next type (cross-Next), and unlike ~= the Value
-// types can differ (a superpath leads to a different destination than its subpath).
-// Same Root constraint is preserved — prefix comparison across unrelated
-// root types is not meaningful.
-infix operator >=~: ComparisonPrecedence
-infix operator <=~: ComparisonPrecedence
-infix operator >~:  ComparisonPrecedence
-infix operator <~:  ComparisonPrecedence
-
-public func >=~ <Root, N1, V1, N2, V2>(
-    lhs: InductiveKeyPath<Root, N1, V1>,
-    rhs: InductiveKeyPath<Root, N2, V2>
-) -> Bool { lhs.isSuperpath(of: rhs) }
-
-public func <=~ <Root, N1, V1, N2, V2>(
-    lhs: InductiveKeyPath<Root, N1, V1>,
-    rhs: InductiveKeyPath<Root, N2, V2>
-) -> Bool { rhs.isSuperpath(of: lhs) }
-
-public func >~ <Root, N1, V1, N2, V2>(
-    lhs: InductiveKeyPath<Root, N1, V1>,
-    rhs: InductiveKeyPath<Root, N2, V2>
-) -> Bool { lhs.isSuperpath(of: rhs) && !rhs.isSuperpath(of: lhs) }
-
-public func <~ <Root, N1, V1, N2, V2>(
-    lhs: InductiveKeyPath<Root, N1, V1>,
-    rhs: InductiveKeyPath<Root, N2, V2>
-) -> Bool { rhs.isSuperpath(of: lhs) && !lhs.isSuperpath(of: rhs) }
-
 @_spi(Internals)
 public protocol _InductiveKeyPathComponents {
     var componentKeyPaths: [AnyKeyPath] { get }
@@ -216,9 +148,7 @@ public protocol _InductiveKeyPathComponents {
 // Conformance declaration — SPI-gated so external modules can downcast to
 // `any _InductiveKeyPathComponents` when they import with the SPI token.
 @_spi(Internals)
-extension InductiveKeyPath: _InductiveKeyPathComponents {}
-
-extension InductiveKeyPath {
+extension InductiveKeyPath: _InductiveKeyPathComponents {
     /// The flat sequence of single-hop key paths that make up this path.
     ///
     /// The identity path (`#inductive(\Root.self)`) yields an empty sequence,

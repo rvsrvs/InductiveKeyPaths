@@ -1,4 +1,4 @@
-import InductiveKeyPath
+@_spi(Internals) import InductiveKeyPath
 
 /// Demonstrates the superpath / subpath partial order and its practical use.
 ///
