@@ -28,14 +28,14 @@ public func runBasicExamples() {
     )
 
     // Leaf — single hop, Next is Never (no intermediate type).
-    let namePath: InductiveKeyPath<Blog, Never, String> = #inductive(\Blog.name)
+    let namePath: InductiveKeyPath<_, Never, _> = #inductive(\Blog.name)
     print("Leaf path  \\Blog.name")
     print("  Type:  InductiveKeyPath<Blog, Never, String>")
     print("  Value: \(blog[keyPath: namePath.keyPath])")
     print()
 
     // 2-hop — Next = Author, the first (and only) intermediate type.
-    let displayNamePath: InductiveKeyPath<Blog, Author, String> = #inductive(\Blog.owner.displayName)
+    let displayNamePath: InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.displayName)
     print("2-hop path \\Blog.owner.displayName")
     print("  Type:  InductiveKeyPath<Blog, Author, String>  (Next = Author)")
     print("  Value: \(blog[keyPath: displayNamePath.keyPath])")
@@ -43,14 +43,14 @@ public func runBasicExamples() {
 
     // 3-hop — Next is still Author because Next always records the FIRST hop's destination.
     // AuthorProfile (the second intermediate type) is visible only in componentKeyPaths.
-    let bioPath: InductiveKeyPath<Blog, Author, String> = #inductive(\Blog.owner.profile.bio)
+    let bioPath: InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.profile.bio)
     print("3-hop path \\Blog.owner.profile.bio")
     print("  Type:  InductiveKeyPath<Blog, Author, String>  (Next = Author, not AuthorProfile)")
     print("  Value: \(blog[keyPath: bioPath.keyPath])")
     print()
 
     // 4-hop — Next is Author; AuthorProfile and ContactInfo are inside the chain.
-    let emailPath: InductiveKeyPath<Blog, Author, String> = #inductive(\Blog.owner.profile.contact.email)
+    let emailPath: InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.profile.contact.email)
     print("4-hop path \\Blog.owner.profile.contact.email")
     print("  Type:  InductiveKeyPath<Blog, Author, String>")
     print("  Value: \(blog[keyPath: emailPath.keyPath])")
@@ -63,7 +63,7 @@ public func runBasicExamples() {
     print()
 
     // componentKeyPaths — the full structural breakdown, regardless of chain depth.
-    let handlePath: InductiveKeyPath<Blog, Author, String> = #inductive(\Blog.owner.profile.contact.handle)
+    let handlePath: InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.profile.contact.handle)
     print("componentKeyPaths for \\Blog.owner.profile.contact.handle:")
     for (i, kp) in handlePath.componentKeyPaths.enumerated() {
         print("  [\(i)]: \(kp)")
@@ -71,7 +71,7 @@ public func runBasicExamples() {
     print()
 
     // Identity path — zero components, a superpath of every path from Blog.
-    let identity: InductiveKeyPath<Blog, Never, Blog> = #inductive(\Blog.self)
+    let identity: InductiveKeyPath<_, Never, _> = #inductive(\Blog.self)
     print("Identity path \\Blog.self")
     print("  componentKeyPaths: \(identity.componentKeyPaths)  (empty — zero hops)")
     print()

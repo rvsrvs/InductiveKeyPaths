@@ -35,10 +35,10 @@ public func runTypeConstrainedFunctionExamples() {
         blog[keyPath: path.keyPath]
     }
 
-    let postTitle:    InductiveKeyPath<Blog, Post, String> = #inductive(\Blog.featured.title)
-    let postViews:    InductiveKeyPath<Blog, Post, Int>    = #inductive(\Blog.featured.engagement.views)
-    let postLikes:    InductiveKeyPath<Blog, Post, Int>    = #inductive(\Blog.featured.engagement.likes)
-    let postWordCount: InductiveKeyPath<Blog, Post, Int>   = #inductive(\Blog.featured.wordCount)
+    let postTitle:    InductiveKeyPath<_, Post, _>  = #inductive(\Blog.featured.title)
+    let postViews:    InductiveKeyPath<_, Post, _>  = #inductive(\Blog.featured.engagement.views)
+    let postLikes:    InductiveKeyPath<_, Post, _>  = #inductive(\Blog.featured.engagement.likes)
+    let postWordCount: InductiveKeyPath<_, Post, _> = #inductive(\Blog.featured.wordCount)
 
     print("Post-scoped paths (Next = Post):")
     print("  title:      \(readPostField(postTitle,     from: blog))")
@@ -52,10 +52,10 @@ public func runTypeConstrainedFunctionExamples() {
         blog[keyPath: path.keyPath]
     }
 
-    let authorName:      InductiveKeyPath<Blog, Author, String> = #inductive(\Blog.owner.displayName)
-    let authorBio:       InductiveKeyPath<Blog, Author, String> = #inductive(\Blog.owner.profile.bio)
-    let authorFollowers: InductiveKeyPath<Blog, Author, Int>    = #inductive(\Blog.owner.stats.followers)
-    let authorViews:     InductiveKeyPath<Blog, Author, Int>    = #inductive(\Blog.owner.stats.totalViews)
+    let authorName:      InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.displayName)
+    let authorBio:       InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.profile.bio)
+    let authorFollowers: InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.stats.followers)
+    let authorViews:     InductiveKeyPath<_, Author, _> = #inductive(\Blog.owner.stats.totalViews)
 
     print("Author-scoped paths (Next = Author):")
     print("  displayName: \(readAuthorField(authorName,      from: blog))")

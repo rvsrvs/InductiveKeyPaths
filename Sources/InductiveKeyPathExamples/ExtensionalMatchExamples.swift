@@ -88,9 +88,9 @@ public func runExtensionalMatchExamples() {
     //   emailPath3 = \Blog.self.owner.profile...email   (same morphism, Next=Blog — different type)
     //   blogRoot   = \Blog.self                         (0 components — maximum element)
 
-    let blogRoot:   InductiveKeyPath<Blog, Never, Blog>   = #inductive(\Blog.self)
-    let ownerPath:  InductiveKeyPath<Blog, Never, Author>  = #inductive(\Blog.owner)
-    let ownerPath2: InductiveKeyPath<Blog, Blog,  Author>  = #inductive(\Blog.self.owner)
+    let blogRoot:   InductiveKeyPath<_, Never, _>   = #inductive(\Blog.self)
+    let ownerPath:  InductiveKeyPath<_, Never, _>  = #inductive(\Blog.owner)
+    let ownerPath2: InductiveKeyPath<_, Blog,  _>  = #inductive(\Blog.self.owner)
 
     print("Extensional partial order — prefix relation across Next types:")
     print()

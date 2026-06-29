@@ -17,6 +17,29 @@ extension InductiveKeyPathElement {
 }
 
 // MARK: - InductiveKeyPath
+
+/// A type-safe, inductively-defined key path from `Root` to `Value` through an
+/// intermediate type `Next`.
+///
+/// ## Why `any InductiveKeyPathElement<Next, Value>` in `branch`
+///
+/// In a language with Generalized Algebraic Data Types (GADTs), the `branch`
+/// case could introduce its own generic parameter for the child's internal
+/// intermediate type — call it `ChildNext` — scoped only to that case:
+///
+/// ```
+/// // Hypothetical GADT syntax — not valid Swift
+/// case branch<ChildNext>(
+///     keyPath: KeyPath<Root, Next>,
+///     child:   InductiveKeyPath<Next, ChildNext, Value>
+/// )
+/// ```
+///
+/// Swift enum cases cannot introduce per-case generic parameters, so `ChildNext`
+/// cannot be scoped to `branch` alone. The existential
+/// `any InductiveKeyPathElement<Next, Value>` is the idiomatic workaround:
+/// it erases `ChildNext` while preserving the two constraints that matter —
+/// the child's root equals `Next`, and the child's value equals `Value`.
 public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable {
     case branch(
         keyPath: KeyPath<Root, Next>,
@@ -25,12 +48,12 @@ public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable {
     case leaf(KeyPath<Root, Value>)
 }
 
-// MARK: - Initializers
 extension KeyPath: InductiveKeyPathElement {
     typealias Next = Never
     public var keyPath: Self { self }
 }
 
+// MARK: - Leaf Initializers
 public extension InductiveKeyPath where Next == Never {
     init(keyPath: KeyPath<Root, Value>) {
         self = .leaf(keyPath)
@@ -38,7 +61,6 @@ public extension InductiveKeyPath where Next == Never {
 }
 
 // MARK: - Composing initializers
-
 public extension InductiveKeyPath {
     init(
         _ kp1: KeyPath<Root, Next>,

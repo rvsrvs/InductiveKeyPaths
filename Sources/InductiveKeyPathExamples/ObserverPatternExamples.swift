@@ -60,7 +60,7 @@ public func runObserverPatternExamples() {
     ]
 
     // Simulate a change at \Blog.featured.engagement.views.
-    let changedPath: InductiveKeyPath<Blog, Post, Int> = #inductive(\Blog.featured.engagement.views)
+    let changedPath: InductiveKeyPath<_, Post, _> = #inductive(\Blog.featured.engagement.views)
 
     print("Change detected at path: \\Blog.featured.engagement.views")
     print()

@@ -155,7 +155,7 @@ struct ExtensionalMatchTests {
     }
 
     @Test func extensionalSuperpath_reflexivity_crossNext() {
-        let path1: InductiveKeyPath<GrandParent, Parent1,     Int> =
+        let path1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
         let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.base1.i)
@@ -165,11 +165,11 @@ struct ExtensionalMatchTests {
     }
 
     @Test func extensionalSuperpath_prefixOrder_crossNext() {
-        let gp1:  InductiveKeyPath<GrandParent, Never,       GrandParent> = #inductive(\GrandParent.self)
-        let p1:   InductiveKeyPath<GrandParent, Never,       Parent1>     = #inductive(\GrandParent.parent1)
-        let b1:   InductiveKeyPath<GrandParent, Parent1,     Base1>       = #inductive(\GrandParent.parent1.base1)
+        let gp1:  InductiveKeyPath<_, Never, _>       = #inductive(\GrandParent.self)
+        let p1:   InductiveKeyPath<_, Never, _>       = #inductive(\GrandParent.parent1)
+        let b1:   InductiveKeyPath<_, Parent1, _>     = #inductive(\GrandParent.parent1.base1)
         // i_id: same morphism as a 3-hop path but Next=GrandParent from leading identity
-        let i_id: InductiveKeyPath<GrandParent, GrandParent, Int>         = #inductive(\GrandParent.self.parent1.base1.i)
+        let i_id: InductiveKeyPath<_, GrandParent, _> = #inductive(\GrandParent.self.parent1.base1.i)
 
         // identity (empty) is superpath of everything
         #expect(gp1 >=~ p1)
