@@ -6,10 +6,10 @@ import Testing
 // Four paths from GrandParent to Int that all represent the same morphism
 // after cut-eliminating identity (\.self) hops:
 //
-//   path1: InductiveKeyPath<GrandParent, Parent1,    Int>  — no identity hops
-//   path2: InductiveKeyPath<GrandParent, Parent1,    Int>  — identity hops in middle, same Next
-//   path3: InductiveKeyPath<GrandParent, GrandParent,Int>  — leading identity, different Next
-//   path4: InductiveKeyPath<GrandParent, GrandParent,Int>  — more identity hops, different Next
+//   path1: InductiveKeyPath<_, Parent1,    _>  — no identity hops
+//   path2: InductiveKeyPath<_, Parent1,    _>  — identity hops in middle, same Next
+//   path3: InductiveKeyPath<_, GrandParent,_>  — leading identity, different Next
+//   path4: InductiveKeyPath<_, GrandParent,_>  — more identity hops, different Next
 //
 // All four share componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i].
 //
@@ -65,9 +65,9 @@ struct ExtensionalMatchTests {
     // MARK: - Extensional equality (~=): same component sequence across Next types
 
     @Test func sameNext_identityMiddle_extensionallyEqual() {
-        let path1: InductiveKeyPath<GrandParent, Parent1, Int> =
+        let path1: InductiveKeyPath<_, Parent1, _> =
             #inductive(\GrandParent.parent1.base1.i)
-        let path2: InductiveKeyPath<GrandParent, Parent1, Int> =
+        let path2: InductiveKeyPath<_, Parent1, _> =
             #inductive(\GrandParent.parent1.self.base1.self.i)
         #expect(path1 ~= path2)
         #expect(path2 ~= path1)
@@ -84,13 +84,13 @@ struct ExtensionalMatchTests {
     }
 
     @Test func allFour_mutuallyExtensionallyEqual() {
-        let path1: InductiveKeyPath<GrandParent, Parent1,     Int> =
+        let path1: InductiveKeyPath<_, Parent1,     _> =
             #inductive(\GrandParent.parent1.base1.i)
-        let path2: InductiveKeyPath<GrandParent, Parent1,     Int> =
+        let path2: InductiveKeyPath<_, Parent1,     _> =
             #inductive(\GrandParent.parent1.self.base1.self.i)
-        let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
+        let path3: InductiveKeyPath<_, GrandParent, _> =
             #inductive(\GrandParent.self.parent1.base1.i)
-        let path4: InductiveKeyPath<GrandParent, GrandParent, Int> =
+        let path4: InductiveKeyPath<_, GrandParent, _> =
             #inductive(\GrandParent.self.parent1.self.base1.self.i)
 
         #expect(path1 ~= path2)

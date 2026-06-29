@@ -142,17 +142,34 @@ extension InductiveKeyPath: Hashable, Equatable {
 
 // MARK: - Extensional match (~=)
 
+// ~= is extensional equality: true when both paths have the same cut-eliminated
+// component sequence, regardless of structural representation or Next type.
+//
+// Two overloads handle the two cases:
+//
+//   same-type free function (Next shared): for path1 ~= path2 (same Next type).
+//     A free function is required here because Swift's overload resolution prefers
+//     the stdlib's free function ~=<T:Equatable>(a:T,b:T) over a static member when
+//     both operands share the same type. This same-type free function is more
+//     structurally specific (constrains both sides to the same IKP<Root,Next,Value>)
+//     than either the static member or the stdlib overload, so it wins.
+//
+//   cross-Next static member (N2 free): for path1 ~= path3 (different Next types).
+//     The stdlib's ~=<T> cannot unify across different types, so only our static
+//     member applies. Defined as a static member (not a free function) to avoid
+//     introducing a cross-Next free function that would be ambiguous with the stdlib
+//     for same-type calls.
+//
+// Same Root and Value are required — different destinations are never extensionally
+// equivalent.
+public func ~= <Root, Next, Value>(
+    lhs: InductiveKeyPath<Root, Next, Value>,
+    rhs: InductiveKeyPath<Root, Next, Value>
+) -> Bool {
+    lhs.componentKeyPaths == rhs.componentKeyPaths
+}
+
 extension InductiveKeyPath {
-    // ~= is extensional equality: true when both paths have the same cut-eliminated
-    // component sequence, regardless of structural representation or Next type.
-    //
-    // Defined as a static method (not a free function) so it takes priority over
-    // the standard library's Equatable ~= overload for same-type operands.
-    //
-    // Same Root and Value are required — different destinations are never extensionally
-    // equivalent. The rhs Next (N2) is free, allowing:
-    //   path1 ~= path2  — same Next, differ only by identity hops  (structural ≠, extensional =)
-    //   path1 ~= path3  — different Next due to leading identity hop (different Swift types, extensional =)
     public static func ~= <N2>(lhs: Self, rhs: InductiveKeyPath<Root, N2, Value>) -> Bool {
         lhs.componentKeyPaths == rhs.componentKeyPaths
     }
