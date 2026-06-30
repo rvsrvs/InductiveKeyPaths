@@ -9,11 +9,10 @@
 
 // Static form: paths are type-level constants, accessible as CompanyPaths.hubCity
 // without ever constructing an instance.
-public struct DependentTypePath: DependentTypes {
+public struct HubCity: DependentTypes {
     #keypath("value", \Company.division.region.hub.city, access: .public, static: true)
-}
-public extension DependentTypePath {
-    var hubCity: D { Self.value }
+    //public static let value = InductiveKeyPath(\Company.division, InductiveKeyPath(\.region, InductiveKeyPath(\.hub, \.city)))
+    var next: D.Next.Type { D.Next.self }
 }
 
 public func runDependentTypeExamples() {
@@ -39,22 +38,23 @@ public func runDependentTypeExamples() {
 
     // Static paths are accessed directly on the type — no instance needed.
     print("Static paths via CompanyPaths (no instance required):")
-    print("  hubCity:   \(company[keyPath: DependentTypePath.value.keyPath])")
+    print("  hubCity:   \(company[keyPath: HubCity.value.keyPath])")
     print()
 
     // Instance paths require construction but otherwise behave identically.
-    let p = DependentTypePath()
+    let p = HubCity()
     print("Instance paths via DependentTypePaths:")
-    print("  hubCity:   \(company[keyPath: DependentTypePath.value.keyPath])")
+    print("  hubCity:   \(company[keyPath: HubCity.value.keyPath])")
     print()
 
     // Both forms produce equal InductiveKeyPath values.
     print("Static and instance paths are equal:")
-    print("  hubCity equal:   \(DependentTypePath.value == p.hubCity)")
+    print("  hubCity equal:   \(HubCity.value == p.value)")
     print()
 
     // Both forms produce equal InductiveKeyPath values.
     print("Base Type")
-    print("  D equal:   \(DependentTypePath.D.self)")
+    print("  D equal:   \(HubCity.D.self)")
+    print("  D.Next equal:   \(HubCity.D.Next.self)")
     print()
 }

@@ -26,7 +26,9 @@
 //     for same-type calls.
 //
 // Same Root and Value are required — different destinations are never extensionally
-// equivalent.
+// equivalent,  but there can be many overloads to cover various cases of Next,
+// all of which use strict equality of the _componentKeyPaths_, because the component
+// keypaths were put through cut elimination on construction.
 public func ~= <Root, Next, Value>(
     lhs: InductiveKeyPath<Root, Next, Value>,
     rhs: InductiveKeyPath<Root, Next, Value>

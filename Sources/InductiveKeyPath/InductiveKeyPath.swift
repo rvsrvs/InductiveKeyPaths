@@ -41,17 +41,12 @@ extension InductiveKeyPathElement {
 /// `any InductiveKeyPathElement<Next, Value>` is the idiomatic workaround:
 /// it erases `ChildNext` while preserving the two constraints that matter —
 /// the child's root equals `Next`, and the child's value equals `Value`.
-public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable {
+public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable, InductiveTypes {
     case branch(
         keyPath: KeyPath<Root, Next>,
         child: any InductiveKeyPathElement<Next, Value>
     )
     case leaf(KeyPath<Root, Value>)
-}
-
-extension KeyPath: InductiveKeyPathElement {
-    typealias Next = Never
-    public var keyPath: Self { self }
 }
 
 // MARK: - Leaf Initializers
@@ -63,11 +58,12 @@ public extension InductiveKeyPath where Next == Never {
 
 // MARK: - Composing initializers
 public extension InductiveKeyPath {
+    typealias Leaf = InductiveKeyPath<Next, Never, Value>
     init(
         _ kp1: KeyPath<Root, Next>,
         _ kp2: KeyPath<Next, Value>
     ) {
-        self = .branch(keyPath: kp1, child: InductiveKeyPath<_, Never, _>(keyPath: kp2))
+        self = .branch(keyPath: kp1, child: Leaf(keyPath: kp2))
     }
 
     init<TailNext>(
@@ -86,57 +82,6 @@ extension InductiveKeyPath: InductiveKeyPathElement {
             case .branch(let kp, let child):
                 return kp.appending(path: child.keyPath)
         }
-    }
-}
-
-extension InductiveKeyPath: Hashable, Equatable {
-    // Hash is aligned with ~= (extensional equality): determined by the
-    // cut-eliminated component sequence, not the structural representation.
-    // Paths that differ only by identity hops hash identically.
-    public func hash(into hasher: inout Hasher) {
-        for kp in componentKeyPaths { hasher.combine(kp) }
-    }
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        switch (lhs, rhs) {
-        case (.leaf(let l), .leaf(let r)):
-            return l == r
-        case (.branch(let lkp, let lchild), .branch(let rkp, let rchild)):
-            return lkp == rkp && lchild.isEqual(to: rchild)
-        default:
-            return false
-        }
-    }
-
-    public func isEqual(to other: Self) -> Bool {
-        return self == other
-    }
-
-    public func isSuperpath<N, OtherValue>(of other: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
-        let mine   = componentKeyPaths
-        let theirs = other.componentKeyPaths
-        guard mine.count <= theirs.count else { return false }
-        return zip(mine, theirs).allSatisfy { $0 == $1 }
-    }
-
-    public func isSubpath<N, OtherValue>(of other: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
-        other.isSuperpath(of: self)
-    }
-
-    public static func >= <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
-        lhs.isSuperpath(of: rhs)
-    }
-
-    public static func <= <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
-        lhs.isSubpath(of: rhs)
-    }
-
-    public static func > <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
-        lhs.isSuperpath(of: rhs) && !rhs.isSuperpath(of: lhs)
-    }
-
-    public static func < <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
-        lhs.isSubpath(of: rhs) && !rhs.isSubpath(of: lhs)
     }
 }
 
