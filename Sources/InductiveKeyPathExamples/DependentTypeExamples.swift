@@ -7,13 +7,40 @@
 
 @_spi(Internals) import InductiveKeyPath
 
-// Static form: paths are type-level constants, accessible as CompanyPaths.hubCity
-// without ever constructing an instance.
-public struct HubCity: DependentTypes {
-    #keypath("value", \Company.division.region.hub.city, access: .public, static: true)
-    //public static let value = InductiveKeyPath(\Company.division, InductiveKeyPath(\.region, InductiveKeyPath(\.hub, \.city)))
-    var next: D.Next.Type { D.Next.self }
+// MARK: - @Inductive examples
+//
+// The @Inductive macro generates the full DependentTypes conformance from a
+// single key-path attribute.  The three declarations that used to be written
+// by hand:
+//
+//   extension HubCity: DependentTypes {
+//       #keypath("value", \Company.division.region.hub.city, access: .public, static: true)
+//       var next: D.Next.Type { D.Next.self }
+//   }
+//
+// collapse to one annotated, empty struct body.  Note: the conformance is
+// added by the macro's generated extension, so the struct body must NOT also
+// list DependentTypes (that would be a redundant conformance error).
+
+@Inductive(keyPath: \Company.division)
+public struct CompanyDivision {}
+
+@Inductive(keyPath: \Company.division.region.hub)
+public struct RegionHub {}
+extension RegionHub {
+    public struct Hop {
+        //        #keypath("value", \D.Next.region, access: .public, static: true)
+        public static let value = InductiveKeyPath(\D.Next.self, \.region)
+    }
 }
+
+@Inductive(keyPath: \Company.division.region.hub.city)
+public struct HubCity {}
+
+@Inductive(keyPath: \Company.division.region.hub.department.team.headcount)
+public struct TeamHeadcount {}
+
+// MARK: -
 
 public func runDependentTypeExamples() {
     let company = Company(
@@ -33,28 +60,28 @@ public func runDependentTypeExamples() {
         )
     )
 
-    print("=== Dependent Type Examples ===")
+    print("=== @Inductive Dependent Type Examples ===")
     print()
 
-    // Static paths are accessed directly on the type — no instance needed.
-    print("Static paths via CompanyPaths (no instance required):")
-    print("  hubCity:   \(company[keyPath: HubCity.value.keyPath])")
+    // .value is the static InductiveKeyPath the macro generates via #keypath.
+    print("Key-path reads via macro-generated .value:")
+    print("  1-hop  CompanyDivision → \(company[keyPath: CompanyDivision.value.keyPath].name)")
+    print("  3-hop  RegionHub       → \(company[keyPath: RegionHub.value.keyPath].city)")
+    print("  4-hop  HubCity         → \(company[keyPath: HubCity.value.keyPath])")
+    print("  6-hop  TeamHeadcount   → \(company[keyPath: TeamHeadcount.value.keyPath])")
     print()
 
-    // Instance paths require construction but otherwise behave identically.
+    // D is the type of .value; D.Next is its inductive tail type.
+    print("Inductive structure (D and D.Next):")
+    print("  CompanyDivision.D      = \(CompanyDivision.D.self)")
+    print("  CompanyDivision.D.Next = \(CompanyDivision.D.Next.self)")
+    print()
+    print("  HubCity.D      = \(HubCity.D.self)")
+    print("  HubCity.D.Next = \(HubCity.D.Next.self)")
+    print()
+
+    // Static and instance .value are identical.
     let p = HubCity()
-    print("Instance paths via DependentTypePaths:")
-    print("  hubCity:   \(company[keyPath: HubCity.value.keyPath])")
-    print()
-
-    // Both forms produce equal InductiveKeyPath values.
-    print("Static and instance paths are equal:")
-    print("  hubCity equal:   \(HubCity.value == p.value)")
-    print()
-
-    // Both forms produce equal InductiveKeyPath values.
-    print("Base Type")
-    print("  D equal:   \(HubCity.D.self)")
-    print("  D.Next equal:   \(HubCity.D.Next.self)")
+    print("Static and instance .value are equal: \(HubCity.value == p.value)")
     print()
 }

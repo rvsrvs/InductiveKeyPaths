@@ -6,5 +6,6 @@ struct InductiveKeyPathPlugin: CompilerPlugin {
     let providingMacros: [Macro.Type] = [
         InductiveMacro.self,
         KeypathMacro.self,
+        InductiveAttachedMacro.self,
     ]
 }

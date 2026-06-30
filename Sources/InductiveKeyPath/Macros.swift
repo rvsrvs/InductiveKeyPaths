@@ -69,3 +69,25 @@ public macro keypath<Root, Value>(
     access: KeyPathAccess,
     `static`: Bool
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "KeypathMacro")
+
+// MARK: - @Inductive (attached)
+
+/// Generates a `DependentTypes` conformance extension for the attached struct,
+/// providing `value` (the full `InductiveKeyPath`) and `next` (the first intermediate type).
+///
+///     @Inductive(keyPath: \Company.division.region.hub.city)
+///     public struct HubCity: DependentTypes { }
+///
+/// Expands to:
+///
+///     extension HubCity: DependentTypes {
+///         #keypath("value", \Company.division.region.hub.city, access: .public, static: true)
+///         var next: D.Next.Type { D.Next.self }
+///     }
+///
+/// The key path literal must have an explicit root type.
+/// Can only be applied to a struct.
+@attached(extension, conformances: DependentTypes, names: named(value), named(next))
+public macro Inductive<Root, Value>(
+    keyPath: KeyPath<Root, Value>
+) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")

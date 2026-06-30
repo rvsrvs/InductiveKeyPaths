@@ -83,6 +83,30 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
+    @Test func memberTypeRoot_singleComponent_usesIdentityBranch() {
+        assertMacro {
+            """
+            #keypath("value", \\D.Next.region, access: .public, static: true)
+            """
+        } expansion: {
+            """
+            public static let value = InductiveKeyPath(\\D.Next.self, \\.region)
+            """
+        }
+    }
+
+    @Test func deepMemberTypeRoot_multipleTypeSegments_usesIdentityBranch() {
+        assertMacro {
+            """
+            #keypath("value", \\D.Next.Next.something, access: .public, static: true)
+            """
+        } expansion: {
+            """
+            public static let value = InductiveKeyPath(\\D.Next.Next.self, \\.something)
+            """
+        }
+    }
+
     @Test func twoHop() {
         assertMacro {
             """
@@ -191,6 +215,85 @@ struct KeyPathDeclarationMacroExpansionTests {
             """
         } expansion: {
             ""
+        }
+    }
+}
+
+@Suite(
+    "InductiveAttachedMacro expansion",
+    .macros(["Inductive": InductiveAttachedMacro.self], record: RecordingUtilities.recordMode)
+)
+struct InductiveAttachedMacroExpansionTests {
+
+    @Test func hubCity_fourHop() {
+        assertMacro {
+            """
+            @Inductive(keyPath: \\Company.division.region.hub.city)
+            public struct HubCity {}
+            """
+        } expansion: {
+            """
+            public struct HubCity {}
+
+            extension HubCity: DependentTypes {
+                #keypath("value", \\Company.division.region.hub.city, access: .public, static: true)
+                var next: D.Next.Type {
+                    D.Next.self
+                }
+            }
+            """
+        }
+    }
+
+    @Test func singleHop() {
+        assertMacro {
+            """
+            @Inductive(keyPath: \\Company.division)
+            public struct CompanyDivision {}
+            """
+        } expansion: {
+            """
+            public struct CompanyDivision {}
+
+            extension CompanyDivision: DependentTypes {
+                #keypath("value", \\Company.division, access: .public, static: true)
+                var next: D.Next.Type {
+                    D.Next.self
+                }
+            }
+            """
+        }
+    }
+
+    @Test func missingRootType_emitsDiagnostic() {
+        assertMacro {
+            """
+            @Inductive(keyPath: \\.division.region)
+            public struct HubCity {}
+            """
+        } diagnostics: {
+            """
+            @Inductive(keyPath: \\.division.region)
+            ┬─────────────────────────────────────
+            ╰─ 🛑 @Inductive requires an explicit root type, e.g. \\Root.property not \\.property
+            public struct HubCity {}
+            """
+        }
+    }
+
+    @Test func attachedToClass_emitsDiagnostic() {
+        assertMacro {
+            """
+            @Inductive(keyPath: \\Company.division)
+            public class BadTarget {}
+            """
+        } diagnostics: {
+            """
+            @Inductive(keyPath: \\Company.division)
+            ┬─────────────────────────────────────
+            ╰─ 🛑 @Inductive can only be applied to a struct
+            public class BadTarget {}
+            """
         }
     }
 }

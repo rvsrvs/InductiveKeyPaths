@@ -90,8 +90,39 @@ extension InductiveMacro {
     static func generate(root: String?, components: [String]) -> String {
         precondition(!components.isEmpty)
 
+        // SwiftSyntax does not parse nested-type chains into the root — it emits only
+        // the first identifier as the root and leaves the rest as components.
+        // e.g. \D.Next.Next.region → root="D", components=["Next","Next","region"]
+        // Drain consecutive uppercase-leading segments from the front: they are nested
+        // type names that belong to the root type, not stored-property hops.
+        var effectiveRoot = root
+        var propComponents = components
+        if root != nil {
+            var idx = 0
+            while idx < propComponents.count, propComponents[idx].first?.isUppercase == true {
+                effectiveRoot = effectiveRoot.map { "\($0).\(propComponents[idx])" }
+                idx += 1
+            }
+            if idx > 0 { propComponents = Array(propComponents[idx...]) }
+        }
+        let consumedTypePrefix = effectiveRoot != root
+
+        // With a consumed type prefix the effective root is a member type (D.Next.Next…).
+        // Use the identity-branch form so Next is that member type, not Never.
+        if consumedTypePrefix {
+            let anchor = "\\\(effectiveRoot!).self"
+            if propComponents.isEmpty {
+                return "InductiveKeyPath(keyPath: \(anchor))"
+            }
+            if propComponents.count == 1 {
+                return "InductiveKeyPath(\(anchor), \\.\(propComponents[0]))"
+            }
+            let tail = generate(root: nil, components: propComponents)
+            return "InductiveKeyPath(\(anchor), \(tail))"
+        }
+
         func kp(_ i: Int) -> String {
-            if i == 0, let r = root { return "\\\(r).\(components[0])" }
+            if i == 0, let r = effectiveRoot { return "\\\(r).\(components[0])" }
             return "\\.\(components[i])"
         }
 
