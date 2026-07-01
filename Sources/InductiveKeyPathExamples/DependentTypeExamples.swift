@@ -25,19 +25,8 @@
 @Inductive(keyPath: \Company.division)
 public struct CompanyDivision {}
 
-@Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyToHub {
-    public typealias Root = Company
-    @Inductive(keyPath: \Company.division)
-    public struct Division {
-        @Inductive(keyPath: \Company.division.region)
-        public struct Region {
-            @Inductive(keyPath: \Company.division.region.hub)
-            public struct Hub {
-            }
-        }
-    }
-}
+@Inductive(rootKeyPath: \Company.division.region.hub)
+public struct CompanyToHub {}
 
 @Inductive(keyPath: \Company.division.region.hub.city)
 public struct HubCity {}
@@ -64,8 +53,6 @@ public func runDependentTypeExamples() {
             )
         )
     )
-    print("=== CompanyToHub.Division.Region.Hub.D.Value.Type = \(CompanyToHub.Division.Region.Hub.D.Value.self)")
-
     print("=== @Inductive Dependent Type Examples ===")
     print()
 

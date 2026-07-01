@@ -8,3 +8,9 @@ struct GrandParent { var base3: Base3; var parent1: Parent1; var i: Int = 3 }
 struct GreatGrandParent { var grandParent: GrandParent }
 struct Ancestor { var greatGrandParent: GreatGrandParent }
 struct PrimalAncestor { var ancestor: Ancestor }
+
+// Org hierarchy for @Inductive(rootKeyPath:) runtime tests
+struct Company { var division: Division }
+struct Division { var region: Region }
+struct Region { var hub: Hub }
+struct Hub { var city: String }

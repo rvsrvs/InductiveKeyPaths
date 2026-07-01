@@ -239,3 +239,23 @@ public struct KeypathMacro: DeclarationMacro {
         return [decl]
     }
 }
+
+// MARK: - UpperCamelCase conversion
+
+extension String {
+    /// Converts a Swift property name to UpperCamelCase for use as a generated struct name.
+    ///
+    /// - `"division"`  → `"Division"`  (lowercase → capitalise first letter)
+    /// - `"hubCity"`   → `"HubCity"`   (camelCase → capitalise first letter)
+    /// - `"hub_city"`  → `"HubCity"`   (snake_case → split on `_`, capitalise each word)
+    /// - `"HubCity"`   → `"HubCity"`   (already UpperCamelCase → no change)
+    var upperCamelCased: String {
+        guard !isEmpty else { return self }
+        if contains("_") {
+            return split(separator: "_")
+                .map { $0.prefix(1).uppercased() + $0.dropFirst() }
+                .joined()
+        }
+        return prefix(1).uppercased() + dropFirst()
+    }
+}

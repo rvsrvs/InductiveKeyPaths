@@ -91,3 +91,42 @@ public macro keypath<Root, Value>(
 public macro Inductive<Root, Value>(
     keyPath: KeyPath<Root, Value>
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
+
+/// Generates a `DependentTypes` conformance for the outer struct **and** a fully-typed
+/// nested struct hierarchy — one named struct per intermediate hop — each itself conforming
+/// to `DependentTypes` with its own prefix `value` key path.
+///
+///     @Inductive(rootKeyPath: \Company.division.region.hub)
+///     public struct CompanyToHub {}
+///
+/// Expands to an extension conforming `CompanyToHub` to `DependentTypes` (with the full
+/// key path as `value`), plus members: `typealias Root = Company` and a nested struct
+/// per intermediate hop (`Division`, `Region`, `Hub`), each also conforming to
+/// `DependentTypes` with the prefix path ending at that hop.
+///
+/// Intermediate struct names are derived by converting each key path component to
+/// UpperCamelCase (`division` → `Division`, `hubCity` → `HubCity`).
+///
+/// The key path literal must have an explicit root type.
+/// Can only be applied to a struct.
+@attached(member, names: named(Root), arbitrary)
+@attached(extension, conformances: DependentTypes, names: named(value), named(next))
+public macro Inductive<Root, Value>(
+    rootKeyPath: KeyPath<Root, Value>
+) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
+
+/// Same as `Inductive(rootKeyPath:)` but with explicit names for every struct in the
+/// generated hierarchy, including the leaf.  `names` must contain exactly as many entries
+/// as there are key path components (one per hop).
+///
+///     @Inductive(rootKeyPath: \Company.division.region.hub, names: ["Div", "Reg", "Hub"])
+///     public struct CompanyToHub {}
+///
+/// The key path literal must have an explicit root type.
+/// Can only be applied to a struct.
+@attached(member, names: named(Root), arbitrary)
+@attached(extension, conformances: DependentTypes, names: named(value), named(next))
+public macro Inductive<Root, Value>(
+    rootKeyPath: KeyPath<Root, Value>,
+    names: [String]
+) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
