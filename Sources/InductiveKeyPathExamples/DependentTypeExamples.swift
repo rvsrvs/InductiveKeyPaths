@@ -26,11 +26,16 @@
 public struct CompanyDivision {}
 
 @Inductive(keyPath: \Company.division.region.hub)
-public struct RegionHub {}
-extension RegionHub {
-    public struct Hop {
-        //        #keypath("value", \D.Next.region, access: .public, static: true)
-        public static let value = InductiveKeyPath(\D.Next.self, \.region)
+public struct CompanyToHub {
+    public typealias Root = Company
+    @Inductive(keyPath: \Company.division)
+    public struct Division {
+        @Inductive(keyPath: \Company.division.region)
+        public struct Region {
+            @Inductive(keyPath: \Company.division.region.hub)
+            public struct Hub {
+            }
+        }
     }
 }
 
@@ -59,6 +64,7 @@ public func runDependentTypeExamples() {
             )
         )
     )
+    print("=== CompanyToHub.Division.Region.Hub.D.Value.Type = \(CompanyToHub.Division.Region.Hub.D.Value.self)")
 
     print("=== @Inductive Dependent Type Examples ===")
     print()
@@ -66,7 +72,7 @@ public func runDependentTypeExamples() {
     // .value is the static InductiveKeyPath the macro generates via #keypath.
     print("Key-path reads via macro-generated .value:")
     print("  1-hop  CompanyDivision → \(company[keyPath: CompanyDivision.value.keyPath].name)")
-    print("  3-hop  RegionHub       → \(company[keyPath: RegionHub.value.keyPath].city)")
+    print("  3-hop  RegionHub       → \(company[keyPath: CompanyToHub.value.keyPath].city)")
     print("  4-hop  HubCity         → \(company[keyPath: HubCity.value.keyPath])")
     print("  6-hop  TeamHeadcount   → \(company[keyPath: TeamHeadcount.value.keyPath])")
     print()

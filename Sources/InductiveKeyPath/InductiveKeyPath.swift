@@ -1,7 +1,7 @@
 public protocol InductiveKeyPathElement<
     Root,
     Value
->: Hashable, Equatable {
+>: Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
 
