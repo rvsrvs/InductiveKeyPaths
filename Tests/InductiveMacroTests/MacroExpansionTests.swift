@@ -275,7 +275,7 @@ struct InductiveAttachedMacroExpansionTests {
             """
             @Inductive(keyPath: \\.division.region)
             ┬─────────────────────────────────────
-            ╰─ 🛑 @Inductive requires an explicit root type, e.g. \\Root.property not \\.property
+            ╰─ 🛑 @Inductive requires an explicit root type — use \\Root.property or @Inductive<Root>(rootKeyPath: \\.property)
             public struct HubCity {}
             """
         }

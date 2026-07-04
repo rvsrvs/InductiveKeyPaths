@@ -2,10 +2,10 @@
 
 // MARK: - Generated type hierarchy
 //
-// @Inductive(rootKeyPath: \Company.division.region.hub.department) synthesises
-// one named nested struct per key path hop.  Each struct gets a static `value`
-// property — an InductiveKeyPath encoding the prefix up to that hop — so the
-// entire struct hierarchy doubles as a lattice of typed prefix paths:
+// @Inductive(rootKeyPath:) synthesises one named nested struct per key path
+// hop.  Each struct gets a static `value` property — an InductiveKeyPath
+// encoding the prefix up to that hop — so the entire struct hierarchy doubles
+// as a lattice of typed prefix paths:
 //
 //   CompanyToDept.Division                            value: Company → Division  (1 hop)
 //   CompanyToDept.Division.Region                     value: Company → Region    (2 hops)
@@ -20,13 +20,22 @@
 // Every path is reflexively its own superpath and subpath.
 // Paths from different branches of the same root (e.g. \Company.name vs
 // \Company.division) are unrelated — neither is a prefix of the other.
+//
+// Two equivalent syntactic forms are accepted:
+//
+//   Rooted form  — root type written inline in the key path literal:
+//       @Inductive(rootKeyPath: \Company.division.region.hub.department)
+//
+//   Generic form — root type as a type argument, relative key path:
+//       @Inductive<Company>(rootKeyPath: \.division.region.hub.department)
 
+// Rooted form: root type is explicit in the key path literal.
 @Inductive(rootKeyPath: \Company.division.region.hub.department)
 public struct CompanyToDept {}
 
-// The names: overload lets you supply explicit struct names instead of the
-// default UpperCamelCase conversion.  One name per hop, leaf last.
-@Inductive(rootKeyPath: \Company.division.region, names: ["Div", "Reg"])
+// Generic form: root type supplied as a type argument; relative key path used.
+// The names: overload is supported in both forms — one name per hop, leaf last.
+@Inductive<Company>(rootKeyPath: \.division.region, names: ["Div", "Reg"])
 public struct OrgToRegion {}
 
 // MARK: - Examples
@@ -244,9 +253,9 @@ public func runRootKeyPathAlgebraExamples() {
     // ─────────────────────────────────────────────────────────────────────────
     // 10. names: [...] variant — custom struct names
     //
-    // OrgToRegion uses names: ["Div", "Reg"], so the nested types are
-    // OrgToRegion.Div and OrgToRegion.Div.Reg instead of the auto-generated
-    // UpperCamelCase names.  The same operators apply unchanged.
+    // OrgToRegion uses the generic form @Inductive<Company> with names: ["Div", "Reg"],
+    // so the nested types are OrgToRegion.Div and OrgToRegion.Div.Reg instead of
+    // the auto-generated UpperCamelCase names.  The same operators apply unchanged.
     // ─────────────────────────────────────────────────────────────────────────
     print("10. Custom names: OrgToRegion.Div vs OrgToRegion.Div.Reg")
     print()

@@ -17,7 +17,7 @@ enum InductiveAttachedDiagnostic: DiagnosticMessage {
         case .requiresKeyPathArgument:
             return #"@Inductive requires a keyPath: argument, e.g. @Inductive(keyPath: \Root.property)"#
         case .requiresExplicitRootType:
-            return #"@Inductive requires an explicit root type, e.g. \Root.property not \.property"#
+            return #"@Inductive requires an explicit root type — use \Root.property or @Inductive<Root>(rootKeyPath: \.property)"#
         case .mustBeAttachedToStruct:
             return "@Inductive can only be applied to a struct"
         case .unsupportedComponent(let raw):
@@ -77,13 +77,16 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
             return []
         }
 
-        guard kpExpr.root != nil else {
+        guard let rootType = Self.rootType(from: node, keyPath: kpExpr) else {
             context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresExplicitRootType))
             return []
         }
 
+        let isRootKeyPath = kpArg.label?.text == "rootKeyPath"
         return try [ExtensionDeclSyntax](
             dependentTypesConformance: kpExpr,
+            rootType: rootType,
+            rootAlias: isRootKeyPath ? "Root" : nil,
             providingExtensionsOf: type
         )
     }
@@ -108,12 +111,13 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
         guard declaration.as(StructDeclSyntax.self) != nil else { return [] }
 
         guard let kpArg = args.first(where: { $0.label?.text == "rootKeyPath" }),
-              let kpExpr = kpArg.expression.as(KeyPathExprSyntax.self),
-              let rootSyntax = kpExpr.root
+              let kpExpr = kpArg.expression.as(KeyPathExprSyntax.self)
         else {
             return []
         }
-        let rootType = rootSyntax.trimmedDescription
+        guard let rootType = Self.rootType(from: node, keyPath: kpExpr) else {
+            return []
+        }
 
         var components: [String] = []
         for comp in kpExpr.components {
@@ -209,17 +213,57 @@ extension InductiveAttachedMacro {
     }
 }
 
+// MARK: - Root type extraction
+
+extension InductiveAttachedMacro {
+    /// Returns the root type name from either the key path's explicit root
+    /// (`\Root.foo`) or the attribute's first generic argument (`@Inductive<Root>`).
+    static func rootType(from node: AttributeSyntax, keyPath kpExpr: KeyPathExprSyntax) -> String? {
+        if let root = kpExpr.root {
+            return root.trimmedDescription
+        }
+        if let identType = node.attributeName.as(IdentifierTypeSyntax.self),
+           let genericArgs = identType.genericArgumentClause,
+           let firstArg = genericArgs.arguments.first {
+            return firstArg.argument.trimmedDescription
+        }
+        return nil
+    }
+}
+
 // MARK: - [ExtensionDeclSyntax] builder (§4.4.2: multi-arg → init on return type)
 
 extension Array where Element == ExtensionDeclSyntax {
     init(
         dependentTypesConformance kpExpr: KeyPathExprSyntax,
+        rootType: String,
+        rootAlias: String? = nil,
         providingExtensionsOf type: some TypeSyntaxProtocol
     ) throws {
+        // When the keypath uses the relative form (\.foo), prepend the root type
+        // to produce the rooted form (\Root.foo) that #keypath requires.
+        let fullKp: String
+        if kpExpr.root != nil {
+            fullKp = kpExpr.trimmedDescription
+        } else {
+            let rel = kpExpr.trimmedDescription  // "\.foo.bar"
+            fullKp = "\\\(rootType)\(rel.dropFirst())"  // "\Root.foo.bar"
+        }
+        let keyPathDecl: String
+        if let alias = rootAlias {
+            let compParts = kpExpr.components.compactMap { comp -> String? in
+                comp.component.as(KeyPathPropertyComponentSyntax.self)?.declName.baseName.text
+            }
+            keyPathDecl = compParts.isEmpty
+                ? ""
+                : "\n    public static let keyPath = \\\(alias).\(compParts.joined(separator: "."))"
+        } else {
+            keyPathDecl = ""
+        }
         self = [
             try ExtensionDeclSyntax("""
                 extension \(type.trimmed): DependentTypes {
-                    #keypath("value", \(kpExpr.trimmed), access: .public, static: true)
+                    #keypath("value", \(raw: fullKp), access: .public, static: true)\(raw: keyPathDecl)
                     var next: D.Next.Type { D.Next.self }
                 }
                 """)
