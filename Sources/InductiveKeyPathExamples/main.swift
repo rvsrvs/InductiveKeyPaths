@@ -1,4 +1,4 @@
-import InductiveKeyPath
+import KeyPathAlgebra
 
 print("╔══════════════════════════════════════════════╗")
 print("║       InductiveKeyPath Macro Examples         ║")
@@ -13,4 +13,4 @@ runDeepChainExamples()
 runObserverPatternExamples()
 runDependentTypeExamples()
 runOpticAlgebraExamples()
-//runRootKeyPathAlgebraExamples()
+runRootKeyPathAlgebraExamples()

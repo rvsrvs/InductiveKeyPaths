@@ -5,6 +5,8 @@
 //  Created by Van Simmons on 6/28/26.
 //
 
+@_spi(Internals) import InductiveKeyPath
+
 // MARK: - Extensional match (~=)
 
 // ~= is extensional equality: true when both paths have the same cut-eliminated
@@ -74,4 +76,3 @@ public func <~ <Root, N1, V1, N2, V2>(
     lhs: InductiveKeyPath<Root, N1, V1>,
     rhs: InductiveKeyPath<Root, N2, V2>
 ) -> Bool { rhs.isSuperpath(of: lhs) && !lhs.isSuperpath(of: rhs) }
-

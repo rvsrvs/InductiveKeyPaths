@@ -1,3 +1,4 @@
+import KeyPathAlgebra
 @_spi(Internals) import InductiveKeyPath
 
 /// Demonstrates how InductiveKeyPath<Root, Next, Value> enables functions

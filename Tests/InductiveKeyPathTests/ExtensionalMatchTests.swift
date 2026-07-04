@@ -1,4 +1,5 @@
 @testable @_spi(Internals) import InductiveKeyPath
+import KeyPathAlgebra
 import Testing
 
 // MARK: - Extensional equality (~=) and partial order (>=~, <=~, >~, <~)

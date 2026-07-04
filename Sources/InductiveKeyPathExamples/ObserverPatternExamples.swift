@@ -1,3 +1,4 @@
+import KeyPathAlgebra
 @_spi(Internals) import InductiveKeyPath
 
 /// Demonstrates a structural observer / invalidation system built on InductiveKeyPath.

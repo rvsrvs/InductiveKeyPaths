@@ -1,3 +1,5 @@
+import KeyPathAlgebra
+
 // MARK: - Shared fixture types
 
 struct Base1 { var i: Int = 0; var s: String = "0" }
@@ -14,3 +16,17 @@ struct Company { var division: Division }
 struct Division { var region: Region }
 struct Region { var hub: Hub }
 struct Hub { var city: String }
+
+// MARK: - Phase 5 algebra fixtures
+
+// Same path as CompanyToHub.Division — used to verify extensional equality between
+// a flat keyPath: struct and a nested struct that share the same component sequence.
+@Inductive(keyPath: \Company.division)
+struct CompanyDivisionAlias {}
+
+// Two siblings from GrandParent — different first hops, used to verify classify → .unrelated.
+@Inductive(keyPath: \GrandParent.base3.i)
+struct ViaBase3 {}
+
+@Inductive(keyPath: \GrandParent.parent1.i)
+struct ViaParentInt {}

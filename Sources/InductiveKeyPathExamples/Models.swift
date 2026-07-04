@@ -1,4 +1,4 @@
-import InductiveKeyPath
+import KeyPathAlgebra
 
 // MARK: - Blog Platform Domain
 

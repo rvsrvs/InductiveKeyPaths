@@ -1,4 +1,4 @@
-import InductiveKeyPath
+import KeyPathAlgebra
 import Testing
 
 // MARK: - @Inductive(rootKeyPath:) macro under test
@@ -60,45 +60,49 @@ struct DependentTypeRuntimeTests {
         )
     )
 
-    @Test func value_keyPath_navigatesCompanyToHub() {
-        #expect(company[keyPath: CompanyToHub.value.keyPath].city == "Singapore")
+    // After Phase 4, the outer struct's `value` is the identity path (\Root.self).
+    // Use the generated `keyPath` static for full-path traversal.
+    @Test func keyPath_navigatesCompanyToHub() {
+        #expect(company[keyPath: CompanyToHub.keyPath].city == "Singapore")
     }
 
-    @Test func division_value_keyPath_navigatesCompanyToDivision() {
-        let div = company[keyPath: CompanyToHub.Division.value.keyPath]
+    // Nested struct `value` properties are now plain KeyPaths (the full prefix path).
+    @Test func division_value_navigatesCompanyToDivision() {
+        let div = company[keyPath: CompanyToHub.Division.value]
         #expect(div.region.hub.city == "Singapore")
     }
 
-    @Test func region_value_keyPath_navigatesCompanyToRegion() {
-        let reg = company[keyPath: CompanyToHub.Division.Region.value.keyPath]
+    @Test func region_value_navigatesCompanyToRegion() {
+        let reg = company[keyPath: CompanyToHub.Division.Region.value]
         #expect(reg.hub.city == "Singapore")
     }
 
-    @Test func hub_value_keyPath_matchesCompanyToHub_value() {
-        let viaHierarchy = company[keyPath: CompanyToHub.Division.Region.Hub.value.keyPath]
-        let viaRoot      = company[keyPath: CompanyToHub.value.keyPath]
+    @Test func hub_value_matchesCompanyToHub_keyPath() {
+        // Hub.value = \Root.division.region.hub = CompanyToHub.keyPath (both are the 3-hop path).
+        let viaHierarchy = company[keyPath: CompanyToHub.Division.Region.Hub.value]
+        let viaRoot      = company[keyPath: CompanyToHub.keyPath]
         #expect(viaHierarchy.city == viaRoot.city)
     }
 
+    // Algebra operators act on LensTypes metatypes (.self), not on plain KeyPath values.
     @Test func division_isSuperpath_of_region() {
-        #expect(CompanyToHub.Division.value >=~ CompanyToHub.Division.Region.value)
+        #expect(CompanyToHub.Division.self >=~ CompanyToHub.Division.Region.self)
     }
 
     @Test func region_isSuperpath_of_hub() {
-        #expect(CompanyToHub.Division.Region.value >=~ CompanyToHub.Division.Region.Hub.value)
+        #expect(CompanyToHub.Division.Region.self >=~ CompanyToHub.Division.Region.Hub.self)
     }
 
     @Test func division_isSuperpath_of_hub_transitive() {
-        #expect(CompanyToHub.Division.value >=~ CompanyToHub.Division.Region.Hub.value)
+        #expect(CompanyToHub.Division.self >=~ CompanyToHub.Division.Region.Hub.self)
     }
 
-    @Test func hub_value_equals_companyToHub_value() {
+    @Test func hub_value_equals_companyToHub_keyPath() {
         // Both encode the full \Company.division.region.hub path.
-        #expect(CompanyToHub.Division.Region.Hub.value == CompanyToHub.value)
+        #expect(CompanyToHub.Division.Region.Hub.value == CompanyToHub.keyPath)
     }
 
     @Test func same_type_extensionally_equal() {
-        let v1 = CompanyToHub.Division.value
-        #expect(v1 ~= v1)
+        #expect(CompanyToHub.Division.self ~= CompanyToHub.Division.self)
     }
 }

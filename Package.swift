@@ -5,16 +5,20 @@ import PackageDescription
 let package = Package(
     name: "InductiveKeyPath",
     platforms: [
-        .macOS(.v15),
-        .iOS(.v18),
-        .watchOS(.v11),
-        .tvOS(.v18),
-        .macCatalyst(.v18),
+        .macOS(.v26),
+        .iOS(.v26),
+        .watchOS(.v26),
+        .tvOS(.v26),
+        .macCatalyst(.v26),
     ],
     products: [
         .library(
             name: "InductiveKeyPath",
             targets: ["InductiveKeyPath"]
+        ),
+        .library(
+            name: "KeyPathAlgebra",
+            targets: ["KeyPathAlgebra"]
         ),
         .executable(
             name: "InductiveKeyPathExamples",
@@ -28,13 +32,20 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax", exact: "603.0.1"),
     ],
     targets: [
-        // Public library: InductiveKeyPath type + #inductive macro declaration.
+        // Core type: InductiveKeyPath, DependentTypes, InductiveTypes, #inductive, #keypath.
         .target(
             name: "InductiveKeyPath",
             dependencies: ["InductiveKeyPathMacros"],
             plugins: [
 //                .plugin(name: "Generate Documentation", package: "swift-docc-plugin"),
             ]
+        ),
+
+        // Path algebra: OpticTypes protocol stack, all algebra operators, @Inductive macro.
+        // Re-exports InductiveKeyPath so callers only need `import KeyPathAlgebra`.
+        .target(
+            name: "KeyPathAlgebra",
+            dependencies: ["InductiveKeyPath", "InductiveKeyPathMacros"]
         ),
 
         // Compiler plugin + macro implementation.
@@ -53,10 +64,10 @@ let package = Package(
             ]
         ),
 
-        // Runnable examples showcasing the #inductive macro.
+        // Runnable examples showcasing the #inductive macro and path algebra.
         .executableTarget(
             name: "InductiveKeyPathExamples",
-            dependencies: ["InductiveKeyPath"],
+            dependencies: ["KeyPathAlgebra"],
             path: "Sources/InductiveKeyPathExamples"
         ),
 
@@ -74,7 +85,8 @@ let package = Package(
         .testTarget(
             name: "InductiveKeyPathTests",
             dependencies: [
-                "InductiveKeyPath",
+                "InductiveKeyPath",   // @testable access for white-box tests
+                "KeyPathAlgebra",
             ]
         ),
 

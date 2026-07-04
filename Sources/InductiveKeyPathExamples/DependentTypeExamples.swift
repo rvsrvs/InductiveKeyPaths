@@ -5,7 +5,7 @@
 //  Created by Van Simmons on 6/29/26.
 //
 
-@_spi(Internals) import InductiveKeyPath
+import KeyPathAlgebra
 
 // MARK: - @Inductive examples
 //
@@ -34,68 +34,18 @@
 @Inductive(keyPath: \Company.division)
 public struct CompanyDivision {}
 
-// Hand-written CompanyToHubPath conforming to the full OpticTypes protocol stack.
-// This serves as the canonical reference for Phase 4's macro output.
-public struct CompanyToHubPath: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-    public typealias Root        = Company
-    public typealias Predecessor = Company          // root: Predecessor == Root
-    public typealias Value       = D.Value          // = Company (identity path)
-    public typealias Next        = Division.D.Value // = Division (model type)
-    public static let value      = \Root.self
-    // Explicit type annotation drives conformance checking for OpticPathTypes.step.
-    nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value>         = \Root.self
-    // root has zero hops: it is a prefix of every path.
-    nonisolated(unsafe) public static let components: [AnyKeyPath] = []
-
-    public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-        public typealias Root        = D.Root
-        public typealias Predecessor = CompanyToHubPath.Value // = Company (model)
-        public typealias Value       = D.Value                // = Division (model)
-        public typealias Next        = Region.D.Value         // = Region (model)
-        public static let value      = \Root.division
-        nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value>   = \CompanyToHubPath.Value.division
-        nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-            \CompanyToHubPath.Value.division,
-        ]
-
-        public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-            public typealias Root        = D.Root
-            public typealias Predecessor = Division.Value // = Division (model)
-            public typealias Value       = D.Value        // = Region (model)
-            public typealias Next        = Hub.D.Value    // = Hub (model)
-            public static let value      = \Root.division.region
-            nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Division.Value.region
-            nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                \CompanyToHubPath.Value.division,
-                \Division.Value.region,
-            ]
-
-            public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-                public typealias Root        = D.Root
-                public typealias Predecessor = Region.Value // = Region (model)
-                public typealias Value       = D.Value      // = Hub (model)
-                public typealias Next        = Never        // leaf sentinel
-                public static let value      = \Root.division.region.hub
-                nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
-                nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                    \CompanyToHubPath.Value.division,
-                    \Division.Value.region,
-                    \Region.Value.hub,
-                ]
-            }
-        }
-    }
-}
-
+// CompanyToHub is the macro-generated equivalent of the former hand-written
+// CompanyToHubPath reference struct.  @Inductive(rootKeyPath:) generates the
+// identical nested hierarchy with all OpticPathTypes/LensTypes conformances.
 @Inductive(rootKeyPath: \Company.division.region.hub)
 public struct CompanyToHub {}
 
 @Inductive(keyPath: \Company.division.region.hub.city)
-public struct HubCity {}
+public struct CompanyToHubCity {}
 
 // Generic form: root type supplied as a type argument; relative key path used.
 @Inductive<Company>(rootKeyPath: \.division.region.hub.department.team.headcount)
-public struct TeamHeadcount {}
+public struct CompanyToTeamHeadcount {}
 
 // MARK: -
 
@@ -119,69 +69,74 @@ public func runDependentTypeExamples() {
     print("=== @Inductive Dependent Type Examples ===")
     print()
 
-    // .value is the static InductiveKeyPath the macro generates via #keypath.
-    print("CompanyToHub.Next: \(CompanyToHubPath.Next.self)")
+    // value is now a plain KeyPath<Root, Value> (D = KeyPath<Root, Value>).
+    print("CompanyToHub.Next: \(CompanyToHub.Next.self)")
     print()
 
-    // .value is the static InductiveKeyPath the macro generates via #keypath.
-    print("Key-path reads via macro-generated .value:")
-    print("  1-hop  CompanyDivision → \(company[keyPath: CompanyDivision.value.keyPath].name)")
-    print("  3-hop  RegionHub       → \(company[keyPath: CompanyToHub.value.keyPath].city)")
-    print("  4-hop  HubCity         → \(company[keyPath: HubCity.value.keyPath])")
-    print("  6-hop  TeamHeadcount   → \(company[keyPath: TeamHeadcount.value.keyPath])")
+    // For rootKeyPath: structs, value = \Root.self (identity, root node of hierarchy).
+    // Use .keyPath for direct full-path traversal (generated by the macro alongside value).
+    // For keyPath: flat structs, value IS the full traversal path.
+    print("Key-path reads via macro-generated properties:")
+    print("  1-hop  CompanyDivision → \(company[keyPath: CompanyDivision.value].name)")
+    print("  3-hop  CompanyToHub    → \(company[keyPath: CompanyToHub.keyPath].city)")
+    print("  4-hop  HubCity         → \(company[keyPath: CompanyToHubCity.value])")
+    print("  6-hop  TeamHeadcount   → \(company[keyPath: CompanyToTeamHeadcount.keyPath])")
     print()
 
-    // D is the type of .value; D.Next is its inductive tail type.
-    print("Inductive structure (D and D.Next):")
-    print("  CompanyDivision.D      = \(CompanyDivision.D.self)")
-    print("  CompanyDivision.D.Next = \(CompanyDivision.D.Next.self)")
+    // D is the type of value; Next is the struct's own InductiveTypes typealias.
+    print("Inductive structure (D and Next):")
+    print("  CompanyDivision.D    = \(CompanyDivision.D.self)")
+    print("  CompanyDivision.Next = \(CompanyDivision.Next.self)")
     print()
-    print("  HubCity.D      = \(HubCity.D.self)")
-    print("  HubCity.D.Next = \(HubCity.D.Next.self)")
+    print("  HubCity.D    = \(CompanyToHubCity.D.self)")
+    print("  HubCity.Next = \(CompanyToHubCity.Next.self)")
     print()
 
-    // Static and instance .value are identical.
-    let p = HubCity()
-    print("Static and instance .value are equal: \(HubCity.value == p.value)")
+    // Static and instance .value are identical (plain KeyPath equality).
+    let p = CompanyToHubCity()
+    print("Static and instance .value are equal: \(CompanyToHubCity.value == p.value)")
     print()
 }
 
 // MARK: - Optic Algebra Examples
+//
+// All operators below use the macro-generated CompanyToHub hierarchy.
+// CompanyToHub is produced by @Inductive(rootKeyPath: \Company.division.region.hub).
 
 public func runOpticAlgebraExamples() {
-    print("=== OpticTypes Path Algebra Examples ===")
+    print("=== OpticTypes Path Algebra Examples (macro-generated CompanyToHub) ===")
     print()
 
     // Superpath (>=~): L's components are a prefix of R's — L is an ancestor of R.
     print("Superpath (>=~): L is an ancestor of R")
-    print("  root >=~ Division : \(CompanyToHubPath.self >=~ CompanyToHubPath.Division.self)")                          // true
-    print("  root >=~ Hub      : \(CompanyToHubPath.self >=~ CompanyToHubPath.Division.Region.Hub.self)")               // true (transitive)
-    print("  Division >=~ root : \(CompanyToHubPath.Division.self >=~ CompanyToHubPath.self)")                          // false
-    print("  Division >=~ Hub  : \(CompanyToHubPath.Division.self >=~ CompanyToHubPath.Division.Region.Hub.self)")      // true (transitive)
-    print("  Division >=~ Division : \(CompanyToHubPath.Division.self >=~ CompanyToHubPath.Division.self)")             // true (reflexive)
+    print("  root >=~ Division : \(CompanyToHub.self >=~ CompanyToHub.Division.self)")                          // true
+    print("  root >=~ Hub      : \(CompanyToHub.self >=~ CompanyToHub.Division.Region.Hub.self)")               // true (transitive)
+    print("  Division >=~ root : \(CompanyToHub.Division.self >=~ CompanyToHub.self)")                          // false
+    print("  Division >=~ Hub  : \(CompanyToHub.Division.self >=~ CompanyToHub.Division.Region.Hub.self)")      // true (transitive)
+    print("  Division >=~ Division : \(CompanyToHub.Division.self >=~ CompanyToHub.Division.self)")             // true (reflexive)
     print()
 
     // Subpath (<=~): L's components extend R's — L is a descendant of R.
     print("Subpath (<=~): L is a descendant of R")
-    print("  Region <=~ Division : \(CompanyToHubPath.Division.Region.self <=~ CompanyToHubPath.Division.self)")        // true
-    print("  Hub    <=~ root     : \(CompanyToHubPath.Division.Region.Hub.self <=~ CompanyToHubPath.self)")             // true
-    print("  Division <=~ Hub    : \(CompanyToHubPath.Division.self <=~ CompanyToHubPath.Division.Region.Hub.self)")    // false
+    print("  Region <=~ Division : \(CompanyToHub.Division.Region.self <=~ CompanyToHub.Division.self)")        // true
+    print("  Hub    <=~ root     : \(CompanyToHub.Division.Region.Hub.self <=~ CompanyToHub.self)")             // true
+    print("  Division <=~ Hub    : \(CompanyToHub.Division.self <=~ CompanyToHub.Division.Region.Hub.self)")    // false
     print()
 
     // Strict ordering (>~, <~): exclude the reflexive case.
     print("Strict ordering (>~, <~)")
-    print("  Division >~ Region   : \(CompanyToHubPath.Division.self >~ CompanyToHubPath.Division.Region.self)")        // true
-    print("  Division >~ Division : \(CompanyToHubPath.Division.self >~ CompanyToHubPath.Division.self)")               // false (strict)
-    print("  Hub <~ Division      : \(CompanyToHubPath.Division.Region.Hub.self <~ CompanyToHubPath.Division.self)")    // true
-    print("  Hub <~ Hub           : \(CompanyToHubPath.Division.Region.Hub.self <~ CompanyToHubPath.Division.Region.Hub.self)") // false
+    print("  Division >~ Region   : \(CompanyToHub.Division.self >~ CompanyToHub.Division.Region.self)")        // true
+    print("  Division >~ Division : \(CompanyToHub.Division.self >~ CompanyToHub.Division.self)")               // false (strict)
+    print("  Hub <~ Division      : \(CompanyToHub.Division.Region.Hub.self <~ CompanyToHub.Division.self)")    // true
+    print("  Hub <~ Hub           : \(CompanyToHub.Division.Region.Hub.self <~ CompanyToHub.Division.Region.Hub.self)") // false
     print()
 
     // classify: returns the KeyPathRelationship between two paths.
     print("classify: returns KeyPathRelationship")
-    let rootVsDiv = classify(CompanyToHubPath.self, CompanyToHubPath.Division.self)
-    let divVsHub  = classify(CompanyToHubPath.Division.self, CompanyToHubPath.Division.Region.Hub.self)
-    let hubVsDiv  = classify(CompanyToHubPath.Division.Region.Hub.self, CompanyToHubPath.Division.self)
-    let divVsDiv  = classify(CompanyToHubPath.Division.self, CompanyToHubPath.Division.self)
+    let rootVsDiv = classify(CompanyToHub.self, CompanyToHub.Division.self)
+    let divVsHub  = classify(CompanyToHub.Division.self, CompanyToHub.Division.Region.Hub.self)
+    let hubVsDiv  = classify(CompanyToHub.Division.Region.Hub.self, CompanyToHub.Division.self)
+    let divVsDiv  = classify(CompanyToHub.Division.self, CompanyToHub.Division.self)
     print("  classify(root, Division) = \(rootVsDiv)")    // superpath
     print("  classify(Division, Hub)  = \(divVsHub)")     // superpath
     print("  classify(Hub, Division)  = \(hubVsDiv)")     // subpath
@@ -192,9 +147,9 @@ public func runOpticAlgebraExamples() {
 
     // isImmediateParent: compile-time proof of adjacency (no type erasure).
     print("isImmediateParent: compile-time proof of immediate parent-child relationship")
-    let rootIsParentOfDiv   = CompanyToHubPath.isImmediateParent(of: CompanyToHubPath.Division.self)
-    let divIsParentOfRegion = CompanyToHubPath.Division.isImmediateParent(of: CompanyToHubPath.Division.Region.self)
-    let regionIsParentOfHub = CompanyToHubPath.Division.Region.isImmediateParent(of: CompanyToHubPath.Division.Region.Hub.self)
+    let rootIsParentOfDiv   = CompanyToHub.isImmediateParent(of: CompanyToHub.Division.self)
+    let divIsParentOfRegion = CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.self)
+    let regionIsParentOfHub = CompanyToHub.Division.Region.isImmediateParent(of: CompanyToHub.Division.Region.Hub.self)
     print("  root.isImmediateParent(of: Division) = \(rootIsParentOfDiv)")      // true
     print("  Division.isImmediateParent(of: Region) = \(divIsParentOfRegion)")  // true
     print("  Region.isImmediateParent(of: Hub) = \(regionIsParentOfHub)")       // true

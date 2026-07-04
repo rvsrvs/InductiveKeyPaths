@@ -213,9 +213,7 @@ struct KeyPathDeclarationMacroExpansionTests {
             #keypath("region", \\.division.region)
             ╰─ 🛑 #keypath requires an explicit root type, e.g. \\Root.a not \\.a
             """
-        } expansion: {
-            ""
-        }
+        } 
     }
 }
 
@@ -232,16 +230,21 @@ struct InductiveAttachedMacroExpansionTests {
             public struct HubCity {}
             """
         } expansion: {
-            """
+            #"""
             public struct HubCity {}
 
-            extension HubCity: DependentTypes {
-                #keypath("value", \\Company.division.region.hub.city, access: .public, static: true)
-                var next: D.Next.Type {
-                    D.Next.self
-                }
+            extension HubCity: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public static let value = \Company.division.region.hub.city
+                public typealias Root = Company
+                public typealias Predecessor = Company
+                public typealias Next = Never
+                public typealias Value = D.Value
+                nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division.region.hub.city
+                nonisolated(unsafe) public static let components: [AnyKeyPath] = [
+                    \Company.division.region.hub.city,
+                ]
             }
-            """
+            """#
         }
     }
 
@@ -252,16 +255,48 @@ struct InductiveAttachedMacroExpansionTests {
             public struct CompanyDivision {}
             """
         } expansion: {
-            """
+            #"""
             public struct CompanyDivision {}
 
-            extension CompanyDivision: DependentTypes {
-                #keypath("value", \\Company.division, access: .public, static: true)
-                var next: D.Next.Type {
-                    D.Next.self
-                }
+            extension CompanyDivision: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public static let value = \Company.division
+                public typealias Root = Company
+                public typealias Predecessor = Company
+                public typealias Next = Never
+                public typealias Value = D.Value
+                nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
+                nonisolated(unsafe) public static let components: [AnyKeyPath] = [
+                    \Company.division,
+                ]
             }
+            """#
+        }
+    }
+
+    // Verifies that multi-hop keyPath: form uses Option A: components is a single-element
+    // array containing the full erased path (not per-hop decomposition).
+    @Test func threeHop_flat_atomicComponents() {
+        assertMacro {
             """
+            @Inductive(keyPath: \\Company.division.region.hub)
+            public struct CompanyToHubFlat {}
+            """
+        } expansion: {
+            #"""
+            public struct CompanyToHubFlat {}
+
+            extension CompanyToHubFlat: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public static let value = \Company.division.region.hub
+                public typealias Root = Company
+                public typealias Predecessor = Company
+                public typealias Next = Never
+                public typealias Value = D.Value
+                nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division.region.hub
+                nonisolated(unsafe) public static let components: [AnyKeyPath] = [
+                    \Company.division.region.hub,
+                ]
+            }
+            """#
         }
     }
 
