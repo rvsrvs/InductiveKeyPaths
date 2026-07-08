@@ -513,13 +513,13 @@ Add `PrismTypes`, `CasePathable`, `AnyCasePath`, `Case` to the `## Topics` secti
 
 ### Checklist
 
-- [ ] `Sources/TypeFamilies/PrismTypes.swift` created with `caseStep` and `components` requirements
-- [ ] `extract(from:)` default implementation added
-- [ ] `embed(_:)` default implementation added
-- [ ] `anyCasePath` computed property added
-- [ ] `TypeFamilies.md` Topics section updated
-- [ ] `XcodeRefreshCodeIssuesInFile` passes
-- [ ] **`BuildProject` passes**
+- [x] `Sources/TypeFamilies/PrismTypes.swift` created with `caseStep` and `components` requirements
+- [x] `extract(from:)` default implementation added
+- [x] `embed(_:)` default implementation added
+- [x] `anyCasePath` computed property added
+- [x] `TypeFamilies.md` Topics section updated
+- [x] `XcodeRefreshCodeIssuesInFile` passes
+- [x] **`BuildProject` passes**
 
 ---
 

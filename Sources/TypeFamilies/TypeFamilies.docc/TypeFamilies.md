@@ -38,6 +38,13 @@ For a detailed conceptual guide, read <doc:TypeFamiliesProtocolStack>.
 - ``OpticTypes``
 - ``OpticPathTypes``
 - ``LensTypes``
+- ``PrismTypes``
+
+### Case Paths
+
+- ``CasePathable``
+- ``CasePathIterable``
+- ``AnyCasePath``
 
 ### Guides
 

@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 1 — Phase 3] — 2026-07-08
+
+### Context
+
+**Plan series:** Plan 1 (Prism Protocol Layer).
+**Phase goal:** Add `PrismTypes: OpticPathTypes` as the sum-type sibling to `LensTypes`, with `caseStep`, `components`, and default `extract`/`embed`/`anyCasePath` implementations.
+
+### Added
+
+- `Sources/TypeFamilies/PrismTypes.swift` — `PrismTypes` protocol with `caseStep: CaseKeyPath<Predecessor, Value>` and `components: [AnyKeyPath]` requirements, plus default `extract(from:)`, `embed(_:)`, and `anyCasePath` implementations. The `anyCasePath` property captures a `Case<Value>` eagerly to avoid capturing the non-`Sendable` `Self.Type` metatype in `@Sendable` closures.
+
+### Changed
+
+- `Sources/TypeFamilies/TypeFamilies.docc/TypeFamilies.md` — Added `PrismTypes` to the Path Optics topic group; added new Case Paths group listing `CasePathable`, `CasePathIterable`, and `AnyCasePath`.
+
+### Build
+
+- Clean build ✓ — all targets compile without errors or warnings.
+
+---
+
 ## [Plan 1 — Phase 2] — 2026-07-08
 
 ### Context
