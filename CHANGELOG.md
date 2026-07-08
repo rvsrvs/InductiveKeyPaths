@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 1 — Phase 2] — 2026-07-08
+
+### Context
+
+**Plan series:** Plan 1 (Prism Protocol Layer).
+**Phase goal:** Add `CasePathable` and `CasePathIterable` protocols plus the subscript API that makes enum values extractable and pattern-matchable via case key paths.
+
+### Added
+
+- `Sources/TypeFamilies/CasePathable.swift` — `CasePathable` protocol (with `AllCasePaths` associated type), `CasePathIterable`, `Cases` typealias, extract subscript `subscript(case:) -> Value?`, `is(_:)` predicate, mutating set subscript, `_AnyCaseExtractable` internal protocol, `Case: _AnyCaseExtractable` conformance, and `KeyPath ~=` operator for `switch`-pattern matching.
+
+### Changed
+
+- `Sources/TypeFamilies/CasePathTypes.swift` — Added `@dynamicMemberLookup` attribute to `Case<Value>` struct and the chaining subscript `subscript(dynamicMember:) -> Case<AppendedValue> where Value: CasePathable` that enables `\NetworkError.Cases.timeout`-style key path expressions.
+
+### Notes
+
+- `CaseKeyPath` equality validation (`RunCodeSnippet`) was not possible: all targets require `ENABLE_DEBUG_DYLIB = YES` in Xcode 26 and test targets do not support previews. Validation is deferred to Phase 7 test suite (Group 4 pure-prism algebra tests).
+
+### Build
+
+- Clean build ✓ — all targets compile without errors or warnings.
+
+---
+
 ## [Plan 1 — Phase 1] — 2026-07-08
 
 ### Context

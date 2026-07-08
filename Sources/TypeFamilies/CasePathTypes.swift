@@ -17,6 +17,7 @@
 /// as lens steps.
 ///
 /// - SeeAlso: ``CaseKeyPath``, ``AnyCasePath``, ``CasePathable``
+@dynamicMemberLookup
 public struct Case<Value>: Sendable {
     fileprivate let _embed:   @Sendable (Value) -> Any
     fileprivate let _extract: @Sendable (Any)   -> Value?
@@ -65,3 +66,28 @@ public typealias CaseKeyPath<Root, Value> = KeyPath<Case<Root>, Case<Value>>
 ///
 /// - SeeAlso: ``CaseKeyPath``
 public typealias PartialCaseKeyPath<Root> = PartialKeyPath<Case<Root>>
+
+extension Case {
+    /// Chains this `Case` through one more case path step via `AllCasePaths`.
+    ///
+    /// Enables key path expressions like `\NetworkError.Cases.timeout` and
+    /// composed paths like `\Outer.Cases.inner.specificCase`.
+    ///
+    /// - Note: The `nonisolated(unsafe)` binding is required because `KeyPath`
+    ///   is not `Sendable` in the general case, but key path literals are safe
+    ///   to capture across concurrency boundaries.
+    public subscript<AppendedValue>(
+        dynamicMember keyPath: KeyPath<Value.AllCasePaths, AnyCasePath<Value, AppendedValue>>
+    ) -> Case<AppendedValue>
+    where Value: CasePathable {
+        nonisolated(unsafe) let keyPath = keyPath
+        return Case<AppendedValue>(
+            embed: { [_embed] appended in
+                _embed(Value.allCasePaths[keyPath: keyPath].embed(appended))
+            },
+            extract: { [_extract] root in
+                (_extract(root) as? Value).flatMap(Value.allCasePaths[keyPath: keyPath].extract)
+            }
+        )
+    }
+}
