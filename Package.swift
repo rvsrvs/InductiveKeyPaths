@@ -2,6 +2,12 @@
 import CompilerPluginSupport
 import PackageDescription
 
+// Applied to every first-party target. Keeps the build log clean and catches
+// latent issues early — a warning that ships is a bug waiting to happen.
+let strict: [SwiftSetting] = [
+    .unsafeFlags(["-warnings-as-errors"]),
+]
+
 let package = Package(
     name: "InductiveKeyPath",
     platforms: [
@@ -24,6 +30,10 @@ let package = Package(
             name: "InductiveKeyPathExamples",
             targets: ["InductiveKeyPathExamples"]
         ),
+        .executable(
+            name: "KeyPathAlgebraExamples",
+            targets: ["KeyPathAlgebraExamples"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.4.0"),
@@ -32,20 +42,34 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax", exact: "603.0.1"),
     ],
     targets: [
+        .target(
+            name: "TypeFamilies",
+            dependencies: [],
+            swiftSettings: strict
+        ),
         // Core type: InductiveKeyPath, DependentTypes, InductiveTypes, #inductive, #keypath.
         .target(
             name: "InductiveKeyPath",
-            dependencies: ["InductiveKeyPathMacros"],
+            dependencies: [
+                "InductiveKeyPathMacros",
+                "TypeFamilies"
+            ],
             plugins: [
 //                .plugin(name: "Generate Documentation", package: "swift-docc-plugin"),
-            ]
+            ],
+            swiftSettings: strict
         ),
 
         // Path algebra: OpticTypes protocol stack, all algebra operators, @Inductive macro.
-        // Re-exports InductiveKeyPath so callers only need `import KeyPathAlgebra`.
+        // Re-exports InductiveKeyPath and TypeFamilies so callers only need `import KeyPathAlgebra`.
         .target(
             name: "KeyPathAlgebra",
-            dependencies: ["InductiveKeyPath", "InductiveKeyPathMacros"]
+            dependencies: [
+                "InductiveKeyPath",
+                "InductiveKeyPathMacros",
+                "TypeFamilies"
+            ],
+            swiftSettings: strict
         ),
 
         // Compiler plugin + macro implementation.
@@ -61,14 +85,31 @@ let package = Package(
             ],
             plugins: [
 //                .plugin(name: "Generate Documentation", package: "swift-docc-plugin"),
-            ]
+            ],
+            swiftSettings: strict
+        ),
+
+        // Shared domain models used by both example executables.
+        .target(
+            name: "ExampleModels",
+            path: "Sources/ExampleModels",
+            swiftSettings: strict
         ),
 
         // Runnable examples showcasing the #inductive macro and path algebra.
         .executableTarget(
             name: "InductiveKeyPathExamples",
-            dependencies: ["KeyPathAlgebra"],
-            path: "Sources/InductiveKeyPathExamples"
+            dependencies: ["KeyPathAlgebra", "ExampleModels"],
+            path: "Sources/InductiveKeyPathExamples",
+            swiftSettings: strict
+        ),
+
+        // Runnable examples showcasing the KeyPathAlgebra @Inductive macro and OpticTypes algebra.
+        .executableTarget(
+            name: "KeyPathAlgebraExamples",
+            dependencies: ["KeyPathAlgebra", "ExampleModels"],
+            path: "Sources/KeyPathAlgebraExamples",
+            swiftSettings: strict
         ),
 
         // Test utilities: recording-mode helper (mirrors TestUtils in reference project).
@@ -78,7 +119,16 @@ let package = Package(
                 .product(name: "MacroTesting", package: "swift-macro-testing"),
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
             ],
-            path: "Tests/MacroTestUtils"
+            path: "Tests/MacroTestUtils",
+            swiftSettings: strict
+        ),
+
+        // Shared fixture types used by InductiveKeyPathTests and KeyPathAlgebraTests.
+        .target(
+            name: "TestFixtures",
+            dependencies: ["KeyPathAlgebra"],
+            path: "Tests/TestFixtures",
+            swiftSettings: strict
         ),
 
         // Runtime, keyPath, and partial-order tests (black-box, no macro plugin).
@@ -87,7 +137,19 @@ let package = Package(
             dependencies: [
                 "InductiveKeyPath",   // @testable access for white-box tests
                 "KeyPathAlgebra",
-            ]
+                "TestFixtures",
+            ],
+            swiftSettings: strict
+        ),
+
+        // Algebra-layer tests: @Inductive macro runtime, OpticTypes protocol stack.
+        .testTarget(
+            name: "KeyPathAlgebraTests",
+            dependencies: [
+                "KeyPathAlgebra",
+                "TestFixtures",
+            ],
+            swiftSettings: strict
         ),
 
         // White-box expansion tests for the #inductive macro (separate target so
@@ -100,7 +162,8 @@ let package = Package(
                 .product(name: "MacroTesting", package: "swift-macro-testing"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
-            ]
+            ],
+            swiftSettings: strict
         ),
     ]
 )

@@ -79,15 +79,13 @@ extension Case {
     public subscript<AppendedValue>(
         dynamicMember keyPath: KeyPath<Value.AllCasePaths, AnyCasePath<Value, AppendedValue>>
     ) -> Case<AppendedValue>
-    where Value: CasePathable {
-        nonisolated(unsafe) let keyPath = keyPath
+    where Value: CasePathable & Sendable {
+        // Value: Sendable ensures Value.Type is Sendable, satisfying the @Sendable
+        // closure requirements on the Case<AppendedValue> initializer below.
+        let path = Value.allCasePaths[keyPath: keyPath]
         return Case<AppendedValue>(
-            embed: { [_embed] appended in
-                _embed(Value.allCasePaths[keyPath: keyPath].embed(appended))
-            },
-            extract: { [_extract] root in
-                (_extract(root) as? Value).flatMap(Value.allCasePaths[keyPath: keyPath].extract)
-            }
+            embed: { [_embed] appended in _embed(path.embed(appended)) },
+            extract: { [_extract] root in _extract(root).flatMap(path.extract) }
         )
     }
 }
