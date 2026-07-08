@@ -1,10 +1,23 @@
+@testable import TestFixtures
 import KeyPathAlgebra
 import Testing
 
-// MARK: - @Inductive(rootKeyPath:) macro under test
+// MARK: - @Inductive macro fixtures for KeyPathAlgebra tests
 
 @Inductive(rootKeyPath: \Company.division.region.hub)
 struct CompanyToHub {}
+
+// Same component sequence as CompanyToHub.Division — used to verify extensional equality
+// between a flat keyPath: struct and a nested rootKeyPath: struct.
+@Inductive(keyPath: \Company.division)
+struct CompanyDivisionAlias {}
+
+// Two siblings from GrandParent — different first hops, used to verify classify → .unrelated.
+@Inductive(keyPath: \GrandParent.base3.i)
+struct ViaBase3 {}
+
+@Inductive(keyPath: \GrandParent.parent1.i)
+struct ViaParentInt {}
 
 // MARK: - Runtime tests (black-box)
 

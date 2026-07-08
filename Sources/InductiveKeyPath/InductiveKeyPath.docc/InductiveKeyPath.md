@@ -53,3 +53,8 @@ runtime type erasure.
 - ``inductive(_:)``
 - ``keypath(_:_:)``
 - ``keypath(_:_:access:)``
+
+### Foundation
+
+- <doc:TypeFamilies>
+- <doc:TypeFamilies/TypeFamiliesProtocolStack>

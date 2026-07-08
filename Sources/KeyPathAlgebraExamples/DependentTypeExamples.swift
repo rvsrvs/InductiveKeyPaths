@@ -5,6 +5,7 @@
 //  Created by Van Simmons on 6/29/26.
 //
 
+import ExampleModels
 import KeyPathAlgebra
 
 // MARK: - @Inductive examples

@@ -1,3 +1,4 @@
+import ExampleModels
 import KeyPathAlgebra
 @_spi(Internals) import InductiveKeyPath
 

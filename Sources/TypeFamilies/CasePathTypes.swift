@@ -1,0 +1,67 @@
+/// A phantom wrapper used to form ``CaseKeyPath`` values.
+///
+/// `Case<Value>` carries embed and extract closures that mirror those
+/// of an ``AnyCasePath``. The **key path through** a `Case` wrapper is
+/// what becomes a ``CaseKeyPath`` — the wrapper itself is never stored
+/// at runtime.
+///
+/// ### How `CaseKeyPath` values are formed
+///
+/// The `@dynamicMemberLookup` subscript defined in `CasePathable.swift`
+/// chains through `AllCasePaths`, so the expression
+/// `\NetworkError.Cases.timeout` desugars to a `KeyPath<Case<NetworkError>,
+/// Case<Duration>>` — which is a `CaseKeyPath<NetworkError, Duration>`.
+///
+/// Because `CaseKeyPath<Root, Value>` IS a `KeyPath`, it IS an `AnyKeyPath`,
+/// and prism steps can sit in the same `components: [AnyKeyPath]` array
+/// as lens steps.
+///
+/// - SeeAlso: ``CaseKeyPath``, ``AnyCasePath``, ``CasePathable``
+public struct Case<Value>: Sendable {
+    fileprivate let _embed:   @Sendable (Value) -> Any
+    fileprivate let _extract: @Sendable (Any)   -> Value?
+}
+
+extension Case {
+    /// Constructs a typed `Case` from a concrete embed/extract pair.
+    public init<Root>(
+        embed:   @escaping @Sendable (Value) -> Root,
+        extract: @escaping @Sendable (Root)  -> Value?
+    ) {
+        self._embed   = { embed($0) }
+        self._extract = { ($0 as? Root).flatMap(extract) }
+    }
+
+    /// The identity `Case` — wraps `Self` (used as the root of a path chain).
+    public init() {
+        self.init(embed: { $0 }, extract: { $0 })
+    }
+
+    /// Constructs a `Case` from a ``CaseKeyPath`` (used in ``CasePathable`` subscripts).
+    public init<Root>(_ keyPath: CaseKeyPath<Root, Value>) {
+        self = Case<Root>()[keyPath: keyPath]
+    }
+
+    public func _embed(_ value: Value) -> Any      { _embed(value) }
+    public func _extract(from root: Any) -> Value? { _extract(root) }
+}
+
+/// A key path that focuses on an enum case's associated value.
+///
+/// Defined as `KeyPath<Case<Root>, Case<Value>>` so that case paths are
+/// first-class `KeyPath` values and can be stored as `AnyKeyPath` alongside
+/// lens steps in the same `components` array.
+///
+/// The expression `\NetworkError.Cases.timeout` produces a value of type
+/// `CaseKeyPath<NetworkError, Duration>` (assuming `timeout` carries a
+/// `Duration` payload).
+///
+/// - SeeAlso: ``Case``, ``AnyCasePath``, ``PartialCaseKeyPath``
+public typealias CaseKeyPath<Root, Value> = KeyPath<Case<Root>, Case<Value>>
+
+/// Partially type-erased case key path — erases the `Value` type parameter.
+///
+/// Analogous to `PartialKeyPath<Root>` for regular key paths.
+///
+/// - SeeAlso: ``CaseKeyPath``
+public typealias PartialCaseKeyPath<Root> = PartialKeyPath<Case<Root>>

@@ -1,3 +1,4 @@
+@testable import TestFixtures
 import KeyPathAlgebra
 import Testing
 

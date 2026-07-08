@@ -1,3 +1,4 @@
+import ExampleModels
 import KeyPathAlgebra
 
 // MARK: - Generated type hierarchy

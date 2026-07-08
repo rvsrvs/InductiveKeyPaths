@@ -1,3 +1,4 @@
+@testable import TestFixtures
 @testable @_spi(Internals) import InductiveKeyPath
 import KeyPathAlgebra
 import Testing
