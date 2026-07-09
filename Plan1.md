@@ -1095,11 +1095,11 @@ Layer baseline. Version scheme: Plan N → `0.N.0`.
 
 ### Checklist
 
-- [ ] `git status` shows only Phase 8 files staged
-- [ ] `git diff --staged` reviewed — no unrelated files included
-- [ ] Commit created with message above
-- [ ] `git log --oneline -1` shows the Phase 8 commit
-- [ ] `git tag -a 0.1.0` created on HEAD
+- [x] `git status` shows only Phase 8 files staged
+- [x] `git diff --staged` reviewed — no unrelated files included
+- [x] Commit created with message above
+- [x] `git log --oneline -1` shows the Phase 8 commit
+- [x] `git tag -a 0.1.0` created on HEAD
 
 ---
 
