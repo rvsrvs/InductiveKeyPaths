@@ -45,6 +45,7 @@ For a detailed conceptual guide, read <doc:TypeFamiliesProtocolStack>.
 - ``CasePathable``
 - ``CasePathIterable``
 - ``AnyCasePath``
+- ``Case``
 
 ### Guides
 

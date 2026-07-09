@@ -463,13 +463,20 @@ classify(div,  name) // .unrelated  — different branch from Company
 
 ---
 
-## The Protocol Stack: OpticTypes, OpticPathTypes, LensTypes
+## The Protocol Stack: LensTypes and PrismTypes
 
 `@Inductive(rootKeyPath:)` generates a named struct hierarchy where each node conforms
-to a three-level protocol stack. This stack is a complement to the value-based
+to a protocol stack rooted at `OpticTypes`. The stack is a complement to the value-based
 `InductiveKeyPath` algebra — it operates entirely at the type level with no heap cost.
+Plan 1 adds `PrismTypes` as a second leaf alongside `LensTypes`, one for each
+source-type shape:
 
-### The Three Protocols
+| Leaf protocol | Step type                         | Source structure |
+| :------------ | :-------------------------------- | :--------------- |
+| `LensTypes`   | `KeyPath<Predecessor, Value>`     | product (struct) |
+| `PrismTypes`  | `CaseKeyPath<Predecessor, Value>` | sum (enum)       |
+
+### The Four Protocols
 
 ```swift
 // Minimal projection endpoint pair — KeyPath<Root, Value> already conforms.
@@ -478,29 +485,38 @@ public protocol OpticTypes {
     associatedtype Value
 }
 
-// Adds the single-hop incremental step from the parent's value to this node's value.
+// Adds provenance: Predecessor is the Value of the immediately preceding node.
 public protocol OpticPathTypes: OpticTypes {
     associatedtype Predecessor
-    static var step: KeyPath<Predecessor, Value> { get }
 }
 
-// Adds the transitive decomposition — one AnyKeyPath per hop from Root to Value.
+// Product-type branch: key-path fragments for struct traversal.
 public protocol LensTypes: OpticPathTypes {
+    static var step: KeyPath<Predecessor, Value> { get }
+    static var components: [AnyKeyPath] { get }
+}
+
+// Sum-type branch: case key-path fragments for enum traversal.
+public protocol PrismTypes: OpticPathTypes {
+    static var caseStep: CaseKeyPath<Predecessor, Value> { get }
     static var components: [AnyKeyPath] { get }
 }
 ```
 
 - **`OpticTypes`** is the minimal contract: a typed projection with `Root` and `Value`.
-  `KeyPath<Root, Value>` conforms to this via the extension in `OpticTypes.swift`.
+  `KeyPath<Root, Value>` conforms to this via the extension in `LensTypes.swift`.
 
-- **`OpticPathTypes`** adds the *incremental* step — a `KeyPath` from the immediate
-  parent's `Value` to this node's `Value`. For the root node, `Predecessor == Root`.
+- **`OpticPathTypes`** adds *provenance* — `Predecessor` is the `Value` type of the
+  immediately preceding step. For root nodes, `Predecessor == Root`.
 
-- **`LensTypes`** adds the *transitive* components array — one erased `AnyKeyPath` per
-  hop from `Root` to `Value`. The array length equals the node's depth in the hierarchy.
-  `LensTypes` takes its name from FP optics: the read-only getter is the first half of a
-  lens pair. A writable counterpart based on `WritableKeyPath` is planned as a future
-  phase.
+- **`LensTypes`** is the product-type branch: `step` is the single `KeyPath` edge this
+  node contributes; `components` is the accumulated sequence from `Root` to `Value`.
+  Takes its name from FP optics — the read-only getter is the first half of a lens pair.
+
+- **`PrismTypes`** is the sum-type branch: `caseStep` is a
+  `CaseKeyPath<Predecessor, Value>` (defined as `KeyPath<Case<Predecessor>, Case<Value>>`).
+  Because `CaseKeyPath` IS a `KeyPath`, it IS an `AnyKeyPath`, so prism steps sit in the
+  same `components` array as lens steps and the same algebra operators apply.
 
 ### Two-Tier Algebra
 
@@ -537,6 +553,22 @@ Type erasure is confined to the `AnyKeyPath` comparison inside the function body
 The operator signatures are fully typed — `L.Type` and `R.Type` are metatype parameters
 sharing a `Root` constraint. No existentials appear in protocol requirements or stored
 properties.
+
+**Prism algebra (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) — identical implementation:**
+
+```swift
+public func >=~ <L: PrismTypes, R: PrismTypes>(lhs: L.Type, rhs: R.Type) -> Bool
+    where L.Root == R.Root {
+    let lc = L.components, rc = R.components
+    guard lc.count <= rc.count else { return false }
+    return zip(lc, rc).allSatisfy { $0 == $1 }
+}
+```
+
+The implementation is structurally identical to the `LensTypes` version. Because
+`CaseKeyPath` erases to `AnyKeyPath`, `components` arrays from lens and prism nodes are
+structurally compatible. Mixed-path operators combining lens and prism nodes are deferred
+to Plan 2.
 
 ### Consistency with `InductiveKeyPath` Algebra
 

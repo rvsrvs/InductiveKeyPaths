@@ -276,6 +276,78 @@ The root node of a hierarchy always satisfies `components == []`,
 making it the maximum element under the superpath partial order — every
 non-root path is a strict subpath of the root.
 
+### PrismTypes — sum-type optics
+
+```swift
+public protocol PrismTypes: OpticPathTypes {
+    static var caseStep: CaseKeyPath<Predecessor, Value> { get }
+    static var components: [AnyKeyPath] { get }
+}
+```
+
+`PrismTypes` is the sum-type sibling of `LensTypes`. Both extend `OpticPathTypes`
+with a step and a components array; the distinction is the step type:
+
+| Protocol     | Step type                         | Source structure |
+| :----------- | :-------------------------------- | :--------------- |
+| `LensTypes`  | `KeyPath<Predecessor, Value>`     | product (struct) |
+| `PrismTypes` | `CaseKeyPath<Predecessor, Value>` | sum (enum)       |
+
+#### The `Case<>` wrapper and `CaseKeyPath` typealias
+
+`CaseKeyPath<Root, Value>` is defined as `KeyPath<Case<Root>, Case<Value>>`, where
+`Case<Value>` is a phantom wrapper carrying embed and extract closures. Because
+`CaseKeyPath` IS a `KeyPath`, it IS an `AnyKeyPath` — prism steps can sit in the same
+`components: [AnyKeyPath]` array as lens steps, and all path-algebra operators
+(`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) apply uniformly.
+
+The expression `\NetworkError.Cases.timeout` desugars via `Case`'s
+`@dynamicMemberLookup` subscript to `KeyPath<Case<NetworkError>, Case<Duration>>` —
+a `CaseKeyPath<NetworkError, Duration>`.
+
+#### `CasePathable` and `AllCasePaths`
+
+For `CaseKeyPath` expressions to be well-typed, the enum must conform to ``CasePathable``
+and expose an `AllCasePaths` struct with one ``AnyCasePath`` property per case:
+
+```swift
+extension NetworkError: CasePathable {
+    public struct AllCasePaths {
+        public var timeout: AnyCasePath<NetworkError, Duration> { ... }
+        public var notFound: AnyCasePath<NetworkError, URL>     { ... }
+        public var serverError: AnyCasePath<NetworkError, (Int, String)> { ... }
+    }
+    public static var allCasePaths: AllCasePaths { .init() }
+}
+```
+
+#### Hand-written conformance example
+
+```swift
+public struct NetworkErrorTimeout: PrismTypes {
+    public typealias Root        = NetworkError
+    public typealias Predecessor = NetworkError   // depth-1: Predecessor == Root
+    public typealias Value       = Duration
+
+    public static var caseStep: CaseKeyPath<NetworkError, Duration> {
+        \NetworkError.Cases.timeout
+    }
+    public static var components: [AnyKeyPath] { [caseStep] }
+}
+```
+
+All algebra operators apply immediately:
+
+```swift
+NetworkErrorTimeout.extract(from: .timeout(.seconds(30)))  // Optional(30s)
+NetworkErrorTimeout.extract(from: .notFound(url))          // nil
+NetworkErrorTimeout.embed(.seconds(30))                    // .timeout(.seconds(30))
+NetworkErrorTimeout.self >=~ NetworkErrorTimeout.self      // true
+```
+
+Plan 2 introduces the `@Prism` macro, which generates `CasePathable` and `PrismTypes`
+conformances automatically from an enum annotation.
+
 ## ~Copyable and ~Escapable: Design Intent
 
 Every protocol in `TypeFamilies` is declared with `~Copyable` and
@@ -426,8 +498,9 @@ handlers and DMA operations.
 | ``OpticTypes``      | Optic root           | `Root`, `Value`           |
 | ``OpticPathTypes``  | Path provenance      | `Predecessor`             |
 | ``LensTypes``       | Algebra fragments    | `step`, `components`      |
+| ``PrismTypes``      | Sum-type optics      | `caseStep`, `components`  |
 
-Together these five protocols form the compile-time type algebra that
+Together these six protocols form the compile-time type algebra that
 currently powers `InductiveKeyPath` and `KeyPathAlgebra`, and that is
 designed to grow into a full substructural type system — incorporating
 **dependent types**, **affine types**, and **linear types** — for encoding

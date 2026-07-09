@@ -1041,13 +1041,13 @@ the Plan 1 entry:
 
 ### Checklist
 
-- [ ] `Exports.swift` verified (new types visible via `import KeyPathAlgebra`)
-- [ ] `TypeFamiliesProtocolStack.md` updated with PrismTypes section and Summary table row
-- [ ] `TypeFamilies.md` Topics section updated with Case Paths group
-- [ ] `Vision.md` Protocol Stack section updated
-- [ ] `CHANGELOG.md` created with Plan 1 entry
-- [ ] **`BuildProject` passes (final)**
-- [ ] **`RunAllTests` passes (final gate)**
+- [x] `Exports.swift` verified (new types visible via `import KeyPathAlgebra`)
+- [x] `TypeFamiliesProtocolStack.md` updated with PrismTypes section and Summary table row
+- [x] `TypeFamilies.md` Topics section updated with Case Paths group
+- [x] `Vision.md` Protocol Stack section updated
+- [x] `CHANGELOG.md` created with Plan 1 entry
+- [x] **`BuildProject` passes (final)**
+- [x] **`RunAllTests` passes (final gate)**
 
 ---
 

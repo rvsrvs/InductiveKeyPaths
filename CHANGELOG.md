@@ -4,6 +4,50 @@
 
 ---
 
+## [Plan 1 — Phase 8] — 2026-07-09
+
+### Context
+
+**Plan series:** Plan 1 (Prism Protocol Layer).
+**Phase goal:** Expose all new public types from `KeyPathAlgebra`, update DocC with a PrismTypes protocol-stack section, update `Vision.md` to show `LensTypes` and `PrismTypes` as parallel branches, and record the Plan 1 summary in `CHANGELOG.md`.
+
+### Changed
+- `Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md` — added "PrismTypes — sum-type optics" section (Case<> wrapper, CaseKeyPath typealias, CasePathable + AllCasePaths explanation, hand-written NetworkErrorTimeout example); added `PrismTypes` row to the Summary table
+- `Vision.md` — renamed "The Protocol Stack: OpticTypes, OpticPathTypes, LensTypes" section to "LensTypes and PrismTypes"; updated "The Three Protocols" to "The Four Protocols" with PrismTypes code and description; added prism algebra example to "Two-Tier Algebra" section
+- `CHANGELOG.md` — added Plan 1 summary entry
+
+### Build
+- Clean build ✓ — 148/148 tests pass; 0 failures, 0 regressions.
+
+---
+
+## [Plan 1] — 2026-07-09
+
+### Context
+
+**Plan goal:** Introduce the prism protocol layer (sum-type optics) using the
+`CaseKeyPath = KeyPath<Case<Root>, Case<Value>>` design mined from swift-case-paths.
+
+### Added
+- `Sources/TypeFamilies/AnyCasePath.swift` — embed + extract pair for enum case runtime access
+- `Sources/TypeFamilies/CasePathTypes.swift` — `Case<Value>` wrapper, `CaseKeyPath`, `PartialCaseKeyPath`
+- `Sources/TypeFamilies/CasePathable.swift` — `CasePathable` + `CasePathIterable` protocols, subscript API
+- `Sources/TypeFamilies/PrismTypes.swift` — `PrismTypes: OpticPathTypes` protocol
+- `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — pure-prism algebra operators
+- `Sources/ExampleModels/PrismConformances.swift` — hand-written conformances for `NetworkError` and `OrgUnit`
+- `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — prism law and algebra tests
+
+### Changed
+- `Sources/ExampleModels/Models.swift` — added `NetworkError` and `OrgUnit` enums
+- `Sources/TypeFamilies/TypeFamilies.docc/TypeFamilies.md` — added Case Paths topic group
+- `Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md` — added PrismTypes section
+- `Vision.md` — updated Protocol Stack section to show `LensTypes` and `PrismTypes` as parallel branches
+
+### Build
+- Clean build ✓ — all targets compile; 0 test failures (148/148).
+
+---
+
 ## [Plan 1 — Phase 7] — 2026-07-09
 
 ### Context
