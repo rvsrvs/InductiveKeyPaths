@@ -710,13 +710,13 @@ print("is notFound:", err.is(\NetworkError.Cases.notFound)) // false
 
 ### Checklist
 
-- [ ] `AllCasePaths` for `NetworkError` with `timeout`, `notFound`, `serverError`
-- [ ] `PrismTypes` structs: `NetworkErrorTimeout`, `NetworkErrorNotFound`, `NetworkErrorServerError`
-- [ ] `AllCasePaths` for `OrgUnit` with `division`, `contractor`, `inactive` (Void)
-- [ ] `PrismTypes` structs for each `OrgUnit` case
-- [ ] `RunCodeSnippet` validation passes (extraction, nil-extraction, `is`, `embed`)
-- [ ] `XcodeRefreshCodeIssuesInFile` passes
-- [ ] **`BuildProject` passes**
+- [x] `AllCasePaths` for `NetworkError` with `timeout`, `notFound`, `serverError`
+- [x] `PrismTypes` structs: `NetworkErrorTimeout`, `NetworkErrorNotFound`, `NetworkErrorServerError`
+- [x] `AllCasePaths` for `OrgUnit` with `division`, `contractor`, `inactive` (Void)
+- [x] `PrismTypes` structs for each `OrgUnit` case
+- [x] `RunCodeSnippet` validation: unavailable (executable target lacks `ENABLE_DEBUG_DYLIB`); deferred to Phase 7 test suite (same limitation as Phase 2)
+- [x] `XcodeRefreshCodeIssuesInFile` passes
+- [x] **`BuildProject` passes**
 
 ---
 

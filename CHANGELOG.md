@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 1 — Phase 5] — 2026-07-09
+
+### Context
+
+**Plan series:** Plan 1 (Prism Protocol Layer).
+**Phase goal:** Write `CasePathable` + `PrismTypes` conformances by hand for `NetworkError` and `OrgUnit` — the prototypes for what `@Prism` (Plan 2) will generate.
+
+### Added
+
+- `Sources/KeyPathAlgebraExamples/PrismExamples.swift` — `CasePathable` conformances (with `AllCasePaths` structs) for `NetworkError` and `OrgUnit`; six `PrismTypes` node structs: `NetworkErrorTimeout`, `NetworkErrorNotFound`, `NetworkErrorServerError`, `OrgUnitDivision`, `OrgUnitContractor`, `OrgUnitInactive`. Covers single-value, multi-value (tuple), and zero-value (Void) case shapes.
+
+### Build
+
+- Clean build ✓ — all targets compile without errors or warnings.
+
+---
+
 ## [Plan 1 — Phase 4] — 2026-07-09
 
 ### Context
