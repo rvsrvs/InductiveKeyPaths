@@ -1,0 +1,266 @@
+import ExampleModels
+import Foundation
+import KeyPathAlgebra
+import Testing
+
+// MARK: - Group 1: AnyCasePath round-trip laws
+
+@Suite("AnyCasePath round-trip laws")
+struct AnyCasePathRoundTripTests {
+    // Law 1 (extract-embed): extract(from: embed(v)) == v
+    // Law 2 (embed-extract): when extract returns v, embed(v) matches the original case
+
+    @Test
+    func timeout_law1() {
+        let path = NetworkError.allCasePaths.timeout
+        let value: Duration = .seconds(30)
+        #expect(path.extract(from: path.embed(value)) == value)
+    }
+
+    @Test
+    func timeout_law2() throws {
+        let path = NetworkError.allCasePaths.timeout
+        let root = NetworkError.timeout(.seconds(30))
+        let value = try #require(path.extract(from: root))
+        guard case let .timeout(d) = path.embed(value) else {
+            Issue.record("embed returned wrong case")
+            return
+        }
+        #expect(d == value)
+    }
+
+    @Test
+    func timeout_wrongCase_returnsNil() {
+        let path = NetworkError.allCasePaths.timeout
+        #expect(path.extract(from: .serverError(503, "Unavailable")) == nil)
+    }
+
+    @Test
+    func notFound_law1() throws {
+        let path = NetworkError.allCasePaths.notFound
+        let value = try #require(URL(string: "https://example.com"))
+        #expect(path.extract(from: path.embed(value)) == value)
+    }
+
+    @Test
+    func notFound_law2() throws {
+        let path = NetworkError.allCasePaths.notFound
+        let url = try #require(URL(string: "https://example.com"))
+        let root = NetworkError.notFound(url)
+        let value = try #require(path.extract(from: root))
+        guard case let .notFound(u) = path.embed(value) else {
+            Issue.record("embed returned wrong case")
+            return
+        }
+        #expect(u == value)
+    }
+
+    @Test
+    func notFound_wrongCase_returnsNil() {
+        let path = NetworkError.allCasePaths.notFound
+        #expect(path.extract(from: .timeout(.seconds(10))) == nil)
+    }
+
+    @Test
+    func serverError_law1() {
+        let path = NetworkError.allCasePaths.serverError
+        let value = (500, "Internal Server Error")
+        let extracted = path.extract(from: path.embed(value))
+        #expect(extracted?.0 == value.0)
+        #expect(extracted?.1 == value.1)
+    }
+
+    @Test
+    func serverError_wrongCase_returnsNil() {
+        let path = NetworkError.allCasePaths.serverError
+        #expect(path.extract(from: .timeout(.seconds(10))) == nil)
+    }
+
+    @Test
+    func division_law1() throws {
+        let path = OrgUnit.allCasePaths.division
+        let div = Division(
+            name: "Engineering",
+            region: Region(
+                name: "EMEA",
+                hub: Hub(
+                    city: "London",
+                    department: Department(
+                        name: "Infra",
+                        team: Team(name: "Platform", headcount: 10)
+                    )
+                )
+            )
+        )
+        let extracted = try #require(path.extract(from: path.embed(div)))
+        #expect(extracted.name == div.name)
+    }
+
+    @Test
+    func contractor_law1() {
+        let path = OrgUnit.allCasePaths.contractor
+        let value = "Consulting Corp"
+        #expect(path.extract(from: path.embed(value)) == value)
+    }
+
+    @Test
+    func inactive_law1() {
+        let path = OrgUnit.allCasePaths.inactive
+        #expect(path.extract(from: path.embed(())) != nil)
+    }
+
+    @Test
+    func inactive_wrongCase_returnsNil() {
+        let path = OrgUnit.allCasePaths.inactive
+        #expect(path.extract(from: .contractor("Alice")) == nil)
+    }
+
+    @Test
+    func division_wrongCase_returnsNil() {
+        let path = OrgUnit.allCasePaths.division
+        #expect(path.extract(from: .contractor("Alice")) == nil)
+    }
+}
+
+// MARK: - Group 2: CasePathable subscript API
+
+@Suite("CasePathable subscript API")
+struct CasePathableSubscriptTests {
+    @Test
+    func extract_subscript_matchingCase() {
+        let err = NetworkError.timeout(.seconds(30))
+        #expect(err[case: \NetworkError.Cases.timeout] == .seconds(30))
+    }
+
+    @Test
+    func extract_subscript_nonMatchingCase() throws {
+        let url = try #require(URL(string: "https://example.com"))
+        let err = NetworkError.notFound(url)
+        #expect(err[case: \NetworkError.Cases.timeout] == nil)
+    }
+
+    @Test
+    func is_matchingCase() {
+        let err = NetworkError.timeout(.seconds(30))
+        #expect(err.is(\NetworkError.Cases.timeout) == true)
+    }
+
+    @Test
+    func is_nonMatchingCase() {
+        let err = NetworkError.timeout(.seconds(30))
+        #expect(err.is(\NetworkError.Cases.notFound) == false)
+    }
+
+    @Test
+    func patternMatch_in_switch() {
+        let err = NetworkError.timeout(.seconds(30))
+        var matched = false
+        switch err {
+            case \NetworkError.Cases.timeout:
+                matched = true
+            default:
+                break
+        }
+        #expect(matched)
+    }
+
+    @Test
+    func voidCase_isTrue() {
+        let unit = OrgUnit.inactive
+        #expect(unit.is(\OrgUnit.Cases.inactive) == true)
+    }
+
+    @Test
+    func voidCase_extract_returnsUnit() {
+        let unit = OrgUnit.inactive
+        #expect(unit[case: \OrgUnit.Cases.inactive] != nil)
+    }
+
+    @Test
+    func voidCase_wrongCase_returnsNil() {
+        let unit = OrgUnit.contractor("Alice")
+        #expect(unit[case: \OrgUnit.Cases.inactive] == nil)
+    }
+}
+
+// MARK: - Group 3: PrismTypes static API
+
+@Suite("PrismTypes static API")
+struct PrismTypesStaticTests {
+    @Test
+    func extract_matchingCase() {
+        let err = NetworkError.timeout(.seconds(30))
+        #expect(NetworkErrorTimeout.extract(from: err) == .seconds(30))
+    }
+
+    @Test
+    func extract_nonMatchingCase() {
+        let err = NetworkError.timeout(.seconds(30))
+        #expect(NetworkErrorNotFound.extract(from: err) == nil)
+    }
+
+    @Test
+    func embed_producesCorrectCase() {
+        let embedded = NetworkErrorTimeout.embed(.seconds(30))
+        guard case let .timeout(d) = embedded else {
+            Issue.record("embed returned wrong case")
+            return
+        }
+        #expect(d == .seconds(30))
+    }
+
+    @Test
+    func components_count_isOne() {
+        #expect(NetworkErrorTimeout.components.count == 1)
+        #expect(NetworkErrorNotFound.components.count == 1)
+        #expect(OrgUnitInactive.components.count == 1)
+    }
+}
+
+// MARK: - Group 4: Pure-prism path algebra
+
+@Suite("Pure-prism path algebra")
+struct PrismAlgebraTests {
+    @Test
+    func reflexive() {
+        #expect(NetworkErrorTimeout.self >=~ NetworkErrorTimeout.self)
+        #expect(NetworkErrorTimeout.self <=~ NetworkErrorTimeout.self)
+    }
+
+    @Test
+    func strict_operators_exclude_equal() {
+        #expect(!(NetworkErrorTimeout.self >~ NetworkErrorTimeout.self))
+        #expect(!(NetworkErrorTimeout.self <~ NetworkErrorTimeout.self))
+    }
+
+    @Test
+    func classify_equal() {
+        #expect(classify(NetworkErrorTimeout.self, NetworkErrorTimeout.self) == .equal)
+    }
+
+    @Test
+    func classify_unrelated_differentCasesOfSameEnum() {
+        #expect(classify(NetworkErrorTimeout.self, NetworkErrorNotFound.self) == .unrelated)
+    }
+
+    @Test
+    func classify_unrelated_differentCasesOfOrgUnit() {
+        #expect(classify(OrgUnitContractor.self, OrgUnitInactive.self) == .unrelated)
+    }
+
+    @Test
+    func extensionalEquality_reflexive() {
+        #expect(NetworkErrorTimeout.self ~= NetworkErrorTimeout.self)
+    }
+}
+
+// MARK: - Group 5: Compile-time adjacency (isImmediateParent)
+
+//
+// isImmediateParent requires two PrismTypes nodes where the child's Predecessor
+// equals the parent's Value — i.e., a hierarchical enum (an enum case whose
+// associated value is itself a CasePathable enum). At Phase 7 all PrismTypes
+// nodes are depth-1 from their root enum (Predecessor == Root == NetworkError
+// or OrgUnit). Multi-hop prism hierarchies will be introduced in Plan 2 when
+// the @Prism macro generates nested conformances. The isImmediateParent API
+// itself is already correct for PrismTypes via the OpticPathTypes extension.

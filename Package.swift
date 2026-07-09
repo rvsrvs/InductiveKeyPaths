@@ -2,8 +2,8 @@
 import CompilerPluginSupport
 import PackageDescription
 
-// Applied to every first-party target. Keeps the build log clean and catches
-// latent issues early — a warning that ships is a bug waiting to happen.
+/// Applied to every first-party target. Keeps the build log clean and catches
+/// latent issues early — a warning that ships is a bug waiting to happen.
 let strict: [SwiftSetting] = [
     .unsafeFlags(["-warnings-as-errors"]),
 ]
@@ -52,12 +52,12 @@ let package = Package(
             name: "InductiveKeyPath",
             dependencies: [
                 "InductiveKeyPathMacros",
-                "TypeFamilies"
+                "TypeFamilies",
             ],
+            swiftSettings: strict,
             plugins: [
 //                .plugin(name: "Generate Documentation", package: "swift-docc-plugin"),
-            ],
-            swiftSettings: strict
+            ]
         ),
 
         // Path algebra: OpticTypes protocol stack, all algebra operators, @Inductive macro.
@@ -67,7 +67,7 @@ let package = Package(
             dependencies: [
                 "InductiveKeyPath",
                 "InductiveKeyPathMacros",
-                "TypeFamilies"
+                "TypeFamilies",
             ],
             swiftSettings: strict
         ),
@@ -83,15 +83,16 @@ let package = Package(
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             ],
+            swiftSettings: strict,
             plugins: [
 //                .plugin(name: "Generate Documentation", package: "swift-docc-plugin"),
-            ],
-            swiftSettings: strict
+            ]
         ),
 
         // Shared domain models used by both example executables.
         .target(
             name: "ExampleModels",
+            dependencies: ["KeyPathAlgebra"],
             path: "Sources/ExampleModels",
             swiftSettings: strict
         ),
@@ -135,18 +136,19 @@ let package = Package(
         .testTarget(
             name: "InductiveKeyPathTests",
             dependencies: [
-                "InductiveKeyPath",   // @testable access for white-box tests
+                "InductiveKeyPath", // @testable access for white-box tests
                 "KeyPathAlgebra",
                 "TestFixtures",
             ],
             swiftSettings: strict
         ),
 
-        // Algebra-layer tests: @Inductive macro runtime, OpticTypes protocol stack.
+        // Algebra-layer tests: @Inductive macro runtime, OpticTypes protocol stack, prism laws.
         .testTarget(
             name: "KeyPathAlgebraTests",
             dependencies: [
                 "KeyPathAlgebra",
+                "ExampleModels",
                 "TestFixtures",
             ],
             swiftSettings: strict

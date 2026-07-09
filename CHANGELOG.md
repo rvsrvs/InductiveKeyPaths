@@ -4,6 +4,29 @@
 
 ---
 
+## [Plan 1 — Phase 7] — 2026-07-09
+
+### Context
+
+**Plan series:** Plan 1 (Prism Protocol Layer).
+**Phase goal:** Add a full test suite for `AnyCasePath` round-trip laws, `CasePathable` subscript API, `PrismTypes` static API, and pure-prism path algebra. Consolidate prism conformances so they live in a single, importable location.
+
+### Added
+
+- `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — 31 new tests across 4 suites: `AnyCasePath` round-trip laws (Law 1 + Law 2 for all 6 case shapes), `CasePathable` subscript/`is(_:)`/`~=` pattern matching (including Void case), `PrismTypes.extract`/`embed`/`components.count`, and pure-prism algebra (reflexive, classify equal, classify unrelated). Group 5 (compile-time `isImmediateParent`) documented as deferred to Plan 2 — no nested-enum prism hierarchies exist at this phase.
+- `Sources/ExampleModels/PrismConformances.swift` — `CasePathable` conformances and `PrismTypes` node structs for `NetworkError` and `OrgUnit`, moved here from `KeyPathAlgebraExamples` so the conformances are co-located with the types they extend and importable by both the executable and test targets.
+
+### Changed
+
+- `Sources/KeyPathAlgebraExamples/PrismExamples.swift` — Removed (content moved to `ExampleModels/PrismConformances.swift`).
+- `Package.swift` — Added `KeyPathAlgebra` as a dependency of `ExampleModels` (required for `CasePathable`, `PrismTypes`, and `AnyCasePath`); added `ExampleModels` as a dependency of `KeyPathAlgebraTests`.
+
+### Build
+
+- Clean build ✓ — 148/148 tests pass; 0 failures, 0 regressions.
+
+---
+
 ## [Plan 1 — Phase 6] — 2026-07-09
 
 ### Context

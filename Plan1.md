@@ -945,15 +945,15 @@ explaining this test is deferred to when `@Prism` macro generates multi-hop hier
 
 ### Checklist
 
-- [ ] `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` created
-- [ ] `Package.swift` updated if `ExampleModels` needs adding to `KeyPathAlgebraTests` dependencies
-- [ ] Group 1: `AnyCasePath` round-trip laws for all 6 cases (3 `NetworkError` + 3 `OrgUnit`)
-- [ ] Group 2: `CasePathable` subscript, `is(_:)`, `~=` pattern matching, Void case
-- [ ] Group 3: `PrismTypes.extract`, `embed`, `components.count`
-- [ ] Group 4: Pure-prism algebra (reflexive, classify equal, classify unrelated)
-- [ ] Group 5: Compile-time adjacency (or documented deferral)
-- [ ] `RunAllTests` passes with 0 failures and 0 regressions
-- [ ] **`BuildProject` passes**
+- [x] `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` created
+- [x] `Package.swift` updated: `ExampleModels` added to `KeyPathAlgebraTests` dependencies; `KeyPathAlgebra` added to `ExampleModels` dependencies; `PrismConformances.swift` moved from `KeyPathAlgebraExamples` to `ExampleModels` so conformances live in one place
+- [x] Group 1: `AnyCasePath` round-trip laws for all 6 cases (3 `NetworkError` + 3 `OrgUnit`)
+- [x] Group 2: `CasePathable` subscript, `is(_:)`, `~=` pattern matching, Void case
+- [x] Group 3: `PrismTypes.extract`, `embed`, `components.count`
+- [x] Group 4: Pure-prism algebra (reflexive, classify equal, classify unrelated)
+- [x] Group 5: Compile-time adjacency deferred — all Phase 7 prism nodes are depth-1 (Predecessor == Root); multi-hop hierarchies arise when a case's associated value is itself CasePathable, deferred to Plan 2 @Prism macro
+- [x] `RunAllTests` passes with 0 failures and 0 regressions — 148/148 tests pass (31 new prism tests)
+- [x] **`BuildProject` passes**
 
 ---
 
