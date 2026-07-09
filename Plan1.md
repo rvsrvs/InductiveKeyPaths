@@ -814,13 +814,13 @@ ambiguity. Leave `PrismPathAlgebra.swift` with a comment block:
 
 ### Checklist
 
-- [ ] `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` created
-- [ ] Metatype overloads: `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` for `PrismTypes × PrismTypes`
-- [ ] Instance-based convenience overloads added
-- [ ] `isImmediateParent` confirmed working for `PrismTypes` (no new code needed)
-- [ ] Mixed-path comment block added at bottom of file
-- [ ] `XcodeRefreshCodeIssuesInFile` passes
-- [ ] **`BuildProject` passes**
+- [x] `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` created
+- [x] Metatype overloads: `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` for `PrismTypes × PrismTypes`
+- [x] Instance-based convenience overloads added
+- [x] `isImmediateParent` confirmed working for `PrismTypes` (no new code needed)
+- [x] Mixed-path comment block added at bottom of file
+- [x] `XcodeRefreshCodeIssuesInFile` passes
+- [x] **`BuildProject` passes**
 
 ---
 

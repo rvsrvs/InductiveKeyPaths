@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 1 — Phase 6] — 2026-07-09
+
+### Context
+
+**Plan series:** Plan 1 (Prism Protocol Layer).
+**Phase goal:** Add path algebra operators for pure-prism paths in `PrismPathAlgebra.swift`, parallel to those in `OpticPathAlgebra.swift`.
+
+### Added
+
+- `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — Pure-prism path algebra: metatype overloads (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) for `PrismTypes × PrismTypes` pairs, plus instance-based convenience overloads. Mixed-path operators (`>=~?` etc.) explicitly deferred to Plan 2 with a comment block to prevent premature overload ambiguity. `isImmediateParent` works for `PrismTypes` via the existing `OpticPathTypes` extension — no new code needed.
+
+### Build
+
+- Clean build ✓ — all targets compile without errors or warnings.
+
+---
+
 ## [Plan 1 — Phase 5] — 2026-07-09
 
 ### Context
