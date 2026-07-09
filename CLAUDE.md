@@ -138,6 +138,31 @@ Plan M · Phase N — <Phase Title>
 Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
 ```
 
+### Step 8a — Tag if this is the final phase of the plan
+
+After committing, check whether this phase is the **last phase of Plan M**
+(i.e., no higher-numbered phase exists in `PlanM.md`). If it is, create an
+annotated tag on the HEAD commit:
+
+```
+git tag -a <version> -m "Plan M complete — <one-line summary from plan overview>"
+```
+
+Version numbers follow the minor-version scheme — one minor bump per plan:
+
+| Plan | Version |
+|---|---|
+| Plan 1 | `0.1.0` |
+| Plan 2 | `0.2.0` |
+| Plan 3 | `0.3.0` |
+| Plan 4 | `0.4.0` |
+| Plan 5 | `0.5.0` |
+| Plan 6 | `0.6.0` |
+
+Confirm with `git log --oneline -1` that the tag lands on the correct commit.
+If the final phase has no code changes (e.g., it is a pure documentation or
+commit-consolidation phase), the tag still goes on its commit.
+
 ### Step 9 — Stop
 
 Do **not** proceed to Phase N+1 or any other phase. Report completion and

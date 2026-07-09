@@ -1051,53 +1051,55 @@ the Plan 1 entry:
 
 ---
 
-## Phase 9 — Commit
+## Phase 9 — Commit & Tag
 
-**Goal**: Commit all Phase 1–8 changes in a single commit per CLAUDE.md convention.
+**Goal**: Commit the Phase 8 documentation changes and create the `0.1.0` annotated
+tag marking Plan 1 complete. Phases 1–7 are already individually committed.
 
 **Prerequisites**: Phase 8 final `BuildProject` and `RunAllTests` both pass.
 
 ### Steps
 
-**9a. Stage only the files changed by Plan 1:**
+**9a. Stage only the files changed by Phase 8:**
 
 ```
-Sources/TypeFamilies/AnyCasePath.swift
-Sources/TypeFamilies/CasePathTypes.swift
-Sources/TypeFamilies/CasePathable.swift
-Sources/TypeFamilies/PrismTypes.swift
+Sources/KeyPathAlgebra/Exports.swift
 Sources/TypeFamilies/TypeFamilies.docc/TypeFamilies.md
 Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md
-Sources/ExampleModels/Models.swift
-Sources/KeyPathAlgebra/PrismPathAlgebra.swift
-Sources/KeyPathAlgebraExamples/PrismExamples.swift
-Tests/KeyPathAlgebraTests/PrismProtocolTests.swift
 Vision.md
 CHANGELOG.md
+Plan1.md
 ```
 
 **9b. Commit message:**
 
 ```
-Plan 1 — Prism Protocol Layer
+Plan 1 · Phase 8 — Exports, Docs, CHANGELOG
 
-Introduces the sum-type optic foundation using the CaseKeyPath = KeyPath<Case<Root>,
-Case<Value>> design mined from swift-case-paths. No macro generation.
-
-Adds: Case<Value> wrapper, CaseKeyPath typealias, AnyCasePath, CasePathable protocol,
-PrismTypes protocol (sibling to LensTypes), hand-written conformances for NetworkError
-and OrgUnit, pure-prism path algebra in PrismPathAlgebra.swift, and a full test suite.
-Mixed-path operators and @Prism macro generation are deferred to Plan 2.
+Verify type exports via KeyPathAlgebra, update TypeFamilies DocC with the
+PrismTypes protocol-stack section, add Case Paths topic group, update
+Vision.md Protocol Stack section, and write the CHANGELOG Plan 1 entry.
 
 Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
 ```
 
+**9c. Tag `0.1.0` on HEAD:**
+
+```
+git tag -a 0.1.0 -m "Plan 1 complete — Prism Protocol Layer"
+git log --oneline -1
+```
+
+This is the final phase of Plan 1. The tag marks the stable Prism Protocol
+Layer baseline. Version scheme: Plan N → `0.N.0`.
+
 ### Checklist
 
-- [ ] `git status` shows only Plan 1 files modified
+- [ ] `git status` shows only Phase 8 files staged
 - [ ] `git diff --staged` reviewed — no unrelated files included
 - [ ] Commit created with message above
-- [ ] `git log --oneline -1` shows the new commit
+- [ ] `git log --oneline -1` shows the Phase 8 commit
+- [ ] `git tag -a 0.1.0` created on HEAD
 
 ---
 
