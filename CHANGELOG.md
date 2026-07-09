@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 1 — Phase 4] — 2026-07-09
+
+### Context
+
+**Plan series:** Plan 1 (Prism Protocol Layer).
+**Phase goal:** Add representative enums to `ExampleModels` covering single-value, multi-value, and zero-value case shapes needed for Phase 5 hand-written conformances.
+
+### Changed
+
+- `Sources/ExampleModels/Models.swift` — Added `NetworkError` (timeout/notFound/serverError) and `OrgUnit` (division/contractor/inactive) enums. Also added `Sendable` conformance to all existing org-hierarchy structs, which was required for `OrgUnit.division(Division)` to satisfy the `OrgUnit: Sendable` requirement. Added `import Foundation` for `URL`.
+
+### Build
+
+- Clean build ✓ — all targets compile without errors or warnings.
+
+---
+
 ## [Plan 1 — Phase 3] — 2026-07-08
 
 ### Context

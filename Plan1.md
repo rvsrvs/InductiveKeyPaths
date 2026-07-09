@@ -560,10 +560,10 @@ public enum OrgUnit: Sendable {
 
 ### Checklist
 
-- [ ] `NetworkError` enum added with `timeout`, `notFound`, `serverError` cases
-- [ ] `OrgUnit` enum added with `division`, `contractor`, `inactive` cases
-- [ ] `XcodeRefreshCodeIssuesInFile` passes on `Models.swift`
-- [ ] **`BuildProject` passes**
+- [x] `NetworkError` enum added with `timeout`, `notFound`, `serverError` cases
+- [x] `OrgUnit` enum added with `division`, `contractor`, `inactive` cases
+- [x] `XcodeRefreshCodeIssuesInFile` passes on `Models.swift`
+- [x] **`BuildProject` passes**
 
 ---
 
