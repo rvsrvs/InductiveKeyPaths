@@ -1,5 +1,8 @@
 # InductiveKeyPath — Plan 2: InductiveCasePath + @Prism
 
+> **Version target:** `0.2.0`
+> **Depends on:** `0.1.0`
+
 ## Overview
 
 Plan 1 established the prism **protocol layer**: `CaseKeyPath`, `CasePathable`,
@@ -19,18 +22,18 @@ Plan 2 completes the stack in three directions:
    and `PrismTypes`-conforming node structs inside `Prisms` (Layer 3, type-level algebra).
 
 3. **Mixed-path algebra operators** — `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, and
-   `classify?` for any two `OpticPathTypes` conformers regardless of family (lens,
+   `classifyMixed` for any two `OpticPathTypes` conformers regardless of family (lens,
    prism, or future affine). These operators may be revised in Plan 3 once
    `AffineTypes` is in scope.
 
-| Delivered in Plan 1 | Added in Plan 2 |
-|---|---|
-| `CaseKeyPath`, `Case<>`, `AnyCasePath` | `InductiveCasePath` enum + element protocol |
-| `CasePathable` + `AllCasePaths` | `@Prism` macro generating all three layers |
-| `PrismTypes` protocol | `Prisms` namespace with `InductiveCasePath` statics |
-| Hand-written example conformances | Generated conformances replace hand-written ones |
-| Pure-prism path algebra | Mixed-path operators (`>=~?` family) |
-| 148/148 tests | Expanded test suite through Q1–Q8 and macro expansion |
+### Delivered vs. deferred
+
+| | Plan 1 end state | Plan 2 end state |
+|---|---|---|
+| Lenses | `InductiveKeyPath`, `LensTypes`, `@Inductive` macro, full algebra | Unchanged |
+| Prisms | `CaseKeyPath`, `CasePathable`, `PrismTypes`, hand-written conformances, pure-prism algebra | `InductiveCasePath`, `@Prism` macro, `Prisms` namespace, generated conformances |
+| Traversals | deferred | deferred |
+| Mixed algebra | deferred | `>=~?` / `<=~?` / `classifyMixed` provisional operators for any two `OpticPathTypes` conformers |
 
 ---
 
@@ -187,7 +190,7 @@ module already imports `TypeFamilies`, so no `Package.swift` changes are needed.
 
 ### F. Mixed-Path Operators
 
-`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, and `classify?` extend path comparison to
+`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, and `classifyMixed` extend path comparison to
 **any two `OpticPathTypes` conformers** (regardless of family). They compare the
 `components: [AnyKeyPath]` arrays using the same prefix logic as the pure operators,
 returning `KeyPathRelationship?` where `nil` signals the comparison cannot be made
@@ -195,10 +198,17 @@ returning `KeyPathRelationship?` where `nil` signals the comparison cannot be ma
 elements, `AnyKeyPath` equality is used — a `KeyPath<A,B>` never equals a
 `CaseKeyPath<A,B>` (= `KeyPath<Case<A>, Case<B>>`), so cross-family paths with
 different step types at the same position will be classified `.unrelated`. This is
-correct: `Plan 3` introduces `AffineTypes` as the proper structure for mixed-step paths.
+correct: Plan 3 introduces `AffineTypes` as the proper structure for mixed-step paths.
 
-The `?` suffix signals "this may return nil and may be revised". All six operators are
-added to `KeyPathAlgebra/MixedPathAlgebra.swift`.
+The `?` suffix on the five comparison operators signals "these may be revised when
+Plan 3 introduces `AffineTypes`". The coordinator function is named `classifyMixed`
+(not `classify?`) because Swift identifiers cannot contain `?`. All are added to
+`KeyPathAlgebra/MixedPathAlgebra.swift`.
+
+`classifyMixed` returns `KeyPathRelationship?` — currently unreachable under the
+`where L.Root == R.Root` constraint, but reserved for future relaxation of that
+constraint when `AffineTypes` enables cross-root comparisons. The `guard let` in
+each operator is forward-compatible scaffolding.
 
 ### G. Replacing Hand-Written Conformances
 
@@ -274,11 +284,11 @@ are logically Plan 1 work and belong under the `0.1.0` milestone.
 
 ### Checklist
 
-- [ ] `git status` confirms exactly the expected file set
-- [ ] All modified and deleted files staged
-- [ ] Commit created with the message above
-- [ ] `0.1.0` tag deleted and recreated on new commit
-- [ ] `git describe --tags HEAD` outputs `0.1.0`
+- [x] `git status` confirms exactly the expected file set
+- [x] All modified and deleted files staged
+- [x] Commit created with the message above
+- [x] `0.1.0` tag deleted and recreated on new commit
+- [x] `git describe --tags HEAD` outputs `0.1.0`
 
 ---
 
@@ -336,7 +346,7 @@ and enum that parallel `InductiveKeyPath.swift`. No Equatable, Hashable, or
    extension InductiveCasePath: InductiveCasePathElement {
        public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
            guard let other = other as? Self else { return false }
-           return self == other    // delegates to Equatable once Phase 2 is complete
+           return false
        }
    }
    ```
@@ -348,8 +358,8 @@ and enum that parallel `InductiveKeyPath.swift`. No Equatable, Hashable, or
    - `InductiveCasePath: InductiveTypes` supplies the `Next` associated type for free.
    - `@unchecked Sendable` mirrors `InductiveKeyPath` — the existential child is
      `Sendable`-constrained via the protocol.
-   - `isEqual(to:)` calls `self == other`, which requires Phase 2's `Equatable`
-     conformance. Add a stub `// TODO: Phase 2` comment until then.
+   - `isEqual(to:)` returns `false` as a compile-time-safe stub. Phase 2 Step 4
+     replaces it with `return self == other` once `Equatable` is in place.
 
 3. **Run `XcodeRefreshCodeIssuesInFile`** on the new file. Fix all errors before
    proceeding. Expected: zero issues (the file introduces no overloads yet).
@@ -358,14 +368,17 @@ and enum that parallel `InductiveKeyPath.swift`. No Equatable, Hashable, or
 
 ### Checklist
 
-- [ ] `Sources/InductiveKeyPath/InductiveCasePath.swift` created
-- [ ] `InductiveCasePathElement<Root, Value>` protocol defined with `isEqual(to:)`
-- [ ] `InductiveCasePath<Root, Next, Value>` enum with `.leaf` and `.branch` cases
-- [ ] Leaf convenience initializer (`where Next == Never`) added
-- [ ] `InductiveCasePath: InductiveTypes` conformance in place
-- [ ] `InductiveCasePath: InductiveCasePathElement` conformance stub in place
-- [ ] `XcodeRefreshCodeIssuesInFile` clean
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `Sources/InductiveKeyPath/InductiveCasePath.swift` created
+- [x] `InductiveCasePathElement<Root, Value>` protocol defined with `isEqual(to:)`
+- [x] `InductiveCasePath<Root, Next, Value>` enum with `.leaf` and `.branch` cases
+- [x] Leaf convenience initializer (`where Next == Never`) added
+- [x] `InductiveCasePath: InductiveTypes` conformance in place
+- [x] `InductiveCasePath: InductiveCasePathElement` conformance stub in place
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -399,12 +412,12 @@ Type-erasure-aware equality is required because the `.branch` child is `any Indu
 3. **Create `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift`**, mirroring
    `InductiveKeyPath+Hashable.swift`. Hashing must align with extensional equality
    (`~=`) — hash from `componentKeyPaths`. Because `componentKeyPaths` is not yet
-   available (Phase 3), add a `// FIXME: Phase 3 — update hash to use componentKeyPaths`
-   comment and use structural hashing (case + child hash) as a placeholder. Phase 3
-   will replace the structural hash with the canonical-form hash.
+   available (Phase 3), use structural hashing (case + child hash) as a placeholder;
+   add no marker comment. Phase 3 Step 5 replaces the structural hash with the
+   canonical-form hash over `componentKeyPaths`.
 
-4. **Remove the `// TODO: Phase 2` stub** from `InductiveCasePath.swift`'s
-   `isEqual(to:)` implementation — now that `==` exists, the delegation works.
+4. **Update `InductiveCasePath.swift`'s `isEqual(to:)` stub** — replace `return false`
+   with `return self == other` now that `Equatable` is defined.
 
 5. **Run `XcodeRefreshCodeIssuesInFile`** on both new files and the updated
    `InductiveCasePath.swift`. Fix all errors.
@@ -416,8 +429,11 @@ Type-erasure-aware equality is required because the `.branch` child is `any Indu
 - [ ] `InductiveCasePath+Equatable.swift` created
 - [ ] `InductiveCasePath+Hashable.swift` created with placeholder hash
 - [ ] `isEqual(to:)` stub removed; now delegates to `==`
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all three files
+- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
+- [ ] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -500,7 +516,6 @@ conforming to the existing `_InductiveKeyPathComponents` SPI protocol. Update
    ) -> Bool {
        lhs.componentKeyPaths == rhs.componentKeyPaths
    }
-   // Cross-Next variant:
    public extension InductiveCasePath {
        static func ~= <N2>(lhs: Self, rhs: InductiveCasePath<Root, N2, Value>) -> Bool {
            lhs.componentKeyPaths == rhs.componentKeyPaths
@@ -509,8 +524,7 @@ conforming to the existing `_InductiveKeyPathComponents` SPI protocol. Update
    ```
 
 5. **Update `InductiveCasePath+Hashable.swift`**: Replace the structural hash
-   placeholder with the canonical-form hash over `componentKeyPaths`. Remove the
-   `// FIXME: Phase 3` comment.
+   placeholder with the canonical-form hash over `componentKeyPaths`.
 
 6. **Run `XcodeRefreshCodeIssuesInFile`** on all modified files. Fix all errors.
 
@@ -524,9 +538,11 @@ conforming to the existing `_InductiveKeyPathComponents` SPI protocol. Update
 - [ ] `isSuperpath(of:)` and `isSubpath(of:)` predicates added
 - [ ] Extensional `~=` (same-Next and cross-Next) added
 - [ ] `InductiveCasePath+Hashable.swift` updated to hash from `componentKeyPaths`
-- [ ] `FIXME` comment removed
-- [ ] `XcodeRefreshCodeIssuesInFile` clean
+- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
+- [ ] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -551,7 +567,7 @@ Phase 5) — it adds the `Prisms` namespace alongside them as a design validatio
 2. **Add the following to `PrismConformances.swift`** (after the existing content):
 
    ```swift
-   // MARK: - OrgUnit.Prisms (Plan 2 design validation — to be replaced by @Prism in Phase 5)
+   // MARK: - OrgUnit.Prisms
 
    extension OrgUnit {
        public enum Prisms {
@@ -596,7 +612,7 @@ Phase 5) — it adds the `Prisms` namespace alongside them as a design validatio
        }
    }
 
-   // MARK: - NetworkError.Prisms (Plan 2 design validation)
+   // MARK: - NetworkError.Prisms
 
    extension NetworkError {
        public enum Prisms {
@@ -657,8 +673,11 @@ Phase 5) — it adds the `Prisms` namespace alongside them as a design validatio
 - [ ] `DivisionNode`, `ContractorNode`, `InactiveNode` all compile as `PrismTypes`
 - [ ] `TimeoutNode`, `NotFoundNode`, `ServerErrorNode` all compile as `PrismTypes`
 - [ ] All six InductiveCasePath statics are `.leaf(...)` with correct type signatures
-- [ ] `XcodeRefreshCodeIssuesInFile` clean
+- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
+- [ ] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -794,8 +813,11 @@ conformances from Plan 1 and the Phase 4 validation stubs.
 - [ ] `@Prism` applied to `NetworkError` and `OrgUnit` in `Models.swift`
 - [ ] Hand-written Plan 1 conformances and Phase 4 stubs removed
 - [ ] Macro expansion inspected and matches the Architectural Note C canonical output
-- [ ] `XcodeRefreshCodeIssuesInFile` clean
+- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
+- [ ] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -803,7 +825,7 @@ conformances from Plan 1 and the Phase 4 validation stubs.
 
 ### Goal
 
-Add `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, and `classify?` operators for any two
+Add `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, and `classifyMixed` for any two
 `OpticPathTypes` conformers, regardless of whether they are `LensTypes` or `PrismTypes`.
 These operators compare `components: [AnyKeyPath]` arrays using the same prefix logic as
 the pure-family operators, returning `KeyPathRelationship?` where `nil` means the
@@ -830,25 +852,10 @@ and deferred to Plan 3).
    import InductiveKeyPath
 
    // MARK: - Mixed-path comparison operators
-   // Returns KeyPathRelationship? — nil if paths have different roots or the
-   // comparison semantics are unclear pending Plan 3 AffineTypes.
-   // These operators may be revised when InductiveAffineTraversal is introduced.
+   // Returns nil when the comparison cannot be determined; reserved for future
+   // relaxation of the root-type constraint.
 
-   /// Returns .superpath if lhs.components is a prefix of rhs.components.
-   public func >=~? <L: OpticPathTypes, R: OpticPathTypes>(
-       lhs: L.Type, rhs: R.Type
-   ) -> KeyPathRelationship? where L.Root == R.Root {
-       classify?(lhs, rhs).map { rel in
-           rel == .superpath || rel == .equal ? rel : rel
-       }
-   }
-   ```
-
-   Rather than duplicating logic in each operator, implement a single `classify?` and
-   derive the others:
-
-   ```swift
-   public func classify?<L: OpticPathTypes, R: OpticPathTypes>(
+   public func classifyMixed<L: OpticPathTypes, R: OpticPathTypes>(
        _ lhs: L.Type, _ rhs: R.Type
    ) -> KeyPathRelationship? where L.Root == R.Root {
        let lc = L.components
@@ -862,39 +869,39 @@ and deferred to Plan 3).
    public func >=~? <L: OpticPathTypes, R: OpticPathTypes>(
        lhs: L.Type, rhs: R.Type
    ) -> Bool where L.Root == R.Root {
-       guard let rel = classify?(lhs, rhs) else { return false }
+       guard let rel = classifyMixed(lhs, rhs) else { return false }
        return rel == .superpath || rel == .equal
    }
 
    public func <=~? <L: OpticPathTypes, R: OpticPathTypes>(
        lhs: L.Type, rhs: R.Type
    ) -> Bool where L.Root == R.Root {
-       guard let rel = classify?(lhs, rhs) else { return false }
+       guard let rel = classifyMixed(lhs, rhs) else { return false }
        return rel == .subpath || rel == .equal
    }
 
    public func >~? <L: OpticPathTypes, R: OpticPathTypes>(
        lhs: L.Type, rhs: R.Type
    ) -> Bool where L.Root == R.Root {
-       classify?(lhs, rhs) == .superpath
+       classifyMixed(lhs, rhs) == .superpath
    }
 
    public func <~? <L: OpticPathTypes, R: OpticPathTypes>(
        lhs: L.Type, rhs: R.Type
    ) -> Bool where L.Root == R.Root {
-       classify?(lhs, rhs) == .subpath
+       classifyMixed(lhs, rhs) == .subpath
    }
 
    public func ~=? <L: OpticPathTypes, R: OpticPathTypes>(
        lhs: L.Type, rhs: R.Type
    ) -> Bool where L.Root == R.Root {
-       classify?(lhs, rhs) == .equal
+       classifyMixed(lhs, rhs) == .equal
    }
    ```
 
-   > **Note**: `classify?` is a function, not an operator. The `?` is part of the
-   > identifier (like `classify?(_:_:)`). If Swift does not allow `?` in function
-   > names, use `classifyMixed(_:_:)` instead and note the change.
+   > **Note**: The coordinator is named `classifyMixed` (not `classify?`) because
+   > Swift identifiers cannot contain `?`. The `?` suffix is valid in operator syntax
+   > (`>=~?` etc.) but not in plain function names.
 
    > **Overload conflict check**: The pure-lens and pure-prism `>=~` operators are
    > constrained to `L: LensTypes` and `L: PrismTypes` respectively. The mixed
@@ -915,12 +922,15 @@ and deferred to Plan 3).
 ### Checklist
 
 - [ ] `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` created
-- [ ] `classify?` (or `classifyMixed`) implemented on any two `OpticPathTypes` with same Root
-- [ ] `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?` implemented and delegating to `classify?`
+- [ ] `classifyMixed` implemented on any two `OpticPathTypes` with same Root
+- [ ] `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?` implemented and delegating to `classifyMixed`
 - [ ] Deferred comment block removed from `PrismPathAlgebra.swift`
 - [ ] No overload conflicts with pure-lens or pure-prism operators confirmed
-- [ ] `XcodeRefreshCodeIssuesInFile` clean
+- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
+- [ ] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -1003,7 +1013,7 @@ the macro-generated type names from Phase 5.
      path from `Company` with no shared prefix → `.unrelated`.
    - **Same operator as pure versions**: For two pure-prism paths where `>=~?` and
      `>=~` are both applicable, confirm they return the same result.
-   - **`classify?` reflexivity**: Any path classified against itself → `.equal`.
+   - **`classifyMixed` reflexivity**: Any path classified against itself → `.equal`.
 
 5. **Run all tests via `BuildProject` + test runner**. Target: 180+ tests passing
    (148 from Plan 1 + Q1–Q8 + law tests + macro expansion + mixed algebra).
@@ -1015,8 +1025,12 @@ the macro-generated type names from Phase 5.
 - [ ] `InductiveCasePathTests.swift` created with Q1–Q8 and Prism Law 1 + 2 tests
 - [ ] `PrismMacroExpansionTests.swift` created covering all three layers and all case shapes
 - [ ] `MixedPathAlgebraTests.swift` created with cross-family and same-family tests
+- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [ ] All tests pass
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
+- [ ] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -1053,7 +1067,7 @@ currently shows `enum Cases { }` (the original draft). Correct it to `enum Prism
 Verify that all new public types are accessible from their respective modules:
 
 - `InductiveCasePath` and `InductiveCasePathElement` from `InductiveKeyPath`
-- `>=~?`, `<=~?`, `classify?` from `KeyPathAlgebra`
+- `>=~?`, `<=~?`, `classifyMixed` from `KeyPathAlgebra`
 - `@Prism` macro from `InductiveKeyPath`
 
 Check any `Exports.swift` or `@_exported` files that Plan 1 introduced. Add missing
@@ -1116,6 +1130,11 @@ naming conventions.
 
 #### 8f — CHANGELOG
 
+**Verify phase entries**: Confirm that `CHANGELOG.md` contains individual entries for
+phases 0–7 (each added by the implementer at the end of that phase per CLAUDE.md
+Step 7). Add any that are missing using the standard format from CLAUDE.md before
+adding the Phase 8 entry below.
+
 Prepend the following entry to `CHANGELOG.md` immediately below `## [Unreleased]`:
 
 ```markdown
@@ -1158,6 +1177,7 @@ Fix any violations found before proceeding to Phase 9.
 - [ ] `Vision.md` corrected: `enum Prisms` (not `enum Cases`) in @Prism example
 - [ ] `Vision.md` @Prism section added to "What the Macros Generate"
 - [ ] All new public types accessible from their modules
+- [ ] All new public symbols have DocC comments
 - [ ] DocC `TypeFamiliesProtocolStack.md` updated with InductiveCasePath section
 - [ ] `prism-law-verifier.md` skill created
 - [ ] `optic-algebra-checker.md` skill created
@@ -1166,9 +1186,13 @@ Fix any violations found before proceeding to Phase 9.
 - [ ] `CLAUDE.md` `GeneralizedAlgebraicDataTypes.md` added to key references table
 - [ ] `CLAUDE.md` new skills added to Tools table
 - [ ] `inductive-keypath.md` command updated for Plan 2 additions
+- [ ] `CHANGELOG.md` entries verified for phases 0–7; missing entries added
 - [ ] `CHANGELOG.md` Plan 2 Phase 8 entry prepended
-- [ ] `code-review` skill run; violations fixed
+- [ ] Evolution series progress table updated in `CHANGELOG.md`
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
+- [ ] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -1220,7 +1244,7 @@ Stage all Plan 2 changes, create a single commit, and tag `0.2.0`.
    The @Prism macro generates all three layers from a single enum annotation:
    CasePathable conformance (Layer 1), Prisms namespace with InductiveCasePath
    statics (Layer 2), and PrismTypes-conforming node structs (Layer 3). Mixed-
-   path algebra operators (>=~?, <=~?, classify?) extend path comparison to any
+   path algebra operators (>=~?, <=~?, classifyMixed) extend path comparison to any
    two OpticPathTypes conformers. Hand-written Plan 1 conformances replaced.
    148 prior tests preserved; expanded suite covers Q1-Q8 formal properties,
    prism laws, macro expansion, and mixed algebra.
@@ -1263,7 +1287,7 @@ scope and use cases:
 | Skill | Trigger | Checks |
 |---|---|---|
 | `prism-law-verifier` | After adding/modifying a `PrismTypes` conformer | Law 1 (preview-after-review), Law 2 (review-after-preview); calls `preview` / `review`; references Q1–Q8 |
-| `optic-algebra-checker` | After adding algebra tests or operators | Operator results vs. VisionSupplement §13.3 composition table; Hashable alignment |
+| `optic-algebra-checker` | After adding algebra tests or operators | Operator results vs. VisionSupplement §13.3 composition table; Hashable alignment; `classifyMixed` correctness |
 | `vision-consistency-review` | Before marking any phase complete | Protocol stack completeness, macro output vs. Vision.md canonical examples, componentKeyPaths alignment with P1–P8/Q1–Q8 |
 
 These should be invoked in Phase 5 (after macro expansion verification), Phase 6

@@ -20,13 +20,27 @@ Key reference documents (read them at the start of every session):
 
 ---
 
+## Before implementing a plan
+
+When a new `PlanN.md` has been created (by `create-plan` or manually), run the
+`review-plan` skill against it **before starting Phase 1**. The skill evaluates the
+plan for structural conformance, phase gate completeness, code example quality, and
+naming conventions, then produces a prioritized recommendation table. Fix all
+**Must fix** items before proceeding. **Should fix** items should be addressed unless
+there is a documented reason to defer them.
+
+---
+
 ## Implementing a phase
 
 When asked to **"implement Phase N of PlanM"**:
 
 ### Step 1 — Orient
 
-Read, in order:
+First, invoke the `phase-ledger` skill to check for a progress ledger. Any phase
+already recorded there is complete — skip it and resume at the first unlisted phase.
+
+Then read, in order:
 1. `VisionSupplement.md` — to stay grounded in the underlying theory
 2. `Vision.md` — for cross-plan constraints and migration rules
 3. The full `PlanM.md` — for the complete phase list, design notes, and code
@@ -87,9 +101,26 @@ Every phase ends with a **BUILD CHECK** item in the checklist. Run
 ### Step 5b — Code review
 
 Run the `code-review` skill (low effort) against the files changed by this
-phase. Specifically check for violations of the Plan 1 → Plan 2 migration
-constraints in `Evolution.md` (`no deinit`, `no weak self in stored closures`,
-                               `no inheritance`). Fix any violations before proceeding.
+phase. This invokes `coding-standards` for the full prohibited-construct check
+and verifies the Plan 1 → Plan 2 migration constraints from `Evolution.md`
+(`no deinit`, `no weak self in stored closures`, `no inheritance`).
+Fix any violations before proceeding.
+
+### Step 5c — Format and lint
+
+Run `swiftformat .` and `swiftlint` on the changed files before marking a
+phase complete. Both tools run automatically as pre-commit hooks; running them
+manually here prevents surprises at commit time.
+
+```bash
+swiftformat .
+swiftlint
+```
+
+`swiftformat .` rewrites files in place. Stage any reformatted files as part
+of the same phase commit — do not let formatting changes bleed into the next
+phase. `swiftlint` must report zero violations. Fix all violations before
+proceeding.
 
 ### Step 6 — Mark the checklist
 
@@ -138,6 +169,9 @@ Plan M · Phase N — <Phase Title>
 Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
 ```
 
+After committing, invoke the `phase-ledger` skill to append a completion record for
+this phase. This protects the run from context compaction if more phases follow.
+
 ### Step 8a — Tag if this is the final phase of the plan
 
 After committing, check whether this phase is the **last phase of Plan M**
@@ -185,13 +219,16 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Apple API lookup | `DocumentationSearch` |
 | SwiftUI view guidance | `xcode-integration:swiftui-specialist` skill |
 | Visual UI verification | `verify` skill |
-| Migration constraint check | `code-review` skill (low effort) |
-| Macro code generation (Plan 2+) | `macro-dev-standards` skill |
-| @ObservableBox expansion review | `observablebox-parity-check` skill |
-| Observation behavior tests | `observation-behavior-tests` skill |
-| UDF store/reducer/apply patterns (Plan 4+) | `udf-patterns` skill |
-| Pure reducer unit test patterns (Plan 4+) | `reducer-testing` skill |
-| Feature parity and isolation verification | `chronicle-verifier` skill |
+| Coding standards review | `coding-standards` skill |
+| Migration constraint check + standards | `code-review` skill (low effort) |
+| Track/resume multi-phase progress | `phase-ledger` skill |
+| Implement a single phase end-to-end | `implement-phase` skill |
+| Create a new PlanN.md | `create-plan` skill |
+| Review a PlanN.md for conformance | `review-plan` skill |
+| Dispatch independent agents concurrently | `parallel-agents` skill |
+| Verify prism round-trip laws | `prism-law-verifier` skill |
+| Check algebra operator correctness | `optic-algebra-checker` skill |
+| Review code against Vision documents | `vision-consistency-review` skill |
 
 **Skill-first rule:** When a skill and an MCP tool can both accomplish a task,
 prefer the skill. Skills carry this project's context and produce more targeted

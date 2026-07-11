@@ -4,6 +4,21 @@
 
 ---
 
+## [Plan 2 — Phase 1] — 2026-07-11
+
+### Context
+
+**Plan series:** Plan 2 (InductiveCasePath + @Prism).
+**Phase goal:** Create `InductiveCasePath.swift` with `InductiveCasePathElement` protocol and `InductiveCasePath` enum that parallel `InductiveKeyPath.swift`.
+
+### Added
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePathElement<Root, Value>` protocol and `InductiveCasePath<Root, Next, Value>` enum with `.leaf`/`.branch` cases, leaf initializer, `InductiveTypes` conformance, and `InductiveCasePathElement` stub.
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; all existing tests pass.
+
+---
+
 ## [Plan 1 — Phase 8] — 2026-07-09
 
 ### Context

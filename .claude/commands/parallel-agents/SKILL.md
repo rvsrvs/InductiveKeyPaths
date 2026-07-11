@@ -1,0 +1,112 @@
+---
+name: parallel-agents
+description: Dispatch multiple independent agents simultaneously for research, review, or exploration tasks. Use when 2+ independent questions can be answered without shared state. Do NOT use for implementation phases — those are sequentially gated.
+---
+
+# Parallel Agents
+
+## The mechanic
+
+Multiple `Agent` tool calls in **one response** run concurrently.
+One `Agent` call per response runs sequentially.
+
+That's the entire mechanic. This skill is about when to apply it and how to write the prompts.
+
+## When to use
+
+**Research / exploration** — answering independent questions about the codebase or theory:
+- "What does reference document A say about topic X?" alongside "What does reference document B say about X?"
+- "What does PlanN.md say about a given interface?" alongside "How does the existing implementation handle it?"
+
+**Review / audit** — checking multiple files against the same criteria:
+- Running the project's fast-diagnostics tool on three recently modified source files simultaneously
+- Checking five files for `code-review` violations simultaneously
+
+**Design alternatives** — exploring two competing approaches before committing:
+- Prototype A in one agent, Prototype B in another; synthesize after both return
+
+## When NOT to use
+
+**Implementation phases** — phases in PlanN.md are sequentially gated. Phase N cannot start until Phase N−1 has a clean build and a passing `code-review`. Never dispatch Phase N and Phase N+1 in parallel.
+
+**Related failures** — if a build error in one file might be causing errors in another, investigate together. Parallel agents will chase symptoms rather than root causes.
+
+**Shared files** — if two agents would edit the same file, their changes will conflict. Only one agent may write to a file at a time.
+
+**Exploratory debugging** — when you don't yet know what's broken, a single agent reading broadly beats two agents reading narrowly.
+
+## Decision guide
+
+```
+Is this 2+ independent questions / files / topics?
+  No  → Single agent or direct tool call
+  Yes → Would fixing one likely fix the others?
+          Yes → Single agent (related root cause)
+          No  → Would agents edit the same files?
+                  Yes → Sequential agents
+                  No  → Dispatch in parallel
+```
+
+## Prompt structure
+
+Each agent prompt must be self-contained — it has no memory of the current conversation. Include:
+
+1. **What to read** — exact file paths or Xcode workspace-relative paths
+2. **What to look for** — specific question, symbol, or criterion
+3. **What to return** — exact format (e.g. "return a bullet list of violations", "return the relevant excerpt and your interpretation")
+4. **What NOT to do** — editing scope constraints, if relevant
+
+### Template
+
+```
+Read [FILE or SYMBOL] using XcodeRead / XcodeGrep.
+
+Question: [specific, answerable question]
+
+Return: [format — excerpt + interpretation | bullet list | yes/no + evidence]
+
+Do NOT edit any files.
+```
+
+### Example — parallel theory check
+
+```
+Agent 1:
+Read <project reference document A> (path: <path from CLAUDE.md overview table>).
+Find every statement about <topic X>.
+Return: quoted excerpts with line references.
+Do NOT edit any files.
+
+Agent 2:
+Read <project reference document B> (path: <path from CLAUDE.md overview table>).
+Find every statement about <topic X>.
+Return: quoted excerpts with line references.
+Do NOT edit any files.
+```
+
+Dispatch both in one response. When they return, compare the excerpts yourself.
+
+### Example — parallel diagnostics
+
+```
+Agent 1:
+Run the project's fast-diagnostics tool on <source file A>.
+Return: all diagnostics, or "no issues".
+Do NOT edit any files.
+
+Agent 2:
+Run the project's fast-diagnostics tool on <source file B>.
+Return: all diagnostics, or "no issues".
+Do NOT edit any files.
+```
+
+## After agents return
+
+1. Read each summary — understand what changed or was found.
+2. Check for conflicts — did agents touch the same symbol?
+3. Synthesize yourself — do not dispatch a third agent to "combine the results" unless the synthesis is itself large and independent.
+4. If an agent found violations or errors, fix them sequentially before moving on.
+
+## What this is not
+
+This skill does not replace the `phase-ledger` skill (progress tracking), the `code-review` skill (structured review), or the project's build command (authoritative build). It is a dispatch pattern — use it to run those tools on independent targets simultaneously.
