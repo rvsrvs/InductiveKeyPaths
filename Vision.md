@@ -586,6 +586,111 @@ path hierarchy is fully described at the type level via `@Inductive(rootKeyPath:
 
 ---
 
+## InductiveCasePath — Value-Level Prism Structure
+
+`InductiveKeyPath<Root, Next, Value>` represents a product-type path (struct field
+traversal). Its sum-type parallel — `InductiveCasePath<Root, Next, Value>` — represents
+an enum case path: a path that may fail to extract a value because the enum may be in a
+different case.
+
+### Two Layers
+
+The prism design is explicitly two-layered:
+
+**Layer 1 — CasePathable normalization.** `CasePathable` (with
+`CaseKeyPath<Root, Value> = KeyPath<Case<Root>, Case<Value>>`) normalizes enum cases into
+`AnyKeyPath`-compatible step values. This is the same role the Swift compiler plays for
+struct fields — it provides the language bridge that makes case projections first-class
+`AnyKeyPath` values suitable for `components: [AnyKeyPath]` arrays. `CasePathable` is the
+Plan 1 foundation; it is not replaced in Plan 2.
+
+**Layer 2 — InductiveCasePath.** The value-level inductive structure built over
+`CaseKeyPath` steps, parallel to `InductiveKeyPath` over `KeyPath` steps.
+
+### The InductiveCasePath Enum
+
+```swift
+// Parallel to InductiveKeyPath<Root, Next, Value>:
+public enum InductiveCasePath<Root, Next, Value> {
+    case leaf(CaseKeyPath<Root, Value>)            // Next == Never; single case hop
+    case branch(
+        caseKeyPath: CaseKeyPath<Root, Next>,      // first case hop: Root → Next?
+        child:       any InductiveCasePathElement<Next, Value>
+    )
+}
+// CaseKeyPath<Root, Next> = KeyPath<Case<Root>, Case<Next>>
+// Both step types erase to AnyKeyPath — components arrays stay uniform
+```
+
+The structural parallel is exact:
+
+| | `InductiveKeyPath` | `InductiveCasePath` |
+|:--|:--|:--|
+| Step type | `KeyPath<Root, Next>` | `CaseKeyPath<Root, Next>` |
+| Access | Total (always succeeds) | Partial (returns `Next?`) |
+| `.leaf` sentinel | `Next == Never` | `Next == Never` |
+| Algebra basis | `componentKeyPaths: [AnyKeyPath]` | same |
+| Source structure | Product (struct) | Sum (enum) |
+
+### The components Array
+
+For a single case hop (leaf):
+```swift
+// InductiveCasePath<OrgUnit, Never, Division>.componentKeyPaths:
+[CaseKeyPath<OrgUnit, Division>]   // = [KeyPath<Case<OrgUnit>, Case<Division>>]
+```
+
+For a composed path (prism then lens — an affine traversal):
+```swift
+// First hop is an enum case; second hop is a struct field:
+[CaseKeyPath<OrgUnit, Division>,   // \OrgUnit.Cases.division
+ KeyPath<Division, Region>]        // \Division.region
+```
+
+Both step types erase to `AnyKeyPath`, so the same `>=~`/`<=~` prefix algebra applies to
+mixed-step components arrays. A path that crosses struct fields and enum cases has a
+heterogeneous `components` array but supports all the same ordering operators.
+
+### CasePathable as the Normalization Layer
+
+`CasePathable` is to enum cases what the Swift compiler is to struct fields:
+
+```
+Struct fields  → Swift compiler  → KeyPath<Root, Value>    (generators of the free lens category)
+Enum cases     → CasePathable    → CaseKeyPath<Root, Value> (generators of the free Kleisli category)
+```
+
+The `@Prism` macro (Plan 2) generates both layers:
+
+```swift
+@Prism
+enum OrgUnit { case division(Division); case contractor(String); case inactive }
+
+// Layer 1 — CasePathable normalization (Plan 1 foundation, unchanged):
+extension OrgUnit: CasePathable {
+    struct AllCasePaths {
+        var division:   AnyCasePath<OrgUnit, Division> { ... }
+        var contractor: AnyCasePath<OrgUnit, String>   { ... }
+        var inactive:   AnyCasePath<OrgUnit, Void>     { ... }
+    }
+    static var allCasePaths: AllCasePaths { .init() }
+}
+
+// Layer 2 — InductiveCasePath value instances (Plan 2):
+extension OrgUnit {
+    enum Cases {
+        static let division:   InductiveCasePath<OrgUnit, Never, Division> = .leaf(\OrgUnit.Cases.division)
+        static let contractor: InductiveCasePath<OrgUnit, Never, String>   = .leaf(\OrgUnit.Cases.contractor)
+        static let inactive:   InductiveCasePath<OrgUnit, Never, Void>     = .leaf(\OrgUnit.Cases.inactive)
+    }
+}
+```
+
+The `Cases` namespace parallels `AllCasePaths` but provides the value-level inductive
+structure with `Next`-type preservation and the full path algebra.
+
+---
+
 ## What This Enables
 
 **Type-constrained path parameters where intermediate types matter:**
@@ -700,20 +805,144 @@ for the child. This existential has two costs:
 | **Dynamic dispatch** | Method calls on the child go through a protocol witness table. |
 | **Embedded Swift incompatibility** | Embedded Swift disallows heap allocation and existentials. |
 
-These costs are acceptable for non-embedded use. For embedded targets, the
-[`GeneralizedAlgebraicDataTypes.md`](GeneralizedAlgebraicDataTypes.md) document
-describes the GADT encoding (`IKPBranch`/`IKPLeaf` generic structs) that eliminates the
-existential entirely, producing stack-allocated paths with zero heap cost.
+These costs are acceptable for non-embedded use. For embedded targets,
+[`GeneralizedAlgebraicDataTypes.md`](GeneralizedAlgebraicDataTypes.md) describes the GADT
+encoding (`IKPBranch`/`IKPLeaf` generic structs) that eliminates the existential entirely,
+producing stack-allocated paths with zero heap cost. The same document maintains the detailed
+phase checklists for embedded-Swift compatibility and the full composition lattice.
 
-The same document lays out the full optics roadmap:
+---
 
-| Phase | Description |
-|---|---|
-| **A** | GADT encoding — `IKPLeaf`, `IKPBranch`, no heap |
-| **B** | Embedded path algebra — structural superpath/subpath without `Array` |
-| **C** | `InductiveCasePath` / prisms — sum-type optics |
-| **D** | `InductiveWritableKeyPath` / lenses — read-write product optics |
-| **E** | `InductiveTraversal` — collection traversals |
-| **F** | Composition lattice — all `then(_:)` combinations |
-| **G** | Package rename to `InductiveOptics` |
-| **H** | `StructuralProduct/Sum/Exponential` integration |
+## Implementation Roadmap
+
+The library evolves through a series of plans, each adding one layer of the full optics
+hierarchy. Every plan follows the same **two-tier pattern** established for `InductiveKeyPath`:
+
+1. **Protocol layer** — type-level algebra using normalized `components: [AnyKeyPath]` arrays
+   and metatype operators (`>=~`, `<=~`, `classify`). Zero runtime cost; relationships are
+   compiler-verified facts about static types.
+2. **Value-level inductive structure** — a `Next`-preserving enum (`.leaf`/`.branch`) over
+   the appropriate step type, enabling runtime path inspection, pattern matching, and
+   composition via the `componentKeyPaths` sequence.
+3. **Macro** — generates both layers from a single annotation, with the protocol layer
+   providing normalization and the value-level layer providing the full algebra.
+
+---
+
+### Plan 1 — Prism Protocol Layer ✓  (`0.1.0`)
+
+**Goal**: Introduce the prism (sum-type optic) — Layer 1 only. The value-level
+`InductiveCasePath` and `@Prism` macro are deferred to Plan 2.
+
+**Layer 1 — CasePathable + PrismTypes:**
+- `AnyCasePath<Root, Value>` — runtime embed/extract closure pair
+- `Case<Value>` phantom wrapper + `CaseKeyPath<Root, Value>` typealias =
+  `KeyPath<Case<Root>, Case<Value>>`
+- `CasePathable` + `AllCasePaths` — normalizes enum cases into `CaseKeyPath` values
+  suitable for `[AnyKeyPath]` components arrays
+- `PrismTypes: OpticPathTypes` — type-level algebra with `caseStep` and `components`
+- `PrismPathAlgebra` — `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` for pure-prism paths
+
+**Hand-written conformances** for `NetworkError` and `OrgUnit` serve as templates for
+what `@Prism` will generate. 148/148 tests pass.
+
+---
+
+### Plan 2 — InductiveCasePath: Value-Level Prism Structure  (`0.2.0`)
+
+**Goal**: Add `InductiveCasePath<Root, Next, Value>` as the value-level parallel to
+`InductiveKeyPath`, and the `@Prism` macro that generates both layers.
+
+**Layer 2 — InductiveCasePath:**
+- `InductiveCasePath<Root, Next, Value>` — enum with `.leaf(CaseKeyPath<Root, Value>)`
+  and `.branch(caseKeyPath: CaseKeyPath<Root, Next>, child: any InductiveCasePathElement<Next, Value>)`
+- `InductiveCasePathElement<Root, Value>` — base protocol parallel to `InductiveKeyPathElement`
+- `componentKeyPaths: [AnyKeyPath]` on `InductiveCasePath` — the canonical form, same
+  comparison basis as `InductiveKeyPath`
+- Mixed-path operators (`>=~?`, `<=~?`) for paths whose `components` array contains both
+  `KeyPath` and `CaseKeyPath` steps
+
+**@Prism macro** — generates both layers:
+- `CasePathable` conformance with `AllCasePaths` (Layer 1 normalization, unchanged from Plan 1)
+- `InductiveCasePath` statics per case in the `Cases` namespace (Layer 2)
+- Handles single-value, multi-value (tuple), and zero-value (`Void`) case shapes
+
+**VisionSupplement additions**: §§10–13 — Kleisli ambient category, `InductiveCasePath` as
+the free Kleisli morphism, formal properties Q1–Q8, mixed-path algebra.
+
+---
+
+### Plan 3 — InductiveAffineTraversal: Mixed-Path Optics  (`0.3.0`)
+
+**Goal**: Introduce the optic produced by composing a lens with a prism — the affine
+traversal — and the `then(_:)` composition operators that build it.
+
+**Following the two-layer pattern:**
+
+**Layer 1 — AffineTypes protocol:**
+- `AffineTypes: OpticPathTypes` — type-level algebra for paths that cross struct fields
+  and enum cases; `components` arrays are heterogeneous (`KeyPath` and `CaseKeyPath` steps)
+- Extended operators handling mixed `components` sequences
+
+**Layer 2 — InductiveAffineTraversal:**
+- `InductiveAffineTraversal<Root, Next, Value>` — value-level structure holding a
+  mixed sequence of steps; collapses to a partial function `Root → Value?`
+- `then(_:)` on `InductiveKeyPath` and `InductiveCasePath` returning
+  `InductiveAffineTraversal` (composition lattice, see GADT.md §5.7):
+  - `InductiveKeyPath ∘ InductiveCasePath → InductiveAffineTraversal`
+  - `InductiveCasePath ∘ InductiveKeyPath → InductiveAffineTraversal`
+  - `InductiveCasePath ∘ InductiveCasePath → InductiveAffineTraversal`
+
+---
+
+### Plan 4 — InductiveWritableKeyPath: Read-Write Lenses  (`0.4.0`)
+
+**Goal**: Extend the product-type optic to support mutation, completing the full lens
+(Getter + Setter) from the current read-only Getter.
+
+**Following the two-layer pattern:**
+
+**Layer 1 — WritableLensTypes protocol:**
+- Adds `writePath: WritableKeyPath<Predecessor, Value>` requirement alongside `step`
+- Mutation operators parallel to the read-only `>=~` family
+
+**Layer 2 — InductiveWritableKeyPath:**
+- `InductiveWritableKeyPath<Root, Next, Value>` wraps a read `InductiveKeyPath` and a
+  `WritableKeyPath<Root, Value>` for mutation
+- `get(_:)`, `set(_:to:)`, `modify(_:_:)` operations
+- `@Lens` macro: generates `InductiveWritableKeyPath` for `var` properties,
+  `InductiveKeyPath` for `let` properties
+
+---
+
+### Plan 5 — InductiveTraversal: Collection Focus  (`0.5.0`)
+
+**Goal**: Introduce the traversal optic for 0-or-more targets — the optic produced when
+the focused type is a collection.
+
+**Following the two-layer pattern:**
+
+**Layer 1 — TraversalTypes protocol:**
+- `TraversalTypes: OpticPathTypes` — type-level algebra for collection-focused paths
+- `collectionStep: KeyPath<Predecessor, Collection>` and element-type requirements
+
+**Layer 2 — InductiveTraversal:**
+- `InductiveTraversal<Root, Collection, Element>` — value-level structure combining a
+  path to the collection and traversal operations
+- `getAll(_:)`, `setAll(_:_:)`, `over(_:_:)` operations
+- Composition: `* ∘ InductiveTraversal → InductiveTraversal` and vice versa
+- `@Traversal` macro on collection-typed properties
+
+---
+
+### Plan 6 — Composition Lattice + Package Rename  (`0.6.0`)
+
+**Goal**: Implement all cross-optic `then(_:)` compositions, add the GADT
+embedded-Swift encoding, and rename the package to `InductiveOptics`.
+
+- All 9 composition combinations from the full lattice (GADT.md §5.7)
+- `@Inductive(casePath:)` and `@Inductive(rootCasePath:)` macro forms
+- GADT encoding: `IKPLeaf`/`IKPBranch`, heap-free paths, structural superpath
+  comparison without `Array` (for Embedded Swift targets)
+- Package rename: `InductiveKeyPath → InductiveOptics`
+- `StructuralProduct/Sum/Exponential` integration (see GADT.md Part VI)

@@ -48,5 +48,7 @@ public protocol DependentTypes<D>: ~Copyable, ~Escapable {
 }
 
 public extension DependentTypes {
-    var value: D { Self.value }
+    var value: D {
+        Self.value
+    }
 }

@@ -8,12 +8,12 @@ import KeyPathAlgebra
 /// @freestanding(declaration, names: arbitrary) resolves introduced names.
 /// In function bodies or at global scope, use `let x = #inductive(...)` instead.
 private struct DeepChainPaths {
-    #keypath("hubCity",   \Company.division.region.hub.city)
-    #keypath("deptName",  \Company.division.region.hub.department.name)
+    #keypath("hubCity", \Company.division.region.hub.city)
+    #keypath("deptName", \Company.division.region.hub.department.name)
     #keypath("headcount", \Company.division.region.hub.department.team.headcount)
-    #keypath("division",  \Company.division)
-    #keypath("region",    \Company.division.region)
-    #keypath("teamName",  \Company.division.region.hub.department.team.name)
+    #keypath("division", \Company.division)
+    #keypath("region", \Company.division.region)
+    #keypath("teamName", \Company.division.region.hub.department.team.name)
 }
 
 /// Demonstrates #keypath and #inductive on paths with 5 and 6 components.
@@ -73,12 +73,12 @@ public func runDeepChainExamples() {
 
     // Partial order works correctly across all depths.
     print("Partial order on deep chains:")
-    print("  division >= headcount:  \(p.division >= p.headcount)")   // true — ancestor
-    print("  region   >= headcount:  \(p.region   >= p.headcount)")   // true — ancestor
-    print("  headcount >= division:  \(p.headcount >= p.division)")   // false — descendant
-    print("  teamName >= headcount:  \(p.teamName >= p.headcount)")   // false — sibling
-    print("  headcount >= teamName:  \(p.headcount >= p.teamName)")   // false — sibling
-    print("  division >= teamName:   \(p.division >= p.teamName)")    // true — common ancestor
+    print("  division >= headcount:  \(p.division >= p.headcount)") // true — ancestor
+    print("  region   >= headcount:  \(p.region >= p.headcount)") // true — ancestor
+    print("  headcount >= division:  \(p.headcount >= p.division)") // false — descendant
+    print("  teamName >= headcount:  \(p.teamName >= p.headcount)") // false — sibling
+    print("  headcount >= teamName:  \(p.headcount >= p.teamName)") // false — sibling
+    print("  division >= teamName:   \(p.division >= p.teamName)") // true — common ancestor
     print()
 
     // Equality — same component sequence means equal, regardless of how constructed.

@@ -11,11 +11,12 @@ public enum RecordingUtilities {
     /// - `never`   — never record; fail if a snapshot is missing
     public static var recordMode: SnapshotTestingConfiguration.Record {
         switch ProcessInfo.processInfo
-                .environment["MACRO_TESTING_RECORD"]?
-                .lowercased() {
-        case "all":   return .all
-        case "never": return .never
-        default:      return .missing
+            .environment["MACRO_TESTING_RECORD"]?
+            .lowercased()
+        {
+            case "all": .all
+            case "never": .never
+            default: .missing
         }
     }
 }

@@ -1,0 +1,109 @@
+# SwiftFormat Configuration - Google Swift Style Guide
+# Based on: https://google.github.io/swift/
+
+# Indent using 2 spaces (Google style)
+--indent 4
+--indentcase true
+--indentstrings false
+
+# Line length
+--maxwidth 120
+
+# Wrapping
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--wrapreturntype preserve
+--closingparen balanced
+
+# Function attributes
+--funcattributes prev-line
+--typeattributes prev-line
+--varattributes prev-line
+
+# Braces
+--allman false
+--elseposition same-line
+--guardelse same-line
+
+# Spacing
+--trimwhitespace always
+--commas always
+--semicolons never
+
+# Organization
+--organizetypes actor,class,enum,struct
+--structthreshold 0
+
+# Import statements
+--importgrouping testable-bottom
+
+# Self
+--self init-only
+--selfrequired
+
+# Redundancy
+--redundanttype inferred
+
+# Swift version
+--swiftversion 6.0
+
+# Exclusions
+--exclude .build,DerivedData,.git,Playgrounds
+
+# Enable rules
+--enable isEmpty
+--enable sortImports
+--enable blankLinesAroundMark
+--enable blankLinesAtEndOfScope
+--enable blankLinesAtStartOfScope
+--enable blankLinesBetweenScopes
+--enable consecutiveBlankLines
+--enable consecutiveSpaces
+--enable duplicateImports
+--enable elseOnSameLine
+--enable emptyBraces
+--enable hoistPatternLet
+--enable linebreakAtEndOfFile
+--enable numberFormatting
+--enable preferKeyPath
+--enable redundantBackticks
+--enable redundantBreak
+--enable redundantExtensionACL
+--enable redundantFileprivate
+--enable redundantGet
+--enable redundantInit
+--enable redundantLet
+--enable redundantLetError
+--enable redundantNilInit
+--enable redundantObjc
+--enable redundantParens
+--enable redundantPattern
+--enable redundantRawValues
+--enable redundantReturn
+--enable redundantType
+--enable redundantVoidReturnType
+--enable sortImports
+--enable spaceAroundBraces
+--enable spaceAroundBrackets
+--enable spaceAroundComments
+--enable spaceAroundGenerics
+--operatorfunc nospace
+--enable spaceAroundOperators
+--enable spaceInsideBraces
+--enable spaceInsideBrackets
+--enable spaceInsideComments
+--enable spaceInsideGenerics
+--enable spaceInsideParens
+--enable strongifiedSelf
+--enable trailingClosures
+--enable trailingCommas
+--enable typeSugar
+--enable void
+--disable wrap
+--enable wrapArguments
+--enable wrapAttributes
+# enumNamespaces: #keypath macro generates stored properties, which enums cannot hold
+--disable enumNamespaces
+# redundantSelf: .self in #inductive macro arguments is semantic, not redundant
+--disable redundantSelf

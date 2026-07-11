@@ -1,0 +1,85 @@
+# SwiftLint Configuration for InductiveKeyPath
+
+# Paths to include/exclude
+included:
+  - Sources
+  - Tests
+
+excluded:
+  - .build
+  - DerivedData
+  - .git
+  - Playgrounds
+
+# Rules to disable (these don't match your project's style)
+disabled_rules:
+  - void_return
+  - syntactic_sugar
+  - trailing_whitespace
+  - todo
+  - line_length
+  - file_header
+  - identifier_name
+  - type_name
+  - function_name_whitespace
+  - operator_usage_whitespace
+  - switch_case_alignment
+  - switch_case_on_newline
+  - attributes
+  - comment_spacing
+  - file_name
+  - extension_access_modifier
+  - implicit_return
+  - orphaned_doc_comment
+  - redundant_void_return
+  - trailing_newline
+  - vertical_whitespace
+  - explicit_init
+  - prefixed_toplevel_constant
+  - trailing_comma
+  - xct_specific_matcher
+  - large_tuple
+  - opening_brace
+  - function_body_length
+
+# Keep important rules enabled
+opt_in_rules:
+  - empty_count
+  - empty_string
+  - fatal_error_message
+  - redundant_nil_coalescing
+
+# Custom rules for Embedded Swift compatibility
+custom_rules:
+  embedded_swift_no_any:
+    name: "No Any Type"
+    regex: ':\s*Any[\s,\)\]]|\(\s*Any[\s,\)]|<\s*Any[\s,>]|->\s*Any[\s\)]'
+    message: "Type-erased 'Any' is prohibited in Embedded Swift. Use generic types instead."
+    severity: error
+
+# File length (macro files can be longer)
+file_length:
+  warning: 500
+  error: 700
+
+# Type body length
+type_body_length:
+  warning: 400
+  error: 600
+
+# Cyclomatic complexity
+cyclomatic_complexity:
+  warning: 15
+  error: 25
+
+# Nesting
+nesting:
+  type_level:
+    warning: 3
+    error: 6
+
+# Warning threshold
+warning_threshold: 50
+
+# Reporter type
+reporter: "xcode"

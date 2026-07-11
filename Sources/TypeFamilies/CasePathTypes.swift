@@ -19,32 +19,41 @@
 /// - SeeAlso: ``CaseKeyPath``, ``AnyCasePath``, ``CasePathable``
 @dynamicMemberLookup
 public struct Case<Value>: Sendable {
-    fileprivate let _embed:   @Sendable (Value) -> Any
-    fileprivate let _extract: @Sendable (Any)   -> Value?
+    // swiftlint:disable:next embedded_swift_no_any
+    fileprivate let _embed: @Sendable (Value) -> Any
+    // swiftlint:disable:next embedded_swift_no_any
+    fileprivate let _extract: @Sendable (Any) -> Value?
 }
 
-extension Case {
+public extension Case {
     /// Constructs a typed `Case` from a concrete embed/extract pair.
-    public init<Root>(
-        embed:   @escaping @Sendable (Value) -> Root,
-        extract: @escaping @Sendable (Root)  -> Value?
+    init<Root>(
+        embed: @escaping @Sendable (Value) -> Root,
+        extract: @escaping @Sendable (Root) -> Value?
     ) {
-        self._embed   = { embed($0) }
+        self._embed = { embed($0) }
         self._extract = { ($0 as? Root).flatMap(extract) }
     }
 
     /// The identity `Case` — wraps `Self` (used as the root of a path chain).
-    public init() {
+    init() {
         self.init(embed: { $0 }, extract: { $0 })
     }
 
     /// Constructs a `Case` from a ``CaseKeyPath`` (used in ``CasePathable`` subscripts).
-    public init<Root>(_ keyPath: CaseKeyPath<Root, Value>) {
+    init<Root>(_ keyPath: CaseKeyPath<Root, Value>) {
         self = Case<Root>()[keyPath: keyPath]
     }
 
-    public func _embed(_ value: Value) -> Any      { _embed(value) }
-    public func _extract(from root: Any) -> Value? { _extract(root) }
+    // swiftlint:disable:next embedded_swift_no_any
+    func _embed(_ value: Value) -> Any {
+        _embed(value)
+    }
+
+    // swiftlint:disable:next embedded_swift_no_any
+    func _extract(from root: Any) -> Value? {
+        _extract(root)
+    }
 }
 
 /// A key path that focuses on an enum case's associated value.
@@ -67,7 +76,7 @@ public typealias CaseKeyPath<Root, Value> = KeyPath<Case<Root>, Case<Value>>
 /// - SeeAlso: ``CaseKeyPath``
 public typealias PartialCaseKeyPath<Root> = PartialKeyPath<Case<Root>>
 
-extension Case {
+public extension Case {
     /// Chains this `Case` through one more case path step via `AllCasePaths`.
     ///
     /// Enables key path expressions like `\NetworkError.Cases.timeout` and
@@ -76,10 +85,11 @@ extension Case {
     /// - Note: The `nonisolated(unsafe)` binding is required because `KeyPath`
     ///   is not `Sendable` in the general case, but key path literals are safe
     ///   to capture across concurrency boundaries.
-    public subscript<AppendedValue>(
+    subscript<AppendedValue>(
         dynamicMember keyPath: KeyPath<Value.AllCasePaths, AnyCasePath<Value, AppendedValue>>
     ) -> Case<AppendedValue>
-    where Value: CasePathable & Sendable {
+        where Value: CasePathable & Sendable
+    {
         // Value: Sendable ensures Value.Type is Sendable, satisfying the @Sendable
         // closure requirements on the Case<AppendedValue> initializer below.
         let path = Value.allCasePaths[keyPath: keyPath]

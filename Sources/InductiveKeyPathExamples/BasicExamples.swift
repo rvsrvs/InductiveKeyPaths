@@ -19,12 +19,12 @@ public func runBasicExamples() {
                 bio: "Writing about Swift, types, and beyond.",
                 contact: ContactInfo(email: "aria@example.com", handle: "@aria_swift")
             ),
-            stats: AuthorStats(followers: 8_400, totalViews: 210_000)
+            stats: AuthorStats(followers: 8400, totalViews: 210_000)
         ),
         featured: Post(
             title: "The Power of Key Paths",
-            engagement: Engagement(views: 4_500, likes: 312, shares: 89),
-            wordCount: 1_400
+            engagement: Engagement(views: 4500, likes: 312, shares: 89),
+            wordCount: 1400
         )
     )
 

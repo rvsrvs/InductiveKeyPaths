@@ -37,25 +37,29 @@ public protocol PrismTypes: OpticPathTypes {
     static var components: [AnyKeyPath] { get }
 }
 
-extension PrismTypes {
+public extension PrismTypes {
     /// Attempts to extract the focused value from a Predecessor value.
     /// Returns nil if the enum value is a different case.
-    public static func extract(from root: Predecessor) -> Value? {
+    static func extract(from root: Predecessor) -> Value? {
         Case<Value>(caseStep)._extract(from: root)
     }
 
     /// Embeds a Value into a Predecessor by constructing the enum case.
     /// Always succeeds.
-    public static func embed(_ value: Value) -> Predecessor {
+    static func embed(_ value: Value) -> Predecessor {
+        // swiftlint:disable:next force_cast
         Case<Value>(caseStep)._embed(value) as! Predecessor
     }
 
     /// Returns the `AnyCasePath` corresponding to this prism step.
-    public static var anyCasePath: AnyCasePath<Predecessor, Value> {
+    static var anyCasePath: AnyCasePath<Predecessor, Value> {
         let box = Case<Value>(caseStep)
         return AnyCasePath(
-            embed:   { @Sendable value in box._embed(value) as! Predecessor },
-            extract: { @Sendable root  in box._extract(from: root) }
+            embed: { @Sendable value in
+                // swiftlint:disable:next force_cast
+                box._embed(value) as! Predecessor
+            },
+            extract: { @Sendable root in box._extract(from: root) }
         )
     }
 }

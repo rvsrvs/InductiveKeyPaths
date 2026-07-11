@@ -8,10 +8,10 @@ import Testing
     .macros(["Inductive": InductiveAttachedMacro.self], record: RecordingUtilities.recordMode)
 )
 struct RootKeyPathExpansionTests {
-
     // MARK: - Happy-path expansion
 
-    @Test func oneHop_singleNestedStruct() {
+    @Test
+    func oneHop_singleNestedStruct() {
         assertMacro {
             """
             @Inductive(rootKeyPath: \\Company.division)
@@ -49,7 +49,8 @@ struct RootKeyPathExpansionTests {
         }
     }
 
-    @Test func twoHop_twoNestedStructs() {
+    @Test
+    func twoHop_twoNestedStructs() {
         assertMacro {
             """
             @Inductive(rootKeyPath: \\Company.division.region)
@@ -99,7 +100,8 @@ struct RootKeyPathExpansionTests {
         }
     }
 
-    @Test func threeHop_threeNestedStructs() {
+    @Test
+    func threeHop_threeNestedStructs() {
         assertMacro {
             """
             @Inductive(rootKeyPath: \\Company.division.region.hub)
@@ -162,7 +164,8 @@ struct RootKeyPathExpansionTests {
         }
     }
 
-    @Test func explicitNames_overridesUpperCamelCase() {
+    @Test
+    func explicitNames_overridesUpperCamelCase() {
         assertMacro {
             """
             @Inductive(rootKeyPath: \\Company.division.region, names: ["Div", "Reg"])
@@ -214,7 +217,8 @@ struct RootKeyPathExpansionTests {
 
     // MARK: - Diagnostics
 
-    @Test func wrongNamesCount_emitsDiagnostic() {
+    @Test
+    func wrongNamesCount_emitsDiagnostic() {
         assertMacro {
             """
             @Inductive(rootKeyPath: \\Company.division.region.hub, names: ["A", "B"])
@@ -230,7 +234,8 @@ struct RootKeyPathExpansionTests {
         }
     }
 
-    @Test func missingRootType_emitsDiagnostic() {
+    @Test
+    func missingRootType_emitsDiagnostic() {
         assertMacro {
             """
             @Inductive(rootKeyPath: \\.division.region)
@@ -248,7 +253,8 @@ struct RootKeyPathExpansionTests {
 
     // MARK: - Generic type-argument form
 
-    @Test func genericArg_oneHop_singleNestedStruct() {
+    @Test
+    func genericArg_oneHop_singleNestedStruct() {
         assertMacro {
             """
             @Inductive<Company>(rootKeyPath: \\.division)
@@ -286,7 +292,8 @@ struct RootKeyPathExpansionTests {
         }
     }
 
-    @Test func genericArg_threeHop_threeNestedStructs() {
+    @Test
+    func genericArg_threeHop_threeNestedStructs() {
         assertMacro {
             """
             @Inductive<Company>(rootKeyPath: \\.division.region.hub)
@@ -349,7 +356,8 @@ struct RootKeyPathExpansionTests {
         }
     }
 
-    @Test func genericArg_withExplicitNames() {
+    @Test
+    func genericArg_withExplicitNames() {
         assertMacro {
             """
             @Inductive<Company>(rootKeyPath: \\.division.region, names: ["Div", "Reg"])
@@ -399,7 +407,8 @@ struct RootKeyPathExpansionTests {
         }
     }
 
-    @Test func attachedToClass_emitsDiagnostic() {
+    @Test
+    func attachedToClass_emitsDiagnostic() {
         assertMacro {
             """
             @Inductive(rootKeyPath: \\Company.division)

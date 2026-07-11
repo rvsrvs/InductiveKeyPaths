@@ -1,9 +1,12 @@
-@testable import TestFixtures
-@testable @_spi(Internals) import InductiveKeyPath
 import KeyPathAlgebra
 import Testing
 
+// swiftformat:disable redundantSelf
+@testable import TestFixtures
+@testable @_spi(Internals) import InductiveKeyPath
+
 // MARK: - Extensional equality (~=) and partial order (>=~, <=~, >~, <~)
+
 //
 // Four paths from GrandParent to Int that all represent the same morphism
 // after cut-eliminating identity (\.self) hops:
@@ -22,22 +25,24 @@ import Testing
 
 @Suite("InductiveKeyPath extensional equality (~=) and partial order (>=~, <=~, >~, <~)")
 struct ExtensionalMatchTests {
-
     // MARK: - componentKeyPaths cut-elimination
 
-    @Test func identityMiddle_componentKeyPaths_cutEliminated() {
+    @Test
+    func identityMiddle_componentKeyPaths_cutEliminated() {
         let path2: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.self.base1.self.i)
         #expect(path2.componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i])
     }
 
-    @Test func identityFirst_componentKeyPaths_cutEliminated() {
+    @Test
+    func identityFirst_componentKeyPaths_cutEliminated() {
         let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.base1.i)
         #expect(path3.componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i])
     }
 
-    @Test func identityThroughout_componentKeyPaths_cutEliminated() {
+    @Test
+    func identityThroughout_componentKeyPaths_cutEliminated() {
         let path4: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.self.base1.self.i)
         #expect(path4.componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i])
@@ -45,7 +50,8 @@ struct ExtensionalMatchTests {
 
     // MARK: - Intensional equality (==): structurally distinct paths are not equal
 
-    @Test func sameType_differentStructure_notEqual() {
+    @Test
+    func sameType_differentStructure_notEqual() {
         // Same Swift type InductiveKeyPath<GrandParent, Parent1, Int>
         // but path2 has extra identity branch nodes — == is structural
         let path1: InductiveKeyPath<GrandParent, Parent1, Int> =
@@ -55,7 +61,8 @@ struct ExtensionalMatchTests {
         #expect(path1 != path2)
     }
 
-    @Test func sameType_leadingIdentity_differentStructure_notEqual() {
+    @Test
+    func sameType_leadingIdentity_differentStructure_notEqual() {
         // Same Swift type InductiveKeyPath<GrandParent, GrandParent, Int>
         let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.base1.i)
@@ -66,7 +73,8 @@ struct ExtensionalMatchTests {
 
     // MARK: - Extensional equality (~=): same component sequence across Next types
 
-    @Test func sameNext_identityMiddle_extensionallyEqual() {
+    @Test
+    func sameNext_identityMiddle_extensionallyEqual() {
         let path1: InductiveKeyPath<_, Parent1, _> =
             #inductive(\GrandParent.parent1.base1.i)
         let path2: InductiveKeyPath<_, Parent1, _> =
@@ -75,9 +83,10 @@ struct ExtensionalMatchTests {
         #expect(path2 ~= path1)
     }
 
-    @Test func crossNext_identityFirst_extensionallyEqual() {
+    @Test
+    func crossNext_identityFirst_extensionallyEqual() {
         // path1 has Next=Parent1, path3 has Next=GrandParent — different Swift types
-        let path1: InductiveKeyPath<GrandParent, Parent1,     Int> =
+        let path1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
         let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.base1.i)
@@ -85,10 +94,11 @@ struct ExtensionalMatchTests {
         #expect(path3 ~= path1)
     }
 
-    @Test func allFour_mutuallyExtensionallyEqual() {
-        let path1: InductiveKeyPath<_, Parent1,     _> =
+    @Test
+    func allFour_mutuallyExtensionallyEqual() {
+        let path1: InductiveKeyPath<_, Parent1, _> =
             #inductive(\GrandParent.parent1.base1.i)
-        let path2: InductiveKeyPath<_, Parent1,     _> =
+        let path2: InductiveKeyPath<_, Parent1, _> =
             #inductive(\GrandParent.parent1.self.base1.self.i)
         let path3: InductiveKeyPath<_, GrandParent, _> =
             #inductive(\GrandParent.self.parent1.base1.i)
@@ -103,7 +113,8 @@ struct ExtensionalMatchTests {
         #expect(path3 ~= path4)
     }
 
-    @Test func differentComponentSequence_doesNotExtensionallyMatch() {
+    @Test
+    func differentComponentSequence_doesNotExtensionallyMatch() {
         // Both paths go from GrandParent to Int but via different hops
         let viaBase1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
@@ -115,7 +126,8 @@ struct ExtensionalMatchTests {
 
     // MARK: - Hash alignment with ~=
 
-    @Test func sameType_identityMiddle_sameHash() {
+    @Test
+    func sameType_identityMiddle_sameHash() {
         let path1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
         let path2: InductiveKeyPath<GrandParent, Parent1, Int> =
@@ -123,10 +135,11 @@ struct ExtensionalMatchTests {
         #expect(path1.hashValue == path2.hashValue)
     }
 
-    @Test func crossNext_allFour_sameHash() {
-        let path1: InductiveKeyPath<GrandParent, Parent1,     Int> =
+    @Test
+    func crossNext_allFour_sameHash() {
+        let path1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
-        let path2: InductiveKeyPath<GrandParent, Parent1,     Int> =
+        let path2: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.self.base1.self.i)
         let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.base1.i)
@@ -139,12 +152,14 @@ struct ExtensionalMatchTests {
     }
 
     // MARK: - Extensional partial order (>=~, <=~, >~, <~)
+
     //
     // Free functions with both operands fully generic — both sides can vary in Next type.
     // Mirrors the intensional >=, <=, >, < (static methods) but symmetric across Next.
     // Unlike ~=, the Value types can differ (a superpath leads to a different destination).
 
-    @Test func extensionalSuperpath_reflexivity_sameType() {
+    @Test
+    func extensionalSuperpath_reflexivity_sameType() {
         let path1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
         let path2: InductiveKeyPath<GrandParent, Parent1, Int> =
@@ -156,7 +171,8 @@ struct ExtensionalMatchTests {
         #expect(!(path2 >~ path1))
     }
 
-    @Test func extensionalSuperpath_reflexivity_crossNext() {
+    @Test
+    func extensionalSuperpath_reflexivity_crossNext() {
         let path1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
         let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
@@ -166,10 +182,11 @@ struct ExtensionalMatchTests {
         #expect(!(path1 >~ path3))
     }
 
-    @Test func extensionalSuperpath_prefixOrder_crossNext() {
-        let gp1:  InductiveKeyPath<_, Never, _>       = #inductive(\GrandParent.self)
-        let p1:   InductiveKeyPath<_, Never, _>       = #inductive(\GrandParent.parent1)
-        let b1:   InductiveKeyPath<_, Parent1, _>     = #inductive(\GrandParent.parent1.base1)
+    @Test
+    func extensionalSuperpath_prefixOrder_crossNext() {
+        let gp1: InductiveKeyPath<_, Never, _> = #inductive(\GrandParent.self)
+        let p1: InductiveKeyPath<_, Never, _> = #inductive(\GrandParent.parent1)
+        let b1: InductiveKeyPath<_, Parent1, _> = #inductive(\GrandParent.parent1.base1)
         // i_id: same morphism as a 3-hop path but Next=GrandParent from leading identity
         let i_id: InductiveKeyPath<_, GrandParent, _> = #inductive(\GrandParent.self.parent1.base1.i)
 
@@ -177,17 +194,17 @@ struct ExtensionalMatchTests {
         #expect(gp1 >=~ p1)
         #expect(gp1 >=~ b1)
         #expect(gp1 >=~ i_id)
-        #expect(gp1 >~  p1)
-        #expect(gp1 >~  i_id)
+        #expect(gp1 >~ p1)
+        #expect(gp1 >~ i_id)
 
         // p1 is superpath of b1 and i_id
         #expect(p1 >=~ b1)
         #expect(p1 >=~ i_id)
-        #expect(p1 >~  i_id)
+        #expect(p1 >~ i_id)
         #expect(!(p1 >=~ gp1))
 
         // b1 is superpath of i_id only
-        #expect(b1  >=~ i_id)
+        #expect(b1 >=~ i_id)
         #expect(!(b1 >=~ p1))
         #expect(!(b1 >=~ gp1))
 
@@ -195,38 +212,39 @@ struct ExtensionalMatchTests {
         #expect(i_id <=~ gp1)
         #expect(i_id <=~ p1)
         #expect(i_id <=~ b1)
-        #expect(i_id <~  gp1)
-        #expect(i_id <~  p1)
-        #expect(i_id <~  b1)
+        #expect(i_id <~ gp1)
+        #expect(i_id <~ p1)
+        #expect(i_id <~ b1)
         #expect(!(i_id <~ i_id))
     }
 
-    @Test func extensionalOrder_identityHopsDoNotAffectOrder() {
+    @Test
+    func extensionalOrder_identityHopsDoNotAffectOrder() {
         // Paths with identity hops should order the same as their clean equivalents
-        let p1_clean: InductiveKeyPath<GrandParent, Never,       Parent1> =
+        let p1_clean: InductiveKeyPath<GrandParent, Never, Parent1> =
             #inductive(\GrandParent.parent1)
-        let p1_id:    InductiveKeyPath<GrandParent, GrandParent, Parent1> =
+        let p1_id: InductiveKeyPath<GrandParent, GrandParent, Parent1> =
             #inductive(\GrandParent.self.parent1)
 
-        let i_clean: InductiveKeyPath<GrandParent, Parent1,     Int> =
+        let i_clean: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
-        let i_id:    InductiveKeyPath<GrandParent, GrandParent, Int> =
+        let i_id: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.base1.i)
 
         // p1_id and p1_clean represent the same path — mutual superpath (no strict order)
         #expect(p1_clean >=~ p1_id)
-        #expect(p1_id    >=~ p1_clean)
+        #expect(p1_id >=~ p1_clean)
         #expect(!(p1_clean >~ p1_id))
 
         // both prefix forms are superpath of both destination forms
         #expect(p1_clean >=~ i_clean)
         #expect(p1_clean >=~ i_id)
-        #expect(p1_id    >=~ i_clean)
-        #expect(p1_id    >=~ i_id)
+        #expect(p1_id >=~ i_clean)
+        #expect(p1_id >=~ i_id)
 
         #expect(p1_clean >~ i_clean)
-        #expect(p1_id    >~ i_id)
+        #expect(p1_id >~ i_id)
         #expect(p1_clean >~ i_id)
-        #expect(p1_id    >~ i_clean)
+        #expect(p1_id >~ i_clean)
     }
 }

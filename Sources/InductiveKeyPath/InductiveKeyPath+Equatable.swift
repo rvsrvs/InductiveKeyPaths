@@ -1,23 +1,23 @@
 //
-//  InductiveKeyPath+IntensionalEquality.swift
+//  InductiveKeyPath+Equatable.swift
 //  InductiveKeyPath
 //
 //  Created by Van Simmons on 6/29/26.
 //
 
 extension InductiveKeyPath: Equatable {
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    public static func ==(lhs: Self, rhs: Self) -> Bool {
         switch (lhs, rhs) {
-            case (.leaf(let l), .leaf(let r)):
-                return l == r
-            case (.branch(let lkp, let lchild), .branch(let rkp, let rchild)):
-                return lkp == rkp && lchild.isEqual(to: rchild)
+            case let (.leaf(l), .leaf(r)):
+                l == r
+            case let (.branch(lkp, lchild), .branch(rkp, rchild)):
+                lkp == rkp && lchild.isEqual(to: rchild)
             default:
-                return false
+                false
         }
     }
 
     public func isEqual(to other: Self) -> Bool {
-        return self == other
+        self == other
     }
 }

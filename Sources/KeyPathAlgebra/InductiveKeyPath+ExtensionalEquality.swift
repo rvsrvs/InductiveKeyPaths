@@ -9,28 +9,28 @@
 
 // MARK: - Extensional match (~=)
 
-// ~= is extensional equality: true when both paths have the same cut-eliminated
-// component sequence, regardless of structural representation or Next type.
-//
-// Two overloads handle the two cases:
-//
-//   same-type free function (Next shared): for path1 ~= path2 (same Next type).
-//     A free function is required here because Swift's overload resolution prefers
-//     the stdlib's free function ~=<T:Equatable>(a:T,b:T) over a static member when
-//     both operands share the same type. This same-type free function is more
-//     structurally specific (constrains both sides to the same IKP<Root,Next,Value>)
-//     than either the static member or the stdlib overload, so it wins.
-//
-//   cross-Next static member (N2 free): for path1 ~= path3 (different Next types).
-//     The stdlib's ~=<T> cannot unify across different types, so only our static
-//     member applies. Defined as a static member (not a free function) to avoid
-//     introducing a cross-Next free function that would be ambiguous with the stdlib
-//     for same-type calls.
-//
-// Same Root and Value are required — different destinations are never extensionally
-// equivalent,  but there can be many overloads to cover various cases of Next,
-// all of which use strict equality of the _componentKeyPaths_, because the component
-// keypaths were put through cut elimination on construction.
+/// ~= is extensional equality: true when both paths have the same cut-eliminated
+/// component sequence, regardless of structural representation or Next type.
+///
+/// Two overloads handle the two cases:
+///
+///   same-type free function (Next shared): for path1 ~= path2 (same Next type).
+///     A free function is required here because Swift's overload resolution prefers
+///     the stdlib's free function ~=<T:Equatable>(a:T,b:T) over a static member when
+///     both operands share the same type. This same-type free function is more
+///     structurally specific (constrains both sides to the same IKP<Root,Next,Value>)
+///     than either the static member or the stdlib overload, so it wins.
+///
+///   cross-Next static member (N2 free): for path1 ~= path3 (different Next types).
+///     The stdlib's ~=<T> cannot unify across different types, so only our static
+///     member applies. Defined as a static member (not a free function) to avoid
+///     introducing a cross-Next free function that would be ambiguous with the stdlib
+///     for same-type calls.
+///
+/// Same Root and Value are required — different destinations are never extensionally
+/// equivalent,  but there can be many overloads to cover various cases of Next,
+/// all of which use strict equality of the _componentKeyPaths_, because the component
+/// keypaths were put through cut elimination on construction.
 public func ~= <Root, Next, Value>(
     lhs: InductiveKeyPath<Root, Next, Value>,
     rhs: InductiveKeyPath<Root, Next, Value>
@@ -38,8 +38,8 @@ public func ~= <Root, Next, Value>(
     lhs.componentKeyPaths == rhs.componentKeyPaths
 }
 
-extension InductiveKeyPath {
-    public static func ~= <N2>(lhs: Self, rhs: InductiveKeyPath<Root, N2, Value>) -> Bool {
+public extension InductiveKeyPath {
+    static func ~=(lhs: Self, rhs: InductiveKeyPath<Root, some Any, Value>) -> Bool {
         lhs.componentKeyPaths == rhs.componentKeyPaths
     }
 }
@@ -54,25 +54,33 @@ extension InductiveKeyPath {
 // root types is not meaningful.
 infix operator >=~: ComparisonPrecedence
 infix operator <=~: ComparisonPrecedence
-infix operator >~:  ComparisonPrecedence
-infix operator <~:  ComparisonPrecedence
+infix operator >~: ComparisonPrecedence
+infix operator <~: ComparisonPrecedence
 
-public func >=~ <Root, N1, V1, N2, V2>(
-    lhs: InductiveKeyPath<Root, N1, V1>,
-    rhs: InductiveKeyPath<Root, N2, V2>
-) -> Bool { lhs.isSuperpath(of: rhs) }
+public func >=~ <Root>(
+    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    rhs: InductiveKeyPath<Root, some Any, some Any>
+) -> Bool {
+    lhs.isSuperpath(of: rhs)
+}
 
-public func <=~ <Root, N1, V1, N2, V2>(
-    lhs: InductiveKeyPath<Root, N1, V1>,
-    rhs: InductiveKeyPath<Root, N2, V2>
-) -> Bool { rhs.isSuperpath(of: lhs) }
+public func <=~ <Root>(
+    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    rhs: InductiveKeyPath<Root, some Any, some Any>
+) -> Bool {
+    rhs.isSuperpath(of: lhs)
+}
 
-public func >~ <Root, N1, V1, N2, V2>(
-    lhs: InductiveKeyPath<Root, N1, V1>,
-    rhs: InductiveKeyPath<Root, N2, V2>
-) -> Bool { lhs.isSuperpath(of: rhs) && !rhs.isSuperpath(of: lhs) }
+public func >~ <Root>(
+    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    rhs: InductiveKeyPath<Root, some Any, some Any>
+) -> Bool {
+    lhs.isSuperpath(of: rhs) && !rhs.isSuperpath(of: lhs)
+}
 
-public func <~ <Root, N1, V1, N2, V2>(
-    lhs: InductiveKeyPath<Root, N1, V1>,
-    rhs: InductiveKeyPath<Root, N2, V2>
-) -> Bool { rhs.isSuperpath(of: lhs) && !lhs.isSuperpath(of: rhs) }
+public func <~ <Root>(
+    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    rhs: InductiveKeyPath<Root, some Any, some Any>
+) -> Bool {
+    rhs.isSuperpath(of: lhs) && !lhs.isSuperpath(of: rhs)
+}

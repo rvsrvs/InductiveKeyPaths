@@ -8,8 +8,8 @@ import Testing
     .macros([InductiveMacro.self], record: RecordingUtilities.recordMode)
 )
 struct InductiveMacroExpansionTests {
-
-    @Test func leaf() {
+    @Test
+    func leaf() {
         assertMacro {
             "#inductive(\\Base1.i)"
         } expansion: {
@@ -17,7 +17,8 @@ struct InductiveMacroExpansionTests {
         }
     }
 
-    @Test func twoComponents() {
+    @Test
+    func twoComponents() {
         assertMacro {
             "#inductive(\\Parent1.base1.i)"
         } expansion: {
@@ -25,7 +26,8 @@ struct InductiveMacroExpansionTests {
         }
     }
 
-    @Test func threeComponents() {
+    @Test
+    func threeComponents() {
         assertMacro {
             "#inductive(\\GrandParent.parent1.base1.i)"
         } expansion: {
@@ -33,7 +35,8 @@ struct InductiveMacroExpansionTests {
         }
     }
 
-    @Test func sixComponents_triggersRecursiveTail() {
+    @Test
+    func sixComponents_triggersRecursiveTail() {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i)"
         } expansion: {
@@ -41,9 +44,10 @@ struct InductiveMacroExpansionTests {
         }
     }
 
-    // 7 components: six nested levels, the deepest terminating in a 2-arg leaf call.
-    // Verifies the generate() recursive case steps by 1 at every level.
-    @Test func sevenComponents_twoComponentTail() {
+    /// 7 components: six nested levels, the deepest terminating in a 2-arg leaf call.
+    /// Verifies the generate() recursive case steps by 1 at every level.
+    @Test
+    func sevenComponents_twoComponentTail() {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.s.dummy)"
         } expansion: {
@@ -51,9 +55,10 @@ struct InductiveMacroExpansionTests {
         }
     }
 
-    // Run once with MACRO_TESTING_RECORD=missing to capture the exact visual
-    // diagnostic string (source line + arrow markers + 🛑 message).
-    @Test func missingRootType_emitsDiagnostic() {
+    /// Run once with MACRO_TESTING_RECORD=missing to capture the exact visual
+    /// diagnostic string (source line + arrow markers + 🛑 message).
+    @Test
+    func missingRootType_emitsDiagnostic() {
         assertMacro {
             "#inductive(\\.parent1.base1.i)"
         } diagnostics: {
@@ -70,8 +75,8 @@ struct InductiveMacroExpansionTests {
     .macros(["keypath": KeypathMacro.self], record: RecordingUtilities.recordMode)
 )
 struct KeyPathDeclarationMacroExpansionTests {
-
-    @Test func singleHop_leaf() {
+    @Test
+    func singleHop_leaf() {
         assertMacro {
             """
             #keypath("division", \\Company.division)
@@ -83,7 +88,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func memberTypeRoot_singleComponent_usesIdentityBranch() {
+    @Test
+    func memberTypeRoot_singleComponent_usesIdentityBranch() {
         assertMacro {
             """
             #keypath("value", \\D.Next.region, access: .public, static: true)
@@ -95,7 +101,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func deepMemberTypeRoot_multipleTypeSegments_usesIdentityBranch() {
+    @Test
+    func deepMemberTypeRoot_multipleTypeSegments_usesIdentityBranch() {
         assertMacro {
             """
             #keypath("value", \\D.Next.Next.something, access: .public, static: true)
@@ -107,7 +114,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func twoHop() {
+    @Test
+    func twoHop() {
         assertMacro {
             """
             #keypath("region", \\Company.division.region)
@@ -119,7 +127,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func fourHop() {
+    @Test
+    func fourHop() {
         assertMacro {
             """
             #keypath("hubCity", \\Company.division.region.hub.city)
@@ -131,7 +140,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func sixHop_withPublicAccess() {
+    @Test
+    func sixHop_withPublicAccess() {
         assertMacro {
             """
             #keypath("headcount", \\Company.division.region.hub.department.team.headcount, access: .public)
@@ -143,7 +153,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func internalAccess_omitsModifier() {
+    @Test
+    func internalAccess_omitsModifier() {
         assertMacro {
             """
             #keypath("region", \\Company.division.region, access: .internal)
@@ -155,7 +166,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func static_noAccess() {
+    @Test
+    func static_noAccess() {
         assertMacro {
             """
             #keypath("region", \\Company.division.region, static: true)
@@ -167,7 +179,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func static_withPublicAccess() {
+    @Test
+    func static_withPublicAccess() {
         assertMacro {
             """
             #keypath("hubCity", \\Company.division.region.hub.city, access: .public, static: true)
@@ -179,7 +192,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func static_withInternalAccess_omitsModifier() {
+    @Test
+    func static_withInternalAccess_omitsModifier() {
         assertMacro {
             """
             #keypath("region", \\Company.division.region, access: .internal, static: true)
@@ -191,7 +205,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func static_false_producesLet() {
+    @Test
+    func static_false_producesLet() {
         assertMacro {
             """
             #keypath("region", \\Company.division.region, static: false)
@@ -203,7 +218,8 @@ struct KeyPathDeclarationMacroExpansionTests {
         }
     }
 
-    @Test func missingRootType_emitsDiagnostic() {
+    @Test
+    func missingRootType_emitsDiagnostic() {
         assertMacro {
             """
             #keypath("region", \\.division.region)
@@ -213,7 +229,7 @@ struct KeyPathDeclarationMacroExpansionTests {
             #keypath("region", \\.division.region)
             ╰─ 🛑 #keypath requires an explicit root type, e.g. \\Root.a not \\.a
             """
-        } 
+        }
     }
 }
 
@@ -222,8 +238,8 @@ struct KeyPathDeclarationMacroExpansionTests {
     .macros(["Inductive": InductiveAttachedMacro.self], record: RecordingUtilities.recordMode)
 )
 struct InductiveAttachedMacroExpansionTests {
-
-    @Test func hubCity_fourHop() {
+    @Test
+    func hubCity_fourHop() {
         assertMacro {
             """
             @Inductive(keyPath: \\Company.division.region.hub.city)
@@ -248,7 +264,8 @@ struct InductiveAttachedMacroExpansionTests {
         }
     }
 
-    @Test func singleHop() {
+    @Test
+    func singleHop() {
         assertMacro {
             """
             @Inductive(keyPath: \\Company.division)
@@ -273,9 +290,10 @@ struct InductiveAttachedMacroExpansionTests {
         }
     }
 
-    // Verifies that multi-hop keyPath: form uses Option A: components is a single-element
-    // array containing the full erased path (not per-hop decomposition).
-    @Test func threeHop_flat_atomicComponents() {
+    /// Verifies that multi-hop keyPath: form uses Option A: components is a single-element
+    /// array containing the full erased path (not per-hop decomposition).
+    @Test
+    func threeHop_flat_atomicComponents() {
         assertMacro {
             """
             @Inductive(keyPath: \\Company.division.region.hub)
@@ -300,7 +318,8 @@ struct InductiveAttachedMacroExpansionTests {
         }
     }
 
-    @Test func missingRootType_emitsDiagnostic() {
+    @Test
+    func missingRootType_emitsDiagnostic() {
         assertMacro {
             """
             @Inductive(keyPath: \\.division.region)
@@ -316,7 +335,8 @@ struct InductiveAttachedMacroExpansionTests {
         }
     }
 
-    @Test func attachedToClass_emitsDiagnostic() {
+    @Test
+    func attachedToClass_emitsDiagnostic() {
         assertMacro {
             """
             @Inductive(keyPath: \\Company.division)

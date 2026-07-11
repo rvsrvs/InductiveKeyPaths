@@ -5,7 +5,7 @@
 //  Created by Van Simmons on 7/3/26.
 //
 
-extension KeyPath: OpticTypes { }
+extension KeyPath: OpticTypes {}
 
 /// A concrete optic path that exposes its key-path fragments for use in
 /// the path-algebra operators defined in `KeyPathAlgebra`.

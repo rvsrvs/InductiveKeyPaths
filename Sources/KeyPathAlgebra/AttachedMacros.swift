@@ -9,7 +9,21 @@
 ///
 /// The key path literal must have an explicit root type.
 /// Can only be applied to a struct.
-@attached(extension, conformances: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes, names: named(value), named(next), named(Root), named(step), named(components), named(Predecessor), named(Next), named(Value))
+@attached(
+    extension,
+    conformances: DependentTypes,
+    InductiveTypes,
+    OpticPathTypes,
+    LensTypes,
+    names: named(value),
+    named(next),
+    named(Root),
+    named(step),
+    named(components),
+    named(Predecessor),
+    named(Next),
+    named(Value)
+)
 public macro Inductive<Root, Value>(
     keyPath: KeyPath<Root, Value>
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
@@ -39,7 +53,21 @@ public macro Inductive<Root, Value>(
 ///
 /// Can only be applied to a struct.
 @attached(member, names: named(Root), arbitrary)
-@attached(extension, conformances: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes, names: named(value), named(next), named(keyPath), named(step), named(components), named(Predecessor), named(Next), named(Value))
+@attached(
+    extension,
+    conformances: DependentTypes,
+    InductiveTypes,
+    OpticPathTypes,
+    LensTypes,
+    names: named(value),
+    named(next),
+    named(keyPath),
+    named(step),
+    named(components),
+    named(Predecessor),
+    named(Next),
+    named(Value)
+)
 public macro Inductive<Root, Value>(
     rootKeyPath: KeyPath<Root, Value>
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
@@ -53,7 +81,21 @@ public macro Inductive<Root, Value>(
 ///
 /// Can only be applied to a struct.
 @attached(member, names: named(Root), arbitrary)
-@attached(extension, conformances: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes, names: named(value), named(next), named(keyPath), named(step), named(components), named(Predecessor), named(Next), named(Value))
+@attached(
+    extension,
+    conformances: DependentTypes,
+    InductiveTypes,
+    OpticPathTypes,
+    LensTypes,
+    names: named(value),
+    named(next),
+    named(keyPath),
+    named(step),
+    named(components),
+    named(Predecessor),
+    named(Next),
+    named(Value)
+)
 public macro Inductive<Root>(
     rootKeyPath: PartialKeyPath<Root>
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
@@ -67,7 +109,21 @@ public macro Inductive<Root>(
 ///
 /// Can only be applied to a struct.
 @attached(member, names: named(Root), arbitrary)
-@attached(extension, conformances: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes, names: named(value), named(next), named(keyPath), named(step), named(components), named(Predecessor), named(Next), named(Value))
+@attached(
+    extension,
+    conformances: DependentTypes,
+    InductiveTypes,
+    OpticPathTypes,
+    LensTypes,
+    names: named(value),
+    named(next),
+    named(keyPath),
+    named(step),
+    named(components),
+    named(Predecessor),
+    named(Next),
+    named(Value)
+)
 public macro Inductive<Root, Value>(
     rootKeyPath: KeyPath<Root, Value>,
     names: [String]
@@ -81,7 +137,21 @@ public macro Inductive<Root, Value>(
 ///
 /// Can only be applied to a struct.
 @attached(member, names: named(Root), arbitrary)
-@attached(extension, conformances: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes, names: named(value), named(next), named(keyPath), named(step), named(components), named(Predecessor), named(Next), named(Value))
+@attached(
+    extension,
+    conformances: DependentTypes,
+    InductiveTypes,
+    OpticPathTypes,
+    LensTypes,
+    names: named(value),
+    named(next),
+    named(keyPath),
+    named(step),
+    named(components),
+    named(Predecessor),
+    named(Next),
+    named(Value)
+)
 public macro Inductive<Root>(
     rootKeyPath: PartialKeyPath<Root>,
     names: [String]

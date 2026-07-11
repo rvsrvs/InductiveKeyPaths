@@ -24,9 +24,9 @@ public func runObserverPatternExamples() {
         let isSuperpath: (any _InductiveKeyPathComponents) -> Bool
     }
 
-    // Build a registry entry for any InductiveKeyPath.
-    // The closure captures the registered path and calls isSuperpath when a change
-    // arrives, delegating to InductiveKeyPath's own prefix-comparison logic.
+    /// Build a registry entry for any InductiveKeyPath.
+    /// The closure captures the registered path and calls isSuperpath when a change
+    /// arrives, delegating to InductiveKeyPath's own prefix-comparison logic.
     func makeEntry<R, N, V>(
         label: String,
         path: InductiveKeyPath<R, N, V>
@@ -34,7 +34,7 @@ public func runObserverPatternExamples() {
         ObserverEntry(label: label) { changed in
             guard let ikp = changed as? InductiveKeyPath<R, N, V> else {
                 // Different concrete type — fall back to component-level comparison.
-                let mine   = path.componentKeyPaths
+                let mine = path.componentKeyPaths
                 let theirs = changed.componentKeyPaths
                 guard mine.count <= theirs.count else { return false }
                 return zip(mine, theirs).allSatisfy { $0 == $1 }
@@ -46,18 +46,30 @@ public func runObserverPatternExamples() {
     // Observers at every level of the Blog → featured → engagement subtree,
     // plus an unrelated owner observer.
     let observers: [ObserverEntry] = [
-        makeEntry(label: "whole-blog  (\\Blog.self)",
-                  path: InductiveKeyPath<Blog, Never, Blog>(keyPath: \Blog.self)),
-        makeEntry(label: "featured    (\\Blog.featured)",
-                  path: InductiveKeyPath<Blog, Never, Post>(keyPath: \Blog.featured)),
-        makeEntry(label: "engagement  (\\Blog.featured.engagement)",
-                  path: #inductive(\Blog.featured.engagement) as InductiveKeyPath<Blog, Post, Engagement>),
-        makeEntry(label: "views       (\\Blog.featured.engagement.views)",
-                  path: #inductive(\Blog.featured.engagement.views) as InductiveKeyPath<Blog, Post, Int>),
-        makeEntry(label: "likes       (\\Blog.featured.engagement.likes)",
-                  path: #inductive(\Blog.featured.engagement.likes) as InductiveKeyPath<Blog, Post, Int>),
-        makeEntry(label: "owner-name  (\\Blog.owner.displayName)",
-                  path: #inductive(\Blog.owner.displayName) as InductiveKeyPath<Blog, Author, String>),
+        makeEntry(
+            label: "whole-blog  (\\Blog.self)",
+            path: InductiveKeyPath<Blog, Never, Blog>(keyPath: \Blog.self)
+        ),
+        makeEntry(
+            label: "featured    (\\Blog.featured)",
+            path: InductiveKeyPath<Blog, Never, Post>(keyPath: \Blog.featured)
+        ),
+        makeEntry(
+            label: "engagement  (\\Blog.featured.engagement)",
+            path: #inductive(\Blog.featured.engagement) as InductiveKeyPath<Blog, Post, Engagement>
+        ),
+        makeEntry(
+            label: "views       (\\Blog.featured.engagement.views)",
+            path: #inductive(\Blog.featured.engagement.views) as InductiveKeyPath<Blog, Post, Int>
+        ),
+        makeEntry(
+            label: "likes       (\\Blog.featured.engagement.likes)",
+            path: #inductive(\Blog.featured.engagement.likes) as InductiveKeyPath<Blog, Post, Int>
+        ),
+        makeEntry(
+            label: "owner-name  (\\Blog.owner.displayName)",
+            path: #inductive(\Blog.owner.displayName) as InductiveKeyPath<Blog, Author, String>
+        ),
     ]
 
     // Simulate a change at \Blog.featured.engagement.views.

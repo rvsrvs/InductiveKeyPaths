@@ -8,30 +8,30 @@
 @_spi(Internals) import InductiveKeyPath
 
 extension InductiveKeyPath: Comparable {
-    public func isSuperpath<N, OtherValue>(of other: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
-        let mine   = componentKeyPaths
+    public func isSuperpath(of other: InductiveKeyPath<Root, some Any, some Any>) -> Bool {
+        let mine = componentKeyPaths
         let theirs = other.componentKeyPaths
         guard mine.count <= theirs.count else { return false }
         return zip(mine, theirs).allSatisfy { $0 == $1 }
     }
 
-    public func isSubpath<N, OtherValue>(of other: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
+    public func isSubpath(of other: InductiveKeyPath<Root, some Any, some Any>) -> Bool {
         other.isSuperpath(of: self)
     }
 
-    public static func >= <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
+    public static func >=(lhs: Self, rhs: InductiveKeyPath<Root, some Any, some Any>) -> Bool {
         lhs.isSuperpath(of: rhs)
     }
 
-    public static func <= <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
+    public static func <=(lhs: Self, rhs: InductiveKeyPath<Root, some Any, some Any>) -> Bool {
         lhs.isSubpath(of: rhs)
     }
 
-    public static func > <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
+    public static func >(lhs: Self, rhs: InductiveKeyPath<Root, some Any, some Any>) -> Bool {
         lhs.isSuperpath(of: rhs) && !rhs.isSuperpath(of: lhs)
     }
 
-    public static func < <N, OtherValue>(lhs: Self, rhs: InductiveKeyPath<Root, N, OtherValue>) -> Bool {
+    public static func <(lhs: Self, rhs: InductiveKeyPath<Root, some Any, some Any>) -> Bool {
         lhs.isSubpath(of: rhs) && !rhs.isSubpath(of: lhs)
     }
 }

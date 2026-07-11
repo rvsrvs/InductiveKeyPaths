@@ -19,7 +19,7 @@ public enum KeyPathAccess {
     case `public`
     case `private`
     case `fileprivate`
-    case `package`
+    case package
 }
 
 /// Declares a named `let` binding for an `InductiveKeyPath` constructed from a
@@ -55,7 +55,7 @@ public macro keypath<Root, Value>(
 public macro keypath<Root, Value>(
     _ name: String,
     _ keyPath: KeyPath<Root, Value>,
-    `static`: Bool
+    static: Bool
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "KeypathMacro")
 
 /// Declares a named `static let` binding with an explicit access modifier.
@@ -67,5 +67,5 @@ public macro keypath<Root, Value>(
     _ name: String,
     _ keyPath: KeyPath<Root, Value>,
     access: KeyPathAccess,
-    `static`: Bool
+    static: Bool
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "KeypathMacro")

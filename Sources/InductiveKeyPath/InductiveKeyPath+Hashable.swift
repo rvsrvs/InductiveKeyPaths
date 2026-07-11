@@ -6,10 +6,12 @@
 //
 
 extension InductiveKeyPath: Hashable {
-    // Hash is aligned with ~= (extensional equality): determined by the
-    // cut-eliminated component sequence, not the structural representation.
-    // ** Paths that differ only by identity hops hash identically. **
+    /// Hash is aligned with ~= (extensional equality): determined by the
+    /// cut-eliminated component sequence, not the structural representation.
+    /// ** Paths that differ only by identity hops hash identically. **
     public func hash(into hasher: inout Hasher) {
-        for kp in componentKeyPaths { hasher.combine(kp) }
+        for kp in componentKeyPaths {
+            hasher.combine(kp)
+        }
     }
 }
