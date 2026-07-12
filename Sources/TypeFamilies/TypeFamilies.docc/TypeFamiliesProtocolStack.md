@@ -53,22 +53,25 @@ system.
 Given:
 
 ```swift
-@Inductive(keyPath: \Company.division)
-public struct CompanyDivision {}
+@Inductive(rootKeyPath: \Company.division.region.hub)
+public struct CompanyToHub {}
 ```
 
-the `@Inductive` macro synthesises:
+the `@Inductive` macro synthesises (among other members) an extension on
+the outer struct and one nested struct per hop:
 
 ```swift
-extension CompanyDivision: DependentTypes {
-    public typealias D = KeyPath<Company, Division>
-    public static var value: KeyPath<Company, Division> { \Company.division }
+extension CompanyToHub: DependentTypes {
+    public typealias D = KeyPath<Company, Company>
+    public static var value: KeyPath<Company, Company> { \Company.self }
 }
+// CompanyToHub.Division.value == \Company.division
+// CompanyToHub.Division.Region.Hub.value == \Company.division.region.hub
 ```
 
-`CompanyDivision.value` is not merely a stored property — it is a
+`CompanyToHub.Division.value` is not merely a stored property — it is a
 *type-level proof* that this struct corresponds to `\Company.division`.
-A different struct synthesised from `\Company.name` would have a
+A different struct synthesised from a different root path would have a
 different `D` and a different `value`, and the Swift type-checker enforces
 that distinction at every call site.
 

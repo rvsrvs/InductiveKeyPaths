@@ -1,33 +1,5 @@
 // MARK: - @Inductive (attached)
 
-/// Generates a flat `DependentTypes, InductiveTypes, OpticPathTypes, LensTypes` conformance
-/// extension for the attached struct. The full key path becomes `value` and `step`; `components`
-/// is a single-element array (the struct is an atomic leaf for path algebra).
-///
-///     @Inductive(keyPath: \Company.division.region.hub.city)
-///     public struct HubCity {}
-///
-/// The key path literal must have an explicit root type.
-/// Can only be applied to a struct.
-@attached(
-    extension,
-    conformances: DependentTypes,
-    InductiveTypes,
-    OpticPathTypes,
-    LensTypes,
-    names: named(value),
-    named(next),
-    named(Root),
-    named(step),
-    named(components),
-    named(Predecessor),
-    named(Next),
-    named(Value)
-)
-public macro Inductive<Root, Value>(
-    keyPath: KeyPath<Root, Value>
-) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
-
 /// Generates a `DependentTypes, InductiveTypes, OpticPathTypes, LensTypes` conformance for the
 /// outer struct **and** a fully-typed nested struct hierarchy — one named struct per hop — each
 /// itself conforming to all four protocols with its own prefix `value` KeyPath, `step`, and

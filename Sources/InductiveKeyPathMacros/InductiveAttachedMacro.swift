@@ -6,7 +6,7 @@ import SwiftSyntaxMacros
 // MARK: - InductiveAttachedDiagnostic
 
 enum InductiveAttachedDiagnostic: DiagnosticMessage {
-    case requiresKeyPathArgument
+    case requiresRootKeyPathArgument
     case requiresExplicitRootType
     case mustBeAttachedToStruct
     case unsupportedComponent(String)
@@ -14,8 +14,8 @@ enum InductiveAttachedDiagnostic: DiagnosticMessage {
 
     var message: String {
         switch self {
-            case .requiresKeyPathArgument:
-                #"@Inductive requires a keyPath: argument, e.g. @Inductive(keyPath: \Root.property)"#
+            case .requiresRootKeyPathArgument:
+                #"@Inductive requires a rootKeyPath: argument, e.g. @Inductive(rootKeyPath: \Root.property)"#
             case .requiresExplicitRootType:
                 #"@Inductive requires an explicit root type — use \Root.property or @Inductive<Root>(rootKeyPath: \.property)"#
             case .mustBeAttachedToStruct:
@@ -29,8 +29,8 @@ enum InductiveAttachedDiagnostic: DiagnosticMessage {
 
     var diagnosticID: MessageID {
         switch self {
-            case .requiresKeyPathArgument:
-                MessageID(domain: "InductiveAttachedMacro", id: "requiresKeyPathArgument")
+            case .requiresRootKeyPathArgument:
+                MessageID(domain: "InductiveAttachedMacro", id: "requiresRootKeyPathArgument")
             case .requiresExplicitRootType:
                 MessageID(domain: "InductiveAttachedMacro", id: "requiresExplicitRootType")
             case .mustBeAttachedToStruct:
@@ -65,16 +65,14 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
         }
 
         guard let args = node.arguments?.as(LabeledExprListSyntax.self) else {
-            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresKeyPathArgument))
+            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresRootKeyPathArgument))
             return []
         }
 
-        guard let kpArg = args.first(where: {
-            $0.label?.text == "keyPath" || $0.label?.text == "rootKeyPath"
-        }),
-            let kpExpr = kpArg.expression.as(KeyPathExprSyntax.self) else
+        guard let kpArg = args.first(where: { $0.label?.text == "rootKeyPath" }),
+              let kpExpr = kpArg.expression.as(KeyPathExprSyntax.self) else
         {
-            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresKeyPathArgument))
+            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresRootKeyPathArgument))
             return []
         }
 
@@ -83,33 +81,27 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
             return []
         }
 
-        let isRootKeyPath = kpArg.label?.text == "rootKeyPath"
-
-        // For rootKeyPath:, derive the first nested struct name so the extension
-        // can emit `typealias Next = <FirstStruct>.Value`.
-        let firstChildStructName: String? = if isRootKeyPath {
-            if let namesArg = args.first(where: { $0.label?.text == "names" }),
-               let arrayExpr = namesArg.expression.as(ArrayExprSyntax.self),
-               let firstElem = arrayExpr.elements.first,
-               let lit = firstElem.expression.as(StringLiteralExprSyntax.self),
-               let seg = lit.segments.first?.as(StringSegmentSyntax.self)
-            {
-                seg.content.text
-            } else {
-                kpExpr.components
-                    .first?
-                    .component.as(KeyPathPropertyComponentSyntax.self)?
-                    .declName.baseName.text
-                    .upperCamelCased
-            }
+        // Derive the first nested struct name so the extension can emit
+        // `typealias Next = <FirstStruct>.Value`.
+        let firstChildStructName: String? = if let namesArg = args.first(where: { $0.label?.text == "names" }),
+                                               let arrayExpr = namesArg.expression.as(ArrayExprSyntax.self),
+                                               let firstElem = arrayExpr.elements.first,
+                                               let lit = firstElem.expression.as(StringLiteralExprSyntax.self),
+                                               let seg = lit.segments.first?.as(StringSegmentSyntax.self)
+        {
+            seg.content.text
         } else {
-            nil
+            kpExpr.components
+                .first?
+                .component.as(KeyPathPropertyComponentSyntax.self)?
+                .declName.baseName.text
+                .upperCamelCased
         }
 
         return try [ExtensionDeclSyntax](
             dependentTypesConformance: kpExpr,
             rootType: rootType,
-            rootAlias: isRootKeyPath ? "Root" : nil,
+            rootAlias: "Root",
             firstChildStructName: firstChildStructName,
             providingExtensionsOf: type
         )
@@ -155,7 +147,7 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
             components.append(prop.declName.baseName.text)
         }
         guard !components.isEmpty else {
-            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresKeyPathArgument))
+            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresRootKeyPathArgument))
             return []
         }
 
@@ -383,61 +375,32 @@ extension [ExtensionDeclSyntax] {
     ///   `Next = Never`, `Value`, `step`, `components = [value]` are added.
     init(
         dependentTypesConformance kpExpr: KeyPathExprSyntax,
-        rootType: String,
-        rootAlias: String? = nil,
+        rootType _: String,
+        rootAlias: String,
         firstChildStructName: String? = nil,
         providingExtensionsOf type: some TypeSyntaxProtocol
     ) throws {
-        // Build the full rooted keypath string (e.g., \Company.division.region.hub).
-        let fullKp: String
-        if kpExpr.root != nil {
-            fullKp = kpExpr.trimmedDescription
-        } else {
-            let rel = kpExpr.trimmedDescription // "\.foo.bar"
-            fullKp = "\\\(rootType)\(rel.dropFirst())" // "\Root.foo.bar"
+        // rootKeyPath: — outer struct is the root node of the hierarchy.
+        // value = \Root.self (identity); keyPath = full path for direct traversal.
+        let compParts = kpExpr.components.compactMap { comp -> String? in
+            comp.component.as(KeyPathPropertyComponentSyntax.self)?.declName.baseName.text
         }
+        let keyPathLine = compParts.isEmpty
+            ? ""
+            : "\n    public static let keyPath = \\\(rootAlias).\(compParts.joined(separator: "."))"
+        let nextTypeName = firstChildStructName.map { "\($0).Value" } ?? "Never"
 
-        if let alias = rootAlias {
-            // rootKeyPath: — outer struct is the root node of the hierarchy.
-            // value = \Root.self (identity); keyPath = full path for direct traversal.
-            let compParts = kpExpr.components.compactMap { comp -> String? in
-                comp.component.as(KeyPathPropertyComponentSyntax.self)?.declName.baseName.text
+        self = try [
+            ExtensionDeclSyntax("""
+            extension \(type.trimmed): DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public static let value = \\\(raw: rootAlias).self\(raw: keyPathLine)
+                public typealias Predecessor = \(raw: rootAlias)
+                public typealias Next = \(raw: nextTypeName)
+                public typealias Value = D.Value
+                nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \\\(raw: rootAlias).self
+                nonisolated(unsafe) public static let components: [AnyKeyPath] = []
             }
-            let keyPathLine = compParts.isEmpty
-                ? ""
-                : "\n    public static let keyPath = \\\(alias).\(compParts.joined(separator: "."))"
-            let nextTypeName = firstChildStructName.map { "\($0).Value" } ?? "Never"
-
-            self = try [
-                ExtensionDeclSyntax("""
-                extension \(type.trimmed): DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-                    public static let value = \\\(raw: alias).self\(raw: keyPathLine)
-                    public typealias Predecessor = \(raw: alias)
-                    public typealias Next = \(raw: nextTypeName)
-                    public typealias Value = D.Value
-                    nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \\\(raw: alias).self
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = []
-                }
-                """),
-            ]
-        } else {
-            // keyPath: — flat single-struct; full path is both value and step.
-            // components is a single-element array (atomic leaf for algebra purposes).
-            self = try [
-                ExtensionDeclSyntax("""
-                extension \(type.trimmed): DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-                    public static let value = \(raw: fullKp)
-                    public typealias Root = \(raw: rootType)
-                    public typealias Predecessor = \(raw: rootType)
-                    public typealias Next = Never
-                    public typealias Value = D.Value
-                    nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \(raw: fullKp)
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                        \(raw: fullKp),
-                    ]
-                }
-                """),
-            ]
-        }
+            """),
+        ]
     }
 }

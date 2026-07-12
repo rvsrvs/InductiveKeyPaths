@@ -25,10 +25,10 @@
 /// `D` is `KeyPath<Root, Value>`:
 ///
 /// ```swift
-/// @Inductive(keyPath: \Company.division)
-/// public struct CompanyDivision {}
-/// // CompanyDivision.D     == KeyPath<Company, Division>
-/// // CompanyDivision.value == \Company.division
+/// @Inductive(rootKeyPath: \Company.division.region.hub)
+/// public struct CompanyToHub {}
+/// // CompanyToHub.D     == KeyPath<Company, Company>  (value = \Company.self)
+/// // CompanyToHub.Division.D == KeyPath<Company, Division>
 /// ```
 ///
 /// Two structs synthesised from different key paths produce different `D`

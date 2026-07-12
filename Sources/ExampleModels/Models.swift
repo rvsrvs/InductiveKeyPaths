@@ -1,4 +1,5 @@
 import Foundation
+import KeyPathAlgebra
 
 // MARK: - Enterprise Org Hierarchy
 
@@ -56,10 +57,11 @@ public struct Team: Sendable {
     }
 }
 
-// MARK: - Example Enums (Plan 1 — Phase 4)
+// MARK: - Example Enums (Plan 2 — Phase 5)
 
 /// A network error demonstrating single-value and multi-value cases.
 /// Single-value: timeout, notFound. Multi-value: serverError.
+@Prism
 public enum NetworkError: Error, Sendable {
     case timeout(Duration)
     case notFound(URL)
@@ -67,6 +69,7 @@ public enum NetworkError: Error, Sendable {
 }
 
 /// An org unit demonstrating single-value, zero-value, and string cases.
+@Prism
 public enum OrgUnit: Sendable {
     case division(Division) // single-value (struct)
     case contractor(String) // single-value (String)

@@ -79,9 +79,10 @@ struct OpticAlgebraFullTests {
     /// ~= : extensional equality — different Swift types, same component sequence
     @Test
     func extensional_equality_differentTypes_samePath() {
-        // CompanyDivisionAlias uses @Inductive(keyPath:) — components = [\Company.division]
-        // CompanyToHub.Division uses @Inductive(rootKeyPath:) — components = [\Company.division]
-        #expect(CompanyDivisionAlias.self ~= CompanyToHub.Division.self)
+        // AlternateDivisionPath.Division and CompanyToHub.Division are distinct types
+        // generated from two different @Inductive(rootKeyPath:) declarations, both
+        // rooted at \Company.division — components = [\Company.division] for each.
+        #expect(AlternateDivisionPath.Division.self ~= CompanyToHub.Division.self)
     }
 
     /// classify — .equal
@@ -106,6 +107,8 @@ struct OpticAlgebraFullTests {
     /// classify — .unrelated: two siblings from GrandParent that diverge at the first hop
     @Test
     func classify_unrelated_sibling_paths() {
-        #expect(classify(ViaBase3.self, ViaParentInt.self) == .unrelated)
+        // ViaBase3.Base3.I and ViaParentInt.Parent1.I share GrandParent as Root but their
+        // first components differ (\GrandParent.base3 vs \GrandParent.parent1).
+        #expect(classify(ViaBase3.Base3.I.self, ViaParentInt.Parent1.I.self) == .unrelated)
     }
 }

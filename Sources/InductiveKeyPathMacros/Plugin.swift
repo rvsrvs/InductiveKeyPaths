@@ -7,5 +7,6 @@ struct InductiveKeyPathPlugin: CompilerPlugin {
         InductiveMacro.self,
         KeypathMacro.self,
         InductiveAttachedMacro.self,
+        PrismAttachedMacro.self,
     ]
 }

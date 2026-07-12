@@ -190,18 +190,18 @@ struct PrismTypesStaticTests {
     @Test
     func extract_matchingCase() {
         let err = NetworkError.timeout(.seconds(30))
-        #expect(NetworkErrorTimeout.extract(from: err) == .seconds(30))
+        #expect(NetworkError.Prisms.TimeoutNode.extract(from: err) == .seconds(30))
     }
 
     @Test
     func extract_nonMatchingCase() {
         let err = NetworkError.timeout(.seconds(30))
-        #expect(NetworkErrorNotFound.extract(from: err) == nil)
+        #expect(NetworkError.Prisms.NotFoundNode.extract(from: err) == nil)
     }
 
     @Test
     func embed_producesCorrectCase() {
-        let embedded = NetworkErrorTimeout.embed(.seconds(30))
+        let embedded = NetworkError.Prisms.TimeoutNode.embed(.seconds(30))
         guard case let .timeout(d) = embedded else {
             Issue.record("embed returned wrong case")
             return
@@ -211,9 +211,9 @@ struct PrismTypesStaticTests {
 
     @Test
     func components_count_isOne() {
-        #expect(NetworkErrorTimeout.components.count == 1)
-        #expect(NetworkErrorNotFound.components.count == 1)
-        #expect(OrgUnitInactive.components.count == 1)
+        #expect(NetworkError.Prisms.TimeoutNode.components.count == 1)
+        #expect(NetworkError.Prisms.NotFoundNode.components.count == 1)
+        #expect(OrgUnit.Prisms.InactiveNode.components.count == 1)
     }
 }
 
@@ -223,34 +223,34 @@ struct PrismTypesStaticTests {
 struct PrismAlgebraTests {
     @Test
     func reflexive() {
-        #expect(NetworkErrorTimeout.self >=~ NetworkErrorTimeout.self)
-        #expect(NetworkErrorTimeout.self <=~ NetworkErrorTimeout.self)
+        #expect(NetworkError.Prisms.TimeoutNode.self >=~ NetworkError.Prisms.TimeoutNode.self)
+        #expect(NetworkError.Prisms.TimeoutNode.self <=~ NetworkError.Prisms.TimeoutNode.self)
     }
 
     @Test
     func strict_operators_exclude_equal() {
-        #expect(!(NetworkErrorTimeout.self >~ NetworkErrorTimeout.self))
-        #expect(!(NetworkErrorTimeout.self <~ NetworkErrorTimeout.self))
+        #expect(!(NetworkError.Prisms.TimeoutNode.self >~ NetworkError.Prisms.TimeoutNode.self))
+        #expect(!(NetworkError.Prisms.TimeoutNode.self <~ NetworkError.Prisms.TimeoutNode.self))
     }
 
     @Test
     func classify_equal() {
-        #expect(classify(NetworkErrorTimeout.self, NetworkErrorTimeout.self) == .equal)
+        #expect(classify(NetworkError.Prisms.TimeoutNode.self, NetworkError.Prisms.TimeoutNode.self) == .equal)
     }
 
     @Test
     func classify_unrelated_differentCasesOfSameEnum() {
-        #expect(classify(NetworkErrorTimeout.self, NetworkErrorNotFound.self) == .unrelated)
+        #expect(classify(NetworkError.Prisms.TimeoutNode.self, NetworkError.Prisms.NotFoundNode.self) == .unrelated)
     }
 
     @Test
     func classify_unrelated_differentCasesOfOrgUnit() {
-        #expect(classify(OrgUnitContractor.self, OrgUnitInactive.self) == .unrelated)
+        #expect(classify(OrgUnit.Prisms.ContractorNode.self, OrgUnit.Prisms.InactiveNode.self) == .unrelated)
     }
 
     @Test
     func extensionalEquality_reflexive() {
-        #expect(NetworkErrorTimeout.self ~= NetworkErrorTimeout.self)
+        #expect(NetworkError.Prisms.TimeoutNode.self ~= NetworkError.Prisms.TimeoutNode.self)
     }
 }
 

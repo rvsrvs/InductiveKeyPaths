@@ -7,16 +7,16 @@ import Testing
 @Inductive(rootKeyPath: \Company.division.region.hub)
 struct CompanyToHub {}
 
-/// Same component sequence as CompanyToHub.Division — used to verify extensional equality
-/// between a flat keyPath: struct and a nested rootKeyPath: struct.
-@Inductive(keyPath: \Company.division)
-struct CompanyDivisionAlias {}
+/// Same Division.components as CompanyToHub.Division — used to verify extensional equality
+/// between two rootKeyPath: hierarchies sharing the same first-hop component.
+@Inductive(rootKeyPath: \Company.division)
+struct AlternateDivisionPath {}
 
 /// Two siblings from GrandParent — different first hops, used to verify classify → .unrelated.
-@Inductive(keyPath: \GrandParent.base3.i)
+@Inductive(rootKeyPath: \GrandParent.base3.i)
 struct ViaBase3 {}
 
-@Inductive(keyPath: \GrandParent.parent1.i)
+@Inductive(rootKeyPath: \GrandParent.parent1.i)
 struct ViaParentInt {}
 
 // MARK: - Runtime tests (black-box)
