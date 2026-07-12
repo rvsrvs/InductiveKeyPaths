@@ -30,7 +30,7 @@ public extension InductiveCasePath where Next == Never {
 
 extension InductiveCasePath: InductiveCasePathElement {
     public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
-        guard other is Self else { return false }
-        return false
+        guard let other = other as? Self else { return false }
+        return self == other
     }
 }

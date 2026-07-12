@@ -426,14 +426,14 @@ Type-erasure-aware equality is required because the `.branch` child is `any Indu
 
 ### Checklist
 
-- [ ] `InductiveCasePath+Equatable.swift` created
-- [ ] `InductiveCasePath+Hashable.swift` created with placeholder hash
-- [ ] `isEqual(to:)` stub removed; now delegates to `==`
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `InductiveCasePath+Equatable.swift` created
+- [x] `InductiveCasePath+Hashable.swift` created with placeholder hash
+- [x] `isEqual(to:)` stub removed; now delegates to `==`
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

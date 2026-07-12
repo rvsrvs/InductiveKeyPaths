@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 2 — Phase 2] — 2026-07-12
+
+### Context
+
+**Plan series:** Plan 2 (InductiveCasePath + @Prism).
+**Phase goal:** Add `Equatable` and `Hashable` conformances to `InductiveCasePath`, mirroring the lens counterparts.
+
+### Added
+- `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — `Equatable` conformance using `CaseKeyPath` equality for `.leaf` and `isEqual(to:)` for the existential `.branch` child.
+- `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift` — structural placeholder `Hashable` conformance (case discriminant + first `CaseKeyPath`); replaced by `componentKeyPaths`-based hash in Phase 3.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `isEqual(to:)` stub updated to delegate to `==` now that `Equatable` is defined.
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; all existing tests pass.
+
+---
+
 ## [Plan 2 — Phase 1] — 2026-07-11
 
 ### Context
