@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2 — Phase 5] — 2026-07-12
+
+### Context
+
+**Plan series:** Plan 2 (InductiveCasePath + @Prism).
+**Phase goal:** Implement the `@Prism` attached macro that generates all three layers from an enum annotation, replacing hand-written conformances.
+
+### Added
+- `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — `PrismAttachedMacro: ExtensionMacro, MemberMacro` generating Layer 1 (`CasePathable` + `AllCasePaths`), Layer 2 (`Prisms` enum with `InductiveCasePath` statics), and Layer 3 (`{CaseName}Node: PrismTypes` structs). Handles zero-value, single-value, and multi-value case shapes.
+
+### Changed
+- `Sources/InductiveKeyPath/Macros.swift` — added `@Prism()` macro declaration with `@attached(member, names: named(Prisms))` and `@attached(extension, conformances: CasePathable, names: named(AllCasePaths), named(allCasePaths))`.
+- `Sources/ExampleModels/Models.swift` — annotated `NetworkError` and `OrgUnit` with `@Prism`.
+- `Sources/ExampleModels/PrismConformances.swift` — all hand-written conformances removed; now contains only a comment noting generation is via `@Prism`.
+- `.swiftlint.yml` — raised nesting warning to 10 / error to 20 to accommodate deeply nested keypath struct hierarchies.
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; all existing tests pass.
+
+---
+
 ## [Plan 2 — Phase 4] — 2026-07-12
 
 ### Context

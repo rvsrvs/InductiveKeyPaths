@@ -804,20 +804,20 @@ conformances from Plan 1 and the Phase 4 validation stubs.
 
 ### Checklist
 
-- [ ] `@Prism()` macro declared in `Macros.swift`
-- [ ] `PrismAttachedMacro.swift` created in `InductiveKeyPathMacros`
-- [ ] Layer 1 generation: `CasePathable` conformance + `AllCasePaths` struct
-- [ ] Layer 2 generation: `Prisms` enum with `InductiveCasePath` statics
-- [ ] Layer 3 generation: `{CaseName}Node: PrismTypes` structs inside `Prisms`
-- [ ] All three case shapes handled (zero, single, multi-value)
-- [ ] `@Prism` applied to `NetworkError` and `OrgUnit` in `Models.swift`
-- [ ] Hand-written Plan 1 conformances and Phase 4 stubs removed
-- [ ] Macro expansion inspected and matches the Architectural Note C canonical output
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `@Prism()` macro declared in `Macros.swift`
+- [x] `PrismAttachedMacro.swift` created in `InductiveKeyPathMacros`
+- [x] Layer 1 generation: `CasePathable` conformance + `AllCasePaths` struct
+- [x] Layer 2 generation: `Prisms` enum with `InductiveCasePath` statics
+- [x] Layer 3 generation: `{CaseName}Node: PrismTypes` structs inside `Prisms`
+- [x] All three case shapes handled (zero, single, multi-value)
+- [x] `@Prism` applied to `NetworkError` and `OrgUnit` in `Models.swift`
+- [x] Hand-written Plan 1 conformances and Phase 4 stubs removed
+- [x] Macro expansion inspected and matches the Architectural Note C canonical output
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
