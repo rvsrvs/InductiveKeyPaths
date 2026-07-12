@@ -1,0 +1,55 @@
+# CategoryTheory
+
+Three categories underpin the library. Source: `VisionSupplement.md` §§1, 3, 10.
+
+---
+
+## Swft — the ambient category (§1)
+
+- **Objects:** Swift types (`GrandParent`, `Parent1`, `Int`, …)
+- **Morphisms:** `KeyPath<A, B>` — total read projections (product projections)
+- **Identity:** `\.self : KeyPath<A, A>`
+- **Composition:** `kp1.appending(path: kp2)` for compatible `KeyPath<A, B>` + `KeyPath<B, C>`
+
+`KeyPath<Root, Value>` is the **quotient** of the free category: any two factorizations of the same morphism are identified. All intermediate types are erased at the boundary of the nominal type.
+
+---
+
+## FreeKeyPath — the free category (§3)
+
+- **Objects:** same as Swft
+- **Morphisms A → B:** non-empty sequences of composable single-hop key paths, with **concatenation** as composition (not Swft composition)
+
+`InductiveKeyPath` encodes one such morphism.
+
+**Quotient map Q : FreeKeyPath → Swft** — compose and erase. This is what `KeyPath` does. `InductiveKeyPath` lifts back across Q, recovering factorization evidence.
+
+**Forgetful functor U : FreeKeyPath → Swft** — maps each `InductiveKeyPath` to its `keyPath: KeyPath<Root, Value>` via the composition fold. The [[LensLaws]] property P1 (functoriality) is exactly the statement that U is a functor.
+
+---
+
+## Kleisli(Maybe) — the ambient category for prisms (§10)
+
+- **Objects:** same Swift types
+- **Morphisms A → B:** functions `(A) -> B?` — partial functions returning `nil` on failure
+- **Identity:** `λa. Optional(a)` — the unit of the `Optional` monad
+- **Kleisli composition:** `f >=> g = λa. f(a).flatMap(g)`
+
+`InductiveCasePath` encodes morphisms in the free Kleisli category. See [[InductiveCasePath]], [[PrismLaws]].
+
+**Inclusion functor i : Swft → Kleisli(Maybe):** lifts every total function to an always-succeeding partial function `f ↦ Optional(f(·))`. Theoretical basis for mixed-path algebra — once any step is a case path, the composition lives in Kleisli(Maybe). See [[AffineTraversal]].
+
+---
+
+## Protocol stack in category-theoretic terms (§13.4)
+
+```
+OpticTypes                  — type with Root and Value; no categorical commitment
+OpticPathTypes              — adds Predecessor (provenance)
+LensTypes  : OpticPathTypes — morphism in Swft            (total; KeyPath step)
+PrismTypes : OpticPathTypes — morphism in Kleisli(Maybe)  (partial; CaseKeyPath step)
+AffineTypes: OpticPathTypes — morphism in Kleisli(Maybe)  (mixed components sequence)
+TraversalTypes              — morphism in the fan-out category (0..n targets)
+```
+
+The `components: [AnyKeyPath]` array is the shared normal form across all branches — the canonicalization making the prefix partial order uniform regardless of which ambient category a step lives in.
