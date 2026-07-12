@@ -176,3 +176,113 @@ public struct OrgUnitInactive: PrismTypes {
         [caseStep]
     }
 }
+
+// MARK: - OrgUnit.Prisms
+
+public extension OrgUnit {
+    enum Prisms {
+        /// Layer 2 — InductiveCasePath statics
+        public static let division: InductiveCasePath<OrgUnit, Never, Division> =
+            .leaf(\OrgUnit.Cases.division)
+        public static let contractor: InductiveCasePath<OrgUnit, Never, String> =
+            .leaf(\OrgUnit.Cases.contractor)
+        public static let inactive: InductiveCasePath<OrgUnit, Never, Void> =
+            .leaf(\OrgUnit.Cases.inactive)
+
+        /// Layer 3 — PrismTypes node structs
+        /// Named {PascalCase(caseName)}Node to avoid conflict with associated value types
+        /// (e.g., struct Division inside OrgUnit.Prisms would shadow standalone Division type)
+        public struct DivisionNode: PrismTypes {
+            public typealias Root = OrgUnit
+            public typealias Predecessor = OrgUnit
+            public typealias Value = Division
+            public static var caseStep: CaseKeyPath<OrgUnit, Division> {
+                \OrgUnit.Cases.division
+            }
+
+            public static var components: [AnyKeyPath] {
+                [caseStep]
+            }
+        }
+
+        public struct ContractorNode: PrismTypes {
+            public typealias Root = OrgUnit
+            public typealias Predecessor = OrgUnit
+            public typealias Value = String
+            public static var caseStep: CaseKeyPath<OrgUnit, String> {
+                \OrgUnit.Cases.contractor
+            }
+
+            public static var components: [AnyKeyPath] {
+                [caseStep]
+            }
+        }
+
+        public struct InactiveNode: PrismTypes {
+            public typealias Root = OrgUnit
+            public typealias Predecessor = OrgUnit
+            public typealias Value = Void
+            public static var caseStep: CaseKeyPath<OrgUnit, Void> {
+                \OrgUnit.Cases.inactive
+            }
+
+            public static var components: [AnyKeyPath] {
+                [caseStep]
+            }
+        }
+    }
+}
+
+// MARK: - NetworkError.Prisms
+
+public extension NetworkError {
+    enum Prisms {
+        /// Layer 2 — InductiveCasePath statics
+        public static let timeout: InductiveCasePath<NetworkError, Never, Duration> =
+            .leaf(\NetworkError.Cases.timeout)
+        public static let notFound: InductiveCasePath<NetworkError, Never, URL> =
+            .leaf(\NetworkError.Cases.notFound)
+        public static let serverError: InductiveCasePath<NetworkError, Never, (Int, String)> =
+            .leaf(\NetworkError.Cases.serverError)
+
+        /// Layer 3 — PrismTypes node structs
+        public struct TimeoutNode: PrismTypes {
+            public typealias Root = NetworkError
+            public typealias Predecessor = NetworkError
+            public typealias Value = Duration
+            public static var caseStep: CaseKeyPath<NetworkError, Duration> {
+                \NetworkError.Cases.timeout
+            }
+
+            public static var components: [AnyKeyPath] {
+                [caseStep]
+            }
+        }
+
+        public struct NotFoundNode: PrismTypes {
+            public typealias Root = NetworkError
+            public typealias Predecessor = NetworkError
+            public typealias Value = URL
+            public static var caseStep: CaseKeyPath<NetworkError, URL> {
+                \NetworkError.Cases.notFound
+            }
+
+            public static var components: [AnyKeyPath] {
+                [caseStep]
+            }
+        }
+
+        public struct ServerErrorNode: PrismTypes {
+            public typealias Root = NetworkError
+            public typealias Predecessor = NetworkError
+            public typealias Value = (Int, String)
+            public static var caseStep: CaseKeyPath<NetworkError, (Int, String)> {
+                \NetworkError.Cases.serverError
+            }
+
+            public static var components: [AnyKeyPath] {
+                [caseStep]
+            }
+        }
+    }
+}

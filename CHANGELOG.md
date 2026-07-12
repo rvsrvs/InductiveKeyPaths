@@ -4,6 +4,21 @@
 
 ---
 
+## [Plan 2 — Phase 4] — 2026-07-12
+
+### Context
+
+**Plan series:** Plan 2 (InductiveCasePath + @Prism).
+**Phase goal:** Validate the `Prisms` namespace design by extending `PrismConformances.swift` with hand-written `OrgUnit.Prisms` and `NetworkError.Prisms` structures.
+
+### Changed
+- `Sources/ExampleModels/PrismConformances.swift` — added `OrgUnit.Prisms` and `NetworkError.Prisms` enum extensions; each contains Layer 2 `InductiveCasePath` statics (`.leaf(...)`) and Layer 3 `PrismTypes`-conforming node structs (`DivisionNode`, `ContractorNode`, `InactiveNode`, `TimeoutNode`, `NotFoundNode`, `ServerErrorNode`). Note: `NetworkError.notFound` uses `URL` (matching the model) rather than `Void` as written in the plan draft.
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; all existing tests pass.
+
+---
+
 ## [Plan 2 — Phase 3] — 2026-07-12
 
 ### Context

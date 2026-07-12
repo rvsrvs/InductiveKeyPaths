@@ -668,16 +668,16 @@ Phase 5) — it adds the `Prisms` namespace alongside them as a design validatio
 
 ### Checklist
 
-- [ ] `OrgUnit.Prisms` extension added (Layer 2 statics + Layer 3 node structs)
-- [ ] `NetworkError.Prisms` extension added (Layer 2 statics + Layer 3 node structs)
-- [ ] `DivisionNode`, `ContractorNode`, `InactiveNode` all compile as `PrismTypes`
-- [ ] `TimeoutNode`, `NotFoundNode`, `ServerErrorNode` all compile as `PrismTypes`
-- [ ] All six InductiveCasePath statics are `.leaf(...)` with correct type signatures
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `OrgUnit.Prisms` extension added (Layer 2 statics + Layer 3 node structs)
+- [x] `NetworkError.Prisms` extension added (Layer 2 statics + Layer 3 node structs)
+- [x] `DivisionNode`, `ContractorNode`, `InactiveNode` all compile as `PrismTypes`
+- [x] `TimeoutNode`, `NotFoundNode`, `ServerErrorNode` all compile as `PrismTypes`
+- [x] All six InductiveCasePath statics are `.leaf(...)` with correct type signatures
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
