@@ -4,19 +4,19 @@ import Testing
 
 // MARK: - @Inductive macro fixtures for KeyPathAlgebra tests
 
-@Inductive(rootKeyPath: \Company.division.region.hub)
+@Inductive(keyPath: \Company.division.region.hub)
 struct CompanyToHub {}
 
 /// Same Division.components as CompanyToHub.Division — used to verify extensional equality
-/// between two rootKeyPath: hierarchies sharing the same first-hop component.
-@Inductive(rootKeyPath: \Company.division)
+/// between two keyPath: hierarchies sharing the same first-hop component.
+@Inductive(keyPath: \Company.division)
 struct AlternateDivisionPath {}
 
 /// Two siblings from GrandParent — different first hops, used to verify classify → .unrelated.
-@Inductive(rootKeyPath: \GrandParent.base3.i)
+@Inductive(keyPath: \GrandParent.base3.i)
 struct ViaBase3 {}
 
-@Inductive(rootKeyPath: \GrandParent.parent1.i)
+@Inductive(keyPath: \GrandParent.parent1.i)
 struct ViaParentInt {}
 
 // MARK: - Runtime tests (black-box)
@@ -65,9 +65,9 @@ struct InductiveMacroRuntimeTests {
     }
 }
 
-// MARK: - @Inductive(rootKeyPath:) runtime tests
+// MARK: - @Inductive(keyPath:) runtime tests
 
-@Suite("@Inductive(rootKeyPath:) runtime")
+@Suite("@Inductive(keyPath:) runtime")
 struct DependentTypeRuntimeTests {
     let company = Company(
         division: Division(

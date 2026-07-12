@@ -25,7 +25,7 @@
 /// `D` is `KeyPath<Root, Value>`:
 ///
 /// ```swift
-/// @Inductive(rootKeyPath: \Company.division.region.hub)
+/// @Inductive(keyPath: \Company.division.region.hub)
 /// public struct CompanyToHub {}
 /// // CompanyToHub.D     == KeyPath<Company, Company>  (value = \Company.self)
 /// // CompanyToHub.Division.D == KeyPath<Company, Division>

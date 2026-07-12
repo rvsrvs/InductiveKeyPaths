@@ -9,11 +9,11 @@
 /// generic argument:
 ///
 ///     // Rooted form — root type in the key path:
-///     @Inductive(rootKeyPath: \Company.division.region.hub)
+///     @Inductive(keyPath: \Company.division.region.hub)
 ///     public struct CompanyToHub {}
 ///
 ///     // Generic form — root type as a type argument, relative key path:
-///     @Inductive<Company>(rootKeyPath: \.division.region.hub)
+///     @Inductive<Company>(keyPath: \.division.region.hub)
 ///     public struct CompanyToHub {}
 ///
 /// The outer struct is the root node of the hierarchy (`value = \Root.self`, `components = []`).
@@ -41,14 +41,14 @@
     named(Value)
 )
 public macro Inductive<Root, Value>(
-    rootKeyPath: KeyPath<Root, Value>
+    keyPath: KeyPath<Root, Value>
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
 
 /// Generic form: supply `Root` as a type argument and use a relative key path.
 /// Equivalent to the rooted form above; the compiler binds the type argument
 /// to `Root` so the relative key path `\.foo` is typed as `PartialKeyPath<Root>`.
 ///
-///     @Inductive<Company>(rootKeyPath: \.division.region.hub)
+///     @Inductive<Company>(keyPath: \.division.region.hub)
 ///     public struct CompanyToHub {}
 ///
 /// Can only be applied to a struct.
@@ -69,14 +69,14 @@ public macro Inductive<Root, Value>(
     named(Value)
 )
 public macro Inductive<Root>(
-    rootKeyPath: PartialKeyPath<Root>
+    keyPath: PartialKeyPath<Root>
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
 
-/// Same as `Inductive(rootKeyPath:)` but with explicit names for every struct in the
+/// Same as `Inductive(keyPath:)` but with explicit names for every struct in the
 /// generated hierarchy, including the leaf.  `names` must contain exactly as many entries
 /// as there are key path components (one per hop).
 ///
-///     @Inductive(rootKeyPath: \Company.division.region.hub, names: ["Div", "Reg", "Hub"])
+///     @Inductive(keyPath: \Company.division.region.hub, names: ["Div", "Reg", "Hub"])
 ///     public struct CompanyToHub {}
 ///
 /// Can only be applied to a struct.
@@ -97,14 +97,14 @@ public macro Inductive<Root>(
     named(Value)
 )
 public macro Inductive<Root, Value>(
-    rootKeyPath: KeyPath<Root, Value>,
+    keyPath: KeyPath<Root, Value>,
     names: [String]
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
 
-/// Generic form of `Inductive(rootKeyPath:names:)`: supply `Root` as a type argument
+/// Generic form of `Inductive(keyPath:names:)`: supply `Root` as a type argument
 /// and use a relative key path with explicit struct names.
 ///
-///     @Inductive<Company>(rootKeyPath: \.division.region.hub, names: ["Div", "Reg", "Hub"])
+///     @Inductive<Company>(keyPath: \.division.region.hub, names: ["Div", "Reg", "Hub"])
 ///     public struct CompanyToHub {}
 ///
 /// Can only be applied to a struct.
@@ -125,6 +125,6 @@ public macro Inductive<Root, Value>(
     named(Value)
 )
 public macro Inductive<Root>(
-    rootKeyPath: PartialKeyPath<Root>,
+    keyPath: PartialKeyPath<Root>,
     names: [String]
 ) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")

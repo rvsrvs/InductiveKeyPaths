@@ -15,15 +15,15 @@ enum InductiveAttachedDiagnostic: DiagnosticMessage {
     var message: String {
         switch self {
             case .requiresRootKeyPathArgument:
-                #"@Inductive requires a rootKeyPath: argument, e.g. @Inductive(rootKeyPath: \Root.property)"#
+                #"@Inductive requires a keyPath: argument, e.g. @Inductive(keyPath: \Root.property)"#
             case .requiresExplicitRootType:
-                #"@Inductive requires an explicit root type — use \Root.property or @Inductive<Root>(rootKeyPath: \.property)"#
+                #"@Inductive requires an explicit root type — use \Root.property or @Inductive<Root>(keyPath: \.property)"#
             case .mustBeAttachedToStruct:
                 "@Inductive can only be applied to a struct"
             case let .unsupportedComponent(raw):
                 "@Inductive does not support '\(raw)' — only stored-property access is supported in v1"
             case let .wrongNamesCount(expected, got):
-                "@Inductive(rootKeyPath:names:) requires exactly \(expected) name(s) — one per key path hop — but got \(got)"
+                "@Inductive(keyPath:names:) requires exactly \(expected) name(s) — one per key path hop — but got \(got)"
         }
     }
 
@@ -69,7 +69,7 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
             return []
         }
 
-        guard let kpArg = args.first(where: { $0.label?.text == "rootKeyPath" }),
+        guard let kpArg = args.first(where: { $0.label?.text == "keyPath" }),
               let kpExpr = kpArg.expression.as(KeyPathExprSyntax.self) else
         {
             context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresRootKeyPathArgument))
@@ -115,9 +115,8 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
         conformingTo _: [TypeSyntax],
         in context: some MacroExpansionContext
     ) throws -> [DeclSyntax] {
-        // Only handle rootKeyPath: — keyPath: needs no member generation.
         guard let args = node.arguments?.as(LabeledExprListSyntax.self),
-              args.first(where: { $0.label?.text == "rootKeyPath" }) != nil else
+              args.first(where: { $0.label?.text == "keyPath" }) != nil else
         {
             return []
         }
@@ -126,7 +125,7 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
         // of truth). MemberMacro silently returns [] for those cases to avoid duplicates.
         guard declaration.as(StructDeclSyntax.self) != nil else { return [] }
 
-        guard let kpArg = args.first(where: { $0.label?.text == "rootKeyPath" }),
+        guard let kpArg = args.first(where: { $0.label?.text == "keyPath" }),
               let kpExpr = kpArg.expression.as(KeyPathExprSyntax.self) else
         {
             return []
@@ -198,7 +197,7 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
 
 // Phase 4 — Expansion pattern (mirrors hand-written CompanyToHubPath exactly)
 //
-// For @Inductive(rootKeyPath: \Company.division.region.hub) on struct CompanyToHub
+// For @Inductive(keyPath: \Company.division.region.hub) on struct CompanyToHub
 // (outerStructName = "CompanyToHub"):
 //
 // Division (depth 0, parentNavStructName = "CompanyToHub"):
@@ -367,12 +366,8 @@ extension [ExtensionDeclSyntax] {
     /// Builds the extension that conforms the attached struct to
     /// `DependentTypes, InductiveTypes, OpticPathTypes, LensTypes`.
     ///
-    /// - For `rootKeyPath:` (`rootAlias != nil`): `value = \Root.self` (identity path,
-    ///   making the outer struct the root node of the hierarchy); a `keyPath` member with
-    ///   the full plain KeyPath; and the new `Predecessor`, `Next`, `Value`, `step`,
-    ///   `components` members.
-    /// - For `keyPath:` (flat): `value` is the full plain KeyPath; `Root`, `Predecessor`,
-    ///   `Next = Never`, `Value`, `step`, `components = [value]` are added.
+    /// The outer struct is the root node of the hierarchy: `value = \Root.self` (identity path)
+    /// and a `keyPath` member with the full plain KeyPath for direct traversal.
     init(
         dependentTypesConformance kpExpr: KeyPathExprSyntax,
         rootType _: String,
@@ -380,7 +375,7 @@ extension [ExtensionDeclSyntax] {
         firstChildStructName: String? = nil,
         providingExtensionsOf type: some TypeSyntaxProtocol
     ) throws {
-        // rootKeyPath: — outer struct is the root node of the hierarchy.
+        // Outer struct is the root node of the hierarchy.
         // value = \Root.self (identity); keyPath = full path for direct traversal.
         let compParts = kpExpr.components.compactMap { comp -> String? in
             comp.component.as(KeyPathPropertyComponentSyntax.self)?.declName.baseName.text

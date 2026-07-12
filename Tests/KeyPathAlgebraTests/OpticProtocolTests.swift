@@ -80,7 +80,7 @@ struct OpticAlgebraFullTests {
     @Test
     func extensional_equality_differentTypes_samePath() {
         // AlternateDivisionPath.Division and CompanyToHub.Division are distinct types
-        // generated from two different @Inductive(rootKeyPath:) declarations, both
+        // generated from two different @Inductive(keyPath:) declarations, both
         // rooted at \Company.division — components = [\Company.division] for each.
         #expect(AlternateDivisionPath.Division.self ~= CompanyToHub.Division.self)
     }

@@ -4,17 +4,17 @@ import MacroTestUtils
 import Testing
 
 @Suite(
-    "InductiveAttachedMacro rootKeyPath: expansion",
+    "InductiveAttachedMacro keyPath: expansion",
     .macros(["Inductive": InductiveAttachedMacro.self], record: RecordingUtilities.recordMode)
 )
-struct RootKeyPathExpansionTests {
+struct KeyPathExpansionTests {
     // MARK: - Happy-path expansion
 
     @Test
     func oneHop_singleNestedStruct() {
         assertMacro {
             """
-            @Inductive(rootKeyPath: \\Company.division)
+            @Inductive(keyPath: \\Company.division)
             public struct Foo {}
             """
         } expansion: {
@@ -53,7 +53,7 @@ struct RootKeyPathExpansionTests {
     func twoHop_twoNestedStructs() {
         assertMacro {
             """
-            @Inductive(rootKeyPath: \\Company.division.region)
+            @Inductive(keyPath: \\Company.division.region)
             public struct Foo {}
             """
         } expansion: {
@@ -104,7 +104,7 @@ struct RootKeyPathExpansionTests {
     func threeHop_threeNestedStructs() {
         assertMacro {
             """
-            @Inductive(rootKeyPath: \\Company.division.region.hub)
+            @Inductive(keyPath: \\Company.division.region.hub)
             public struct CompanyToHub {}
             """
         } expansion: {
@@ -168,7 +168,7 @@ struct RootKeyPathExpansionTests {
     func explicitNames_overridesUpperCamelCase() {
         assertMacro {
             """
-            @Inductive(rootKeyPath: \\Company.division.region, names: ["Div", "Reg"])
+            @Inductive(keyPath: \\Company.division.region, names: ["Div", "Reg"])
             public struct Foo {}
             """
         } expansion: {
@@ -221,14 +221,14 @@ struct RootKeyPathExpansionTests {
     func wrongNamesCount_emitsDiagnostic() {
         assertMacro {
             """
-            @Inductive(rootKeyPath: \\Company.division.region.hub, names: ["A", "B"])
+            @Inductive(keyPath: \\Company.division.region.hub, names: ["A", "B"])
             public struct Foo {}
             """
         } diagnostics: {
             """
-            @Inductive(rootKeyPath: \\Company.division.region.hub, names: ["A", "B"])
-            ┬───────────────────────────────────────────────────────────────────────
-            ╰─ 🛑 @Inductive(rootKeyPath:names:) requires exactly 3 name(s) — one per key path hop — but got 2
+            @Inductive(keyPath: \\Company.division.region.hub, names: ["A", "B"])
+            ┬───────────────────────────────────────────────────────────────────
+            ╰─ 🛑 @Inductive(keyPath:names:) requires exactly 3 name(s) — one per key path hop — but got 2
             public struct Foo {}
             """
         }
@@ -238,14 +238,14 @@ struct RootKeyPathExpansionTests {
     func missingRootType_emitsDiagnostic() {
         assertMacro {
             """
-            @Inductive(rootKeyPath: \\.division.region)
+            @Inductive(keyPath: \\.division.region)
             public struct Foo {}
             """
         } diagnostics: {
             """
-            @Inductive(rootKeyPath: \\.division.region)
-            ┬─────────────────────────────────────────
-            ╰─ 🛑 @Inductive requires an explicit root type — use \\Root.property or @Inductive<Root>(rootKeyPath: \\.property)
+            @Inductive(keyPath: \\.division.region)
+            ┬──────────────────────────────────────
+            ╰─ 🛑 @Inductive requires an explicit root type — use \\Root.property or @Inductive<Root>(keyPath: \\.property)
             public struct Foo {}
             """
         }
@@ -257,7 +257,7 @@ struct RootKeyPathExpansionTests {
     func genericArg_oneHop_singleNestedStruct() {
         assertMacro {
             """
-            @Inductive<Company>(rootKeyPath: \\.division)
+            @Inductive<Company>(keyPath: \\.division)
             public struct Foo {}
             """
         } expansion: {
@@ -296,7 +296,7 @@ struct RootKeyPathExpansionTests {
     func genericArg_threeHop_threeNestedStructs() {
         assertMacro {
             """
-            @Inductive<Company>(rootKeyPath: \\.division.region.hub)
+            @Inductive<Company>(keyPath: \\.division.region.hub)
             public struct CompanyToHub {}
             """
         } expansion: {
@@ -360,7 +360,7 @@ struct RootKeyPathExpansionTests {
     func genericArg_withExplicitNames() {
         assertMacro {
             """
-            @Inductive<Company>(rootKeyPath: \\.division.region, names: ["Div", "Reg"])
+            @Inductive<Company>(keyPath: \\.division.region, names: ["Div", "Reg"])
             public struct Foo {}
             """
         } expansion: {
@@ -411,13 +411,13 @@ struct RootKeyPathExpansionTests {
     func attachedToClass_emitsDiagnostic() {
         assertMacro {
             """
-            @Inductive(rootKeyPath: \\Company.division)
+            @Inductive(keyPath: \\Company.division)
             public class BadTarget {}
             """
         } diagnostics: {
             """
-            @Inductive(rootKeyPath: \\Company.division)
-            ┬─────────────────────────────────────────
+            @Inductive(keyPath: \\Company.division)
+            ┬────────────────────────────────────
             ╰─ 🛑 @Inductive can only be applied to a struct
             public class BadTarget {}
             """
