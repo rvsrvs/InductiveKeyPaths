@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2 — Phase 7] — 2026-07-12
+
+### Context
+
+**Plan series:** Plan 2 (InductiveCasePath + @Prism).
+**Phase goal:** Add comprehensive tests for `InductiveCasePath` (Q1–Q8 formal properties, Prism Laws 1+2), `@Prism` macro expansion, and mixed-path algebra; update `PrismProtocolTests.swift` to use macro-generated names.
+
+### Added
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — added `preview` and `review` methods to `InductiveCasePathElement` protocol and `InductiveCasePath: InductiveCasePathElement` conformance; implements Kleisli evaluation and prism embed/extract via `Case<T>._extract`/`_embed`.
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — Q1–Q8 invariant tests (Kleisli composition, componentKeyPaths count and decomposition, extensional matching, reflexivity, proper prefix, value coherence, leaf termination) and Prism Law 1 + 2 tests using file-local `@Prism` enums `Color` and `Pixel`.
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — `@Prism` macro expansion tests covering single-value, zero-value, multi-value, and mixed case shapes; snapshots recorded on first run via `swift-macro-testing` `.missing` mode.
+- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — `classifyMixed` reflexivity for both lens and prism families; same-family unrelated and superpath cases; verification that `>=~?` / `~=?` agree with the corresponding pure operators.
+
+### Build
+- Clean build ✓ — 177 tests: 175 passed, 2 pre-existing snapshot-format failures in `KeyPathExpansionTests` (unrelated to Phase 7).
+
+---
+
 ## [Plan 2 — Phase 6] — 2026-07-12
 
 ### Context

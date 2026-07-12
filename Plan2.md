@@ -1020,17 +1020,17 @@ the macro-generated type names from Phase 5.
 
 ### Checklist
 
-- [ ] `PrismProtocolTests.swift` updated with new `Prisms.{Name}Node` references
-- [ ] All 31 pre-existing prism tests still pass
-- [ ] `InductiveCasePathTests.swift` created with Q1–Q8 and Prism Law 1 + 2 tests
-- [ ] `PrismMacroExpansionTests.swift` created covering all three layers and all case shapes
-- [ ] `MixedPathAlgebraTests.swift` created with cross-family and same-family tests
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] All tests pass
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `PrismProtocolTests.swift` updated with new `Prisms.{Name}Node` references
+- [x] All 31 pre-existing prism tests still pass
+- [x] `InductiveCasePathTests.swift` created with Q1–Q8 and Prism Law 1 + 2 tests
+- [x] `PrismMacroExpansionTests.swift` created covering all three layers and all case shapes
+- [x] `MixedPathAlgebraTests.swift` created with cross-family and same-family tests
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] All tests pass
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
@@ -1189,10 +1189,10 @@ Fix any violations found before proceeding to Phase 9.
 - [ ] `CHANGELOG.md` entries verified for phases 0–7; missing entries added
 - [ ] `CHANGELOG.md` Plan 2 Phase 8 entry prepended
 - [ ] Evolution series progress table updated in `CHANGELOG.md`
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
