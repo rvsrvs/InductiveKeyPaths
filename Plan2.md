@@ -921,16 +921,16 @@ and deferred to Plan 3).
 
 ### Checklist
 
-- [ ] `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` created
-- [ ] `classifyMixed` implemented on any two `OpticPathTypes` with same Root
-- [ ] `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?` implemented and delegating to `classifyMixed`
-- [ ] Deferred comment block removed from `PrismPathAlgebra.swift`
-- [ ] No overload conflicts with pure-lens or pure-prism operators confirmed
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` created
+- [x] `classifyMixed` implemented on any two `OpticPathTypes` with same Root
+- [x] `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?` implemented and delegating to `classifyMixed`
+- [x] Deferred comment block removed from `PrismPathAlgebra.swift`
+- [x] No overload conflicts with pure-lens or pure-prism operators confirmed
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

@@ -85,10 +85,3 @@ public func ~= <L: PrismTypes, R: PrismTypes>(lhs: L, rhs: R) -> Bool
 {
     type(of: lhs) ~= type(of: rhs)
 }
-
-// MARK: - Mixed-path algebra (Plan 2)
-
-//
-// Operators for paths crossing LensTypes and PrismTypes steps will be added in
-// Plan 2 as: >=~?, <=~?, >~?, <~? returning Bool?. They are NOT added here to
-// avoid overload ambiguity before the full mixed-path type is defined.

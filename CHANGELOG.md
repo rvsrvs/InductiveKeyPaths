@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 2 — Phase 6] — 2026-07-12
+
+### Context
+
+**Plan series:** Plan 2 (InductiveCasePath + @Prism).
+**Phase goal:** Add `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, and `classifyMixed` for any two `OpticPathTypes` conformers regardless of family.
+
+### Added
+- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — five mixed-path comparison operators and `classifyMixed` coordinator, all constrained to `OpticPathTypes` with matching `Root`. Operator declarations (`infix operator >=~?` etc.) included in the same file.
+
+### Changed
+- `Sources/TypeFamilies/OpticPathTypes.swift` — added `components: [AnyKeyPath]` to the protocol, lifting what was independently declared by `LensTypes` and `PrismTypes` to the common base. Required for the mixed operators to access components without per-family constraints.
+- `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — removed the deferred-to-Plan-2 comment block (Plan 2 mixed algebra is now implemented).
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; all existing tests pass.
+
+---
+
 ## [Plan 2 — Phase 5] — 2026-07-12
 
 ### Context
