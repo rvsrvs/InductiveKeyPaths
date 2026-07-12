@@ -1,6 +1,7 @@
 ---
 name: obsidian-markdown
-description: This skill should be used when creating or editing files in wiki/, or when the user mentions wikilinks, callouts, frontmatter properties, tags, embeds, or any Obsidian-specific note syntax. Covers Obsidian Flavored Markdown extensions to CommonMark: wikilinks, embeds, callouts, and properties.
+description: This skill should be used when creating or editing files in wiki/, or when the user says "create a note", "link between notes", "embed a PDF", "wikilinks", "callouts", "frontmatter properties", "tags", "embeds", or any Obsidian-specific note syntax. Covers Obsidian Flavored Markdown extensions to CommonMark: wikilinks, embeds, callouts, and properties.
+source: https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-markdown
 allowed-tools: Read, Write, Edit
 ---
 
@@ -120,7 +121,7 @@ graph TD
 ```
 ````
 
-Note: DocC does not render Mermaid. Use `mermaid-diagram` skill for wiki `.md` files; use static images for `.docc` files.
+Note: DocC does not render Mermaid. Use `/mermaid-diagram` skill for wiki `.md` files; use static images for `.docc` files.
 
 ## References
 
@@ -129,6 +130,3 @@ Note: DocC does not render Mermaid. Use `mermaid-diagram` skill for wiki `.md` f
 - [PROPERTIES.md](references/PROPERTIES.md) — all property types and tag syntax
 - [Obsidian Flavored Markdown](https://help.obsidian.md/obsidian-flavored-markdown)
 
----
-
-*From [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-markdown). Trimmed for progressive disclosure; DocC note and `allowed-tools` added for this project.*

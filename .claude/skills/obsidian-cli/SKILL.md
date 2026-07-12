@@ -1,12 +1,15 @@
 ---
 name: obsidian-cli
-description: This skill should be used when the user asks to interact with the Obsidian vault, read or create wiki notes, search vault content, manage note properties or tasks, or reload plugins after making changes. Also covers plugin and theme development workflows using the obsidian CLI.
+description: This skill should be used when the user asks to interact with an Obsidian vault using the obsidian CLI — including reading, creating, or appending notes, searching vault content, setting frontmatter properties, viewing backlinks, managing tasks, or reloading plugins after making changes. Also covers plugin and theme development workflows (console errors, screenshots, dev tooling).
+source: https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-cli
 allowed-tools: Bash(obsidian *)
 ---
 
 # Obsidian CLI
 
 Use the `obsidian` CLI to interact with a running Obsidian instance. Requires Obsidian to be open.
+
+## Setup
 
 **CLI location:** `/Applications/Obsidian.app/Contents/MacOS/obsidian-cli`  
 Enable in: Obsidian → Settings → General → Advanced → CLI toggle.  
@@ -58,7 +61,13 @@ obsidian property:set name="status" value="done" file="My Note"
 obsidian backlinks file="InductiveKeyPath"
 ```
 
-Use `--copy` on any command to copy output to clipboard. Use `silent` to prevent files from opening. Use `total` on list commands to get a count.
+## Useful modifiers
+
+| Modifier | Effect |
+|---|---|
+| `--copy` | Copy command output to clipboard |
+| `silent` | Prevent files from opening in Obsidian |
+| `total` | Return a count on list commands |
 
 ## Plugin development
 
@@ -69,6 +78,3 @@ obsidian dev:screenshot path=screenshot.png
 obsidian dev:console level=error
 ```
 
----
-
-*From [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-cli). CLI path and vault notes added for this project.*
