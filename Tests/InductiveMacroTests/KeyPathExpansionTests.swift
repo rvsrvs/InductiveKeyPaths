@@ -227,7 +227,7 @@ struct KeyPathExpansionTests {
         } diagnostics: {
             """
             @Inductive(keyPath: \\Company.division.region.hub, names: ["A", "B"])
-            ┬───────────────────────────────────────────────────────────────────
+            ┬──────────────────────────────────────────────────────────────────
             ╰─ 🛑 @Inductive(keyPath:names:) requires exactly 3 name(s) — one per key path hop — but got 2
             public struct Foo {}
             """
@@ -244,7 +244,7 @@ struct KeyPathExpansionTests {
         } diagnostics: {
             """
             @Inductive(keyPath: \\.division.region)
-            ┬──────────────────────────────────────
+            ┬─────────────────────────────────────
             ╰─ 🛑 @Inductive requires an explicit root type — use \\Root.property or @Inductive<Root>(keyPath: \\.property)
             public struct Foo {}
             """
@@ -417,7 +417,7 @@ struct KeyPathExpansionTests {
         } diagnostics: {
             """
             @Inductive(keyPath: \\Company.division)
-            ┬────────────────────────────────────
+            ┬─────────────────────────────────────
             ╰─ 🛑 @Inductive can only be applied to a struct
             public class BadTarget {}
             """
