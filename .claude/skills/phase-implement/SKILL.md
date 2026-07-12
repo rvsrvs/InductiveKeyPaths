@@ -1,18 +1,18 @@
 ---
-name: implement-phase
-description: Protocol enforcer for implementing a single phase of a PlanN.md plan. Covers pre-flight orientation and prerequisite verification, explicit handoff for implementation, and post-flight build/review/commit/ledger/tag. Requires phase-ledger, code-review, and a PlanN.md that follows the create-plan template.
+name: phase-implement
+description: Protocol enforcer for implementing a single phase of a PlanN.md plan. Covers pre-flight orientation and prerequisite verification, explicit handoff for implementation, and post-flight build/review/commit/ledger/tag. Requires phase-ledger, code-review, and a PlanN.md that follows the plan-create template.
 ---
 
-# Implement Phase
+# Phase Implement
 
-Invoke as `/implement-phase M.N` or `/implement-phase M N` where M is the plan number and N is the phase number.
-Examples: `/implement-phase 2.1` or `/implement-phase 2 1` → implement Phase 1 of Plan 2.
+Invoke as `/phase-implement M.N` or `/phase-implement M N` where M is the plan number and N is the phase number.
+Examples: `/phase-implement 2.1` or `/phase-implement 2 1` → implement Phase 1 of Plan 2.
 
 Parse the arguments by running:
 
 ```bash
-bash .claude/commands/implement-phase/parse-args.sh <args>
-# e.g. bash .claude/commands/implement-phase/parse-args.sh 2.1
+bash .claude/skills/phase-implement/scripts/parse-args.sh <args>
+# e.g. bash .claude/skills/phase-implement/scripts/parse-args.sh 2.1
 # outputs: PLAN=2  PHASE=1
 ```
 
@@ -171,7 +171,7 @@ Do **not** proceed to Phase N+1. Report completion and wait for the next instruc
 This skill depends only on:
 - `phase-ledger` skill — progress bookkeeping
 - `code-review` skill — post-implementation review
-- A `PlanM.md` that follows the `create-plan` template (Prerequisites, Goal, Steps, Checklist sections)
+- A `PlanM.md` that follows the `plan-create` template (Prerequisites, Goal, Steps, Checklist sections)
 - `CHANGELOG.md` at the repo root
 - CLAUDE.md for project-specific build/lint commands and key reference documents
 

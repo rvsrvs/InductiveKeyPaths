@@ -1,5 +1,5 @@
 #!/bin/bash
-# Parse plan and phase numbers from implement-phase arguments.
+# Parse plan and phase numbers from phase-implement arguments.
 # Accepts:  M.N       (e.g. 2.1)
 #           M N       (e.g. 2 1)
 # Prints two lines:  PLAN=M  then  PHASE=N

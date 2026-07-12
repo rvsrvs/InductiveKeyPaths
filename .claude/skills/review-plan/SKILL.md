@@ -7,7 +7,7 @@ description: Evaluate a PlanN.md file for conformance with plan template require
 
 ## When to invoke
 
-- After drafting a new `PlanN.md` (via `create-plan` skill or manually)
+- After drafting a new `PlanN.md` (via `plan-create` skill or manually)
 - After revising an existing plan
 - Before implementing Phase 1 of any plan
 - When the user asks to "review", "audit", or "evaluate" a plan
@@ -21,9 +21,9 @@ highest-numbered `PlanN.md` file in the repository root that has not yet been ta
 
 Read in order (do not skip):
 
-1. `create-plan` skill — canonical template requirements, naming rules, version numbering
-2. `create-plan:references:plan-template` — exact section structure required
-3. `create-plan:references:phase-gate` — verbatim checklist items required in every Swift phase
+1. `plan-create` skill — canonical template requirements, naming rules, version numbering
+2. `plan-create:references:plan-template` — exact section structure required
+3. `plan-create:references:phase-gate` — verbatim checklist items required in every Swift phase
 4. `CLAUDE.md` — the implementing-a-phase workflow (Steps 1–9) that the plan must support
 5. The target `PlanN.md` file
 
@@ -48,7 +48,7 @@ or **Deviation** with a note.
 
 ## Step 3 — Evaluate every phase checklist
 
-First, read the project's `create-plan:references:phase-gate` reference to learn what
+First, read the project's `plan-create:references:phase-gate` reference to learn what
 specific tool names this project uses for each gate category.
 
 For every phase that writes code, verify the checklist includes one item from each
@@ -92,7 +92,7 @@ is expected, etc.), flag it and suggest a compilable stub.
 **Identifier validity**: Flag identifiers that use characters illegal in the target
 language (e.g. `?` in Swift identifiers). Suggest a compliant alternative.
 
-**Naming conventions**: Read the project's `create-plan` skill for project-specific
+**Naming conventions**: Read the project's `plan-create` skill for project-specific
 naming rules. Flag any code example that violates them.
 
 **Prohibited constructs**: Read the project's `coding-standards` skill for prohibited
@@ -114,10 +114,10 @@ patterns. Flag any code example that contains them.
 
 Mark placeholder violations as **Must fix**. Mark interface mismatches as **Must fix**.
 
-## Step 7 — Evaluate create-plan skill rule consistency
+## Step 7 — Evaluate plan-create skill rule consistency
 
 Check that the plan does not violate the project-specific naming rules in the
-`create-plan` skill. Flag any rules the skill needs updating to reflect intentional
+`plan-create` skill. Flag any rules the skill needs updating to reflect intentional
 deviations established by this plan (mark as Informational).
 
 ## Step 8 — Produce verdict and recommendation table

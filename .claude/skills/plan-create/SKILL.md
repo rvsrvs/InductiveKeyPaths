@@ -1,13 +1,13 @@
 ---
-name: create-plan
+name: plan-create
 description: Create a new PlanN.md for the InductiveKeyPath project. Invoke when the user asks to create or draft the next plan.
 ---
 
-# Create Plan — InductiveKeyPath
+# Plan Create — InductiveKeyPath
 
-This is the InductiveKeyPath project overlay for the global `create-plan` skill.
+This is the InductiveKeyPath project overlay for the global `plan-create` skill.
 
-**First read the global skill at `~/.claude/commands/create-plan/SKILL.md`** for the base process (Steps 1–5, No Placeholders, Final Two Phases, Version Numbering). Then apply the additions below, which override or extend the global defaults.
+**First read the global skill at `~/.claude/skills/plan-create/SKILL.md`** for the base process (Steps 1–5, No Placeholders, Final Two Phases, Version Numbering). Then apply the additions below, which override or extend the global defaults.
 
 ## Step 1 — Read documents (InductiveKeyPath order)
 
@@ -21,7 +21,7 @@ Replace the generic Step 1 with this ordered list:
 
 ## Plan template
 
-Use `.claude/commands/create-plan/references/plan-template.md` (the project-local template) rather than the global one. It contains InductiveKeyPath-specific sections: the optics-hierarchy Delivered vs. deferred table, Vision.md correction steps in the Exports phase, and the Evolution series progress table.
+Use `.claude/skills/plan-create/references/plan-template.md` (the project-local template) rather than the global one. It contains InductiveKeyPath-specific sections: the optics-hierarchy Delivered vs. deferred table, Vision.md correction steps in the Exports phase, and the Evolution series progress table.
 
 ## Project-specific naming rules
 
