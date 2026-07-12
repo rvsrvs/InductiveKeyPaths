@@ -223,6 +223,7 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Iterate sequentially over a list of items | `for-each` skill |
 | Set up an isolated worktree for an agent | `worktree-usage` skill |
 | Full-package coding-standards audit | `package-standards-review` skill |
+| Verify lens P1–P8 formal properties | `lens-law-verifier` skill |
 | Verify prism round-trip laws | `prism-law-verifier` skill |
 | Check algebra operator correctness | `optic-algebra-checker` skill |
 | Review code against Vision documents | `vision-consistency-review` skill |
