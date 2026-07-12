@@ -1,6 +1,6 @@
 ---
 name: parallel-agents
-description: Dispatch multiple independent agents simultaneously for research, review, or exploration tasks. Use when 2+ independent questions can be answered without shared state. Do NOT use for implementation phases — those are sequentially gated.
+description: Use when 2+ independent questions can be answered without shared state — research, review, or exploration tasks. Do NOT use for implementation phases — those are sequentially gated.
 ---
 
 # Parallel Agents

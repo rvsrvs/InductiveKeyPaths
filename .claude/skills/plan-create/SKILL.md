@@ -1,6 +1,6 @@
 ---
 name: plan-create
-description: Create a new PlanN.md for the InductiveKeyPath project. Invoke when the user asks to create or draft the next plan.
+description: Use when the user asks to create or draft a new PlanN.md for the InductiveKeyPath project.
 ---
 
 # Plan Create — InductiveKeyPath

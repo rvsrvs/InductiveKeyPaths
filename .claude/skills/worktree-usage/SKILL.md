@@ -1,6 +1,6 @@
 ---
 name: worktree-usage
-description: Set up an isolated git worktree before starting feature work or before dispatching multiple agents to work in parallel on this project. Ensures each agent has its own branch and working tree so their changes don't collide.
+description: Use before starting feature work or before dispatching multiple agents in parallel. Ensures each agent gets its own branch and working tree to prevent collisions.
 ---
 
 # Worktree Usage

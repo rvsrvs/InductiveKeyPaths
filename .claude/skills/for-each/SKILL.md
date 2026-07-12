@@ -1,6 +1,6 @@
 ---
 name: for-each
-description: Iterate sequentially over a list of items — files, targets, phases — dispatching one subagent per item, waiting for each to return before starting the next. The orchestrating agent accumulates findings and maintains a durable checkpoint so interrupted loops resume from the last completed item. Complements parallel-agents (use that when items are independent and can all start at once).
+description: Use when processing a list of items (files, targets, phases) one at a time in sequence where items must not overlap or run simultaneously. Use parallel-agents instead when items are independent.
 ---
 
 # For-Each

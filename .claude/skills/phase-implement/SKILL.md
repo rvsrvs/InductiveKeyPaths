@@ -1,6 +1,6 @@
 ---
 name: phase-implement
-description: Protocol enforcer for implementing a single phase of a PlanN.md plan. Covers pre-flight orientation and prerequisite verification, explicit handoff for implementation, and post-flight build/review/commit/ledger/tag. Requires phase-ledger, code-review, and a PlanN.md that follows the plan-create template.
+description: Use when asked to implement a single phase of a PlanN.md plan end-to-end. Requires phase-ledger, code-review, and a PlanN.md that follows the plan-create template.
 ---
 
 # Phase Implement

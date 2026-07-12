@@ -1,6 +1,6 @@
 ---
 name: phase-ledger
-description: Durable progress ledger for multi-phase plan execution. Invoke at plan start to check for completed phases, and after each phase commit to record progress. Survives context compaction.
+description: Use at plan start to check which phases are already complete, and after each phase commit to record progress. Survives context compaction across long multi-phase runs.
 ---
 
 # Phase Ledger

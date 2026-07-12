@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review changed Swift files for style violations, migration constraints, and coding standards. Invoke after writing code and before marking a phase complete (Step 5b in CLAUDE.md).
+description: Use after writing or modifying Swift files, before marking a phase complete (Step 5b in CLAUDE.md). Checks style violations, migration constraints, and coding-standards compliance.
 ---
 
 # Code Review

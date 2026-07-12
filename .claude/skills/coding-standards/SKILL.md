@@ -1,6 +1,6 @@
 ---
 name: coding-standards
-description: Review Swift code for compliance with this project's coding standards. Invoke before marking any phase complete or before a PR.
+description: Use before marking any phase complete or before creating a PR. Checks Swift code for compliance with this project's coding standards.
 ---
 
 # Coding Standards Review

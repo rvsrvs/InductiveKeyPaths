@@ -1,6 +1,6 @@
 ---
 name: obsidian-markdown
-description: Create and edit Obsidian Flavored Markdown with wikilinks, embeds, callouts, properties, and other Obsidian-specific syntax. Use when working with .md files in the wiki/ directory, or when the user mentions wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes.
+description: This skill should be used when creating or editing files in wiki/, or when the user mentions wikilinks, callouts, frontmatter properties, tags, embeds, or any Obsidian-specific note syntax. Covers Obsidian Flavored Markdown extensions to CommonMark: wikilinks, embeds, callouts, and properties.
 allowed-tools: Read, Write, Edit
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: review-plan
-description: Evaluate a PlanN.md file for conformance with plan template requirements, phase gate rules, coding standards, and naming conventions. Always produces a prioritized recommendation table. Invoke before implementing a plan and after drafting or revising one.
+description: Use before implementing a plan and after drafting or revising one. Evaluates a PlanN.md for conformance with plan template requirements, phase gate rules, coding standards, and naming conventions.
 ---
 
 # Review Plan

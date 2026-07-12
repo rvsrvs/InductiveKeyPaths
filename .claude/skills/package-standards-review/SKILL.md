@@ -1,6 +1,6 @@
 ---
 name: package-standards-review
-description: Full-package coding-standards sweep. Discovers all Swift source files across every non-exempt target and reviews each against the project's coding-standards skill. Use for periodic audits or before tagging a release. Requires an effort level argument (--low or --full).
+description: Use for periodic coding-standards audits or before tagging a release. Sweeps all Swift source files across every non-exempt target. Requires an effort level argument (--low or --full).
 ---
 
 # Package Standards Review
