@@ -227,7 +227,7 @@ struct KeyPathExpansionTests {
         } diagnostics: {
             """
             @Inductive(keyPath: \\Company.division.region.hub, names: ["A", "B"])
-            ┬──────────────────────────────────────────────────────────────────
+            ┬───────────────────────────────────────────────────────────────────
             ╰─ 🛑 @Inductive(keyPath:names:) requires exactly 3 name(s) — one per key path hop — but got 2
             public struct Foo {}
             """

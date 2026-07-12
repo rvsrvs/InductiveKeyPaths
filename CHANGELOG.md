@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 2 — Phase 8] — 2026-07-12
+
+### Context
+
+**Plan series:** Plan 2 of 6 (see Evolution.md).
+**Phase goal:** Finalize public API surface, correct Vision.md namespace to Prisms, update DocC, create three skills, and clean up CLAUDE.md.
+
+### Added
+- `.claude/commands/prism-law-verifier.md` — skill for verifying prism round-trip laws (Law 1 and Law 2) for any `PrismTypes` conformer or `InductiveCasePath` value
+- `.claude/commands/optic-algebra-checker.md` — skill for verifying algebra operator results against the composition table and catching Hashable misalignment
+- `.claude/commands/vision-consistency-review.md` — structured checklist for comparing the codebase against Vision.md and VisionSupplement.md design invariants
+
+### Changed
+- `Vision.md` — corrected `enum Cases` → `enum Prisms` in the `@Prism` Layer 2 example; corrected Plan 2 roadmap entry; added `@Prism` three-layer breakdown to "What the Macros Generate" section
+- `CLAUDE.md` — removed stale `macro-dev-standards` and `udf-patterns` skill references from Step 4
+- `.claude/commands/inductive-keypath.md` — updated Quick Start to reference `@Prism`; added `MixedPathAlgebra.swift` and `InductiveCasePath` source files to API interface table; updated PRISMS section to show `@Prism` macro usage
+- `Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md` — added "InductiveCasePath — Free Kleisli Morphism" section covering Kleisli(Maybe) category, enum structure, `componentKeyPaths`, Q1, prism laws, and `@Prism`; updated Summary table to include `InductiveCasePath`
+- `Sources/TypeFamilies/TypeFamilies.docc/TypeFamilies.md` — added "Inductive Case Paths" topic group with `InductiveCasePathElement`
+- `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — fixed pre-existing snapshot arrow-width mismatch in `wrongNamesCount_emitsDiagnostic` (66 → 67 dashes)
+
+### Build
+- Clean build ✓ — 177/177 tests pass; 0 failures, 0 regressions.
+
+---
+
 ## [Plan 2 — Phase 7] — 2026-07-12
 
 ### Context

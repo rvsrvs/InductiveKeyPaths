@@ -343,6 +343,53 @@ public struct OrgToRegion {}
 // generates: OrgToRegion.Div, OrgToRegion.Div.Reg
 ```
 
+### `@Prism` — three-layer enum annotation
+
+`@Prism` generates all three prism layers from a single enum annotation. Applied to
+an enum, it produces:
+
+- **Layer 1** (`CasePathable` + `AllCasePaths`) — normalizes enum cases into
+  `CaseKeyPath` values, enabling `\OrgUnit.Cases.division`-style key path syntax.
+- **Layer 2** (`Prisms` enum with `InductiveCasePath` statics) — one static let per
+  case, each an `InductiveCasePath<Root, Never, Value>` leaf.
+- **Layer 3** (`{CaseName}Node: PrismTypes` structs inside `Prisms`) — type-level
+  nodes for the path algebra, named with the `Node` suffix to avoid shadowing the
+  associated-value types (e.g., `DivisionNode` not `Division`).
+
+```swift
+@Prism
+enum OrgUnit { case division(Division); case contractor(String); case inactive }
+
+// Layer 1 (generated):
+extension OrgUnit: CasePathable {
+    public struct AllCasePaths {
+        public var division:   CaseKeyPath<OrgUnit, Division> { \OrgUnit.Cases.division }
+        public var contractor: CaseKeyPath<OrgUnit, String>   { \OrgUnit.Cases.contractor }
+        public var inactive:   CaseKeyPath<OrgUnit, Void>     { \OrgUnit.Cases.inactive }
+    }
+    public static var allCasePaths: AllCasePaths { .init() }
+}
+
+// Layer 2 + 3 (generated):
+extension OrgUnit {
+    public enum Prisms {
+        // Layer 2 — InductiveCasePath statics
+        public static let division:   InductiveCasePath<OrgUnit, Never, Division> = .leaf(\OrgUnit.Cases.division)
+        public static let contractor: InductiveCasePath<OrgUnit, Never, String>   = .leaf(\OrgUnit.Cases.contractor)
+        public static let inactive:   InductiveCasePath<OrgUnit, Never, Void>     = .leaf(\OrgUnit.Cases.inactive)
+
+        // Layer 3 — PrismTypes node structs
+        public struct DivisionNode: PrismTypes { ... }
+        public struct ContractorNode: PrismTypes { ... }
+        public struct InactiveNode: PrismTypes { ... }
+    }
+}
+```
+
+The `Node` suffix on Layer 3 structs is required for correctness, not style: naming the
+struct `Division` inside `OrgUnit.Prisms` would shadow the standalone `Division` type,
+making `typealias Value = Division` resolve to itself.
+
 ---
 
 ## The Path Algebra
@@ -678,7 +725,7 @@ extension OrgUnit: CasePathable {
 
 // Layer 2 — InductiveCasePath value instances (Plan 2):
 extension OrgUnit {
-    enum Cases {
+    enum Prisms {
         static let division:   InductiveCasePath<OrgUnit, Never, Division> = .leaf(\OrgUnit.Cases.division)
         static let contractor: InductiveCasePath<OrgUnit, Never, String>   = .leaf(\OrgUnit.Cases.contractor)
         static let inactive:   InductiveCasePath<OrgUnit, Never, Void>     = .leaf(\OrgUnit.Cases.inactive)
@@ -686,7 +733,7 @@ extension OrgUnit {
 }
 ```
 
-The `Cases` namespace parallels `AllCasePaths` but provides the value-level inductive
+The `Prisms` namespace parallels `AllCasePaths` but provides the value-level inductive
 structure with `Next`-type preservation and the full path algebra.
 
 ---
@@ -864,7 +911,7 @@ what `@Prism` will generate. 148/148 tests pass.
 
 **@Prism macro** — generates both layers:
 - `CasePathable` conformance with `AllCasePaths` (Layer 1 normalization, unchanged from Plan 1)
-- `InductiveCasePath` statics per case in the `Cases` namespace (Layer 2)
+- `InductiveCasePath` statics per case in the `Prisms` namespace (Layer 2)
 - Handles single-value, multi-value (tuple), and zero-value (`Void`) case shapes
 
 **VisionSupplement additions**: §§10–13 — Kleisli ambient category, `InductiveCasePath` as

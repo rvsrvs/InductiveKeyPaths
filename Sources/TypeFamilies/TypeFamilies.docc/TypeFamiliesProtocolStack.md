@@ -492,18 +492,94 @@ further constrains the token to the subsystem's own execution scope —
 approximating the linear ownership discipline needed for safe interrupt
 handlers and DMA operations.
 
+## InductiveCasePath — Free Kleisli Morphism
+
+`InductiveKeyPath` lives in the category **Swift** — its morphisms are total
+functions (every root maps to a value). `InductiveCasePath` lives in a
+different category: **Kleisli(Maybe)**. A morphism in Kleisli(Maybe) is a
+function `A → Maybe<B>` — it may fail to produce a result. This is exactly
+the semantics of an enum case accessor: extracting `.division` from an
+`OrgUnit` either succeeds or returns `nil` if the case doesn't match.
+
+### Enum structure
+
+```swift
+public enum InductiveCasePath<Root, Next, Value> {
+    case leaf(CaseKeyPath<Root, Value>)
+    case branch(
+        caseKeyPath: CaseKeyPath<Root, Next>,
+        child:       any InductiveCasePathElement<Next, Value>
+    )
+}
+```
+
+- **`.leaf`** — a single-hop path. `Next == Never` signals no intermediate type.
+- **`.branch`** — a multi-hop path; the first hop extracts a `Next` value, then
+  the `child` element continues from `Next` to `Value`.
+
+The parallel with `InductiveKeyPath` is exact: both use `.leaf` / `.branch` and
+the same `Next == Never` leaf convention. The only difference is the step type
+(`KeyPath` vs `CaseKeyPath`) and the evaluation semantics (total vs. partial).
+
+### `componentKeyPaths` and extensional equality
+
+Every `InductiveCasePath` exposes the same `componentKeyPaths: [AnyKeyPath]`
+interface as `InductiveKeyPath` via the `_InductiveKeyPathComponents` SPI:
+
+- `.leaf(ck)` → `[ck]`
+- `.branch(ck, child)` → `[ck] + child.componentKeyPaths`
+
+Two paths are *extensionally equal* (`~=`) if and only if their
+`componentKeyPaths` sequences are equal. Because `CaseKeyPath` IS a
+`KeyPath`, both lens and prism steps sit in the same `[AnyKeyPath]` array,
+and a `KeyPath<A,B>` never equals a `CaseKeyPath<A,B>` — cross-family
+extensional equality is well-defined and always `false` for different step
+types at the same position.
+
+### Q1 — Kleisli composition invariant
+
+For any `.branch(caseKeyPath: ck, child: tail)`:
+
+```
+cp.preview(root) == ck.extract(root).flatMap { tail.preview($0) }
+```
+
+This is the Kleisli composition law. `preview` is the Kleisli evaluation
+(partial extraction); `review` is the embed (always total, returns `Root`).
+
+### Prism laws
+
+- **Law 1** (preview-after-review): `cp.preview(cp.review(value)) == value`
+- **Law 2** (review-after-preview): If `cp.preview(root) != nil`, then
+  `cp.review(cp.preview(root)!) == root`
+
+Both laws are verified in `InductiveCasePathTests.swift` for every
+`@Prism`-generated case path.
+
+### `@Prism` macro
+
+The `@Prism` macro generates all three layers from a single enum annotation:
+
+- **Layer 1** — `CasePathable` + `AllCasePaths` (normalization)
+- **Layer 2** — `Prisms` enum with `InductiveCasePath` statics (value-level paths)
+- **Layer 3** — `{CaseName}Node: PrismTypes` structs inside `Prisms` (type-level algebra)
+
+The `Prisms` namespace is used (not `Cases`) to avoid shadowing the
+`typealias Cases = Case<Self>` that `CasePathable` injects into every conformer.
+
 ## Summary
 
-| Protocol          | Layer                | Key addition              |
-| :---------------- | :------------------- | :------------------------ |
-| ``DependentTypes``  | Type-level values    | `static value: D`         |
-| ``InductiveTypes``  | Inductive chain      | `associatedtype Next`     |
-| ``OpticTypes``      | Optic root           | `Root`, `Value`           |
-| ``OpticPathTypes``  | Path provenance      | `Predecessor`             |
-| ``LensTypes``       | Algebra fragments    | `step`, `components`      |
-| ``PrismTypes``      | Sum-type optics      | `caseStep`, `components`  |
+| Protocol / Type     | Layer                | Key addition                |
+| :------------------ | :------------------- | :-------------------------- |
+| ``DependentTypes``  | Type-level values    | `static value: D`           |
+| ``InductiveTypes``  | Inductive chain      | `associatedtype Next`       |
+| ``OpticTypes``      | Optic root           | `Root`, `Value`             |
+| ``OpticPathTypes``  | Path provenance      | `Predecessor`               |
+| ``LensTypes``       | Algebra fragments    | `step`, `components`        |
+| ``PrismTypes``      | Sum-type optics      | `caseStep`, `components`    |
+| `InductiveCasePath` | Free Kleisli morphism | `preview`, `review`, `componentKeyPaths` |
 
-Together these six protocols form the compile-time type algebra that
+Together these protocols and types form the compile-time type algebra that
 currently powers `InductiveKeyPath` and `KeyPathAlgebra`, and that is
 designed to grow into a full substructural type system — incorporating
 **dependent types**, **affine types**, and **linear types** — for encoding

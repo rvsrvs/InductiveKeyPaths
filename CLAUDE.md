@@ -78,12 +78,6 @@ For any file in `Views/` or `Views/Components/`, invoke the
 `xcode-integration:swiftui-specialist` skill before writing the view body to
 confirm current API usage and patterns.
 
-For any file in `Packages/ObservableBoxMacro/Sources/ObservableBoxMacro/`, invoke
-the `macro-dev-standards` skill before writing code generation logic.
-
-For any file in `Store/` (Plan 4+ — `AppStore.swift`, `AppReducer.swift`,
-                          `Effect.swift`, `AppState.swift`), invoke the `udf-patterns` skill before writing.
-
 After writing each file, run `XcodeRefreshCodeIssuesInFile` for a fast
 diagnostics pass. Fix any errors before moving on.
 

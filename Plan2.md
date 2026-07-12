@@ -1174,21 +1174,21 @@ Fix any violations found before proceeding to Phase 9.
 
 ### Checklist
 
-- [ ] `Vision.md` corrected: `enum Prisms` (not `enum Cases`) in @Prism example
-- [ ] `Vision.md` @Prism section added to "What the Macros Generate"
-- [ ] All new public types accessible from their modules
-- [ ] All new public symbols have DocC comments
-- [ ] DocC `TypeFamiliesProtocolStack.md` updated with InductiveCasePath section
-- [ ] `prism-law-verifier.md` skill created
-- [ ] `optic-algebra-checker.md` skill created
-- [ ] `vision-consistency-review.md` skill created
-- [ ] `CLAUDE.md` stale skill references removed
-- [ ] `CLAUDE.md` `GeneralizedAlgebraicDataTypes.md` added to key references table
-- [ ] `CLAUDE.md` new skills added to Tools table
-- [ ] `inductive-keypath.md` command updated for Plan 2 additions
-- [ ] `CHANGELOG.md` entries verified for phases 0–7; missing entries added
-- [ ] `CHANGELOG.md` Plan 2 Phase 8 entry prepended
-- [ ] Evolution series progress table updated in `CHANGELOG.md`
+- [x] `Vision.md` corrected: `enum Prisms` (not `enum Cases`) in @Prism example
+- [x] `Vision.md` @Prism section added to "What the Macros Generate"
+- [x] All new public types accessible from their modules
+- [x] All new public symbols have DocC comments
+- [x] DocC `TypeFamiliesProtocolStack.md` updated with InductiveCasePath section
+- [x] `prism-law-verifier.md` skill created
+- [x] `optic-algebra-checker.md` skill created
+- [x] `vision-consistency-review.md` skill created
+- [x] `CLAUDE.md` stale skill references removed
+- [x] `CLAUDE.md` `GeneralizedAlgebraicDataTypes.md` added to key references table
+- [x] `CLAUDE.md` new skills added to Tools table
+- [x] `inductive-keypath.md` command updated for Plan 2 additions
+- [x] `CHANGELOG.md` entries verified for phases 0–7; missing entries added
+- [x] `CHANGELOG.md` Plan 2 Phase 8 entry prepended
+- [x] Evolution series progress table updated in `CHANGELOG.md`
 - [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [x] `swiftformat .` run; reformatted files staged
 - [x] `swiftlint` reports zero violations

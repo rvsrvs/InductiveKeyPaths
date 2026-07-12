@@ -47,6 +47,10 @@ For a detailed conceptual guide, read <doc:TypeFamiliesProtocolStack>.
 - ``AnyCasePath``
 - ``Case``
 
+### Inductive Case Paths
+
+- ``InductiveCasePathElement``
+
 ### Guides
 
 - <doc:TypeFamiliesProtocolStack>

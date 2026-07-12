@@ -29,7 +29,7 @@ import KeyPathAlgebra  // re-exports InductiveKeyPath and TypeFamilies
 ```
 
 **Struct paths (lenses):** annotate with `@Inductive`
-**Enum paths (prisms):** conform to `CasePathable` + `PrismTypes` (hand-written; `@Prism` macro is Plan 2)
+**Enum paths (prisms):** annotate with `@Prism` (Plan 2+)
 
 ## API interface
 
@@ -47,10 +47,18 @@ Protocol definitions:
 Algebra operators:
 - `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — lens algebra + cross-type IKP↔LensTypes
 - `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — prism algebra
+- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — mixed operators (`>=~?`, `<=~?`, `classifyMixed`)
+
+Inductive case paths:
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePath<Root, Next, Value>` enum
+- `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `componentKeyPaths`, `isSuperpath`, `isSubpath`, `~=`
+- `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — `Equatable` conformance
+- `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift` — `Hashable` conformance
 
 Macros:
 - `Sources/KeyPathAlgebra/AttachedMacros.swift` — `@Inductive` forms
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPath` enum + `#inductive`
+- `Sources/InductiveKeyPath/Macros.swift` — `@Prism` macro declaration
 
 ## Protocol hierarchy
 
@@ -153,33 +161,27 @@ CompanyToHub.Division.Next.self  // Region  — has children
 
 ## PRISMS — enum / sum-type paths
 
-### How to add case paths to an enum
+### How to add case paths to an enum (Plan 2+: use `@Prism`)
 
-Conform to `CasePathable`, providing an `AllCasePaths` struct with one
-`AnyCasePath` computed property per case:
+Annotate the enum with `@Prism`. The macro generates all three layers:
 
 ```swift
-extension NetworkError: CasePathable {
-    public struct AllCasePaths {
-        public var timeout: AnyCasePath<NetworkError, Duration> {
-            AnyCasePath(
-                embed:   { .timeout($0) },
-                extract: { if case .timeout(let v) = $0 { return v }; return nil }
-            )
-        }
-        public var notFound: AnyCasePath<NetworkError, URL> {
-            AnyCasePath(
-                embed:   { .notFound($0) },
-                extract: { if case .notFound(let v) = $0 { return v }; return nil }
-            )
-        }
-    }
-    public static var allCasePaths: AllCasePaths { .init() }
+@Prism
+public enum NetworkError: Error, Sendable {
+    case timeout(Duration)
+    case notFound(URL)
+    case serverError(Int, String)
 }
 ```
 
-The `Cases` typealias (`Case<Self>`) is synthesised automatically; it powers
-the `\NetworkError.Cases.timeout` key path expression syntax.
+This generates:
+- **Layer 1** — `CasePathable` conformance with `AllCasePaths` (enables `\NetworkError.Cases.timeout` syntax)
+- **Layer 2** — `NetworkError.Prisms` enum with `InductiveCasePath` statics
+- **Layer 3** — `PrismTypes`-conforming node structs inside `NetworkError.Prisms`
+
+The `Cases` typealias (`Case<Self>`) is synthesised by `CasePathable`; it powers
+the `\NetworkError.Cases.timeout` key path expression syntax. The `Prisms` enum
+is separate — using `enum Cases { }` would shadow this typealias.
 
 ### How to check if an enum value is a certain case
 
