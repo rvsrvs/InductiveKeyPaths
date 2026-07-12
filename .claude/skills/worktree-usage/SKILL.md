@@ -1,0 +1,158 @@
+---
+name: worktree-usage
+description: Set up an isolated git worktree before starting feature work or before dispatching multiple agents to work in parallel on this project. Ensures each agent has its own branch and working tree so their changes don't collide.
+---
+
+# Worktree Usage
+
+## Overview
+
+Ensure work happens in an isolated workspace. Prefer the harness's native worktree tools. Fall back to manual `git worktree add` only when no native tool is available.
+
+**Core principle:** Detect existing isolation first. Use native tools. Fall back to git. Never fight the harness.
+
+**Announce at start:** "I'm using the worktree-usage skill to set up an isolated workspace."
+
+---
+
+## Step 0: Detect Existing Isolation
+
+Before creating anything, check whether you are already in an isolated workspace.
+
+```bash
+GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
+GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
+BRANCH=$(git branch --show-current)
+```
+
+**Submodule guard:** `GIT_DIR != GIT_COMMON` is also true inside git submodules. Verify you are not in a submodule before concluding you are already in a worktree:
+
+```bash
+# Non-empty output means you're in a submodule — treat as normal repo
+git rev-parse --show-superproject-working-tree 2>/dev/null
+```
+
+**If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are already in a linked worktree. Skip to Step 2. Do **not** create another worktree.
+
+Report with branch state:
+- On a branch: "Already in isolated workspace at `<path>` on branch `<name>`."
+- Detached HEAD: "Already in isolated workspace at `<path>` (detached HEAD). Branch creation needed at finish time."
+
+**If `GIT_DIR == GIT_COMMON`:** You are in the main checkout. Ask for consent unless the user has already indicated a preference:
+
+> "Would you like me to set up an isolated worktree? It protects your current branch from changes."
+
+If the user declines, work in place and skip to Step 2.
+
+---
+
+## Step 1: Create Isolated Workspace
+
+Try mechanisms in this order.
+
+### 1a. Native Worktree Tools (preferred)
+
+Check whether `EnterWorktree` is available as a harness tool. If it is, use it — it handles directory placement, branch creation, and cleanup automatically. Skip to Step 2.
+
+Only proceed to Step 1b if no native worktree tool is available.
+
+### 1b. Git Worktree Fallback
+
+Use this only when Step 1a does not apply.
+
+#### Directory selection
+
+Follow this priority:
+
+1. **Explicit user preference** — if the user specified a directory, use it.
+2. **Existing project-local directory:**
+   ```bash
+   ls -d .worktrees 2>/dev/null
+   ls -d worktrees 2>/dev/null
+   ```
+   If found, use it (`.worktrees` wins if both exist).
+3. **Default** — `.worktrees/` at the project root.
+
+#### Safety check — verify the directory is gitignored
+
+```bash
+git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
+```
+
+If **not** ignored: add to `.gitignore`, commit the change, then proceed. This prevents worktree contents from being accidentally tracked.
+
+#### Create
+
+```bash
+path="$LOCATION/$BRANCH_NAME"
+git worktree add "$path" -b "$BRANCH_NAME"
+cd "$path"
+```
+
+**Sandbox fallback:** If `git worktree add` fails with a permission error, tell the user and work in the current directory instead.
+
+---
+
+## Step 2: Verify Clean Baseline
+
+This project is a Swift Package with an Xcode MCP toolchain. There is no dependency install step — SPM resolves packages automatically at build time.
+
+Run a full build to confirm the worktree starts clean:
+
+- Use the `BuildProject` MCP tool.
+- A clean baseline means **zero errors and zero warnings** — `Package.swift` passes `-warnings-as-errors`, so a warning is a build failure.
+
+**If the build fails:** Report the failures and ask whether to proceed or investigate before doing any work.
+
+**If the build passes:** Report ready.
+
+```
+Worktree ready at <full-path>
+Build: clean (0 errors, 0 warnings)
+Ready to implement <feature-name>
+```
+
+---
+
+## Quick Reference
+
+| Situation | Action |
+|---|---|
+| Already in linked worktree | Skip creation (Step 0) |
+| In a submodule | Treat as normal repo (Step 0 guard) |
+| Native `EnterWorktree` available | Use it (Step 1a) |
+| No native tool | Git worktree fallback (Step 1b) |
+| `.worktrees/` exists | Use it (verify ignored) |
+| `worktrees/` exists | Use it (verify ignored) |
+| Both exist | Use `.worktrees/` |
+| Neither exists | Check user preference, then default `.worktrees/` |
+| Directory not ignored | Add to `.gitignore` + commit |
+| Permission error on create | Sandbox fallback, work in place |
+| Build fails during baseline | Report failures + ask before proceeding |
+
+---
+
+## Common Mistakes
+
+**Fighting the harness** — using `git worktree add` when `EnterWorktree` is available creates state the harness can't see or manage. Always try Step 1a first.
+
+**Skipping detection** — creating a nested worktree inside an existing one. Always run Step 0 first.
+
+**Skipping the ignore check** — worktree contents end up tracked and pollute `git status`. Always run `git check-ignore` before creating a project-local directory.
+
+**Running a build before confirming the directory is correct** — baseline `BuildProject` runs against the Xcode project, which must be opened from the correct worktree path for results to be meaningful.
+
+---
+
+## Red Flags
+
+**Never:**
+- Create a worktree when Step 0 detects existing isolation
+- Use `git worktree add` when `EnterWorktree` is available
+- Skip the `.gitignore` verification for project-local directories
+- Treat a failing baseline build as acceptable — report it and get explicit permission
+
+**Always:**
+- Run Step 0 detection first
+- Prefer native `EnterWorktree` over manual git commands
+- Verify baseline with `BuildProject` (zero errors, zero warnings)

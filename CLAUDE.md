@@ -22,7 +22,7 @@ Key reference documents (read them at the start of every session):
 
 ## Before implementing a plan
 
-When a new `PlanN.md` has been created (by `create-plan` or manually), run the
+When a new `PlanN.md` has been created (by `plan-create` or manually), run the
 `review-plan` skill against it **before starting Phase 1**. The skill evaluates the
 plan for structural conformance, phase gate completeness, code example quality, and
 naming conventions, then produces a prioritized recommendation table. Fix all
@@ -222,10 +222,13 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Coding standards review | `coding-standards` skill |
 | Migration constraint check + standards | `code-review` skill (low effort) |
 | Track/resume multi-phase progress | `phase-ledger` skill |
-| Implement a single phase end-to-end | `implement-phase` skill |
-| Create a new PlanN.md | `create-plan` skill |
+| Implement a single phase end-to-end | `phase-implement` skill |
+| Create a new PlanN.md | `plan-create` skill |
 | Review a PlanN.md for conformance | `review-plan` skill |
 | Dispatch independent agents concurrently | `parallel-agents` skill |
+| Iterate sequentially over a list of items | `for-each` skill |
+| Set up an isolated worktree for an agent | `worktree-usage` skill |
+| Full-package coding-standards audit | `package-standards-review` skill |
 | Verify prism round-trip laws | `prism-law-verifier` skill |
 | Check algebra operator correctness | `optic-algebra-checker` skill |
 | Review code against Vision documents | `vision-consistency-review` skill |
@@ -235,6 +238,10 @@ prefer the skill. Skills carry this project's context and produce more targeted
 output. Use the `fetch` and `github` MCP servers only for tasks no skill covers
 — fetching raw Swift Evolution proposal text, browsing source repositories
 directly.
+
+**Project skills** live in `.claude/skills/<skill-name>/SKILL.md`. Each skill
+directory may contain `scripts/` (bash utilities) and `references/` (reference
+documents) subdirectories. Invoke a skill with `/skill-name`.
 
 Use `Bash` only for git commands and for reading/writing files that live
 outside the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).
