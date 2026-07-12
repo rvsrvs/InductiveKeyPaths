@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2 — Phase 3] — 2026-07-12
+
+### Context
+
+**Plan series:** Plan 2 (InductiveCasePath + @Prism).
+**Phase goal:** Implement `componentKeyPaths` on `InductiveCasePath` via `_InductiveKeyPathComponents`, add `isSuperpath`/`isSubpath` predicates, extensional `~=` operators, and update `Hashable` to hash from the canonical component sequence.
+
+### Added
+- `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `_InductiveKeyPathComponents` conformance (`.leaf` → `[ck]`, `.branch` → `[ck] + child.componentKeyPaths` via SPI cast); `isSuperpath`/`isSubpath` prefix-comparison predicates; same-Next free-function `~=` (SPI-gated) and cross-Next static-member `~=` (public).
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift` — replaced structural placeholder hash with canonical `componentKeyPaths`-based hash, aligning `Hashable` with extensional equality.
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; all existing tests pass.
+
+---
+
 ## [Plan 2 — Phase 2] — 2026-07-12
 
 ### Context

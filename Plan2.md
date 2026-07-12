@@ -532,17 +532,17 @@ conforming to the existing `_InductiveKeyPathComponents` SPI protocol. Update
 
 ### Checklist
 
-- [ ] `_InductiveKeyPathComponents` conformance added to `InductiveCasePath`
-- [ ] `.leaf` case: `componentKeyPaths == [ck]`
-- [ ] `.branch` case: `componentKeyPaths == [ck] + child.componentKeyPaths`
-- [ ] `isSuperpath(of:)` and `isSubpath(of:)` predicates added
-- [ ] Extensional `~=` (same-Next and cross-Next) added
-- [ ] `InductiveCasePath+Hashable.swift` updated to hash from `componentKeyPaths`
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `_InductiveKeyPathComponents` conformance added to `InductiveCasePath`
+- [x] `.leaf` case: `componentKeyPaths == [ck]`
+- [x] `.branch` case: `componentKeyPaths == [ck] + child.componentKeyPaths`
+- [x] `isSuperpath(of:)` and `isSubpath(of:)` predicates added
+- [x] Extensional `~=` (same-Next and cross-Next) added
+- [x] `InductiveCasePath+Hashable.swift` updated to hash from `componentKeyPaths`
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
