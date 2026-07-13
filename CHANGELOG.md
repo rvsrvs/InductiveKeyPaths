@@ -4,6 +4,18 @@
 
 ---
 
+## [Plan 2.1 — Phase 6] — 2026-07-13
+
+### Context
+
+**Plan series:** Plan 2.1 of 6 (see Evolution.md).
+**Phase goal:** Create the `0.2.1` release commit and annotated tag marking Plan 2.1 complete.
+
+### Build
+- Clean build ✓ — all prior phases clean; tag `0.2.1` applied to HEAD.
+
+---
+
 ## [Plan 2.1 — Phase 5] — 2026-07-13
 
 ### Context
