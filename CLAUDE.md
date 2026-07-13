@@ -212,7 +212,7 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Full-effort parallel review dispatch manifest | `AGENTS.md` (repo root) |
 | Track/resume multi-phase progress | `phase-ledger` skill |
 | Implement a single phase end-to-end | `phase-implement` skill |
-| Brainstorm/design before planning | `brainstorming` skill |
+| Brainstorm/design before planning | `plan-brainstorm` skill |
 | Create a new PlanN.md | `plan-create` skill |
 | Review a PlanN.md for conformance | `plan-review` skill |
 | Create a new skill | `skill-creator` skill |
@@ -231,7 +231,7 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Review code against Vision documents | `vision-consistency-review` skill |
 | Read/write Obsidian wiki notes | `obsidian-markdown` skill |
 | Interact with the vault via CLI | `obsidian-cli` skill |
-| Extract clean markdown from a web URL | `defuddle` skill |
+| Extract clean markdown from a web URL | `obsidian-defuddle` skill |
 
 **Skill-first rule:** When a skill and an MCP tool can both accomplish a task,
 prefer the skill. Skills carry this project's context and produce more targeted

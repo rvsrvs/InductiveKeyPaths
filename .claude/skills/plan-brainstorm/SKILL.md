@@ -1,5 +1,5 @@
 ---
-name: brainstorming
+name: plan-brainstorm
 description: This skill should be used when the user is adding a feature, designing a new Swift type, changing protocol structure, or considering any approach not yet specified in a PlanN.md.
 ---
 
