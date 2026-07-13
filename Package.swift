@@ -72,11 +72,23 @@ let package = Package(
             swiftSettings: strict
         ),
 
+        // SwiftSyntax construction helpers for InductiveKeyPathMacros.
+        // Internal build dependency only — not a library product.
+        .target(
+            name: "InductiveKeyPathSyntax",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+            ],
+            swiftSettings: strict
+        ),
+
         // Compiler plugin + macro implementation.
         // Tests can import this target directly to reference InductiveMacro.self.
         .macro(
             name: "InductiveKeyPathMacros",
             dependencies: [
+                "InductiveKeyPathSyntax",
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "SwiftDiagnostics", package: "swift-syntax"),

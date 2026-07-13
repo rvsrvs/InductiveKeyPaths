@@ -1,3 +1,4 @@
+import InductiveKeyPathSyntax
 import SwiftDiagnostics
 import SwiftSyntax
 import SwiftSyntaxBuilder
@@ -25,14 +26,6 @@ enum PrismAttachedDiagnostic: DiagnosticMessage {
     var severity: DiagnosticSeverity {
         .error
     }
-}
-
-// MARK: - PrismCaseInfo
-
-private struct PrismCaseInfo {
-    let name: String
-    let valueType: String
-    let paramCount: Int
 }
 
 // MARK: - PrismAttachedMacro
@@ -91,8 +84,8 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
 // MARK: - Case collection
 
 extension PrismAttachedMacro {
-    private static func collectCases(from enumDecl: EnumDeclSyntax) -> [PrismCaseInfo] {
-        var result: [PrismCaseInfo] = []
+    private static func collectCases(from enumDecl: EnumDeclSyntax) -> [CaseInfo] {
+        var result: [CaseInfo] = []
         for member in enumDecl.memberBlock.members {
             guard let caseDecl = member.decl.as(EnumCaseDeclSyntax.self) else { continue }
             for element in caseDecl.elements {
@@ -108,7 +101,7 @@ extension PrismAttachedMacro {
                     default:
                         "(" + params.map(\.type.trimmedDescription).joined(separator: ", ") + ")"
                 }
-                result.append(PrismCaseInfo(name: name, valueType: valueType, paramCount: paramCount))
+                result.append(CaseInfo(name: name, valueType: valueType, paramCount: paramCount))
             }
         }
         return result
@@ -118,7 +111,7 @@ extension PrismAttachedMacro {
 // MARK: - Layer 1 code generation
 
 extension PrismAttachedMacro {
-    private static func generateAllCasePathsProperty(typeName: String, caseInfo: PrismCaseInfo) -> String {
+    private static func generateAllCasePathsProperty(typeName: String, caseInfo: CaseInfo) -> String {
         let embedClosure: String
         let extractStatement: String
 
@@ -132,8 +125,8 @@ extension PrismAttachedMacro {
             default:
                 let indices = Array(0 ..< caseInfo.paramCount)
                 let tupleArgs = indices.map { "$0.\($0)" }.joined(separator: ", ")
-                let bindVars = indices.map { tupleVar($0) }.joined(separator: ", ")
-                let tupleReturn = "(" + indices.map { tupleVar($0) }.joined(separator: ", ") + ")"
+                let bindVars = indices.map { String.tupleVar(at: $0) }.joined(separator: ", ")
+                let tupleReturn = "(" + indices.map { String.tupleVar(at: $0) }.joined(separator: ", ") + ")"
                 embedClosure = "{ .\(caseInfo.name)(\(tupleArgs)) }"
                 extractStatement = "if case let .\(caseInfo.name)(\(bindVars)) = $0 { return \(tupleReturn) }"
         }
@@ -150,17 +143,12 @@ extension PrismAttachedMacro {
             "        }",
         ].joined(separator: "\n")
     }
-
-    private static func tupleVar(_ index: Int) -> String {
-        let letters = ["a", "b", "c", "d", "e", "f", "g", "h"]
-        return index < letters.count ? letters[index] : "_v\(index)"
-    }
 }
 
 // MARK: - Layer 2 + 3 code generation
 
 extension PrismAttachedMacro {
-    private static func generatePrismsEnum(typeName: String, cases: [PrismCaseInfo]) -> String {
+    private static func generatePrismsEnum(typeName: String, cases: [CaseInfo]) -> String {
         var lines = ["public enum Prisms {"]
 
         // Layer 2 — InductiveCasePath statics

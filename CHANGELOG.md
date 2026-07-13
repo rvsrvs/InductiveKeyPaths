@@ -4,6 +4,29 @@
 
 ---
 
+## [Plan 2.1 — Phase 1] — 2026-07-13
+
+### Context
+
+**Plan series:** Plan 2.1 of 6 (see Evolution.md).
+**Phase goal:** Scaffold the `InductiveKeyPathSyntax` library target and migrate pure-Swift utility code out of the macro implementation files.
+
+### Added
+- `Sources/InductiveKeyPathSyntax/StringUtilities.swift` — canonical `String.upperCamelCased` and `String.tupleVar(at:)`, previously scattered across macro files
+- `Sources/InductiveKeyPathSyntax/CaseInfo.swift` — public `CaseInfo` struct replacing the private `PrismCaseInfo` in `PrismAttachedMacro.swift`
+- `Sources/InductiveKeyPathSyntax/TypeSyntax+DottedName.swift` — `TypeSyntax(dottedName:)` init for building multi-segment type names as SwiftSyntax nodes
+
+### Changed
+- `Package.swift` — added `InductiveKeyPathSyntax` library target (SwiftSyntax + SwiftSyntaxBuilder deps); added it as a dependency of `InductiveKeyPathMacros`
+- `Sources/InductiveKeyPathMacros/InductiveMacro.swift` — removed `extension String { var upperCamelCased }` block (now in `InductiveKeyPathSyntax`)
+- `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — added `import InductiveKeyPathSyntax`; replaced `PrismCaseInfo` with `CaseInfo`; replaced private `tupleVar(_:)` calls with `String.tupleVar(at:)`; removed private `tupleVar` helper
+- `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — added `import InductiveKeyPathSyntax` so `upperCamelCased` resolves from the new target
+
+### Build
+- Clean build ✓ — all targets build with zero errors and zero warnings; swiftlint reports 0 violations.
+
+---
+
 ## [Plan 2] — 2026-07-13
 
 ### Context
