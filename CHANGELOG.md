@@ -4,6 +4,43 @@
 
 ---
 
+## [Plan 2.1 — Phase 5] — 2026-07-13
+
+### Context
+
+**Plan series:** Plan 2.1 of 6 (see Evolution.md).
+**Phase goal:** Add DocC comments to all new public symbols in `InductiveKeyPathSyntax`, confirm Vision.md requires no corrections, and add CHANGELOG entries for all phases.
+
+### Changed
+- `Sources/InductiveKeyPathSyntax/CaseInfo.swift` — added DocC comments on struct, properties, and init
+- `Sources/InductiveKeyPathSyntax/StringUtilities.swift` — added DocC comments on `upperCamelCased` and `tupleVar(at:)`
+- `Sources/InductiveKeyPathSyntax/TypeSyntax+DottedName.swift` — added DocC comment on `init(dottedName:)`
+
+### Build
+- Clean build ✓ — zero errors and zero warnings; `swiftformat` and `swiftlint` report 0 violations.
+
+---
+
+## [Plan 2.1] — 2026-07-13
+
+### Context
+
+**Plan goal:** Remediate all `\(raw:)` string injection and `→ String` builder violations (§4.2.1 and §4.4.7) in the three macro implementation files by introducing the `InductiveKeyPathSyntax` helper target and migrating all SwiftSyntax construction into `init`-on-return-type extensions. Generated output is byte-for-byte identical; all existing snapshot tests pass unchanged.
+
+### Added
+- `Sources/InductiveKeyPathSyntax/` — new library target with 10 files: `CaseInfo`, `StringUtilities`, `TypeSyntax+DottedName`, `ExprSyntax+InductiveKeyPath`, `VariableDeclSyntax+InductiveDecl`, `VariableDeclSyntax+CasePath`, `EnumDeclSyntax+Prisms`, `ExtensionDeclSyntax+CasePathable`, `TypeAliasDeclSyntax+InductiveTypes`, `StructDeclSyntax+InductiveNode`
+
+### Changed
+- `Package.swift` — added `InductiveKeyPathSyntax` target; added it as a dependency of `InductiveKeyPathMacros`
+- `Sources/InductiveKeyPathMacros/InductiveMacro.swift` — fully remediated: zero `\(raw:)` injection, zero `→ String` builders
+- `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — fully remediated: zero `\(raw:)` injection, zero `→ String` builders
+- `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — fully remediated: zero `\(raw:)` injection in both `MemberMacro` and `[ExtensionDeclSyntax].init(dependentTypesConformance:...)`
+
+### Build
+- Clean build ✓ — 177/177 tests pass; 0 failures; swiftformat and swiftlint 0 violations.
+
+---
+
 ## [Plan 2.1 — Phase 4] — 2026-07-13
 
 ### Context

@@ -826,13 +826,13 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All `public` symbols in `InductiveKeyPathSyntax` have DocC comments
-- [ ] Vision.md verified: no stale type names introduced by this plan
-- [ ] CHANGELOG entries added for Phases 1–5
-- [ ] Evolution table updated
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All `public` symbols in `InductiveKeyPathSyntax` have DocC comments
+- [x] Vision.md verified: no stale type names introduced by this plan
+- [x] CHANGELOG entries added for Phases 1–5
+- [x] Evolution table updated
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
