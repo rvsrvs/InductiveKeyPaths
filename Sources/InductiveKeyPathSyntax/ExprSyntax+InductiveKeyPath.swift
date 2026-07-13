@@ -58,6 +58,37 @@ public extension ExprSyntax {
             rightParen: .rightParenToken()
         ))
     }
+
+    /// \Root.a.b.c — multi-component absolute key path for use in extension members
+    init(absoluteKeyPath root: String, components: [String]) {
+        precondition(!components.isEmpty)
+        self = ExprSyntax(KeyPathExprSyntax(
+            root: TypeSyntax(dottedName: root),
+            components: KeyPathComponentListSyntax(components.map { comp in
+                KeyPathComponentSyntax(
+                    period: .periodToken(),
+                    component: .property(KeyPathPropertyComponentSyntax(
+                        declName: DeclReferenceExprSyntax(baseName: .identifier(comp))
+                    ))
+                )
+            })
+        ))
+    }
+
+    /// \Root.self — identity path used in extension conformance members
+    init(identityKeyPath root: String) {
+        self = ExprSyntax(KeyPathExprSyntax(
+            root: TypeSyntax(dottedName: root),
+            components: KeyPathComponentListSyntax([
+                KeyPathComponentSyntax(
+                    period: .periodToken(),
+                    component: .property(KeyPathPropertyComponentSyntax(
+                        declName: DeclReferenceExprSyntax(baseName: .identifier("self"))
+                    ))
+                ),
+            ])
+        ))
+    }
 }
 
 // MARK: - Internal syntax helpers
@@ -115,21 +146,6 @@ extension ExprSyntax {
                     period: .periodToken(),
                     component: .property(KeyPathPropertyComponentSyntax(
                         declName: DeclReferenceExprSyntax(baseName: .identifier(component))
-                    ))
-                ),
-            ])
-        ))
-    }
-
-    /// \Root.self — identity path for type-prefix-consumed form
-    init(identityKeyPath root: String) {
-        self = ExprSyntax(KeyPathExprSyntax(
-            root: TypeSyntax(dottedName: root),
-            components: KeyPathComponentListSyntax([
-                KeyPathComponentSyntax(
-                    period: .periodToken(),
-                    component: .property(KeyPathPropertyComponentSyntax(
-                        declName: DeclReferenceExprSyntax(baseName: .identifier("self"))
                     ))
                 ),
             ])

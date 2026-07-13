@@ -781,19 +781,19 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `TypeAliasDeclSyntax+InductiveTypes.swift` created in `InductiveKeyPathSyntax`
-- [ ] `StructDeclSyntax+InductiveNode.swift` created in `InductiveKeyPathSyntax`
-- [ ] `generateNestedStructs(...)` removed from `InductiveAttachedMacro.swift`
-- [ ] `DeclSyntax("\(raw: structSource)")` injection removed
-- [ ] `DeclSyntax("public typealias Root = \(raw: rootType)")` injection removed
-- [ ] All `\(raw: ...)` injections removed from `[ExtensionDeclSyntax].init(dependentTypesConformance:...)`
-- [ ] `[ExtensionDeclSyntax].init(dependentTypesConformance:...)` uses `ExtensionDeclSyntax(extendedType:inheritanceClause:memberBlock:)`
-- [ ] All existing snapshot tests in `InductiveMacroTests` pass without modification
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `TypeAliasDeclSyntax+InductiveTypes.swift` created in `InductiveKeyPathSyntax`
+- [x] `StructDeclSyntax+InductiveNode.swift` created in `InductiveKeyPathSyntax`
+- [x] `generateNestedStructs(...)` removed from `InductiveAttachedMacro.swift`
+- [x] `DeclSyntax("\(raw: structSource)")` injection removed
+- [x] `DeclSyntax("public typealias Root = \(raw: rootType)")` injection removed
+- [x] All `\(raw: ...)` injections removed from `[ExtensionDeclSyntax].init(dependentTypesConformance:...)`
+- [x] `[ExtensionDeclSyntax].init(dependentTypesConformance:...)` uses `ExtensionDeclSyntax(extendedType:inheritanceClause:memberBlock:)`
+- [x] All existing snapshot tests in `InductiveMacroTests` pass without modification
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

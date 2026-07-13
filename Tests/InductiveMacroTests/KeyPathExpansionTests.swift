@@ -30,9 +30,7 @@ struct KeyPathExpansionTests {
                     public typealias Next = Never
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                        \Company.division,
-                    ]
+                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, ]
                 }
             }
 
@@ -69,9 +67,7 @@ struct KeyPathExpansionTests {
                     public typealias Next = Region.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                        \Company.division,
-                    ]
+                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, ]
                     public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Division.Root
                         public typealias Predecessor = Division.Value
@@ -79,10 +75,7 @@ struct KeyPathExpansionTests {
                         public typealias Next = Never
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Division.Value.region
-                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                            \Company.division,
-                            \Division.Value.region,
-                        ]
+                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, \Division.Value.region, ]
                     }
                 }
             }
@@ -120,9 +113,7 @@ struct KeyPathExpansionTests {
                     public typealias Next = Region.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                        \Company.division,
-                    ]
+                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, ]
                     public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Division.Root
                         public typealias Predecessor = Division.Value
@@ -130,10 +121,7 @@ struct KeyPathExpansionTests {
                         public typealias Next = Hub.D.Value
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Division.Value.region
-                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                            \Company.division,
-                            \Division.Value.region,
-                        ]
+                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, \Division.Value.region, ]
                         public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                             public typealias Root = Region.Root
                             public typealias Predecessor = Region.Value
@@ -141,11 +129,7 @@ struct KeyPathExpansionTests {
                             public typealias Next = Never
                             public static let value = \Root.division.region.hub
                             nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
-                            nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                                \Company.division,
-                                \Division.Value.region,
-                                \Region.Value.hub,
-                            ]
+                            nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, \Division.Value.region, \Region.Value.hub, ]
                         }
                     }
                 }
@@ -184,9 +168,7 @@ struct KeyPathExpansionTests {
                     public typealias Next = Reg.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                        \Company.division,
-                    ]
+                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, ]
                     public struct Reg: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Div.Root
                         public typealias Predecessor = Div.Value
@@ -194,10 +176,7 @@ struct KeyPathExpansionTests {
                         public typealias Next = Never
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Div.Value.region
-                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                            \Company.division,
-                            \Div.Value.region,
-                        ]
+                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, \Div.Value.region, ]
                     }
                 }
             }
@@ -273,9 +252,7 @@ struct KeyPathExpansionTests {
                     public typealias Next = Never
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                        \Company.division,
-                    ]
+                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, ]
                 }
             }
 
@@ -312,9 +289,7 @@ struct KeyPathExpansionTests {
                     public typealias Next = Region.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                        \Company.division,
-                    ]
+                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, ]
                     public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Division.Root
                         public typealias Predecessor = Division.Value
@@ -322,10 +297,7 @@ struct KeyPathExpansionTests {
                         public typealias Next = Hub.D.Value
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Division.Value.region
-                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                            \Company.division,
-                            \Division.Value.region,
-                        ]
+                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, \Division.Value.region, ]
                         public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                             public typealias Root = Region.Root
                             public typealias Predecessor = Region.Value
@@ -333,11 +305,7 @@ struct KeyPathExpansionTests {
                             public typealias Next = Never
                             public static let value = \Root.division.region.hub
                             nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
-                            nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                                \Company.division,
-                                \Division.Value.region,
-                                \Region.Value.hub,
-                            ]
+                            nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, \Division.Value.region, \Region.Value.hub, ]
                         }
                     }
                 }
@@ -376,9 +344,7 @@ struct KeyPathExpansionTests {
                     public typealias Next = Reg.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
-                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                        \Company.division,
-                    ]
+                    nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, ]
                     public struct Reg: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Div.Root
                         public typealias Predecessor = Div.Value
@@ -386,10 +352,7 @@ struct KeyPathExpansionTests {
                         public typealias Next = Never
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Div.Value.region
-                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-                            \Company.division,
-                            \Div.Value.region,
-                        ]
+                        nonisolated(unsafe) public static let components: [AnyKeyPath] = [\Company.division, \Div.Value.region, ]
                     }
                 }
             }

@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2.1 — Phase 4] — 2026-07-13
+
+### Context
+
+**Plan series:** Plan 2.1 of 6 (see Evolution.md).
+**Phase goal:** Replace all remaining `\(raw:)` string injections in `InductiveAttachedMacro.swift` with SwiftSyntax node constructors in the `InductiveKeyPathSyntax` helper target.
+
+### Added
+- `Sources/InductiveKeyPathSyntax/TypeAliasDeclSyntax+InductiveTypes.swift` — `init(publicTypeAlias:to:)` for AST-constructed `public typealias Name = Type` declarations
+- `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — recursive `init(inductiveNode:depth:root:allComponents:parentNavStructName:accumulatedStepExprs:)` replacing the string-based `generateNestedStructs` builder
+
+### Changed
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — added public `init(absoluteKeyPath:components:)` and `init(identityKeyPath:)` for cross-module access from `InductiveKeyPathMacros`
+- `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — removed `generateNestedStructs` string builder and all `\(raw:)` injections; MemberMacro and `[ExtensionDeclSyntax].init(dependentTypesConformance:...)` now use AST node constructors exclusively
+- `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — updated 7 snapshot strings to match `BasicFormat` inline array literal format for `components`
+
+### Build
+- Clean build ✓ — zero errors and zero warnings across all targets; 177/177 tests pass
+
+---
+
 ## [Plan 2.1 — Phase 3] — 2026-07-13
 
 ### Context

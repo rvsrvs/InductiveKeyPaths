@@ -175,170 +175,20 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
             structNames = components.map(\.upperCamelCased)
         }
 
-        let aliasDecl: DeclSyntax = "public typealias Root = \(raw: rootType)"
+        let aliasDecl = DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Root", to: rootType))
         // Use the outer struct name (e.g. "CompanyToHub") as parentNavStructName so that
         // depth-0 generates \CompanyToHub.Value.division (routes through the nav struct's
         // Value alias) rather than \Company.division (uses the model type name directly).
         let outerStructName = declaration.as(StructDeclSyntax.self)?.name.text ?? rootType
-        let structSource = generateNestedStructs(
+        let structDecl = try DeclSyntax(StructDeclSyntax(
+            inductiveNode: structNames,
+            depth: 0,
             root: rootType,
             allComponents: components,
-            structNames: structNames,
-            depth: 0,
-            indent: "",
             parentNavStructName: outerStructName,
-            accumulatedComponents: []
-        )
-        let structDecl: DeclSyntax = "\(raw: structSource)"
+            accumulatedStepExprs: []
+        ))
         return [aliasDecl, structDecl]
-    }
-}
-
-// MARK: - Nested struct hierarchy code generation
-
-// Phase 4 — Expansion pattern (mirrors hand-written CompanyToHubPath exactly)
-//
-// For @Inductive(keyPath: \Company.division.region.hub) on struct CompanyToHub
-// (outerStructName = "CompanyToHub"):
-//
-// Division (depth 0, parentNavStructName = "CompanyToHub"):
-//   public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-//       public typealias Root        = D.Root                   // abstract; resolved from step
-//       public typealias Predecessor = CompanyToHub.Value       // = Company (via Value alias)
-//       public typealias Value       = D.Value
-//       public typealias Next        = Region.D.Value
-//       public static let value      = \Root.division           // 1-hop full path from Root
-//       nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \CompanyToHub.Value.division
-//       nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-//           \CompanyToHub.Value.division,
-//       ]
-//       // nested Region struct …
-//   }
-//
-// Region (depth 1, parentNavStructName = "Division"):
-//   public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-//       public typealias Root        = D.Root
-//       public typealias Predecessor = Division.Value           // = model Division
-//       public typealias Value       = D.Value
-//       public typealias Next        = Hub.D.Value
-//       public static let value      = \Root.division.region    // 2-hop full path from Root
-//       nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Division.Value.region
-//       nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-//           \CompanyToHub.Value.division,
-//           \Division.Value.region,
-//       ]
-//       // nested Hub struct …
-//   }
-//
-// Hub (depth 2, leaf, parentNavStructName = "Region"):
-//   public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-//       public typealias Root        = D.Root
-//       public typealias Predecessor = Region.Value
-//       public typealias Value       = D.Value
-//       public typealias Next        = Never                    // leaf sentinel
-//       public static let value      = \Root.division.region.hub  // 3-hop full path from Root
-//       nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
-//       nonisolated(unsafe) public static let components: [AnyKeyPath] = [
-//           \CompanyToHub.Value.division,
-//           \Division.Value.region,
-//           \Region.Value.hub,
-//       ]
-//   }
-
-extension InductiveAttachedMacro {
-    /// Recursively builds the source string for the nested struct at `depth`.
-    ///
-    /// Each struct conforms to `DependentTypes, InductiveTypes, OpticPathTypes, LensTypes`
-    /// and carries `step` (single-hop KeyPath from the parent's Value to this node's Value)
-    /// and `components` (the accumulated per-hop AnyKeyPath array from Root to here).
-    ///
-    /// The pattern mirrors the hand-written `CompanyToHubPath` reference exactly:
-    ///   - `typealias Root = D.Root` (abstract; resolved from step witness at compile time)
-    ///   - `value = \Root.comp0.comp1...compN` (full chain from Root, N = depth)
-    ///   - `step = \ParentNavStruct.Value.compN` (single hop via the parent's Value alias)
-    ///   - `Predecessor = ParentNavStruct.Value` (routes through the Value typealias)
-    ///
-    /// Using the abstract `Root = D.Root` alias in the value expression avoids circular
-    /// dependency: the step witness provides a concrete `D = KeyPath<root, ValueType>` anchor,
-    /// which resolves `D.Root` without requiring a direct concrete name in value's expression.
-    // swiftlint:disable:next function_parameter_count
-    static func generateNestedStructs(
-        root: String,
-        allComponents: [String],
-        structNames: [String],
-        depth: Int,
-        indent: String,
-        parentNavStructName: String,
-        accumulatedComponents: [String]
-    ) -> String {
-        let name = structNames[depth]
-        let isLeaf = depth == structNames.count - 1
-        let inner = indent + "    "
-
-        // Full key path chain from Root: \Root.comp0.comp1...compDepth.
-        // Root is resolved to the concrete model root type via the alias chain below.
-        let valueComponents = allComponents[0 ... depth].joined(separator: ".")
-        let valueExpr = "\\Root.\(valueComponents)"
-
-        // At depth 0: use the concrete root model type directly for step, Predecessor, and
-        // the first component entry.  The outer struct's Value typealias lives in the
-        // *extension* macro file (a separate compilation unit from the member macro file that
-        // contains the nested structs), so \OuterStruct.Value.comp may not be resolved when
-        // the compiler type-checks Division.  Using the concrete root type (\Company.division)
-        // anchors D concretely from the step witness without any cross-file dependency.
-        //
-        // At depth > 0: use the parent nav struct's Value alias.  The parent nav struct is
-        // always declared in the same member macro file, so its Value is available.
-        let stepBase: String
-        let predecessorType: String
-        if depth == 0 {
-            stepBase = "\\\(root).\(allComponents[0])"
-            predecessorType = root
-        } else {
-            stepBase = "\\\(parentNavStructName).Value.\(allComponents[depth])"
-            predecessorType = "\(parentNavStructName).Value"
-        }
-        let stepExpr = stepBase
-        let currentEntry = stepBase
-
-        let thisComponents = accumulatedComponents + [currentEntry]
-        let nextType = isLeaf ? "Never" : "\(structNames[depth + 1]).D.Value"
-
-        // Multi-line components array.
-        let entries = thisComponents.map { "\(inner)    \($0)," }.joined(separator: "\n")
-        let componentsExpr = "[\n\(entries)\n\(inner)]"
-
-        var lines = [
-            "\(indent)public struct \(name): DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {",
-            // Root is aliased through the parent nav struct's Root, not through D.Root directly.
-            // typealias Root = D.Root would be self-referential in the macro context: D is
-            // inferred from value, value uses Root, Root = D.Root → cycle.  Chaining through
-            // the parent's Root breaks the cycle: at depth 0, CompanyToDept.Root = Company
-            // (set by the member macro, same file); at depth > 0, Division.Root = Company
-            // (resolved once Division's step witness anchors D concretely).
-            "\(inner)public typealias Root = \(parentNavStructName).Root",
-            "\(inner)public typealias Predecessor = \(predecessorType)",
-            "\(inner)public typealias Value = D.Value",
-            "\(inner)public typealias Next = \(nextType)",
-            "\(inner)public static let value = \(valueExpr)",
-            "\(inner)nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \(stepExpr)",
-            "\(inner)nonisolated(unsafe) public static let components: [AnyKeyPath] = \(componentsExpr)",
-        ]
-
-        if !isLeaf {
-            lines.append(generateNestedStructs(
-                root: root,
-                allComponents: allComponents,
-                structNames: structNames,
-                depth: depth + 1,
-                indent: inner,
-                parentNavStructName: name,
-                accumulatedComponents: thisComponents
-            ))
-        }
-
-        lines.append("\(indent)}")
-        return lines.joined(separator: "\n")
     }
 }
 
@@ -376,27 +226,146 @@ extension [ExtensionDeclSyntax] {
         firstChildStructName: String? = nil,
         providingExtensionsOf type: some TypeSyntaxProtocol
     ) throws {
-        // Outer struct is the root node of the hierarchy.
-        // value = \Root.self (identity); keyPath = full path for direct traversal.
         let compParts = kpExpr.components.compactMap { comp -> String? in
             comp.component.as(KeyPathPropertyComponentSyntax.self)?.declName.baseName.text
         }
-        let keyPathLine = compParts.isEmpty
-            ? ""
-            : "\n    public static let keyPath = \\\(rootAlias).\(compParts.joined(separator: "."))"
         let nextTypeName = firstChildStructName.map { "\($0).Value" } ?? "Never"
 
-        self = try [
-            ExtensionDeclSyntax("""
-            extension \(type.trimmed): DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-                public static let value = \\\(raw: rootAlias).self\(raw: keyPathLine)
-                public typealias Predecessor = \(raw: rootAlias)
-                public typealias Next = \(raw: nextTypeName)
-                public typealias Value = D.Value
-                nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \\\(raw: rootAlias).self
-                nonisolated(unsafe) public static let components: [AnyKeyPath] = []
-            }
-            """),
+        let nonisolatedModifier = DeclModifierSyntax(
+            name: .keyword(.nonisolated),
+            detail: DeclModifierDetailSyntax(
+                leftParen: .leftParenToken(),
+                detail: .keyword(.unsafe),
+                rightParen: .rightParenToken(trailingTrivia: .space)
+            )
+        )
+
+        let keyPathType = TypeSyntax(IdentifierTypeSyntax(
+            name: .identifier("KeyPath"),
+            genericArgumentClause: GenericArgumentClauseSyntax(
+                arguments: GenericArgumentListSyntax([
+                    GenericArgumentSyntax(
+                        argument: .type(TypeSyntax(IdentifierTypeSyntax(name: .identifier("Predecessor")))),
+                        trailingComma: .commaToken(trailingTrivia: .space)
+                    ),
+                    GenericArgumentSyntax(
+                        argument: .type(TypeSyntax(IdentifierTypeSyntax(name: .identifier("Value"))))
+                    ),
+                ])
+            )
+        ))
+
+        let valueDecl = VariableDeclSyntax(
+            modifiers: DeclModifierListSyntax([
+                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
+                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
+            ]),
+            bindingSpecifier: .keyword(.let, trailingTrivia: .space),
+            bindings: PatternBindingListSyntax([
+                PatternBindingSyntax(
+                    pattern: IdentifierPatternSyntax(identifier: .identifier("value")),
+                    initializer: InitializerClauseSyntax(
+                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
+                        value: ExprSyntax(identityKeyPath: rootAlias)
+                    )
+                ),
+            ])
+        )
+
+        let stepDecl = VariableDeclSyntax(
+            modifiers: DeclModifierListSyntax([
+                nonisolatedModifier,
+                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
+                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
+            ]),
+            bindingSpecifier: .keyword(.let, trailingTrivia: .space),
+            bindings: PatternBindingListSyntax([
+                PatternBindingSyntax(
+                    pattern: IdentifierPatternSyntax(identifier: .identifier("step")),
+                    typeAnnotation: TypeAnnotationSyntax(
+                        colon: .colonToken(trailingTrivia: .space),
+                        type: keyPathType
+                    ),
+                    initializer: InitializerClauseSyntax(
+                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
+                        value: ExprSyntax(identityKeyPath: rootAlias)
+                    )
+                ),
+            ])
+        )
+
+        let componentsDecl = VariableDeclSyntax(
+            modifiers: DeclModifierListSyntax([
+                nonisolatedModifier,
+                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
+                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
+            ]),
+            bindingSpecifier: .keyword(.let, trailingTrivia: .space),
+            bindings: PatternBindingListSyntax([
+                PatternBindingSyntax(
+                    pattern: IdentifierPatternSyntax(identifier: .identifier("components")),
+                    typeAnnotation: TypeAnnotationSyntax(
+                        colon: .colonToken(trailingTrivia: .space),
+                        type: TypeSyntax(ArrayTypeSyntax(
+                            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("AnyKeyPath")))
+                        ))
+                    ),
+                    initializer: InitializerClauseSyntax(
+                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
+                        value: ExprSyntax(ArrayExprSyntax(elements: ArrayElementListSyntax([])))
+                    )
+                ),
+            ])
+        )
+
+        var memberItems: [MemberBlockItemSyntax] = [
+            MemberBlockItemSyntax(decl: DeclSyntax(valueDecl)),
+        ]
+        if !compParts.isEmpty {
+            let keyPathDecl = VariableDeclSyntax(
+                modifiers: DeclModifierListSyntax([
+                    DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
+                    DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
+                ]),
+                bindingSpecifier: .keyword(.let, trailingTrivia: .space),
+                bindings: PatternBindingListSyntax([
+                    PatternBindingSyntax(
+                        pattern: IdentifierPatternSyntax(identifier: .identifier("keyPath")),
+                        initializer: InitializerClauseSyntax(
+                            equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
+                            value: ExprSyntax(absoluteKeyPath: rootAlias, components: compParts)
+                        )
+                    ),
+                ])
+            )
+            memberItems.append(MemberBlockItemSyntax(decl: DeclSyntax(keyPathDecl)))
+        }
+        memberItems += [
+            MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Predecessor", to: rootAlias))),
+            MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Next", to: nextTypeName))),
+            MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Value", to: "D.Value"))),
+            MemberBlockItemSyntax(decl: DeclSyntax(stepDecl)),
+            MemberBlockItemSyntax(decl: DeclSyntax(componentsDecl)),
+        ]
+
+        let conformances = ["DependentTypes", "InductiveTypes", "OpticPathTypes", "LensTypes"]
+        let inheritedTypes = InheritedTypeListSyntax(conformances.enumerated().map { i, typeName in
+            InheritedTypeSyntax(
+                type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(typeName))),
+                trailingComma: i < conformances.count - 1 ? .commaToken(trailingTrivia: .space) : nil
+            )
+        })
+
+        self = [
+            ExtensionDeclSyntax(
+                extensionKeyword: .keyword(.extension, trailingTrivia: .space),
+                extendedType: TypeSyntax(type.trimmed),
+                inheritanceClause: InheritanceClauseSyntax(
+                    colon: .colonToken(trailingTrivia: .space),
+                    inheritedTypes: inheritedTypes
+                ),
+                memberBlock: MemberBlockSyntax(members: MemberBlockItemListSyntax(memberItems))
+            ),
         ]
     }
 }
