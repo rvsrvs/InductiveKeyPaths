@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Use after writing or modifying Swift files, before marking a phase complete (Step 5b in CLAUDE.md). Checks style violations, migration constraints, and coding-standards compliance.
+description: This skill should be used after writing or modifying Swift files and before marking a phase complete.
 ---
 
 # Code Review
@@ -52,12 +52,28 @@ No error handling for impossible scenarios.
 - Top violations from `coding-standards` quick reference
 - Surgical-changes check
 
+Run as a single sequential pass. No parallel dispatch needed.
+
 **Full effort** (for PRs or when explicitly requested):
-- All rules above
-- Ownership defaults (`borrowing`/`consuming`/`inout` on all params)
-- `~Copyable` defaults
-- `async` defaults
-- Full test coverage categories from `coding-standards` testing.md
+
+Read `AGENTS.md` at the repo root. It defines 10 review dimensions, each scoped to
+a target type (non-macro production, macro targets, test targets, all).
+
+Dispatch strategy depends on the size of the changed-file set:
+
+| File count | Strategy |
+|---|---|
+| ≤ 10 files | `parallel-agents` — one agent per applicable dimension, all start simultaneously |
+| > 10 files | `for-each` — iterate over files; each file-agent checks all applicable dimensions |
+| > 10 files + max coverage | Hybrid — `parallel-agents` for dimensions; each dimension agent uses `for-each` over files |
+
+For each dimension agent, supply:
+1. The changed files that fall within the dimension's scope
+2. The reference file paths listed in `AGENTS.md` for that dimension
+3. The violation report format from `AGENTS.md`
+
+After all agents return, deduplicate findings across dimensions (the same line may be flagged
+by more than one dimension), then produce a consolidated report grouped by file.
 
 ## Report format
 

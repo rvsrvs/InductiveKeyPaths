@@ -209,6 +209,7 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Visual UI verification | `verify` skill |
 | Coding standards review | `coding-standards` skill |
 | Migration constraint check + standards | `code-review` skill (low effort) |
+| Full-effort parallel review dispatch manifest | `AGENTS.md` (repo root) |
 | Track/resume multi-phase progress | `phase-ledger` skill |
 | Implement a single phase end-to-end | `phase-implement` skill |
 | Brainstorm/design before planning | `brainstorming` skill |
