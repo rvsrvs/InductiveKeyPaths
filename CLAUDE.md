@@ -243,12 +243,78 @@ outside the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`
 
 ## Code conventions
 
-- `@Model final class` for SwiftData models
-- 4-space indentation, PascalCase types, camelCase properties
-- No comments except where the WHY is non-obvious
-- No `Combine` — prefer Swift `async`/`await`
-- No force unwraps
-- Avoid backwards-compatibility stubs for removed code
+For full rules, rationale, and the exception process, invoke the `coding-standards` skill.
+The tables below are the authoritative quick reference.
+
+### Scope
+
+These rules apply to **all production Swift code except macro implementation targets**.
+To identify which targets are macro implementations, check `Package.swift`.
+Code **generated** by macros at the call site is subject to these rules.
+
+### Package.swift
+
+> **Changes to `Package.swift` dependencies require explicit user approval before any edit.**
+> Never add, remove, or version-bump a dependency without asking first.
+
+### Prohibited constructs
+
+| Construct | Alternative |
+|---|---|
+| `Any`, `AnyObject` as type | Generic `<T>` constraint |
+| `@escaping` closure | `async/await` or `borrowing` |
+| `throws` (untyped) | `throws(ErrorType)` or `Result<T, E>` |
+| `class` (runtime instantiation) | `struct` or `actor` |
+| `Mirror`, `type(of:)` | Compile-time generics |
+| `@objc`, `NSObject` | Pure Swift types |
+| `@dynamicMemberLookup` | Static `KeyPath` |
+| `any Protocol` in stored property | `some Protocol` or generic parameter |
+| `DispatchQueue` | Structured concurrency (`async`/`Task`) |
+| `NSString`, `NSArray` | Swift native types |
+| `[Error]` collections | Generic `ErrorCollection<E>` |
+| Untyped pointers | Typed `UnsafePointer<T>` |
+| `.tab` trivia in macro code | `.spaces(n)` |
+| Top-level free function | `init` on return type |
+| No-arg `func foo() -> T` | Computed property `var foo: T` |
+| Static builder function on another type | `init` on return type |
+| Method body > 20 executable lines | Refactor into smaller `init`s or properties |
+| Force unwrap `!` | `guard let`, `if let`, or typed throws |
+| `Combine` framework | Swift `async`/`await` |
+| Backwards-compatibility stubs for removed code | Delete the code |
+
+### Allowed patterns
+
+| Pattern | Example |
+|---|---|
+| Generic types | `struct Container<T>` |
+| `async/await` | `func work() async` |
+| `Actor` types | `actor DataStore` |
+| `Atomics` | `ManagedAtomic<Int>` |
+| Typed throws | `throws(MyError)` |
+| `borrowing` / `consuming` / `inout` | `func f(borrowing x: T)` |
+| `~Copyable` | `struct Handle: ~Copyable` |
+| Opaque return types | `-> some Protocol` |
+| `KeyPath` | `\Model.property` |
+| Structs | `struct Model { }` |
+| SIMD types | `SIMD4<Float>` |
+| `.spaces(n)` trivia | `leadingTrivia: .spaces(4)` |
+| `@inlinable` | Core logic; `@inlinable @inline(__always)` for wrappers |
+
+### Naming and formatting
+
+- PascalCase for types, camelCase for properties and methods
+- 4-space indentation
+- No comments except where the WHY is non-obvious (not the what)
+
+### Migration constraints (Plan 1 → Plan 2+, from `Evolution.md`)
+
+These are hard errors — flag and fix immediately:
+
+| Constraint | Rule |
+|---|---|
+| `deinit` | Prohibited in any type |
+| `weak self` in stored closure | Prohibited |
+| Inheritance | No `class Foo: Bar` |
 
 ---
 
