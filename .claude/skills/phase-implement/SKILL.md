@@ -81,7 +81,9 @@ If you discover unexpected state mid-phase, stop and surface it rather than gues
 
 ## Post-flight
 
-Work through these steps in order. Do not skip or reorder them.
+Work through these steps in order. **Do not pause between steps for user confirmation.**
+Steps 5 → 5b → 5c → 6 → 7 → 8 are a single uninterrupted sequence.
+Only stop if a check fails — fix the failure, then continue where you left off.
 
 ### 5. Build check
 
@@ -95,7 +97,8 @@ explicitly calls for it and documents why.
 ### 5b. Code review
 
 Invoke the `code-review` skill at **low effort** against every file changed by this phase.
-Fix all violations before proceeding.
+Fix all violations before proceeding. When code-review returns "No violations found,"
+continue immediately to Step 5c — do not wait for user acknowledgement.
 
 ### 5c. Format and lint
 
@@ -142,6 +145,9 @@ Invoke the `git-commit` skill with:
 - the files changed by this phase (plus `PlanM.md` and `CHANGELOG.md` from Steps 6–7)
 - title: `Plan M · Phase N — <Phase Title>`
 - body: 2–4 sentence summary matching the CHANGELOG entry
+
+**This step must follow Steps 6 and 7 without pausing.** Do not ask the user whether to
+commit — committing is mandatory at every phase gate.
 
 After committing, invoke the `phase-ledger` skill to append a completion record.
 
