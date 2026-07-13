@@ -152,16 +152,10 @@ Omit sections that have no entries.
 
 ### Step 8 — Commit
 
-Construct a commit message that mirrors the CHANGELOG entry title and summary.
-Stage only the files changed by this phase (never `git add -A`).
-
-```
-Plan M · Phase N — <Phase Title>
-
-<2–4 sentence summary matching the CHANGELOG body>
-
-Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
-```
+Invoke the `git-commit` skill with:
+- the files changed by this phase (plus `PlanM.md` and `CHANGELOG.md` from Steps 6–7)
+- title: `Plan M · Phase N — <Phase Title>`
+- body: 2–4 sentence summary matching the CHANGELOG entry
 
 After committing, invoke the `phase-ledger` skill to append a completion record for
 this phase. This protects the run from context compaction if more phases follow.
@@ -224,6 +218,7 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Iterate sequentially over a list of items | `for-each` skill |
 | Set up an isolated worktree for an agent | `worktree-usage` skill |
 | Full-package coding-standards audit | `package-standards-review` skill |
+| Pre-flight and commit | `git-commit` skill |
 | Generate a Mermaid diagram for a .md file | `mermaid-diagram` skill |
 | Verify lens P1–P8 formal properties | `lens-law-verifier` skill |
 | Verify prism round-trip laws | `prism-law-verifier` skill |

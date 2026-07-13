@@ -1,6 +1,6 @@
 ---
 name: phase-implement
-description: Use when asked to implement a single phase of a PlanN.md plan end-to-end. Requires phase-ledger, code-review, and a PlanN.md that follows the plan-create template.
+description: This skill should be used when the user asks to implement a single phase of a PlanN.md plan end-to-end.
 ---
 
 # Phase Implement
@@ -135,17 +135,10 @@ of CHANGELOG.md to reflect the newly completed phase.
 
 ### 8. Commit
 
-Stage only the files changed by this phase (never `git add -A`).
-
-Commit message format:
-
-```
-Plan M · Phase N — <Phase Title>
-
-<2–4 sentence summary matching the CHANGELOG body>
-
-Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
-```
+Invoke the `git-commit` skill with:
+- the files changed by this phase (plus `PlanM.md` and `CHANGELOG.md` from Steps 6–7)
+- title: `Plan M · Phase N — <Phase Title>`
+- body: 2–4 sentence summary matching the CHANGELOG entry
 
 After committing, invoke the `phase-ledger` skill to append a completion record.
 
@@ -171,6 +164,7 @@ Do **not** proceed to Phase N+1. Report completion and wait for the next instruc
 This skill depends only on:
 - `phase-ledger` skill — progress bookkeeping
 - `code-review` skill — post-implementation review
+- `git-commit` skill — pre-flight checks and commit
 - A `PlanM.md` that follows the `plan-create` template (Prerequisites, Goal, Steps, Checklist sections)
 - `CHANGELOG.md` at the repo root
 - CLAUDE.md for project-specific build/lint commands and key reference documents
