@@ -5,15 +5,18 @@ description: This skill should be used when the user asks to implement a single 
 
 # Phase Implement
 
-Invoke as `/phase-implement M.N` or `/phase-implement M N` where M is the plan number and N is the phase number.
-Examples: `/phase-implement 2.1` or `/phase-implement 2 1` → implement Phase 1 of Plan 2.
+Invoke as `/phase-implement PLAN-PHASE` where PLAN and PHASE are both Dewey-decimal numbers separated by a hyphen.
+Examples:
+- `/phase-implement 2-1` → Phase 1 of Plan 2
+- `/phase-implement 2.1-1` → Phase 1 of Plan 2.1
+- `/phase-implement 2.1-1.2` → Phase 1.2 of Plan 2.1
 
 Parse the arguments by running:
 
 ```bash
 bash .claude/skills/phase-implement/scripts/parse-args.sh <args>
-# e.g. bash .claude/skills/phase-implement/scripts/parse-args.sh 2.1
-# outputs: PLAN=2  PHASE=1
+# e.g. bash .claude/skills/phase-implement/scripts/parse-args.sh 2.1-1
+# outputs: PLAN=2.1  PHASE=1
 ```
 
 Use the printed PLAN and PHASE values for all subsequent steps.

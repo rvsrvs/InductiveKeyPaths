@@ -14,8 +14,21 @@ description: This skill should be used before implementing a plan and after draf
 
 ## Arguments
 
-Pass the plan file name or number: e.g. `Plan2.md` or `2`. If omitted, look for the
-highest-numbered `PlanN.md` file in the repository root that has not yet been tagged.
+Pass a Dewey-decimal plan identifier or file name. Run the shared resolver:
+
+```bash
+bash .claude/scripts/parse-plan-id.sh <arg>
+# e.g. bash .claude/scripts/parse-plan-id.sh 2.1
+# outputs: PLAN=2.1  PLAN_FILE=Plan2.1.md
+```
+
+| You type | Resolves to |
+|---|---|
+| `2` | `Plan2.md` |
+| `2.1` | `Plan2.1.md` |
+| `Plan2.1.md` | `Plan2.1.md` (pass through) |
+
+If omitted, look for the highest-numbered `PlanN.md` file in the repository root that has not yet been tagged.
 
 ## Step 1 — Load references
 

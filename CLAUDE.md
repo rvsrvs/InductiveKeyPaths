@@ -23,7 +23,7 @@ Key reference documents (read them at the start of every session):
 ## Before implementing a plan
 
 When a new `PlanN.md` has been created (by `plan-create` or manually), run the
-`review-plan` skill against it **before starting Phase 1**. The skill evaluates the
+`plan-review` skill against it **before starting Phase 1**. The skill evaluates the
 plan for structural conformance, phase gate completeness, code example quality, and
 naming conventions, then produces a prioritized recommendation table. Fix all
 **Must fix** items before proceeding. **Should fix** items should be addressed unless
@@ -214,7 +214,7 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Implement a single phase end-to-end | `phase-implement` skill |
 | Brainstorm/design before planning | `brainstorming` skill |
 | Create a new PlanN.md | `plan-create` skill |
-| Review a PlanN.md for conformance | `review-plan` skill |
+| Review a PlanN.md for conformance | `plan-review` skill |
 | Dispatch independent agents concurrently | `parallel-agents` skill |
 | Iterate sequentially over a list of items | `for-each` skill |
 | Set up an isolated worktree for an agent | `worktree-usage` skill |
