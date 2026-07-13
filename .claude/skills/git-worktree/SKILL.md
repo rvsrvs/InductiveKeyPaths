@@ -1,9 +1,9 @@
 ---
-name: worktree-usage
-description: Use before starting feature work or before dispatching multiple agents in parallel. Ensures each agent gets its own branch and working tree to prevent collisions.
+name: git-worktree
+description: This skill should be used when asked to set up an isolated workspace, create a worktree, or dispatch agents in parallel that need separate working directories.
 ---
 
-# Worktree Usage
+# Git Worktree
 
 ## Overview
 
@@ -11,7 +11,7 @@ Ensure work happens in an isolated workspace. Prefer the harness's native worktr
 
 **Core principle:** Detect existing isolation first. Use native tools. Fall back to git. Never fight the harness.
 
-**Announce at start:** "I'm using the worktree-usage skill to set up an isolated workspace."
+**Announce at start:** "I'm using the git-worktree skill to set up an isolated workspace."
 
 ---
 

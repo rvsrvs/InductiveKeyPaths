@@ -1,0 +1,155 @@
+---
+name: skill-creator
+description: This skill should be used when the user asks to "create a skill", "write a new skill", "update a skill", "improve a skill description", "audit skills for SDO compliance", or "check skill trigger conditions".
+sources:
+  - anthropics/skills (Apache-2.0)
+  - obra/superpowers/writing-skills (SDO and failure-matching sections)
+---
+
+# Skill Creator
+
+Skills are modular packages that extend Claude's capabilities by providing specialized knowledge, workflows, and tool integrations. This skill guides their creation and quality review.
+
+## Anatomy of a Skill
+
+```
+skill-name/
+├── SKILL.md (required)
+│   ├── YAML frontmatter  — name, description
+│   └── Markdown instructions
+└── Bundled Resources (optional)
+    ├── scripts/      — Executable code; deterministic, token-efficient
+    ├── references/   — Docs loaded into context as needed
+    └── assets/       — Files used in output (templates, images)
+```
+
+### Progressive Disclosure — Three Levels
+
+| Level | Content | When loaded |
+|---|---|---|
+| Metadata | `name` + `description` (~100 words) | Always |
+| SKILL.md body | Core workflow (\<5k words, target 1,500–2,000) | When skill triggers |
+| Bundled resources | Unlimited | As needed by Claude |
+
+Keep SKILL.md lean. Move detailed patterns, API references, and advanced techniques to `references/`.
+
+---
+
+## The SDO Rule — Description Field is Triggering Conditions Only
+
+**This is the most important quality rule.** When a `description:` field summarizes the skill's workflow, agents follow the description instead of reading the full SKILL.md body. A description that says "dispatches subagent per task with code review between tasks" caused an agent to do ONE review even though the skill clearly showed TWO stages. Changing the description to just the triggering condition fixed it.
+
+**Rule:** `description:` = WHEN to use. Never HOW it works or WHAT it does.
+
+```yaml
+# BAD: workflow summary — agent skips SKILL.md and follows this instead
+description: Use when executing plans — dispatches a subagent per task with code review between tasks.
+
+# BAD: capability list in description
+description: Use when writing Swift files. Checks style violations, migration constraints, and coding-standards compliance.
+
+# GOOD: triggering conditions only
+description: This skill should be used when asked to implement a single phase of a PlanN.md plan end-to-end.
+
+# GOOD: concrete trigger phrases, no workflow
+description: This skill should be used when the user says "create a hook", "add a PreToolUse hook", or mentions hook events.
+```
+
+Additional SDO constraints:
+- **Third person**: Use "This skill should be used when…" not "Use when…"
+- **No nuance clauses**: "Do NOT use when X" reopens negotiation. Express real exceptions as conditionals keyed to observable predicates, or just remove them.
+- **Character budget**: Keep descriptions under 500 characters. Only metadata loads into every conversation.
+
+See `references/sdo-and-failure-matching.md` for the full SDO examples and the failure-type matching table.
+
+---
+
+## Skill Creation Process
+
+### Step 1 — Understand with Examples
+
+Gather concrete examples of how the skill will be used:
+- "What functionality should this skill support?"
+- "What would a user say to trigger this skill?"
+
+Skip only when usage patterns are already fully clear.
+
+### Step 2 — Plan Reusable Contents
+
+For each example, identify what scripts, references, and assets would help:
+- Code rewritten repeatedly → `scripts/`
+- Documentation Claude needs to reference → `references/`
+- Templates/files used in output → `assets/`
+
+### Step 3 — Create Structure
+
+```bash
+mkdir -p .claude/skills/skill-name/{references,scripts,assets}
+touch .claude/skills/skill-name/SKILL.md
+```
+
+Skills belong in the **project-local** `.claude/skills/` directory, not in `~/.claude/skills/`. Project-local skills are under version control, auditable, and evolvable with the codebase.
+
+### Step 4 — Write SKILL.md
+
+**Description (frontmatter):** Apply the SDO rule. Triggering conditions only. Third person. No workflow summary. No nuance clauses. Under 500 characters.
+
+**Body writing style:** Imperative/infinitive form — verb-first instructions, not second person.
+
+```markdown
+# Correct (imperative)
+To create a hook, define the event type.
+Validate settings before use.
+
+# Incorrect (second person)
+You should create a hook by defining the event type.
+You must validate settings.
+```
+
+**Body content:** Core concepts, essential workflow steps, quick-reference tables, and pointers to `references/`. Keep the body under 2,000 words. Move detailed content to `references/`.
+
+### Step 5 — Validate
+
+Checklist before finalising:
+
+**Structure:**
+- [ ] `SKILL.md` exists with valid YAML frontmatter (`name`, `description`)
+- [ ] All referenced files exist
+
+**Description quality (SDO):**
+- [ ] Third person ("This skill should be used when…")
+- [ ] Triggering conditions only — no workflow summary, no capability list
+- [ ] No nuance clauses ("Do NOT use when…")
+- [ ] Under 500 characters
+
+**Body quality:**
+- [ ] Imperative/infinitive form throughout
+- [ ] Under 2,000 words (3,000 max)
+- [ ] Detailed content in `references/`, not SKILL.md
+- [ ] Every bundled resource is referenced in SKILL.md
+
+### Step 6 — Iterate
+
+Use the skill on real tasks, notice struggles, improve. Common fixes:
+- Strengthen trigger phrases in description
+- Move long sections from SKILL.md to `references/`
+- Remove nuance clauses; restructure as conditionals instead
+
+---
+
+## SDO Audit — Evaluating Existing Skills
+
+To audit a set of existing skills for SDO compliance:
+
+1. Extract all `description:` fields with `grep -rn "^description:" .claude/skills/*/SKILL.md`
+2. For each description, check: does it describe WHEN to trigger, or HOW/WHAT the skill does?
+3. Flag violations: workflow summaries, capability lists, nuance clauses, missing third person
+4. Rewrite flagged descriptions to triggering conditions only
+
+See `references/sdo-and-failure-matching.md` for the failure-type matching table, which governs how to fix body content as well as descriptions.
+
+---
+
+## Additional Resources
+
+- **`references/sdo-and-failure-matching.md`** — Full SDO examples, character budget guidance, and the failure-type/guidance-form matching table

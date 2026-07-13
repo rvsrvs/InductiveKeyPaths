@@ -217,9 +217,11 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Review a PlanN.md for conformance | `plan-review` skill |
 | Dispatch independent agents concurrently | `parallel-agents` skill |
 | Iterate sequentially over a list of items | `for-each` skill |
-| Set up an isolated worktree for an agent | `worktree-usage` skill |
+| Set up an isolated worktree for an agent | `git-worktree` skill |
 | Full-package coding-standards audit | `package-standards-review` skill |
 | Pre-flight and commit | `git-commit` skill |
+| Push with rebase and conflict detection | `git-push` skill |
+| Create a pull request via GitHub CLI | `gh-pr-create` skill |
 | Generate a Mermaid diagram for a .md file | `mermaid-diagram` skill |
 | Verify lens P1–P8 formal properties | `lens-law-verifier` skill |
 | Verify prism round-trip laws | `prism-law-verifier` skill |
