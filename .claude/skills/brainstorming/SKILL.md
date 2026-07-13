@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Use before any creative work — adding features, designing new Swift types, changing protocol structure, or any modification where the approach is not already specified in a PlanN.md. Do NOT use when implementing a phase that already has a written plan.
+description: This skill should be used when the user is adding a feature, designing a new Swift type, changing protocol structure, or considering any approach not yet specified in a PlanN.md.
 ---
 
 # Brainstorming Ideas Into Designs

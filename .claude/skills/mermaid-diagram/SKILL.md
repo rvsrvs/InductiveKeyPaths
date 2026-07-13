@@ -1,6 +1,6 @@
 ---
 name: mermaid-diagram
-description: Use when the user asks for a diagram, flowchart, architecture visualization, sequence diagram, or any Mermaid chart to embed in a markdown file.
+description: This skill should be used when the user asks for a diagram, flowchart, architecture visualization, sequence diagram, or any Mermaid chart to embed in a markdown file.
 argument-hint: [diagram description or requirements]
 allowed-tools: Bash(*), Read, Write, Edit, Glob, Grep
 ---

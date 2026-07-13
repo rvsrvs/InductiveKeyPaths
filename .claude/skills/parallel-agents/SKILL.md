@@ -1,6 +1,6 @@
 ---
 name: parallel-agents
-description: Use when 2+ independent questions can be answered without shared state — research, review, or exploration tasks. Do NOT use for implementation phases — those are sequentially gated.
+description: This skill should be used when 2 or more research, review, or exploration tasks can run independently — questions whose answers do not depend on each other.
 ---
 
 # Parallel Agents

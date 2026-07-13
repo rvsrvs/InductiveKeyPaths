@@ -1,6 +1,6 @@
 ---
 name: coding-standards
-description: Use before marking any phase complete or before creating a PR. Checks Swift code for compliance with this project's coding standards.
+description: This skill should be used before marking any phase complete or before creating a PR.
 ---
 
 # Coding Standards Review

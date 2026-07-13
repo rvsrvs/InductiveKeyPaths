@@ -1,6 +1,6 @@
 ---
 name: for-each
-description: Use when processing a list of items (files, targets, phases) one at a time in sequence where items must not overlap or run simultaneously. Use parallel-agents instead when items are independent.
+description: This skill should be used when the user asks to process a list of items — files, targets, or phases — sequentially.
 ---
 
 # For-Each

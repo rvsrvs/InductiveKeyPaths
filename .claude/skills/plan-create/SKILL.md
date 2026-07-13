@@ -1,6 +1,6 @@
 ---
 name: plan-create
-description: Use when the user asks to create or draft a new PlanN.md for the InductiveKeyPath project.
+description: This skill should be used when the user asks to create or draft a new PlanN.md for the InductiveKeyPath project.
 ---
 
 # Plan Create — InductiveKeyPath

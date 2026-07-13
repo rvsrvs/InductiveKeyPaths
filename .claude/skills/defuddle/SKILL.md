@@ -1,13 +1,13 @@
 ---
 name: defuddle
-description: This skill should be used instead of WebFetch when the user provides a URL and says anything like "read this", "fetch this page", "summarize this article", or "look at this link" — for online documentation, articles, blog posts, Swift Evolution proposals, or any standard web page. Removes navigation, ads, and clutter to save tokens. Do NOT use for URLs ending in .md (already markdown — use WebFetch directly).
+description: This skill should be used when the user provides a URL and says anything like "read this", "fetch this page", "summarize this article", or "look at this link" — for online documentation, articles, blog posts, or Swift Evolution proposals.
 source: https://github.com/kepano/obsidian-skills/tree/main/skills/defuddle
 allowed-tools: Bash(defuddle *)
 ---
 
 # Defuddle
 
-Use Defuddle CLI to extract clean readable content from web pages. Prefer over WebFetch for standard web pages — it removes navigation, ads, and clutter, reducing token usage.
+Use Defuddle CLI to extract clean readable content from web pages. Prefer over WebFetch for standard web pages — it removes navigation, ads, and clutter, reducing token usage. If the URL ends in `.md`, use WebFetch directly instead — the content is already markdown.
 
 If not installed: `npm install -g defuddle`
 

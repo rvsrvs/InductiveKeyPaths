@@ -74,6 +74,21 @@ Run `swiftformat .` from the package root. It rewrites files in place. Add any r
 
 Run `swiftlint` from the package root. Require zero violations.
 
+### 6. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
+
+Trigger this step when the staged set includes any of:
+- `.claude/skills/*/SKILL.md` — review that skill directly
+- `.claude/skills/*/references/*` — review the owning skill (the `SKILL.md` one level up)
+- `CLAUDE.md` or `AGENTS.md` — review every skill named in the changed file's Tools
+  table or agent manifest to confirm the reference is still valid and the skill is
+  SDO-compliant
+
+Invoke the `skill-review` skill on each affected `SKILL.md`. Require zero **Must fix**
+findings before proceeding.
+
+**Should fix** findings must be surfaced to the user but do not block the commit — note
+them in the completion report so they can be addressed in a follow-up.
+
 ---
 
 ## Staging and commit

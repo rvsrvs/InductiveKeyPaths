@@ -215,6 +215,8 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Brainstorm/design before planning | `brainstorming` skill |
 | Create a new PlanN.md | `plan-create` skill |
 | Review a PlanN.md for conformance | `plan-review` skill |
+| Create a new skill | `skill-creator` skill |
+| Review a skill for SDO and quality | `skill-review` skill |
 | Dispatch independent agents concurrently | `parallel-agents` skill |
 | Iterate sequentially over a list of items | `for-each` skill |
 | Set up an isolated worktree for an agent | `git-worktree` skill |

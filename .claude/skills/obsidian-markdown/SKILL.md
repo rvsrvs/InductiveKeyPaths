@@ -1,6 +1,6 @@
 ---
 name: obsidian-markdown
-description: This skill should be used when creating or editing files in wiki/, or when the user says "create a note", "link between notes", "embed a PDF", "wikilinks", "callouts", "frontmatter properties", "tags", "embeds", or any Obsidian-specific note syntax. Covers Obsidian Flavored Markdown extensions to CommonMark: wikilinks, embeds, callouts, and properties.
+description: This skill should be used when creating or editing files in wiki/, or when the user says "create a note", "link between notes", "embed a PDF", "wikilinks", "callouts", "frontmatter properties", "tags", "embeds", or any Obsidian-specific note syntax.
 source: https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-markdown
 allowed-tools: Read, Write, Edit
 ---

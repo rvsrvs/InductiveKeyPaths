@@ -1,6 +1,6 @@
 ---
 name: phase-ledger
-description: Use at plan start to check which phases are already complete, and after each phase commit to record progress. Survives context compaction across long multi-phase runs.
+description: This skill should be used at the start of any plan implementation and immediately after committing each completed phase.
 ---
 
 # Phase Ledger
