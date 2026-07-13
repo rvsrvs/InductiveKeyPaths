@@ -1270,12 +1270,12 @@ Stage all Plan 2 changes, create a single commit, and tag `0.2.0`.
 
 ### Checklist
 
-- [ ] All prior phase checklists are `[x]`
-- [ ] `git status` shows only expected Plan 2 files staged
-- [ ] Commit created with the message above
-- [ ] `git tag -a 0.2.0` created on HEAD commit
-- [ ] `git describe --tags HEAD` outputs `0.2.0`
-- [ ] `CHANGELOG.md` Plan 2 Phase 9 entry and overall Plan 2 summary added
+- [x] All prior phase checklists are `[x]`
+- [x] `git status` shows only expected Plan 2 files staged
+- [x] Commit created with the message above
+- [x] `git tag -a 0.2.0` created on HEAD commit
+- [x] `git describe --tags HEAD` outputs `0.2.0`
+- [x] `CHANGELOG.md` Plan 2 Phase 9 entry and overall Plan 2 summary added
 
 ---
 
