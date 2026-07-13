@@ -30,7 +30,7 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 
 | Page | Summary |
 |---|---|
-| [[MacroSystem]] | `#inductive`, `@Inductive(keyPath:)`, `@Inductive(rootKeyPath:)`, `@Prism` |
+| [[MacroSystem]] | `#inductive`, `@Inductive(keyPath:)`, `@Inductive(keyPath:)`, `@Prism` |
 
 ## Theory
 

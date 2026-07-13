@@ -30,7 +30,7 @@ This is the statement that the forgetful functor **U : FreeKeyPath → Swft** is
 
 **Algebra:** extensional equality `~=`, prefix ordering `>=~`/`<=~`, `classify`. See [[OpticAlgebra]].
 
-**Macros:** `#inductive`, `@Inductive(keyPath:)`, `@Inductive(rootKeyPath:)`. See [[MacroSystem]].
+**Macros:** `#inductive`, `@Inductive(keyPath:)`, `@Inductive(keyPath:)`. See [[MacroSystem]].
 
 **Formal properties:** [[LensLaws]] (P1–P8).
 

@@ -733,9 +733,9 @@ inductive structure:
                                                     Layer 2: InductiveTraversal static
 
 @Inductive(keyPath:)       existing     → (Plan 0) single InductiveKeyPath (DependentTypes conformance)
-@Inductive(rootKeyPath:)   existing     → (Plan 0) prefix hierarchy of InductiveKeyPaths
+@Inductive(keyPath:)   existing     → (Plan 0) prefix hierarchy of InductiveKeyPaths
 @Inductive(casePath:)      new          → (Plan 6) single InductiveCasePath (DependentTypes conformance)
-@Inductive(rootCasePath:)  new          → (Plan 6) prefix hierarchy crossing prism boundaries
+@Inductive(casePath:)  new          → (Plan 6) prefix hierarchy crossing prism boundaries
 ```
 
 ### 5.10 Phase C Checklist — InductiveCasePath / Prisms  *(Plan 2 + Plan 3)*

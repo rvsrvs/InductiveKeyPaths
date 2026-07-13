@@ -53,7 +53,7 @@ system.
 Given:
 
 ```swift
-@Inductive(rootKeyPath: \Company.division.region.hub)
+@Inductive(keyPath: \Company.division.region.hub)
 public struct CompanyToHub {}
 ```
 
@@ -389,7 +389,7 @@ The `@Inductive` attached macro is the primary way all five protocols are
 satisfied simultaneously. Given:
 
 ```swift
-@Inductive(rootKeyPath: \Company.division.region.hub)
+@Inductive(keyPath: \Company.division.region.hub)
 public struct CompanyToHub {}
 ```
 

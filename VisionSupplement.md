@@ -228,7 +228,7 @@ InductiveKeyPath(\GrandParent.parent1, InductiveKeyPath(\.base1, \.i))
 
 The `child` field in `.branch` uses `any InductiveKeyPathElement<Next, Value>` to
 erase the child's own `Next` type — the GADT limitation described in §4.2. The
-`@Inductive(rootKeyPath:)` macro generates a complementary **prefix struct hierarchy**
+`@Inductive(keyPath:)` macro generates a complementary **prefix struct hierarchy**
 (not a suffix/tail hierarchy): a family of named `DependentTypes`-conforming structs,
 each holding the path from `Root` up to a specific hop. This is the dual of the
 inductive unfolding — a co-inductive prefix lattice rather than an inductive suffix
@@ -465,7 +465,7 @@ public struct GrandParentToInt {}
 This is the analogue of the `DependentTypes` term former in the
 `compositional-ai/macros` package, specialised to `InductiveKeyPath`.
 
-### 8.3 `@Inductive(rootKeyPath:)` — Prefix Lattice Term Former
+### 8.3 `@Inductive(keyPath:)` — Prefix Lattice Term Former
 
 The second attached macro form generates a **prefix lattice**: a family of
 `DependentTypes`-conforming structs, one per hop, each encoding the morphism from
@@ -474,7 +474,7 @@ an entire co-inductive prefix hierarchy from a single annotation, together with 
 outer struct conforming to `DependentTypes` for the full path:
 
 ```swift
-@Inductive(rootKeyPath: \Company.division.region.hub)
+@Inductive(keyPath: \Company.division.region.hub)
 public struct CompanyToHub {}
 // CompanyToHub.Division.value        : Company → Division  (1-hop morphism)
 // CompanyToHub.Division.Region.value : Company → Region    (2-hop morphism)
@@ -486,8 +486,8 @@ The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ H
 Every struct in the lattice is extensionally equal to every other struct whose `value`
 encodes the same morphism (`~=` is true across the lattice at equal depths).
 
-A generic form (`@Inductive<Root>(rootKeyPath: \.a.b.c)`) and an explicit-names form
-(`@Inductive(rootKeyPath:names:)`) are also provided; see `Vision.md` §"What the Macros Generate".
+A generic form (`@Inductive<Root>(keyPath: \.a.b.c)`) and an explicit-names form
+(`@Inductive(keyPath:names:)`) are also provided; see `Vision.md` §"What the Macros Generate".
 
 ---
 

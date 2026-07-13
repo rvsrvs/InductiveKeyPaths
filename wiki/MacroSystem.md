@@ -24,28 +24,14 @@ Constructs an `InductiveKeyPath` value from a composed key path literal. Root ty
 
 ---
 
-## `@Inductive(keyPath:)` — type-level term former
-
-Generates a `DependentTypes` conformance for the annotated struct. The struct body remains empty; the type identity IS the specific key path.
-
-```swift
-@Inductive(keyPath: \Company.division.region.hub.city)
-public struct HubCity {}
-
-// HubCity.value : InductiveKeyPath<Company, Division, String>
-// HubCity.D.Next: Division — first intermediate type, no instance needed
-```
-
----
-
-## `@Inductive(rootKeyPath:)` — prefix lattice term former
+## `@Inductive(keyPath:)` — prefix lattice term former
 
 Generates a full prefix struct hierarchy: one `DependentTypes`-conforming struct per hop, each holding the path from `Root` up to that hop. Two equivalent syntactic forms:
 
 ```swift
-@Inductive(rootKeyPath: \Company.division.region.hub)
+@Inductive(keyPath: \Company.division.region.hub)
 // OR
-@Inductive<Company>(rootKeyPath: \.division.region.hub)
+@Inductive<Company>(keyPath: \.division.region.hub)
 
 // Generates:
 // CompanyToHub.Division.value            : Company → Division
@@ -54,7 +40,7 @@ Generates a full prefix struct hierarchy: one `DependentTypes`-conforming struct
 // CompanyToHub.value                     : Company → Hub (= Hub.value)
 ```
 
-Explicit-names form: `@Inductive(rootKeyPath:names:)`.
+Explicit-names form: `@Inductive(keyPath:names:)`.
 
 The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ Hub ≡ CompanyToHub`.
 
