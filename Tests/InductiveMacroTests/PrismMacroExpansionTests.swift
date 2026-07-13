@@ -23,9 +23,7 @@ struct PrismMacroSingleValueExpansionTests {
                 case active(Int)
 
                 public enum Prisms {
-                    public static let active: InductiveCasePath<Status, Never, Int> =
-                        .leaf(\Status.Cases.active)
-
+                    public static let active: InductiveCasePath<Status, Never, Int> = .leaf(\Status.Cases.active)
                     public struct ActiveNode: PrismTypes {
                         public typealias Root = Status
                         public typealias Predecessor = Status
@@ -43,17 +41,14 @@ struct PrismMacroSingleValueExpansionTests {
             extension Status: CasePathable {
                 public struct AllCasePaths {
                     public var active: AnyCasePath<Status, Int> {
-                        AnyCasePath(
-                            embed: {
+                        AnyCasePath(embed: {
                                 .active($0)
-                            },
-                            extract: {
+                            }, extract: {
                                 if case let .active(v) = $0 {
                                     return v
                                 }
                                 return nil
-                            }
-                        )
+                            })
                     }
                 }
                 public static var allCasePaths: AllCasePaths {
@@ -85,9 +80,7 @@ struct PrismMacroZeroValueExpansionTests {
                 case enabled
 
                 public enum Prisms {
-                    public static let enabled: InductiveCasePath<Flag, Never, Void> =
-                        .leaf(\Flag.Cases.enabled)
-
+                    public static let enabled: InductiveCasePath<Flag, Never, Void> = .leaf(\Flag.Cases.enabled)
                     public struct EnabledNode: PrismTypes {
                         public typealias Root = Flag
                         public typealias Predecessor = Flag
@@ -105,17 +98,14 @@ struct PrismMacroZeroValueExpansionTests {
             extension Flag: CasePathable {
                 public struct AllCasePaths {
                     public var enabled: AnyCasePath<Flag, Void> {
-                        AnyCasePath(
-                            embed: { _ in
+                        AnyCasePath(embed: { _ in
                                 .enabled
-                            },
-                            extract: {
+                            }, extract: {
                                 if case .enabled = $0 {
                                     return ()
                                 }
                                 return nil
-                            }
-                        )
+                            })
                     }
                 }
                 public static var allCasePaths: AllCasePaths {
@@ -147,9 +137,7 @@ struct PrismMacroMultiValueExpansionTests {
                 case failure(Int, String)
 
                 public enum Prisms {
-                    public static let failure: InductiveCasePath<Result, Never, (Int, String)> =
-                        .leaf(\Result.Cases.failure)
-
+                    public static let failure: InductiveCasePath<Result, Never, (Int, String)> = .leaf(\Result.Cases.failure)
                     public struct FailureNode: PrismTypes {
                         public typealias Root = Result
                         public typealias Predecessor = Result
@@ -167,17 +155,14 @@ struct PrismMacroMultiValueExpansionTests {
             extension Result: CasePathable {
                 public struct AllCasePaths {
                     public var failure: AnyCasePath<Result, (Int, String)> {
-                        AnyCasePath(
-                            embed: {
+                        AnyCasePath(embed: {
                                 .failure($0.0, $0.1)
-                            },
-                            extract: {
+                            }, extract: {
                                 if case let .failure(a, b) = $0 {
                                     return (a, b)
                                 }
                                 return nil
-                            }
-                        )
+                            })
                     }
                 }
                 public static var allCasePaths: AllCasePaths {
@@ -213,13 +198,9 @@ struct PrismMacroMixedShapeExpansionTests {
                 case point
 
                 public enum Prisms {
-                    public static let circle: InductiveCasePath<Shape, Never, Double> =
-                        .leaf(\Shape.Cases.circle)
-                    public static let rectangle: InductiveCasePath<Shape, Never, (Double, Double)> =
-                        .leaf(\Shape.Cases.rectangle)
-                    public static let point: InductiveCasePath<Shape, Never, Void> =
-                        .leaf(\Shape.Cases.point)
-
+                    public static let circle: InductiveCasePath<Shape, Never, Double> = .leaf(\Shape.Cases.circle)
+                    public static let rectangle: InductiveCasePath<Shape, Never, (Double, Double)> = .leaf(\Shape.Cases.rectangle)
+                    public static let point: InductiveCasePath<Shape, Never, Void> = .leaf(\Shape.Cases.point)
                     public struct CircleNode: PrismTypes {
                         public typealias Root = Shape
                         public typealias Predecessor = Shape
@@ -259,43 +240,34 @@ struct PrismMacroMixedShapeExpansionTests {
             extension Shape: CasePathable {
                 public struct AllCasePaths {
                     public var circle: AnyCasePath<Shape, Double> {
-                        AnyCasePath(
-                            embed: {
+                        AnyCasePath(embed: {
                                 .circle($0)
-                            },
-                            extract: {
+                            }, extract: {
                                 if case let .circle(v) = $0 {
                                     return v
                                 }
                                 return nil
-                            }
-                        )
+                            })
                     }
                     public var rectangle: AnyCasePath<Shape, (Double, Double)> {
-                        AnyCasePath(
-                            embed: {
+                        AnyCasePath(embed: {
                                 .rectangle($0.0, $0.1)
-                            },
-                            extract: {
+                            }, extract: {
                                 if case let .rectangle(a, b) = $0 {
                                     return (a, b)
                                 }
                                 return nil
-                            }
-                        )
+                            })
                     }
                     public var point: AnyCasePath<Shape, Void> {
-                        AnyCasePath(
-                            embed: { _ in
+                        AnyCasePath(embed: { _ in
                                 .point
-                            },
-                            extract: {
+                            }, extract: {
                                 if case .point = $0 {
                                     return ()
                                 }
                                 return nil
-                            }
-                        )
+                            })
                     }
                 }
                 public static var allCasePaths: AllCasePaths {

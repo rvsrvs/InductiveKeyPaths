@@ -45,20 +45,8 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
             return []
         }
 
-        let typeName = enumDecl.name.text
         let cases = collectCases(from: enumDecl)
-        let allCasePathsBody = cases
-            .map { generateAllCasePathsProperty(typeName: typeName, caseInfo: $0) }
-            .joined(separator: "\n")
-
-        return try [ExtensionDeclSyntax("""
-        extension \(type.trimmed): CasePathable {
-            public struct AllCasePaths {
-        \(raw: allCasePathsBody)
-            }
-            public static var allCasePaths: AllCasePaths { .init() }
-        }
-        """)]
+        return try [ExtensionDeclSyntax(casePathable: cases, conformingTo: type)]
     }
 
     // MARK: MemberMacro — Layer 2 + 3: Prisms enum
@@ -75,8 +63,7 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
 
         let typeName = enumDecl.name.text
         let cases = collectCases(from: enumDecl)
-        let prismsSource = generatePrismsEnum(typeName: typeName, cases: cases)
-        let prismsDecl: DeclSyntax = "\(raw: prismsSource)"
+        let prismsDecl = try DeclSyntax(EnumDeclSyntax(prisms: cases, for: typeName))
         return [prismsDecl]
     }
 }
@@ -105,79 +92,5 @@ extension PrismAttachedMacro {
             }
         }
         return result
-    }
-}
-
-// MARK: - Layer 1 code generation
-
-extension PrismAttachedMacro {
-    private static func generateAllCasePathsProperty(typeName: String, caseInfo: CaseInfo) -> String {
-        let embedClosure: String
-        let extractStatement: String
-
-        switch caseInfo.paramCount {
-            case 0:
-                embedClosure = "{ _ in .\(caseInfo.name) }"
-                extractStatement = "if case .\(caseInfo.name) = $0 { return () }"
-            case 1:
-                embedClosure = "{ .\(caseInfo.name)($0) }"
-                extractStatement = "if case let .\(caseInfo.name)(v) = $0 { return v }"
-            default:
-                let indices = Array(0 ..< caseInfo.paramCount)
-                let tupleArgs = indices.map { "$0.\($0)" }.joined(separator: ", ")
-                let bindVars = indices.map { String.tupleVar(at: $0) }.joined(separator: ", ")
-                let tupleReturn = "(" + indices.map { String.tupleVar(at: $0) }.joined(separator: ", ") + ")"
-                embedClosure = "{ .\(caseInfo.name)(\(tupleArgs)) }"
-                extractStatement = "if case let .\(caseInfo.name)(\(bindVars)) = $0 { return \(tupleReturn) }"
-        }
-
-        return [
-            "        public var \(caseInfo.name): AnyCasePath<\(typeName), \(caseInfo.valueType)> {",
-            "            AnyCasePath(",
-            "                embed: \(embedClosure),",
-            "                extract: {",
-            "                    \(extractStatement)",
-            "                    return nil",
-            "                }",
-            "            )",
-            "        }",
-        ].joined(separator: "\n")
-    }
-}
-
-// MARK: - Layer 2 + 3 code generation
-
-extension PrismAttachedMacro {
-    private static func generatePrismsEnum(typeName: String, cases: [CaseInfo]) -> String {
-        var lines = ["public enum Prisms {"]
-
-        // Layer 2 — InductiveCasePath statics
-        for c in cases {
-            lines.append(
-                "    public static let \(c.name): InductiveCasePath<\(typeName), Never, \(c.valueType)> ="
-            )
-            lines.append("        .leaf(\\\(typeName).Cases.\(c.name))")
-        }
-
-        lines.append("")
-
-        // Layer 3 — PrismTypes node structs
-        for c in cases {
-            let nodeName = c.name.upperCamelCased + "Node"
-            lines += [
-                "    public struct \(nodeName): PrismTypes {",
-                "        public typealias Root = \(typeName)",
-                "        public typealias Predecessor = \(typeName)",
-                "        public typealias Value = \(c.valueType)",
-                "        public static var caseStep: CasePath<\(typeName), \(c.valueType)> {",
-                "            \\\(typeName).Cases.\(c.name)",
-                "        }",
-                "        public static var components: [AnyKeyPath] { [caseStep] }",
-                "    }",
-            ]
-        }
-
-        lines.append("}")
-        return lines.joined(separator: "\n")
     }
 }

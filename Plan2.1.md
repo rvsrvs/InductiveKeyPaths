@@ -617,19 +617,19 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `VariableDeclSyntax+CasePath.swift` created in `InductiveKeyPathSyntax`
-- [ ] `EnumDeclSyntax+Prisms.swift` created in `InductiveKeyPathSyntax`
-- [ ] `ExtensionDeclSyntax+CasePathable.swift` created in `InductiveKeyPathSyntax`
-- [ ] `generateAllCasePathsProperty(typeName:caseInfo:)` removed from `PrismAttachedMacro.swift`
-- [ ] `generatePrismsEnum(typeName:cases:)` removed from `PrismAttachedMacro.swift`
-- [ ] `\(raw: allCasePathsBody)` injection removed from `PrismAttachedMacro.swift`
-- [ ] `DeclSyntax("\(raw: prismsSource)")` injection removed from `PrismAttachedMacro.swift`
-- [ ] All existing snapshot tests in `InductiveMacroTests` pass without modification
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `VariableDeclSyntax+CasePath.swift` created in `InductiveKeyPathSyntax`
+- [x] `EnumDeclSyntax+Prisms.swift` created in `InductiveKeyPathSyntax`
+- [x] `ExtensionDeclSyntax+CasePathable.swift` created in `InductiveKeyPathSyntax`
+- [x] `generateAllCasePathsProperty(typeName:caseInfo:)` removed from `PrismAttachedMacro.swift`
+- [x] `generatePrismsEnum(typeName:cases:)` removed from `PrismAttachedMacro.swift`
+- [x] `\(raw: allCasePathsBody)` injection removed from `PrismAttachedMacro.swift`
+- [x] `DeclSyntax("\(raw: prismsSource)")` injection removed from `PrismAttachedMacro.swift`
+- [x] All existing snapshot tests in `InductiveMacroTests` pass without modification
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

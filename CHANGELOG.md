@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2.1 — Phase 3] — 2026-07-13
+
+### Context
+
+**Plan series:** Plan 2.1 of 6 (see Evolution.md).
+**Phase goal:** Replace all string-based code generation in `PrismAttachedMacro.swift` with SwiftSyntax node constructors in the `InductiveKeyPathSyntax` helper target, removing every `\(raw:)` injection from the prism macro.
+
+### Added
+- `Sources/InductiveKeyPathSyntax/VariableDeclSyntax+CasePath.swift` — `VariableDeclSyntax(casePathProperty:typeName:)` building `public var caseName: AnyCasePath<TypeName, ValueType> { AnyCasePath(embed:extract:) }`; private `ClosureExprSyntax(embedding:)` and `ClosureExprSyntax(extracting:)` extension inits covering zero-, single-, and multi-value cases
+- `Sources/InductiveKeyPathSyntax/EnumDeclSyntax+Prisms.swift` — `EnumDeclSyntax(prisms:for:)` building `public enum Prisms` with Layer 2 `static let` leaves and Layer 3 `PrismTypes`-conforming node structs; private `StructDeclSyntax(prismNode:typeName:)` extension init
+- `Sources/InductiveKeyPathSyntax/ExtensionDeclSyntax+CasePathable.swift` — `ExtensionDeclSyntax(casePathable:conformingTo:)` building `extension TypeName: CasePathable { public struct AllCasePaths { ... }; public static var allCasePaths }` entirely as SwiftSyntax nodes
+
+### Changed
+- `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — removed `generateAllCasePathsProperty(typeName:caseInfo:)` and `generatePrismsEnum(typeName:cases:)` string generators; replaced all `\(raw:)` injection with `ExtensionDeclSyntax(casePathable:conformingTo:)` and `EnumDeclSyntax(prisms:for:)` calls; zero string injection remains in the file
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — updated inline `assertMacro` snapshots to match AST-derived formatting (semantically identical; `BasicFormat` normalizes differently than the old string generator)
+
+### Build
+- Clean build ✓ — all targets build with zero errors and zero warnings; 177/177 tests pass; swiftformat and swiftlint report 0 violations.
+
+---
+
 ## [Plan 2.1 — Phase 2] — 2026-07-13
 
 ### Context
