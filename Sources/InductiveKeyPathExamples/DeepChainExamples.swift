@@ -2,21 +2,21 @@ import ExampleModels
 import KeyPathAlgebra
 @_spi(Internals) import InductiveKeyPath
 
-/// A namespace struct that collects deep-chain path constants using #keypath.
+/// A namespace struct that collects deep-chain path constants using #inductiveDecl.
 ///
-/// #keypath works at type-member scope — the only context where Swift 6's
+/// #inductiveDecl works at type-member scope — the only context where Swift 6's
 /// @freestanding(declaration, names: arbitrary) resolves introduced names.
 /// In function bodies or at global scope, use `let x = #inductive(...)` instead.
 private struct DeepChainPaths {
-    #keypath("hubCity", \Company.division.region.hub.city)
-    #keypath("deptName", \Company.division.region.hub.department.name)
-    #keypath("headcount", \Company.division.region.hub.department.team.headcount)
-    #keypath("division", \Company.division)
-    #keypath("region", \Company.division.region)
-    #keypath("teamName", \Company.division.region.hub.department.team.name)
+    #inductiveDecl("hubCity", \Company.division.region.hub.city)
+    #inductiveDecl("deptName", \Company.division.region.hub.department.name)
+    #inductiveDecl("headcount", \Company.division.region.hub.department.team.headcount)
+    #inductiveDecl("division", \Company.division)
+    #inductiveDecl("region", \Company.division.region)
+    #inductiveDecl("teamName", \Company.division.region.hub.department.team.name)
 }
 
-/// Demonstrates #keypath and #inductive on paths with 5 and 6 components.
+/// Demonstrates #inductiveDecl and #inductive on paths with 5 and 6 components.
 ///
 /// The macro's code generator uses a uniform recursive strategy: for chains of
 /// 1 component it emits a leaf call; for 2 components a direct 2-arg call; for
@@ -95,7 +95,7 @@ public func runDeepChainExamples() {
             )
         )
     )
-    print("Manual construction equals #keypath expansion:")
+    print("Manual construction equals #inductiveDecl expansion:")
     print("  headcount == headcountManual: \(p.headcount == headcountManual)")
     print()
 }

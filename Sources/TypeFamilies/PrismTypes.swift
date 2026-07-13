@@ -13,12 +13,12 @@
 ///
 /// | Protocol | Step type | Source structure |
 /// |---|---|---|
-/// | `LensTypes`  | `KeyPath<Predecessor, Value>`     | product (struct) |
-/// | `PrismTypes` | `CaseKeyPath<Predecessor, Value>` | sum (enum)       |
+/// | `LensTypes`  | `KeyPath<Predecessor, Value>`  | product (struct) |
+/// | `PrismTypes` | `CasePath<Predecessor, Value>` | sum (enum)       |
 ///
 /// ### `components` and the path algebra
 ///
-/// Because `CaseKeyPath<Root, Value>` is a `KeyPath<Case<Root>, Case<Value>>`,
+/// Because `CasePath<Root, Value>` is a `KeyPath<Case<Root>, Case<Value>>`,
 /// it IS an `AnyKeyPath`. This means prism steps can sit in the same
 /// `components: [AnyKeyPath]` array as lens steps, and the path-algebra
 /// operators (`>=~`, `<=~`, etc.) are applicable uniformly.
@@ -30,10 +30,10 @@
 ///
 /// - SeeAlso: ``LensTypes``, ``CasePathable``, ``OpticPathTypes``
 public protocol PrismTypes: OpticPathTypes {
-    /// Single incremental CaseKeyPath from the parent's Value to this node's Value.
-    static var caseStep: CaseKeyPath<Predecessor, Value> { get }
+    /// Single incremental CasePath from the parent's Value to this node's Value.
+    static var caseStep: CasePath<Predecessor, Value> { get }
     /// Accumulated components from Root to Value, each erased to AnyKeyPath.
-    /// Each entry is either a `KeyPath` (lens step) or a `CaseKeyPath` (prism step).
+    /// Each entry is either a `KeyPath` (lens step) or a `CasePath` (prism step).
     static var components: [AnyKeyPath] { get }
 }
 

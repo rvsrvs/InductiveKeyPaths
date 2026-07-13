@@ -13,9 +13,9 @@ public protocol InductiveCasePathElement<Root, Value>: Sendable {
 // MARK: - InductiveCasePath
 
 public enum InductiveCasePath<Root, Next, Value>: @unchecked Sendable, InductiveTypes {
-    case leaf(CaseKeyPath<Root, Value>)
+    case leaf(CasePath<Root, Value>)
     case branch(
-        caseKeyPath: CaseKeyPath<Root, Next>,
+        casePath: CasePath<Root, Next>,
         child: any InductiveCasePathElement<Next, Value>
     )
 }
@@ -23,8 +23,8 @@ public enum InductiveCasePath<Root, Next, Value>: @unchecked Sendable, Inductive
 // MARK: - Leaf initializer
 
 public extension InductiveCasePath where Next == Never {
-    init(caseKeyPath: CaseKeyPath<Root, Value>) {
-        self = .leaf(caseKeyPath)
+    init(casePath: CasePath<Root, Value>) {
+        self = .leaf(casePath)
     }
 }
 

@@ -16,7 +16,7 @@ import KeyPathAlgebra
 // by hand:
 //
 //   extension HubCity: DependentTypes {
-//       #keypath("value", \Company.division.region.hub.city, access: .public, static: true)
+//       #inductiveDecl("value", \Company.division.region.hub.city, access: .public, static: true)
 //       var next: D.Next.Type { D.Next.self }
 //   }
 //

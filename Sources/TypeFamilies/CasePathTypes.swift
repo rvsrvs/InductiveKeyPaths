@@ -1,22 +1,22 @@
-/// A phantom wrapper used to form ``CaseKeyPath`` values.
+/// A phantom wrapper used to form ``CasePath`` values.
 ///
 /// `Case<Value>` carries embed and extract closures that mirror those
 /// of an ``AnyCasePath``. The **key path through** a `Case` wrapper is
-/// what becomes a ``CaseKeyPath`` — the wrapper itself is never stored
+/// what becomes a ``CasePath`` — the wrapper itself is never stored
 /// at runtime.
 ///
-/// ### How `CaseKeyPath` values are formed
+/// ### How `CasePath` values are formed
 ///
 /// The `@dynamicMemberLookup` subscript defined in `CasePathable.swift`
 /// chains through `AllCasePaths`, so the expression
 /// `\NetworkError.Cases.timeout` desugars to a `KeyPath<Case<NetworkError>,
-/// Case<Duration>>` — which is a `CaseKeyPath<NetworkError, Duration>`.
+/// Case<Duration>>` — which is a `CasePath<NetworkError, Duration>`.
 ///
-/// Because `CaseKeyPath<Root, Value>` IS a `KeyPath`, it IS an `AnyKeyPath`,
+/// Because `CasePath<Root, Value>` IS a `KeyPath`, it IS an `AnyKeyPath`,
 /// and prism steps can sit in the same `components: [AnyKeyPath]` array
 /// as lens steps.
 ///
-/// - SeeAlso: ``CaseKeyPath``, ``AnyCasePath``, ``CasePathable``
+/// - SeeAlso: ``CasePath``, ``AnyCasePath``, ``CasePathable``
 @dynamicMemberLookup
 public struct Case<Value>: Sendable {
     // swiftlint:disable:next embedded_swift_no_any
@@ -40,8 +40,8 @@ public extension Case {
         self.init(embed: { $0 }, extract: { $0 })
     }
 
-    /// Constructs a `Case` from a ``CaseKeyPath`` (used in ``CasePathable`` subscripts).
-    init<Root>(_ keyPath: CaseKeyPath<Root, Value>) {
+    /// Constructs a `Case` from a ``CasePath`` (used in ``CasePathable`` subscripts).
+    init<Root>(_ keyPath: CasePath<Root, Value>) {
         self = Case<Root>()[keyPath: keyPath]
     }
 
@@ -63,18 +63,18 @@ public extension Case {
 /// lens steps in the same `components` array.
 ///
 /// The expression `\NetworkError.Cases.timeout` produces a value of type
-/// `CaseKeyPath<NetworkError, Duration>` (assuming `timeout` carries a
+/// `CasePath<NetworkError, Duration>` (assuming `timeout` carries a
 /// `Duration` payload).
 ///
-/// - SeeAlso: ``Case``, ``AnyCasePath``, ``PartialCaseKeyPath``
-public typealias CaseKeyPath<Root, Value> = KeyPath<Case<Root>, Case<Value>>
+/// - SeeAlso: ``Case``, ``AnyCasePath``, ``PartialCasePath``
+public typealias CasePath<Root, Value> = KeyPath<Case<Root>, Case<Value>>
 
-/// Partially type-erased case key path — erases the `Value` type parameter.
+/// Partially type-erased case path — erases the `Value` type parameter.
 ///
 /// Analogous to `PartialKeyPath<Root>` for regular key paths.
 ///
-/// - SeeAlso: ``CaseKeyPath``
-public typealias PartialCaseKeyPath<Root> = PartialKeyPath<Case<Root>>
+/// - SeeAlso: ``CasePath``
+public typealias PartialCasePath<Root> = PartialKeyPath<Case<Root>>
 
 public extension Case {
     /// Chains this `Case` through one more case path step via `AllCasePaths`.

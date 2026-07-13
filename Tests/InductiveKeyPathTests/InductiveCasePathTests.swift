@@ -36,7 +36,7 @@ struct InductiveCasePathTests {
     func q1_kleisliComposition_branch() {
         let innerPath: InductiveCasePath<Color, Never, Int> = .leaf(\Color.Cases.red)
         let branchPath: InductiveCasePath<Pixel, Color, Int> = .branch(
-            caseKeyPath: \Pixel.Cases.colored,
+            casePath: \Pixel.Cases.colored,
             child: innerPath
         )
         let root = Pixel.colored(.red(42))
@@ -57,7 +57,7 @@ struct InductiveCasePathTests {
     func q2_branch_componentCount_isTwo() {
         let innerPath: InductiveCasePath<Color, Never, Int> = .leaf(\Color.Cases.red)
         let branchPath: InductiveCasePath<Pixel, Color, Int> = .branch(
-            caseKeyPath: \Pixel.Cases.colored,
+            casePath: \Pixel.Cases.colored,
             child: innerPath
         )
         #expect(branchPath.componentKeyPaths.count == 2)
@@ -67,18 +67,18 @@ struct InductiveCasePathTests {
 
     @Test
     func q3_leaf_decomposition() {
-        let ck: CaseKeyPath<Color, Int> = \Color.Cases.red
+        let ck: CasePath<Color, Int> = \Color.Cases.red
         let path: InductiveCasePath<Color, Never, Int> = .leaf(ck)
         #expect(path.componentKeyPaths == [ck])
     }
 
     @Test
     func q3_branch_decomposition() {
-        let ck1: CaseKeyPath<Pixel, Color> = \Pixel.Cases.colored
-        let ck2: CaseKeyPath<Color, Int> = \Color.Cases.red
+        let ck1: CasePath<Pixel, Color> = \Pixel.Cases.colored
+        let ck2: CasePath<Color, Int> = \Color.Cases.red
         let innerPath: InductiveCasePath<Color, Never, Int> = .leaf(ck2)
         let branchPath: InductiveCasePath<Pixel, Color, Int> = .branch(
-            caseKeyPath: ck1,
+            casePath: ck1,
             child: innerPath
         )
         #expect(branchPath.componentKeyPaths == [ck1, ck2])
@@ -114,11 +114,11 @@ struct InductiveCasePathTests {
 
     @Test
     func q6_properPrefix() {
-        let ck1: CaseKeyPath<Pixel, Color> = \Pixel.Cases.colored
-        let ck2: CaseKeyPath<Color, Int> = \Color.Cases.red
+        let ck1: CasePath<Pixel, Color> = \Pixel.Cases.colored
+        let ck2: CasePath<Color, Int> = \Color.Cases.red
         let innerPath: InductiveCasePath<Color, Never, Int> = .leaf(ck2)
         let branchPath: InductiveCasePath<Pixel, Color, Int> = .branch(
-            caseKeyPath: ck1,
+            casePath: ck1,
             child: innerPath
         )
         let prefixPath: InductiveCasePath<Pixel, Never, Color> = .leaf(ck1)
@@ -130,7 +130,7 @@ struct InductiveCasePathTests {
 
     @Test
     func q7_valueCoherence_leaf() {
-        let ck: CaseKeyPath<Color, Int> = \Color.Cases.red
+        let ck: CasePath<Color, Int> = \Color.Cases.red
         let path: InductiveCasePath<Color, Never, Int> = .leaf(ck)
         let root = Color.red(99)
         #expect(path.preview(root) == root[case: ck])
@@ -138,11 +138,11 @@ struct InductiveCasePathTests {
 
     @Test
     func q7_valueCoherence_branch() {
-        let ck1: CaseKeyPath<Pixel, Color> = \Pixel.Cases.colored
-        let ck2: CaseKeyPath<Color, Int> = \Color.Cases.red
+        let ck1: CasePath<Pixel, Color> = \Pixel.Cases.colored
+        let ck2: CasePath<Color, Int> = \Color.Cases.red
         let innerPath: InductiveCasePath<Color, Never, Int> = .leaf(ck2)
         let branchPath: InductiveCasePath<Pixel, Color, Int> = .branch(
-            caseKeyPath: ck1,
+            casePath: ck1,
             child: innerPath
         )
         let root = Pixel.colored(.red(77))

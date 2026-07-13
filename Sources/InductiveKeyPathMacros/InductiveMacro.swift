@@ -82,7 +82,7 @@ public struct InductiveMacro: ExpressionMacro {
     }
 }
 
-// MARK: - Code generation (shared with KeyPathDeclarationMacro)
+// MARK: - Code generation (shared with InductiveDeclMacro)
 
 extension InductiveMacro {
     /// Produces the `InductiveKeyPath(...)` expression string.
@@ -146,9 +146,9 @@ extension InductiveMacro {
     }
 }
 
-// MARK: - KeyPathDeclarationDiagnostic
+// MARK: - InductiveDeclDiagnostic
 
-enum KeyPathDeclarationDiagnostic: DiagnosticMessage {
+enum InductiveDeclDiagnostic: DiagnosticMessage {
     case requiresNameAndKeyPath
     case requiresKeyPathLiteral
     case requiresExplicitRootType
@@ -157,26 +157,26 @@ enum KeyPathDeclarationDiagnostic: DiagnosticMessage {
     var message: String {
         switch self {
             case .requiresNameAndKeyPath:
-                #"#keypath requires a name string and a key path literal, e.g. #keypath("myPath", \Root.a.b)"#
+                #"#inductiveDecl requires a name string and a key path literal, e.g. #inductiveDecl("myPath", \Root.a.b)"#
             case .requiresKeyPathLiteral:
-                "#keypath requires a key path literal as its second argument"
+                "#inductiveDecl requires a key path literal as its second argument"
             case .requiresExplicitRootType:
-                #"#keypath requires an explicit root type, e.g. \Root.a not \.a"#
+                #"#inductiveDecl requires an explicit root type, e.g. \Root.a not \.a"#
             case let .unsupportedComponent(raw):
-                "#keypath does not support '\(raw)' — only stored-property access is supported in v1"
+                "#inductiveDecl does not support '\(raw)' — only stored-property access is supported in v1"
         }
     }
 
     var diagnosticID: MessageID {
         switch self {
             case .requiresNameAndKeyPath:
-                MessageID(domain: "KeyPathDeclarationMacro", id: "requiresNameAndKeyPath")
+                MessageID(domain: "InductiveDeclMacro", id: "requiresNameAndKeyPath")
             case .requiresKeyPathLiteral:
-                MessageID(domain: "KeyPathDeclarationMacro", id: "requiresKeyPathLiteral")
+                MessageID(domain: "InductiveDeclMacro", id: "requiresKeyPathLiteral")
             case .requiresExplicitRootType:
-                MessageID(domain: "KeyPathDeclarationMacro", id: "requiresExplicitRootType")
+                MessageID(domain: "InductiveDeclMacro", id: "requiresExplicitRootType")
             case .unsupportedComponent:
-                MessageID(domain: "KeyPathDeclarationMacro", id: "unsupportedComponent")
+                MessageID(domain: "InductiveDeclMacro", id: "unsupportedComponent")
         }
     }
 
@@ -185,9 +185,9 @@ enum KeyPathDeclarationDiagnostic: DiagnosticMessage {
     }
 }
 
-// MARK: - KeyPathDeclarationMacro
+// MARK: - InductiveDeclMacro
 
-public struct KeypathMacro: DeclarationMacro {
+public struct InductiveDeclMacro: DeclarationMacro {
     public static func expansion(
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext
@@ -198,19 +198,19 @@ public struct KeypathMacro: DeclarationMacro {
               let nameLit = args[0].expression.as(StringLiteralExprSyntax.self),
               let nameSegment = nameLit.segments.first?.as(StringSegmentSyntax.self) else
         {
-            context.diagnose(Diagnostic(node: node, message: KeyPathDeclarationDiagnostic.requiresNameAndKeyPath))
+            context.diagnose(Diagnostic(node: node, message: InductiveDeclDiagnostic.requiresNameAndKeyPath))
             return []
         }
         let name = nameSegment.content.text
 
         guard let kpExpr = args[1].expression.as(KeyPathExprSyntax.self) else {
-            context.diagnose(Diagnostic(node: node, message: KeyPathDeclarationDiagnostic.requiresKeyPathLiteral))
+            context.diagnose(Diagnostic(node: node, message: InductiveDeclDiagnostic.requiresKeyPathLiteral))
             return []
         }
 
         guard let rootSyntax = kpExpr.root else {
             context.diagnose(
-                Diagnostic(node: node, message: KeyPathDeclarationDiagnostic.requiresExplicitRootType, highlights: [])
+                Diagnostic(node: node, message: InductiveDeclDiagnostic.requiresExplicitRootType, highlights: [])
             )
             return []
         }
@@ -221,14 +221,14 @@ public struct KeypathMacro: DeclarationMacro {
             guard let prop = comp.component.as(KeyPathPropertyComponentSyntax.self) else {
                 context.diagnose(Diagnostic(
                     node: Syntax(comp),
-                    message: KeyPathDeclarationDiagnostic.unsupportedComponent(comp.component.trimmedDescription)
+                    message: InductiveDeclDiagnostic.unsupportedComponent(comp.component.trimmedDescription)
                 ))
                 return []
             }
             components.append(prop.declName.baseName.text)
         }
         guard !components.isEmpty else {
-            context.diagnose(Diagnostic(node: node, message: KeyPathDeclarationDiagnostic.requiresKeyPathLiteral))
+            context.diagnose(Diagnostic(node: node, message: InductiveDeclDiagnostic.requiresKeyPathLiteral))
             return []
         }
 

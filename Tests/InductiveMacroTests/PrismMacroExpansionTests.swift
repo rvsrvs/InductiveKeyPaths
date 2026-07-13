@@ -30,7 +30,7 @@ struct PrismMacroSingleValueExpansionTests {
                         public typealias Root = Status
                         public typealias Predecessor = Status
                         public typealias Value = Int
-                        public static var caseStep: CaseKeyPath<Status, Int> {
+                        public static var caseStep: CasePath<Status, Int> {
                             \Status.Cases.active
                         }
                         public static var components: [AnyKeyPath] {
@@ -92,7 +92,7 @@ struct PrismMacroZeroValueExpansionTests {
                         public typealias Root = Flag
                         public typealias Predecessor = Flag
                         public typealias Value = Void
-                        public static var caseStep: CaseKeyPath<Flag, Void> {
+                        public static var caseStep: CasePath<Flag, Void> {
                             \Flag.Cases.enabled
                         }
                         public static var components: [AnyKeyPath] {
@@ -154,7 +154,7 @@ struct PrismMacroMultiValueExpansionTests {
                         public typealias Root = Result
                         public typealias Predecessor = Result
                         public typealias Value = (Int, String)
-                        public static var caseStep: CaseKeyPath<Result, (Int, String)> {
+                        public static var caseStep: CasePath<Result, (Int, String)> {
                             \Result.Cases.failure
                         }
                         public static var components: [AnyKeyPath] {
@@ -224,7 +224,7 @@ struct PrismMacroMixedShapeExpansionTests {
                         public typealias Root = Shape
                         public typealias Predecessor = Shape
                         public typealias Value = Double
-                        public static var caseStep: CaseKeyPath<Shape, Double> {
+                        public static var caseStep: CasePath<Shape, Double> {
                             \Shape.Cases.circle
                         }
                         public static var components: [AnyKeyPath] {
@@ -235,7 +235,7 @@ struct PrismMacroMixedShapeExpansionTests {
                         public typealias Root = Shape
                         public typealias Predecessor = Shape
                         public typealias Value = (Double, Double)
-                        public static var caseStep: CaseKeyPath<Shape, (Double, Double)> {
+                        public static var caseStep: CasePath<Shape, (Double, Double)> {
                             \Shape.Cases.rectangle
                         }
                         public static var components: [AnyKeyPath] {
@@ -246,7 +246,7 @@ struct PrismMacroMixedShapeExpansionTests {
                         public typealias Root = Shape
                         public typealias Predecessor = Shape
                         public typealias Value = Void
-                        public static var caseStep: CaseKeyPath<Shape, Void> {
+                        public static var caseStep: CasePath<Shape, Void> {
                             \Shape.Cases.point
                         }
                         public static var components: [AnyKeyPath] {

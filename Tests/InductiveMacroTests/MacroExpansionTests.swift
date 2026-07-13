@@ -71,15 +71,15 @@ struct InductiveMacroExpansionTests {
 }
 
 @Suite(
-    "KeyPathDeclarationMacro expansion",
-    .macros(["keypath": KeypathMacro.self], record: RecordingUtilities.recordMode)
+    "InductiveDeclMacro expansion",
+    .macros(["inductiveDecl": InductiveDeclMacro.self], record: RecordingUtilities.recordMode)
 )
-struct KeyPathDeclarationMacroExpansionTests {
+struct InductiveDeclMacroExpansionTests {
     @Test
     func singleHop_leaf() {
         assertMacro {
             """
-            #keypath("division", \\Company.division)
+            #inductiveDecl("division", \\Company.division)
             """
         } expansion: {
             """
@@ -92,7 +92,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func memberTypeRoot_singleComponent_usesIdentityBranch() {
         assertMacro {
             """
-            #keypath("value", \\D.Next.region, access: .public, static: true)
+            #inductiveDecl("value", \\D.Next.region, access: .public, static: true)
             """
         } expansion: {
             """
@@ -105,7 +105,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func deepMemberTypeRoot_multipleTypeSegments_usesIdentityBranch() {
         assertMacro {
             """
-            #keypath("value", \\D.Next.Next.something, access: .public, static: true)
+            #inductiveDecl("value", \\D.Next.Next.something, access: .public, static: true)
             """
         } expansion: {
             """
@@ -118,7 +118,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func twoHop() {
         assertMacro {
             """
-            #keypath("region", \\Company.division.region)
+            #inductiveDecl("region", \\Company.division.region)
             """
         } expansion: {
             """
@@ -131,7 +131,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func fourHop() {
         assertMacro {
             """
-            #keypath("hubCity", \\Company.division.region.hub.city)
+            #inductiveDecl("hubCity", \\Company.division.region.hub.city)
             """
         } expansion: {
             """
@@ -144,7 +144,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func sixHop_withPublicAccess() {
         assertMacro {
             """
-            #keypath("headcount", \\Company.division.region.hub.department.team.headcount, access: .public)
+            #inductiveDecl("headcount", \\Company.division.region.hub.department.team.headcount, access: .public)
             """
         } expansion: {
             """
@@ -157,7 +157,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func internalAccess_omitsModifier() {
         assertMacro {
             """
-            #keypath("region", \\Company.division.region, access: .internal)
+            #inductiveDecl("region", \\Company.division.region, access: .internal)
             """
         } expansion: {
             """
@@ -170,7 +170,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func static_noAccess() {
         assertMacro {
             """
-            #keypath("region", \\Company.division.region, static: true)
+            #inductiveDecl("region", \\Company.division.region, static: true)
             """
         } expansion: {
             """
@@ -183,7 +183,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func static_withPublicAccess() {
         assertMacro {
             """
-            #keypath("hubCity", \\Company.division.region.hub.city, access: .public, static: true)
+            #inductiveDecl("hubCity", \\Company.division.region.hub.city, access: .public, static: true)
             """
         } expansion: {
             """
@@ -196,7 +196,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func static_withInternalAccess_omitsModifier() {
         assertMacro {
             """
-            #keypath("region", \\Company.division.region, access: .internal, static: true)
+            #inductiveDecl("region", \\Company.division.region, access: .internal, static: true)
             """
         } expansion: {
             """
@@ -209,7 +209,7 @@ struct KeyPathDeclarationMacroExpansionTests {
     func static_false_producesLet() {
         assertMacro {
             """
-            #keypath("region", \\Company.division.region, static: false)
+            #inductiveDecl("region", \\Company.division.region, static: false)
             """
         } expansion: {
             """
@@ -222,12 +222,12 @@ struct KeyPathDeclarationMacroExpansionTests {
     func missingRootType_emitsDiagnostic() {
         assertMacro {
             """
-            #keypath("region", \\.division.region)
+            #inductiveDecl("region", \\.division.region)
             """
         } diagnostics: {
             """
-            #keypath("region", \\.division.region)
-            ╰─ 🛑 #keypath requires an explicit root type, e.g. \\Root.a not \\.a
+            #inductiveDecl("region", \\.division.region)
+            ╰─ 🛑 #inductiveDecl requires an explicit root type, e.g. \\Root.a not \\.a
             """
         }
     }

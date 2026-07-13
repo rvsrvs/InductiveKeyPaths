@@ -14,29 +14,29 @@ public protocol CasePathable {
 }
 
 /// A `CasePathable` type whose `AllCasePaths` is iterable — supports enumerating
-/// all case key paths at runtime.
+/// all case paths at runtime.
 public protocol CasePathIterable: CasePathable
-    where AllCasePaths: Sequence, AllCasePaths.Element == PartialCaseKeyPath<Self> {}
+    where AllCasePaths: Sequence, AllCasePaths.Element == PartialCasePath<Self> {}
 
 public extension CasePathable {
-    /// The namespace type used to form case key path expressions.
+    /// The namespace type used to form case path expressions.
     /// `\NetworkError.Cases.timeout` is sugar for a key path through `Case<Self>`.
     typealias Cases = Case<Self>
 
     /// Extracts the associated value at the focused case, or nil if wrong case.
-    subscript<Value>(case keyPath: CaseKeyPath<Self, Value>) -> Value? {
+    subscript<Value>(case keyPath: CasePath<Self, Value>) -> Value? {
         Case(keyPath)._extract(from: self)
     }
 
     /// Checks whether the enum value matches the focused case.
-    func `is`(_ keyPath: PartialCaseKeyPath<Self>) -> Bool {
+    func `is`(_ keyPath: PartialCasePath<Self>) -> Bool {
         (Case<Self>()[keyPath: keyPath] as? any _AnyCaseExtractable)?.extractAny(from: self) != nil
     }
 
     /// Mutating replacement: replaces the associated value if the case matches.
     /// No-ops if the enum value is a different case.
     @_disfavoredOverload
-    subscript<Value>(case keyPath: CaseKeyPath<Self, Value>) -> Value {
+    subscript<Value>(case keyPath: CasePath<Self, Value>) -> Value {
         @available(*, unavailable) get { fatalError("get accessor is unavailable") }
         set {
             let c = Case(keyPath)
@@ -47,7 +47,7 @@ public extension CasePathable {
     }
 }
 
-/// Internal protocol allowing type-erased extraction through PartialCaseKeyPath.
+/// Internal protocol allowing type-erased extraction through PartialCasePath.
 protocol _AnyCaseExtractable {
     // swiftlint:disable:next embedded_swift_no_any
     func extractAny(from root: Any) -> Any?

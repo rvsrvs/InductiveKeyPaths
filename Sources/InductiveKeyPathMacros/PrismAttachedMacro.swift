@@ -181,7 +181,7 @@ extension PrismAttachedMacro {
                 "        public typealias Root = \(typeName)",
                 "        public typealias Predecessor = \(typeName)",
                 "        public typealias Value = \(c.valueType)",
-                "        public static var caseStep: CaseKeyPath<\(typeName), \(c.valueType)> {",
+                "        public static var caseStep: CasePath<\(typeName), \(c.valueType)> {",
                 "            \\\(typeName).Cases.\(c.name)",
                 "        }",
                 "        public static var components: [AnyKeyPath] { [caseStep] }",
