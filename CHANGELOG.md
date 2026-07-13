@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 2.1 — Phase 2] — 2026-07-13
+
+### Context
+
+**Plan series:** Plan 2.1 of 6 (see Evolution.md).
+**Phase goal:** Replace all string-based code generation in `InductiveMacro.swift` with SwiftSyntax node constructors in `InductiveKeyPathSyntax`, keeping all existing snapshot tests passing byte-for-byte.
+
+### Added
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — `ExprSyntax(inductiveKeyPath:components:)` public entry point mirroring the old `generate(root:components:)` algorithm; `ExprSyntax.fatalErrorPlaceholder` static property; internal helpers `inductiveKeyPathLeaf`, `inductiveKeyPathBranch`, `absoluteKeyPath`, `relativeKeyPath`, `identityKeyPath`
+- `Sources/InductiveKeyPathSyntax/VariableDeclSyntax+InductiveDecl.swift` — `VariableDeclSyntax(inductiveDecl:root:components:access:isStatic:)` building the full `[access] [static] let name = InductiveKeyPath(...)` declaration as a SwiftSyntax node
+
+### Changed
+- `Sources/InductiveKeyPathMacros/InductiveMacro.swift` — removed entire `static func generate(root:components:)` code-generation extension; replaced all `ExprSyntax(stringLiteral:)` and `DeclSyntax("\(raw:...)")` calls with `ExprSyntax(inductiveKeyPath:components:)` and `VariableDeclSyntax(inductiveDecl:...)`; removed Foundation-based `accessPrefix` string; no `\(raw:)` string injection remains in the file
+
+### Build
+- Clean build ✓ — all targets build with zero errors and zero warnings; 177/177 tests pass; swiftlint reports 0 violations.
+
+---
+
 ## [Plan 2.1 — Phase 1] — 2026-07-13
 
 ### Context

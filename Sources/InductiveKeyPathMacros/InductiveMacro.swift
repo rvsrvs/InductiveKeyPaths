@@ -1,3 +1,4 @@
+import InductiveKeyPathSyntax
 import SwiftDiagnostics
 import SwiftSyntax
 import SwiftSyntaxMacros
@@ -45,7 +46,7 @@ public struct InductiveMacro: ExpressionMacro {
     ) throws -> ExprSyntax {
         // fatalError() returns Never, satisfying any type requirement without causing
         // recursive macro expansion (which returning the original macro call would).
-        let placeholder = ExprSyntax(stringLiteral: "fatalError()")
+        let placeholder = ExprSyntax.fatalErrorPlaceholder
 
         guard node.arguments.count == 1,
               let kpExpr = node.arguments.first?.expression.as(KeyPathExprSyntax.self) else
@@ -69,80 +70,16 @@ public struct InductiveMacro: ExpressionMacro {
                     node: Syntax(comp),
                     message: InductiveDiagnostic.unsupportedComponent(comp.component.trimmedDescription)
                 ))
-                return ExprSyntax(stringLiteral: "fatalError()")
+                return .fatalErrorPlaceholder
             }
             components.append(prop.declName.baseName.text)
         }
         guard !components.isEmpty else {
             context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-            return ExprSyntax(stringLiteral: "fatalError()")
+            return .fatalErrorPlaceholder
         }
 
-        return ExprSyntax(stringLiteral: generate(root: rootType, components: components))
-    }
-}
-
-// MARK: - Code generation (shared with InductiveDeclMacro)
-
-extension InductiveMacro {
-    /// Produces the `InductiveKeyPath(...)` expression string.
-    ///
-    /// - Parameters:
-    ///   - root:       Explicit root type name for the outermost call. Pass `nil`
-    ///                 for nested tail calls — root is inferred from the outer constraint.
-    ///   - components: Remaining property-name segments to consume.
-    static func generate(root: String?, components: [String]) -> String {
-        precondition(!components.isEmpty)
-
-        // SwiftSyntax does not parse nested-type chains into the root — it emits only
-        // the first identifier as the root and leaves the rest as components.
-        // e.g. \D.Next.Next.region → root="D", components=["Next","Next","region"]
-        // Drain consecutive uppercase-leading segments from the front: they are nested
-        // type names that belong to the root type, not stored-property hops.
-        var effectiveRoot = root
-        var propComponents = components
-        if root != nil {
-            var idx = 0
-            while idx < propComponents.count, propComponents[idx].first?.isUppercase == true {
-                effectiveRoot = effectiveRoot.map { "\($0).\(propComponents[idx])" }
-                idx += 1
-            }
-            if idx > 0 {
-                propComponents = Array(propComponents[idx...])
-            }
-        }
-        let consumedTypePrefix = effectiveRoot != root
-
-        // With a consumed type prefix the effective root is a member type (D.Next.Next…).
-        // Use the identity-branch form so Next is that member type, not Never.
-        if consumedTypePrefix {
-            let anchor = "\\\(effectiveRoot!).self"
-            if propComponents.isEmpty {
-                return "InductiveKeyPath(keyPath: \(anchor))"
-            }
-            if propComponents.count == 1 {
-                return "InductiveKeyPath(\(anchor), \\.\(propComponents[0]))"
-            }
-            let tail = generate(root: nil, components: propComponents)
-            return "InductiveKeyPath(\(anchor), \(tail))"
-        }
-
-        func kp(_ i: Int) -> String {
-            if i == 0, let r = effectiveRoot {
-                return "\\\(r).\(components[0])"
-            }
-            return "\\.\(components[i])"
-        }
-
-        switch components.count {
-            case 1:
-                return "InductiveKeyPath(keyPath: \(kp(0)))"
-            case 2:
-                return "InductiveKeyPath(\(kp(0)), \(kp(1)))"
-            default:
-                let tail = generate(root: nil, components: Array(components.dropFirst(1)))
-                return "InductiveKeyPath(\(kp(0)), \(tail))"
-        }
+        return ExprSyntax(inductiveKeyPath: rootType, components: components)
     }
 }
 
@@ -232,23 +169,25 @@ public struct InductiveDeclMacro: DeclarationMacro {
             return []
         }
 
-        let accessPrefix: String
+        let access: String
         if let accessArg = args.first(where: { $0.label?.text == "access" }),
            let memberAccess = accessArg.expression.as(MemberAccessExprSyntax.self)
         {
             let caseName = memberAccess.declName.baseName.text
-            accessPrefix = caseName == "internal" ? "" : "\(caseName) "
+            access = caseName == "internal" ? "" : caseName
         } else {
-            accessPrefix = ""
+            access = ""
         }
 
         let isStatic = args.first(where: { $0.label?.text == "static" })
             .flatMap { $0.expression.as(BooleanLiteralExprSyntax.self) }
             .map { $0.literal.text == "true" } ?? false
-        let bindingKeyword = isStatic ? "static let " : "let "
 
-        let expr = InductiveMacro.generate(root: rootType, components: components)
-        let decl: DeclSyntax = "\(raw: accessPrefix)\(raw: bindingKeyword)\(raw: name) = \(raw: expr)"
-        return [decl]
+        let decl = VariableDeclSyntax(
+            inductiveDecl: name, root: rootType, components: components,
+            access: access,
+            isStatic: isStatic
+        )
+        return [DeclSyntax(decl)]
     }
 }

@@ -506,17 +506,17 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `ExprSyntax+InductiveKeyPath.swift` created in `InductiveKeyPathSyntax`
-- [ ] `VariableDeclSyntax+InductiveDecl.swift` created in `InductiveKeyPathSyntax`
-- [ ] `static func generate(root:components:)` removed from `InductiveMacro.swift`
-- [ ] All `ExprSyntax(stringLiteral:)` calls removed from `InductiveMacro.swift`
-- [ ] `DeclSyntax("\(raw: ...)...")` injection removed from `InductiveDeclMacro`
-- [ ] All existing snapshot tests in `InductiveMacroTests` pass without modification
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `ExprSyntax+InductiveKeyPath.swift` created in `InductiveKeyPathSyntax`
+- [x] `VariableDeclSyntax+InductiveDecl.swift` created in `InductiveKeyPathSyntax`
+- [x] `static func generate(root:components:)` removed from `InductiveMacro.swift`
+- [x] All `ExprSyntax(stringLiteral:)` calls removed from `InductiveMacro.swift`
+- [x] `DeclSyntax("\(raw: ...)...")` injection removed from `InductiveDeclMacro`
+- [x] All existing snapshot tests in `InductiveMacroTests` pass without modification
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
