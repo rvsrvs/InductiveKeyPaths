@@ -1,6 +1,6 @@
 ---
 name: inductive-keypath
-description: Add type-safe, algebraically-comparable optic paths to Swift structs and enums using the InductiveKeyPath library (lenses, prisms, and future traversals).
+description: Use when adding InductiveKeyPath optic paths to a Swift struct or enum, or consulting API patterns for lenses, prisms, and traversals in this project.
 metadata:
   short-description: Type-safe optic paths for Swift structs and enums.
 ---

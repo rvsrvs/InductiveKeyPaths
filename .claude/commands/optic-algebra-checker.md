@@ -1,6 +1,6 @@
 ---
 name: optic-algebra-checker
-description: Verify path algebra operator results (>=~, <=~, classify, classifyMixed) against the composition table in VisionSupplement.md §13.3. Use after adding algebra tests or operators, or when debugging unexpected relationship classifications.
+description: Use after adding algebra tests or operators, or when debugging unexpected relationship classifications. Checks algebra operator results (>=~, <=~, classify, classifyMixed) against VisionSupplement.md §13.3.
 metadata:
   type: skill
 ---

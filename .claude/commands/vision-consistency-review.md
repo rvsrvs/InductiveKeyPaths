@@ -1,6 +1,6 @@
 ---
 name: vision-consistency-review
-description: Checklist for comparing the current codebase against the design invariants in Vision.md and VisionSupplement.md. Use before marking any phase complete, or when the codebase diverges from the canonical design examples.
+description: Use before marking any phase complete, or when the codebase may have diverged from the canonical design examples in Vision.md and VisionSupplement.md.
 metadata:
   type: skill
 ---

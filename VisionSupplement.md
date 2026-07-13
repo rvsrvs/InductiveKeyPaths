@@ -30,6 +30,15 @@ The relevant ambient category **Swft** has:
 This is a legitimate category: composition is associative and `\.self` is the
 two-sided identity.
 
+```mermaid
+flowchart LR
+    GrandParent["GrandParent"] -->|"\.parent1"| Parent1["Parent1"]
+    Parent1 -->|"\.base1"| Base1["Base1"]
+    Base1 -->|"\.i"| Int["Int"]
+    GrandParent -.->|"\.parent1.base1.i<br/>(composed via appending)"| Int
+```
+*Solid arrows: single-hop `KeyPath` generators. Dashed arrow: composed morphism `KeyPath<GrandParent, Int>`.*
+
 ---
 
 ## 2. KeyPath Composition as a Quotient
@@ -42,6 +51,22 @@ records only the two endpoint objects; the intermediate objects `Parent1` and
 (i.e., any two sequences of composable single-hop key paths with the same overall
 composition) are identified. All factorization evidence is destroyed at the
 boundary of the nominal type.
+
+```mermaid
+flowchart TB
+    subgraph free["Free category — factorization preserved"]
+        direction LR
+        gp_f["GrandParent"] -->|"\.parent1"| p1_f["Parent1"]
+        p1_f -->|"\.base1"| b1_f["Base1"]
+        b1_f -->|"\.i"| int_f["Int"]
+    end
+    subgraph swft["Swft (KeyPath) — intermediate types erased"]
+        direction LR
+        gp_s["GrandParent"] -->|"KeyPath&lt;GrandParent, Int&gt;"| int_s["Int"]
+    end
+    free -->|"Q (quotient):<br/>compose & erase Parent1, Base1"| swft
+```
+*The quotient map `Q` sends every factorization of `GrandParent → Int` to the single `KeyPath<GrandParent, Int>` that records only the endpoints.*
 
 ---
 
@@ -80,6 +105,20 @@ P.value : KeyPath<P.Root, P.Value>
 
 For a branch, **U** maps to the composition `step.appending(path: Tail.value)`.
 For a leaf, **U** is the identity on the generating morphism.
+
+```mermaid
+flowchart LR
+    gp["GrandParent<br/>(P.Root)"]
+    p1["Parent1<br/>(P.step target)"]
+    b1["Base1<br/>(P.Tail.step target)"]
+    int["Int<br/>(P.Value)"]
+
+    gp -->|"P.step: KeyPath&lt;GrandParent, Parent1&gt;"| p1
+    p1 -->|"P.Tail.step: KeyPath&lt;Parent1, Base1&gt;"| b1
+    b1 -->|"leaf: KeyPath&lt;Base1, Int&gt;"| int
+    gp -.->|"U(P) = P.value<br/>KeyPath&lt;GrandParent, Int&gt;"| int
+```
+*Solid arrows: the generating morphisms retained by `InductivePath`. Dashed arrow: their image under the forgetful functor `U` — the single composed `KeyPath` that **Swft** records.*
 
 ### 3.3 The Composition Invariant as Functoriality
 
@@ -540,6 +579,18 @@ This is a legitimate category: Kleisli composition is associative and the unit i
 two-sided identity. The category-theoretic name follows from the fact that `Optional` is
 a monad and every monad induces a Kleisli category.
 
+```mermaid
+flowchart LR
+    OrgUnit["OrgUnit"]
+    Division["Division"]
+    Team["Team"]
+
+    OrgUnit -->|"f: (OrgUnit) → Division?"| Division
+    Division -->|"g: (Division) → Team?"| Team
+    OrgUnit -.->|"f &gt;=&gt; g: (OrgUnit) → Team?<br/>= f($0).flatMap(g)"| Team
+```
+*Solid arrows: single-hop partial functions (morphisms in **Kleisli(Maybe)**). Dashed arrow: their Kleisli composition — the failure of either hop propagates as `nil`.*
+
 ### 10.2 Case Paths as Morphisms in Kleisli(Maybe)
 
 A single enum case focuses on a `Root` value and produces `Value?`. In **Kleisli(Maybe)**
@@ -579,6 +630,20 @@ partial function `λa. Optional(f(a))`. In particular, every `KeyPath<A, B>` (a 
 in **Swft**) is also a morphism in **Kleisli(Maybe)** via `i`. This inclusion is the
 theoretical basis for mixed-path algebra: once any step is a Kleisli morphism, the
 composition is a Kleisli morphism.
+
+```mermaid
+flowchart TB
+    subgraph swft_cat["Swft — total functions (KeyPath)"]
+        direction LR
+        gp_s["GrandParent"] -->|"\.parent1 : GrandParent → Parent1"| p1_s["Parent1"]
+    end
+    subgraph kleisli_cat["Kleisli(Maybe) — partial functions"]
+        direction LR
+        gp_k["GrandParent"] -->|"Optional(\.parent1) : GrandParent → Parent1?"| p1_k["Parent1"]
+    end
+    swft_cat -->|"i: f ↦ Optional(f(·))<br/>(inclusion functor)"| kleisli_cat
+```
+*Every `KeyPath` (total) embeds into **Kleisli(Maybe)** as an always-succeeding partial function. A mixed path becomes a Kleisli morphism as soon as any one of its steps is a case path.*
 
 ---
 

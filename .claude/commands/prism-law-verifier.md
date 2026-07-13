@@ -1,6 +1,6 @@
 ---
 name: prism-law-verifier
-description: Verify prism round-trip laws (Law 1 and Law 2) for any PrismTypes conformer or InductiveCasePath value. Use after adding or modifying a CasePathable conformance, a PrismTypes node struct, or an InductiveCasePath construction.
+description: Use after adding or modifying a CasePathable conformance, a PrismTypes node struct, or an InductiveCasePath construction. Verifies prism round-trip laws (Law 1 and Law 2).
 metadata:
   type: skill
 ---

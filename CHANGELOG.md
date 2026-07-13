@@ -4,6 +4,66 @@
 
 ---
 
+## [Plan 2] — 2026-07-13
+
+### Context
+
+**Plan goal:** Introduce `InductiveCasePath` (value-level prism paths in Kleisli(Maybe)),
+the `@Prism` macro (three-layer code generation from a single enum annotation), and
+mixed-path algebra operators for any two `OpticPathTypes` conformers.
+
+### Added
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePathElement` protocol + `InductiveCasePath<Root, Next, Value>` enum; the free Kleisli(Maybe) morphism
+- `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — type-erasure-aware equality
+- `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift` — canonical-form hash over `componentKeyPaths`
+- `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — `@Prism` macro generating Layers 1–3
+- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — Q1–Q8 formal property tests + Prism Laws 1 + 2
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — `@Prism` macro expansion tests
+- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — cross-family and same-family algebra tests
+- `.claude/commands/prism-law-verifier.md` — prism round-trip law verification skill
+- `.claude/commands/optic-algebra-checker.md` — algebra operator correctness skill
+- `.claude/commands/vision-consistency-review.md` — Vision document consistency review skill
+
+### Changed
+- `Sources/InductiveKeyPath/Macros.swift` — added `@Prism()` macro declaration
+- `Sources/ExampleModels/Models.swift` — applied `@Prism` to `NetworkError` and `OrgUnit`
+- `Sources/ExampleModels/PrismConformances.swift` — removed all hand-written Plan 1 conformances replaced by `@Prism`
+- `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — removed deferred-to-Plan-2 comment block
+- `Sources/TypeFamilies/OpticPathTypes.swift` — lifted `components: [AnyKeyPath]` to base protocol
+- `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — updated to `@Prism`-generated node names
+- `Vision.md` — corrected `enum Prisms` (was `Cases`); added `@Prism` three-layer breakdown
+- `VisionSupplement.md` — added Mermaid diagrams for §1–3, §10–11 category-theoretic sections
+- `Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md` — added InductiveCasePath section
+- `CLAUDE.md` — removed stale skill refs; added `GeneralizedAlgebraicDataTypes.md` to key refs; added three new skills
+- `.claude/commands/inductive-keypath.md` — updated for Plan 2 additions (InductiveCasePath, @Prism, mixed algebra)
+
+### Build
+- Clean build ✓ — 177/177 tests pass; 0 failures, 0 regressions.
+
+---
+
+## [Plan 2 — Phase 9] — 2026-07-13
+
+### Context
+
+**Plan series:** Plan 2 of 6 (see Evolution.md).
+**Phase goal:** Stage remaining Plan 2 changes, create final commit, and tag `0.2.0`.
+
+### Changed
+- `VisionSupplement.md` — added Mermaid diagrams for §1 (Swft category), §2 (quotient map), §3 (free category forgetful functor), §10 (Kleisli(Maybe)), and §11 (Swft→Kleisli inclusion) to make the theory visually accessible
+- `.claude/commands/inductive-keypath.md` — description refined to trigger-oriented phrasing
+- `.claude/commands/lens-law-verifier.md` — description refined to trigger-oriented phrasing
+- `.claude/commands/optic-algebra-checker.md` — description refined to trigger-oriented phrasing
+- `.claude/commands/prism-law-verifier.md` — description refined to trigger-oriented phrasing
+- `.claude/commands/vision-consistency-review.md` — description refined to trigger-oriented phrasing
+- `CHANGELOG.md` — Plan 2 Phase 9 entry and Plan 2 overall summary added
+
+### Build
+- Clean build ✓ — 177/177 tests pass; 0 failures, 0 regressions.
+
+---
+
 ## [Plan 2 — Phase 8] — 2026-07-12
 
 ### Context
