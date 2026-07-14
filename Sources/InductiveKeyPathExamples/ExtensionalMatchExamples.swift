@@ -1,5 +1,5 @@
+import InductiveKeyPath
 import KeyPathAlgebra
-@_spi(Internals) import InductiveKeyPath
 
 /// Demonstrates extensional equality (~=) and the extensional partial order (>=~, <=~, >~, <~).
 ///

@@ -1,6 +1,6 @@
 import ExampleModels
+import InductiveKeyPath
 import KeyPathAlgebra
-@_spi(Internals) import InductiveKeyPath
 
 /// A namespace struct that collects deep-chain path constants using #inductiveDecl.
 ///
@@ -8,12 +8,12 @@ import KeyPathAlgebra
 /// @freestanding(declaration, names: arbitrary) resolves introduced names.
 /// In function bodies or at global scope, use `let x = #inductive(...)` instead.
 private struct DeepChainPaths {
-    #inductiveDecl("hubCity", \Company.division.region.hub.city)
-    #inductiveDecl("deptName", \Company.division.region.hub.department.name)
-    #inductiveDecl("headcount", \Company.division.region.hub.department.team.headcount)
-    #inductiveDecl("division", \Company.division)
-    #inductiveDecl("region", \Company.division.region)
-    #inductiveDecl("teamName", \Company.division.region.hub.department.team.name)
+    let hubCity = #inductive(\Company.division.region.hub.city)
+    let deptName = #inductive(\Company.division.region.hub.department.name)
+    let headcount = #inductive(\Company.division.region.hub.department.team.headcount)
+    let division = #inductive(\Company.division)
+    let region = #inductive(\Company.division.region)
+    let teamName = #inductive(\Company.division.region.hub.department.team.name)
 }
 
 /// Demonstrates #inductiveDecl and #inductive on paths with 5 and 6 components.

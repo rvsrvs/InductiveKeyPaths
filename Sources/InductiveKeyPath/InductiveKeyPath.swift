@@ -8,6 +8,7 @@ public protocol InductiveKeyPathElement<
     associatedtype Value
 
     var keyPath: KeyPath<Root, Value> { get }
+    var componentKeyPaths: [AnyKeyPath] { get }
 }
 
 // MARK: - Protocol defaults
@@ -16,6 +17,10 @@ public extension InductiveKeyPathElement {
     func isEqual(to other: any InductiveKeyPathElement) -> Bool {
         guard let other = other as? Self else { return false }
         return self == other
+    }
+
+    var componentKeyPaths: [AnyKeyPath] {
+        [keyPath]
     }
 }
 
@@ -88,17 +93,7 @@ extension InductiveKeyPath: InductiveKeyPathElement {
                 kp.appending(path: child.keyPath)
         }
     }
-}
 
-@_spi(Internals)
-public protocol _InductiveKeyPathComponents {
-    var componentKeyPaths: [AnyKeyPath] { get }
-}
-
-/// Conformance declaration — SPI-gated so external modules can downcast to
-/// `any _InductiveKeyPathComponents` when they import with the SPI token.
-@_spi(Internals)
-extension InductiveKeyPath: _InductiveKeyPathComponents {
     /// The flat sequence of single-hop key paths that make up this path.
     ///
     /// The identity path (`#inductive(\Root.self)`) yields an empty sequence,
@@ -106,7 +101,7 @@ extension InductiveKeyPath: _InductiveKeyPathComponents {
     public var componentKeyPaths: [AnyKeyPath] {
         switch self {
             case let .leaf(kp):
-                // \Root.self is the root anchor: zero hops, prefix of every path from Root.
+                // \.self is the root anchor: zero hops, prefix of every path from Root.
                 if let kpRR = kp as? KeyPath<Root, Root> {
                     let identity: KeyPath<Root, Root> = \.self
                     if kpRR == identity {
@@ -115,8 +110,7 @@ extension InductiveKeyPath: _InductiveKeyPathComponents {
                 }
                 return [kp]
             case let .branch(kp, child):
-                let childComponents = (child as? any _InductiveKeyPathComponents)?.componentKeyPaths
-                    ?? [child.keyPath]
+                let childComponents = child.componentKeyPaths
                 // Cut-eliminate identity hops in branch position (Next == Root means kp is \.self).
                 if let kpSelf = kp as? KeyPath<Root, Root> {
                     let identity: KeyPath<Root, Root> = \.self

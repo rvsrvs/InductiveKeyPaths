@@ -5,7 +5,7 @@
 //  Created by Van Simmons on 6/28/26.
 //
 
-@_spi(Internals) import InductiveKeyPath
+import InductiveKeyPath
 
 // MARK: - Extensional match (~=)
 

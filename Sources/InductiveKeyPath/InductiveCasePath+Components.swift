@@ -1,23 +1,18 @@
-// MARK: - _InductiveKeyPathComponents
+// MARK: - componentKeyPaths
 
-@_spi(Internals)
-extension InductiveCasePath: _InductiveKeyPathComponents {
-    public var componentKeyPaths: [AnyKeyPath] {
+public extension InductiveCasePath {
+    var componentKeyPaths: [AnyKeyPath] {
         switch self {
             case let .leaf(ck):
-                return [ck]
+                [ck]
             case let .branch(ck, child):
-                if let childComponents = child as? any _InductiveKeyPathComponents {
-                    return [ck] + childComponents.componentKeyPaths
-                }
-                return [ck]
+                [ck] + child.componentKeyPaths
         }
     }
 }
 
 // MARK: - Superpath / subpath predicates
 
-@_spi(Internals)
 public extension InductiveCasePath {
     func isSuperpath(of other: InductiveCasePath<Root, some Any, some Any>) -> Bool {
         let lc = componentKeyPaths, rc = other.componentKeyPaths
@@ -32,7 +27,6 @@ public extension InductiveCasePath {
 
 // MARK: - Extensional matching (~=)
 
-@_spi(Internals)
 public func ~= <Root, Next, V>(
     lhs: InductiveCasePath<Root, Next, V>,
     rhs: InductiveCasePath<Root, Next, V>
