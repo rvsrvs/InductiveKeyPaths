@@ -1,0 +1,60 @@
+---
+type: knowledge
+domain: tech
+created: "2026-07-14"
+updated: "2026-07-14"
+confidence: high
+---
+
+# CaseKeyPath
+
+`CaseKeyPath<Root, Value>` — Swift's compiler-native prism type, provided by [[Wiki/Reference/swift-case-paths]]. A `KeyPath` scoped to the synthesised `Cases` namespace, so IS-A `KeyPath`, IS-A `AnyKeyPath`.
+
+## Position in the Optic Hierarchy
+
+| Optic | Access | Fail? | Set |
+|---|---|---|---|
+| `KeyPath` (Lens) | `Root → Value` | Never | In-place |
+| `CaseKeyPath` (Prism) | `Root → Value?` | Yes (wrong case) | Via embed |
+| `AffineTraversal` | `Root → Value?` | Yes | In-place |
+
+`CaseKeyPath` satisfies the [[PrismLaws]] (Q1–Q8): round-trip extraction/embedding, idempotent re-embed, case distinction.
+
+## Enabling Macro
+
+```swift
+@CasePathable
+enum Destination {
+  case home(HomeState)
+  case settings(SettingsState)
+}
+
+\Destination.Cases.home     // CaseKeyPath<Destination, HomeState>
+\Destination.Cases.settings // CaseKeyPath<Destination, SettingsState>
+// Inferred:
+\.home as CaseKeyPath<Destination, HomeState>
+```
+
+The macro attaches `@attached(extension, conformances: CasePathable, CasePathIterable)` and `@attached(member, names: named(AllCasePaths), …)`. It synthesises one computed property per case on the `AllCasePaths` inner type.
+
+## Dynamic Member Lookup
+
+Add `@dynamicMemberLookup` alongside `@CasePathable` for property-access sugar:
+
+```swift
+@CasePathable @dynamicMemberLookup enum UserAction { … }
+userAction.home                    // Optional<HomeState>
+actions.compactMap(\.home)         // [HomeState]
+```
+
+## AnyKeyPath Compatibility
+
+Because `CaseKeyPath` IS-A `KeyPath`, it erases to `AnyKeyPath`:
+- Prism steps and Lens steps live in the same `components: [AnyKeyPath]` array inside [[InductiveCasePath]] / [[InductiveKeyPath]].
+- The same `>=~`/`<=~` prefix ordering operators apply to mixed paths crossing struct fields and enum cases.
+
+## Legacy: AnyCasePath
+
+`AnyCasePath<Root, Value>` pre-dates the macro; uses runtime `EnumMetadata` reflection and an embed closure. Extracting associated values requires a cache keyed on enum tag. Available via `init(unsafe:)` for backwards compat — all new code should use `CaseKeyPath`.
+
+See [[Wiki/Reference/swift-case-paths]], [[Prism]], [[InductiveCasePath]], [[PrismLaws]].
