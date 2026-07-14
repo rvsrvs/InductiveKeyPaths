@@ -57,14 +57,13 @@ Find the package root (the directory containing `Package.swift`):
 git rev-parse --show-toplevel
 ```
 
-Run both example executables from that directory and require exit status 0 from each:
+Run any example executables listed under `Example executables` in `.claude/PROJECT.md`. For each:
 
 ```bash
-cd <package-root> && swift run InductiveKeyPathExamples
-cd <package-root> && swift run KeyPathAlgebraExamples
+cd <package-root> && swift run <ExampleTarget>
 ```
 
-A non-zero exit or crash is a hard failure — the examples exist to guarantee the public API compiles and runs end-to-end. Output content is not checked.
+A non-zero exit or crash is a hard failure — examples guarantee the public API compiles and runs end-to-end. Output content is not checked. If no example executables are listed in `PROJECT.md`, skip this step.
 
 ### 4. Format
 

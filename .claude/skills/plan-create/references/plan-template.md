@@ -18,6 +18,26 @@
 | Traversals | deferred | <!-- deferred or delivered --> |
 | Mixed algebra | <!-- describe --> | <!-- describe --> |
 
+### Unchanged behaviors
+
+<!-- Explicit regression contract: list existing types, operators, and call-sites that must be byte-for-byte identical after this plan. -->
+
+---
+
+## Non-Goals
+
+<!-- Scope exclusions that pre-empt drift. One line each. -->
+- <!-- what this plan explicitly defers -->
+- <!-- what this plan does not touch -->
+
+---
+
+## Risks & Mitigations
+
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| <!-- risk description --> | Low/Med/High | <!-- recovery path if phase stalls --> |
+
 ---
 
 ## Global Constraints
@@ -45,17 +65,22 @@
 
 ---
 
-## Architectural Notes
+## Decision Log
 
-### A — <!-- Decision title -->
+| ID | Decision | Context | Options considered | Outcome |
+|---|---|---|---|---|
+| D1 | <!-- title --> | <!-- why this mattered --> | <!-- alternatives rejected --> | <!-- chosen approach --> |
+| D2 | | | | |
 
-<!-- Rationale paragraph. -->
+### D1 — <!-- Decision title -->
+
+<!-- Rationale paragraph explaining D1 in depth. -->
 
 ```swift
 // Canonical code example demonstrating the decision
 ```
 
-### B — <!-- Decision title -->
+### D2 — <!-- Decision title -->
 
 <!-- Rationale paragraph. -->
 
@@ -63,7 +88,7 @@
 // Canonical code example
 ```
 
-<!-- Add C, D, … as needed -->
+<!-- Add D3, D4, … as needed -->
 
 ---
 

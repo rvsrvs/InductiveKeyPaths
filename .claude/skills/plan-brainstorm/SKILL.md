@@ -21,7 +21,7 @@ Every request goes through this process. A single new type, a one-function utili
 
 You MUST create a task for each of these items and complete them in order:
 
-1. **Explore project context** — check files, Vision.md, recent commits, relevant PlanN.md sections
+1. **Explore project context** — read `.claude/PROJECT.md`, check files, recent commits, relevant PlanN.md sections
 2. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
 3. **Propose 2-3 approaches** — with trade-offs and your recommendation
 4. **Present design** — in sections scaled to their complexity, get user approval after each section
@@ -63,7 +63,7 @@ digraph brainstorming {
 
 **Understanding the idea:**
 
-- Check out the current project state first (files, Vision.md, VisionSupplement.md, recent commits)
+- Check out the current project state first — read `.claude/PROJECT.md` for reference documents, check files and recent commits
 - Before asking detailed questions, assess scope: if the request describes multiple independent subsystems, flag this immediately. Don't spend questions refining details of a request that needs to be decomposed first.
 - If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → plan → implementation cycle.
 - For appropriately-scoped requests, ask questions one at a time to refine the idea
@@ -93,7 +93,7 @@ digraph brainstorming {
 
 **Working in existing codebases:**
 
-- Explore the current structure before proposing changes. Follow existing patterns from Vision.md and the current plan series.
+- Explore the current structure before proposing changes. Follow existing patterns from the project reference documents and the current plan series.
 - Where existing code has problems that affect the work, include targeted improvements as part of the design.
 - Don't propose unrelated refactoring. Stay focused on what serves the current goal.
 

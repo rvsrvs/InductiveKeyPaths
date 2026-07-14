@@ -49,7 +49,7 @@ or **Deviation** with a note.
 |---|---|---|
 | Version target + depends-on header | Yes | |
 | Overview paragraph | Yes | |
-| Delivered vs. deferred table (optics-hierarchy rows) | Yes | |
+| Delivered vs. deferred table (domain-specific rows) | Yes | |
 | Phases at a Glance table | Yes | |
 | Global Constraints section | Yes | |
 | Architectural Notes (≥1 section) | Yes | |
@@ -57,7 +57,7 @@ or **Deviation** with a note.
 | Each phase: Goal / Interfaces / Prerequisites / Steps / Checklist | Yes | |
 | Second-to-last phase titled "Exports, Docs, CHANGELOG" | Yes | |
 | Last phase titled "Commit & Tag" | Yes | |
-| Annotated tag version matches `0.N.0` scheme | Yes | |
+| Annotated tag version matches versioning scheme in `.claude/PROJECT.md` | Yes | |
 
 ## Step 3 — Evaluate every phase checklist
 

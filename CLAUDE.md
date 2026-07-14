@@ -170,16 +170,8 @@ annotated tag on the HEAD commit:
 git tag -a <version> -m "Plan M complete — <one-line summary from plan overview>"
 ```
 
-Version numbers follow the minor-version scheme — one minor bump per plan:
-
-| Plan | Version |
-|---|---|
-| Plan 1 | `0.1.0` |
-| Plan 2 | `0.2.0` |
-| Plan 3 | `0.3.0` |
-| Plan 4 | `0.4.0` |
-| Plan 5 | `0.5.0` |
-| Plan 6 | `0.6.0` |
+Version numbers follow the Dewey-decimal scheme defined in `.claude/PROJECT.md`:
+plan `N` → `0.N.0`; plan `N.M` → `0.N.M`; plan `Na` → `0.N.1`, `Nb` → `0.N.2`.
 
 Confirm with `git log --oneline -1` that the tag lands on the correct commit.
 If the final phase has no code changes (e.g., it is a pure documentation or
@@ -240,6 +232,8 @@ output. Use the `fetch` and `github` MCP servers only for tasks no skill covers
 directly.
 
 **Project skills** live in `.claude/skills/<skill-name>/SKILL.md` or `.claude/commands/<skill-name>.md`. Each skill directory may contain `scripts/` (bash utilities) and `references/` (reference documents) subdirectories. Invoke a skill with `/skill-name`.
+
+**Skills are project-local only.** All skills for this project live in `.claude/skills/`. The home-directory `~/.claude/skills/` contains only external/third-party skills (e.g. `pfw-*`) and must not be used for project work. If a skill exists in both locations, the project-local copy is authoritative — do not read or apply the home-directory copy.
 
 Use `Bash` only for git commands and for reading/writing files that live
 outside the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).

@@ -12,7 +12,7 @@ Generate Mermaid diagram code, verify it renders, then save or embed.
 ## Project Notes
 
 Mermaid renders in GitHub-flavored markdown, VS Code, and most markdown editors.
-**DocC does not render Mermaid** — diagrams in `.docc` files need a different format (use static images exported from this skill). Use this skill for: `Vision.md`, `VisionSupplement.md`, `README.md`, specs under `docs/specs/`.
+**DocC does not render Mermaid** — diagrams in `.docc` files need a different format (use static images exported from this skill). Use this skill for markdown documents outside DocC: README files, vision/spec documents, anything under `docs/`.
 
 ## Constants
 

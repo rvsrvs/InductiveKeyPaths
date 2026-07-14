@@ -60,7 +60,7 @@ Loops longer than ~5 items must use a checkpoint file. If the orchestrating agen
 `.claude/checkpoints/<loop-name>.md`
 
 Name the file after the loop's purpose, e.g.:
-- `.claude/checkpoints/package-review-InductiveKeyPath.md`
+- `.claude/checkpoints/package-review-<project>.md`
 - `.claude/checkpoints/migration-sweep-Plan3.md`
 
 The `checkpoints/` directory is created automatically on first write; do not create it in advance.

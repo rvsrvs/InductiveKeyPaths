@@ -7,4 +7,4 @@ print()
 
 runDependentTypeExamples()
 runOpticAlgebraExamples()
-runRootKeyPathAlgebraExamples()
+runKeyPathAlgebraExamples()

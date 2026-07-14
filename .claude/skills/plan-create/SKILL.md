@@ -1,43 +1,137 @@
 ---
 name: plan-create
-description: This skill should be used when the user asks to create or draft a new PlanN.md for the InductiveKeyPath project.
+description: This skill should be used when the user asks to create or draft a new PlanN.md for this project.
 ---
 
-# Plan Create — InductiveKeyPath
+# Plan Create
 
-This is the InductiveKeyPath project overlay for the global `plan-create` skill.
+## Invocation
 
-**First read the global skill at `~/.claude/skills/plan-create/SKILL.md`** for the base process (Steps 1–5, No Placeholders, Final Two Phases, Version Numbering). Then apply the additions below, which override or extend the global defaults.
+```
+/plan-create <N> "<one-line description>"
+```
 
-## Step 1 — Read documents (InductiveKeyPath order)
+- `N` — Dewey-decimal plan number. Both plans and phases use this scheme to allow ad-hoc interpolation:
+  - `3` — whole-plan: `Plan3.md`, version `0.3.0`
+  - `2.2` — sub-plan discovered mid-stream: `Plan2.2.md`, version `0.2.2`
+  - `4a` / `4b` — letter-suffix split: `Plan4a.md` / `Plan4b.md`, versions `0.4.1` / `0.4.2`
+  - Phases within a plan are also Dewey-decimal (`1`, `1.2`, `2`, …); a phase `1.2` is an interpolated step added when a phase needs splitting after the plan was written.
+- `"<one-line description>"` — user's initial intent; seeds the Overview and title, but the interview may refine it.
 
-Replace the generic Step 1 with this ordered list:
+Parse arguments by running:
 
-1. `VisionSupplement.md` — category-theoretic foundations; establishes what Q-properties each new type must satisfy
-2. `Vision.md` — cross-plan constraints, canonical Swift API examples, Implementation Roadmap (tells you what comes next)
-3. `GeneralizedAlgebraicDataTypes.md` — GADT limitations; shapes macro requirements
-4. The immediately prior `PlanN-1.md` — completed phase structure, architectural notes, skill creation list
-5. `CHANGELOG.md` — confirm which phases are already recorded as complete
+```bash
+bash .claude/skills/plan-create/scripts/parse-args.sh <N> ["description"]
+# outputs: PLAN=...  VERSION=...  FILE=...  DESCRIPTION=...
+```
 
-## Plan template
+If either argument is missing, ask for it before running the script.
 
-Use `.claude/skills/plan-create/references/plan-template.md` (the project-local template) rather than the global one. It contains InductiveKeyPath-specific sections: the optics-hierarchy Delivered vs. deferred table, Vision.md correction steps in the Exports phase, and the Evolution series progress table.
+---
 
-## Project-specific naming rules
+## Step 1 — Read project context
 
-- Sum-type path namespace: `Prisms` — NOT `Cases` (that shadows `typealias Cases = Case<Self>`)
-- PrismTypes struct suffix: `Node` (e.g., `DivisionNode`) — avoids `typealias Value = Division` self-referencing the struct
-- Mixed-path operator suffix: `?` signals revisability (e.g., `>=~?`, `>~?`) — introduced as provisional in Plan 2; finalized in Plan 3
+Read `.claude/PROJECT.md`. It contains:
+- The project's purpose statement
+- Reference documents listed in the order they should be read
+- Plan and phase numbering rules
+- Skill configuration (template path, etc.)
 
-## Version table
+Read every document listed there before starting the interview. Derive all naming conventions, operator reservations, and type-hierarchy rules from those documents — do not assume domain knowledge.
 
-| Plan | Version |
-|---|---|
-| Plan 1 | `0.1.0` |
-| Plan 2 | `0.2.0` |
-| Plan 3 | `0.3.0` |
-| Plan 4 | `0.4.0` |
-| Plan 5 | `0.5.0` |
-| Plan 6 | `0.6.0` |
+**Fallback:** If `.claude/PROJECT.md` does not exist, look for `Vision.md`, `README.md`, `CHANGELOG.md`, and the most recent `PlanN-1.md`, and read them in that order. Tell the user that `.claude/PROJECT.md` is missing and should be created.
 
-Phase 0 (if needed): housekeeping — uncommitted changes from prior plan, tag corrections.
+---
+
+## Step 2 — Interview
+
+After reading the documents, interview the user **before writing a single line of the plan**. Present one group at a time, wait for answers, then continue.
+
+### Group A — Scope and deliverables
+
+- What is the primary new type, protocol, or abstraction this plan introduces?
+- What does this plan explicitly **defer** to a later plan?
+- What is the minimum viable deliverable — if the plan stopped after Phase 1, what would still be useful?
+- Are there any existing types or APIs from prior plans that this plan **replaces or removes**?
+
+### Group B — Architectural decisions
+
+- What are the key design tradeoffs this plan must resolve? (e.g., protocol vs. struct, operator spelling, macro vs. manual conformance)
+- Are there naming constraints or operator reservations that must be locked in Phase 1 and held across all later phases? (Derive from the reference documents read in Step 1.)
+- Does this plan require any changes to `Package.swift` dependencies? (**User must approve any dependency changes before they appear in the plan.**)
+
+### Group C — Phase structure
+
+- How many implementation phases does the user expect? (The plan always ends with an Exports/Docs phase and a Commit & Tag phase.)
+- What is the natural ordering of deliverables — what must exist before what?
+- Is a Phase 0 housekeeping step needed? (Uncommitted work from the prior plan, tag corrections.)
+
+### Group D — Correctness and testing
+
+- What correctness properties (laws, invariants, round-trip properties) apply to the new type(s)?
+- Which verification skills or tools should validate those properties?
+- Are there canonical example types from prior plans that should be updated or replaced as the demo?
+
+### Group E — Documentation and skills
+
+- Which reference documents (from `.claude/PROJECT.md`) will need corrections after this plan lands?
+- Does this plan require any new project skills? If so, what should they do?
+- Should any existing skills be retired or updated?
+
+### Group F — Migration constraints
+
+- Does this plan introduce any new prohibited constructs beyond those in `CLAUDE.md`?
+- Are there any Plan N-1 patterns that become deprecated in Plan N and must be migrated away from?
+- Will any public API symbols be renamed or removed? (These require a CHANGELOG "Removed" entry.)
+
+### Group G — Non-goals, counterexamples, and risks
+
+- What does this plan explicitly **not** do? Name things that might seem in-scope but are deferred or out of scope.
+- Name 2 **canonical usage examples** — concrete expressions that should work after the plan. Name 2 **edge cases** that must also work.
+- Name existing types, operators, or behaviors that must remain **unchanged** after this plan. (Regression contract.)
+- What are the top 1–3 risks? For each: what goes wrong, and what is the recovery path if a phase stalls?
+
+---
+
+## Step 3 — Synthesize and confirm
+
+Summarize what you heard:
+
+- Plan title and version target
+- Key deliverables and explicit non-goals
+- Proposed phase list (one line each, Dewey-decimal numbered)
+- Architectural decisions to record in the Decision Log
+- Unchanged behaviors (regression contract)
+- Top risks and mitigations
+- Any open questions that remain unresolved
+
+Ask the user to confirm or correct the summary **before writing the plan**.
+
+---
+
+## Step 4 — Write the plan
+
+Use the template path from `.claude/PROJECT.md` (Skill Configuration → `plan-create`).
+
+Fill every placeholder from the interview answers — **no `<!-- placeholder -->`-style comments may remain**. All four sections must be populated:
+- **Non-Goals** — scope exclusions
+- **Unchanged Behaviors** — regression contract
+- **Risks & Mitigations** — top risks with recovery paths
+- **Decision Log** — at minimum D1, with the table row AND a prose subsection
+
+Every phase must include:
+- **Goal** — one sentence
+- **Interfaces** — Consumes / Produces (exact type/protocol/operator names)
+- **Prerequisites** — prior phase checklist all `[x]`
+- **Steps** — numbered, with canonical Swift code examples where known
+- **Checklist** — ending with fast diagnostics, full build, format, lint, and code-review items
+
+The second-to-last phase is always **Exports, Docs, CHANGELOG** and the last is always **Commit & Tag** (producing the version tag from `parse-args.sh`).
+
+Any open questions from Step 3 go into an **Open Questions** section at the end — not dropped silently.
+
+---
+
+## Step 5 — After writing
+
+Tell the user to run `/plan-review` against the new plan file before starting Phase 1. Do not begin implementation.

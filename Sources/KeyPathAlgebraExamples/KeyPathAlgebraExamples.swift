@@ -41,7 +41,7 @@ public struct OrgToRegion {}
 
 // MARK: - Examples
 
-public func runRootKeyPathAlgebraExamples() {
+public func runKeyPathAlgebraExamples() {
     print("=== @Inductive(keyPath:) Algebraic Operator Examples ===")
     print()
 

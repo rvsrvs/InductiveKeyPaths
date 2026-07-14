@@ -1,6 +1,7 @@
 ---
 name: code-review
-description: This skill should be used after writing or modifying Swift files and before marking a phase complete.
+description: This skill should be used after writing or modifying Swift files and before marking a phase complete. Produces a violation report at low or full effort; use low effort for phase gates, full effort for PRs.
+allowed-tools: [Read, Bash, Skill, Agent]
 ---
 
 # Code Review
@@ -27,12 +28,9 @@ Pay particular attention to:
 - Top-level free functions (must be `init` on return type)
 - Methods >20 executable lines (refactor)
 
-### 2. Migration constraints (Plan 1 → Plan 2+)
+### 2. Migration constraints
 
-These are hard errors from `Evolution.md`:
-- No `deinit` in any type
-- No `weak self` in stored closures
-- No inheritance (`class Foo: Bar`)
+Read `Evolution.md` for the current migration constraints. Apply every listed constraint as a hard error. Do not enumerate constraints here — derive them at runtime so the skill stays current across plans.
 
 ### 3. Surgical changes
 
@@ -80,7 +78,7 @@ by more than one dimension), then produce a consolidated report grouped by file.
 For each violation found:
 
 ```
-FILE: Sources/InductiveKeyPath/Foo.swift:42
+FILE: Sources/Foo.swift:42
 RULE: @escaping closure prohibited outside macro targets
 CODE: func register(handler: @escaping () -> Void)
 FIX:  func register() async -> Void
