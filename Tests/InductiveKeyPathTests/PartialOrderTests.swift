@@ -1,7 +1,7 @@
 import KeyPathAlgebra
 import Testing
+@testable import InductiveKeyPath
 @testable import TestFixtures
-@testable @_spi(Internals) import InductiveKeyPath
 
 // MARK: - Partial order tests (isSuperpath / isSubpath / >=, <=, >, <)
 

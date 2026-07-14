@@ -5,7 +5,7 @@
 //  Created by Van Simmons on 7/4/26.
 //
 
-@_spi(Internals) import InductiveKeyPath
+import InductiveKeyPath
 
 // MARK: - Adjacent-hop check (zero type erasure)
 
@@ -103,14 +103,17 @@ public func ~= <L: LensTypes, R: LensTypes>(lhs: L, rhs: R) -> Bool
     type(of: lhs) ~= type(of: rhs)
 }
 
-// MARK: - Cross-type algebra (InductiveKeyPath ↔ LensTypes)
+// MARK: - Cross-type algebra (InductiveKeyPathElement ↔ LensTypes)
 
 //
 // Both systems reduce to [AnyKeyPath] component sequences; the Root type must match.
 // Each operator has two orderings: (IKP value, LensTypes metatype) and the reverse.
+// The IKP parameter is constrained to InductiveKeyPathElement so these overloads
+// accept both concrete InductiveKeyPath values and opaque `some InductiveKeyPathElement`
+// values (e.g. from `#inductive` without a Next annotation).
 
 public func >=~ <Root, L: LensTypes>(
-    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    lhs: some InductiveKeyPathElement<Root, some Any>,
     _: L.Type
 ) -> Bool where L.Root == Root {
     let lc = lhs.componentKeyPaths, rc = L.components
@@ -120,7 +123,7 @@ public func >=~ <Root, L: LensTypes>(
 
 public func >=~ <Root, L: LensTypes>(
     _: L.Type,
-    rhs: InductiveKeyPath<Root, some Any, some Any>
+    rhs: some InductiveKeyPathElement<Root, some Any>
 ) -> Bool where L.Root == Root {
     let lc = L.components, rc = rhs.componentKeyPaths
     guard lc.count <= rc.count else { return false }
@@ -128,7 +131,7 @@ public func >=~ <Root, L: LensTypes>(
 }
 
 public func <=~ <Root, L: LensTypes>(
-    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    lhs: some InductiveKeyPathElement<Root, some Any>,
     rhs: L.Type
 ) -> Bool where L.Root == Root {
     rhs >=~ lhs
@@ -136,13 +139,13 @@ public func <=~ <Root, L: LensTypes>(
 
 public func <=~ <Root, L: LensTypes>(
     lhs: L.Type,
-    rhs: InductiveKeyPath<Root, some Any, some Any>
+    rhs: some InductiveKeyPathElement<Root, some Any>
 ) -> Bool where L.Root == Root {
     rhs >=~ lhs
 }
 
 public func >~ <Root, L: LensTypes>(
-    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    lhs: some InductiveKeyPathElement<Root, some Any>,
     rhs: L.Type
 ) -> Bool where L.Root == Root {
     (lhs >=~ rhs) && !(rhs >=~ lhs)
@@ -150,13 +153,13 @@ public func >~ <Root, L: LensTypes>(
 
 public func >~ <Root, L: LensTypes>(
     lhs: L.Type,
-    rhs: InductiveKeyPath<Root, some Any, some Any>
+    rhs: some InductiveKeyPathElement<Root, some Any>
 ) -> Bool where L.Root == Root {
     (lhs >=~ rhs) && !(rhs >=~ lhs)
 }
 
 public func <~ <Root, L: LensTypes>(
-    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    lhs: some InductiveKeyPathElement<Root, some Any>,
     rhs: L.Type
 ) -> Bool where L.Root == Root {
     (rhs >=~ lhs) && !(lhs >=~ rhs)
@@ -164,13 +167,13 @@ public func <~ <Root, L: LensTypes>(
 
 public func <~ <Root, L: LensTypes>(
     lhs: L.Type,
-    rhs: InductiveKeyPath<Root, some Any, some Any>
+    rhs: some InductiveKeyPathElement<Root, some Any>
 ) -> Bool where L.Root == Root {
     (rhs >=~ lhs) && !(lhs >=~ rhs)
 }
 
 public func ~= <Root, L: LensTypes>(
-    lhs: InductiveKeyPath<Root, some Any, some Any>,
+    lhs: some InductiveKeyPathElement<Root, some Any>,
     _: L.Type
 ) -> Bool where L.Root == Root {
     lhs.componentKeyPaths == L.components
@@ -178,13 +181,13 @@ public func ~= <Root, L: LensTypes>(
 
 public func ~= <Root, L: LensTypes>(
     _: L.Type,
-    rhs: InductiveKeyPath<Root, some Any, some Any>
+    rhs: some InductiveKeyPathElement<Root, some Any>
 ) -> Bool where L.Root == Root {
     L.components == rhs.componentKeyPaths
 }
 
 public func classify<Root, L: LensTypes>(
-    _ lhs: InductiveKeyPath<Root, some Any, some Any>,
+    _ lhs: some InductiveKeyPathElement<Root, some Any>,
     _ rhs: L.Type
 ) -> KeyPathRelationship where L.Root == Root {
     let lIsSuper = lhs >=~ rhs
@@ -199,7 +202,7 @@ public func classify<Root, L: LensTypes>(
 
 public func classify<Root, L: LensTypes>(
     _ lhs: L.Type,
-    _ rhs: InductiveKeyPath<Root, some Any, some Any>
+    _ rhs: some InductiveKeyPathElement<Root, some Any>
 ) -> KeyPathRelationship where L.Root == Root {
     let lIsSuper = lhs >=~ rhs
     let rIsSuper = rhs >=~ lhs

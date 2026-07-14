@@ -1,5 +1,5 @@
+import InductiveKeyPath
 import KeyPathAlgebra
-@_spi(Internals) import InductiveKeyPath
 
 /// Demonstrates a structural observer / invalidation system built on InductiveKeyPath.
 ///
@@ -17,29 +17,25 @@ public func runObserverPatternExamples() {
     // A minimal observer registry.  In a real system this would fire closures;
     // here we just record which labels were notified.
     //
-    // The closure accepts any _InductiveKeyPathComponents — the changed path is
-    // passed directly and each registered path calls isSuperpath on it.
+    // The closure accepts any InductiveKeyPathElement — the changed path is
+    // passed directly and each registered path checks isSuperpath via components.
     struct ObserverEntry {
         let label: String
-        let isSuperpath: (any _InductiveKeyPathComponents) -> Bool
+        let isSuperpath: (any InductiveKeyPathElement) -> Bool
     }
 
     /// Build a registry entry for any InductiveKeyPath.
     /// The closure captures the registered path and calls isSuperpath when a change
     /// arrives, delegating to InductiveKeyPath's own prefix-comparison logic.
-    func makeEntry<R, N, V>(
+    func makeEntry(
         label: String,
-        path: InductiveKeyPath<R, N, V>
+        path: InductiveKeyPath<some Any, some Any, some Any>
     ) -> ObserverEntry {
         ObserverEntry(label: label) { changed in
-            guard let ikp = changed as? InductiveKeyPath<R, N, V> else {
-                // Different concrete type — fall back to component-level comparison.
-                let mine = path.componentKeyPaths
-                let theirs = changed.componentKeyPaths
-                guard mine.count <= theirs.count else { return false }
-                return zip(mine, theirs).allSatisfy { $0 == $1 }
-            }
-            return path.isSuperpath(of: ikp)
+            let mine = path.componentKeyPaths
+            let theirs = changed.componentKeyPaths
+            guard mine.count <= theirs.count else { return false }
+            return zip(mine, theirs).allSatisfy { $0 == $1 }
         }
     }
 

@@ -5,7 +5,7 @@
 //  Created by Van Simmons on 6/29/26.
 //
 
-@_spi(Internals) import InductiveKeyPath
+import InductiveKeyPath
 
 extension InductiveKeyPath: Comparable {
     public func isSuperpath(of other: InductiveKeyPath<Root, some Any, some Any>) -> Bool {

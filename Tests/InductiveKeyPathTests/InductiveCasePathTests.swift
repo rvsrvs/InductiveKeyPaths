@@ -1,6 +1,6 @@
 import KeyPathAlgebra
 import Testing
-@testable @_spi(Internals) import InductiveKeyPath
+@testable import InductiveKeyPath
 
 // MARK: - Test-local @Prism enums
 

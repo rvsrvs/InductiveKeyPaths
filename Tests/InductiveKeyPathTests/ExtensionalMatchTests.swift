@@ -1,9 +1,9 @@
 import KeyPathAlgebra
 import Testing
+@testable import InductiveKeyPath
 
 // swiftformat:disable redundantSelf
 @testable import TestFixtures
-@testable @_spi(Internals) import InductiveKeyPath
 
 // MARK: - Extensional equality (~=) and partial order (>=~, <=~, >~, <~)
 
