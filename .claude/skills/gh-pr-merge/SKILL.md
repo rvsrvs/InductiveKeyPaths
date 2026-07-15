@@ -1,6 +1,6 @@
 ---
 name: gh-pr-merge
-description: This skill should be used when asked to merge a pull request, land a branch on master, or complete a plan by tagging the master merge commit after a PR merges.
+description: This skill should be used when asked to merge a pull request, land a branch on master, or tag a plan-final release on the master commit.
 ---
 
 # GitHub PR Merge
