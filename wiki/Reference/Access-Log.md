@@ -1,7 +1,7 @@
 ---
 access-log: true
 type: reference
-updated: "2026-07-14"
+updated: "2026-07-15"
 ---
 
 ## About
@@ -38,3 +38,7 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 - 2026-07-15 -- [[People/_index]] -- ingest -- matched: "People hub routing for Yasuhiro Inami"
 - 2026-07-15 -- [[Reference/swift-case-paths]] -- ingest -- matched: "TCA Smart Prism framing from Inami 2020"
 - 2026-07-15 -- [[Optics/_index]] -- ingest -- matched: "Optics hub cross-ref scan"
+- 2026-07-15 -- [[Optics/_index]] -- ingest -- matched: "Optics hub routing for Observer-Pattern"
+- 2026-07-15 -- [[InductiveKeyPath]] -- ingest -- matched: "isSuperpath / componentKeyPaths cross-ref"
+- 2026-07-15 -- [[OpticAlgebra]] -- ingest -- matched: ">=~ isSuperpath operator application"
+- 2026-07-15 -- [[Optics/Observer-Pattern]] -- ingest -- matched: "new page: Observer/Invalidation Pattern"
