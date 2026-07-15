@@ -64,7 +64,7 @@ let p2 = (\AppAction.Cases.user).append(path: \UserAction.Cases.home)
 
 ## Used By (Point-Free Ecosystem)
 
-- [swift-composable-architecture](https://github.com/pointfreeco/swift-composable-architecture) — state domain decomposition
+- [swift-composable-architecture](https://github.com/pointfreeco/swift-composable-architecture) — state domain decomposition; Yasuhiro Inami (iOSDC 2020) calls it a "Smart Prism" — it serves as the enum-decomposition half of TCA's optics pair (`WritableKeyPath` as Lens + `CaseKeyPath` as Prism); see [[Content/Inami-Functional-iOS-Architecture-2020]]
 - [swiftui-navigation](https://github.com/pointfreeco/swiftui-navigation) — `Binding` extensions for enum cases
 - [swift-parsing](https://github.com/pointfreeco/swift-parsing) — parser combinators
 

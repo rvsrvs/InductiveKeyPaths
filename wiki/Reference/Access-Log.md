@@ -34,3 +34,7 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 - 2026-07-15 -- [[Lens]] -- ingest -- matched: "WritableLensTypes plan number correction"
 - 2026-07-15 -- [[InductiveKeyPath]] -- ingest -- matched: "Two Tiers / KeyPath erasure motivation"
 - 2026-07-15 -- [[DependentTypes]] -- ingest -- matched: "Never conforms to InductiveTypes"
+- 2026-07-15 -- [[Content/_index]] -- ingest -- matched: "Content hub routing for Inami 2020 talk"
+- 2026-07-15 -- [[People/_index]] -- ingest -- matched: "People hub routing for Yasuhiro Inami"
+- 2026-07-15 -- [[Reference/swift-case-paths]] -- ingest -- matched: "TCA Smart Prism framing from Inami 2020"
+- 2026-07-15 -- [[Optics/_index]] -- ingest -- matched: "Optics hub cross-ref scan"
