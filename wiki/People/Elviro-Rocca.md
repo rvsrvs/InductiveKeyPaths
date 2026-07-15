@@ -14,6 +14,7 @@ Swift developer and functional programming advocate. Author of the **Fun iOS** b
 ## Known Works
 
 - [[Content/Rocca-Lenses-Prisms-Swift-2017]] — "Lenses and Prisms in Swift: a pragmatic approach" (2017, updated 2018)
+- [[Content/Rocca-ADTs-Swift-2018]] — "Algebraic Data Types for Contextual and Conditional Computation" (2018)
 
 ## Links
 

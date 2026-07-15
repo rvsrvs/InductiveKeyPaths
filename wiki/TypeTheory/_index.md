@@ -10,7 +10,7 @@ updated: "2026-07-14"
 
 Routing lines, one per child page. `query` Phase 0 reads only this list to route to the right pages — the wiki's page table. Keep descriptions terse and distinctive.
 
-- [[TypeTheory/SubTopic]] -- one-sentence description #tag
+- [[TypeTheory/ProductCoproduct]] -- Product (A*B) and Coproduct (A+B) type algebra: instance counting, isomorphism, functor/monad/comonad structures #adt #typetheory #swift
 
 ### Archive
 
