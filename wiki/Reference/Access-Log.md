@@ -26,3 +26,4 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 - 2026-07-15 -- [[TypeTheory/_index]] -- ingest -- matched: "TypeTheory hub index scan"
 - 2026-07-15 -- [[Reference/swift-case-paths]] -- ingest -- matched: "github.com/pointfreeco/swift-case-paths"
 - 2026-07-15 -- [[Optics/CaseKeyPath]] -- ingest -- matched: "CaseKeyPath computed/identity path update"
+- 2026-07-15 -- [[CategoryTheory]] -- ingest -- matched: "Kleisli(Maybe) / monad cross-ref scan"
