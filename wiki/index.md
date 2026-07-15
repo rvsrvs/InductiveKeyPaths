@@ -22,6 +22,7 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 
 | Page | Summary |
 |---|---|
+| [[Optics/Composition]] | **Start here** — how to compose optics in Swift; InductiveTypes + DependentTypes + OpticsTypes; VL hierarchy mapped to Swift; full composition table |
 | [[Lens]] | Product-type optic: `LensTypes` protocol + `InductiveKeyPath` value layer |
 | [[Prism]] | Sum-type optic: `PrismTypes` protocol + `InductiveCasePath` value layer |
 | [[AffineTraversal]] | Mixed optic (Plan 5): composed lens+prism; partial function `Root → Value?` |
