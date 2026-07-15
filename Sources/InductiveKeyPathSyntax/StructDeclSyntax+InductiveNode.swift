@@ -96,13 +96,19 @@ public extension StructDeclSyntax {
         )
 
         let componentsArrayType = TypeSyntax(ArrayTypeSyntax(
-            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("AnyKeyPath")))
+            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("String")))
         ))
 
         let componentsElements = ArrayElementListSyntax(
-            thisAccumulated.map { expr in
+            valueComponents.map { componentName in
                 ArrayElementSyntax(
-                    expression: expr,
+                    expression: ExprSyntax(StringLiteralExprSyntax(
+                        openingQuote: .stringQuoteToken(),
+                        segments: StringLiteralSegmentListSyntax([
+                            .stringSegment(StringSegmentSyntax(content: .stringSegment(componentName))),
+                        ]),
+                        closingQuote: .stringQuoteToken()
+                    )),
                     trailingComma: .commaToken(trailingTrivia: .space)
                 )
             }
@@ -110,7 +116,6 @@ public extension StructDeclSyntax {
 
         let componentsDecl = VariableDeclSyntax(
             modifiers: DeclModifierListSyntax([
-                nonisolatedModifier,
                 DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
                 DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
             ]),

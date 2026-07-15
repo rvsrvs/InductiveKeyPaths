@@ -4,6 +4,34 @@
 
 ---
 
+## [Plan 2.2 — Phase 1] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Change all five `[AnyKeyPath]` protocol requirements to `[String]`, update every implementing type to return `[]` as a provisional implementation, and update macro generators to emit the `[String]` type — leaving the build clean while semantics are temporarily broken.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPathElement.componentKeyPaths` protocol requirement changed from `[AnyKeyPath]` to `[String]`; default impl removed; concrete impl replaced with provisional `[]`
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePathElement.componentKeyPaths` protocol requirement and default changed to `[String]`
+- `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `componentKeyPaths` implementation changed to provisional `[String] { [] }`; isSuperpath/isSubpath/~= operators unchanged (work with `[String]`)
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `componentKeyPaths` field changed to `[String]`; `@unchecked Sendable` retained per D4 (`KeyPath<Root, Value>` not unconditionally Sendable with unconstrained generics)
+- `Sources/TypeFamilies/OpticPathTypes.swift` — `components` protocol requirement changed to `[String]`
+- `Sources/TypeFamilies/LensTypes.swift` — `components` protocol requirement changed to `[String]`; doc comments updated
+- `Sources/TypeFamilies/PrismTypes.swift` — `components` protocol requirement changed to `[String]`; doc comments updated
+- `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — root-node extension emits `[String]` instead of `[AnyKeyPath]`; `nonisolated(unsafe)` removed from `components` (unnecessary for Sendable `[String]`)
+- `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — generates `[String]` with string-literal component names instead of key-path expressions; `nonisolated(unsafe)` removed from `components`
+- `Sources/InductiveKeyPathSyntax/EnumDeclSyntax+Prisms.swift` — prism-node `components` type changed to `[String]`; body changed from `[caseStep]` to `[c.name]` string literal
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — hand-written `ExpandedCompanyToHub` conformances updated to `[String]` with provisional `[]`
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — Q3 assertions updated from `[CasePath]` comparisons to provisional `[]`
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — componentKeyPaths cut-elimination assertions updated to provisional `[]`
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — componentKeyPaths structural assertions updated to provisional `[]`
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; swiftformat 2 files; swiftlint 0 violations
+
+---
+
 ## [Plan 2.1 — Phase 6] — 2026-07-13
 
 ### Context

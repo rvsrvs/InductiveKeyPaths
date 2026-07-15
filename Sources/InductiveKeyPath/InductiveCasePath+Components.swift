@@ -1,13 +1,8 @@
 // MARK: - componentKeyPaths
 
 public extension InductiveCasePath {
-    var componentKeyPaths: [AnyKeyPath] {
-        switch self {
-            case let .leaf(ck):
-                [ck]
-            case let .branch(ck, child):
-                [ck] + child.componentKeyPaths
-        }
+    var componentKeyPaths: [String] {
+        []
     }
 }
 

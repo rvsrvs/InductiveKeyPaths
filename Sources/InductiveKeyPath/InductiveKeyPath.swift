@@ -8,7 +8,7 @@ public protocol InductiveKeyPathElement<
     associatedtype Value
 
     var keyPath: KeyPath<Root, Value> { get }
-    var componentKeyPaths: [AnyKeyPath] { get }
+    var componentKeyPaths: [String] { get }
 }
 
 // MARK: - Protocol defaults
@@ -17,10 +17,6 @@ public extension InductiveKeyPathElement {
     func isEqual(to other: any InductiveKeyPathElement) -> Bool {
         guard let other = other as? Self else { return false }
         return self == other
-    }
-
-    var componentKeyPaths: [AnyKeyPath] {
-        [keyPath]
     }
 }
 
@@ -94,31 +90,7 @@ extension InductiveKeyPath: InductiveKeyPathElement {
         }
     }
 
-    /// The flat sequence of single-hop key paths that make up this path.
-    ///
-    /// The identity path (`#inductive(\Root.self)`) yields an empty sequence,
-    /// making it the maximum element under the superpath partial order.
-    public var componentKeyPaths: [AnyKeyPath] {
-        switch self {
-            case let .leaf(kp):
-                // \.self is the root anchor: zero hops, prefix of every path from Root.
-                if let kpRR = kp as? KeyPath<Root, Root> {
-                    let identity: KeyPath<Root, Root> = \.self
-                    if kpRR == identity {
-                        return []
-                    }
-                }
-                return [kp]
-            case let .branch(kp, child):
-                let childComponents = child.componentKeyPaths
-                // Cut-eliminate identity hops in branch position (Next == Root means kp is \.self).
-                if let kpSelf = kp as? KeyPath<Root, Root> {
-                    let identity: KeyPath<Root, Root> = \.self
-                    if kpSelf == identity {
-                        return childComponents
-                    }
-                }
-                return [kp] + childComponents
-        }
+    public var componentKeyPaths: [String] {
+        []
     }
 }

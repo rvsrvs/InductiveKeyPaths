@@ -7,9 +7,12 @@ import TypeFamilies
 /// Use when the intermediate type is irrelevant — e.g. for local bindings via
 /// `let x = #inductive(\Root.a.b.c)` without a `Next` annotation.
 /// Equality and hashing are extensional: based on `componentKeyPaths`.
+///
+/// `@unchecked Sendable` is retained because `KeyPath<Root, Value>` is not
+/// unconditionally Sendable with unconstrained Root and Value under strict concurrency.
 public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
     public let keyPath: KeyPath<Root, Value>
-    public let componentKeyPaths: [AnyKeyPath]
+    public let componentKeyPaths: [String]
 
     public init(_ ikp: some InductiveKeyPathElement<Root, Value>) {
         self.keyPath = ikp.keyPath
@@ -21,8 +24,8 @@ public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
     }
 
     public func hash(into hasher: inout Hasher) {
-        for kp in componentKeyPaths {
-            hasher.combine(kp)
+        for name in componentKeyPaths {
+            hasher.combine(name)
         }
     }
 }

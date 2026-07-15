@@ -296,7 +296,6 @@ extension [ExtensionDeclSyntax] {
 
         let componentsDecl = VariableDeclSyntax(
             modifiers: DeclModifierListSyntax([
-                nonisolatedModifier,
                 DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
                 DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
             ]),
@@ -307,7 +306,7 @@ extension [ExtensionDeclSyntax] {
                     typeAnnotation: TypeAnnotationSyntax(
                         colon: .colonToken(trailingTrivia: .space),
                         type: TypeSyntax(ArrayTypeSyntax(
-                            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("AnyKeyPath")))
+                            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("String")))
                         ))
                     ),
                     initializer: InitializerClauseSyntax(

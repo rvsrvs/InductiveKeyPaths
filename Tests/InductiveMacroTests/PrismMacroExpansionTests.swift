@@ -31,8 +31,8 @@ struct PrismMacroSingleValueExpansionTests {
                         public static var caseStep: CasePath<Status, Int> {
                             \Status.Cases.active
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["active"]
                         }
                     }
                 }
@@ -88,8 +88,8 @@ struct PrismMacroZeroValueExpansionTests {
                         public static var caseStep: CasePath<Flag, Void> {
                             \Flag.Cases.enabled
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["enabled"]
                         }
                     }
                 }
@@ -145,8 +145,8 @@ struct PrismMacroMultiValueExpansionTests {
                         public static var caseStep: CasePath<Result, (Int, String)> {
                             \Result.Cases.failure
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["failure"]
                         }
                     }
                 }
@@ -208,8 +208,8 @@ struct PrismMacroMixedShapeExpansionTests {
                         public static var caseStep: CasePath<Shape, Double> {
                             \Shape.Cases.circle
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["circle"]
                         }
                     }
                     public struct RectangleNode: PrismTypes {
@@ -219,8 +219,8 @@ struct PrismMacroMixedShapeExpansionTests {
                         public static var caseStep: CasePath<Shape, (Double, Double)> {
                             \Shape.Cases.rectangle
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["rectangle"]
                         }
                     }
                     public struct PointNode: PrismTypes {
@@ -230,8 +230,8 @@ struct PrismMacroMixedShapeExpansionTests {
                         public static var caseStep: CasePath<Shape, Void> {
                             \Shape.Cases.point
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["point"]
                         }
                     }
                 }

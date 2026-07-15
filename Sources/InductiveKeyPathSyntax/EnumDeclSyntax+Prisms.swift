@@ -176,7 +176,7 @@ private extension StructDeclSyntax {
                     typeAnnotation: TypeAnnotationSyntax(
                         colon: .colonToken(trailingTrivia: .space),
                         type: TypeSyntax(ArrayTypeSyntax(
-                            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("AnyKeyPath")))
+                            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("String")))
                         ))
                     ),
                     accessorBlock: AccessorBlockSyntax(
@@ -184,9 +184,13 @@ private extension StructDeclSyntax {
                         accessors: .getter(CodeBlockItemListSyntax([
                             CodeBlockItemSyntax(item: .expr(ExprSyntax(ArrayExprSyntax(
                                 elements: ArrayElementListSyntax([
-                                    ArrayElementSyntax(expression: ExprSyntax(
-                                        DeclReferenceExprSyntax(baseName: .identifier("caseStep"))
-                                    )),
+                                    ArrayElementSyntax(expression: ExprSyntax(StringLiteralExprSyntax(
+                                        openingQuote: .stringQuoteToken(),
+                                        segments: StringLiteralSegmentListSyntax([
+                                            .stringSegment(StringSegmentSyntax(content: .stringSegment(c.name))),
+                                        ]),
+                                        closingQuote: .stringQuoteToken()
+                                    ))),
                                 ])
                             )))),
                         ])),

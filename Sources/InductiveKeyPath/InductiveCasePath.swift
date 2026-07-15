@@ -5,14 +5,14 @@ import TypeFamilies
 public protocol InductiveCasePathElement<Root, Value>: Sendable {
     associatedtype Root
     associatedtype Value
-    var componentKeyPaths: [AnyKeyPath] { get }
+    var componentKeyPaths: [String] { get }
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool
     func preview(_ root: Root) -> Value?
     func review(_ value: Value) -> Root
 }
 
 public extension InductiveCasePathElement {
-    var componentKeyPaths: [AnyKeyPath] {
+    var componentKeyPaths: [String] {
         []
     }
 }
