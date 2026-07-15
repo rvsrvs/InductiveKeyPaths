@@ -27,3 +27,5 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 - 2026-07-15 -- [[Reference/swift-case-paths]] -- ingest -- matched: "github.com/pointfreeco/swift-case-paths"
 - 2026-07-15 -- [[Optics/CaseKeyPath]] -- ingest -- matched: "CaseKeyPath computed/identity path update"
 - 2026-07-15 -- [[CategoryTheory]] -- ingest -- matched: "Kleisli(Maybe) / monad cross-ref scan"
+- 2026-07-15 -- [[Lens]] -- ingest -- matched: "PLens 4-type-param comparison"
+- 2026-07-15 -- [[Prism]] -- ingest -- matched: "PPrism getOrModify vs Optional"
