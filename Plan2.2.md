@@ -615,20 +615,20 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `InductiveCasePath.branch` carries `name: String`
-- [ ] `InductiveCasePath.leaf` carries `name: String`
-- [ ] `init(casePath:name:)` single-hop init exists
-- [ ] `init(_:name:_:name:)` two-hop init exists
-- [ ] `init(_:name:_:)` branch+tail init exists
-- [ ] `componentKeyPaths` returns correct names from cases
-- [ ] `preview` and `review` updated to use `name: _` wildcard in patterns
-- [ ] `EnumDeclSyntax+Prisms.swift` leaf generation passes `name: c.name`
-- [ ] All pattern-match sites on `.leaf` / `.branch` updated
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `InductiveCasePath.branch` carries `name: String`
+- [x] `InductiveCasePath.leaf` carries `name: String`
+- [x] `init(casePath:name:)` single-hop init exists
+- [x] `init(_:name:_:name:)` two-hop init exists
+- [x] `init(_:name:_:)` branch+tail init exists
+- [x] `componentKeyPaths` returns correct names from cases
+- [x] `preview` and `review` updated to use `name: _` wildcard in patterns
+- [x] `EnumDeclSyntax+Prisms.swift` leaf generation passes `name: c.name`
+- [x] All pattern-match sites on `.leaf` / `.branch` updated
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

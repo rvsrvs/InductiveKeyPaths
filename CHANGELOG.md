@@ -4,6 +4,26 @@
 
 ---
 
+## [Plan 2.2 — Phase 3] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Add `name: String` to `InductiveCasePath` enum cases, update the `@Prism` macro to pass case names to leaf constructors, and replace the provisional `componentKeyPaths` with the correct name-carrying implementation.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `branch` and `leaf` cases now carry `name: String`; three new `init` forms mirror the `InductiveKeyPath` API; `preview` and `review` updated with `name: _` wildcards
+- `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `componentKeyPaths` replaced with real name-based implementation returning `[name]` / `[name] + child.componentKeyPaths`
+- `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — pattern matches updated with `name: _` wildcards for new case shape
+- `Sources/InductiveKeyPathSyntax/EnumDeclSyntax+Prisms.swift` — leaf generation changed from `.leaf(keypath)` to `InductiveCasePath(casePath: keypath, name: caseName)`
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — all manual constructions updated to use `name:`; Q2/Q4/Q8 `withKnownIssue` wrappers removed (tests now pass); Q3 assertions corrected from `[]` to actual component arrays
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — expansion snapshots updated to `InductiveCasePath(casePath:name:)` form
+
+### Build
+- Clean build ✓ — 177/177 tests passed, 0 expected failures; zero errors, zero warnings; swiftformat and swiftlint report zero violations
+
+---
+
 ## [Plan 2.2 — Phase 2] — 2026-07-15
 
 ### Context
