@@ -18,10 +18,8 @@
 ///
 /// ### `components` and the path algebra
 ///
-/// Because `CasePath<Root, Value>` is a `KeyPath<Case<Root>, Case<Value>>`,
-/// it IS an `AnyKeyPath`. This means prism steps can sit in the same
-/// `components: [AnyKeyPath]` array as lens steps, and the path-algebra
-/// operators (`>=~`, `<=~`, etc.) are applicable uniformly.
+/// The `components: [String]` array holds the accumulated case names from
+/// Root to Value, enabling the same prefix-comparison algebra as `LensTypes`.
 ///
 /// ### Hand-written vs macro-generated
 ///
@@ -32,9 +30,9 @@
 public protocol PrismTypes: OpticPathTypes {
     /// Single incremental CasePath from the parent's Value to this node's Value.
     static var caseStep: CasePath<Predecessor, Value> { get }
-    /// Accumulated components from Root to Value, each erased to AnyKeyPath.
-    /// Each entry is either a `KeyPath` (lens step) or a `CasePath` (prism step).
-    static var components: [AnyKeyPath] { get }
+    /// Accumulated component names from Root to Value.
+    /// Each entry is the case name of that prism step.
+    static var components: [String] { get }
 }
 
 public extension PrismTypes {

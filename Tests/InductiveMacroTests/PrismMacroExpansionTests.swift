@@ -23,7 +23,7 @@ struct PrismMacroSingleValueExpansionTests {
                 case active(Int)
 
                 public enum Prisms {
-                    public static let active: InductiveCasePath<Status, Never, Int> = .leaf(\Status.Cases.active)
+                    public static let active: InductiveCasePath<Status, Never, Int> = InductiveCasePath(casePath: \Status.Cases.active, name: "active")
                     public struct ActiveNode: PrismTypes {
                         public typealias Root = Status
                         public typealias Predecessor = Status
@@ -31,8 +31,8 @@ struct PrismMacroSingleValueExpansionTests {
                         public static var caseStep: CasePath<Status, Int> {
                             \Status.Cases.active
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["active"]
                         }
                     }
                 }
@@ -80,7 +80,7 @@ struct PrismMacroZeroValueExpansionTests {
                 case enabled
 
                 public enum Prisms {
-                    public static let enabled: InductiveCasePath<Flag, Never, Void> = .leaf(\Flag.Cases.enabled)
+                    public static let enabled: InductiveCasePath<Flag, Never, Void> = InductiveCasePath(casePath: \Flag.Cases.enabled, name: "enabled")
                     public struct EnabledNode: PrismTypes {
                         public typealias Root = Flag
                         public typealias Predecessor = Flag
@@ -88,8 +88,8 @@ struct PrismMacroZeroValueExpansionTests {
                         public static var caseStep: CasePath<Flag, Void> {
                             \Flag.Cases.enabled
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["enabled"]
                         }
                     }
                 }
@@ -137,7 +137,7 @@ struct PrismMacroMultiValueExpansionTests {
                 case failure(Int, String)
 
                 public enum Prisms {
-                    public static let failure: InductiveCasePath<Result, Never, (Int, String)> = .leaf(\Result.Cases.failure)
+                    public static let failure: InductiveCasePath<Result, Never, (Int, String)> = InductiveCasePath(casePath: \Result.Cases.failure, name: "failure")
                     public struct FailureNode: PrismTypes {
                         public typealias Root = Result
                         public typealias Predecessor = Result
@@ -145,8 +145,8 @@ struct PrismMacroMultiValueExpansionTests {
                         public static var caseStep: CasePath<Result, (Int, String)> {
                             \Result.Cases.failure
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["failure"]
                         }
                     }
                 }
@@ -198,9 +198,9 @@ struct PrismMacroMixedShapeExpansionTests {
                 case point
 
                 public enum Prisms {
-                    public static let circle: InductiveCasePath<Shape, Never, Double> = .leaf(\Shape.Cases.circle)
-                    public static let rectangle: InductiveCasePath<Shape, Never, (Double, Double)> = .leaf(\Shape.Cases.rectangle)
-                    public static let point: InductiveCasePath<Shape, Never, Void> = .leaf(\Shape.Cases.point)
+                    public static let circle: InductiveCasePath<Shape, Never, Double> = InductiveCasePath(casePath: \Shape.Cases.circle, name: "circle")
+                    public static let rectangle: InductiveCasePath<Shape, Never, (Double, Double)> = InductiveCasePath(casePath: \Shape.Cases.rectangle, name: "rectangle")
+                    public static let point: InductiveCasePath<Shape, Never, Void> = InductiveCasePath(casePath: \Shape.Cases.point, name: "point")
                     public struct CircleNode: PrismTypes {
                         public typealias Root = Shape
                         public typealias Predecessor = Shape
@@ -208,8 +208,8 @@ struct PrismMacroMixedShapeExpansionTests {
                         public static var caseStep: CasePath<Shape, Double> {
                             \Shape.Cases.circle
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["circle"]
                         }
                     }
                     public struct RectangleNode: PrismTypes {
@@ -219,8 +219,8 @@ struct PrismMacroMixedShapeExpansionTests {
                         public static var caseStep: CasePath<Shape, (Double, Double)> {
                             \Shape.Cases.rectangle
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["rectangle"]
                         }
                     }
                     public struct PointNode: PrismTypes {
@@ -230,8 +230,8 @@ struct PrismMacroMixedShapeExpansionTests {
                         public static var caseStep: CasePath<Shape, Void> {
                             \Shape.Cases.point
                         }
-                        public static var components: [AnyKeyPath] {
-                            [caseStep]
+                        public static var components: [String] {
+                            ["point"]
                         }
                     }
                 }

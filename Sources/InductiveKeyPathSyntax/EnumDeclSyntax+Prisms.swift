@@ -19,30 +19,45 @@ public extension EnumDeclSyntax {
                     GenericArgumentSyntax(argument: .type(TypeSyntax("\(raw: c.valueType)"))),
                 ]))
             ))
+            let caseKeyPath = ExprSyntax(KeyPathExprSyntax(
+                root: TypeSyntax(dottedName: typeName),
+                components: KeyPathComponentListSyntax([
+                    KeyPathComponentSyntax(
+                        period: .periodToken(),
+                        component: .property(KeyPathPropertyComponentSyntax(
+                            declName: DeclReferenceExprSyntax(baseName: .identifier("Cases"))
+                        ))
+                    ),
+                    KeyPathComponentSyntax(
+                        period: .periodToken(),
+                        component: .property(KeyPathPropertyComponentSyntax(
+                            declName: DeclReferenceExprSyntax(baseName: .identifier(c.name))
+                        ))
+                    ),
+                ])
+            ))
+            let nameExpr = ExprSyntax(StringLiteralExprSyntax(
+                openingQuote: .stringQuoteToken(),
+                segments: StringLiteralSegmentListSyntax([
+                    .stringSegment(StringSegmentSyntax(content: .stringSegment(c.name))),
+                ]),
+                closingQuote: .stringQuoteToken()
+            ))
             let leafCall = FunctionCallExprSyntax(
-                calledExpression: ExprSyntax(MemberAccessExprSyntax(
-                    period: .periodToken(),
-                    declName: DeclReferenceExprSyntax(baseName: .identifier("leaf"))
-                )),
+                calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
                 leftParen: .leftParenToken(),
                 arguments: LabeledExprListSyntax([
-                    LabeledExprSyntax(expression: ExprSyntax(KeyPathExprSyntax(
-                        root: TypeSyntax(dottedName: typeName),
-                        components: KeyPathComponentListSyntax([
-                            KeyPathComponentSyntax(
-                                period: .periodToken(),
-                                component: .property(KeyPathPropertyComponentSyntax(
-                                    declName: DeclReferenceExprSyntax(baseName: .identifier("Cases"))
-                                ))
-                            ),
-                            KeyPathComponentSyntax(
-                                period: .periodToken(),
-                                component: .property(KeyPathPropertyComponentSyntax(
-                                    declName: DeclReferenceExprSyntax(baseName: .identifier(c.name))
-                                ))
-                            ),
-                        ])
-                    ))),
+                    LabeledExprSyntax(
+                        label: .identifier("casePath"),
+                        colon: .colonToken(trailingTrivia: .space),
+                        expression: caseKeyPath,
+                        trailingComma: .commaToken(trailingTrivia: .space)
+                    ),
+                    LabeledExprSyntax(
+                        label: .identifier("name"),
+                        colon: .colonToken(trailingTrivia: .space),
+                        expression: nameExpr
+                    ),
                 ]),
                 rightParen: .rightParenToken()
             )
@@ -176,7 +191,7 @@ private extension StructDeclSyntax {
                     typeAnnotation: TypeAnnotationSyntax(
                         colon: .colonToken(trailingTrivia: .space),
                         type: TypeSyntax(ArrayTypeSyntax(
-                            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("AnyKeyPath")))
+                            element: TypeSyntax(IdentifierTypeSyntax(name: .identifier("String")))
                         ))
                     ),
                     accessorBlock: AccessorBlockSyntax(
@@ -184,9 +199,13 @@ private extension StructDeclSyntax {
                         accessors: .getter(CodeBlockItemListSyntax([
                             CodeBlockItemSyntax(item: .expr(ExprSyntax(ArrayExprSyntax(
                                 elements: ArrayElementListSyntax([
-                                    ArrayElementSyntax(expression: ExprSyntax(
-                                        DeclReferenceExprSyntax(baseName: .identifier("caseStep"))
-                                    )),
+                                    ArrayElementSyntax(expression: ExprSyntax(StringLiteralExprSyntax(
+                                        openingQuote: .stringQuoteToken(),
+                                        segments: StringLiteralSegmentListSyntax([
+                                            .stringSegment(StringSegmentSyntax(content: .stringSegment(c.name))),
+                                        ]),
+                                        closingQuote: .stringQuoteToken()
+                                    ))),
                                 ])
                             )))),
                         ])),

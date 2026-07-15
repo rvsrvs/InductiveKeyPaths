@@ -5,14 +5,16 @@ import TypeFamilies
 public protocol InductiveCasePathElement<Root, Value>: Sendable {
     associatedtype Root
     associatedtype Value
-    var componentKeyPaths: [AnyKeyPath] { get }
+    /// Case names extracted from Swift syntax at macro expansion time,
+    /// in root-to-value order. Identity hops are cut-eliminated.
+    var componentKeyPaths: [String] { get }
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool
     func preview(_ root: Root) -> Value?
     func review(_ value: Value) -> Root
 }
 
 public extension InductiveCasePathElement {
-    var componentKeyPaths: [AnyKeyPath] {
+    var componentKeyPaths: [String] {
         []
     }
 }
@@ -20,9 +22,10 @@ public extension InductiveCasePathElement {
 // MARK: - InductiveCasePath
 
 public enum InductiveCasePath<Root, Next, Value>: @unchecked Sendable, InductiveTypes {
-    case leaf(CasePath<Root, Value>)
+    case leaf(CasePath<Root, Value>, name: String)
     case branch(
         casePath: CasePath<Root, Next>,
+        name: String,
         child: any InductiveCasePathElement<Next, Value>
     )
 }
@@ -30,8 +33,35 @@ public enum InductiveCasePath<Root, Next, Value>: @unchecked Sendable, Inductive
 // MARK: - Leaf initializer
 
 public extension InductiveCasePath where Next == Never {
-    init(casePath: CasePath<Root, Value>) {
-        self = .leaf(casePath)
+    /// Creates a single-hop leaf case path.
+    ///
+    /// - Parameters:
+    ///   - casePath: The case path from `Root` to `Value`.
+    ///   - name: The case name; must match the enum case referenced by `casePath`.
+    init(casePath: CasePath<Root, Value>, name: String) {
+        self = .leaf(casePath, name: name)
+    }
+}
+
+// MARK: - Composing initializers
+
+public extension InductiveCasePath {
+    typealias Leaf = InductiveCasePath<Next, Never, Value>
+    init(
+        _ cp1: CasePath<Root, Next>,
+        name headName: String,
+        _ cp2: CasePath<Next, Value>,
+        name tailName: String
+    ) {
+        self = .branch(casePath: cp1, name: headName, child: Leaf(casePath: cp2, name: tailName))
+    }
+
+    init(
+        _ cp1: CasePath<Root, Next>,
+        name headName: String,
+        _ tail: InductiveCasePath<Next, some Any, Value>
+    ) {
+        self = .branch(casePath: cp1, name: headName, child: tail)
     }
 }
 
@@ -45,9 +75,9 @@ extension InductiveCasePath: InductiveCasePathElement {
 
     public func preview(_ root: Root) -> Value? {
         switch self {
-            case let .leaf(ck):
+            case let .leaf(ck, _):
                 return Case<Value>(ck)._extract(from: root)
-            case let .branch(ck, child):
+            case let .branch(ck, _, child):
                 guard let next = Case<Next>(ck)._extract(from: root) else { return nil }
                 return child.preview(next)
         }
@@ -55,10 +85,10 @@ extension InductiveCasePath: InductiveCasePathElement {
 
     public func review(_ value: Value) -> Root {
         switch self {
-            case let .leaf(ck):
+            case let .leaf(ck, _):
                 // swiftlint:disable:next force_cast
                 return Case<Value>(ck)._embed(value) as! Root
-            case let .branch(ck, child):
+            case let .branch(ck, _, child):
                 let next = child.review(value)
                 // swiftlint:disable:next force_cast
                 return Case<Next>(ck)._embed(next) as! Root

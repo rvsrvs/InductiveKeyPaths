@@ -20,14 +20,23 @@ public extension ExprSyntax {
             // Consumed a type prefix: use identity-branch form so Next is the member type.
             let anchor = ExprSyntax(identityKeyPath: effectiveRoot!)
             if props.isEmpty {
-                self = ExprSyntax(inductiveKeyPathLeaf: anchor)
+                self = ExprSyntax(inductiveKeyPathLeaf: anchor, name: "self")
                 return
             }
             if props.count == 1 {
-                self = ExprSyntax(inductiveKeyPathBranch: anchor, tail: ExprSyntax(relativeKeyPath: props[0]))
+                self = ExprSyntax(
+                    inductiveKeyPathTwoHops: anchor,
+                    headName: "self",
+                    tailKey: ExprSyntax(relativeKeyPath: props[0]),
+                    tailName: props[0]
+                )
                 return
             }
-            self = ExprSyntax(inductiveKeyPathBranch: anchor, tail: ExprSyntax(inductiveKeyPath: nil, components: props))
+            self = ExprSyntax(
+                inductiveKeyPathBranch: anchor,
+                headName: "self",
+                tail: ExprSyntax(inductiveKeyPath: nil, components: props)
+            )
             return
         }
         // Build the head key path — absolute when root is set, relative for recursive tail calls.
@@ -38,12 +47,18 @@ public extension ExprSyntax {
         }
         switch components.count {
             case 1:
-                self = ExprSyntax(inductiveKeyPathLeaf: head)
+                self = ExprSyntax(inductiveKeyPathLeaf: head, name: components[0])
             case 2:
-                self = ExprSyntax(inductiveKeyPathBranch: head, tail: ExprSyntax(relativeKeyPath: components[1]))
+                self = ExprSyntax(
+                    inductiveKeyPathTwoHops: head,
+                    headName: components[0],
+                    tailKey: ExprSyntax(relativeKeyPath: components[1]),
+                    tailName: components[1]
+                )
             default:
                 self = ExprSyntax(
                     inductiveKeyPathBranch: head,
+                    headName: components[0],
                     tail: ExprSyntax(inductiveKeyPath: nil, components: Array(components.dropFirst()))
                 )
         }
@@ -59,7 +74,7 @@ public extension ExprSyntax {
         ))
     }
 
-    /// \Root.a.b.c — multi-component absolute key path for use in extension members
+    /// \\Root.a.b.c — multi-component absolute key path for use in extension members
     init(absoluteKeyPath root: String, components: [String]) {
         precondition(!components.isEmpty)
         self = ExprSyntax(KeyPathExprSyntax(
@@ -75,7 +90,7 @@ public extension ExprSyntax {
         ))
     }
 
-    /// \Root.self — identity path used in extension conformance members
+    /// \\Root.self — identity path used in extension conformance members
     init(identityKeyPath root: String) {
         self = ExprSyntax(KeyPathExprSyntax(
             root: TypeSyntax(dottedName: root),
@@ -94,8 +109,8 @@ public extension ExprSyntax {
 // MARK: - Internal syntax helpers
 
 extension ExprSyntax {
-    // InductiveKeyPath(keyPath: <anchor>)
-    init(inductiveKeyPathLeaf anchor: ExprSyntax) {
+    // InductiveKeyPath(keyPath: <anchor>, name: "<name>")
+    init(inductiveKeyPathLeaf anchor: ExprSyntax, name: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
             leftParen: .leftParenToken(),
@@ -103,27 +118,72 @@ extension ExprSyntax {
                 LabeledExprSyntax(
                     label: .identifier("keyPath"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: anchor
+                    expression: anchor,
+                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
+                ),
+                LabeledExprSyntax(
+                    label: .identifier("name"),
+                    colon: .colonToken(trailingTrivia: .spaces(1)),
+                    expression: ExprSyntax(StringLiteralExprSyntax(content: name))
                 ),
             ]),
             rightParen: .rightParenToken()
         ))
     }
 
-    /// InductiveKeyPath(<head>, <tail>)
-    init(inductiveKeyPathBranch head: ExprSyntax, tail: ExprSyntax) {
+    /// InductiveKeyPath(<head>, name: "<headName>", <tailKey>, name: "<tailName>")
+    init(inductiveKeyPathTwoHops head: ExprSyntax, headName: String, tailKey: ExprSyntax, tailName: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
-                LabeledExprSyntax(expression: head, trailingComma: .commaToken(trailingTrivia: .spaces(1))),
+                LabeledExprSyntax(
+                    expression: head,
+                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
+                ),
+                LabeledExprSyntax(
+                    label: .identifier("name"),
+                    colon: .colonToken(trailingTrivia: .spaces(1)),
+                    expression: ExprSyntax(StringLiteralExprSyntax(content: headName)),
+                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
+                ),
+                LabeledExprSyntax(
+                    expression: tailKey,
+                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
+                ),
+                LabeledExprSyntax(
+                    label: .identifier("name"),
+                    colon: .colonToken(trailingTrivia: .spaces(1)),
+                    expression: ExprSyntax(StringLiteralExprSyntax(content: tailName))
+                ),
+            ]),
+            rightParen: .rightParenToken()
+        ))
+    }
+
+    /// InductiveKeyPath(<head>, name: "<headName>", <tail>)
+    init(inductiveKeyPathBranch head: ExprSyntax, headName: String, tail: ExprSyntax) {
+        self = ExprSyntax(FunctionCallExprSyntax(
+            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
+            leftParen: .leftParenToken(),
+            arguments: LabeledExprListSyntax([
+                LabeledExprSyntax(
+                    expression: head,
+                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
+                ),
+                LabeledExprSyntax(
+                    label: .identifier("name"),
+                    colon: .colonToken(trailingTrivia: .spaces(1)),
+                    expression: ExprSyntax(StringLiteralExprSyntax(content: headName)),
+                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
+                ),
                 LabeledExprSyntax(expression: tail),
             ]),
             rightParen: .rightParenToken()
         ))
     }
 
-    /// \Root.component
+    /// \\Root.component
     init(absoluteKeyPath root: String, component: String) {
         self = ExprSyntax(KeyPathExprSyntax(
             root: TypeSyntax(dottedName: root),
@@ -138,7 +198,7 @@ extension ExprSyntax {
         ))
     }
 
-    /// \.component
+    /// \\.component
     init(relativeKeyPath component: String) {
         self = ExprSyntax(KeyPathExprSyntax(
             components: KeyPathComponentListSyntax([

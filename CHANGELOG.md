@@ -4,6 +4,129 @@
 
 ---
 
+## [Plan 2.2 — Phase 6] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Finalise the public API surface, add DocC comments to new public parameters and inits, correct Vision.md and VisionSupplement.md to reflect the `[String]` component model, and record the CHANGELOG entry.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — DocC comment added to `InductiveKeyPathElement.componentKeyPaths` noting that strings are property names extracted at macro expansion time; DocC comment added to `InductiveKeyPath.init(keyPath:name:)` noting that `name` must match the property referenced by `keyPath`
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — DocC comment added to `InductiveCasePathElement.componentKeyPaths` noting that strings are case names extracted at macro expansion time; DocC comment added to `InductiveCasePath.init(casePath:name:)` noting that `name` must match the enum case referenced by `casePath`
+- `Sources/TypeFamilies/OpticPathTypes.swift` — DocC comment added to `OpticPathTypes.components` noting the `[String]` representation and why it replaces `[AnyKeyPath]`
+- `Vision.md` — all `[AnyKeyPath]` component-array references replaced with `[String]`; `_InductiveKeyPathComponents` SPI protocol example replaced with the public `InductiveKeyPathElement` signature; code examples updated to use string literals
+- `VisionSupplement.md` — all `[AnyKeyPath]` component-array references replaced with `[String]`; Q3 formal property updated to `[name]` notation; mixed-path code example updated to string representation
+
+### Build
+
+- Clean build ✓ — documentation and markdown changes only; zero errors, zero warnings
+
+---
+
+## [Plan 2.2 — Phase 5] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Update all test assertions that compare `componentKeyPaths` or `components` against arrays to use `[String]` arrays of property/case names, and confirm all 177 tests pass.
+
+### Changed
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — removed stale "provisional" phase markers; updated header comment to show `["parent1", "base1", "i"]` notation instead of `[\\Root.prop]`
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — updated header comment fixture table to use `["base3"]`/`["parent1"]` string notation; all assertions already used `[String]` literals
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — removed stale "provisional: returns [] until Phase N" section comments; all assertions already used `[String]` literals
+
+### Build
+- Clean build ✓ — 177/177 tests pass, zero failures; test assertions were already in `[String]` form from prior phases; only stale comments updated; zero errors, zero warnings; swiftformat and swiftlint report zero violations
+
+---
+
+## [Plan 2.2 — Phase 4] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Confirm and finalize `components` generation in `StructDeclSyntax+InductiveNode.swift` and `InductiveAttachedMacro.swift`, and verify all hand-written conformances are free of `[AnyKeyPath]`.
+
+### Build
+- Clean build ✓ — verification-only phase; no source changes; `XcodeGrep` confirms zero `components: [AnyKeyPath]` or `componentKeyPaths: [AnyKeyPath]` in any Swift source; macro expansion snapshot tests confirm correct accumulated string arrays; zero errors, zero warnings; swiftformat and swiftlint report zero violations
+
+---
+
+## [Plan 2.2 — Phase 3] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Add `name: String` to `InductiveCasePath` enum cases, update the `@Prism` macro to pass case names to leaf constructors, and replace the provisional `componentKeyPaths` with the correct name-carrying implementation.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `branch` and `leaf` cases now carry `name: String`; three new `init` forms mirror the `InductiveKeyPath` API; `preview` and `review` updated with `name: _` wildcards
+- `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `componentKeyPaths` replaced with real name-based implementation returning `[name]` / `[name] + child.componentKeyPaths`
+- `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — pattern matches updated with `name: _` wildcards for new case shape
+- `Sources/InductiveKeyPathSyntax/EnumDeclSyntax+Prisms.swift` — leaf generation changed from `.leaf(keypath)` to `InductiveCasePath(casePath: keypath, name: caseName)`
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — all manual constructions updated to use `name:`; Q2/Q4/Q8 `withKnownIssue` wrappers removed (tests now pass); Q3 assertions corrected from `[]` to actual component arrays
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — expansion snapshots updated to `InductiveCasePath(casePath:name:)` form
+
+### Build
+- Clean build ✓ — 177/177 tests passed, 0 expected failures; zero errors, zero warnings; swiftformat and swiftlint report zero violations
+
+---
+
+## [Plan 2.2 — Phase 2] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Add `name: String` to both `InductiveKeyPath` enum cases, update all constructors and the `#inductive` macro helpers to pass extracted property names, move cut-elimination to macro expansion time, and simplify `_inductiveDescription`.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `branch` and `leaf` cases now carry `name: String`; three new `init` forms accept `name:` at each hop; `componentKeyPaths` filters `name == "self"` to cut-eliminate identity hops; result is `[]` for `.self` leaves and name-only arrays for real hops
+- `Sources/InductiveKeyPath/InductiveKeyPath+CustomStringConvertible.swift` — `_inductiveDescription` simplified to use `componentKeyPaths.joined(separator: ".")`
+- `Sources/InductiveKeyPath/InductiveKeyPath+Equatable.swift` — pattern matches updated with `name: _` wildcard for new case shape
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — leaf and branch syntax helpers updated to pass `name:` string arguments; `inductiveKeyPathTwoHops` helper added
+- `Tests/InductiveKeyPathTests/KeyPathTests.swift` — all manual `InductiveKeyPath` constructions updated to use `name:` API
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — manual constructions updated; stale `== []` assertions corrected to real component arrays; `withKnownIssue` wrappers removed from now-passing tests
+- `Tests/InductiveMacroTests/MacroExpansionTests.swift` — expansion snapshots updated to include `name:` arguments
+- `Sources/InductiveKeyPathExamples/DeepChainExamples.swift` — manual path constructions updated to use `name:` API
+- `Sources/InductiveKeyPathExamples/ObserverPatternExamples.swift` — path constructions updated; manual two-hop chain updated
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — manual constructions updated; stale `== []` cut-elimination assertions corrected to `["parent1","base1","i"]`; `withKnownIssue` wrappers removed from now-passing extensional-order tests
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — manual constructions updated to match `name:` API
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; `swiftformat` and `swiftlint` report zero violations
+
+---
+
+## [Plan 2.2 — Phase 1] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Change all five `[AnyKeyPath]` protocol requirements to `[String]`, update every implementing type to return `[]` as a provisional implementation, and update macro generators to emit the `[String]` type — leaving the build clean while semantics are temporarily broken.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPathElement.componentKeyPaths` protocol requirement changed from `[AnyKeyPath]` to `[String]`; default impl removed; concrete impl replaced with provisional `[]`
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePathElement.componentKeyPaths` protocol requirement and default changed to `[String]`
+- `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `componentKeyPaths` implementation changed to provisional `[String] { [] }`; isSuperpath/isSubpath/~= operators unchanged (work with `[String]`)
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `componentKeyPaths` field changed to `[String]`; `@unchecked Sendable` retained per D4 (`KeyPath<Root, Value>` not unconditionally Sendable with unconstrained generics)
+- `Sources/TypeFamilies/OpticPathTypes.swift` — `components` protocol requirement changed to `[String]`
+- `Sources/TypeFamilies/LensTypes.swift` — `components` protocol requirement changed to `[String]`; doc comments updated
+- `Sources/TypeFamilies/PrismTypes.swift` — `components` protocol requirement changed to `[String]`; doc comments updated
+- `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — root-node extension emits `[String]` instead of `[AnyKeyPath]`; `nonisolated(unsafe)` removed from `components` (unnecessary for Sendable `[String]`)
+- `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — generates `[String]` with string-literal component names instead of key-path expressions; `nonisolated(unsafe)` removed from `components`
+- `Sources/InductiveKeyPathSyntax/EnumDeclSyntax+Prisms.swift` — prism-node `components` type changed to `[String]`; body changed from `[caseStep]` to `[c.name]` string literal
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — hand-written `ExpandedCompanyToHub` conformances updated to `[String]` with provisional `[]`
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — Q3 assertions updated from `[CasePath]` comparisons to provisional `[]`
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — componentKeyPaths cut-elimination assertions updated to provisional `[]`
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — componentKeyPaths structural assertions updated to provisional `[]`
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; swiftformat 2 files; swiftlint 0 violations
+
+---
+
 ## [Plan 2.1 — Phase 6] — 2026-07-13
 
 ### Context
@@ -531,3 +654,18 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 ### Build
 
 - Clean build ✓ — all existing targets and the two new TypeFamilies files compile without errors or warnings.
+
+---
+
+## Evolution series — overall progress
+
+| Plan | Version | Title | Status |
+|---|---|---|---|
+| Plan 1 | `0.1.0` | Prism Protocol Layer | ✓ Complete |
+| Plan 2 | `0.2.0` | InductiveCasePath: Value-Level Prism Structure | ✓ Complete |
+| Plan 2.1 | `0.2.1` | InductiveKeyPath + @Inductive macro | ✓ Complete |
+| Plan 2.2 | `0.2.2` | String-keyed Component Paths | Phase 6/7 in progress |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
+| Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
+| Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
+| Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -48,9 +48,7 @@ public struct ExpandedCompanyToHub {
         public typealias Next = Region.D.Value
         public static let value = \Root.division
         public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Company.division
-        public nonisolated(unsafe) static let components: [AnyKeyPath] = [
-            \Company.division,
-        ]
+        public static let components: [String] = []
         public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
             public typealias Root = Division.Root
             public typealias Predecessor = Division.Value
@@ -58,10 +56,7 @@ public struct ExpandedCompanyToHub {
             public typealias Next = Hub.D.Value
             public static let value = \Root.division.region
             public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Division.Value.region
-            public nonisolated(unsafe) static let components: [AnyKeyPath] = [
-                \Company.division,
-                \Division.Value.region,
-            ]
+            public static let components: [String] = []
             public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                 public typealias Root = Region.Root
                 public typealias Predecessor = Region.Value
@@ -69,11 +64,7 @@ public struct ExpandedCompanyToHub {
                 public typealias Next = Never
                 public static let value = \Root.division.region.hub
                 public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
-                public nonisolated(unsafe) static let components: [AnyKeyPath] = [
-                    \Company.division,
-                    \Division.Value.region,
-                    \Region.Value.hub,
-                ]
+                public static let components: [String] = []
             }
         }
     }
@@ -86,7 +77,7 @@ extension ExpandedCompanyToHub: DependentTypes, InductiveTypes, OpticPathTypes, 
     public typealias Next = Division.Value
     public typealias Value = D.Value
     public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Root.self
-    public nonisolated(unsafe) static let components: [AnyKeyPath] = []
+    public static let components: [String] = []
 }
 
 /// Generic form: root type supplied as a type argument; relative key path used.

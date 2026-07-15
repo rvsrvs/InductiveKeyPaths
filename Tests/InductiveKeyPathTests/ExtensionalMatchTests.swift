@@ -16,7 +16,7 @@ import Testing
 //   path3: InductiveKeyPath<_, GrandParent,_>  — leading identity, different Next
 //   path4: InductiveKeyPath<_, GrandParent,_>  — more identity hops, different Next
 //
-// All four share componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i].
+// All four share componentKeyPaths == ["parent1", "base1", "i"].
 //
 // Intensional equality (==):  same type AND same structure — path1 != path2, path3 != path4.
 // Extensional equality (~=):  same component sequence    — all four are mutually ~=.
@@ -31,21 +31,21 @@ struct ExtensionalMatchTests {
     func identityMiddle_componentKeyPaths_cutEliminated() {
         let path2: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.self.base1.self.i)
-        #expect(path2.componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i])
+        #expect(path2.componentKeyPaths == ["parent1", "base1", "i"])
     }
 
     @Test
     func identityFirst_componentKeyPaths_cutEliminated() {
         let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.base1.i)
-        #expect(path3.componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i])
+        #expect(path3.componentKeyPaths == ["parent1", "base1", "i"])
     }
 
     @Test
     func identityThroughout_componentKeyPaths_cutEliminated() {
         let path4: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.self.base1.self.i)
-        #expect(path4.componentKeyPaths == [\GrandParent.parent1, \Parent1.base1, \Base1.i])
+        #expect(path4.componentKeyPaths == ["parent1", "base1", "i"])
     }
 
     // MARK: - Intensional equality (==): structurally distinct paths are not equal
@@ -119,7 +119,11 @@ struct ExtensionalMatchTests {
         let viaBase1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
         let viaBase2: InductiveKeyPath<GrandParent, Parent1, Int> =
-            InductiveKeyPath(\GrandParent.parent1, InductiveKeyPath(\Parent1.base2, \Base2.i))
+            InductiveKeyPath(
+                \GrandParent.parent1,
+                name: "parent1",
+                InductiveKeyPath(\Parent1.base2, name: "base2", \Base2.i, name: "i")
+            )
         #expect(!(viaBase1 ~= viaBase2))
         #expect(!(viaBase2 ~= viaBase1))
     }

@@ -14,8 +14,8 @@ extension KeyPath: OpticTypes {}
 ///
 /// - ``step`` — the **single-hop** `KeyPath` from `Predecessor` to `Value`
 ///   (the one edge this node contributes to the traversal).
-/// - ``components`` — the **full accumulated sequence** of single-hop key
-///   paths from `Root` to `Value`, each type-erased to `AnyKeyPath`.
+/// - ``components`` — the **full accumulated sequence** of single-hop component
+///   names from `Root` to `Value`.
 ///
 /// Every path-algebra operator (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`)
 /// in `KeyPathAlgebra` reduces to a prefix comparison of `components` arrays.
@@ -30,7 +30,7 @@ extension KeyPath: OpticTypes {}
 /// CompanyToHub.Division.Region.Hub.step
 ///     // == \Region.hub
 /// CompanyToHub.Division.Region.Hub.components
-///     // == [\Company.division, \Division.region, \Region.hub]
+///     // == ["division", "region", "hub"]
 /// ```
 ///
 /// ### `KeyPath` retroactive conformance to `OpticTypes`
@@ -48,7 +48,7 @@ extension KeyPath: OpticTypes {}
 public protocol LensTypes: OpticPathTypes {
     /// Single incremental KeyPath from the parent's Value to this node's Value.
     static var step: KeyPath<Predecessor, Value> { get }
-    /// Decomposed single-hop components of the full path, each erased to AnyKeyPath.
-    /// For a 3-hop path Root→A→B→C: [\Root.a, \A.b, \B.c]
-    static var components: [AnyKeyPath] { get }
+    /// Decomposed single-hop component names of the full path.
+    /// For a 3-hop path Root→A→B→C: ["a", "b", "c"]
+    static var components: [String] { get }
 }

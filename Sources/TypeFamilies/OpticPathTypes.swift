@@ -40,6 +40,10 @@
 public protocol OpticPathTypes: OpticTypes {
     /// Value type of the parent node. For root nodes, `Predecessor == Root`.
     associatedtype Predecessor
-    /// Accumulated single-hop components from Root to Value, each erased to AnyKeyPath.
-    static var components: [AnyKeyPath] { get }
+    /// Accumulated single-hop component names from Root to Value.
+    ///
+    /// Each element is the property or case name extracted from Swift syntax at macro
+    /// expansion time. Replaces the former `[AnyKeyPath]` representation, which was
+    /// unavailable in release builds.
+    static var components: [String] { get }
 }
