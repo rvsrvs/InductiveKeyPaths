@@ -4,6 +4,32 @@ Append-only record of wiki updates. Latest entry first.
 
 ---
 
+## 2026-07-16 — Ingest X Article (Claude Code harness/loop engineering)
+
+**Source:** [X Article by @ArchiveExplorer](https://x.com/i/article/2070935503793184768) —
+"Loop and Harness engineering: 7 files, 5 steps" (2026-06-28), via tweet
+`https://x.com/ArchiveExplorer/status/2071192832455430283`. Fetched through the configured `xapi`
+MCP path (xurl → api.x.com `/2/tweets` with `tweet.fields=article`).
+
+**New namespace:** `Tooling` (added to `llm-wiki.yml`) — agent-engineering notes, off the optics topic.
+
+**Pages created (6):**
+- [[Tooling/_index]] — new hub
+- [[Tooling/Claude-Code-Harness-Loop]] — overview: harness vs loop, harness-first ordering
+- [[Tooling/Claude-Code-Harness-Files]] — the 7 `.claude/` files
+- [[Tooling/Agent-Loop-Pattern]] — 5 loop pieces + 3 failure modes
+- [[People/ArchiveExplorer]] — author entity
+- [[Reference/Claude-Code-Tooling-Repos]] — repo/paper catalogue (star counts unverified)
+
+**Pages updated (4):** [[index]] (Tooling section), [[People/_index]], [[Reference/_index]] (routing
+lines), `llm-wiki.yml`.
+
+**Confidence note:** star counts and arXiv id `2606.10209` transcribed verbatim; flagged as unverified
+source claims. Structural advice (layer separation, fresh-context verify, prune memory) is the durable
+takeaway.
+
+---
+
 ## 2026-07-12 — Initial scaffold
 
 **Sources ingested:** `Vision.md`, `VisionSupplement.md`

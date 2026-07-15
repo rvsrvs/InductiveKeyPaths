@@ -1,13 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "mcp__xcode-tools__XcodeRead(*)",
-      "mcp__xcode-tools__XcodeGrep(*)",
-      "mcp__xcode-tools__XcodeGlob(*)",
-      "mcp__xcode-tools__XcodeLS(*)",
-      "mcp__xcode-tools__XcodeRefreshCodeIssuesInFile(*)",
-      "mcp__xcode-tools__RunCodeSnippet(*)",
-      "mcp__xcode-tools__DocumentationSearch(*)",
       "Bash(git status*)",
       "Bash(git log*)",
       "Bash(git diff*)",
@@ -18,7 +11,10 @@
       "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.claude/skills/plan-create/scripts/parse-args.sh *)",
       "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/claude/.claude/skills/phase-implement/scripts/parse-args.sh *)",
       "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/claude/.claude/scripts/parse-plan-id.sh *)",
-      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/claude/.claude/skills/plan-create/scripts/parse-args.sh *)"
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/claude/.claude/skills/plan-create/scripts/parse-args.sh *)",
+      "WebFetch(domain:x.com)",
+      "Bash(claude mcp *)",
+      "Bash(python3 -c \"import json,os; d=json.load\\(open\\(os.path.expanduser\\('~/.claude.json'\\)\\)\\); print\\('global mcp:', list\\(d.get\\('mcpServers',{}\\).keys\\(\\)\\)\\); [print\\(k, list\\(v.get\\('mcpServers',{}\\).keys\\(\\)\\)\\) for k,v in d.get\\('projects',{}\\).items\\(\\) if v.get\\('mcpServers'\\)]\")"
     ]
   },
   "hooks": {

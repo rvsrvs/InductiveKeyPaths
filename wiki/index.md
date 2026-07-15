@@ -9,15 +9,6 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 
 → See [[log]] for ingest history and [[PlanSeries]] for current phase.
 
-## Core Types
-
-| Page | Summary |
-|---|---|
-| [[InductiveKeyPath]] | The main recursive enum preserving intermediate types that Swift's `KeyPath` erases |
-| [[InductiveCasePath]] | Sum-type parallel to `InductiveKeyPath`; morphism in the free Kleisli category |
-| [[KeyPathElement]] | Base protocol `InductiveKeyPathElement<Root, Value>` for all path types |
-| [[DependentTypes]] | `DependentTypes<D>`: zero-stored-property structs whose type identity IS a specific value |
-
 ## Optics
 
 | Page | Summary |
@@ -27,6 +18,15 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 | [[Lens]] | Product-type optic: `LensTypes` protocol + `InductiveKeyPath` value layer |
 | [[Prism]] | Sum-type optic: `PrismTypes` protocol + `InductiveCasePath` value layer |
 | [[AffineTraversal]] | Mixed optic (Plan 5): composed lens+prism; partial function `Root → Value?` |
+
+## Core Types
+
+| Page | Summary |
+|---|---|
+| [[InductiveKeyPath]] | The main recursive enum preserving intermediate types that Swift's `KeyPath` erases |
+| [[InductiveCasePath]] | Sum-type parallel to `InductiveKeyPath`; morphism in the free Kleisli category |
+| [[KeyPathElement]] | Base protocol `InductiveKeyPathElement<Root, Value>` for all path types |
+| [[DependentTypes]] | `DependentTypes<D>`: zero-stored-property structs whose type identity IS a specific value |
 
 ## Macro System
 
@@ -49,3 +49,11 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 | Page | Summary |
 |---|---|
 | [[PlanSeries]] | Plans 1–6 evolution roadmap; current status (Plan 2 active, `0.2.0`) |
+
+## Tooling (agent engineering — off the optics topic)
+
+| Page | Summary |
+|---|---|
+| [[Tooling/Claude-Code-Harness-Loop]] | Claude Code harness (7 `.claude/` files) vs the Plan-Act-Verify loop (5 steps); harness-first ordering |
+| [[Tooling/Claude-Code-Harness-Files]] | The 7 harness files: CLAUDE.md, settings.json, hooks, subagents, skills, MCP, state/memory |
+| [[Tooling/Agent-Loop-Pattern]] | The 5 loop pieces + 3 failure modes (confident garbage, context rot, Ralph loops) |
