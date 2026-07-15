@@ -1,17 +1,16 @@
 ---
 type: hub
-namespace: "Wiki/Reference"
+namespace: "TypeTheory"
 updated: "2026-07-14"
 ---
 
-# Reference
+# TypeTheory
 
 ### Index
 
 Routing lines, one per child page. `query` Phase 0 reads only this list to route to the right pages — the wiki's page table. Keep descriptions terse and distinctive.
 
-- [[Wiki/Reference/swift-case-paths]] -- Point-Free library extending Swift key paths to enum cases via @CasePathable macro and CaseKeyPath #swift #optics #library
-- [[Wiki/Reference/Access-Log]] -- Append-only LRU access log for /wiki prune; do not hand-edit #meta
+- [[TypeTheory/SubTopic]] -- one-sentence description #tag
 
 ### Archive
 

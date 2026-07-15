@@ -11,9 +11,9 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 
 ## Log (append-only, newest at bottom)
 
-- 2026-07-14 -- [[Wiki/Reference/Access-Log]] -- bootstrap
-- 2026-07-14 -- [[Wiki/Optics/_index]] -- ingest -- matched: "Optics hub index scan"
-- 2026-07-14 -- [[Wiki/Reference/_index]] -- ingest -- matched: "Reference hub index scan"
+- 2026-07-14 -- [[Reference/Access-Log]] -- bootstrap
+- 2026-07-14 -- [[Optics/_index]] -- ingest -- matched: "Optics hub index scan"
+- 2026-07-14 -- [[Reference/_index]] -- ingest -- matched: "Reference hub index scan"
 - 2026-07-14 -- [[Prism]] -- ingest -- matched: "CaseKeyPath / prism cross-ref"
 - 2026-07-14 -- [[InductiveCasePath]] -- ingest -- matched: "CaseKeyPath step type"
 - 2026-07-14 -- [[MacroSystem]] -- ingest -- matched: "@Prism macro Layer 1 uses @CasePathable"

@@ -1,16 +1,16 @@
 ---
 type: hub
-namespace: "Wiki/Optics"
+namespace: "Learning"
 updated: "2026-07-14"
 ---
 
-# Optics
+# Learning
 
 ### Index
 
 Routing lines, one per child page. `query` Phase 0 reads only this list to route to the right pages — the wiki's page table. Keep descriptions terse and distinctive.
 
-- [[Wiki/Optics/CaseKeyPath]] -- CaseKeyPath<Root,Value> as Swift's compiler-native prism; IS-A KeyPath/AnyKeyPath; @CasePathable macro; legacy AnyCasePath #prism #swift #optics
+- [[Learning/SubTopic]] -- one-sentence description #tag
 
 ### Archive
 

@@ -8,7 +8,7 @@ confidence: high
 
 # CaseKeyPath
 
-`CaseKeyPath<Root, Value>` — Swift's compiler-native prism type, provided by [[Wiki/Reference/swift-case-paths]]. A `KeyPath` scoped to the synthesised `Cases` namespace, so IS-A `KeyPath`, IS-A `AnyKeyPath`.
+`CaseKeyPath<Root, Value>` — Swift's compiler-native prism type, provided by [[Reference/swift-case-paths]]. A `KeyPath` scoped to the synthesised `Cases` namespace, so IS-A `KeyPath`, IS-A `AnyKeyPath`.
 
 ## Position in the Optic Hierarchy
 
@@ -57,4 +57,4 @@ Because `CaseKeyPath` IS-A `KeyPath`, it erases to `AnyKeyPath`:
 
 `AnyCasePath<Root, Value>` pre-dates the macro; uses runtime `EnumMetadata` reflection and an embed closure. Extracting associated values requires a cache keyed on enum tag. Available via `init(unsafe:)` for backwards compat — all new code should use `CaseKeyPath`.
 
-See [[Wiki/Reference/swift-case-paths]], [[Prism]], [[InductiveCasePath]], [[PrismLaws]].
+See [[Reference/swift-case-paths]], [[Prism]], [[InductiveCasePath]], [[PrismLaws]].

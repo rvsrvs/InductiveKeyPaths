@@ -72,4 +72,4 @@ let p2 = (\AppAction.Cases.user).append(path: \UserAction.Cases.home)
 
 `InductiveCasePath` uses `CaseKeyPath<Root, Next>` as its step type, exactly as `InductiveKeyPath` uses `KeyPath<Root, Next>`. The `@Prism` macro (Layer 1) generates `CasePathable` conformance, then builds `InductiveCasePath` statics (Layer 2) and `PrismTypes` structs (Layer 3) on top.
 
-See [[Wiki/Optics/CaseKeyPath]], [[Prism]], [[InductiveCasePath]], [[MacroSystem]].
+See [[Optics/CaseKeyPath]], [[Prism]], [[InductiveCasePath]], [[MacroSystem]].

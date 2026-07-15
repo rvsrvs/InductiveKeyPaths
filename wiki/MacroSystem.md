@@ -64,4 +64,4 @@ enum OrgUnit { case division(Division); case contractor(String); case inactive }
 
 The `Node` suffix on Layer 3 structs is mandatory — avoids `typealias Value = Division` resolving to itself.
 
-See [[DependentTypes]], [[InductiveKeyPath]], [[Prism]], [[Lens]], [[Wiki/Reference/swift-case-paths]] (provides `@CasePathable` on which `@Prism` Layer 1 depends).
+See [[DependentTypes]], [[InductiveKeyPath]], [[Prism]], [[Lens]], [[Reference/swift-case-paths]] (provides `@CasePathable` on which `@Prism` Layer 1 depends).
