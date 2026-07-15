@@ -24,3 +24,5 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 - 2026-07-15 -- [[AffineTraversal]] -- ingest -- matched: "Affine cross-ref for Rocca article"
 - 2026-07-15 -- [[CategoryTheory]] -- ingest -- matched: "Product/Coproduct monad/comonad structures"
 - 2026-07-15 -- [[TypeTheory/_index]] -- ingest -- matched: "TypeTheory hub index scan"
+- 2026-07-15 -- [[Reference/swift-case-paths]] -- ingest -- matched: "github.com/pointfreeco/swift-case-paths"
+- 2026-07-15 -- [[Optics/CaseKeyPath]] -- ingest -- matched: "CaseKeyPath computed/identity path update"

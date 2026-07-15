@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: "2026-07-14"
-updated: "2026-07-14"
+updated: "2026-07-15"
 confidence: high
 ---
 
@@ -52,6 +52,19 @@ actions.compactMap(\.home)         // [HomeState]
 Because `CaseKeyPath` IS-A `KeyPath`, it erases to `AnyKeyPath`:
 - Prism steps and Lens steps live in the same `components: [AnyKeyPath]` array inside [[InductiveCasePath]] / [[InductiveKeyPath]].
 - The same `>=~`/`<=~` prefix ordering operators apply to mixed paths crossing struct fields and enum cases.
+
+## Identity Path
+
+Every `@CasePathable` enum synthesises a `CaseKeyPath<Enum, Enum>` identity path via `\.self`.
+Extraction always returns `.some(value)`. Useful for lifting a total value into an
+optionally-focused context.
+
+## Computed Case Paths
+
+Cases needing custom embed/extract logic extend `AllCasePaths` with `AnyCasePath` properties.
+These use runtime `EnumMetadata` rather than compiler-native synthesis — they erase to
+`AnyKeyPath` and compose normally, but cannot be expressed as `CaseKeyPath`. See
+[[Reference/swift-case-paths#Computed Case Paths]].
 
 ## Legacy: AnyCasePath
 

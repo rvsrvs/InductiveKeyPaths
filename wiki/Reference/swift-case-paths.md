@@ -2,7 +2,7 @@
 type: entity
 entity-type: tool
 created: "2026-07-14"
-updated: "2026-07-14"
+updated: "2026-07-15"
 status: active
 source: ingest
 ---
@@ -71,5 +71,49 @@ let p2 = (\AppAction.Cases.user).append(path: \UserAction.Cases.home)
 ## Role in InductiveKeyPath
 
 `InductiveCasePath` uses `CaseKeyPath<Root, Next>` as its step type, exactly as `InductiveKeyPath` uses `KeyPath<Root, Next>`. The `@Prism` macro (Layer 1) generates `CasePathable` conformance, then builds `InductiveCasePath` statics (Layer 2) and `PrismTypes` structs (Layer 3) on top.
+
+## Requirements & Version
+
+- **Swift:** 5.9+ (uses SE-0389 macros)
+- **Latest release:** 1.8.0 (2026-06-18) — 55 releases total
+- **License:** MIT · ~1k stars · 136 forks
+- **Docs:** Swift Package Index
+
+## Computed Case Paths
+
+Cases that cannot be synthesised by the macro (computed from other state, or with custom
+embed/extract logic) can be expressed by extending the `AllCasePaths` namespace:
+
+```swift
+extension YourEnum.AllCasePaths {
+    var computed: AnyCasePath<YourEnum, SomeValue> {
+        AnyCasePath(
+            embed: { YourEnum.someCase($0) },
+            extract: { guard case .someCase(let v) = $0 else { return nil }; return v }
+        )
+    }
+}
+```
+
+Computed case paths use the legacy `AnyCasePath` runtime type — they cannot be expressed as
+`CaseKeyPath` because they lack compiler-native synthesis. All composability operators still apply.
+
+## Identity Path
+
+Every `@CasePathable` enum gets a free identity path — a `CaseKeyPath<Enum, Enum>` whose
+extraction always succeeds and whose embed is the identity function:
+
+```swift
+\UserAction.Cases.self   // CaseKeyPath<UserAction, UserAction>
+userAction[case: \.self] // Optional(userAction)  — always .some
+```
+
+Useful for lifting a total value into a partial-access context without discarding the type.
+
+## Point-Free Episodes
+
+Three episodes document the design philosophy behind the library (see
+[Point-Free](https://www.pointfree.co)). Core argument: enum cases are the categorical dual of
+struct properties — case paths are the missing half of the key path hierarchy.
 
 See [[Optics/CaseKeyPath]], [[Prism]], [[InductiveCasePath]], [[MacroSystem]].
