@@ -9,7 +9,7 @@ source: ingest
 
 # Functional iOS Architecture for SwiftUI — Yasuhiro Inami (iOSDC 2020)
 
-[SpeakerDeck](https://speakerdeck.com/inamiy/functional-ios-architecture-for-swiftui) · iOSDC Japan 2020 (English) · [[People/Yasuhiro-Inami]]
+[SpeakerDeck](https://speakerdeck.com/inamiy/functional-ios-architecture-for-swiftui) · [PDF](https://files.speakerdeck.com/presentations/40557c7f490347f7a3ab66526fcc129d/2020-09-21_Functional_iOS_Architecture__en_.pdf) · iOSDC Japan 2020 (English) · [[People/Yasuhiro-Inami]]
 
 A comparative survey of three functional iOS architectures with detailed coverage of optics-based reducer composition and comonadic UI theory.
 
