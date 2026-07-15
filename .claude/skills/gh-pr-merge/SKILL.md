@@ -1,0 +1,112 @@
+---
+name: gh-pr-merge
+description: This skill should be used when asked to merge a pull request, land a branch on master, or complete a plan by tagging the master merge commit after a PR merges.
+---
+
+# GitHub PR Merge
+
+Merge a pull request, pull master, and — if this is the final phase of a plan — create an annotated version tag on the master merge commit and push it to origin.
+Requires the GitHub CLI (`gh`) to be installed and authenticated.
+
+---
+
+## Step 1 — Verify prerequisites
+
+```bash
+gh auth status
+```
+
+If this fails, stop: "GitHub CLI is not authenticated. Run `gh auth login` and try again."
+
+---
+
+## Step 2 — Confirm the PR is ready
+
+Confirm `/gh-pr-review` was run and passed (all CI checks green, no Must-fix code review violations).
+
+If in doubt, run `/gh-pr-review` now and require a clean verdict before continuing.
+
+---
+
+## Step 3 — Detect plan-final phase
+
+Before merging, check whether this PR completes the final phase of a plan.
+
+Fetch the PR title:
+
+```bash
+gh pr view --json title --jq '.title'
+```
+
+Match against the pattern `Plan M · Phase N — <Phase Title>`. If matched:
+
+1. Locate `PlanM.md` (e.g. `Plan2.2.md` for M = `2.2`).
+2. Find the highest-numbered phase in that file.
+3. If Phase N equals the highest phase number: this is a **plan-final merge**.
+4. Derive the version tag from `.claude/PROJECT.md`:
+   - plan `N` (integer) → `0.N.0`
+   - plan `N.M` (decimal sub-plan) → `0.N.M`
+   - plan `Na` (letter suffix) → `0.N.1`, `Nb` → `0.N.2`, etc.
+5. Note the one-line plan summary from the plan's overview section — used in the tag message.
+
+If the PR title does not match the pattern, proceed without tagging (Step 6 is skipped).
+
+---
+
+## Step 4 — Merge
+
+```bash
+gh pr merge --merge
+```
+
+Use `--merge` (merge commit) — do not use `--squash` or `--rebase`. The merge commit is where the tag will land.
+
+Wait for the merge to complete and capture the merge commit SHA from the output.
+
+---
+
+## Step 5 — Pull master
+
+```bash
+git fetch origin
+git checkout master
+git pull
+```
+
+Confirm `git log --oneline -1` matches the expected merge commit.
+
+---
+
+## Step 6 — Tag if plan-final
+
+If Step 3 identified this as a plan-final merge:
+
+```bash
+git tag -a <version> -m "Plan M complete — <one-line summary from plan overview>"
+git push origin <version>
+```
+
+Confirm the tag is on origin:
+
+```bash
+git ls-remote --tags origin | grep <version>
+```
+
+If `git push origin <version>` fails, report the exact error and provide the command for the user to run manually — do not silently skip.
+
+---
+
+## Step 7 — Report
+
+Summarise:
+
+- Merge commit SHA
+- Tag created and pushed to origin (if plan-final), or "No tag — not the final phase"
+- Current `master` HEAD (`git log --oneline -1`)
+
+---
+
+## Portability
+
+For projects where `gh` is unavailable, report the missing prerequisite and stop.
+For projects without the Dewey-decimal version scheme, skip the tagging step and note the omission.
