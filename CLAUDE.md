@@ -171,8 +171,8 @@ After committing and running `phase-ledger`:
 2. Invoke `/gh-pr-create` to open a pull request against `master`.
 3. Invoke `/gh-pr-review` to verify CI is green and there are no Must-fix violations.
 4. Fix any Must-fix violations (re-push the worktree branch, then re-run `/gh-pr-review`).
-5. Invoke `/gh-pr-merge` to land the branch. If this is the final phase of the plan,
-   `gh-pr-merge` will automatically create the annotated tag on the master merge commit
+5. Invoke `/gh-pr-merge` to squash-merge the branch. If this is the final phase of the plan,
+   `gh-pr-merge` will automatically create the annotated tag on the master squash commit
    and push it to origin.
 
 Version numbers follow the Dewey-decimal scheme defined in `.claude/PROJECT.md`:

@@ -5,7 +5,7 @@ description: This skill should be used when asked to merge a pull request, land 
 
 # GitHub PR Merge
 
-Merge a pull request, pull master, and — if this is the final phase of a plan — create an annotated version tag on the master merge commit and push it to origin.
+Squash-merge a pull request, pull master, reset the worktree branch to the squash commit, and — if this is the final phase of a plan — create an annotated version tag and push it to origin.
 Requires the GitHub CLI (`gh`) to be installed and authenticated.
 
 ---
@@ -53,19 +53,28 @@ If the PR title does not match the pattern, proceed without tagging (Step 6 is s
 
 ---
 
-## Step 4 — Merge
+## Step 4 — Squash merge
+
+Capture the current branch name before switching away from it:
 
 ```bash
-gh pr merge --merge
+git rev-parse --abbrev-ref HEAD   # e.g. wt/vision
 ```
 
-Use `--merge` (merge commit) — do not use `--squash` or `--rebase`. The merge commit is where the tag will land.
+Then squash-merge:
 
-Wait for the merge to complete and capture the merge commit SHA from the output.
+```bash
+gh pr merge --squash --delete-branch
+```
+
+`--squash` folds all branch commits into one commit on `master`.
+`--delete-branch` removes the remote tracking branch after merge.
+
+Wait for the merge to complete and capture the squash commit SHA from the output.
 
 ---
 
-## Step 5 — Pull master
+## Step 5 — Pull master and reset the worktree branch
 
 ```bash
 git fetch origin
@@ -73,7 +82,16 @@ git checkout master
 git pull
 ```
 
-Confirm `git log --oneline -1` matches the expected merge commit.
+Confirm `git log --oneline -1` shows the squash commit.
+
+Now reset the worktree branch to match the squash commit, so local history is clean:
+
+```bash
+git checkout <worktree-branch>
+git reset --hard master
+```
+
+This replaces the N individual commits on the local branch with the single squash commit that landed on master. The branch tip now matches master exactly.
 
 ---
 
