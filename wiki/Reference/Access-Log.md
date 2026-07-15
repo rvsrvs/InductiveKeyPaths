@@ -17,3 +17,8 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 - 2026-07-14 -- [[Prism]] -- ingest -- matched: "CaseKeyPath / prism cross-ref"
 - 2026-07-14 -- [[InductiveCasePath]] -- ingest -- matched: "CaseKeyPath step type"
 - 2026-07-14 -- [[MacroSystem]] -- ingest -- matched: "@Prism macro Layer 1 uses @CasePathable"
+- 2026-07-15 -- [[Content/_index]] -- ingest -- matched: "Content hub index scan"
+- 2026-07-15 -- [[People/_index]] -- ingest -- matched: "People hub index scan"
+- 2026-07-15 -- [[Lens]] -- ingest -- matched: "Lens cross-ref for Rocca article"
+- 2026-07-15 -- [[Prism]] -- ingest -- matched: "Prism cross-ref for Rocca article"
+- 2026-07-15 -- [[AffineTraversal]] -- ingest -- matched: "Affine cross-ref for Rocca article"

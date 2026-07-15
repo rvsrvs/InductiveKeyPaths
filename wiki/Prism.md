@@ -31,4 +31,4 @@ Struct fields → Swift compiler  → KeyPath<Root, Value>     (lens generators)
 Enum cases    → CasePathable    → CaseKeyPath<Root, Value>  (prism generators)
 ```
 
-See [[InductiveCasePath]], [[PrismLaws]] (Q1–Q8 + round-trip laws), [[MacroSystem]], [[CategoryTheory]] (Kleisli(Maybe)), [[Optics/CaseKeyPath]], [[Reference/swift-case-paths]].
+See [[InductiveCasePath]], [[PrismLaws]] (Q1–Q8 + round-trip laws), [[MacroSystem]], [[CategoryTheory]] (Kleisli(Maybe)), [[Optics/CaseKeyPath]], [[Reference/swift-case-paths]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (pragmatic intro with laws).

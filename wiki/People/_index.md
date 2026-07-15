@@ -10,7 +10,7 @@ updated: "2026-07-14"
 
 Routing lines, one per child page. `query` Phase 0 reads only this list to route to the right pages — the wiki's page table. Keep descriptions terse and distinctive.
 
-- [[People/SubTopic]] -- one-sentence description #tag
+- [[People/Elviro-Rocca]] -- Swift/FP developer, author of Fun iOS blog; wrote pragmatic Lens/Prism article #swift #optics
 
 ### Archive
 

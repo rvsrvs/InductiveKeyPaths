@@ -22,4 +22,4 @@ public protocol LensTypes: OpticPathTypes {
 
 **Status:** Read-only only (the Getter half of a full lens). Read-write (`WritableLensTypes` + `InductiveWritableKeyPath` + `@Lens` macro) is Plan 4 (0.4.0).
 
-See [[LensLaws]] (P1–P8), [[OpticAlgebra]], [[MacroSystem]], [[PlanSeries]].
+See [[LensLaws]] (P1–P8), [[OpticAlgebra]], [[MacroSystem]], [[PlanSeries]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (pragmatic intro with laws).
