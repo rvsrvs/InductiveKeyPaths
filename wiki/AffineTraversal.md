@@ -43,4 +43,4 @@ The `then(_:)` operator builds the composed type automatically.
 
 Mixed-path operators: `>=~?`, `<=~?` (the `?` suffix signals partial / revisable path — introduced provisionally in Plan 2, finalized in Plan 3).
 
-See [[PlanSeries]], [[CategoryTheory]], [[InductiveKeyPath]], [[InductiveCasePath]].
+See [[PlanSeries]], [[CategoryTheory]], [[InductiveKeyPath]], [[InductiveCasePath]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (calls this "Affine", defines as Lens ∘ Prism composition).

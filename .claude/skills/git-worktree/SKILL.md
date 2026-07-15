@@ -132,6 +132,25 @@ Ready to implement <feature-name>
 
 ---
 
+## Project Worktree Convention
+
+This project uses named worktrees for parallel streams of work.
+
+**Branch naming:** `wt/<purpose>` — e.g., `wt/wiki`, `wt/feature-x`.
+
+**Directory:** `.worktrees/<purpose>/` (already gitignored at the repo root).
+
+**Sync — rebase, never merge:**
+```bash
+cd .worktrees/<name>
+git rebase master
+```
+Never run `git merge master` in a worktree. Rebase keeps history linear and avoids merge commits on worktree branches.
+
+**Contribute back:** When work on a worktree branch is ready, push and open a PR to `master` via `/gh-pr-create`. Do not merge directly.
+
+---
+
 ## Common Mistakes
 
 **Fighting the harness** — using `git worktree add` when `EnterWorktree` is available creates state the harness can't see or manage. Always try Step 1a first.

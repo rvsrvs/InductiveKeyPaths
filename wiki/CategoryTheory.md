@@ -53,3 +53,25 @@ TraversalTypes              — morphism in the fan-out category (0..n targets)
 ```
 
 The `components: [AnyKeyPath]` array is the shared normal form across all branches — the canonicalization making the prefix partial order uniform regardless of which ambient category a step lives in.
+
+---
+
+## Product / Coproduct as algebraic structures (from [[Content/Rocca-ADTs-Swift-2018]])
+
+`Product<A,B>` (`A * B`, struct) and `Coproduct<A,B>` (`A + B`, enum) are the two fundamental
+algebraic data types. Their instance counts multiply / add respectively — see
+[[TypeTheory/ProductCoproduct]] for full type-algebra treatment.
+
+**Product as Comonad (CoReader):** `extend` threads a context `A` while transforming `B`; `extract`
+projects the main value. The comonad laws (`extend ∘ extract = id`, associativity of `extend`) are
+the categorical dual of monad laws.
+
+**Product as Writer Monad:** when `A` is a Monoid, `flatMap` flattens nested `Product<A, Product<A,B>>`
+by concatenating the `A` contexts. Monad laws are the standard unit/associativity laws on `flatMap`.
+
+**Coproduct as Either/Result Monad:** `flatMap` short-circuits on `.left` (error), passes through on
+`.right` (success). This is the Kleisli composition law for `Optional`-like partial functions —
+identical to the Kleisli(Maybe) morphism-composition rule above.
+
+**Bifunctor:** both types are bifunctors when neither component is privileged — `mapLeft`/`mapRight`
+operate independently; `fold` reconciles two branches into a common type.

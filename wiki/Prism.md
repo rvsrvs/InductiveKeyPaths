@@ -31,4 +31,13 @@ Struct fields → Swift compiler  → KeyPath<Root, Value>     (lens generators)
 Enum cases    → CasePathable    → CaseKeyPath<Root, Value>  (prism generators)
 ```
 
-See [[InductiveCasePath]], [[PrismLaws]] (Q1–Q8 + round-trip laws), [[MacroSystem]], [[CategoryTheory]] (Kleisli(Maybe)).
+## Bow / PPrism comparison (from [[Reference/bow-optics]])
+
+Bow uses `getOrModify: (S) -> Either<T, A>` instead of `Optional<A>`. The `Either` carries the
+unchanged source in `.left` — required for the polymorphic 4-type-param form; simplifies to
+`Option<A>` in the monomorphic `Prism<S,A>`. InductiveKeyPath's `CaseKeyPath` approach returns
+`Optional<A>` directly (monomorphic only).
+
+Bow's `reverseGet: (B) -> T` corresponds to the embed direction of a `CaseKeyPath`.
+
+See [[InductiveCasePath]], [[PrismLaws]] (Q1–Q8 + round-trip laws), [[MacroSystem]], [[CategoryTheory]] (Kleisli(Maybe)), [[Optics/CaseKeyPath]], [[Reference/swift-case-paths]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (pragmatic intro with laws).

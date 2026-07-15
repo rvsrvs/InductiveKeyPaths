@@ -22,4 +22,14 @@ public protocol LensTypes: OpticPathTypes {
 
 **Status:** Read-only only (the Getter half of a full lens). Read-write (`WritableLensTypes` + `InductiveWritableKeyPath` + `@Lens` macro) is Plan 4 (0.4.0).
 
-See [[LensLaws]] (P1–P8), [[OpticAlgebra]], [[MacroSystem]], [[PlanSeries]].
+## Bow / PLens comparison (from [[Reference/bow-optics]])
+
+Bow uses `PLens<S,T,A,B>` — 4 type parameters enabling type-changing modification (`T` = modified
+source type, `B` = modified focus type). InductiveKeyPath's current 2-param design is the monomorphic
+`Lens<S,A>` equivalent. Polymorphic write-back is targeted for Plan 4.
+
+Bow's `+` composition operator corresponds to InductiveKeyPath's `branch(keyPath:child:)`.  
+Bow's `extract()`/`update()`/`assign()` bridge a lens to `State<S,A>` — same pattern as
+`InductiveKeyPath`'s Kleisli lifting described in [[CategoryTheory]].
+
+See [[LensLaws]] (P1–P8), [[OpticAlgebra]], [[MacroSystem]], [[PlanSeries]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (pragmatic intro with laws).

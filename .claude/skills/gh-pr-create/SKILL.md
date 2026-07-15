@@ -44,6 +44,14 @@ gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name'
 
 Use the result as `BASE`. If the command fails, default to `main`.
 
+**Worktree branches (`wt/*`):** `BASE` is always `master`. Before proceeding, verify the branch has been rebased on master:
+
+```bash
+git log --oneline master..HEAD
+```
+
+The output should show only the intended worktree commits — no stale master commits mixed in. If the branch looks unrebased, stop and run `git rebase master` first.
+
 ---
 
 ## Step 4 — Check for existing PR

@@ -39,6 +39,8 @@ For ad-hoc commits, use a clear imperative title with no prefix:
 
 Run these steps in order. Abort and report on any failure — do not stage or commit.
 
+**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 only if `.claude/` files are staged. This applies to wiki worktree commits and documentation-only changes.
+
 ### 1. Build
 
 Run `BuildProject`. Require zero errors and zero warnings.

@@ -114,7 +114,11 @@ and the target branch is not main/master.
 git log --oneline origin/$(git rev-parse --abbrev-ref HEAD) -5
 ```
 
-Verify the pushed commits appear in the remote log. Report the pushed SHA(s) and stop.
+Verify the pushed commits appear in the remote log. Report the pushed SHA(s).
+
+**Worktree branches (`wt/*`):** After confirming the push, remind the user to open a PR to `master` via `/gh-pr-create` when the work is ready to land.
+
+**Non-Swift worktree branches:** Skip steps 5b build/test/format/lint if the branch contains no `.swift` files. The rebase in Step 5 still runs.
 
 ---
 
