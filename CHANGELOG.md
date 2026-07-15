@@ -4,6 +4,18 @@
 
 ---
 
+## [Plan 2.2 — Phase 4] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Confirm and finalize `components` generation in `StructDeclSyntax+InductiveNode.swift` and `InductiveAttachedMacro.swift`, and verify all hand-written conformances are free of `[AnyKeyPath]`.
+
+### Build
+- Clean build ✓ — verification-only phase; no source changes; `XcodeGrep` confirms zero `components: [AnyKeyPath]` or `componentKeyPaths: [AnyKeyPath]` in any Swift source; macro expansion snapshot tests confirm correct accumulated string arrays; zero errors, zero warnings; swiftformat and swiftlint report zero violations
+
+---
+
 ## [Plan 2.2 — Phase 3] — 2026-07-15
 
 ### Context

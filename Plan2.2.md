@@ -693,16 +693,16 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `StructDeclSyntax+InductiveNode.swift` generates correct accumulated string arrays
-- [ ] Root-node extension in `InductiveAttachedMacro.swift` generates `[String] = []`
-- [ ] `XcodeGrep` for `components: [AnyKeyPath]` in all targets returns zero matches
-- [ ] `XcodeGrep` for `componentKeyPaths: [AnyKeyPath]` in all targets returns zero matches
-- [ ] `RunCodeSnippet` confirms correct property names in `componentKeyPaths` and `components`
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `StructDeclSyntax+InductiveNode.swift` generates correct accumulated string arrays
+- [x] Root-node extension in `InductiveAttachedMacro.swift` generates `[String] = []`
+- [x] `XcodeGrep` for `components: [AnyKeyPath]` in all targets returns zero matches
+- [x] `XcodeGrep` for `componentKeyPaths: [AnyKeyPath]` in all targets returns zero matches
+- [x] `RunCodeSnippet` confirms correct property names in `componentKeyPaths` and `components`
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
