@@ -12,6 +12,7 @@ Routing lines, one per child page. `query` Phase 0 reads only this list to route
 
 - [[Optics/CaseKeyPath]] -- CaseKeyPath<Root,Value> as Swift's compiler-native prism; IS-A KeyPath/AnyKeyPath; @CasePathable macro; legacy AnyCasePath #prism #swift #optics
 - [[Optics/Iso]] -- Isomorphism optic: lossless bidirectional total; get+reverseGet; sits atop the optic hierarchy; not yet in InductiveKeyPath #iso #optics
+- [[Optics/Composition]] -- How to compose optics in Swift: InductiveTypes+DependentTypes+OpticsTypes; VL hierarchy mapped to Swift; composition table; prefix algebra; plan roadmap #swift #composition #optics
 - [[Optics/Van-Laarhoven]] -- The VL encoding: all optics as `(a -> f b) -> s -> f t`; functor constraint determines tier; free composition via (.) #van-laarhoven #haskell #optics
 - [[Optics/Traversal]] -- Traversal optic: 0-or-more foci; Applicative constraint; generalises Lens and Prism; `traverse` is a Traversal; future plan for Swift #traversal #optics
 
