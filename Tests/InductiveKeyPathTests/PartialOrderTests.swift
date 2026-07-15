@@ -7,10 +7,10 @@ import Testing
 
 // Fixture paths used throughout this suite:
 //   gp1 = #inductive(\GrandParent.self)            → identity, zero components
-//   b3  = #inductive(\GrandParent.base3)           → [\GrandParent.base3]
-//   p1  = #inductive(\GrandParent.parent1)         → [\GrandParent.parent1]
-//   b1  = #inductive(\GrandParent.parent1.base1)   → [\GrandParent.parent1, \Parent1.base1]
-//   i   = #inductive(\GrandParent.parent1.base1.i) → [\GrandParent.parent1, \Parent1.base1, \Base1.i]
+//   b3  = #inductive(\GrandParent.base3)           → ["base3"]
+//   p1  = #inductive(\GrandParent.parent1)         → ["parent1"]
+//   b1  = #inductive(\GrandParent.parent1.base1)   → ["parent1", "base1"]
+//   i   = #inductive(\GrandParent.parent1.base1.i) → ["parent1", "base1", "i"]
 
 @Suite("InductiveKeyPath partial order (isSuperpath / isSubpath)")
 struct InductiveKeyPathPartialOrderTests {

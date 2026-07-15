@@ -762,15 +762,15 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All `componentKeyPaths ==` assertions use `[String]` literals
-- [ ] All `components ==` assertions use `[String]` literals
-- [ ] `_inductiveDescription` assertions still pass (format unchanged)
-- [ ] `RunAllTests` — all tests pass, zero failures
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All `componentKeyPaths ==` assertions use `[String]` literals
+- [x] All `components ==` assertions use `[String]` literals
+- [x] `_inductiveDescription` assertions still pass (format unchanged)
+- [x] `RunAllTests` — all tests pass, zero failures
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

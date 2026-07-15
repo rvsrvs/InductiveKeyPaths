@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 2.2 — Phase 5] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Update all test assertions that compare `componentKeyPaths` or `components` against arrays to use `[String]` arrays of property/case names, and confirm all 177 tests pass.
+
+### Changed
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — removed stale "provisional" phase markers; updated header comment to show `["parent1", "base1", "i"]` notation instead of `[\\Root.prop]`
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — updated header comment fixture table to use `["base3"]`/`["parent1"]` string notation; all assertions already used `[String]` literals
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — removed stale "provisional: returns [] until Phase N" section comments; all assertions already used `[String]` literals
+
+### Build
+- Clean build ✓ — 177/177 tests pass, zero failures; test assertions were already in `[String]` form from prior phases; only stale comments updated; zero errors, zero warnings; swiftformat and swiftlint report zero violations
+
+---
+
 ## [Plan 2.2 — Phase 4] — 2026-07-15
 
 ### Context

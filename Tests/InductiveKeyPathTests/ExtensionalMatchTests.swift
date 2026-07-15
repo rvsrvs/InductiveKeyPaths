@@ -16,8 +16,7 @@ import Testing
 //   path3: InductiveKeyPath<_, GrandParent,_>  — leading identity, different Next
 //   path4: InductiveKeyPath<_, GrandParent,_>  — more identity hops, different Next
 //
-// All four share componentKeyPaths == ["parent1", "base1", "i"] once Phase 2 is complete.
-// Phase 1 provisional: componentKeyPaths returns [] for all InductiveKeyPath instances.
+// All four share componentKeyPaths == ["parent1", "base1", "i"].
 //
 // Intensional equality (==):  same type AND same structure — path1 != path2, path3 != path4.
 // Extensional equality (~=):  same component sequence    — all four are mutually ~=.
@@ -26,7 +25,7 @@ import Testing
 
 @Suite("InductiveKeyPath extensional equality (~=) and partial order (>=~, <=~, >~, <~)")
 struct ExtensionalMatchTests {
-    // MARK: - componentKeyPaths cut-elimination (provisional: returns [] until Phase 2)
+    // MARK: - componentKeyPaths cut-elimination
 
     @Test
     func identityMiddle_componentKeyPaths_cutEliminated() {

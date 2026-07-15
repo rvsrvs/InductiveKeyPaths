@@ -46,7 +46,7 @@ struct InductiveCasePathTests {
         #expect(branchPath.preview(root) == kleisli)
     }
 
-    // MARK: Q2 — componentKeyPaths count (provisional: returns [] until Phase 3)
+    // MARK: Q2 — componentKeyPaths count
 
     @Test
     func q2_leaf_componentCount_isOne() {
@@ -65,7 +65,7 @@ struct InductiveCasePathTests {
         #expect(branchPath.componentKeyPaths.count == 2)
     }
 
-    // MARK: Q3 — componentKeyPaths decomposition (provisional: returns [] until Phase 3)
+    // MARK: Q3 — componentKeyPaths decomposition
 
     @Test
     func q3_leaf_decomposition() {
