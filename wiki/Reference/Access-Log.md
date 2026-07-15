@@ -29,3 +29,8 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 - 2026-07-15 -- [[CategoryTheory]] -- ingest -- matched: "Kleisli(Maybe) / monad cross-ref scan"
 - 2026-07-15 -- [[Lens]] -- ingest -- matched: "PLens 4-type-param comparison"
 - 2026-07-15 -- [[Prism]] -- ingest -- matched: "PPrism getOrModify vs Optional"
+- 2026-07-15 -- [[PlanSeries]] -- ingest -- matched: "plan ordering diverged from Vision.md"
+- 2026-07-15 -- [[AffineTraversal]] -- ingest -- matched: "plan number correction Plan 3→5"
+- 2026-07-15 -- [[Lens]] -- ingest -- matched: "WritableLensTypes plan number correction"
+- 2026-07-15 -- [[InductiveKeyPath]] -- ingest -- matched: "Two Tiers / KeyPath erasure motivation"
+- 2026-07-15 -- [[DependentTypes]] -- ingest -- matched: "Never conforms to InductiveTypes"

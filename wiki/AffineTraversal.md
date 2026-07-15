@@ -2,7 +2,7 @@
 
 The optic produced by composing a [[Lens]] with a [[Prism]]: a path that may fail (wrong enum case) but always returns a single target when it succeeds. Lives in [[CategoryTheory#Kleisli(Maybe)]].
 
-**Planned for Plan 3 (0.3.0).**
+**Planned for Plan 5 (0.5.0).**
 
 ---
 
@@ -31,7 +31,7 @@ The overall path collapses to a partial function `Root → Value?`. Once any cas
 | `InductiveCasePath ∘ InductiveCasePath` | `InductiveAffineTraversal` |
 | `InductiveKeyPath ∘ InductiveCasePath` | `InductiveAffineTraversal` |
 | `InductiveCasePath ∘ InductiveKeyPath` | `InductiveAffineTraversal` |
-| `* ∘ InductiveTraversal` | `InductiveTraversal` (Plan 5) |
+| `* ∘ InductiveTraversal` | `InductiveTraversal` (Plan 4) |
 
 The `then(_:)` operator builds the composed type automatically.
 

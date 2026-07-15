@@ -20,7 +20,7 @@ public protocol LensTypes: OpticPathTypes {
 - *Adjacent-hop check (`isImmediateParent`)* — zero type erasure; the `where Child.Predecessor == Value` constraint is verified by the compiler.
 - *Transitive path algebra (`>=~`, `<=~`, `classify`)* — type erasure confined to `AnyKeyPath` comparison inside the function body.
 
-**Status:** Read-only only (the Getter half of a full lens). Read-write (`WritableLensTypes` + `InductiveWritableKeyPath` + `@Lens` macro) is Plan 4 (0.4.0).
+**Status:** Read-only only (the Getter half of a full lens). Read-write (`WritableLensTypes` + `InductiveWritableKeyPath` + `@Lens` macro) is Plan 3 (0.3.0).
 
 ## Bow / PLens comparison (from [[Reference/bow-optics]])
 

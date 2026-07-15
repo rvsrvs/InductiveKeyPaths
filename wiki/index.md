@@ -24,7 +24,7 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 |---|---|
 | [[Lens]] | Product-type optic: `LensTypes` protocol + `InductiveKeyPath` value layer |
 | [[Prism]] | Sum-type optic: `PrismTypes` protocol + `InductiveCasePath` value layer |
-| [[AffineTraversal]] | Mixed optic (Plan 3): composed lens+prism; partial function `Root → Value?` |
+| [[AffineTraversal]] | Mixed optic (Plan 5): composed lens+prism; partial function `Root → Value?` |
 
 ## Macro System
 
