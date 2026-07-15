@@ -812,18 +812,18 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All new public symbols have DocC comments
-- [ ] Vision.md reflects `[String]` component model (no `[AnyKeyPath]` in examples)
-- [ ] VisionSupplement.md checked; updated if needed
-- [ ] New skills created and referenced in CLAUDE.md Tools table (none required by this plan)
-- [ ] Stale skill references removed from CLAUDE.md Tools table
-- [ ] CHANGELOG entries added for Phases 1–5
-- [ ] Evolution table updated
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols have DocC comments
+- [x] Vision.md reflects `[String]` component model (no `[AnyKeyPath]` in examples)
+- [x] VisionSupplement.md checked; updated if needed
+- [x] New skills created and referenced in CLAUDE.md Tools table (none required by this plan)
+- [x] Stale skill references removed from CLAUDE.md Tools table
+- [x] CHANGELOG entries added for Phases 1–5
+- [x] Evolution table updated
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2.2 — Phase 6] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Finalise the public API surface, add DocC comments to new public parameters and inits, correct Vision.md and VisionSupplement.md to reflect the `[String]` component model, and record the CHANGELOG entry.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — DocC comment added to `InductiveKeyPathElement.componentKeyPaths` noting that strings are property names extracted at macro expansion time; DocC comment added to `InductiveKeyPath.init(keyPath:name:)` noting that `name` must match the property referenced by `keyPath`
+- `Sources/InductiveKeyPath/InductiveCasePath.swift` — DocC comment added to `InductiveCasePathElement.componentKeyPaths` noting that strings are case names extracted at macro expansion time; DocC comment added to `InductiveCasePath.init(casePath:name:)` noting that `name` must match the enum case referenced by `casePath`
+- `Sources/TypeFamilies/OpticPathTypes.swift` — DocC comment added to `OpticPathTypes.components` noting the `[String]` representation and why it replaces `[AnyKeyPath]`
+- `Vision.md` — all `[AnyKeyPath]` component-array references replaced with `[String]`; `_InductiveKeyPathComponents` SPI protocol example replaced with the public `InductiveKeyPathElement` signature; code examples updated to use string literals
+- `VisionSupplement.md` — all `[AnyKeyPath]` component-array references replaced with `[String]`; Q3 formal property updated to `[name]` notation; mixed-path code example updated to string representation
+
+### Build
+
+- Clean build ✓ — documentation and markdown changes only; zero errors, zero warnings
+
+---
+
 ## [Plan 2.2 — Phase 5] — 2026-07-15
 
 ### Context
@@ -633,3 +654,18 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 ### Build
 
 - Clean build ✓ — all existing targets and the two new TypeFamilies files compile without errors or warnings.
+
+---
+
+## Evolution series — overall progress
+
+| Plan | Version | Title | Status |
+|---|---|---|---|
+| Plan 1 | `0.1.0` | Prism Protocol Layer | ✓ Complete |
+| Plan 2 | `0.2.0` | InductiveCasePath: Value-Level Prism Structure | ✓ Complete |
+| Plan 2.1 | `0.2.1` | InductiveKeyPath + @Inductive macro | ✓ Complete |
+| Plan 2.2 | `0.2.2` | String-keyed Component Paths | Phase 6/7 in progress |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
+| Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
+| Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
+| Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

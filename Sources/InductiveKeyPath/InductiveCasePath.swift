@@ -5,6 +5,8 @@ import TypeFamilies
 public protocol InductiveCasePathElement<Root, Value>: Sendable {
     associatedtype Root
     associatedtype Value
+    /// Case names extracted from Swift syntax at macro expansion time,
+    /// in root-to-value order. Identity hops are cut-eliminated.
     var componentKeyPaths: [String] { get }
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool
     func preview(_ root: Root) -> Value?
@@ -31,6 +33,11 @@ public enum InductiveCasePath<Root, Next, Value>: @unchecked Sendable, Inductive
 // MARK: - Leaf initializer
 
 public extension InductiveCasePath where Next == Never {
+    /// Creates a single-hop leaf case path.
+    ///
+    /// - Parameters:
+    ///   - casePath: The case path from `Root` to `Value`.
+    ///   - name: The case name; must match the enum case referenced by `casePath`.
     init(casePath: CasePath<Root, Value>, name: String) {
         self = .leaf(casePath, name: name)
     }

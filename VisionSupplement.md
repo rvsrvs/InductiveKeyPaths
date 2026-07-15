@@ -241,14 +241,13 @@ chain. See `Vision.md` §"What the Macros Generate" for the expansion.
 ### 5.1 componentKeyPaths as the Normal Form
 
 Every element of the free category has a **canonical form**: the ordered
-sequence of its generating morphisms. `componentKeyPaths: [AnyKeyPath]` is that
-sequence, erasing the type indices at the value level (since `[AnyKeyPath]` is
-the type-erased form) while preserving the order and identity of each hop.
+sequence of its generating morphisms. `componentKeyPaths: [String]` is that
+sequence — each element is the property or case name extracted from Swift syntax at
+macro expansion time — recording the identity of each hop without retaining the
+key-path types.
 
-In the implementation `componentKeyPaths` is an instance property on
-`InductiveKeyPath`, exposed via the SPI-gated `_InductiveKeyPathComponents` protocol.
-It is not a static requirement on the base protocol — the value-level implementation
-computes it by recursing through the enum structure.
+In the implementation `componentKeyPaths` is a direct requirement of the public
+`InductiveKeyPathElement` protocol, computed recursively through the enum structure.
 
 Two `InductiveKeyPath` values represent the **same morphism** in the free category
 if and only if they have equal `componentKeyPaths` sequences. This is the
@@ -606,8 +605,8 @@ let divisionCase: (OrgUnit) -> Division? = {
 `CaseKeyPath<Root, Value>` (= `KeyPath<Case<Root>, Case<Value>>`) is the Swift encoding of
 such a morphism — a partial function expressed as a key path via the `Case<>` phantom
 wrapper. The `@dynamicMemberLookup` subscript on `CasePathable` makes these paths
-expressible as key path literals (`\OrgUnit.Cases.division`) and simultaneously
-`AnyKeyPath`-compatible.
+expressible as key path literals (`\OrgUnit.Cases.division`) whose case names
+populate `componentKeyPaths: [String]` arrays.
 
 ### 10.3 The Kleisli Composition Invariant
 
@@ -719,7 +718,7 @@ The GADT encoding for `InductiveCasePath` directly mirrors `InductiveKeyPath`:
 | Leaf sentinel | `Next == Never` | `Next == Never` |
 | Forgetful functor | `kp.appending(path: tail.keyPath)` | `ck.extract(root).flatMap { child.preview($0) }` |
 | Composition law | **P1** (functoriality) | **Q1** (Kleisli invariant, §12) |
-| Algebra basis | `componentKeyPaths: [AnyKeyPath]` | same |
+| Algebra basis | `componentKeyPaths: [String]` | same |
 
 ---
 
@@ -740,10 +739,10 @@ is not the identity morphism. Identity hops are cut-eliminated.
 
 **Q3 — Component sequence decomposition**  
 ```
-// .branch:  cp.componentKeyPaths == [ck] + tail.componentKeyPaths
-// .leaf:    cp.componentKeyPaths == [ck]  (where ck is the single case key path)
+// .branch:  cp.componentKeyPaths == [name] + tail.componentKeyPaths
+// .leaf:    cp.componentKeyPaths == [name]  (where name is the case name string)
 ```
-Each element is a `CaseKeyPath` erased to `AnyKeyPath`.
+Each element is the case name extracted from Swift syntax at macro expansion time.
 
 **Q4 — Extensional matching (quotient property)**  
 If `cp1.componentKeyPaths == cp2.componentKeyPaths` for any two `InductiveCasePath`
@@ -814,14 +813,14 @@ heterogeneous:
 
 ```swift
 // Morphism: Company → OrgUnit → Division → Region  (struct then enum then struct)
-[KeyPath<Company, OrgUnit>,         // struct field — total, via inclusion i
- CaseKeyPath<OrgUnit, Division>,    // enum case    — native Kleisli generator
- KeyPath<Division, Region>]         // struct field — total, via inclusion i
+["orgUnit",    // struct property name
+ "division",   // enum case name
+ "region"]     // struct property name
 ```
 
-All three erase to `AnyKeyPath`. The prefix partial order, extensional equality, and
-`classify` extend naturally: the same prefix comparison over `componentKeyPaths` applies
-regardless of whether individual steps are `KeyPath` or `CaseKeyPath`.
+All three are stored as `String` names. The prefix partial order, extensional equality,
+and `classify` extend naturally: the same prefix comparison over `componentKeyPaths`
+applies regardless of whether individual steps originate from `KeyPath` or `CaseKeyPath`.
 
 The entire path collapses to a partial function `Root → Value?`. Once any case projection
 fails (wrong enum case), the overall result is `nil` — standard Kleisli composition
@@ -850,6 +849,6 @@ AffineTypes : OpticPathTypes   — morphism in Kleisli(Maybe)  (mixed components
 TraversalTypes                 — morphism in the fan-out category (0..n targets)
 ```
 
-The `components: [AnyKeyPath]` array is the shared normal form across all branches —
+The `components: [String]` array is the shared normal form across all branches —
 the canonicalization that makes the prefix partial order and `>=~`/`<=~` operators
 uniform regardless of which ambient category a given step lives in.

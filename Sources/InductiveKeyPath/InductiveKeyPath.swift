@@ -8,6 +8,8 @@ public protocol InductiveKeyPathElement<
     associatedtype Value
 
     var keyPath: KeyPath<Root, Value> { get }
+    /// Property names extracted from Swift syntax at macro expansion time,
+    /// in root-to-value order. Identity hops (`\.self`) are cut-eliminated.
     var componentKeyPaths: [String] { get }
 }
 
@@ -57,6 +59,11 @@ public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable, InductiveT
 // MARK: - Leaf Initializers
 
 public extension InductiveKeyPath where Next == Never {
+    /// Creates a single-hop leaf path.
+    ///
+    /// - Parameters:
+    ///   - keyPath: The key path from `Root` to `Value`.
+    ///   - name: The property name; must match the property referenced by `keyPath`.
     init(keyPath: KeyPath<Root, Value>, name: String) {
         self = .leaf(keyPath, name: name)
     }
