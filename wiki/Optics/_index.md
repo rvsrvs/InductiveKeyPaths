@@ -1,7 +1,7 @@
 ---
 type: hub
 namespace: "Optics"
-updated: "2026-07-14"
+updated: "2026-07-15"
 ---
 
 # Optics
@@ -16,6 +16,7 @@ Routing lines, one per child page. `query` Phase 0 reads only this list to route
 - [[Optics/Composition]] -- How to compose optics in Swift: InductiveTypes+DependentTypes+OpticsTypes; VL hierarchy mapped to Swift; composition table; prefix algebra; plan roadmap #swift #composition #optics
 - [[Optics/Van-Laarhoven]] -- The VL encoding: all optics as `(a -> f b) -> s -> f t`; functor constraint determines tier; free composition via (.) #van-laarhoven #haskell #optics
 - [[Optics/Traversal]] -- Traversal optic: 0-or-more foci; Applicative constraint; generalises Lens and Prism; `traverse` is a Traversal; future plan for Swift #traversal #optics
+- [[Optics/Observer-Pattern]] -- Observer/invalidation registry: isSuperpath dispatch via componentKeyPaths; why plain KeyPath fails; paths as dictionary keys #observer #swift #optics
 
 ### Archive
 
