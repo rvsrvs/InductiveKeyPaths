@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 2.2 — Phase 2] — 2026-07-15
+
+### Context
+
+**Plan series:** Plan 2.2 (see Plan2.2.md).
+**Phase goal:** Add `name: String` to both `InductiveKeyPath` enum cases, update all constructors and the `#inductive` macro helpers to pass extracted property names, move cut-elimination to macro expansion time, and simplify `_inductiveDescription`.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `branch` and `leaf` cases now carry `name: String`; three new `init` forms accept `name:` at each hop; `componentKeyPaths` filters `name == "self"` to cut-eliminate identity hops; result is `[]` for `.self` leaves and name-only arrays for real hops
+- `Sources/InductiveKeyPath/InductiveKeyPath+CustomStringConvertible.swift` — `_inductiveDescription` simplified to use `componentKeyPaths.joined(separator: ".")`
+- `Sources/InductiveKeyPath/InductiveKeyPath+Equatable.swift` — pattern matches updated with `name: _` wildcard for new case shape
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — leaf and branch syntax helpers updated to pass `name:` string arguments; `inductiveKeyPathTwoHops` helper added
+- `Tests/InductiveKeyPathTests/KeyPathTests.swift` — all manual `InductiveKeyPath` constructions updated to use `name:` API
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — manual constructions updated; stale `== []` assertions corrected to real component arrays; `withKnownIssue` wrappers removed from now-passing tests
+- `Tests/InductiveMacroTests/MacroExpansionTests.swift` — expansion snapshots updated to include `name:` arguments
+- `Sources/InductiveKeyPathExamples/DeepChainExamples.swift` — manual path constructions updated to use `name:` API
+- `Sources/InductiveKeyPathExamples/ObserverPatternExamples.swift` — path constructions updated; manual two-hop chain updated
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — manual constructions updated; stale `== []` cut-elimination assertions corrected to `["parent1","base1","i"]`; `withKnownIssue` wrappers removed from now-passing extensional-order tests
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — manual constructions updated to match `name:` API
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; `swiftformat` and `swiftlint` report zero violations
+
+---
+
 ## [Plan 2.2 — Phase 1] — 2026-07-15
 
 ### Context

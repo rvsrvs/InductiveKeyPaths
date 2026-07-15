@@ -83,14 +83,14 @@ public func runDeepChainExamples() {
 
     // Equality — same component sequence means equal, regardless of how constructed.
     let headcountManual = InductiveKeyPath(
-        \Company.division,
+        \Company.division, name: "division",
         InductiveKeyPath(
-            \Division.region,
+            \Division.region, name: "region",
             InductiveKeyPath(
-                \Region.hub,
+                \Region.hub, name: "hub",
                 InductiveKeyPath(
-                    \Hub.department,
-                    InductiveKeyPath(\Department.team, \Team.headcount)
+                    \Hub.department, name: "department",
+                    InductiveKeyPath(\Department.team, name: "team", \Team.headcount, name: "headcount")
                 )
             )
         )

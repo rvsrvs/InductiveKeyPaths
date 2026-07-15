@@ -13,7 +13,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\Base1.i)"
         } expansion: {
-            "InductiveKeyPath(keyPath: \\Base1.i)"
+            "InductiveKeyPath(keyPath: \\Base1.i, name: \"i\")"
         }
     }
 
@@ -22,7 +22,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\Parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath(\\Parent1.base1, \\.i)"
+            "InductiveKeyPath(\\Parent1.base1, name: \"base1\", \\.i, name: \"i\")"
         }
     }
 
@@ -31,7 +31,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\GrandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath(\\GrandParent.parent1, InductiveKeyPath(\\.base1, \\.i))"
+            "InductiveKeyPath(\\GrandParent.parent1, name: \"parent1\", InductiveKeyPath(\\.base1, name: \"base1\", \\.i, name: \"i\"))"
         }
     }
 
@@ -40,7 +40,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath(\\PrimalAncestor.ancestor, InductiveKeyPath(\\.greatGrandParent, InductiveKeyPath(\\.grandParent, InductiveKeyPath(\\.parent1, InductiveKeyPath(\\.base1, \\.i)))))"
+            "InductiveKeyPath(\\PrimalAncestor.ancestor, name: \"ancestor\", InductiveKeyPath(\\.greatGrandParent, name: \"greatGrandParent\", InductiveKeyPath(\\.grandParent, name: \"grandParent\", InductiveKeyPath(\\.parent1, name: \"parent1\", InductiveKeyPath(\\.base1, name: \"base1\", \\.i, name: \"i\")))))"
         }
     }
 
@@ -51,7 +51,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.s.dummy)"
         } expansion: {
-            "InductiveKeyPath(\\PrimalAncestor.ancestor, InductiveKeyPath(\\.greatGrandParent, InductiveKeyPath(\\.grandParent, InductiveKeyPath(\\.parent1, InductiveKeyPath(\\.base1, InductiveKeyPath(\\.s, \\.dummy))))))"
+            "InductiveKeyPath(\\PrimalAncestor.ancestor, name: \"ancestor\", InductiveKeyPath(\\.greatGrandParent, name: \"greatGrandParent\", InductiveKeyPath(\\.grandParent, name: \"grandParent\", InductiveKeyPath(\\.parent1, name: \"parent1\", InductiveKeyPath(\\.base1, name: \"base1\", InductiveKeyPath(\\.s, name: \"s\", \\.dummy, name: \"dummy\"))))))"
         }
     }
 
@@ -83,7 +83,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            let division = InductiveKeyPath(keyPath: \\Company.division)
+            let division = InductiveKeyPath(keyPath: \\Company.division, name: "division")
             """
         }
     }
@@ -96,7 +96,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            public static let value = InductiveKeyPath(\\D.Next.self, \\.region)
+            public static let value = InductiveKeyPath(\\D.Next.self, name: "self", \\.region, name: "region")
             """
         }
     }
@@ -109,7 +109,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            public static let value = InductiveKeyPath(\\D.Next.Next.self, \\.something)
+            public static let value = InductiveKeyPath(\\D.Next.Next.self, name: "self", \\.something, name: "something")
             """
         }
     }
@@ -122,7 +122,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            let region = InductiveKeyPath(\\Company.division, \\.region)
+            let region = InductiveKeyPath(\\Company.division, name: "division", \\.region, name: "region")
             """
         }
     }
@@ -135,7 +135,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            let hubCity = InductiveKeyPath(\\Company.division, InductiveKeyPath(\\.region, InductiveKeyPath(\\.hub, \\.city)))
+            let hubCity = InductiveKeyPath(\\Company.division, name: "division", InductiveKeyPath(\\.region, name: "region", InductiveKeyPath(\\.hub, name: "hub", \\.city, name: "city")))
             """
         }
     }
@@ -148,7 +148,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            public let headcount = InductiveKeyPath(\\Company.division, InductiveKeyPath(\\.region, InductiveKeyPath(\\.hub, InductiveKeyPath(\\.department, InductiveKeyPath(\\.team, \\.headcount)))))
+            public let headcount = InductiveKeyPath(\\Company.division, name: "division", InductiveKeyPath(\\.region, name: "region", InductiveKeyPath(\\.hub, name: "hub", InductiveKeyPath(\\.department, name: "department", InductiveKeyPath(\\.team, name: "team", \\.headcount, name: "headcount")))))
             """
         }
     }
@@ -161,7 +161,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            let region = InductiveKeyPath(\\Company.division, \\.region)
+            let region = InductiveKeyPath(\\Company.division, name: "division", \\.region, name: "region")
             """
         }
     }
@@ -174,7 +174,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            static let region = InductiveKeyPath(\\Company.division, \\.region)
+            static let region = InductiveKeyPath(\\Company.division, name: "division", \\.region, name: "region")
             """
         }
     }
@@ -187,7 +187,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            public static let hubCity = InductiveKeyPath(\\Company.division, InductiveKeyPath(\\.region, InductiveKeyPath(\\.hub, \\.city)))
+            public static let hubCity = InductiveKeyPath(\\Company.division, name: "division", InductiveKeyPath(\\.region, name: "region", InductiveKeyPath(\\.hub, name: "hub", \\.city, name: "city")))
             """
         }
     }
@@ -200,7 +200,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            static let region = InductiveKeyPath(\\Company.division, \\.region)
+            static let region = InductiveKeyPath(\\Company.division, name: "division", \\.region, name: "region")
             """
         }
     }
@@ -213,7 +213,7 @@ struct InductiveDeclMacroExpansionTests {
             """
         } expansion: {
             """
-            let region = InductiveKeyPath(\\Company.division, \\.region)
+            let region = InductiveKeyPath(\\Company.division, name: "division", \\.region, name: "region")
             """
         }
     }

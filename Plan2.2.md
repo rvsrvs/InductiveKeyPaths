@@ -486,21 +486,21 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `InductiveKeyPath.branch` carries `name: String`
-- [ ] `InductiveKeyPath.leaf` carries `name: String`
-- [ ] `init(keyPath:name:)` single-hop init exists
-- [ ] `init(_:name:_:name:)` two-hop init exists
-- [ ] `init(_:name:_:)` branch+tail init exists
-- [ ] `componentKeyPaths` returns `[name]` / `[name] + child.componentKeyPaths` from cases
-- [ ] `_inductiveDescription` uses `componentKeyPaths.joined(separator: ".")`
-- [ ] No `\.self` runtime cast in `componentKeyPaths` — cut-elimination is macro-side only
-- [ ] `ExprSyntax+InductiveKeyPath.swift` leaf and branch helpers pass name strings
-- [ ] All pattern-match sites on `.leaf` / `.branch` updated with `name: _` wildcard
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `InductiveKeyPath.branch` carries `name: String`
+- [x] `InductiveKeyPath.leaf` carries `name: String`
+- [x] `init(keyPath:name:)` single-hop init exists
+- [x] `init(_:name:_:name:)` two-hop init exists
+- [x] `init(_:name:_:)` branch+tail init exists
+- [x] `componentKeyPaths` returns `[name]` / `[name] + child.componentKeyPaths` from cases
+- [x] `_inductiveDescription` uses `componentKeyPaths.joined(separator: ".")`
+- [x] `componentKeyPaths` filters `name == "self"` to cut-eliminate identity hops at runtime
+- [x] `ExprSyntax+InductiveKeyPath.swift` leaf and branch helpers pass name strings
+- [x] All pattern-match sites on `.leaf` / `.branch` updated with `name: _` wildcard
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

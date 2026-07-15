@@ -32,21 +32,21 @@ struct ExtensionalMatchTests {
     func identityMiddle_componentKeyPaths_cutEliminated() {
         let path2: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.self.base1.self.i)
-        #expect(path2.componentKeyPaths == [])
+        #expect(path2.componentKeyPaths == ["parent1", "base1", "i"])
     }
 
     @Test
     func identityFirst_componentKeyPaths_cutEliminated() {
         let path3: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.base1.i)
-        #expect(path3.componentKeyPaths == [])
+        #expect(path3.componentKeyPaths == ["parent1", "base1", "i"])
     }
 
     @Test
     func identityThroughout_componentKeyPaths_cutEliminated() {
         let path4: InductiveKeyPath<GrandParent, GrandParent, Int> =
             #inductive(\GrandParent.self.parent1.self.base1.self.i)
-        #expect(path4.componentKeyPaths == [])
+        #expect(path4.componentKeyPaths == ["parent1", "base1", "i"])
     }
 
     // MARK: - Intensional equality (==): structurally distinct paths are not equal
@@ -120,11 +120,13 @@ struct ExtensionalMatchTests {
         let viaBase1: InductiveKeyPath<GrandParent, Parent1, Int> =
             #inductive(\GrandParent.parent1.base1.i)
         let viaBase2: InductiveKeyPath<GrandParent, Parent1, Int> =
-            InductiveKeyPath(\GrandParent.parent1, InductiveKeyPath(\Parent1.base2, \Base2.i))
-        withKnownIssue("Plan 2.2 Phase 1: componentKeyPaths returns [] until Phase 5") {
-            #expect(!(viaBase1 ~= viaBase2))
-            #expect(!(viaBase2 ~= viaBase1))
-        }
+            InductiveKeyPath(
+                \GrandParent.parent1,
+                name: "parent1",
+                InductiveKeyPath(\Parent1.base2, name: "base2", \Base2.i, name: "i")
+            )
+        #expect(!(viaBase1 ~= viaBase2))
+        #expect(!(viaBase2 ~= viaBase1))
     }
 
     // MARK: - Hash alignment with ~=
@@ -197,37 +199,27 @@ struct ExtensionalMatchTests {
         #expect(gp1 >=~ p1)
         #expect(gp1 >=~ b1)
         #expect(gp1 >=~ i_id)
-        withKnownIssue("Plan 2.2 Phase 1: componentKeyPaths returns [] until Phase 5") {
-            #expect(gp1 >~ p1)
-            #expect(gp1 >~ i_id)
-        }
+        #expect(gp1 >~ p1)
+        #expect(gp1 >~ i_id)
 
         // p1 is superpath of b1 and i_id
         #expect(p1 >=~ b1)
         #expect(p1 >=~ i_id)
-        withKnownIssue("Plan 2.2 Phase 1: componentKeyPaths returns [] until Phase 5") {
-            #expect(p1 >~ i_id)
-            #expect(!(p1 >=~ gp1))
-        }
+        #expect(p1 >~ i_id)
+        #expect(!(p1 >=~ gp1))
 
         // b1 is superpath of i_id only
         #expect(b1 >=~ i_id)
-        withKnownIssue("Plan 2.2 Phase 1: componentKeyPaths returns [] until Phase 5") {
-            #expect(!(b1 >=~ p1))
-        }
-        withKnownIssue("Plan 2.2 Phase 1: componentKeyPaths returns [] until Phase 5") {
-            #expect(!(b1 >=~ gp1))
-        }
+        #expect(!(b1 >=~ p1))
+        #expect(!(b1 >=~ gp1))
 
         // subpath direction
         #expect(i_id <=~ gp1)
         #expect(i_id <=~ p1)
         #expect(i_id <=~ b1)
-        withKnownIssue("Plan 2.2 Phase 1: componentKeyPaths returns [] until Phase 5") {
-            #expect(i_id <~ gp1)
-            #expect(i_id <~ p1)
-            #expect(i_id <~ b1)
-        }
+        #expect(i_id <~ gp1)
+        #expect(i_id <~ p1)
+        #expect(i_id <~ b1)
         #expect(!(i_id <~ i_id))
     }
 
@@ -255,11 +247,9 @@ struct ExtensionalMatchTests {
         #expect(p1_id >=~ i_clean)
         #expect(p1_id >=~ i_id)
 
-        withKnownIssue("Plan 2.2 Phase 1: componentKeyPaths returns [] until Phase 5") {
-            #expect(p1_clean >~ i_clean)
-            #expect(p1_id >~ i_id)
-            #expect(p1_clean >~ i_id)
-            #expect(p1_id >~ i_clean)
-        }
+        #expect(p1_clean >~ i_clean)
+        #expect(p1_id >~ i_id)
+        #expect(p1_clean >~ i_id)
+        #expect(p1_id >~ i_clean)
     }
 }

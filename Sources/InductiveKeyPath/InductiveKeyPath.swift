@@ -48,16 +48,17 @@ public extension InductiveKeyPathElement {
 public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable, InductiveTypes {
     case branch(
         keyPath: KeyPath<Root, Next>,
+        name: String,
         child: any InductiveKeyPathElement<Next, Value>
     )
-    case leaf(KeyPath<Root, Value>)
+    case leaf(KeyPath<Root, Value>, name: String)
 }
 
 // MARK: - Leaf Initializers
 
 public extension InductiveKeyPath where Next == Never {
-    init(keyPath: KeyPath<Root, Value>) {
-        self = .leaf(keyPath)
+    init(keyPath: KeyPath<Root, Value>, name: String) {
+        self = .leaf(keyPath, name: name)
     }
 }
 
@@ -67,30 +68,38 @@ public extension InductiveKeyPath {
     typealias Leaf = InductiveKeyPath<Next, Never, Value>
     init(
         _ kp1: KeyPath<Root, Next>,
-        _ kp2: KeyPath<Next, Value>
+        name headName: String,
+        _ kp2: KeyPath<Next, Value>,
+        name tailName: String
     ) {
-        self = .branch(keyPath: kp1, child: Leaf(keyPath: kp2))
+        self = .branch(keyPath: kp1, name: headName, child: Leaf(keyPath: kp2, name: tailName))
     }
 
     init(
         _ kp1: KeyPath<Root, Next>,
+        name headName: String,
         _ tail: InductiveKeyPath<Next, some Any, Value>
     ) {
-        self = .branch(keyPath: kp1, child: tail)
+        self = .branch(keyPath: kp1, name: headName, child: tail)
     }
 }
 
 extension InductiveKeyPath: InductiveKeyPathElement {
     public var keyPath: KeyPath<Root, Value> {
         switch self {
-            case let .leaf(kp):
+            case let .leaf(kp, _):
                 kp
-            case let .branch(kp, child):
+            case let .branch(kp, _, child):
                 kp.appending(path: child.keyPath)
         }
     }
 
     public var componentKeyPaths: [String] {
-        []
+        switch self {
+            case let .leaf(_, name):
+                name == "self" ? [] : [name]
+            case let .branch(_, name, child):
+                (name == "self" ? [] : [name]) + child.componentKeyPaths
+        }
     }
 }

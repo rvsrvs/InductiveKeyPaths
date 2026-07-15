@@ -10,13 +10,13 @@ struct InductiveKeyPathKeyPathTests {
 
     @Test
     func leaf_returnsStoredKeyPath() {
-        let ikp = InductiveKeyPath<Base1, Never, Int>(keyPath: \Base1.i)
+        let ikp = InductiveKeyPath<Base1, Never, Int>(keyPath: \Base1.i, name: "i")
         #expect(ikp.keyPath == \Base1.i)
     }
 
     @Test
     func leaf_string_returnsStoredKeyPath() {
-        let ikp = InductiveKeyPath<Base1, Never, String>(keyPath: \Base1.s)
+        let ikp = InductiveKeyPath<Base1, Never, String>(keyPath: \Base1.s, name: "s")
         #expect(ikp.keyPath == \Base1.s)
     }
 
@@ -24,7 +24,7 @@ struct InductiveKeyPathKeyPathTests {
 
     @Test
     func twoComponents_matchesAppendedKeyPath() {
-        let ikp = InductiveKeyPath(\Parent1.base1, \Base1.i)
+        let ikp = InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.i, name: "i")
         let expected = (\Parent1.base1).appending(path: \Base1.i)
         #expect(ikp.keyPath == expected)
     }
@@ -32,7 +32,7 @@ struct InductiveKeyPathKeyPathTests {
     @Test
     func twoComponents_readsCorrectValue() {
         let parent = Parent1(base1: Base1(i: 42, s: "hello"), base2: Base2(), i: 0)
-        let ikp = InductiveKeyPath(\Parent1.base1, \Base1.i)
+        let ikp = InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.i, name: "i")
         #expect(parent[keyPath: ikp.keyPath] == 42)
     }
 
@@ -40,7 +40,10 @@ struct InductiveKeyPathKeyPathTests {
 
     @Test
     func threeComponents_matchesAppendedKeyPath() {
-        let ikp = InductiveKeyPath(\GrandParent.parent1, InductiveKeyPath(\Parent1.base1, \Base1.i))
+        let ikp = InductiveKeyPath(
+            \GrandParent.parent1, name: "parent1",
+            InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.i, name: "i")
+        )
         let expected = (\GrandParent.parent1)
             .appending(path: \Parent1.base1)
             .appending(path: \Base1.i)
@@ -54,7 +57,10 @@ struct InductiveKeyPathKeyPathTests {
             parent1: Parent1(base1: Base1(i: 99, s: "x"), base2: Base2(), i: 0),
             i: 0
         )
-        let ikp = InductiveKeyPath(\GrandParent.parent1, InductiveKeyPath(\Parent1.base1, \Base1.i))
+        let ikp = InductiveKeyPath(
+            \GrandParent.parent1, name: "parent1",
+            InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.i, name: "i")
+        )
         #expect(gp[keyPath: ikp.keyPath] == 99)
     }
 
@@ -68,8 +74,11 @@ struct InductiveKeyPathKeyPathTests {
             i: 0
         ))
         let ikp = InductiveKeyPath(
-            \GreatGrandParent.grandParent,
-            InductiveKeyPath(\GrandParent.parent1, InductiveKeyPath(\Parent1.base1, \Base1.s))
+            \GreatGrandParent.grandParent, name: "grandParent",
+            InductiveKeyPath(
+                \GrandParent.parent1, name: "parent1",
+                InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.s, name: "s")
+            )
         )
         #expect(ggp[keyPath: ikp.keyPath] == "seven")
     }
@@ -84,12 +93,12 @@ struct InductiveKeyPathKeyPathTests {
             i: 0
         )))
         let ikp = InductiveKeyPath(
-            \Ancestor.greatGrandParent,
+            \Ancestor.greatGrandParent, name: "greatGrandParent",
             InductiveKeyPath(
-                \GreatGrandParent.grandParent,
+                \GreatGrandParent.grandParent, name: "grandParent",
                 InductiveKeyPath(
-                    \GrandParent.parent1,
-                    InductiveKeyPath(\Parent1.base1, \Base1.s)
+                    \GrandParent.parent1, name: "parent1",
+                    InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.s, name: "s")
                 )
             )
         )
@@ -108,14 +117,14 @@ struct InductiveKeyPathKeyPathTests {
             )
         )))
         let ikp = InductiveKeyPath(
-            \PrimalAncestor.ancestor,
+            \PrimalAncestor.ancestor, name: "ancestor",
             InductiveKeyPath(
-                \Ancestor.greatGrandParent,
+                \Ancestor.greatGrandParent, name: "greatGrandParent",
                 InductiveKeyPath(
-                    \GreatGrandParent.grandParent,
+                    \GreatGrandParent.grandParent, name: "grandParent",
                     InductiveKeyPath(
-                        \GrandParent.parent1,
-                        InductiveKeyPath(\Parent1.base1, \Base1.i)
+                        \GrandParent.parent1, name: "parent1",
+                        InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.i, name: "i")
                     )
                 )
             )
@@ -168,7 +177,9 @@ struct InductiveKeyPathKeyPathTests {
 
     @Test
     func keyPath_erasesNextType() {
-        let twoHop: InductiveKeyPath<Parent1, Base1, Int> = InductiveKeyPath(\Parent1.base1, \Base1.i)
+        let twoHop: InductiveKeyPath<Parent1, Base1, Int> = InductiveKeyPath(
+            \Parent1.base1, name: "base1", \Base1.i, name: "i"
+        )
         let erased: KeyPath<Parent1, Int> = twoHop.keyPath
         let parent = Parent1(base1: Base1(i: 11, s: ""), base2: Base2(), i: 0)
         #expect(parent[keyPath: erased] == 11)
