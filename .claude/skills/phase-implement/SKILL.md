@@ -151,16 +151,20 @@ commit — committing is mandatory at every phase gate.
 
 After committing, invoke the `phase-ledger` skill to append a completion record.
 
-### 8a. Tag if this is the final phase
+### 8a. Land the branch and tag if this is the final phase
 
-Check whether Phase N is the last phase in PlanM.md (no higher-numbered phase exists).
-If it is, create an annotated tag on the HEAD commit using the version scheme defined
-in CLAUDE.md (or the plan's overview section if CLAUDE.md does not specify one).
+Do **not** create a local tag here. Tagging happens after the PR merges on `master`,
+so the tag lands on the master merge commit — not on the worktree branch.
 
-```bash
-git tag -a <version> -m "Plan M complete — <one-line summary>"
-git log --oneline -1   # confirm tag landed on correct commit
-```
+After recording the phase-ledger entry, run this sequence without pausing:
+
+1. Invoke `/git-push` to push the branch to origin.
+2. Invoke `/gh-pr-create` to open a pull request against `master`.
+3. Invoke `/gh-pr-review` to verify CI is green and there are no Must-fix violations.
+4. Fix any Must-fix violations (re-push, then re-run `/gh-pr-review`).
+5. Invoke `/gh-pr-merge` to land the branch.
+   If this is the final phase, `gh-pr-merge` detects it from the PR title, creates
+   the annotated tag on the master merge commit, and pushes it to origin.
 
 ### 9. Stop
 

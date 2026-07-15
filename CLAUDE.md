@@ -160,22 +160,23 @@ Invoke the `git-commit` skill with:
 After committing, invoke the `phase-ledger` skill to append a completion record for
 this phase. This protects the run from context compaction if more phases follow.
 
-### Step 8a — Tag if this is the final phase of the plan
+### Step 8a — Land the branch and tag if this is the final phase
 
-After committing, check whether this phase is the **last phase of Plan M**
-(i.e., no higher-numbered phase exists in `PlanM.md`). If it is, create an
-annotated tag on the HEAD commit:
+Do **not** create a local tag here. Tagging happens after the PR merges on
+`master`, so the tag lands on the master merge commit — not on the worktree branch.
 
-```
-git tag -a <version> -m "Plan M complete — <one-line summary from plan overview>"
-```
+After committing and running `phase-ledger`:
+
+1. Invoke `/git-push` to push the branch to origin.
+2. Invoke `/gh-pr-create` to open a pull request against `master`.
+3. Invoke `/gh-pr-review` to verify CI is green and there are no Must-fix violations.
+4. Fix any Must-fix violations (re-push the worktree branch, then re-run `/gh-pr-review`).
+5. Invoke `/gh-pr-merge` to squash-merge the branch. If this is the final phase of the plan,
+   `gh-pr-merge` will automatically create the annotated tag on the master squash commit
+   and push it to origin.
 
 Version numbers follow the Dewey-decimal scheme defined in `.claude/PROJECT.md`:
 plan `N` → `0.N.0`; plan `N.M` → `0.N.M`; plan `Na` → `0.N.1`, `Nb` → `0.N.2`.
-
-Confirm with `git log --oneline -1` that the tag lands on the correct commit.
-If the final phase has no code changes (e.g., it is a pure documentation or
-commit-consolidation phase), the tag still goes on its commit.
 
 ### Step 9 — Stop
 
@@ -216,6 +217,8 @@ Always prefer Xcode MCP tools over shell commands for file operations:
 | Pre-flight and commit | `git-commit` skill |
 | Push with rebase and conflict detection | `git-push` skill |
 | Create a pull request via GitHub CLI | `gh-pr-create` skill |
+| Review a PR (CI status + code quality) | `gh-pr-review` skill |
+| Merge a PR, tag master if plan-final, push tag | `gh-pr-merge` skill |
 | Generate a Mermaid diagram for a .md file | `mermaid-diagram` skill |
 | Verify lens P1–P8 formal properties | `lens-law-verifier` skill |
 | Verify prism round-trip laws | `prism-law-verifier` skill |
