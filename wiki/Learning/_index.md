@@ -10,7 +10,7 @@ updated: "2026-07-14"
 
 Routing lines, one per child page. `query` Phase 0 reads only this list to route to the right pages — the wiki's page table. Keep descriptions terse and distinctive.
 
-- [[Learning/SubTopic]] -- one-sentence description #tag
+- [[Learning/Kmett-Lenses-Talk]] -- Kmett 2012 NYC talk: VL encoding, full optic hierarchy, functor trick, laws; canonical Haskell optics reference #haskell #optics #lens #traversal
 
 ### Archive
 

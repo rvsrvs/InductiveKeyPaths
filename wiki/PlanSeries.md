@@ -16,11 +16,11 @@ Six-plan evolution of the InductiveKeyPath library toward `InductiveOptics`. Eac
 
 | Plan | Version | Status | Goal |
 |---|---|---|---|
-| Plan 1 | `0.1.0` | ✅ Complete | Prism Protocol Layer: `PrismTypes`, `CasePathable`, `AnyCasePath`, `Case<>` phantom. 148/148 tests. |
+| Plan 1 | `0.1.0` | ✅ Complete | Prism Protocol Layer: `PrismTypes`, `CasePathable`, `AnyCasePath`, `Case<>` phantom. |
 | Plan 2 | `0.2.0` | 🔄 Active | `InductiveCasePath` (value-level prism); `@Prism` macro; `InductiveCasePathElement`. |
-| Plan 3 | `0.3.0` | Planned | `InductiveAffineTraversal`; mixed-path `then(_:)` composition; `AffineTypes` protocol. |
-| Plan 4 | `0.4.0` | Planned | `InductiveWritableKeyPath`; read-write lenses; `WritableLensTypes`; `@Lens` macro. |
-| Plan 5 | `0.5.0` | Planned | `InductiveTraversal`; collection focus; `TraversalTypes`; `@Traversal` macro. |
+| Plan 3 | `0.3.0` | Planned | `InductiveWritableKeyPath`; read-write lenses; `WritableLensTypes`; `@Lens` macro. |
+| Plan 4 | `0.4.0` | Planned | `InductiveTraversal`; collection focus; `TraversalTypes`; `@Traversal` macro. |
+| Plan 5 | `0.5.0` | Planned | `InductiveAffineTraversal`; mixed-path `then(_:)` composition; `AffineTypes` protocol. |
 | Plan 6 | `0.6.0` | Planned | Full composition lattice (all 9 combos); GADT `IKPBranch`/`IKPLeaf`; package rename to `InductiveOptics`. |
 
 ---
@@ -31,7 +31,7 @@ Six-plan evolution of the InductiveKeyPath library toward `InductiveOptics`. Eac
 - `InductiveCasePath<Root, Next, Value>` — enum with `.leaf(CaseKeyPath)` and `.branch(caseKeyPath:child:)`
 - `InductiveCasePathElement<Root, Value>` — base protocol parallel to `InductiveKeyPathElement`
 - `componentKeyPaths: [AnyKeyPath]` on `InductiveCasePath`
-- Mixed-path operators `>=~?`, `<=~?` (provisional; finalized Plan 3)
+- Mixed-path operators `>=~?`, `<=~?` (provisional; finalized Plan 5)
 
 **`@Prism` macro:** generates `CasePathable` (Layer 1) + `InductiveCasePath` statics (Layer 2) + `{CaseName}Node: PrismTypes` structs (Layer 3). Handles single-value, multi-value (tuple), and zero-value (`Void`) case shapes.
 

@@ -35,3 +35,22 @@ This is the statement that the forgetful functor **U : FreeKeyPath → Swft** is
 **Formal properties:** [[LensLaws]] (P1–P8).
 
 **Sum-type parallel:** [[InductiveCasePath]].
+
+---
+
+## Why: the KeyPath erasure problem
+
+Swift's `KeyPath<Root, Value>` erases all intermediate types — a performance trade-off that enables direct memory-layout access (fastpath modes). This makes it impossible to:
+- Express "any path from `Root` through type `T`" in the type system
+- Compare two paths for shared prefixes without runtime `AnyKeyPath` equality
+- Build path-indexed collections without full type erasure via `AnyKeyPath`
+
+`InductiveKeyPath<Root, Next, Value>` preserves `Next` (the first intermediate type) and chains further hops via the `InductiveKeyPathElement` existential. See [[GADT]] for the embedded-Swift cost and the encoding that eliminates the existential entirely.
+
+## The Two Tiers
+
+**Tier 1 — Paths as values.** `InductiveKeyPath` is a runtime value: it preserves `Next`, supports pattern matching on `.leaf`/`.branch`, and exposes `componentKeyPaths` for the full algebra (`~=`, `>=~`, `classify`).
+
+**Tier 2 — Paths as types.** `@Inductive(keyPath:)` generates zero-stored-property structs that _are_ specific paths. Two values of `CompanyToHub` always encode the same key path — the struct body is empty, and creating an instance is free. These types conform to [[DependentTypes]] and expose a `static let value` that IS the path.
+
+The tiers are independent: Tier 1 works without Tier 2 for runtime path arithmetic. Tier 2 uses Tier 1's `componentKeyPaths` as its canonical normal form and gains the full algebra for free.
