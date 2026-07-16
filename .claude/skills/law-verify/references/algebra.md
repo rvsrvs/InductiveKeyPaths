@@ -1,11 +1,4 @@
----
-name: optic-algebra-checker
-description: Use after adding algebra tests or operators, or when debugging unexpected relationship classifications. Checks algebra operator results (>=~, <=~, classify, classifyMixed) against VisionSupplement.md §13.3.
-metadata:
-  type: skill
----
-
-# Optic Algebra Checker
+# Optic Algebra Laws
 
 Verify path algebra operator results against the expected composition table
 and catch subtle mismatches from misaligned `Hashable` implementations.

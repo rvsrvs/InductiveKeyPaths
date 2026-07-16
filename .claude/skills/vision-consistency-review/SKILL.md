@@ -1,11 +1,30 @@
 ---
 name: vision-consistency-review
-description: Use before marking any phase complete, or when the codebase may have diverged from the canonical design examples in Vision.md and VisionSupplement.md.
+description: This skill should be used before marking any phase complete, or when the codebase may have diverged from the canonical design examples in Vision.md and VisionSupplement.md.
 metadata:
   type: skill
+allowed-tools: [Agent]
 ---
 
 # Vision Consistency Review
+
+Dispatch consistency verification to a fresh-context agent — do not run the checklist inline.
+
+## Dispatch
+
+Use the Agent tool with this prompt:
+
+> You are an independent verifier. Assume nothing is correct until verified.
+>
+> Read `.claude/skills/vision-consistency-review/SKILL.md` for the six-section checklist.
+>
+> Execute every section in order. For each checklist item, verify it directly — do not assume it passes because it was recently modified. Return a verdict per section with PASS/FAIL for each item. Flag failures. Do not propose fixes.
+
+Report the agent's verdict to the user.
+
+---
+
+## Reference
 
 A structured checklist for verifying the codebase against the canonical design
 documented in `Vision.md` and `VisionSupplement.md`.

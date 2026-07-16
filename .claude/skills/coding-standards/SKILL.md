@@ -69,6 +69,10 @@ For any rule in the quick reference, follow its link to the chapter document for
 | [10-Recording.md](references/10-Recording.md) | Snapshot recording configuration, `RecordingConfiguration.current()` |
 | [12-ExceptionProcess.md](references/12-ExceptionProcess.md) | How to request a standards exception |
 
+## Migration constraints
+
+Read `Evolution.md` for the current plan-to-plan migration constraints. All listed constructs are hard errors — flag and fix immediately. Do not enumerate them here; derive at runtime so this skill stays current across plans.
+
 ## Exception process
 
 If a standard must be violated, follow [12-ExceptionProcess.md](references/12-ExceptionProcess.md):

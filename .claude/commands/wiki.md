@@ -1,3 +1,8 @@
+---
+name: wiki
+description: Persistent knowledge management powered by Claude Code. Maintains a structured wiki in Logseq or Obsidian using the L1/L2 cache architecture.
+---
+
 # /wiki - LLM Wiki
 
 Persistent knowledge management powered by Claude Code. Maintains a structured wiki in Logseq or Obsidian using the L1/L2 cache architecture.
