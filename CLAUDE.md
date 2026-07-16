@@ -7,8 +7,7 @@ Read it before any implementation work.
 
 ## Project overview
 
-**InductiveKeyPath** is a Swift library for providing what are commonly referred to in functional programming as Optics. The library is never "done";
-it evolves from plan to plan.
+**InductiveKeyPath** is a Swift library providing Optics (Lens, Prism, Traversal) in Swift. The library evolves plan-to-plan.
 
 Key reference documents (read them at the start of every session):
 
@@ -20,287 +19,52 @@ Key reference documents (read them at the start of every session):
 
 ---
 
-## Before implementing a plan
-
-When a new `PlanN.md` has been created (by `plan-create` or manually), run the
-`plan-review` skill against it **before starting Phase 1**. The skill evaluates the
-plan for structural conformance, phase gate completeness, code example quality, and
-naming conventions, then produces a prioritized recommendation table. Fix all
-**Must fix** items before proceeding. **Should fix** items should be addressed unless
-there is a documented reason to defer them.
-
----
-
 ## Implementing a phase
 
-When asked to **"implement Phase N of PlanM"**:
+Use `/phase-implement`. The skill handles the full workflow: orient, verify prerequisites,
+surface ambiguities, implement, build, code review, format, update checklist and CHANGELOG,
+commit, and (if final phase) push, open PR, review CI, and merge.
 
-### Step 1 — Orient
-
-First, invoke the `phase-ledger` skill to check for a progress ledger. Any phase
-already recorded there is complete — skip it and resume at the first unlisted phase.
-
-Then read, in order:
-1. `VisionSupplement.md` — to stay grounded in the underlying theory
-2. `Vision.md` — for cross-plan constraints and migration rules
-3. The full `PlanM.md` — for the complete phase list, design notes, and code
-4. `CHANGELOG.md` — to confirm which phases are already recorded as complete
-
-### Step 2 — Verify prerequisites
-
-Find the target phase in `PlanM.md`. Every phase has a **Prerequisites** line.
-Read the checklist of the preceding phase and confirm every item is marked
-`[x]`. If any item is unchecked, **stop and report** — do not implement the
-requested phase until the prerequisite phase is verified complete.
-
-If the codebase state conflicts with what the checklist claims (e.g. a file is
-                                                                empty but is marked `[x]`), report the discrepancy and ask the user how to
-proceed before making any changes.
-
-### Step 3 — Resolve ambiguity
-
-Before writing any code, use `AskUserQuestion` for anything that is:
-    - Not specified in the plan
-- Specified but contradictory
-- A genuine design choice the plan leaves open
-
-Do not guess on architectural decisions. Also surface questions mid-phase if
-an unexpected state is discovered. One targeted question is better than
-proceeding on a wrong assumption.
-
-### Step 4 — Implement
-
-Follow the **Steps** section of the phase exactly. Where the plan provides
-code examples, use them as the canonical implementation. Do not add features,
-abstractions, or error handling beyond what the phase explicitly requires.
-
-For any file in `Views/` or `Views/Components/`, invoke the
-`xcode-integration:swiftui-specialist` skill before writing the view body to
-confirm current API usage and patterns.
-
-After writing each file, run `XcodeRefreshCodeIssuesInFile` for a fast
-diagnostics pass. Fix any errors before moving on.
-
-### Step 5 — Build check
-
-Every phase ends with a **BUILD CHECK** item in the checklist. Run
-`BuildProject` and confirm there are **no errors AND no warnings**.
-
-> **ZERO WARNINGS IS MANDATORY.** `Package.swift` passes `-warnings-as-errors`
-> to every target, so a warning IS a build failure. Do not mark a phase complete
-> until `BuildProject` reports a clean build with an empty error list. If warnings
-> appear, fix them before proceeding — do not suppress them with `nonisolated(unsafe)`
-> or `@unchecked Sendable` unless the plan explicitly calls for it and documents why.
-
-### Step 5b — Code review
-
-Run the `code-review` skill (low effort) against the files changed by this
-phase. This invokes `coding-standards` for the full prohibited-construct check
-and verifies the Plan 1 → Plan 2 migration constraints from `Evolution.md`
-(`no deinit`, `no weak self in stored closures`, `no inheritance`).
-Fix any violations before proceeding.
-
-### Step 5c — Format and lint
-
-Run `swiftformat .` and `swiftlint` on the changed files before marking a
-phase complete. Both tools run automatically as pre-commit hooks; running them
-manually here prevents surprises at commit time.
-
-```bash
-swiftformat .
-swiftlint
-```
-
-`swiftformat .` rewrites files in place. Stage any reformatted files as part
-of the same phase commit — do not let formatting changes bleed into the next
-phase. `swiftlint` must report zero violations. Fix all violations before
-proceeding.
-
-### Step 6 — Mark the checklist
-
-In `PlanM.md`, change every `[ ]` in the completed phase's **Checklist**
-section to `[x]`. Do not alter any other phase's checklist.
-
-### Step 7 — Update CHANGELOG.md
-
-Prepend a new entry to `CHANGELOG.md` (just below `## [Unreleased]`) using
-the structure below. Also update the **Evolution series — overall progress**
-table at the bottom to reflect the newly completed phase.
-
-```markdown
-## [Plan M — Phase N] — YYYY-MM-DD
-
-### Context
-
-**Plan series:** Plan M of 6 (see Evolution.md).
-**Phase goal:** <one sentence from the phase's Goal section>
-
-### Added
-- <file> — <what was added and why>
-
-### Changed
-- <file> — <what changed and why>
-
-### Removed
-- <file> — <what was deleted and why>
-
-### Build
-- Clean build ✓ — <one sentence on build state and any caveats>
-```
-
-Omit sections that have no entries.
-
-### Step 8 — Commit
-
-Invoke the `git-commit` skill with:
-- the files changed by this phase (plus `PlanM.md` and `CHANGELOG.md` from Steps 6–7)
-- title: `Plan M · Phase N — <Phase Title>`
-- body: 2–4 sentence summary matching the CHANGELOG entry
-
-After committing, invoke the `phase-ledger` skill to append a completion record for
-this phase. This protects the run from context compaction if more phases follow.
-
-### Step 8a — Land the branch and tag if this is the final phase
-
-Do **not** create a local tag here. Tagging happens after the PR merges on
-`master`, so the tag lands on the master merge commit — not on the worktree branch.
-
-After committing and running `phase-ledger`:
-
-1. Invoke `/git-push` to push the branch to origin.
-2. Invoke `/gh-pr-create` to open a pull request against `master`.
-3. Invoke `/gh-pr-review` to verify CI is green and there are no Must-fix violations.
-4. Fix any Must-fix violations (re-push the worktree branch, then re-run `/gh-pr-review`).
-5. Invoke `/gh-pr-merge` to squash-merge the branch. If this is the final phase of the plan,
-   `gh-pr-merge` will automatically create the annotated tag on the master squash commit
-   and push it to origin.
-
-Version numbers follow the Dewey-decimal scheme defined in `.claude/PROJECT.md`:
-plan `N` → `0.N.0`; plan `N.M` → `0.N.M`; plan `Na` → `0.N.1`, `Nb` → `0.N.2`.
-
-### Step 9 — Stop
-
-Do **not** proceed to Phase N+1 or any other phase. Report completion and
-wait for the next instruction.
+Before a new `PlanN.md`: run `/plan-review` first and fix all **Must fix** items.
 
 ---
 
 ## Tools
 
-Always prefer Xcode MCP tools over shell commands for file operations:
+Prefer Xcode MCP tools over Bash for file operations. Prefer skills over MCP tools.
+Invoke a skill with `/skill-name`. Use `Bash` only for git commands and files outside
+the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).
 
-| Task | Tool |
-|---|---|
-| Read a project file | `XcodeRead` |
-| Write a project file | `XcodeWrite` |
-| Search for a symbol or string | `XcodeGrep` |
-| List files by glob | `XcodeGlob` |
-| Fast compiler diagnostics | `XcodeRefreshCodeIssuesInFile` |
-| Full build | `BuildProject` |
-| Apple API lookup | `DocumentationSearch` |
-| SwiftUI view guidance | `xcode-integration:swiftui-specialist` skill |
-| Visual UI verification | `verify` skill |
-| Coding standards review | `coding-standards` skill |
-| Migration constraint check + standards | `code-review` skill (low effort) |
-| Full-effort parallel review dispatch manifest | `AGENTS.md` (repo root) |
-| Track/resume multi-phase progress | `phase-ledger` skill |
-| Implement a single phase end-to-end | `phase-implement` skill |
-| Brainstorm/design before planning | `plan-brainstorm` skill |
-| Create a new PlanN.md | `plan-create` skill |
-| Review a PlanN.md for conformance | `plan-review` skill |
-| Create a new skill | `skill-creator` skill |
-| Review a skill for SDO and quality | `skill-review` skill |
-| Dispatch independent agents concurrently | `parallel-agents` skill |
-| Iterate sequentially over a list of items | `for-each` skill |
-| Set up an isolated worktree for an agent | `git-worktree` skill |
-| Full-package coding-standards audit | `package-standards-review` skill |
-| Pre-flight and commit | `git-commit` skill |
-| Push with rebase and conflict detection | `git-push` skill |
-| Create a pull request via GitHub CLI | `gh-pr-create` skill |
-| Review a PR (CI status + code quality) | `gh-pr-review` skill |
-| Merge a PR, tag master if plan-final, push tag | `gh-pr-merge` skill |
-| Generate a Mermaid diagram for a .md file | `mermaid-diagram` skill |
-| Verify lens P1–P8 formal properties | `lens-law-verifier` skill |
-| Verify prism round-trip laws | `prism-law-verifier` skill |
-| Check algebra operator correctness | `optic-algebra-checker` skill |
-| Review code against Vision documents | `vision-consistency-review` skill |
-| Read/write Obsidian wiki notes | `obsidian-markdown` skill |
-| Interact with the vault via CLI | `obsidian-cli` skill |
-| Extract clean markdown from a web URL | `obsidian-defuddle` skill |
+Skills are project-local: use `.claude/skills/`, never `~/.claude/skills/`.
 
-**Skill-first rule:** When a skill and an MCP tool can both accomplish a task,
-prefer the skill. Skills carry this project's context and produce more targeted
-output. Use the `fetch` and `github` MCP servers only for tasks no skill covers
-— fetching raw Swift Evolution proposal text, browsing source repositories
-directly.
-
-**Project skills** live in `.claude/skills/<skill-name>/SKILL.md` or `.claude/commands/<skill-name>.md`. Each skill directory may contain `scripts/` (bash utilities) and `references/` (reference documents) subdirectories. Invoke a skill with `/skill-name`.
-
-**Skills are project-local only.** All skills for this project live in `.claude/skills/`. The home-directory `~/.claude/skills/` contains only external/third-party skills (e.g. `pfw-*`) and must not be used for project work. If a skill exists in both locations, the project-local copy is authoritative — do not read or apply the home-directory copy.
-
-Use `Bash` only for git commands and for reading/writing files that live
-outside the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).
+**Worktree path discipline:** In any session, run `git rev-parse --show-toplevel` to
+find the actual working tree root. Always read and write `.claude/` files using that
+root — never derive paths from the main repo when operating in a worktree. The Write
+tool tracks reads by exact absolute path; reading the main repo copy and writing the
+worktree copy are different paths and the write will be rejected.
 
 ---
 
 ## Code conventions
 
-For full rules, rationale, and the exception process, invoke the `coding-standards` skill.
-The tables below are the authoritative quick reference.
+Run `/coding-standards` for all rules, rationale, and the exception process.
 
 ### Scope
 
-These rules apply to **all production Swift code except macro implementation targets**.
-To identify which targets are macro implementations, check `Package.swift`.
-Code **generated** by macros at the call site is subject to these rules.
+All production Swift except macro implementation targets (check `Package.swift`). Generated macro call-site code is also subject.
 
 ### Package.swift
 
 > **Changes to `Package.swift` dependencies require explicit user approval before any edit.**
 > Never add, remove, or version-bump a dependency without asking first.
 
-### Prohibited constructs
+### Build requirement
 
-| Construct | Alternative |
-|---|---|
-| `Any`, `AnyObject` as type | Generic `<T>` constraint |
-| `@escaping` closure | `async/await` or `borrowing` |
-| `throws` (untyped) | `throws(ErrorType)` or `Result<T, E>` |
-| `class` (runtime instantiation) | `struct` or `actor` |
-| `Mirror`, `type(of:)` | Compile-time generics |
-| `@objc`, `NSObject` | Pure Swift types |
-| `@dynamicMemberLookup` | Static `KeyPath` |
-| `any Protocol` in stored property | `some Protocol` or generic parameter |
-| `DispatchQueue` | Structured concurrency (`async`/`Task`) |
-| `NSString`, `NSArray` | Swift native types |
-| `[Error]` collections | Generic `ErrorCollection<E>` |
-| Untyped pointers | Typed `UnsafePointer<T>` |
-| `.tab` trivia in macro code | `.spaces(n)` |
-| Top-level free function | `init` on return type |
-| No-arg `func foo() -> T` | Computed property `var foo: T` |
-| Static builder function on another type | `init` on return type |
-| Method body > 20 executable lines | Refactor into smaller `init`s or properties |
-| Force unwrap `!` | `guard let`, `if let`, or typed throws |
-| `Combine` framework | Swift `async`/`await` |
-| Backwards-compatibility stubs for removed code | Delete the code |
-
-### Allowed patterns
-
-| Pattern | Example |
-|---|---|
-| Generic types | `struct Container<T>` |
-| `async/await` | `func work() async` |
-| `Actor` types | `actor DataStore` |
-| `Atomics` | `ManagedAtomic<Int>` |
-| Typed throws | `throws(MyError)` |
-| `borrowing` / `consuming` / `inout` | `func f(borrowing x: T)` |
-| `~Copyable` | `struct Handle: ~Copyable` |
-| Opaque return types | `-> some Protocol` |
-| `KeyPath` | `\Model.property` |
-| Structs | `struct Model { }` |
-| SIMD types | `SIMD4<Float>` |
-| `.spaces(n)` trivia | `leadingTrivia: .spaces(4)` |
-| `@inlinable` | Core logic; `@inlinable @inline(__always)` for wrappers |
+> **ZERO WARNINGS IS MANDATORY.** `Package.swift` passes `-warnings-as-errors`
+> to every target, so a warning IS a build failure. Do not mark a phase complete
+> until `BuildProject` reports a clean build with an empty error list. Do not
+> suppress warnings with `nonisolated(unsafe)` or `@unchecked Sendable` unless
+> the plan explicitly calls for it and documents why.
 
 ### Naming and formatting
 
@@ -308,89 +72,21 @@ Code **generated** by macros at the call site is subject to these rules.
 - 4-space indentation
 - No comments except where the WHY is non-obvious (not the what)
 
-### Migration constraints (Plan 1 → Plan 2+, from `Evolution.md`)
+### Migration constraints
 
-These are hard errors — flag and fix immediately:
-
-| Constraint | Rule |
-|---|---|
-| `deinit` | Prohibited in any type |
-| `weak self` in stored closure | Prohibited |
-| Inheritance | No `class Foo: Bar` |
+Read `Evolution.md` for current constraints; all listed constructs are hard errors.
 
 ---
 
 ## Plan and phase numbering
 
-Plans are numbered 1–6 (with 4a/4b). Each plan has a `PlanN.md` file.
-Phases within a plan are numbered sequentially starting at 1. The status key
-in every checklist is:
+Plans numbered 1–6 (with 4a/4b); phases start at 1. Checklist markers: `[ ]` not started · `[x]` complete · `[~]` in progress · `[!]` blocked.
 
-| Marker | Meaning |
-|---|---|
-| `[ ]` | Not started |
-| `[x]` | Complete |
-| `[~]` | In progress |
-| `[!]` | Blocked |
+---
 
-## General Working Guidelines
+## Working guidelines
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
-
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
-
-### 1. Think Before Coding
-
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
-
-Before implementing:
-    - State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
-
-### 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-### 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-    - Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-    - Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-### 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-    - "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-    ```
-    1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+- State assumptions explicitly. Surface tradeoffs. Ask rather than guess on architectural decisions.
+- Minimum code for the task. No speculative features, abstractions, or error handling.
+- Touch only what the task requires. Don't clean up unrelated code.
+- Transform tasks into verifiable goals. Define "done" before starting.

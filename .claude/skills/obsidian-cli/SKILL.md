@@ -1,6 +1,6 @@
 ---
 name: obsidian-cli
-description: This skill should be used when the user asks to interact with an Obsidian vault using the obsidian CLI — including reading, creating, or appending notes, searching vault content, setting frontmatter properties, viewing backlinks, managing tasks, or reloading plugins after making changes. Also covers plugin and theme development workflows (console errors, screenshots, dev tooling).
+description: This skill should be used when the user asks to read, create, search, or manage Obsidian notes via the command line, or when developing or debugging Obsidian plugins and themes.
 source: https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-cli
 allowed-tools: Bash(obsidian *)
 ---

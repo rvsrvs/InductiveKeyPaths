@@ -1,7 +1,37 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.claude/skills/phase-implement/scripts/parse-args.sh *)"
+      "mcp__xcode-tools__XcodeRead(*)",
+      "mcp__xcode-tools__XcodeGrep(*)",
+      "mcp__xcode-tools__XcodeGlob(*)",
+      "mcp__xcode-tools__XcodeLS(*)",
+      "mcp__xcode-tools__XcodeRefreshCodeIssuesInFile(*)",
+      "mcp__xcode-tools__RunCodeSnippet(*)",
+      "mcp__xcode-tools__DocumentationSearch(*)",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(swiftformat*)",
+      "Bash(swiftlint*)",
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.claude/skills/phase-implement/scripts/parse-args.sh *)",
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.claude/scripts/parse-plan-id.sh *)",
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.claude/skills/plan-create/scripts/parse-args.sh *)",
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/claude/.claude/skills/phase-implement/scripts/parse-args.sh *)",
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/claude/.claude/scripts/parse-plan-id.sh *)",
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/claude/.claude/skills/plan-create/scripts/parse-args.sh *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [[ \"$CLAUDE_FILE_PATH\" == *.swift ]]; then swiftformat \"$CLAUDE_FILE_PATH\" --quiet 2>/dev/null || true; fi"
+          }
+        ]
+      }
     ]
   }
 }

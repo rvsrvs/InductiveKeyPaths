@@ -1,9 +1,28 @@
 ---
 name: package-standards-review
-description: This skill should be used for periodic coding-standards audits or before tagging a release.
+description: This skill should be used when running a periodic whole-package coding-standards audit or before tagging a release.
+allowed-tools: [Agent]
 ---
 
 # Package Standards Review
+
+Dispatch the audit to a fresh-context agent — do not run the audit inline.
+
+## Dispatch
+
+Use the Agent tool with this prompt:
+
+> You are an independent package auditor. Assume nothing about standards compliance until you have read the source files.
+>
+> Read `.claude/skills/package-standards-review/SKILL.md` for the four-step audit workflow, effort level reference, and report format.
+>
+> Effort level: [--low or --full].
+>
+> Execute all four steps, including dispatching parallel agents per target. Return the full audit report.
+
+Report the agent's verdict to the user.
+
+---
 
 ## Purpose
 

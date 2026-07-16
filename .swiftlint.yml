@@ -48,13 +48,68 @@ opt_in_rules:
   - empty_string
   - fatal_error_message
   - redundant_nil_coalescing
+  - force_unwrapping
 
-# Custom rules for Embedded Swift compatibility
+# Custom rules for Embedded Swift compatibility and Evolution constraints
 custom_rules:
   embedded_swift_no_any:
     name: "No Any Type"
     regex: ':\s*Any[\s,\)\]]|\(\s*Any[\s,\)]|<\s*Any[\s,>]|->\s*Any[\s\)]'
     message: "Type-erased 'Any' is prohibited in Embedded Swift. Use generic types instead."
+    severity: error
+
+  no_combine_import:
+    name: "No Combine Import"
+    regex: '^import\s+Combine\b'
+    message: "Combine is prohibited. Use async/await instead. (coding-standards: concurrency)"
+    severity: error
+
+  no_any_keypath_array:
+    name: "No AnyKeyPath Array"
+    regex: '\[AnyKeyPath\]'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "[AnyKeyPath] was replaced by [String] in Plan 2.2. Use [String] instead. (Evolution constraint)"
+    severity: error
+
+  no_nonisolated_unsafe:
+    name: "No nonisolated(unsafe)"
+    regex: 'nonisolated\(unsafe\)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "nonisolated(unsafe) requires explicit plan justification. See CLAUDE.md."
+    severity: warning
+
+  no_unchecked_sendable:
+    name: "No @unchecked Sendable"
+    regex: '@unchecked\s+Sendable'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "@unchecked Sendable requires explicit plan justification and documentation. See CLAUDE.md."
+    severity: warning
+
+  no_weak_self_closure:
+    name: "No weak self in closures"
+    regex: '\[\s*weak\s+self\s*\]'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "weak self in closure captures is prohibited. Use async/await or structured concurrency. (Evolution constraint)"
+    severity: error
+
+  no_deinit:
+    name: "No deinit"
+    regex: '\bdeinit\b'
+    match_kinds:
+      - keyword
+    message: "deinit is prohibited. Use ~Copyable or consume patterns. (Evolution constraint)"
     severity: error
 
 # File length (macro files can be longer)

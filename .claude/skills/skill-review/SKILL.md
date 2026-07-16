@@ -1,9 +1,28 @@
 ---
 name: skill-review
 description: This skill should be used when asked to review, audit, or check a skill for quality, SDO compliance, or conformance to skill-creator standards.
+allowed-tools: [Agent]
 ---
 
 # Skill Review
+
+Dispatch skill review to a fresh-context agent — do not run the review inline.
+
+## Dispatch
+
+Use the Agent tool with this prompt:
+
+> You are an independent skill reviewer. Assume nothing about the skill's quality until you have read it.
+>
+> Read `.claude/skills/skill-review/SKILL.md` for the six evaluation steps, SDO rules, and verdict format.
+>
+> Target skill: [pass the resolved SKILL.md path, e.g. .claude/skills/git-push/SKILL.md].
+>
+> Execute all six steps. Return a verdict and recommendation table using the format in Step 6.
+
+Report the agent's verdict to the user.
+
+---
 
 ## When to invoke
 

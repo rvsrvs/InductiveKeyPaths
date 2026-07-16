@@ -1,19 +1,6 @@
----
-name: lens-law-verifier
-description: Use after adding or modifying an InductiveKeyPath construction, a LensTypes node struct, or the @Inductive macro output. Verifies P1–P8 formal properties.
-metadata:
-  type: skill
----
+# Lens Laws (P1–P8)
 
-# Lens Law Verifier
-
-Verify the eight formal properties (P1–P8) that any correct `InductiveKeyPath`
-or `LensTypes` implementation must satisfy.
-
-## Reference
-
-Full derivations in `VisionSupplement.md §9`. The properties below are the
-Swift-level statements.
+Full derivations in `VisionSupplement.md §9`. The properties below are the Swift-level statements.
 
 ---
 

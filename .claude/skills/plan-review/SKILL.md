@@ -1,9 +1,28 @@
 ---
 name: plan-review
-description: This skill should be used before implementing a plan and after drafting or revising one.
+description: This skill should be used when asked to review or evaluate a PlanN.md for structural conformance, phase gate completeness, code example quality, or naming conventions.
+allowed-tools: [Agent]
 ---
 
 # Review Plan
+
+Dispatch plan review to a fresh-context agent — do not run the review inline.
+
+## Dispatch
+
+Use the Agent tool with this prompt:
+
+> You are an independent plan reviewer. Assume nothing about the plan's conformance until you have read it.
+>
+> Read `.claude/skills/plan-review/SKILL.md` for the eight evaluation steps, structural checklist, and verdict format.
+>
+> Target plan: [pass the resolved plan file path, e.g. Plan2.md].
+>
+> Execute all eight steps. Return a verdict and recommendation table using the format in Step 8.
+
+Report the agent's verdict to the user.
+
+---
 
 ## When to invoke
 
@@ -37,7 +56,7 @@ Read in order (do not skip):
 1. `plan-create` skill — canonical template requirements, naming rules, version numbering
 2. `plan-create:references:plan-template` — exact section structure required
 3. `plan-create:references:phase-gate` — verbatim checklist items required in every Swift phase
-4. `CLAUDE.md` — the implementing-a-phase workflow (Steps 1–9) that the plan must support
+4. `CLAUDE.md` — project build requirement, code conventions, and phase numbering; read `/phase-implement` for the full workflow the plan must support
 5. The target `PlanN.md` file
 
 ## Step 2 — Evaluate structural conformance
@@ -84,7 +103,8 @@ The Exports phase checklist must include ALL of:
 
 - All new public symbols have documentation comments
 - Key reference documents listed in CLAUDE.md's overview table updated to reflect current API (no stale type or namespace names)
-- New skills created and referenced in CLAUDE.md Tools table
+- New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
+- `/context-review` run; all Must-fix items resolved (CLAUDE.md ≤ 100 lines, no duplicated skill procedures; all skill descriptions WHEN-only, third person, ≤ 500 chars)
 - Stale skill references removed from CLAUDE.md
 - CHANGELOG entries verified for all prior phases; missing entries added
 - Any overall-progress tables in CHANGELOG.md updated

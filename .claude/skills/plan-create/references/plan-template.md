@@ -169,16 +169,20 @@ Phase N-2 checklist all `[x]`.
 1. Audit `Sources/` — add `public` to any type/member that belongs in the public API.
 2. Add/update DocC documentation comments on all new public symbols.
 3. Fix any Vision.md inconsistencies introduced by this plan (e.g., namespace name changes).
-4. Create or update skills referenced in this plan (see CLAUDE.md Tools table).
-5. Remove any stale skill references from CLAUDE.md.
-6. Add a CHANGELOG entry for each phase completed in this plan.
-7. Update the Evolution series progress table in CHANGELOG.md.
+4. Create or update any skills introduced by this plan; invoke `skill-creator` for each.
+5. Run `/context-review`; resolve all Must-fix items before proceeding.
+   - CLAUDE.md must remain a map (≤ 100 lines, no duplicated skill procedures).
+   - All skill `description:` fields must be WHEN-only, third person, ≤ 500 chars.
+6. Remove any stale skill references from CLAUDE.md.
+7. Add a CHANGELOG entry for each phase completed in this plan.
+8. Update the Evolution series progress table in CHANGELOG.md.
 
 ### Checklist
 
 - [ ] All new public symbols have DocC comments
 - [ ] Vision.md reflects current API (no stale type names or namespace names)
-- [ ] New skills created and referenced in CLAUDE.md Tools table
+- [ ] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
+- [ ] `/context-review` run; all Must-fix items resolved
 - [ ] Stale skill references removed from CLAUDE.md
 - [ ] CHANGELOG entries added for all phases
 - [ ] Evolution table updated

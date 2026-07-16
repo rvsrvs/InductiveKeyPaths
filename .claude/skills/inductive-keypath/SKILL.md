@@ -1,7 +1,8 @@
 ---
 name: inductive-keypath
-description: Use when adding InductiveKeyPath optic paths to a Swift struct or enum, or consulting API patterns for lenses, prisms, and traversals in this project.
+description: This skill should be used when adding optic paths to a Swift struct or enum, or when looking up InductiveKeyPath API usage for lenses, prisms, or traversals.
 metadata:
+  type: skill
   short-description: Type-safe optic paths for Swift structs and enums.
 ---
 

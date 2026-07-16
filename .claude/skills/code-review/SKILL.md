@@ -1,10 +1,56 @@
 ---
 name: code-review
-description: This skill should be used after writing or modifying Swift files and before marking a phase complete. Produces a violation report at low or full effort; use low effort for phase gates, full effort for PRs.
+description: This skill should be used after writing or modifying Swift files, before marking a phase complete, or before creating a PR.
 allowed-tools: [Read, Bash, Skill, Agent]
 ---
 
 # Code Review
+
+Dispatch code review to a fresh-context agent — do not run the review inline.
+
+## Pre-filter (run before dispatch)
+
+Before dispatching any agent, classify changed files by target scope so each dimension agent
+receives only the files that apply to it. False positives drop sharply when a macro-codegen agent
+never sees test files, or a testing agent never sees production sources.
+
+Steps:
+1. Read `Package.swift` and identify:
+   - **macro targets** — targets whose names end in `Macros` or `MacroImpl`, or that depend on `swift-syntax` as a product (not just a transitive dep). Confirm by checking `targets[].name` and `targets[].dependencies`.
+   - **test targets** — targets of type `.testTarget(...)`.
+   - **production targets** — all remaining regular `.target(...)` entries.
+2. Map each changed file to its target by path prefix (e.g. `Sources/InductiveKeyPathMacros/` → macro target).
+3. Build three lists before dispatch:
+   - `production_files` — files in production targets
+   - `macro_files` — files in macro targets
+   - `test_files` — files in test targets
+4. When dispatching a dimension agent, pass only the list(s) its scope requires:
+
+| Scope tag | Lists to pass |
+|---|---|
+| `non-macro production` | `production_files` |
+| `macro targets only` | `macro_files` |
+| `test targets only` | `test_files` |
+| `all targets` | all three lists |
+
+If a dimension's list is empty (no changed files in its scope), skip that dimension entirely.
+
+## Dispatch
+
+Use the Agent tool with this prompt:
+
+> You are an independent code reviewer. Assume nothing about code quality until you have read the changed files.
+>
+> Read `.claude/skills/code-review/SKILL.md` for the review checklist, effort levels, and violation report format.
+>
+> Changed files: [list the changed files].
+> Effort level: [low or full — default is low for phase gates].
+>
+> Execute the full checklist for the specified effort level. Return a violation report per the format in the "Report format" section. Flag each issue with FILE, RULE, CODE, FIX. Do not propose architectural changes.
+
+Report the agent's verdict to the user.
+
+---
 
 ## When to invoke
 
