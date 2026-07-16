@@ -29,17 +29,52 @@ If either argument is missing, ask for it before running the script.
 
 ---
 
-## Step 1 — Read project context
+## Step 1 — Dispatch the Project Scout
 
-Read `.claude/PROJECT.md`. It contains:
-- The project's purpose statement
-- Reference documents listed in the order they should be read
-- Plan and phase numbering rules
-- Skill configuration (template path, etc.)
+Dispatch a Project Scout agent before reading any project documents yourself. The scout reads the full reference corpus and returns a compact project state summary. Use the summary exclusively during the interview — do not accumulate the raw reference documents in your own context.
 
-Read every document listed there before starting the interview. Derive all naming conventions, operator reservations, and type-hierarchy rules from those documents — do not assume domain knowledge.
+Project Scout agent prompt:
 
-**Fallback:** If `.claude/PROJECT.md` does not exist, look for `Vision.md`, `README.md`, `CHANGELOG.md`, and the most recent `PlanN-1.md`, and read them in that order. Tell the user that `.claude/PROJECT.md` is missing and should be created.
+> You are a Project Scout. Read the project's reference documents and return a compact project state summary. Do not edit any files.
+>
+> Plan being created: Plan [N] — "[DESCRIPTION]"
+>
+> If `.claude/PROJECT.md` exists, read it first — it lists the reference documents and their reading order. If it does not exist, read in order: `Vision.md`, `README.md`, `CHANGELOG.md`, and the highest-numbered `PlanN.md` file present.
+>
+> Read each reference document fully. Return this structured summary and nothing else:
+>
+> ```
+> PROJECT_PURPOSE: <one paragraph from the purpose statement>
+>
+> REFERENCE_DOCS:
+> <list of reference documents found, with their paths>
+>
+> NAMING_CONVENTIONS:
+> <bullet list — type naming rules, reserved operators, operator spelling constraints>
+>
+> HARD_CONSTRAINTS:
+> <bullet list — from Evolution.md or equivalents: prohibited constructs, migration rules>
+>
+> LAST_PLAN_DELIVERED:
+> <plan number and version, one sentence per major deliverable>
+>
+> CURRENT_API_SURFACE:
+> <bullet list of current public types, protocols, and operators>
+>
+> OPEN_QUESTIONS:
+> <unresolved questions from the last plan's Open Questions section, or "none">
+>
+> SKILL_INVENTORY:
+> <bullet list of skills in .claude/skills/ relevant to this project domain>
+>
+> PLAN_FILE_PATH: Plan[N].md
+> VERSION_TARGET: <derived from plan numbering rules>
+> MISSING: <"PROJECT.md absent" if not found; otherwise "none">
+> ```
+
+After the scout returns, proceed to Step 2 using the summary. Do not read any reference document yourself. (This implements the Scout pattern — see the `scout` skill for the canonical template and brief field design rules.)
+
+**Fallback:** If the scout reports `MISSING: PROJECT.md absent`, tell the user that `.claude/PROJECT.md` is absent and should be created after this plan is complete. Proceed with the interview using the summary the scout was able to build.
 
 ---
 
@@ -57,7 +92,7 @@ After reading the documents, interview the user **before writing a single line o
 ### Group B — Architectural decisions
 
 - What are the key design tradeoffs this plan must resolve? (e.g., protocol vs. struct, operator spelling, macro vs. manual conformance)
-- Are there naming constraints or operator reservations that must be locked in Phase 1 and held across all later phases? (Derive from the reference documents read in Step 1.)
+- Are there naming constraints or operator reservations that must be locked in Phase 1 and held across all later phases? (Derive from the scout's NAMING_CONVENTIONS and HARD_CONSTRAINTS fields.)
 - Does this plan require any changes to `Package.swift` dependencies? (**User must approve any dependency changes before they appear in the plan.**)
 
 ### Group C — Phase structure

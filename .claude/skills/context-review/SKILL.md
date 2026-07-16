@@ -3,6 +3,7 @@ name: context-review
 description: This skill should be used when auditing the Claude configuration for context bloat, skill description drift, stale hooks, or missing allow-list entries.
 metadata:
   type: skill
+allowed-tools: [Agent]
 ---
 
 # Context Review
@@ -35,6 +36,63 @@ git rev-parse --show-toplevel
 Use this result as `<root>` for all subsequent file paths. Never derive `.claude/`
 paths from the main repo path when running in a worktree — each worktree has an
 independent copy tracked separately by the Write tool.
+
+---
+
+## Dispatch
+
+After Step 1 returns `<root>`, substitute that path into the agent prompts below and dispatch all five agents in parallel — this implements the `parallel-agents` pattern applied to multi-dimensional configuration review. Each agent reads this SKILL.md for the criteria of its assigned steps — the steps are labeled clearly so agents load only what they need. Do not run any step inline.
+
+### Agent A — CLAUDE.md bloat (Step 2)
+
+> You are an independent Claude configuration auditor. Do not edit any files.
+>
+> Read `<root>/CLAUDE.md`. Apply the **Step 2** criteria from `<root>/.claude/skills/context-review/SKILL.md`.
+>
+> Return findings as: `Priority | Check | Item | Location`
+
+### Agent B — SDO audit (Step 3)
+
+> You are an independent Claude configuration auditor. Do not edit any files.
+>
+> Use Bash(find) to list all files at `<root>/.claude/skills/*/SKILL.md` and `<root>/.claude/commands/*.md`. Read each one and extract its `description:` frontmatter field.
+>
+> Apply the **Step 3** criteria from `<root>/.claude/skills/context-review/SKILL.md` to every description found.
+>
+> Return findings as: `Priority | Check | Item | Location`
+
+### Agent C — Dispatch quality + Scout pattern (Steps 4 and 4b)
+
+> You are an independent Claude configuration auditor. Do not edit any files.
+>
+> Use Bash(grep -rl "## Dispatch" `<root>/.claude/skills/`) to find skills with dispatch sections. Read each matching SKILL.md fully.
+>
+> Apply the **Step 4** and **Step 4b** criteria from `<root>/.claude/skills/context-review/SKILL.md` to each skill found.
+>
+> Return findings as: `Priority | Check | Item | Location`
+
+### Agent D — Hooks and allow list (Steps 5 and 6)
+
+> You are an independent Claude configuration auditor. Do not edit any files.
+>
+> Read `<root>/.claude/settings.local.json`. Apply the **Step 5** and **Step 6** criteria from `<root>/.claude/skills/context-review/SKILL.md`.
+>
+> Return findings as: `Priority | Check | Item | Location`
+
+### Agent E — Memory hygiene + worktree discipline (Steps 7 and 8)
+
+> You are an independent Claude configuration auditor. Do not edit any files.
+>
+> Find the project memory directory from your system prompt's auto-memory section. Read `MEMORY.md` in that directory and every memory file it indexes.
+> Also read `<root>/CLAUDE.md` and `<root>/.claude/settings.local.json`.
+>
+> Apply the **Step 7** and **Step 8** criteria from `<root>/.claude/skills/context-review/SKILL.md`.
+>
+> Return findings as: `Priority | Check | Item | Location`
+
+### Verdict synthesis
+
+After all five agents return, deduplicate findings flagged by more than one agent (keep the highest-priority instance). Produce the Step 9 verdict and findings table.
 
 ---
 
@@ -122,6 +180,30 @@ Report the agent's verdict to the user.
 # [Skill Name] (reference — for the dispatched agent)
 [full skill body]
 ```
+
+---
+
+## Step 4b — Dispatch context audit (Scout pattern)
+
+For every skill with a `## Dispatch` section (or equivalent — any section that instructs spawning Agent tool calls):
+
+**Must fix** if:
+- The orchestrating agent reads ≥ 3 large reference documents inline before dispatch, and those documents drive what to implement or check (not merely which file paths to pass to agents). Apply the Scout pattern: a scout subagent reads them and returns a compact brief; the orchestrator uses the brief, not the raw documents.
+- A dispatched subagent's prompt says "read [SKILL].md for the full checklist/criteria" with no embedded criteria at all — the subagent loads an entire skill body when targeted excerpts would suffice. (Telling an agent to read one specific *step* from a skill is acceptable.)
+
+**Should fix** if:
+- A `for-each` or parallel dispatch loop reads a shared classification file (e.g., `Package.swift`) inside each per-item iteration rather than once before the loop.
+- A dispatched subagent is given ≥ 5 reference files covering distinct topics when the check only requires one or two.
+
+**Informational** if:
+- A skill dispatches a single subagent that reads one moderately large file (one plan file, one skill file) — the overhead is acceptable; adding a scout would introduce complexity without proportional gain.
+
+**Scout pattern applies when ALL of the following are true:**
+1. The orchestrator reads ≥ 3 large reference documents before dispatch
+2. The content of those documents drives implementation or check behavior (not merely file path selection)
+3. A compact structured brief (goal, steps, constraints, commands) gives the orchestrator everything it needs
+
+**Reference:** See the `scout` skill for the canonical prompt template, brief field design rules, and existing implementations.
 
 ---
 
@@ -213,6 +295,8 @@ to the worktree copy, and old sessions won't see changes to the main repo copy.
 ---
 
 ## Step 9 — Produce report
+
+Performed by the orchestrating agent after all parallel agents return. Merge their findings, deduplicate items flagged by multiple agents (keep the highest-priority instance), and produce the consolidated verdict below.
 
 ### Verdict
 

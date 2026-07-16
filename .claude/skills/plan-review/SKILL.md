@@ -10,17 +10,65 @@ Dispatch plan review to a fresh-context agent — do not run the review inline.
 
 ## Dispatch
 
-Use the Agent tool with this prompt:
+Dispatch four agents in parallel — this implements the `parallel-agents` pattern applied to multi-dimensional plan evaluation. Each agent checks a distinct set of evaluation dimensions against the resolved plan file. Read Steps 2–7 of this SKILL.md first — you will embed the relevant criteria and reference file paths directly in each agent's prompt. Do not ask agents to read this SKILL.md.
 
-> You are an independent plan reviewer. Assume nothing about the plan's conformance until you have read it.
->
-> Read `.claude/skills/plan-review/SKILL.md` for the eight evaluation steps, structural checklist, and verdict format.
->
-> Target plan: [pass the resolved plan file path, e.g. Plan2.md].
->
-> Execute all eight steps. Return a verdict and recommendation table using the format in Step 8.
+### Agent A — Structural conformance + Rule consistency (Steps 2 and 7)
 
-Report the agent's verdict to the user.
+> You are an independent plan reviewer. Assume nothing about conformance until verified. Do not edit any files.
+>
+> Read:
+> 1. `.claude/skills/plan-create/SKILL.md` — note project-specific naming rules and conventions
+> 2. `.claude/skills/plan-create/references/plan-template` — exact required section structure
+> 3. `[PLAN_FILE]`
+>
+> Check every required section from the Step 2 table in `.claude/skills/plan-review/SKILL.md` against the target plan. Mark each: Present | Missing | Deviation (with note).
+> Also flag any naming or convention violations per the plan-create skill (Step 7 criteria).
+>
+> Return findings as: `Priority | Item | Location`
+
+### Agent B — Phase gates + Exports phase (Steps 3 and 4)
+
+> You are an independent plan reviewer. Assume nothing about conformance until verified. Do not edit any files.
+>
+> Read:
+> 1. `.claude/skills/plan-create/references/phase-gate` — project-specific tool names for each gate category
+> 2. `[PLAN_FILE]`
+>
+> Apply Step 3 criteria: for every code-writing phase, verify the checklist has one item from each of the five gate categories (fast diagnostics, full build, format, lint, code-review). Phases touching only docs omit categories 1–2.
+> Apply Step 4 criteria: verify the Exports/Docs/CHANGELOG phase checklist includes every item from the Step 4 required list in `.claude/skills/plan-review/SKILL.md`.
+>
+> Return findings as: `Priority | Item | Location`
+
+### Agent C — Code examples (Step 5)
+
+> You are an independent plan reviewer. Assume nothing about code quality until verified. Do not edit any files.
+>
+> Read:
+> 1. `.claude/skills/coding-standards/SKILL.md` — prohibited patterns and naming rules
+> 2. `[PLAN_FILE]`
+>
+> Apply Step 5 criteria to every code block in Architectural Notes and Steps sections: temporal comments, compilability stubs, identifier validity, naming conventions, prohibited constructs.
+>
+> Return findings as: `Priority | Item | Location`
+
+### Agent D — Interface consistency + Placeholder scan (Step 6)
+
+> You are an independent plan reviewer. Assume nothing about completeness until verified. Do not edit any files.
+>
+> Read:
+> 1. `[PLAN_FILE]`
+>
+> Apply Step 6 criteria:
+> — Placeholder scan: flag TBD, TODO, "implement later", vague handlers ("add appropriate error handling"), and references to any type, protocol, function, or operator not defined in any phase of this plan.
+> — Interface consistency: verify every Consumes entry names something produced by an earlier phase; verify every Produces entry is created in that phase's Steps.
+>
+> Return findings as: `Priority | Item | Location`
+
+### Verdict synthesis
+
+After all four agents return, merge their findings. Deduplicate any finding flagged by more than one agent (keep the highest-priority instance). Produce a single verdict and recommendation table per the format in Step 8.
+
+Report the consolidated verdict to the user.
 
 ---
 
@@ -49,15 +97,11 @@ bash .claude/scripts/parse-plan-id.sh <arg>
 
 If omitted, look for the highest-numbered `PlanN.md` file in the repository root that has not yet been tagged.
 
-## Step 1 — Load references
+## Step 1 — Review evaluation criteria
 
-Read in order (do not skip):
+Read Steps 2–7 of this SKILL.md before dispatching agents. They define the specific checks, tables, and required lists you will embed in each agent's prompt. The dispatched agents receive only the criteria and file paths relevant to their dimension — they do not read this SKILL.md.
 
-1. `plan-create` skill — canonical template requirements, naming rules, version numbering
-2. `plan-create:references:plan-template` — exact section structure required
-3. `plan-create:references:phase-gate` — verbatim checklist items required in every Swift phase
-4. `CLAUDE.md` — project build requirement, code conventions, and phase numbering; read `/phase-implement` for the full workflow the plan must support
-5. The target `PlanN.md` file
+The resolved `[PLAN_FILE]` path goes into every agent prompt.
 
 ## Step 2 — Evaluate structural conformance
 

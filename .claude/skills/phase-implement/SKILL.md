@@ -31,22 +31,57 @@ If M and N are not provided, infer them from the user's most recent message or a
 Invoke the `phase-ledger` skill. Any phase recorded there is already in git — skip it.
 Resume at the first phase not in the ledger.
 
-### 2. Read orientation material
+### 2. Dispatch the Phase Scout
 
-Read, in this order:
-1. **CLAUDE.md** — note the project's key reference documents (listed in its overview table), build command, and lint/format tools
-2. **Key reference documents** — read every file listed in CLAUDE.md's overview table (these vary by project)
-3. **PlanM.md** — read the full plan: overview, design notes, all phases and their checklists
-4. **CHANGELOG.md** — confirm which phases are already recorded as complete
+Dispatch a Phase Scout agent before reading any documents yourself. The scout reads the full orientation corpus and returns a compact phase brief. The orchestrating agent uses the brief exclusively — do not accumulate the raw reference documents in your own context.
+
+Phase Scout agent prompt:
+
+> You are a Phase Scout. Read the project's orientation documents and return a compact phase brief. Do not edit any files.
+>
+> Plan: [PLAN]  Phase: [PHASE]  Plan file: Plan[PLAN].md
+>
+> Read in order:
+> 1. `CLAUDE.md` — extract: (a) every file listed in its overview table, (b) the build command, (c) the format/lint command
+> 2. Every file listed in CLAUDE.md's overview table — read each fully
+> 3. `Plan[PLAN].md` — extract Phase [PHASE]: title, goal, steps section verbatim, and checklist verbatim. Also extract Phase [PHASE−1]'s checklist to verify prerequisites. (If Phase [PHASE] is Phase 1 with no prior phase, mark PREREQUISITES_MET: yes.)
+> 4. `CHANGELOG.md` — last 60 lines — note which phases are already recorded as complete
+>
+> Return this structured brief and nothing else:
+>
+> ```
+> PLAN: [M]  PHASE: [N]
+> PHASE_TITLE: <title>
+> PHASE_GOAL: <one sentence>
+>
+> PREREQUISITES:
+> <list each item from Phase N-1's checklist with its [ ] or [x] status>
+> PREREQUISITES_MET: yes | no
+> <if no: list each unchecked item>
+>
+> BUILD_COMMAND: <from CLAUDE.md>
+> FORMAT_LINT_COMMAND: <from CLAUDE.md>
+>
+> RELEVANT_CONSTRAINTS:
+> <bullet list — constraints from Evolution.md or any reference doc that apply to types, patterns, or constructs appearing in Phase N's steps. Write "none" if no constraints apply.>
+>
+> STEPS:
+> <verbatim copy of Phase N's Steps section>
+>
+> CHECKLIST:
+> <verbatim copy of Phase N's checklist, all items as [ ]>
+> ```
+
+After the scout returns, use only the brief for all subsequent steps. Do not read CLAUDE.md, Plan[PLAN].md, or any reference document yourself. (This implements the Scout pattern — see the `scout` skill for the canonical template and brief field design rules.)
 
 ### 3. Verify prerequisites
 
-Find Phase N in PlanM.md. Locate the **Prerequisites** line and the checklist of Phase N−1.
-Confirm every item is marked `[x]`.
+Read the scout's `PREREQUISITES_MET` field.
 
-If any item is unchecked: **stop and report**. Do not proceed until prerequisites are verified.
+- `yes` → proceed to Step 4.
+- `no` → **stop and report** the unchecked items listed in the brief. Do not proceed until they are resolved.
 
-If the codebase state conflicts with a checked item (e.g. a file is missing but marked `[x]`):
+If the brief indicates the codebase state conflicts with a checked item (e.g. a file is missing but marked `[x]`):
 **stop and report the discrepancy**. Ask the user how to proceed before making any changes.
 
 ### 4. Surface ambiguities
