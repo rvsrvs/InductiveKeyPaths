@@ -4,6 +4,40 @@
 
 ---
 
+## [Plan 2.3 — Phase 1] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Create the `InductiveCasePathSyntax` target by moving prism-specific syntax helpers out of `InductiveKeyPathSyntax`, then rename `InductiveKeyPathMacros` → `OpticsMacros` and wire it to both syntax targets.
+
+### Added
+
+- `Sources/InductiveCasePathSyntax/CaseInfo.swift` — prism case metadata struct moved from `InductiveKeyPathSyntax`
+- `Sources/InductiveCasePathSyntax/EnumDeclSyntax+Prisms.swift` — `Prisms` enum builder moved from `InductiveKeyPathSyntax`; added `import InductiveKeyPathSyntax` for shared utilities
+- `Sources/InductiveCasePathSyntax/ExtensionDeclSyntax+CasePathable.swift` — `CasePathable` conformance builder moved from `InductiveKeyPathSyntax`
+- `Sources/InductiveCasePathSyntax/VariableDeclSyntax+CasePath.swift` — `AnyCasePath` property builder moved from `InductiveKeyPathSyntax`; added `import InductiveKeyPathSyntax` for shared utilities
+- `Sources/OpticsMacros/` — new macro plugin target; hosts both `@Inductive` and `@Prism` implementations
+
+### Changed
+
+- `Package.swift` — added `InductiveCasePathSyntax` target (depends on `InductiveKeyPathSyntax`); renamed `.macro` target from `InductiveKeyPathMacros` to `OpticsMacros` (adds `InductiveCasePathSyntax` as dependency); updated `InductiveKeyPath`, `KeyPathAlgebra`, and `InductiveMacroTests` dependency lists to reference `OpticsMacros`
+- `Sources/InductiveKeyPath/Macros.swift` — all `#externalMacro(module: "InductiveKeyPathMacros", ...)` calls updated to `"OpticsMacros"`
+- `Sources/KeyPathAlgebra/AttachedMacros.swift` — same `#externalMacro` module rename
+- `Sources/OpticsMacros/PrismAttachedMacro.swift` — removed redundant `import InductiveKeyPathSyntax`; added `import InductiveCasePathSyntax` for `CaseInfo` and prism builders
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — fixed four `StringLiteralExprSyntax(content:)` calls removed in SwiftSyntax 603.0.1; replaced with full `openingQuote/segments/closingQuote` form; replaced force-unwrap `effectiveRoot!` with `if let` binding
+- `Tests/InductiveMacroTests/MacroExpansionTests.swift`, `PrismMacroExpansionTests.swift`, `KeyPathExpansionTests.swift` — `import InductiveKeyPathMacros` → `import OpticsMacros`
+
+### Removed
+
+- `Sources/InductiveKeyPathMacros/` — directory deleted; all files moved to `Sources/OpticsMacros/`
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; 177/177 tests pass
+
+---
+
 ## [Plan 2.2 — Phase 6] — 2026-07-15
 
 ### Context

@@ -51,7 +51,7 @@ let package = Package(
         .target(
             name: "InductiveKeyPath",
             dependencies: [
-                "InductiveKeyPathMacros",
+                "OpticsMacros",
                 "TypeFamilies",
             ],
             swiftSettings: strict,
@@ -66,13 +66,13 @@ let package = Package(
             name: "KeyPathAlgebra",
             dependencies: [
                 "InductiveKeyPath",
-                "InductiveKeyPathMacros",
+                "OpticsMacros",
                 "TypeFamilies",
             ],
             swiftSettings: strict
         ),
 
-        // SwiftSyntax construction helpers for InductiveKeyPathMacros.
+        // SwiftSyntax construction helpers for lens (InductiveKeyPath) macros.
         // Internal build dependency only — not a library product.
         .target(
             name: "InductiveKeyPathSyntax",
@@ -83,12 +83,26 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Compiler plugin + macro implementation.
-        // Tests can import this target directly to reference InductiveMacro.self.
-        .macro(
-            name: "InductiveKeyPathMacros",
+        // SwiftSyntax construction helpers for prism (@Prism) macros.
+        // Depends on InductiveKeyPathSyntax for shared string/type utilities.
+        // Internal build dependency only — not a library product.
+        .target(
+            name: "InductiveCasePathSyntax",
             dependencies: [
                 "InductiveKeyPathSyntax",
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+            ],
+            swiftSettings: strict
+        ),
+
+        // Compiler plugin + macro implementation for all optics (@inductive, @Prism).
+        // Tests can import this target directly to reference macro types.
+        .macro(
+            name: "OpticsMacros",
+            dependencies: [
+                "InductiveKeyPathSyntax",
+                "InductiveCasePathSyntax",
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "SwiftDiagnostics", package: "swift-syntax"),
@@ -171,7 +185,7 @@ let package = Package(
         .testTarget(
             name: "InductiveMacroTests",
             dependencies: [
-                "InductiveKeyPathMacros",
+                "OpticsMacros",
                 "MacroTestUtils",
                 .product(name: "MacroTesting", package: "swift-macro-testing"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),

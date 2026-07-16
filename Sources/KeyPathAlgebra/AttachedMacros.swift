@@ -42,7 +42,7 @@
 )
 public macro Inductive<Root, Value>(
     keyPath: KeyPath<Root, Value>
-) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
+) = #externalMacro(module: "OpticsMacros", type: "InductiveAttachedMacro")
 
 /// Generic form: supply `Root` as a type argument and use a relative key path.
 /// Equivalent to the rooted form above; the compiler binds the type argument
@@ -70,7 +70,7 @@ public macro Inductive<Root, Value>(
 )
 public macro Inductive<Root>(
     keyPath: PartialKeyPath<Root>
-) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
+) = #externalMacro(module: "OpticsMacros", type: "InductiveAttachedMacro")
 
 /// Same as `Inductive(keyPath:)` but with explicit names for every struct in the
 /// generated hierarchy, including the leaf.  `names` must contain exactly as many entries
@@ -99,7 +99,7 @@ public macro Inductive<Root>(
 public macro Inductive<Root, Value>(
     keyPath: KeyPath<Root, Value>,
     names: [String]
-) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
+) = #externalMacro(module: "OpticsMacros", type: "InductiveAttachedMacro")
 
 /// Generic form of `Inductive(keyPath:names:)`: supply `Root` as a type argument
 /// and use a relative key path with explicit struct names.
@@ -127,4 +127,4 @@ public macro Inductive<Root, Value>(
 public macro Inductive<Root>(
     keyPath: PartialKeyPath<Root>,
     names: [String]
-) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveAttachedMacro")
+) = #externalMacro(module: "OpticsMacros", type: "InductiveAttachedMacro")

@@ -1,4 +1,4 @@
-import InductiveKeyPathSyntax
+import InductiveCasePathSyntax
 import SwiftDiagnostics
 import SwiftSyntax
 import SwiftSyntaxBuilder

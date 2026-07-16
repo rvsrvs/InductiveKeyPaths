@@ -16,9 +16,9 @@ public extension ExprSyntax {
             }
             props = Array(props[idx...])
         }
-        if effectiveRoot != root {
+        if effectiveRoot != root, let effectiveRoot {
             // Consumed a type prefix: use identity-branch form so Next is the member type.
-            let anchor = ExprSyntax(identityKeyPath: effectiveRoot!)
+            let anchor = ExprSyntax(identityKeyPath: effectiveRoot)
             if props.isEmpty {
                 self = ExprSyntax(inductiveKeyPathLeaf: anchor, name: "self")
                 return
@@ -124,7 +124,13 @@ extension ExprSyntax {
                 LabeledExprSyntax(
                     label: .identifier("name"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(content: name))
+                    expression: ExprSyntax(StringLiteralExprSyntax(
+                        openingQuote: .stringQuoteToken(),
+                        segments: StringLiteralSegmentListSyntax([
+                            .stringSegment(StringSegmentSyntax(content: .stringSegment(name))),
+                        ]),
+                        closingQuote: .stringQuoteToken()
+                    ))
                 ),
             ]),
             rightParen: .rightParenToken()
@@ -144,7 +150,13 @@ extension ExprSyntax {
                 LabeledExprSyntax(
                     label: .identifier("name"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(content: headName)),
+                    expression: ExprSyntax(StringLiteralExprSyntax(
+                        openingQuote: .stringQuoteToken(),
+                        segments: StringLiteralSegmentListSyntax([
+                            .stringSegment(StringSegmentSyntax(content: .stringSegment(headName))),
+                        ]),
+                        closingQuote: .stringQuoteToken()
+                    )),
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
                 LabeledExprSyntax(
@@ -154,7 +166,13 @@ extension ExprSyntax {
                 LabeledExprSyntax(
                     label: .identifier("name"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(content: tailName))
+                    expression: ExprSyntax(StringLiteralExprSyntax(
+                        openingQuote: .stringQuoteToken(),
+                        segments: StringLiteralSegmentListSyntax([
+                            .stringSegment(StringSegmentSyntax(content: .stringSegment(tailName))),
+                        ]),
+                        closingQuote: .stringQuoteToken()
+                    ))
                 ),
             ]),
             rightParen: .rightParenToken()
@@ -174,7 +192,13 @@ extension ExprSyntax {
                 LabeledExprSyntax(
                     label: .identifier("name"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(content: headName)),
+                    expression: ExprSyntax(StringLiteralExprSyntax(
+                        openingQuote: .stringQuoteToken(),
+                        segments: StringLiteralSegmentListSyntax([
+                            .stringSegment(StringSegmentSyntax(content: .stringSegment(headName))),
+                        ]),
+                        closingQuote: .stringQuoteToken()
+                    )),
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
                 LabeledExprSyntax(expression: tail),

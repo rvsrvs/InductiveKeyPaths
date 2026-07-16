@@ -1,6 +1,6 @@
-import InductiveKeyPathMacros
 import MacroTesting
 import MacroTestUtils
+import OpticsMacros
 import Testing
 
 @Suite(

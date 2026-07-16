@@ -16,7 +16,7 @@ import TypeFamilies
 @freestanding(expression)
 public macro inductive<Root, Next, Value>(
     _ keyPath: KeyPath<Root, Value>
-) -> InductiveKeyPath<Root, Next, Value> = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveMacro")
+) -> InductiveKeyPath<Root, Next, Value> = #externalMacro(module: "OpticsMacros", type: "InductiveMacro")
 
 /// Constructs an `AnyInductiveKeyPath` from a composed key path literal, erasing `Next`.
 ///
@@ -37,7 +37,7 @@ public macro inductive<Root, Next, Value>(
 public macro inductive<Root, Value>(
     _ keyPath: KeyPath<Root, Value>
 ) -> AnyInductiveKeyPath<Root, Value> = #externalMacro(
-    module: "InductiveKeyPathMacros",
+    module: "OpticsMacros",
     type: "AnyInductiveKeyPathMacro"
 )
 
@@ -72,7 +72,7 @@ public macro inductiveDecl<Root, Value>(
     _ keyPath: KeyPath<Root, Value>,
     access: KeyPathAccess = .internal,
     static: Bool = false
-) = #externalMacro(module: "InductiveKeyPathMacros", type: "InductiveDeclMacro")
+) = #externalMacro(module: "OpticsMacros", type: "InductiveDeclMacro")
 
 // MARK: - @Prism
 
@@ -96,6 +96,6 @@ public macro inductiveDecl<Root, Value>(
     names: named(AllCasePaths), named(allCasePaths)
 )
 public macro Prism() = #externalMacro(
-    module: "InductiveKeyPathMacros",
+    module: "OpticsMacros",
     type: "PrismAttachedMacro"
 )
