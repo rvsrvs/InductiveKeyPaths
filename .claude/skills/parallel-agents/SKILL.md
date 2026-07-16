@@ -110,3 +110,5 @@ Do NOT edit any files.
 ## What this is not
 
 This skill does not replace the `phase-ledger` skill (progress tracking), the `code-review` skill (structured review), or the project's build command (authoritative build). It is a dispatch pattern — use it to run those tools on independent targets simultaneously.
+
+When the orchestrator needs to *distill* multiple large reference documents into a compact brief before dispatch — rather than distribute independent analysis — use the `scout` pattern instead. Scout is for information gathering; parallel-agents is for work distribution.

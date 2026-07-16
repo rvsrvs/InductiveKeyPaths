@@ -109,6 +109,27 @@ Do **not** delete the checkpoint on a fail-fast stop — leave it so the loop ca
 
 ---
 
+## Pre-dispatch classification
+
+Before the first dispatch, classify every item in the list. Send each subagent only the rules and reference paths that apply to its item — not the full rule corpus.
+
+**For Swift source files (coding-standards use case):**
+
+Read `Package.swift` once before the loop — never inside the per-item dispatch. Build a classification map:
+- **macro targets** — names ending in `Macros` or `MacroImpl`, or depending on `swift-syntax`
+- **test targets** — `.testTarget(...)` entries
+- **production targets** — all remaining `.target(...)` entries
+
+Map each file to its target type by path prefix. Record the classification alongside the item in your working list before dispatching anything.
+
+**For other item types:**
+
+Apply the same principle: determine a category from available metadata (file extension, config key, phase type), then pass only the criteria subset that applies to that category.
+
+**General rule:** If classification requires reading a shared file, read it once before the loop — not inside the per-item dispatch.
+
+---
+
 ## Loop structure
 
 ```
@@ -151,11 +172,21 @@ Each subagent prompt must be self-contained — it has no memory of the current 
 ```
 Read <file.swift> using XcodeRead.
 
-Check it against the project's coding-standards rules at [low | full] effort:
-- Low: top violations from the quick-reference table + migration constraints
-  (no deinit, no weak self in stored closures, no inheritance)
-- Full: all rules including ownership defaults, ~Copyable defaults, async defaults,
-  and test rules
+Target type: <production | macro | test>   ← determined by the orchestrator before dispatch
+
+Check it against these coding-standards reference files for its target type:
+- production: .claude/skills/coding-standards/references/01-QuickReference.md,
+              02-CodeOrganization.md, 03-EmbeddedSwift/, 08-ErrorHandling.md
+- macro:      .claude/skills/coding-standards/references/04-MacroDevelopment/,
+              01-QuickReference.md
+- test:       .claude/skills/coding-standards/references/01-QuickReference.md
+              (plus any test-specific sections noted in the quick reference)
+
+Do NOT read the full coding-standards skill — the reference paths for this target type are listed above.
+
+At [low | full] effort:
+- Low: top violations from 01-QuickReference.md + migration constraints
+- Full: all rules in the listed reference files
 
 Return a list of violations in this format:
   FILE: <path>:<line>
@@ -198,4 +229,4 @@ Checkpoint left in place for resumption after fix.
 
 ## What this is not
 
-This skill does not replace `parallel-agents` (concurrent dispatch), `code-review` (structured review criteria), or `coding-standards` (rule content). It is a sequential dispatch pattern — use it to apply those tools to a list of items one subagent at a time.
+This skill does not replace `parallel-agents` (concurrent dispatch), `code-review` (structured review criteria), `coding-standards` (rule content), or the `scout` pattern (distilling multiple reference documents into a brief before dispatch). It is a sequential dispatch pattern — use it to apply those tools to a list of items one subagent at a time.
