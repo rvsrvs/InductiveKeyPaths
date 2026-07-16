@@ -4,6 +4,34 @@
 
 ---
 
+## [Plan 2.3 — Phase 2] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Create the `InductiveCasePath` library target by moving all prism type files out of `InductiveKeyPath` and splitting the `@Prism` macro declaration into its own `Macros.swift` in the new target.
+
+### Added
+
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePathElement` protocol and `InductiveCasePath` enum moved from `InductiveKeyPath`; added WHY doc comment for `@unchecked Sendable` (CasePath stored properties block automatic synthesis)
+- `Sources/InductiveCasePath/InductiveCasePath+Components.swift` — `componentKeyPaths`, `isSuperpath`, `isSubpath`, and `~=` operator moved from `InductiveKeyPath`; removed redundant top-level free-function `~=` overload (static extension form is a strict superset)
+- `Sources/InductiveCasePath/InductiveCasePath+Equatable.swift` — `Equatable` conformance moved from `InductiveKeyPath`
+- `Sources/InductiveCasePath/InductiveCasePath+Hashable.swift` — `Hashable` conformance moved from `InductiveKeyPath`
+- `Sources/InductiveCasePath/Macros.swift` — `@Prism` macro declaration extracted from `InductiveKeyPath/Macros.swift` into its own file in the new target
+
+### Changed
+
+- `Sources/InductiveKeyPath/Macros.swift` — removed `@Prism` declaration (now in `InductiveCasePath`)
+- `Package.swift` — added `InductiveCasePath` library product and target (deps: `OpticsMacros`, `TypeFamilies`); added `InductiveCasePath` to `ExampleModels` and `InductiveKeyPathTests` dependency lists
+- `Sources/ExampleModels/Models.swift` — added `import InductiveCasePath` so `@Prism` macro is visible
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — added `import InductiveCasePath` for `@Prism` and `InductiveCasePath` types
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; 177/177 tests pass
+
+---
+
 ## [Plan 2.3 — Phase 1] — 2026-07-16
 
 ### Context

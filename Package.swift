@@ -23,6 +23,10 @@ let package = Package(
             targets: ["InductiveKeyPath"]
         ),
         .library(
+            name: "InductiveCasePath",
+            targets: ["InductiveCasePath"]
+        ),
+        .library(
             name: "KeyPathAlgebra",
             targets: ["KeyPathAlgebra"]
         ),
@@ -58,6 +62,16 @@ let package = Package(
             plugins: [
 //                .plugin(name: "Generate Documentation", package: "swift-docc-plugin"),
             ]
+        ),
+
+        // Prism type: InductiveCasePath, InductiveCasePathElement, @Prism macro declaration.
+        .target(
+            name: "InductiveCasePath",
+            dependencies: [
+                "OpticsMacros",
+                "TypeFamilies",
+            ],
+            swiftSettings: strict
         ),
 
         // Path algebra: OpticTypes protocol stack, all algebra operators, @Inductive macro.
@@ -118,7 +132,7 @@ let package = Package(
         // Shared domain models used by both example executables.
         .target(
             name: "ExampleModels",
-            dependencies: ["KeyPathAlgebra"],
+            dependencies: ["KeyPathAlgebra", "InductiveCasePath"],
             path: "Sources/ExampleModels",
             swiftSettings: strict
         ),
@@ -163,6 +177,7 @@ let package = Package(
             name: "InductiveKeyPathTests",
             dependencies: [
                 "InductiveKeyPath", // @testable access for white-box tests
+                "InductiveCasePath",
                 "KeyPathAlgebra",
                 "TestFixtures",
             ],

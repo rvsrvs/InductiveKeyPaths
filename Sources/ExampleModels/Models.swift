@@ -1,4 +1,5 @@
 import Foundation
+import InductiveCasePath
 import KeyPathAlgebra
 
 // MARK: - Enterprise Org Hierarchy

@@ -21,6 +21,7 @@ public extension InductiveCasePathElement {
 
 // MARK: - InductiveCasePath
 
+/// CasePath stored properties do not conform to Sendable, blocking automatic synthesis.
 public enum InductiveCasePath<Root, Next, Value>: @unchecked Sendable, InductiveTypes {
     case leaf(CasePath<Root, Value>, name: String)
     case branch(

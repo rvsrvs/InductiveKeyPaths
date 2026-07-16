@@ -328,16 +328,16 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `Sources/InductiveCasePath/` contains the four type files plus `Macros.swift`
-- [ ] `Sources/InductiveKeyPath/` no longer contains any `InductiveCasePath` files
-- [ ] `InductiveKeyPath/Macros.swift` contains only lens-side macro declarations
-- [ ] `Package.swift` exports `InductiveCasePath` as a library product
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] All tests pass (`RunAllTests`)
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `Sources/InductiveCasePath/` contains the four type files plus `Macros.swift`
+- [x] `Sources/InductiveKeyPath/` no longer contains any `InductiveCasePath` files
+- [x] `InductiveKeyPath/Macros.swift` contains only lens-side macro declarations
+- [x] `Package.swift` exports `InductiveCasePath` as a library product
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] All tests pass (`RunAllTests`)
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
