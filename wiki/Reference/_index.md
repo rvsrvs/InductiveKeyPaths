@@ -12,6 +12,7 @@ Routing lines, one per child page. `query` Phase 0 reads only this list to route
 
 - [[Reference/swift-case-paths]] -- Point-Free library extending Swift key paths to enum cases via @CasePathable macro and CaseKeyPath #swift #optics #library
 - [[Reference/bow-optics]] -- Bow BowOptics module: full optic hierarchy (Iso/Lens/Prism/Affine/Traversal), PLens 4-type-param design, composition table #optics #swift #library
+- [[Reference/Claude-Code-Tooling-Repos]] -- Catalogue of repos/papers cited by the Claude Code harness article; star counts unverified #claude-code #agents #catalogue
 - [[Reference/Access-Log]] -- Append-only LRU access log for /wiki prune; do not hand-edit #meta
 
 ### Archive
