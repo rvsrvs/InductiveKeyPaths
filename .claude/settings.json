@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.claude/*)",
+      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/*)"
+    ]
+  }
+}
