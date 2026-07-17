@@ -26,6 +26,29 @@ If M and N are not provided, infer them from the user's most recent message or a
 
 ## Pre-flight
 
+### 0. Assert clean working tree
+
+Before doing anything else, run:
+
+```bash
+git status --porcelain
+```
+
+**The working tree must be completely clean.** If there is any output — staged changes,
+unstaged modifications to tracked files, or untracked files anywhere in `Sources/` or
+`Tests/` — **stop immediately and report**. Do not proceed until the tree is clean.
+
+Acceptable resolution paths:
+- Stray tracked-file modifications → commit them under the phase that owns them, or
+  discard if they are not intentional.
+- Untracked files → commit them under the phase that owns them, or delete if they are
+  not intentional.
+- Ask the user which applies if ownership is unclear.
+
+The invariant: **a phase starts on a clean tree and ends on a clean tree.**
+Any file created or modified during a phase must be committed as part of that phase's
+commit — nothing may be left over.
+
 ### 1. Check the ledger
 
 Invoke the `phase-ledger` skill. Any phase recorded there is already in git — skip it.
@@ -184,7 +207,18 @@ Invoke the `git-commit` skill with:
 **This step must follow Steps 6 and 7 without pausing.** Do not ask the user whether to
 commit — committing is mandatory at every phase gate.
 
-After committing, invoke the `phase-ledger` skill to append a completion record.
+After committing, verify the working tree is clean:
+
+```bash
+git status --porcelain
+```
+
+If there is any output, **stop and report**. The phase commit must leave nothing behind.
+Any file that was created or modified during the phase but not in the explicit file list
+is out-of-scope work — commit it under its correct phase or delete it. Do not proceed
+to the ledger step until the tree is clean.
+
+Then invoke the `phase-ledger` skill to append a completion record.
 
 ### 8a. Land the branch and tag if this is the final phase
 

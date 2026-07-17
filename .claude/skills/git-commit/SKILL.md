@@ -117,6 +117,16 @@ git log --oneline -1
 
 Confirm the correct commit appears in the log before reporting completion.
 
+After the commit, run:
+
+```bash
+git status --porcelain
+```
+
+If there is any output (unstaged modifications, untracked files), **report it as a
+violation**. A phase commit must leave the working tree completely clean. Any leftover
+file is out-of-scope work that must be committed under its correct phase or deleted.
+
 ---
 
 ## Portability
