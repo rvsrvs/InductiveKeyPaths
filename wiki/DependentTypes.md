@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # DependentTypes
 
 `DependentTypes<D>` is the abstraction "a type that IS a specific value of type `D`." Zero-stored-property structs conforming to it are **contractible** — exactly one possible instance, zero runtime cost, the type identity encodes the value identity.

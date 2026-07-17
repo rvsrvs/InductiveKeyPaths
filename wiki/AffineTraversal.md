@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # AffineTraversal
 
 The optic produced by composing a [[Lens]] with a [[Prism]]: a path that may fail (wrong enum case) but always returns a single target when it succeeds. Lives in [[CategoryTheory#Kleisli(Maybe)]].

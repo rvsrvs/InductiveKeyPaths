@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # OpticsAlgebra
 
 The shared algebra across all optic types. Foundation: `componentKeyPaths: [AnyKeyPath]` — the cut-eliminated sequence of single-hop key paths. This is the canonical form (normal form) of a morphism in the free category.

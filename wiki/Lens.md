@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-17
+confidence: high
+source: memory-migration
+---
+
 # Lens
 
 A read-only lens is a total projection: given a `Root` value, always produce a `Value`. In this library it has two layers:
@@ -33,3 +42,30 @@ Bow's `extract()`/`update()`/`assign()` bridge a lens to `State<S,A>` — same p
 `InductiveKeyPath`'s Kleisli lifting described in [[CategoryTheory]].
 
 See [[LensLaws]] (P1–P8), [[OpticsAlgebra]], [[MacroSystem]], [[PlanSeries]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (pragmatic intro with laws).
+
+---
+
+## Classical lens contract (from [[Content/Penner-Optics-By-Example-2020]])
+
+Penner’s practical definition (Haskell `lens`):
+
+- A Lens focuses **exactly one** piece of data.
+- A Lens must **never fail** to get or modify that focus.
+
+Builder: `lens :: (s -> a) -> (s -> a -> s) -> Lens' s a` (getter + setter). Actions: `view` / `set` / `over`. Anatomy of any optic expression: **action · path · structure · focus**.
+
+### Three classical laws
+
+| Law | Equation |
+|---|---|
+| set-get | `view l (set l v s) == v` |
+| get-set | `set l (view l s) s == s` |
+| set-set | `set l v2 (set l v1 s) == set l v2 s` |
+
+Project-specific path algebra laws remain P1–P8 on [[LensLaws]]. Classical laws govern get/set coherence once writable lenses exist (Plan 3).
+
+### Virtual fields and deliberate law-breaking
+
+Useful **unlawful** lenses: Fahrenheit computed from Celsius; clamping/rolling clock fields; `lensProduct` of overlapping foci (`Control.Lens.Unsound`). Trade predictability for UX / invariants. Prefer documenting unlawful optics.
+
+See [[Optics/Polymorphic-Optics]] for `Lens s t a b` type-changing updates; [[Content/Penner-Optics-By-Example-2020]] ch. 3 for worked examples.

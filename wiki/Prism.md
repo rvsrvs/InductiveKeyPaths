@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # Prism
 
 A prism is a partial projection over a sum type: extracting the focused value may fail (wrong enum case). Two layers:

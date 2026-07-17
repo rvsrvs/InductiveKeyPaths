@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # CategoryTheory
 
 Three categories underpin the library. Source: `VisionSupplement.md` §§1, 3, 10.

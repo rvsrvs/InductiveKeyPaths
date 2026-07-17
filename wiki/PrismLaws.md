@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-17
+confidence: high
+source: memory-migration
+---
+
 # PrismLaws
 
 Formal properties Q1–Q8 for `InductiveCasePath` (the Kleisli analogues of [[LensLaws]] P1–P8) plus the classical prism round-trip laws. Source: `VisionSupplement.md` §12.
@@ -51,3 +60,17 @@ Extracting then re-embedding reconstructs the original sum.
 ---
 
 See [[CategoryTheory]] (Q1 as Kleisli functoriality), [[InductiveCasePath]], [[Prism]], [[LensLaws]] (P1–P8: the Swft analogues).
+
+---
+
+## Penner’s three prism laws (naming)
+
+[[Content/Penner-Optics-By-Example-2020]] §9.3 names the classical round-trips and adds a polymorphic third law:
+
+| # | Penner name | Core idea |
+|---|---|---|
+| 1 | **Review-Preview** | `preview p (review p value) == Just value` — same as Law 1 above |
+| 2 | **Prism Complement** | successful preview then review rebuilds `s` — same as Law 2 above |
+| 3 | **Pass-through Reversion** | if match fails, type-casting the unmatched structure through the prism and back is identity (`matching`) |
+
+Heart of the laws: a prism is a **reversible pattern match**. `_Show :: Prism' String a` can fail complement law on whitespace normalization while remaining “close enough” for practice. Custom prisms that break Review-Preview are usually wrong.

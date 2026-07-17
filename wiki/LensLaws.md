@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-17
+confidence: high
+source: memory-migration
+---
+
 # LensLaws
 
 Formal properties P1–P8 that any correct `InductiveKeyPath` implementation must satisfy. These are consequences of the [[CategoryTheory]] definitions, not design choices. Source: `VisionSupplement.md` §9.
@@ -56,3 +65,17 @@ For any `root: Root`, applying each component key path in sequence yields the sa
 ---
 
 See [[OpticsAlgebra]] (P4–P6 as algebra laws), [[CategoryTheory]] (P1 as functoriality), [[PrismLaws]] (Q1–Q8: the Kleisli analogues).
+
+---
+
+## Classical get/set laws (Penner / lens library)
+
+In addition to structural P1–P8 (path algebra), a **writable** lens should satisfy the classical three laws from [[Content/Penner-Optics-By-Example-2020]] §3.5:
+
+1. **set-get** — you get back what you set: `view l (set l newValue structure) == newValue`
+2. **get-set** — setting back what you got is a no-op: `set l (view l structure) structure == structure`
+3. **set-set** — last write wins: `set l v2 (set l v1 structure) == set l v2 structure`
+
+These ensure no hidden counters, dual-writes, or dropped updates. `makeLenses`-generated field lenses are lawful. Virtual fields, clamping, and overlapping products may intentionally fail one or more laws — document them when useful.
+
+P1–P8 are about **path representation** in InductiveKeyPath; the classical trio is about **get/set behaviour** once Plan 3 writable lenses land. Both layers matter.

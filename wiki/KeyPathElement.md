@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # KeyPathElement
 
 Base protocol `InductiveKeyPathElement<Root, Value>` for all path types. Covers only the two endpoints; the full inductive structure lives in the concrete enum.
