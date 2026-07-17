@@ -67,4 +67,10 @@ public func runBasicExamples() {
     print("  s2.is(\\HttpOutcome.Cases.clientError):    \(s2.is(\HttpOutcome.Cases.clientError))")
     print("  s4.is(\\HttpOutcome.Cases.pending):        \(s4.is(\HttpOutcome.Cases.pending))")
     print()
+
+    // AnyInductiveCasePath — erases Next, same preview/review API
+    let anyPath = #inductive(\HttpOutcome.Cases.clientError) // AnyInductiveCasePath
+    print("anyPath.componentKeyPaths: \(anyPath.componentKeyPaths)")
+    print("anyPath.preview(.clientError(404)): \(String(describing: anyPath.preview(s2)))")
+    print()
 }

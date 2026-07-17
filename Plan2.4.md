@@ -949,14 +949,14 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All four example files updated — no remaining manual `InductiveCasePath` construction calls
-- [ ] `AnyInductiveCasePath` demonstration added to `BasicExamples.swift`
-- [ ] Executable builds and runs with correct output
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All four example files updated — no remaining manual `InductiveCasePath` construction calls
+- [x] `AnyInductiveCasePath` demonstration added to `BasicExamples.swift`
+- [x] Executable builds and runs with correct output
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

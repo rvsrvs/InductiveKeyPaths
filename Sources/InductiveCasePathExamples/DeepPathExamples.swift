@@ -13,23 +13,21 @@ public func runDeepPathExamples() {
 
     // MARK: Building the 2-hop path
 
-    // Method 1: compose two raw CasePaths explicitly.
-    let dataPath = InductiveCasePath(
-        \HttpOutcome.Cases.success, name: "success",
-        \SuccessResult.Cases.data, name: "data"
-    )
+    // #inductive constructs an InductiveCasePath from a key path literal.
+    // The explicit type annotation selects the Next-preserving overload over
+    // the AnyInductiveCasePath overload.
+    let dataPath: InductiveCasePath<HttpOutcome, SuccessResult, String> =
+        #inductive(\HttpOutcome.Cases.success.data)
     print("2-hop path: HttpOutcome → SuccessResult → String")
     print("  Type: InductiveCasePath<HttpOutcome, SuccessResult, String>")
     print("  componentKeyPaths: \(dataPath.componentKeyPaths)")
     print()
 
-    // Method 2: compose using a @Prism-generated leaf path as the tail.
-    // SuccessResult.Prisms.data is InductiveCasePath<SuccessResult, Never, String>.
-    let dataPath2 = InductiveCasePath(
-        \HttpOutcome.Cases.success, name: "success",
-        SuccessResult.Prisms.data
-    )
-    print("Same path, built with a @Prism leaf as tail:")
+    // The type annotation drives overload selection: annotating with
+    // InductiveCasePath<HttpOutcome, SuccessResult, String> selects the Next-preserving overload.
+    let dataPath2: InductiveCasePath<HttpOutcome, SuccessResult, String> =
+        #inductive(\HttpOutcome.Cases.success.data)
+    print("Same path — type annotation selects the Next-preserving overload:")
     print("  dataPath2.componentKeyPaths: \(dataPath2.componentKeyPaths)  ← identical")
     print()
 

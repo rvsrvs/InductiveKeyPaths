@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 2.4 — Phase 6] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Rewrite `InductiveCasePathExamples` to use `#inductive`-constructed paths throughout, mirroring the `InductiveKeyPathExamples` structure.
+
+### Changed
+- `Sources/InductiveCasePathExamples/DeepPathExamples.swift` — replaced both manual `InductiveCasePath(...)` constructions with `#inductive(\HttpOutcome.Cases.success.data)`; updated comments to explain type-annotation-driven overload selection.
+- `Sources/InductiveCasePathExamples/PartialOrderExamples.swift` — replaced `InductiveCasePath(...)` calls for `dataPath` and `redirectPath` with `#inductive(\HttpOutcome.Cases.success.data)` and `#inductive(\HttpOutcome.Cases.success.redirect)`.
+- `Sources/InductiveCasePathExamples/BasicExamples.swift` — added `AnyInductiveCasePath` demonstration section showing `#inductive(\HttpOutcome.Cases.clientError)` without a type annotation selects the Next-erased overload.
+
+### Build
+- Clean build ✓ — zero warnings; `swiftformat` reformatted one file (double-space → single-space in inline comment); zero swiftlint violations; no new code-review violations in phase delta.
+
+---
+
 ## [Plan 2.4 — Phase 5] — 2026-07-17
 
 ### Context
