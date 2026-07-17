@@ -87,6 +87,21 @@ Unmatched side can still type-shift under polymorphic prism operations (`matchin
 
 Type-changing updates are **orthogonal** to intermediate-type preservation (`Next`): you can want both, either, or neither.
 
+---
+
+## Foundational polymorphic forms (profunctor paper)
+
+[[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] opens with four-parameter concrete optics (order **`a b s t`**):
+
+```haskell
+data Lens  a b s t = Lens  { view :: s → a, update :: b × s → t }
+data Prism a b s t = Prism { match :: s → t + a, build :: b → t }
+```
+
+Monomorphic lenses/prisms are the special case `a = b`, `s = t`. The paper chooses `a b s t` (not the
+common `s t a b`) so `Lens a b` / `Prism a b` can be instances of `Profunctor` / `Cartesian` /
+`Cocartesian` in the concrete↔profunctor translations. See [[Optics/Profunctor-Optics]].
+
 ## Related
 
-[[Lens]] · [[Optics/Composition]] · [[Optics/Traversal]] · [[Prism]] · [[Reference/bow-optics]] · [[Content/Penner-Optics-By-Example-2020]] · [[Learning/Optics-By-Example]]
+[[Lens]] · [[Optics/Composition]] · [[Optics/Traversal]] · [[Prism]] · [[Reference/bow-optics]] · [[Content/Penner-Optics-By-Example-2020]] · [[Learning/Optics-By-Example]] · [[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] · [[Optics/Profunctor-Optics]]

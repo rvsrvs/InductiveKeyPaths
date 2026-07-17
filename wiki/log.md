@@ -11,6 +11,40 @@ Append-only record of wiki updates. Latest entry first.
 
 ---
 
+## 2026-07-17 — Ingest Profunctor Optics (PDF)
+
+**Source:** [poptics.pdf](https://www.cs.ox.ac.uk/people/jeremy.gibbons/publications/poptics.pdf) —
+Matthew Pickering, Jeremy Gibbons, Nicolas Wu, *Profunctor Optics: Modular Data Accessors*
+(*The Art, Science, and Engineering of Programming*; 51 pp; CC BY 4.0). Literate Haskell; code on
+Zenodo `10.5281/zenodo.400437`. Condensed from Pickering’s Oxford undergrad thesis (2016).
+
+**Pages created (5):**
+- [[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] — source note, section map, IKP mapping
+- [[Optics/Profunctor-Optics]] — encoding, constraints, lattice, C↔P pattern
+- [[People/Jeremy-Gibbons]] · [[People/Matthew-Pickering]] · [[People/Nicolas-Wu]]
+
+**Pages updated (7 content + 3 hubs + index/log + Kmett):**
+- [[Optics/Van-Laarhoven]] — corrected/expanded profunctor comparison (pure `Optic p`)
+- [[Optics/Iso]] — Adapter naming, non-required invertibility, `dimap` plumbing
+- [[Optics/Composition]] — constraint-conjunction lattice / 5th point ≈ AffineTraversal
+- [[Optics/Polymorphic-Optics]] — foundational `Lens`/`Prism` `a b s t` forms
+- [[Optics/Traversal]] — FunList + `TraversalP` / Monoidal
+- [[Optics/What-Are-Optics]] — modular first-class accessors framing
+- [[People/Edward-Kmett]] — credit link to PGW paper
+- Hubs: [[Optics/_index]], [[Content/_index]], [[People/_index]]
+- [[index]], [[log]]
+
+**Skipped / deferred:**
+- Full Appendix C proof transcripts (lemmas 15–20, Theorem 4 details) — summarised only
+- Scala App. B implementation sketch — not ported to a Tooling/Reference page
+- Well-behavedness laws for *profunctor* optics (open question in paper) — not a laws page
+
+**Confidence:** high for signatures, lattice, and composition story (cross-checked with existing VL/Iso
+pages); medium for historical priority vs Kmett/O’Connor library development (paper is a
+systematisation with proofs, not a sole invention claim).
+
+---
+
 ## 2026-07-17 — Ingest Optics By Example (PDF)
 
 **Source:** `/Users/rvs/Downloads/optics-by-example.pdf` — Chris Penner, *Optics By Example*

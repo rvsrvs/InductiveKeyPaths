@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-17
 confidence: high
 source: ingest
 ---
@@ -78,3 +78,21 @@ in Swft but is not a full Iso — it lacks the `reverseGet` direction. Potential
   *almost* an Iso when combined with its set function, but without bijectivity proof
 
 See [[Lens]], [[Prism]], [[AffineTraversal]], [[OpticsAlgebra]], [[Reference/bow-optics]].
+
+---
+
+## Adapter (profunctor paper)
+
+[[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] calls the same shape an **Adapter** rather than Iso:
+
+```haskell
+data Adapter a b s t = Adapter { from :: s → a, to :: b → t }
+type AdapterP a b s t = ∀p. Profunctor p ⇒ p a b → p s t
+```
+
+- Adapters are the **common specialisation** of lens and prism when the focus *is* the whole structure (no leftover context, no failed match).
+- `from`/`to` need **not** be inverses; the paper does not enforce bijectivity (so library name “Iso” is conventional, not a proof obligation).
+- Useful as **plumbing** between isomorphic representations (e.g. nested pair `((a,b),c)` ↔ triple `(a,b,c)`) before composing with a deeper lens.
+- Profunctor representation: `adapterC2P (Adapter o i) = dimap o i`; recover concrete via `l (Adapter id id)`.
+
+Full lattice and proofs: [[Optics/Profunctor-Optics]].

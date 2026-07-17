@@ -2,7 +2,7 @@
 type: entity
 entity-type: person
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-17
 status: active
 source: ingest
 ---
@@ -11,7 +11,7 @@ source: ingest
 
 Haskell library author; primary creator of the [`lens`](https://hackage.haskell.org/package/lens) package and the dominant figure in Haskell optics research. Key populariser of the Van Laarhoven encoding and profunctor optics.
 
-See also: [[Optics/Van-Laarhoven]], [[Learning/Kmett-Lenses-Talk]].
+See also: [[Optics/Van-Laarhoven]], [[Optics/Profunctor-Optics]], [[Learning/Kmett-Lenses-Talk]], [[People/Jeremy-Gibbons]].
 
 ## Key Contributions
 
@@ -19,7 +19,7 @@ See also: [[Optics/Van-Laarhoven]], [[Learning/Kmett-Lenses-Talk]].
 |---|---|
 | `lens` library | Unified optics hierarchy for Haskell; first major release ~2012 |
 | Van Laarhoven encoding | Popularised `forall f. Functor f => (a -> f b) -> s -> f t` as the practical representation |
-| Profunctor optics | Co-developed the `p a (f b) -> p s (f t)` encoding with Russell O'Connor |
+| Profunctor optics | Co-developed profunctor encodings with Russell O'Connor et al.; canonical *modular accessors* write-up is [[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] (credited in acknowledgements) |
 | `semigroupoids` | Generalised categorical structures used throughout the lens hierarchy |
 | `comonad` | Haskell library; complements the `lens` co-optic work |
 | `adjunctions` | Formal adjunction machinery that underlies Lens ↔ Getter/Setter duality |

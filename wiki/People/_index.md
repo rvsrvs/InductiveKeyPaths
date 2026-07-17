@@ -16,6 +16,9 @@ Routing lines, one per child page. `query` Phase 0 reads only this list to route
 - [[People/Yasuhiro-Inami]] -- iOS/Swift engineer; author of Harvest framework; contravariant Lens/Prism reducer composition; comonadic UI; iOSDC speaker #swift #optics #architecture
 - [[People/ArchiveExplorer]] -- X (@ArchiveExplorer) author of long-form articles on Claude Code harness/loop engineering #claude-code #agents
 - [[People/Abhilasha-Lodha]] -- Microsoft researcher; corresponding author of "Less Context, Better Agents" (arXiv 2606.10209) on context engineering for tool-using agents #agents #context-engineering #microsoft
+- [[People/Jeremy-Gibbons]] -- Oxford professor; co-author of Profunctor Optics (modular data accessors) paper #haskell #optics #profunctor
+- [[People/Matthew-Pickering]] -- Bristol; first author of Profunctor Optics; Oxford undergrad thesis origin #haskell #optics #profunctor
+- [[People/Nicolas-Wu]] -- Bristol lecturer; co-author of Profunctor Optics paper #haskell #optics #profunctor
 
 ### Archive
 

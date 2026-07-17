@@ -301,7 +301,26 @@ level through the shared `componentKeyPaths` normal form and the prefix partial-
 [[OpticsAlgebra]] · [[CategoryTheory]] · [[GADT]] · [[MacroSystem]] · [[PlanSeries]] ·
 [[People/Edward-Kmett]] · [[Learning/Kmett-Lenses-Talk]] · [[People/Chris-Penner]] ·
 [[Learning/Optics-By-Example]] · [[Content/Penner-Optics-By-Example-2020]] ·
-[[Optics/Fold]] · [[Optics/Polymorphic-Optics]]
+[[Optics/Fold]] · [[Optics/Polymorphic-Optics]] · [[Optics/Profunctor-Optics]] ·
+[[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] · [[People/Jeremy-Gibbons]]
+
+---
+
+## Profunctor composition lattice (Pickering–Gibbons–Wu)
+
+[[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] shows why mixed optics compose once everything is
+`Optic p a b s t = p a b → p s t`: composition is `(.)`, and constraints on `p` **conjoin**.
+
+| Components | Combined constraints | Result kind |
+|---|---|---|
+| Adapter ∘ X | constraints of X | X |
+| Lens ∘ Lens | Cartesian | Lens |
+| Prism ∘ Prism | Cocartesian | Prism |
+| Lens ∘ Prism | Cartesian + Cocartesian (**no** Monoidal) | 5th lattice point ≈ [[AffineTraversal]] |
+| Traversal ∘ X | Cartesian + Cocartesian + Monoidal | Traversal |
+
+Concrete records cannot express the mixed cases uniformly; the profunctor (or VL) encoding is what
+makes the Penner/Monocle table below *typable* as one family. Details: [[Optics/Profunctor-Optics]].
 
 ---
 

@@ -122,7 +122,7 @@ maps to the `sequence` / `reduce` patterns in async Swift.
 
 ## Related Pages
 
-[[Optics/Van-Laarhoven]] · [[Optics/Iso]] · [[AffineTraversal]] · [[Lens]] · [[Prism]] · [[LensLaws]] · [[PrismLaws]] · [[People/Edward-Kmett]] · [[Learning/Kmett-Lenses-Talk]]
+[[Optics/Van-Laarhoven]] · [[Optics/Profunctor-Optics]] · [[Optics/Iso]] · [[AffineTraversal]] · [[Lens]] · [[Prism]] · [[LensLaws]] · [[PrismLaws]] · [[People/Edward-Kmett]] · [[Learning/Kmett-Lenses-Talk]] · [[Content/Pickering-Gibbons-Wu-Profunctor-Optics]]
 
 ---
 
@@ -140,3 +140,21 @@ maps to the `sequence` / `reduce` patterns in async Swift.
 ### Hierarchy reminder (book)
 
 Fold is Traversal without write; Traversal generalises Lens (1 focus) and Prism (0–1). Composition with weaker optics yields the more general type — see appendix table on [[Optics/Composition]].
+
+---
+
+## Profunctor / FunList view ([[Content/Pickering-Gibbons-Wu-Profunctor-Optics]])
+
+Concrete traversal is characterised by an isomorphism with a **hole list** (`FunList A B T`): a structure
+is a finite ordered sequence of `A` foci plus a pure way to refill holes with `B`s to rebuild `T`.
+
+Profunctor form (needs the full triple of strengths):
+
+```haskell
+type TraversalP a b s t =
+  ∀p. (Cartesian p, Cocartesian p, Monoidal p) ⇒ p a b → p s t
+```
+
+`Monoidal` (`par` / `empty`) sequences multi-focus effects; Lens∘Prism alone only needs Cartesian+Cocartesian
+(paper’s fifth lattice point — see [[AffineTraversal]], [[Optics/Profunctor-Optics]]). Equivalence of
+concrete `Traversal` records and `TraversalP` is Theorem 4 in the paper (via `traverse` / `fuse` on `FunList`).

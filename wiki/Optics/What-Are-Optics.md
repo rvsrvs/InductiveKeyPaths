@@ -271,3 +271,13 @@ Chris Penner’s nutshell definition (Haskell `lens`, transferable):
 He separates **actions** (view/set/over/fold/traverse) from **paths** (the optic chain). Strengths: composition as vocabulary growth, separation of “which data” from “what operation”, concision, stable interfaces over refactors. Weaknesses: type errors, complex encodings, huge combinator surface.
 
 For a full chapter map and exercises orientation, see [[Learning/Optics-By-Example]]. For Folds (0+ read-only foci), see [[Optics/Fold]]. For type-changing updates, see [[Optics/Polymorphic-Optics]].
+
+---
+
+## Modular data accessors (profunctor paper framing)
+
+[[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] frames the same problem categorically: accessors for
+compound data should themselves be **modular first-class values**, not only ad-hoc navigation code.
+Concrete getter/setter (and match/build) pairs work for simple types but fail to compose across optic
+kinds; the **profunctor encoding** restores uniform composition. Theory landing page:
+[[Optics/Profunctor-Optics]] (companion to [[Optics/Van-Laarhoven]]).

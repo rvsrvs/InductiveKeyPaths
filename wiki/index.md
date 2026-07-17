@@ -21,6 +21,7 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 | [[Optics/Fold]] | Read-only 0+ foci (`folded`, `toListOf`); Penner ch. 6 |
 | [[Optics/Traversal]] | 0+ foci with update; `partsOf`; Plan 4 |
 | [[Optics/Polymorphic-Optics]] | `Lens' s a` vs `Lens s t a b`; type-changing focuses |
+| [[Optics/Profunctor-Optics]] | Profunctor encoding `p a b → p s t`; Cartesian/Cocartesian lattice |
 
 ## Core Types
 
@@ -59,6 +60,7 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 |---|---|
 | [[Learning/Optics-By-Example]] | Chris Penner *Optics By Example* learning path / chapter map |
 | [[Content/Penner-Optics-By-Example-2020]] | Source note for the Leanpub book (2020-04-22 PDF) |
+| [[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] | Pickering/Gibbons/Wu profunctor optics paper (ASEP) |
 | [[Learning/Kmett-Lenses-Talk]] | Kmett 2012 VL hierarchy talk |
 
 ## Tooling (agent engineering — off the optics topic)
