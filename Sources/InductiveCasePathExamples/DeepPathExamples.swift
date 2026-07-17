@@ -58,6 +58,27 @@ public func runDeepPathExamples() {
     print("  Inner case: .data   (hop 2 in reverse)")
     print()
 
+    // MARK: AnyInductiveCasePath — same literal, Next erased
+
+    // Without a type annotation the same literal selects the AnyInductiveCasePath overload,
+    // erasing SuccessResult (the intermediate type) from the static signature.
+    let anyDataPath = #inductive(\HttpOutcome.Cases.success.data)
+    print("AnyInductiveCasePath — no annotation erases Next (SuccessResult):")
+    print("  Type: AnyInductiveCasePath<HttpOutcome, String>")
+    print("  componentKeyPaths: \(anyDataPath.componentKeyPaths)  ← identical to the typed form")
+    print("  anyDataPath.preview(outcome1): \(String(describing: anyDataPath.preview(outcome1)))")
+    print("  anyDataPath.preview(outcome3): \(String(describing: anyDataPath.preview(outcome3)))  ← nil")
+    print()
+
+    // The redirect variant: 2-hop path to a different SuccessResult case.
+    // Same pattern — no annotation → AnyInductiveCasePath, Next erased.
+    let anyRedirectPath = #inductive(\HttpOutcome.Cases.success.redirect)
+    print("AnyInductiveCasePath for redirect (same technique, different leaf):")
+    print("  componentKeyPaths: \(anyRedirectPath.componentKeyPaths)")
+    print("  anyRedirectPath.preview(outcome2): \(String(describing: anyRedirectPath.preview(outcome2)))")
+    print("  anyRedirectPath.preview(outcome1): \(String(describing: anyRedirectPath.preview(outcome1)))  ← nil")
+    print()
+
     // MARK: Contrast: 1-hop path stops at SuccessResult
 
     let successPath = HttpOutcome.Prisms.success
