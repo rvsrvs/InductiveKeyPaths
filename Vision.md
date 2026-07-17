@@ -98,18 +98,20 @@ same key path; the struct body is empty. Each nested struct likewise IS its pref
 public enum InductiveKeyPath<Root, Next, Value>: InductiveTypes {
     case branch(
         keyPath: KeyPath<Root, Next>,
+        name:    String,
         child:   any InductiveKeyPathElement<Next, Value>
     )
-    case leaf(KeyPath<Root, Value>)
+    case leaf(KeyPath<Root, Value>, name: String)
 }
 ```
 
-**`.leaf(kp)`** — a single-hop path. `Next` is bound to `Never` in this case (a
-convention enforced by the initializers), and `kp` is the single `KeyPath<Root, Value>`.
+**`.leaf(kp, name: n)`** — a single-hop path. `Next` is bound to `Never` in this case
+(a convention enforced by the initializers), `kp` is the single `KeyPath<Root, Value>`,
+and `n` is the property name string extracted at macro expansion time.
 
-**`.branch(keyPath: kp, child: tail)`** — a first hop followed by more hops. `kp` is a
-`KeyPath<Root, Next>` carrying the first step; `tail` is an `any InductiveKeyPathElement<Next, Value>`
-carrying the rest of the chain.
+**`.branch(keyPath: kp, name: n, child: tail)`** — a first hop followed by more hops.
+`kp` is a `KeyPath<Root, Next>` carrying the first step; `n` is the property name string;
+`tail` is an `any InductiveKeyPathElement<Next, Value>` carrying the rest of the chain.
 
 The type erasure in `.branch` is unavoidable with Swift's current enum design: Swift
 cannot introduce a per-case type variable for the child's own internal intermediate type.
@@ -142,8 +144,8 @@ enforces this:
 
 ```swift
 public extension InductiveKeyPath where Next == Never {
-    init(keyPath: KeyPath<Root, Value>) {
-        self = .leaf(keyPath)
+    init(keyPath: KeyPath<Root, Value>, name: String) {
+        self = .leaf(keyPath, name: name)
     }
 }
 ```
@@ -218,15 +220,15 @@ recursively nests `InductiveKeyPath` constructors:
 
 ```swift
 #inductive(\Base1.i)
-// → InductiveKeyPath(keyPath: \Base1.i)
+// → InductiveKeyPath(keyPath: \Base1.i, name: "i")
 //   type: InductiveKeyPath<Base1, Never, Int>
 
 #inductive(\Parent1.base1.i)
-// → InductiveKeyPath(\Parent1.base1, \.i)
+// → InductiveKeyPath(\Parent1.base1, name: "base1", \.i, name: "i")
 //   type: InductiveKeyPath<Parent1, Base1, Int>
 
 #inductive(\GrandParent.parent1.base1.i)
-// → InductiveKeyPath(\GrandParent.parent1, InductiveKeyPath(\.base1, \.i))
+// → InductiveKeyPath(\GrandParent.parent1, name: "parent1", InductiveKeyPath(\.base1, name: "base1", \.i, name: "i"))
 //   type: InductiveKeyPath<GrandParent, Parent1, Int>
 ```
 
@@ -257,7 +259,7 @@ with optional access modifier:
 
 ```swift
 #keypath("hubCity", \Company.division.region.hub.city)
-// → let hubCity = InductiveKeyPath(\Company.division, InductiveKeyPath(\.region, InductiveKeyPath(\.hub, \.city)))
+// → let hubCity = InductiveKeyPath(\Company.division, name: "division", InductiveKeyPath(\.region, name: "region", InductiveKeyPath(\.hub, name: "hub", \.city, name: "city")))
 
 #keypath("hubCity", \Company.division.region.hub.city, access: .public, static: true)
 // → public static let hubCity = InductiveKeyPath(...)
@@ -286,22 +288,22 @@ public struct CompanyDivisionRegionHub {
     public typealias Root = Company
 
     public struct Division: DependentTypes {
-        public static let value = InductiveKeyPath(keyPath: \Company.division)
+        public static let value = InductiveKeyPath(keyPath: \Company.division, name: "division")
 
         public struct Region: DependentTypes {
-            public static let value = InductiveKeyPath(\Company.division, \.region)
+            public static let value = InductiveKeyPath(\Company.division, name: "division", \.region, name: "region")
 
             public struct Hub: DependentTypes {
-                public static let value = InductiveKeyPath(\Company.division,
-                    InductiveKeyPath(\.region, \.hub))
+                public static let value = InductiveKeyPath(\Company.division, name: "division",
+                    InductiveKeyPath(\.region, name: "region", \.hub, name: "hub"))
             }
         }
     }
 }
 
 extension CompanyDivisionRegionHub: DependentTypes {
-    public static let value = InductiveKeyPath(\Company.division,
-        InductiveKeyPath(\.region, \.hub))
+    public static let value = InductiveKeyPath(\Company.division, name: "division",
+        InductiveKeyPath(\.region, name: "region", \.hub, name: "hub"))
     var next: D.Next.Type { D.Next.self }
 }
 ```
@@ -356,9 +358,9 @@ extension OrgUnit: CasePathable {
 extension OrgUnit {
     public enum Prisms {
         // Layer 2 — InductiveCasePath statics
-        public static let division:   InductiveCasePath<OrgUnit, Never, Division> = .leaf(\OrgUnit.Cases.division)
-        public static let contractor: InductiveCasePath<OrgUnit, Never, String>   = .leaf(\OrgUnit.Cases.contractor)
-        public static let inactive:   InductiveCasePath<OrgUnit, Never, Void>     = .leaf(\OrgUnit.Cases.inactive)
+        public static let division:   InductiveCasePath<OrgUnit, Never, Division> = .leaf(\OrgUnit.Cases.division, name: "division")
+        public static let contractor: InductiveCasePath<OrgUnit, Never, String>   = .leaf(\OrgUnit.Cases.contractor, name: "contractor")
+        public static let inactive:   InductiveCasePath<OrgUnit, Never, Void>     = .leaf(\OrgUnit.Cases.inactive, name: "inactive")
 
         // Layer 3 — PrismTypes node structs
         public struct DivisionNode: PrismTypes { ... }
@@ -404,7 +406,7 @@ of structural representation or `Next` type. Same `Root` and same `Value` are re
 ```swift
 // same-Root, same-Value, cross-Next extensional equality:
 let a = #inductive(\Company.division.region)   // InductiveKeyPath<Company, Division, Region>
-let b = InductiveKeyPath(\Company.self, InductiveKeyPath(\Company.division, \.region))
+let b = InductiveKeyPath(\Company.self, name: "self", InductiveKeyPath(\Company.division, name: "division", \.region, name: "region"))
 // b has an identity first hop; cut-elimination removes it.
 a ~= b   // true — same component sequence after elimination
 ```
@@ -641,9 +643,10 @@ not replaced in Plan 2.
 ```swift
 // Parallel to InductiveKeyPath<Root, Next, Value>:
 public enum InductiveCasePath<Root, Next, Value> {
-    case leaf(CaseKeyPath<Root, Value>)            // Next == Never; single case hop
+    case leaf(CaseKeyPath<Root, Value>, name: String)   // Next == Never; single case hop
     case branch(
-        caseKeyPath: CaseKeyPath<Root, Next>,      // first case hop: Root → Next?
+        caseKeyPath: CaseKeyPath<Root, Next>,           // first case hop: Root → Next?
+        name:        String,
         child:       any InductiveCasePathElement<Next, Value>
     )
 }
@@ -709,15 +712,45 @@ extension OrgUnit: CasePathable {
 // Layer 2 — InductiveCasePath value instances (Plan 2):
 extension OrgUnit {
     enum Prisms {
-        static let division:   InductiveCasePath<OrgUnit, Never, Division> = .leaf(\OrgUnit.Cases.division)
-        static let contractor: InductiveCasePath<OrgUnit, Never, String>   = .leaf(\OrgUnit.Cases.contractor)
-        static let inactive:   InductiveCasePath<OrgUnit, Never, Void>     = .leaf(\OrgUnit.Cases.inactive)
+        static let division:   InductiveCasePath<OrgUnit, Never, Division> = .leaf(\OrgUnit.Cases.division, name: "division")
+        static let contractor: InductiveCasePath<OrgUnit, Never, String>   = .leaf(\OrgUnit.Cases.contractor, name: "contractor")
+        static let inactive:   InductiveCasePath<OrgUnit, Never, Void>     = .leaf(\OrgUnit.Cases.inactive, name: "inactive")
     }
 }
 ```
 
 The `Prisms` namespace parallels `AllCasePaths` but provides the value-level inductive
 structure with `Next`-type preservation and the full path algebra.
+
+---
+
+## Module Structure
+
+Plan 2.3 split the library into a parallel target hierarchy. Each layer is independently
+importable so callers take on only the dependencies they need.
+
+| Target | Contents | Import when you need |
+|:--|:--|:--|
+| `InductiveKeyPath` | `InductiveKeyPath<Root, Next, Value>`, `InductiveKeyPathElement`, `InductiveTypes`, `LensTypes`, `OpticPathTypes` | Read-only struct lenses |
+| `InductiveCasePath` | `InductiveCasePath<Root, Next, Value>`, `AnyInductiveCasePath<Root, Value>`, `InductiveCasePathElement`, `PrismTypes` | Enum case paths (prisms) |
+| `KeyPathAlgebra` | `~=`, `Hashable`, `Comparable` conformances; subpath/superpath ordering | Path algebra operators on lenses |
+| `CasePathAlgebra` | Same operators applied to `InductiveCasePath` | Path algebra operators on prisms |
+| `OpticsAlgebra` | `OpticTypes`; cross-optic operators (mixed lens/prism composition) | Affine traversals, mixed-step paths |
+| `OpticsMacros` | `#inductive`, `#keypath`, `@Inductive`, `@Prism` | Macro call sites |
+
+`TypeFamilies` is a support target (type-level arithmetic used by the macro plugin) and is
+not intended for direct import.
+
+The typical import for application code:
+
+```swift
+import InductiveKeyPath    // lenses
+import InductiveCasePath   // prisms
+import OpticsMacros        // #inductive macro
+```
+
+Add `KeyPathAlgebra` and/or `CasePathAlgebra` when using `~=`, subpath ordering, or
+hash-keyed path tables.
 
 ---
 
@@ -762,7 +795,7 @@ classify(partial, full)           // .superpath
 ```swift
 // Two paths built differently but encoding the same morphism:
 let a = #inductive(\Company.division.region)
-let b = InductiveKeyPath(\Company.division, \.region)
+let b = InductiveKeyPath(\Company.division, name: "division", \.region, name: "region")
 
 a ~= b              // true  — same component sequence
 a == b              // true  — same structural representation too, in this case
