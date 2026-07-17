@@ -12,7 +12,7 @@ struct InductiveCasePathMacroTests {
 
     @Test
     func voidConstruction() {
-        let p: InductiveCasePath<Root1, Never, Void> = #inductive(\Root1.Cases.unit)
+        let p = #inductive(\Root1.Cases.unit)
         #expect(p.componentKeyPaths == ["unit"])
     }
 
@@ -24,7 +24,7 @@ struct InductiveCasePathMacroTests {
 
     @Test
     func threeHopTyped() {
-        let p: InductiveCasePath<Root1, Branch1, Int> = #inductive(\Root1.Cases.branch.left.x)
+        let p = #inductive(\Root1.Cases.branch.left.x)
         #expect(p.componentKeyPaths == ["branch", "left", "x"])
     }
 
