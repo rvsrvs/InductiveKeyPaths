@@ -639,15 +639,15 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `Sources/OpticsMacros/InductiveCasePathMacro.swift` created with both macro types
-- [ ] `Plugin.swift` registers `InductiveCasePathMacro.self` and `AnyInductiveCasePathMacro.self`
-- [ ] `Sources/InductiveCasePath/Macros.swift` has both new `#inductive` overloads
-- [ ] No overload ambiguity errors in `BuildProject`
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `Sources/OpticsMacros/InductiveCasePathMacro.swift` created with both macro types
+- [x] `Plugin.swift` registers `InductiveCasePathMacro.self` and `AnyInductiveCasePathMacro.self`
+- [x] `Sources/InductiveCasePath/Macros.swift` has both new `#inductive` overloads
+- [x] No overload ambiguity errors in `BuildProject`
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

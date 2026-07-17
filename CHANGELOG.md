@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 2.4 — Phase 3] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Add `InductiveCasePathMacro` and `AnyInductiveCasePathMacro` to `OpticsMacros`, register both in `Plugin.swift`, and declare two new `#inductive` overloads in `InductiveCasePath/Macros.swift`.
+
+### Added
+- `Sources/OpticsMacros/InductiveCasePathMacro.swift` — `InductiveCasePathMacro` (expands `#inductive(CasePath)` → `InductiveCasePath(...)`) and `AnyInductiveCasePathMacro` (wraps the inner result in `AnyInductiveCasePath(...)`), both conforming to `ExpressionMacro`.
+
+### Changed
+- `Sources/OpticsMacros/Plugin.swift` — registered `InductiveCasePathMacro.self` and `AnyInductiveCasePathMacro.self` in the `providingMacros` array.
+- `Sources/InductiveCasePath/Macros.swift` — added two `@freestanding(expression)` `#inductive` overloads: one returning `InductiveCasePath<Root, Next, Value>` and one returning `AnyInductiveCasePath<Root, Value>`, both dispatching to `OpticsMacros`.
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; zero swiftlint violations; no overload ambiguity.
+
+---
+
 ## [Plan 2.4 — Phase 2] — 2026-07-17
 
 ### Context
