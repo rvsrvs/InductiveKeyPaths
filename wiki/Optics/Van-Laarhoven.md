@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-17
 confidence: high
 source: ingest
 ---
@@ -116,3 +116,22 @@ Swift must build composition via the `branch(keyPath:child:)` API and inductive 
 ## Related Pages
 
 [[Optics/Iso]] · [[Optics/CaseKeyPath]] · [[Optics/Traversal]] · [[People/Edward-Kmett]] · [[Lens]] · [[Prism]] · [[LensLaws]] · [[PrismLaws]] · [[Learning/Kmett-Lenses-Talk]]
+
+---
+
+## Optic ingredients chart (Penner appendix)
+
+[[Content/Penner-Optics-By-Example-2020]] §18.4 summarises VL constraints for reading type errors:
+
+| Optic | Constraints on `f` / `p` |
+|---|---|
+| Lens | `Functor f` |
+| Fold | `Contravariant f`, `Applicative f` |
+| Traversal | `Applicative f` |
+| Setter | `Settable f` |
+| Getter | `Contravariant f`, `Functor f` |
+| Iso | `Functor f`, `Profunctor p` |
+| Prism | `Applicative f`, `Choice p` |
+| Review | `Settable f`, `Profunctor p`, `Bifunctor p` |
+
+Common action “runners”: `view` → `Const`; `set`/`over` → `Identity`; fold queries → `Const`; `review` → `Tagged`. Composing optics **unions** constraints; the action picks a concrete `f` that satisfies the union.

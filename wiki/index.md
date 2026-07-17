@@ -14,10 +14,13 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 | Page | Summary |
 |---|---|
 | [[Optics/What-Are-Optics]] | **Start here** — what optics are in plain Swift; `KeyPath` limits; Bow and Point-Free history; what this library adds |
-| [[Optics/Composition]] | How to compose optics in Swift; InductiveTypes + DependentTypes + OpticsTypes; VL hierarchy mapped to Swift; full composition table |
+| [[Optics/Composition]] | How to compose optics in Swift; InductiveTypes + DependentTypes + OpticsTypes; VL hierarchy + Penner composition table |
 | [[Lens]] | Product-type optic: `LensTypes` protocol + `InductiveKeyPath` value layer |
 | [[Prism]] | Sum-type optic: `PrismTypes` protocol + `InductiveCasePath` value layer |
 | [[AffineTraversal]] | Mixed optic (Plan 5): composed lens+prism; partial function `Root → Value?` |
+| [[Optics/Fold]] | Read-only 0+ foci (`folded`, `toListOf`); Penner ch. 6 |
+| [[Optics/Traversal]] | 0+ foci with update; `partsOf`; Plan 4 |
+| [[Optics/Polymorphic-Optics]] | `Lens' s a` vs `Lens s t a b`; type-changing focuses |
 
 ## Core Types
 
@@ -49,6 +52,14 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 | Page | Summary |
 |---|---|
 | [[PlanSeries]] | Plans 1–6 evolution roadmap; current status (Plan 2 active, `0.2.0`) |
+
+## Learning & sources
+
+| Page | Summary |
+|---|---|
+| [[Learning/Optics-By-Example]] | Chris Penner *Optics By Example* learning path / chapter map |
+| [[Content/Penner-Optics-By-Example-2020]] | Source note for the Leanpub book (2020-04-22 PDF) |
+| [[Learning/Kmett-Lenses-Talk]] | Kmett 2012 VL hierarchy talk |
 
 ## Tooling (agent engineering — off the optics topic)
 

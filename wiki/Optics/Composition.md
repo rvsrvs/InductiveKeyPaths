@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-17
 confidence: high
 source: ingest
 ---
@@ -299,4 +299,26 @@ level through the shared `componentKeyPaths` normal form and the prefix partial-
 [[InductiveKeyPath]] · [[InductiveCasePath]] · [[AffineTraversal]] ·
 [[Lens]] · [[LensLaws]] · [[Prism]] · [[PrismLaws]] ·
 [[OpticsAlgebra]] · [[CategoryTheory]] · [[GADT]] · [[MacroSystem]] · [[PlanSeries]] ·
-[[People/Edward-Kmett]] · [[Learning/Kmett-Lenses-Talk]]
+[[People/Edward-Kmett]] · [[Learning/Kmett-Lenses-Talk]] · [[People/Chris-Penner]] ·
+[[Learning/Optics-By-Example]] · [[Content/Penner-Optics-By-Example-2020]] ·
+[[Optics/Fold]] · [[Optics/Polymorphic-Optics]]
+
+---
+
+## Full optic composition table (Penner / Monocle-adapted)
+
+From [[Content/Penner-Optics-By-Example-2020]] appendix 18.1 (adapted from [Monocle](https://julien-truffaut.github.io/Monocle/optics.html) for the `lens` library). Cell = **most general type** of composing column optic with row optic. Symmetric across the diagonal. `–` = incompatible.
+
+| ∘ | Fold | Getter | Setter | Traversal | Prism | Lens | Iso |
+|---|---|---|---|---|---|---|---|
+| **Fold** | Fold | Fold | – | Fold | Fold | Fold | Fold |
+| **Getter** | Fold | Getter | – | Fold | Fold | Getter | Getter |
+| **Setter** | – | – | Setter | Setter | Setter | Setter | Setter |
+| **Traversal** | Fold | Fold | Setter | Traversal | Traversal | Traversal | Traversal |
+| **Prism** | Fold | Fold | Setter | Traversal | Prism | Traversal | Prism |
+| **Lens** | Fold | Getter | Setter | Traversal | Traversal | Lens | Lens |
+| **Iso** | Fold | Getter | Setter | Traversal | Prism | Lens | Iso |
+
+Example: `traversed . _Just` → Traversal ∘ Prism → **Traversal**.
+
+**Constraint union is commutative** — composition order does not change the resulting optic *kind* (though runtime order of foci still matters). InductiveKeyPath’s structural table earlier in this page is the Swift/path-algebra counterpart for product/sum paths; this table is the full Haskell hierarchy including Fold/Setter/Iso.

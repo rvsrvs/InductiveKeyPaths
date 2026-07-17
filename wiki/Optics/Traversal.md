@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-17
 confidence: high
 source: ingest
 ---
@@ -123,3 +123,20 @@ maps to the `sequence` / `reduce` patterns in async Swift.
 ## Related Pages
 
 [[Optics/Van-Laarhoven]] · [[Optics/Iso]] · [[AffineTraversal]] · [[Lens]] · [[Prism]] · [[LensLaws]] · [[PrismLaws]] · [[People/Edward-Kmett]] · [[Learning/Kmett-Lenses-Talk]]
+
+---
+
+## Penner notes ([[Content/Penner-Optics-By-Example-2020]] ch. 7)
+
+### Laws (practical form)
+
+1. **Respect purity** — `traverseOf t pure == pure` (Identity / pure effect is a no-op on structure).
+2. **Consistent focuses** — the set of foci should not depend on the effectful action chosen (same positions visited).
+
+### `partsOf`
+
+`partsOf` turns a Traversal into a **Lens onto a list of all foci**: get collects foci in order; set zips replacements back into those positions (excess list elements ignored; shortfall leaves tails). Enables bulk reorder/sort across word boundaries, etc. Polymorphic `partsOf` can type-change all foci together.
+
+### Hierarchy reminder (book)
+
+Fold is Traversal without write; Traversal generalises Lens (1 focus) and Prism (0–1). Composition with weaker optics yields the more general type — see appendix table on [[Optics/Composition]].

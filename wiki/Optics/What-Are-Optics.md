@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-17
 confidence: high
 source: ingest
 ---
@@ -257,3 +257,17 @@ For the theoretical underpinning (once you are comfortable with the Swift side):
 - **[[Optics/Van-Laarhoven]]** — the Haskell encoding that inspired this library's design
 - **[[CategoryTheory]]** — the three ambient categories (Swft, Kleisli(Maybe), fan-out)
 - **[[Learning/Kmett-Lenses-Talk]]** — Edward Kmett's 2012 canonical talk on the full hierarchy
+- **[[Learning/Optics-By-Example]]** — Chris Penner's practical *Optics By Example* learning path
+- **[[Optics/Fold]]** / **[[Optics/Polymorphic-Optics]]** — multi-focus reads; type-changing updates
+
+---
+
+## Penner’s one-liner ([[Content/Penner-Optics-By-Example-2020]])
+
+Chris Penner’s nutshell definition (Haskell `lens`, transferable):
+
+> Optics are a family of **inter-composable combinators** for building **bidirectional data transformations**.
+
+He separates **actions** (view/set/over/fold/traverse) from **paths** (the optic chain). Strengths: composition as vocabulary growth, separation of “which data” from “what operation”, concision, stable interfaces over refactors. Weaknesses: type errors, complex encodings, huge combinator surface.
+
+For a full chapter map and exercises orientation, see [[Learning/Optics-By-Example]]. For Folds (0+ read-only foci), see [[Optics/Fold]]. For type-changing updates, see [[Optics/Polymorphic-Optics]].

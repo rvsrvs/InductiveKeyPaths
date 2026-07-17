@@ -4,6 +4,40 @@ Append-only record of wiki updates. Latest entry first.
 
 ---
 
+## 2026-07-17 — Ingest Optics By Example (PDF)
+
+**Source:** `/Users/rvs/Downloads/optics-by-example.pdf` — Chris Penner, *Optics By Example*
+(Leanpub; this edition published **2020-04-22**; © 2019–2020). Haskell + `lens` practical guide.
+
+**Pages created (5):**
+- [[Content/Penner-Optics-By-Example-2020]] — source note, chapter map, IKP mapping
+- [[People/Chris-Penner]] — author entity
+- [[Learning/Optics-By-Example]] — learning path / anatomy / progression
+- [[Optics/Fold]] — Fold optic (0+ read-only foci)
+- [[Optics/Polymorphic-Optics]] — simple vs `Lens s t a b` type-changing
+
+**Pages updated (7 content + 4 hubs + index/log):**
+- [[Lens]] — classical contract, three laws, virtual/unlawful note
+- [[LensLaws]] — classical set-get / get-set / set-set alongside P1–P8
+- [[PrismLaws]] — Penner Review-Preview / Complement / Pass-through Reversion
+- [[Optics/What-Are-Optics]] — Penner one-liner + strengths/weaknesses
+- [[Optics/Traversal]] — purity/consistency laws; `partsOf`
+- [[Optics/Composition]] — full Fold/Getter/Setter/… composition table
+- [[Optics/Van-Laarhoven]] — optic ingredients / action runners chart
+- Hubs: [[Optics/_index]], [[Content/_index]], [[People/_index]], [[Learning/_index]]
+- [[index]], [[log]]
+
+**Skipped / deferred (book depth remaining for later ingest):**
+- Indexed optics (ch. 11), classy lenses (ch. 14), JSON/lens-aeson (ch. 15), Uniplate (ch. 16),
+  generic-lens (ch. 17) — summarised only in Content/Learning maps
+- Operator cheat sheet — referenced, not split into its own page
+- Exercise answers — not ingested (pedagogy, not knowledge graph)
+
+**Confidence:** high for core hierarchy/laws/composition (cross-checked with existing wiki);
+medium for deferred advanced chapters (titles only until re-ingest).
+
+---
+
 ## 2026-07-16 — Ingest X Article (Claude Code harness/loop engineering)
 
 **Source:** [X Article by @ArchiveExplorer](https://x.com/i/article/2070935503793184768) —
