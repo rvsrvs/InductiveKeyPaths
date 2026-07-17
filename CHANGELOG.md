@@ -4,6 +4,18 @@
 
 ---
 
+## [Plan 2.4 — Phase 8] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Create the `0.2.4` release commit and annotated tag on the current HEAD.
+
+### Build
+- Clean build ✓ — working tree clean; tag `0.2.4` created on master merge commit via `gh-pr-merge`.
+
+---
+
 ## [0.2.4] — 2026-07-17
 
 ### Added

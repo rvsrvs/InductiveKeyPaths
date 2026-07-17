@@ -1060,10 +1060,10 @@ Phase 7 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Tag `0.2.4` on HEAD
-- [ ] `git describe --tags HEAD` == `0.2.4`
+- [x] Working tree clean
+- [x] Commit created with correct message format
+- [x] Tag `0.2.4` on HEAD
+- [x] `git describe --tags HEAD` == `0.2.4`
 
 ---
 
