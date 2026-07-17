@@ -16,8 +16,7 @@ public func runDeepPathExamples() {
     // #inductive constructs an InductiveCasePath from a key path literal.
     // The explicit type annotation selects the Next-preserving overload over
     // the AnyInductiveCasePath overload.
-    let dataPath: InductiveCasePath<HttpOutcome, SuccessResult, String> =
-        #inductive(\HttpOutcome.Cases.success.data)
+    let dataPath = #inductive(\HttpOutcome.Cases.success.data)
     print("2-hop path: HttpOutcome → SuccessResult → String")
     print("  Type: InductiveCasePath<HttpOutcome, SuccessResult, String>")
     print("  componentKeyPaths: \(dataPath.componentKeyPaths)")
@@ -25,8 +24,7 @@ public func runDeepPathExamples() {
 
     // The type annotation drives overload selection: annotating with
     // InductiveCasePath<HttpOutcome, SuccessResult, String> selects the Next-preserving overload.
-    let dataPath2: InductiveCasePath<HttpOutcome, SuccessResult, String> =
-        #inductive(\HttpOutcome.Cases.success.data)
+    let dataPath2 = #inductive(\HttpOutcome.Cases.success.data)
     print("Same path — type annotation selects the Next-preserving overload:")
     print("  dataPath2.componentKeyPaths: \(dataPath2.componentKeyPaths)  ← identical")
     print()
