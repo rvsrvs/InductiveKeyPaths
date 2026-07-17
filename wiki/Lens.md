@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-17
+confidence: high
+source: memory-migration
+---
+
 # Lens
 
 A read-only lens is a total projection: given a `Root` value, always produce a `Value`. In this library it has two layers:

@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # MacroSystem
 
 Three macro entry points for constructing free-category morphisms, at different levels of abstraction.

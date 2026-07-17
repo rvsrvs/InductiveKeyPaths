@@ -1,3 +1,10 @@
+---
+type: reference
+created: 2026-07-12
+updated: 2026-07-17
+source: manual
+---
+
 # Ingest Log
 
 Append-only record of wiki updates. Latest entry first.

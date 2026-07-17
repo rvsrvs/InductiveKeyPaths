@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # InductiveCasePath
 
 Sum-type parallel to [[InductiveKeyPath]], using `CaseKeyPath` steps instead of `KeyPath` steps. Encodes morphisms in the **free Kleisli category** over the `Optional` monad. Extraction is partial (`Root → Value?`), not total.

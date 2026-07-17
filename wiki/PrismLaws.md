@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-17
+confidence: high
+source: memory-migration
+---
+
 # PrismLaws
 
 Formal properties Q1–Q8 for `InductiveCasePath` (the Kleisli analogues of [[LensLaws]] P1–P8) plus the classical prism round-trip laws. Source: `VisionSupplement.md` §12.

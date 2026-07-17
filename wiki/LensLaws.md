@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-17
+confidence: high
+source: memory-migration
+---
+
 # LensLaws
 
 Formal properties P1–P8 that any correct `InductiveKeyPath` implementation must satisfy. These are consequences of the [[CategoryTheory]] definitions, not design choices. Source: `VisionSupplement.md` §9.

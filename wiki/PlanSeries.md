@@ -1,3 +1,12 @@
+---
+type: project
+status: active
+created: 2026-07-12
+updated: 2026-07-15
+started: 2026-07-12
+source: memory-migration
+---
+
 # PlanSeries
 
 Six-plan evolution of the InductiveKeyPath library toward `InductiveOptics`. Each plan adds one layer of the full optics hierarchy following the **two-tier pattern**.

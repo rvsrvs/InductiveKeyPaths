@@ -1,3 +1,12 @@
+---
+type: knowledge
+domain: tech
+created: 2026-07-12
+updated: 2026-07-15
+confidence: high
+source: memory-migration
+---
+
 # GADT
 
 **Generalized Algebraic Data Type** — the encoding that `InductiveKeyPath` approximates, and the limitation that drives the existential workaround.
