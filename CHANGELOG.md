@@ -4,6 +4,21 @@
 
 ---
 
+## [0.2.4] — 2026-07-17
+
+### Added
+- `AnyInductiveCasePath<Root, Value>` — `Next`-erased prism-side wrapper (parallel to `AnyInductiveKeyPath`)
+- `#inductive(CasePath<Root,Value>) -> InductiveCasePath<Root,Next,Value>` macro overload
+- `#inductive(CasePath<Root,Value>) -> AnyInductiveCasePath<Root,Value>` macro overload
+- `InductiveCasePathMacro` and `AnyInductiveCasePathMacro` in `OpticsMacros`
+- `ExprSyntax+InductiveCasePath.swift` code-gen helpers in `InductiveCasePathSyntax`
+- Clean-room `@Prism` enum fixtures in `TestFixtures` (`Root1`, `Branch1`, `Leaf1`, `Leaf2`)
+- `CasePathExpansionTests.swift` — snapshot expansion tests for both macro types
+- `InductiveCasePathMacroTests.swift` — runtime, law, and partial-order tests via `#inductive`
+- `InductiveCasePathExamples` examples updated to use `#inductive` throughout
+
+---
+
 ## [Plan 2.4 — Phase 6] — 2026-07-17
 
 ### Context
@@ -940,7 +955,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.1 | `0.2.1` | InductiveKeyPath + @Inductive macro | ✓ Complete |
 | Plan 2.2 | `0.2.2` | String-keyed Component Paths | ✓ Complete |
 | Plan 2.3 | `0.2.3` | Parallel InductiveCasePath Target Hierarchy | ✓ Complete |
-| Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | Phase 1/8 in progress |
+| Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | ✓ Complete |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

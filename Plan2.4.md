@@ -1008,19 +1008,19 @@ Phase 6 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All new public symbols have DocC comments
-- [ ] `Vision.md` updated — `#inductive` for CasePath in macro narrative and hierarchy diagram
-- [ ] `VisionSupplement.md` corrected if any stale reference to "manual-construction-only" prisms
-- [ ] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] CHANGELOG entries verified for all prior phases; missing entries added
-- [ ] Evolution table updated
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files (Step 1 may edit Swift visibility modifiers)
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols have DocC comments
+- [x] `Vision.md` updated — `#inductive` for CasePath in macro narrative and hierarchy diagram
+- [x] `VisionSupplement.md` corrected if any stale reference to "manual-construction-only" prisms
+- [x] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
+- [x] Stale skill references removed from CLAUDE.md
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] CHANGELOG entries verified for all prior phases; missing entries added
+- [x] Evolution table updated
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files (Step 1 may edit Swift visibility modifiers)
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

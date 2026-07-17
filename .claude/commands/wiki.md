@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Persistent knowledge management powered by Claude Code. Maintains a structured wiki in Logseq or Obsidian using the L1/L2 cache architecture.
+description: This skill should be used when the user asks to create, query, link, prune, or check pages in the project wiki, or when any wiki file operation is needed.
 ---
 
 # /wiki - LLM Wiki

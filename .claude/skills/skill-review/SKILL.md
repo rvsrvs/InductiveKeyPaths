@@ -14,11 +14,16 @@ Use the Agent tool with this prompt:
 
 > You are an independent skill reviewer. Assume nothing about the skill's quality until you have read it.
 >
-> Apply the **six evaluation steps** in `.claude/skills/skill-review/SKILL.md`, using its SDO rules and verdict format.
+> First, load references (Step 1):
+> 1. Read `.claude/skills/skill-creator/SKILL.md` — canonical SDO rules, body style, structure, and word budget.
+> 2. Read `.claude/skills/skill-creator/references/sdo-and-failure-matching.md` — full SDO examples and failure-type/guidance-form table.
+> 3. Read the target `SKILL.md` file (path below).
+>
+> Then apply **Steps 2–6** from `.claude/skills/skill-review/SKILL.md` — structure check (Step 2), SDO rules (Step 3), body style (Step 4), body content (Step 5), and verdict format (Step 6).
 >
 > Target skill: [pass the resolved SKILL.md path, e.g. .claude/skills/git-push/SKILL.md].
 >
-> Execute all six steps. Return a verdict and recommendation table using the format in Step 6.
+> Execute Steps 2–6. Return a verdict and recommendation table using the format in Step 6.
 
 Report the agent's verdict to the user.
 

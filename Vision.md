@@ -234,6 +234,22 @@ Deeper paths nest further. The macro pads identity hops when the root type expre
 is a member-type access (e.g. `\D.Next.something`) so that Swift's generic constraint
 propagation can resolve intermediate types.
 
+The same `#inductive` macro constructs `InductiveCasePath` or `AnyInductiveCasePath`
+values when applied to a `CasePath` literal (`\Root.Cases.caseName`). Two result-type
+overloads are provided; the compiler selects based on the expected return type:
+
+```swift
+// Explicit annotation → InductiveCasePath (Next preserved in type)
+let p: InductiveCasePath<Root1, Branch1, Leaf1> = #inductive(\Root1.Cases.branch.left)
+// type: InductiveCasePath<Root1, Branch1, Leaf1>
+// Next = Branch1 statically preserved; further case hops are in the child.
+
+// No annotation → AnyInductiveCasePath (Next erased)
+let anyP = #inductive(\HttpOutcome.Cases.clientError)
+// type: AnyInductiveCasePath<HttpOutcome, Int>
+// Next erased; preview/review API identical, intermediate type absent from signature.
+```
+
 ### `#keypath` — named binding
 
 The declaration macro wraps `#inductive` and emits a `let` (or `static let`) declaration
@@ -483,10 +499,10 @@ to a protocol stack rooted at `OpticTypes`. The stack is a complement to the val
 Plan 1 adds `PrismTypes` as a second leaf alongside `LensTypes`, one for each
 source-type shape:
 
-| Leaf protocol | Step type                         | Source structure |
-| :------------ | :-------------------------------- | :--------------- |
-| `LensTypes`   | `KeyPath<Predecessor, Value>`     | product (struct) |
-| `PrismTypes`  | `CaseKeyPath<Predecessor, Value>` | sum (enum)       |
+| Leaf protocol | Step type                         | Source structure | `#inductive` literal   |
+| :------------ | :-------------------------------- | :--------------- | :--------------------- |
+| `LensTypes`   | `KeyPath<Predecessor, Value>`     | product (struct) | `\Root.a.b`            |
+| `PrismTypes`  | `CaseKeyPath<Predecessor, Value>` | sum (enum)       | `\Root.Cases.caseName` |
 
 ### The Four Protocols
 
