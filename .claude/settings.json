@@ -1,8 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.claude/*)",
-      "Bash(bash /Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/*)"
+      "Bash(bash .claude/skills/phase-implement/scripts/parse-args.sh *)"
     ]
   }
 }
