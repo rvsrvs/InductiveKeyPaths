@@ -474,14 +474,14 @@ outer struct conforming to `DependentTypes` for the full path:
 
 ```swift
 @Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyToHub {}
-// CompanyToHub.Division.value        : Company → Division  (1-hop morphism)
-// CompanyToHub.Division.Region.value : Company → Region    (2-hop morphism)
-// CompanyToHub.Division.Region.Hub.value : Company → Hub   (3-hop morphism)
-// CompanyToHub.value                 : Company → Hub       (= Hub.value; the full morphism)
+public struct CompanyDivisionRegionHub {}
+// CompanyDivisionRegionHub.Division.value        : Company → Division  (1-hop morphism)
+// CompanyDivisionRegionHub.Division.Region.value : Company → Region    (2-hop morphism)
+// CompanyDivisionRegionHub.Division.Region.Hub.value : Company → Hub   (3-hop morphism)
+// CompanyDivisionRegionHub.value                 : Company → Hub       (= Hub.value; the full morphism)
 ```
 
-The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ Hub ≡ CompanyToHub`.
+The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ Hub ≡ CompanyDivisionRegionHub`.
 Every struct in the lattice is extensionally equal to every other struct whose `value`
 encodes the same morphism (`~=` is true across the lattice at equal depths).
 

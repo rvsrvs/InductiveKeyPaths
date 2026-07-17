@@ -82,7 +82,7 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Path algebra: OpticTypes protocol stack, all algebra operators, @Inductive macro.
+        // Path algebra: OpticTypes protocol stack, all algebra operators, @Lens macro.
         // Re-exports InductiveKeyPath and TypeFamilies so callers only need `import KeyPathAlgebra`.
         .target(
             name: "KeyPathAlgebra",
@@ -174,7 +174,7 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Runnable examples showcasing the KeyPathAlgebra @Inductive macro and OpticTypes algebra.
+        // Runnable examples showcasing the KeyPathAlgebra @Lens macro and OpticTypes algebra.
         .executableTarget(
             name: "KeyPathAlgebraExamples",
             dependencies: ["KeyPathAlgebra", "ExampleModels"],
@@ -212,7 +212,7 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Algebra-layer tests: @Inductive macro runtime and OpticTypes protocol stack (lens-side).
+        // Algebra-layer tests: @Lens macro runtime and OpticTypes protocol stack (lens-side).
         .testTarget(
             name: "KeyPathAlgebraTests",
             dependencies: [

@@ -62,7 +62,7 @@
 
 - `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — migrated from `InductiveKeyPathTests`; prism-type invariants (Q1–Q8) and prism laws; imports cleaned up to `InductiveCasePath` + `TypeFamilies` (required for `@Prism` macro expansion)
 - `Tests/CasePathAlgebraTests/PrismProtocolTests.swift` — migrated from `KeyPathAlgebraTests`; `AnyCasePath` round-trip laws, `CasePathable` subscript API, `PrismTypes` static API, pure-prism algebra; untyped `throws` replaced with `guard let` + `Issue.record`
-- `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — migrated from `KeyPathAlgebraTests`; mixed-path algebra (`classifyMixed`, `>=~?` etc.); `CompanyToHub` redeclared locally via `@Inductive(keyPath: \Company.division.region.hub)` using `ExampleModels.Company`
+- `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — migrated from `KeyPathAlgebraTests`; mixed-path algebra (`classifyMixed`, `>=~?` etc.); `CompanyDivisionRegionHub` redeclared locally via `@Inductive(keyPath: \Company.division.region.hub)` using `ExampleModels.Company`
 
 ### Changed
 
@@ -286,7 +286,7 @@
 - `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — root-node extension emits `[String]` instead of `[AnyKeyPath]`; `nonisolated(unsafe)` removed from `components` (unnecessary for Sendable `[String]`)
 - `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — generates `[String]` with string-literal component names instead of key-path expressions; `nonisolated(unsafe)` removed from `components`
 - `Sources/InductiveKeyPathSyntax/EnumDeclSyntax+Prisms.swift` — prism-node `components` type changed to `[String]`; body changed from `[caseStep]` to `[c.name]` string literal
-- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — hand-written `ExpandedCompanyToHub` conformances updated to `[String]` with provisional `[]`
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — hand-written `ExpandedCompanyDivisionRegionHub` conformances updated to `[String]` with provisional `[]`
 - `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — Q3 assertions updated from `[CasePath]` comparisons to provisional `[]`
 - `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — componentKeyPaths cut-elimination assertions updated to provisional `[]`
 - `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — componentKeyPaths structural assertions updated to provisional `[]`

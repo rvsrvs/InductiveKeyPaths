@@ -19,16 +19,16 @@
 /// The conforming struct's *name* is the type-level index; its `value` is
 /// the element of `D` that index denotes.
 ///
-/// ### Usage with `@Inductive`
+/// ### Usage with `@Lens`
 ///
-/// The `@Inductive` macro synthesises a `DependentTypes` conformance where
+/// The `@Lens` macro synthesises a `DependentTypes` conformance where
 /// `D` is `KeyPath<Root, Value>`:
 ///
 /// ```swift
-/// @Inductive(keyPath: \Company.division.region.hub)
-/// public struct CompanyToHub {}
-/// // CompanyToHub.D     == KeyPath<Company, Company>  (value = \Company.self)
-/// // CompanyToHub.Division.D == KeyPath<Company, Division>
+/// @Lens(keyPath: \Company.division.region.hub)
+/// public struct CompanyDivisionRegionHub {}
+/// // CompanyDivisionRegionHub.D     == KeyPath<Company, Company>  (value = \Company.self)
+/// // CompanyDivisionRegionHub.Division.D == KeyPath<Company, Division>
 /// ```
 ///
 /// Two structs synthesised from different key paths produce different `D`

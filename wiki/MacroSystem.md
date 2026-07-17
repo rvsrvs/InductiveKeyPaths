@@ -34,15 +34,15 @@ Generates a full prefix struct hierarchy: one `DependentTypes`-conforming struct
 @Inductive<Company>(keyPath: \.division.region.hub)
 
 // Generates:
-// CompanyToHub.Division.value            : Company → Division
-// CompanyToHub.Division.Region.value     : Company → Region
-// CompanyToHub.Division.Region.Hub.value : Company → Hub
-// CompanyToHub.value                     : Company → Hub (= Hub.value)
+// CompanyDivisionRegionHub.Division.value            : Company → Division
+// CompanyDivisionRegionHub.Division.Region.value     : Company → Region
+// CompanyDivisionRegionHub.Division.Region.Hub.value : Company → Hub
+// CompanyDivisionRegionHub.value                     : Company → Hub (= Hub.value)
 ```
 
 Explicit-names form: `@Inductive(keyPath:names:)`.
 
-The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ Hub ≡ CompanyToHub`.
+The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ Hub ≡ CompanyDivisionRegionHub`.
 
 ---
 

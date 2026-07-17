@@ -4,8 +4,8 @@ import OpticsMacros
 import Testing
 
 @Suite(
-    "InductiveAttachedMacro keyPath: expansion",
-    .macros(["Inductive": InductiveAttachedMacro.self], record: RecordingUtilities.recordMode)
+    "LensAttachedMacro keyPath: expansion",
+    .macros(["Lens": LensAttachedMacro.self], record: RecordingUtilities.recordMode)
 )
 struct KeyPathExpansionTests {
     // MARK: - Happy-path expansion
@@ -14,7 +14,7 @@ struct KeyPathExpansionTests {
     func oneHop_singleNestedStruct() {
         assertMacro {
             """
-            @Inductive(keyPath: \\Company.division)
+            @Lens(keyPath: \\Company.division)
             public struct Foo {}
             """
         } expansion: {
@@ -51,7 +51,7 @@ struct KeyPathExpansionTests {
     func twoHop_twoNestedStructs() {
         assertMacro {
             """
-            @Inductive(keyPath: \\Company.division.region)
+            @Lens(keyPath: \\Company.division.region)
             public struct Foo {}
             """
         } expansion: {
@@ -97,17 +97,17 @@ struct KeyPathExpansionTests {
     func threeHop_threeNestedStructs() {
         assertMacro {
             """
-            @Inductive(keyPath: \\Company.division.region.hub)
-            public struct CompanyToHub {}
+            @Lens(keyPath: \\Company.division.region.hub)
+            public struct CompanyDivisionRegionHub {}
             """
         } expansion: {
             #"""
-            public struct CompanyToHub {
+            public struct CompanyDivisionRegionHub {
 
                 public typealias Root = Company
 
                 public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-                    public typealias Root = CompanyToHub.Root
+                    public typealias Root = CompanyDivisionRegionHub.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
                     public typealias Next = Region.D.Value
@@ -135,7 +135,7 @@ struct KeyPathExpansionTests {
                 }
             }
 
-            extension CompanyToHub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension CompanyDivisionRegionHub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division.region.hub
                 public typealias Predecessor = Root
@@ -152,7 +152,7 @@ struct KeyPathExpansionTests {
     func explicitNames_overridesUpperCamelCase() {
         assertMacro {
             """
-            @Inductive(keyPath: \\Company.division.region, names: ["Div", "Reg"])
+            @Lens(keyPath: \\Company.division.region, names: ["Div", "Reg"])
             public struct Foo {}
             """
         } expansion: {
@@ -200,14 +200,14 @@ struct KeyPathExpansionTests {
     func wrongNamesCount_emitsDiagnostic() {
         assertMacro {
             """
-            @Inductive(keyPath: \\Company.division.region.hub, names: ["A", "B"])
+            @Lens(keyPath: \\Company.division.region.hub, names: ["A", "B"])
             public struct Foo {}
             """
         } diagnostics: {
             """
-            @Inductive(keyPath: \\Company.division.region.hub, names: ["A", "B"])
-            ┬───────────────────────────────────────────────────────────────────
-            ╰─ 🛑 @Inductive(keyPath:names:) requires exactly 3 name(s) — one per key path hop — but got 2
+            @Lens(keyPath: \\Company.division.region.hub, names: ["A", "B"])
+            ┬──────────────────────────────────────────────────────────────
+            ╰─ 🛑 @Lens(keyPath:names:) requires exactly 3 name(s) — one per key path hop — but got 2
             public struct Foo {}
             """
         }
@@ -217,14 +217,14 @@ struct KeyPathExpansionTests {
     func missingRootType_emitsDiagnostic() {
         assertMacro {
             """
-            @Inductive(keyPath: \\.division.region)
+            @Lens(keyPath: \\.division.region)
             public struct Foo {}
             """
         } diagnostics: {
             """
-            @Inductive(keyPath: \\.division.region)
-            ┬─────────────────────────────────────
-            ╰─ 🛑 @Inductive requires an explicit root type — use \\Root.property or @Inductive<Root>(keyPath: \\.property)
+            @Lens(keyPath: \\.division.region)
+            ┬────────────────────────────────
+            ╰─ 🛑 @Lens requires an explicit root type — use \\Root.property or @Lens<Root>(keyPath: \\.property)
             public struct Foo {}
             """
         }
@@ -236,7 +236,7 @@ struct KeyPathExpansionTests {
     func genericArg_oneHop_singleNestedStruct() {
         assertMacro {
             """
-            @Inductive<Company>(keyPath: \\.division)
+            @Lens<Company>(keyPath: \\.division)
             public struct Foo {}
             """
         } expansion: {
@@ -273,17 +273,17 @@ struct KeyPathExpansionTests {
     func genericArg_threeHop_threeNestedStructs() {
         assertMacro {
             """
-            @Inductive<Company>(keyPath: \\.division.region.hub)
-            public struct CompanyToHub {}
+            @Lens<Company>(keyPath: \\.division.region.hub)
+            public struct CompanyDivisionRegionHub {}
             """
         } expansion: {
             #"""
-            public struct CompanyToHub {
+            public struct CompanyDivisionRegionHub {
 
                 public typealias Root = Company
 
                 public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
-                    public typealias Root = CompanyToHub.Root
+                    public typealias Root = CompanyDivisionRegionHub.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
                     public typealias Next = Region.D.Value
@@ -311,7 +311,7 @@ struct KeyPathExpansionTests {
                 }
             }
 
-            extension CompanyToHub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension CompanyDivisionRegionHub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division.region.hub
                 public typealias Predecessor = Root
@@ -328,7 +328,7 @@ struct KeyPathExpansionTests {
     func genericArg_withExplicitNames() {
         assertMacro {
             """
-            @Inductive<Company>(keyPath: \\.division.region, names: ["Div", "Reg"])
+            @Lens<Company>(keyPath: \\.division.region, names: ["Div", "Reg"])
             public struct Foo {}
             """
         } expansion: {
@@ -374,14 +374,14 @@ struct KeyPathExpansionTests {
     func attachedToClass_emitsDiagnostic() {
         assertMacro {
             """
-            @Inductive(keyPath: \\Company.division)
+            @Lens(keyPath: \\Company.division)
             public class BadTarget {}
             """
         } diagnostics: {
             """
-            @Inductive(keyPath: \\Company.division)
-            ┬─────────────────────────────────────
-            ╰─ 🛑 @Inductive can only be applied to a struct
+            @Lens(keyPath: \\Company.division)
+            ┬────────────────────────────────
+            ╰─ 🛑 @Lens can only be applied to a struct
             public class BadTarget {}
             """
         }

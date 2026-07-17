@@ -4,7 +4,7 @@ import KeyPathAlgebra
 // MARK: - Generated type hierarchy
 
 //
-// @Inductive(keyPath:) synthesises one named nested struct per key path
+// @Lens(keyPath:) synthesises one named nested struct per key path
 // hop.  Each struct gets a static `value` property — a plain KeyPath encoding
 // the prefix up to that hop — so the entire struct hierarchy doubles as a
 // lattice of typed prefix paths:
@@ -25,24 +25,24 @@ import KeyPathAlgebra
 // Two equivalent syntactic forms are accepted:
 //
 //   Rooted form  — root type written inline in the key path literal:
-//       @Inductive(keyPath: \Company.division.region.hub.department)
+//       @Lens(keyPath: \Company.division.region.hub.department)
 //
 //   Generic form — root type as a type argument, relative key path:
-//       @Inductive<Company>(keyPath: \.division.region.hub.department)
+//       @Lens<Company>(keyPath: \.division.region.hub.department)
 
 /// Rooted form: root type is explicit in the key path literal.
-@Inductive(keyPath: \Company.division.region.hub.department)
+@Lens(keyPath: \Company.division.region.hub.department)
 public struct CompanyToDept {}
 
 /// Generic form: root type supplied as a type argument; relative key path used.
 /// The names: overload is supported in both forms — one name per hop, leaf last.
-@Inductive<Company>(keyPath: \.division.region, names: ["Div", "Reg"])
+@Lens<Company>(keyPath: \.division.region, names: ["Div", "Reg"])
 public struct OrgToRegion {}
 
 // MARK: - Examples
 
 public func runKeyPathAlgebraExamples() {
-    print("=== @Inductive(keyPath:) Algebraic Operator Examples ===")
+    print("=== @Lens(keyPath:) Algebraic Operator Examples ===")
     print()
 
     // Metatype aliases — algebra acts on types, not keypath values.

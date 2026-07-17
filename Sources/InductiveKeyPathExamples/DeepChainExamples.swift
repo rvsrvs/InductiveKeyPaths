@@ -2,11 +2,6 @@ import ExampleModels
 import InductiveKeyPath
 import KeyPathAlgebra
 
-/// A namespace struct that collects deep-chain path constants using #inductiveDecl.
-///
-/// #inductiveDecl works at type-member scope — the only context where Swift 6's
-/// @freestanding(declaration, names: arbitrary) resolves introduced names.
-/// In function bodies or at global scope, use `let x = #inductive(...)` instead.
 private struct DeepChainPaths {
     let hubCity = #inductive(\Company.division.region.hub.city)
     let deptName = #inductive(\Company.division.region.hub.department.name)
@@ -16,7 +11,7 @@ private struct DeepChainPaths {
     let teamName = #inductive(\Company.division.region.hub.department.team.name)
 }
 
-/// Demonstrates #inductiveDecl and #inductive on paths with 5 and 6 components.
+/// Demonstrates #inductive on paths with 5 and 6 components.
 ///
 /// The macro's code generator uses a uniform recursive strategy: for chains of
 /// 1 component it emits a leaf call; for 2 components a direct 2-arg call; for
@@ -95,7 +90,7 @@ public func runDeepChainExamples() {
             )
         )
     )
-    print("Manual construction equals #inductiveDecl expansion:")
+    print("Manual construction equals #inductive expansion:")
     print("  headcount == headcountManual: \(p.headcount == headcountManual)")
     print()
 }

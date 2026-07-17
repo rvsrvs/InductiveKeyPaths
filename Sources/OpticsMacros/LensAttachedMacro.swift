@@ -4,9 +4,9 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 import SwiftSyntaxMacros
 
-// MARK: - InductiveAttachedDiagnostic
+// MARK: - LensAttachedDiagnostic
 
-enum InductiveAttachedDiagnostic: DiagnosticMessage {
+enum LensAttachedDiagnostic: DiagnosticMessage {
     case requiresRootKeyPathArgument
     case requiresExplicitRootType
     case mustBeAttachedToStruct
@@ -16,30 +16,30 @@ enum InductiveAttachedDiagnostic: DiagnosticMessage {
     var message: String {
         switch self {
             case .requiresRootKeyPathArgument:
-                #"@Inductive requires a keyPath: argument, e.g. @Inductive(keyPath: \Root.property)"#
+                #"@Lens requires a keyPath: argument, e.g. @Lens(keyPath: \Root.property)"#
             case .requiresExplicitRootType:
-                #"@Inductive requires an explicit root type — use \Root.property or @Inductive<Root>(keyPath: \.property)"#
+                #"@Lens requires an explicit root type — use \Root.property or @Lens<Root>(keyPath: \.property)"#
             case .mustBeAttachedToStruct:
-                "@Inductive can only be applied to a struct"
+                "@Lens can only be applied to a struct"
             case let .unsupportedComponent(raw):
-                "@Inductive does not support '\(raw)' — only stored-property access is supported in v1"
+                "@Lens does not support '\(raw)' — only stored-property access is supported in v1"
             case let .wrongNamesCount(expected, got):
-                "@Inductive(keyPath:names:) requires exactly \(expected) name(s) — one per key path hop — but got \(got)"
+                "@Lens(keyPath:names:) requires exactly \(expected) name(s) — one per key path hop — but got \(got)"
         }
     }
 
     var diagnosticID: MessageID {
         switch self {
             case .requiresRootKeyPathArgument:
-                MessageID(domain: "InductiveAttachedMacro", id: "requiresRootKeyPathArgument")
+                MessageID(domain: "LensAttachedMacro", id: "requiresRootKeyPathArgument")
             case .requiresExplicitRootType:
-                MessageID(domain: "InductiveAttachedMacro", id: "requiresExplicitRootType")
+                MessageID(domain: "LensAttachedMacro", id: "requiresExplicitRootType")
             case .mustBeAttachedToStruct:
-                MessageID(domain: "InductiveAttachedMacro", id: "mustBeAttachedToStruct")
+                MessageID(domain: "LensAttachedMacro", id: "mustBeAttachedToStruct")
             case .unsupportedComponent:
-                MessageID(domain: "InductiveAttachedMacro", id: "unsupportedComponent")
+                MessageID(domain: "LensAttachedMacro", id: "unsupportedComponent")
             case .wrongNamesCount:
-                MessageID(domain: "InductiveAttachedMacro", id: "wrongNamesCount")
+                MessageID(domain: "LensAttachedMacro", id: "wrongNamesCount")
         }
     }
 
@@ -48,9 +48,9 @@ enum InductiveAttachedDiagnostic: DiagnosticMessage {
     }
 }
 
-// MARK: - InductiveAttachedMacro
+// MARK: - LensAttachedMacro
 
-public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
+public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
     // MARK: ExtensionMacro
 
     public static func expansion(
@@ -61,24 +61,24 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
         in context: some MacroExpansionContext
     ) throws -> [ExtensionDeclSyntax] {
         guard declaration.as(StructDeclSyntax.self) != nil else {
-            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.mustBeAttachedToStruct))
+            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.mustBeAttachedToStruct))
             return []
         }
 
         guard let args = node.arguments?.as(LabeledExprListSyntax.self) else {
-            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresRootKeyPathArgument))
+            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument))
             return []
         }
 
         guard let kpArg = args.first(where: { $0.label?.text == "keyPath" }),
               let kpExpr = kpArg.expression.as(KeyPathExprSyntax.self) else
         {
-            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresRootKeyPathArgument))
+            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument))
             return []
         }
 
         guard let rootType = Self.rootType(from: node, keyPath: kpExpr) else {
-            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresExplicitRootType))
+            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.requiresExplicitRootType))
             return []
         }
 
@@ -140,14 +140,14 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
             guard let prop = comp.component.as(KeyPathPropertyComponentSyntax.self) else {
                 context.diagnose(Diagnostic(
                     node: Syntax(comp),
-                    message: InductiveAttachedDiagnostic.unsupportedComponent(comp.component.trimmedDescription)
+                    message: LensAttachedDiagnostic.unsupportedComponent(comp.component.trimmedDescription)
                 ))
                 return []
             }
             components.append(prop.declName.baseName.text)
         }
         guard !components.isEmpty else {
-            context.diagnose(Diagnostic(node: node, message: InductiveAttachedDiagnostic.requiresRootKeyPathArgument))
+            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument))
             return []
         }
 
@@ -163,7 +163,7 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
             guard parsed.count == components.count else {
                 context.diagnose(Diagnostic(
                     node: node,
-                    message: InductiveAttachedDiagnostic.wrongNamesCount(
+                    message: LensAttachedDiagnostic.wrongNamesCount(
                         expected: components.count,
                         got: parsed.count
                     )
@@ -176,8 +176,8 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
         }
 
         let aliasDecl = DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Root", to: rootType))
-        // Use the outer struct name (e.g. "CompanyToHub") as parentNavStructName so that
-        // depth-0 generates \CompanyToHub.Value.division (routes through the nav struct's
+        // Use the outer struct name (e.g. "CompanyDivisionRegionHub") as parentNavStructName so that
+        // depth-0 generates \CompanyDivisionRegionHub.Value.division (routes through the nav struct's
         // Value alias) rather than \Company.division (uses the model type name directly).
         let outerStructName = declaration.as(StructDeclSyntax.self)?.name.text ?? rootType
         let structDecl = try DeclSyntax(StructDeclSyntax(
@@ -194,9 +194,9 @@ public struct InductiveAttachedMacro: ExtensionMacro, MemberMacro {
 
 // MARK: - Root type extraction
 
-extension InductiveAttachedMacro {
+extension LensAttachedMacro {
     /// Returns the root type name from either the key path's explicit root
-    /// (`\Root.foo`) or the attribute's first generic argument (`@Inductive<Root>`).
+    /// (`\Root.foo`) or the attribute's first generic argument (`@Lens<Root>`).
     static func rootType(from node: AttributeSyntax, keyPath kpExpr: KeyPathExprSyntax) -> String? {
         if let root = kpExpr.root {
             return root.trimmedDescription

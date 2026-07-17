@@ -195,7 +195,7 @@ let path: InductiveKeyPath<Company, Hub, String> = ...
 All path types share a common normal form — `componentKeyPaths: [AnyKeyPath]` — that enables:
 
 ```swift
-companyToHub >=~ companyToHubRegion   // is hub a prefix of hub.region? → true
+CompanyDivisionRegionHub >=~ CompanyDivisionRegionHubRegion   // is hub a prefix of hub.region? → true
 classify(p, q)                         // .superpath / .subpath / .equal / .unrelated
 p ~= q                                 // same path? (even if Next types differ)
 ```
@@ -206,11 +206,11 @@ The `@Inductive` macro generates zero-stored-property structs where **the type I
 
 ```swift
 @Inductive(keyPath: \Company.hub)
-struct CompanyToHub {}
+struct CompanyDivisionRegionHub {}
 
 // Now the compiler verifies:
 func fn<P: LensTypes>(path: P.Type) where P.Root == Company, P.Value == Hub { }
-fn(path: CompanyToHub.self)   // ✓ compiler-verified, zero runtime cost
+fn(path: CompanyDivisionRegionHub.self)   // ✓ compiler-verified, zero runtime cost
 ```
 
 ---

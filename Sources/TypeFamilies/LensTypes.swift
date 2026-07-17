@@ -27,9 +27,9 @@ extension KeyPath: OpticTypes {}
 /// For a node representing `Company → Division → Region → Hub` (3 hops):
 ///
 /// ```swift
-/// CompanyToHub.Division.Region.Hub.step
+/// CompanyDivisionRegionHub.Division.Region.Hub.step
 ///     // == \Region.hub
-/// CompanyToHub.Division.Region.Hub.components
+/// CompanyDivisionRegionHub.Division.Region.Hub.components
 ///     // == ["division", "region", "hub"]
 /// ```
 ///

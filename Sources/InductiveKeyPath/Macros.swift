@@ -40,36 +40,3 @@ public macro inductive<Root, Value>(
     module: "OpticsMacros",
     type: "AnyInductiveKeyPathMacro"
 )
-
-// MARK: - #inductiveDecl
-
-/// Access modifier applied to an `#inductiveDecl`-generated `let` declaration.
-public enum KeyPathAccess {
-    case `internal`
-    case `public`
-    case `private`
-    case `fileprivate`
-    case package
-}
-
-/// Declares a named `let` or `static let` binding for an `InductiveKeyPath` constructed from a
-/// key path literal, with the intermediate and value types fully inferred.
-///
-///     #inductiveDecl("hubCity", \Company.division.region.hub.city)
-///     // expands to: let hubCity = InductiveKeyPath(\Company.division, ...)
-///
-///     #inductiveDecl("hubCity", \Company.division.region.hub.city, access: .public, static: true)
-///     // expands to: public static let hubCity = InductiveKeyPath(\Company.division, ...)
-///
-/// The key path literal must have an explicit root type.
-/// Subscripts and optional-chain components are not supported in v1.
-///
-/// Note: `#inductiveDecl` only works inside type bodies (`struct`, `class`, `enum`, `extension`).
-/// For local bindings in function bodies, use `#inductive` instead.
-@freestanding(declaration, names: arbitrary)
-public macro inductiveDecl<Root, Value>(
-    _ name: String,
-    _ keyPath: KeyPath<Root, Value>,
-    access: KeyPathAccess = .internal,
-    static: Bool = false
-) = #externalMacro(module: "OpticsMacros", type: "InductiveDeclMacro")

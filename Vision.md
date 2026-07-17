@@ -256,17 +256,17 @@ path from `Root` up to that hop. Two syntactic forms are equivalent:
 ```swift
 // Rooted form — root type inline in the key path literal:
 @Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyToHub {}
+public struct CompanyDivisionRegionHub {}
 
 // Generic form — root type as a type argument, relative key path:
 @Inductive<Company>(keyPath: \.division.region.hub)
-public struct CompanyToHub {}
+public struct CompanyDivisionRegionHub {}
 ```
 
 Both expand identically:
 
 ```swift
-public struct CompanyToHub {
+public struct CompanyDivisionRegionHub {
     public typealias Root = Company
 
     public struct Division: DependentTypes {
@@ -283,7 +283,7 @@ public struct CompanyToHub {
     }
 }
 
-extension CompanyToHub: DependentTypes {
+extension CompanyDivisionRegionHub: DependentTypes {
     public static let value = InductiveKeyPath(\Company.division,
         InductiveKeyPath(\.region, \.hub))
     var next: D.Next.Type { D.Next.self }
@@ -296,7 +296,7 @@ extensionally equal (`~=`). The nested structs form a **lattice of prefixes** un
 superpath partial order:
 
 ```
-Division ≥ Region ≥ Hub ≡ CompanyToHub.value
+Division ≥ Region ≥ Hub ≡ CompanyDivisionRegionHub.value
 ```
 
 Intermediate struct names are derived by UpperCamelCase-converting each key path
