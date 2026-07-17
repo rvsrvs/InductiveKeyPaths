@@ -1,3 +1,4 @@
+import InductiveKeyPathSyntax
 import SwiftSyntax
 import SwiftSyntaxBuilder
 

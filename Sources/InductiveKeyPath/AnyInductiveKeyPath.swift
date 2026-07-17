@@ -10,6 +10,7 @@ import TypeFamilies
 ///
 /// `@unchecked Sendable` is retained because `KeyPath<Root, Value>` is not
 /// unconditionally Sendable with unconstrained Root and Value under strict concurrency.
+// swiftlint:disable:next no_unchecked_sendable
 public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
     public let keyPath: KeyPath<Root, Value>
     public let componentKeyPaths: [String]

@@ -4,6 +4,175 @@
 
 ---
 
+## [Plan 2.3 — Phase 6] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Create the `0.2.3` release commit and annotated tag.
+
+### Build
+- Clean build ✓ — zero warnings; zero swiftlint violations; working tree clean before commit; tag `0.2.3` on `master` merge commit
+
+---
+
+## [0.2.3] — Structural: Parallel Target Hierarchy
+
+### Added
+- `InductiveCasePathSyntax` target: prism-specific SwiftSyntax helpers
+- `InductiveCasePath` target and library product: `InductiveCasePath`, `InductiveCasePathElement`
+- `CasePathAlgebra` target and library product: `PrismPathAlgebra` operators
+- `OpticAlgebra` target and library product: mixed lens/prism operators (`>=~?`, `<=~?`, etc.)
+- `InductiveCasePathTests` test target
+- `CasePathAlgebraTests` test target
+- `Evolution.md` — import path migration table for symbols moved in 0.2.3
+- DocC comments on `InductiveCasePathElement`, `InductiveCasePath`, and `MixedPathAlgebra` operators
+
+### Changed
+- `InductiveKeyPathMacros` renamed to `OpticsMacros`; hosts both `@Inductive` and `@Prism`
+- `InductiveKeyPath` target now contains only lens-side types
+- `KeyPathAlgebra` target now contains only lens-side algebra
+- `InductiveKeyPathSyntax` target now contains only lens-side syntax helpers
+
+### Removed
+- `InductiveKeyPathMacros` target (replaced by `OpticsMacros`)
+- Prism types from `InductiveKeyPath` (moved to `InductiveCasePath`)
+- Prism algebra from `KeyPathAlgebra` (moved to `CasePathAlgebra`)
+- Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticAlgebra`)
+
+### Breaking
+- Callers that `import InductiveKeyPath` for `InductiveCasePath` types must now `import InductiveCasePath`
+- Callers that `import KeyPathAlgebra` for prism operators must now `import CasePathAlgebra`
+- Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticAlgebra`
+- `import InductiveKeyPathMacros` must be replaced with `import OpticsMacros`
+
+### Build
+- Clean build ✓ — all 177 tests pass; zero warnings across all targets
+
+---
+
+## [Plan 2.3 — Phase 4] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Add `InductiveCasePathTests` and `CasePathAlgebraTests` test targets, migrate prism-side and mixed-path test files to the new targets, and verify all 177 tests pass.
+
+### Added
+
+- `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — migrated from `InductiveKeyPathTests`; prism-type invariants (Q1–Q8) and prism laws; imports cleaned up to `InductiveCasePath` + `TypeFamilies` (required for `@Prism` macro expansion)
+- `Tests/CasePathAlgebraTests/PrismProtocolTests.swift` — migrated from `KeyPathAlgebraTests`; `AnyCasePath` round-trip laws, `CasePathable` subscript API, `PrismTypes` static API, pure-prism algebra; untyped `throws` replaced with `guard let` + `Issue.record`
+- `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — migrated from `KeyPathAlgebraTests`; mixed-path algebra (`classifyMixed`, `>=~?` etc.); `CompanyToHub` redeclared locally via `@Inductive(keyPath: \Company.division.region.hub)` using `ExampleModels.Company`
+
+### Changed
+
+- `Package.swift` — added `InductiveCasePathTests` and `CasePathAlgebraTests` test targets; removed `"InductiveCasePath"` from `InductiveKeyPathTests` deps (no longer needed after migration)
+
+### Removed
+
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — moved to `InductiveCasePathTests/`
+- `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — moved to `CasePathAlgebraTests/`
+- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — moved to `CasePathAlgebraTests/`
+
+### Build
+
+- Clean build ✓ — all 177 tests pass across 6 test targets; `swiftformat` made no changes; pre-existing `@unchecked Sendable` swiftlint warnings in `InductiveKeyPath` are not introduced by this phase
+
+---
+
+## [Plan 2.3 — Phase 3] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Create `CasePathAlgebra` and `OpticAlgebra` library targets by moving prism and mixed-optic algebra out of `KeyPathAlgebra`, leaving that target with lens-only algebra.
+
+### Added
+
+- `Sources/TypeFamilies/KeyPathRelationship.swift` — `KeyPathRelationship` enum promoted from `KeyPathAlgebra` to `TypeFamilies` so `CasePathAlgebra` (which does not depend on `KeyPathAlgebra`) can access it
+- `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — pure-prism algebra (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) moved from `KeyPathAlgebra`; operator declarations re-stated (Swift allows idempotent redeclaration across modules); instance-based overloads use `L.self`/`R.self` per coding standards
+- `Sources/OpticAlgebra/MixedPathAlgebra.swift` — mixed-optic algebra (`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`) moved from `KeyPathAlgebra`; imports `KeyPathAlgebra` (which re-exports `TypeFamilies`) for `OpticPathTypes` and `KeyPathRelationship`
+
+### Changed
+
+- `Sources/KeyPathAlgebra/KeyPathRelationship.swift` — removed `KeyPathRelationship` enum (now in `TypeFamilies`); retained `classify(InductiveKeyPath, InductiveKeyPath)` overload
+- `Package.swift` — added `CasePathAlgebra` and `OpticAlgebra` library products and targets; updated `KeyPathAlgebraTests` to depend on both new targets
+- `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — added `import CasePathAlgebra` (prism operators now in that module)
+- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — added `import CasePathAlgebra` and `import OpticAlgebra`; removed unused `import Foundation`
+
+### Removed
+
+- `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — moved to `CasePathAlgebra`
+- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — moved to `OpticAlgebra`
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; 177/177 tests pass
+
+---
+
+## [Plan 2.3 — Phase 2] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Create the `InductiveCasePath` library target by moving all prism type files out of `InductiveKeyPath` and splitting the `@Prism` macro declaration into its own `Macros.swift` in the new target.
+
+### Added
+
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePathElement` protocol and `InductiveCasePath` enum moved from `InductiveKeyPath`; added WHY doc comment for `@unchecked Sendable` (CasePath stored properties block automatic synthesis)
+- `Sources/InductiveCasePath/InductiveCasePath+Components.swift` — `componentKeyPaths`, `isSuperpath`, `isSubpath`, and `~=` operator moved from `InductiveKeyPath`; removed redundant top-level free-function `~=` overload (static extension form is a strict superset)
+- `Sources/InductiveCasePath/InductiveCasePath+Equatable.swift` — `Equatable` conformance moved from `InductiveKeyPath`
+- `Sources/InductiveCasePath/InductiveCasePath+Hashable.swift` — `Hashable` conformance moved from `InductiveKeyPath`
+- `Sources/InductiveCasePath/Macros.swift` — `@Prism` macro declaration extracted from `InductiveKeyPath/Macros.swift` into its own file in the new target
+
+### Changed
+
+- `Sources/InductiveKeyPath/Macros.swift` — removed `@Prism` declaration (now in `InductiveCasePath`)
+- `Package.swift` — added `InductiveCasePath` library product and target (deps: `OpticsMacros`, `TypeFamilies`); added `InductiveCasePath` to `ExampleModels` and `InductiveKeyPathTests` dependency lists
+- `Sources/ExampleModels/Models.swift` — added `import InductiveCasePath` so `@Prism` macro is visible
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — added `import InductiveCasePath` for `@Prism` and `InductiveCasePath` types
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; 177/177 tests pass
+
+---
+
+## [Plan 2.3 — Phase 1] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Create the `InductiveCasePathSyntax` target by moving prism-specific syntax helpers out of `InductiveKeyPathSyntax`, then rename `InductiveKeyPathMacros` → `OpticsMacros` and wire it to both syntax targets.
+
+### Added
+
+- `Sources/InductiveCasePathSyntax/CaseInfo.swift` — prism case metadata struct moved from `InductiveKeyPathSyntax`
+- `Sources/InductiveCasePathSyntax/EnumDeclSyntax+Prisms.swift` — `Prisms` enum builder moved from `InductiveKeyPathSyntax`; added `import InductiveKeyPathSyntax` for shared utilities
+- `Sources/InductiveCasePathSyntax/ExtensionDeclSyntax+CasePathable.swift` — `CasePathable` conformance builder moved from `InductiveKeyPathSyntax`
+- `Sources/InductiveCasePathSyntax/VariableDeclSyntax+CasePath.swift` — `AnyCasePath` property builder moved from `InductiveKeyPathSyntax`; added `import InductiveKeyPathSyntax` for shared utilities
+- `Sources/OpticsMacros/` — new macro plugin target; hosts both `@Inductive` and `@Prism` implementations
+
+### Changed
+
+- `Package.swift` — added `InductiveCasePathSyntax` target (depends on `InductiveKeyPathSyntax`); renamed `.macro` target from `InductiveKeyPathMacros` to `OpticsMacros` (adds `InductiveCasePathSyntax` as dependency); updated `InductiveKeyPath`, `KeyPathAlgebra`, and `InductiveMacroTests` dependency lists to reference `OpticsMacros`
+- `Sources/InductiveKeyPath/Macros.swift` — all `#externalMacro(module: "InductiveKeyPathMacros", ...)` calls updated to `"OpticsMacros"`
+- `Sources/KeyPathAlgebra/AttachedMacros.swift` — same `#externalMacro` module rename
+- `Sources/OpticsMacros/PrismAttachedMacro.swift` — removed redundant `import InductiveKeyPathSyntax`; added `import InductiveCasePathSyntax` for `CaseInfo` and prism builders
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — fixed four `StringLiteralExprSyntax(content:)` calls removed in SwiftSyntax 603.0.1; replaced with full `openingQuote/segments/closingQuote` form; replaced force-unwrap `effectiveRoot!` with `if let` binding
+- `Tests/InductiveMacroTests/MacroExpansionTests.swift`, `PrismMacroExpansionTests.swift`, `KeyPathExpansionTests.swift` — `import InductiveKeyPathMacros` → `import OpticsMacros`
+
+### Removed
+
+- `Sources/InductiveKeyPathMacros/` — directory deleted; all files moved to `Sources/OpticsMacros/`
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; 177/177 tests pass
+
+---
+
 ## [Plan 2.2 — Phase 6] — 2026-07-15
 
 ### Context

@@ -27,13 +27,6 @@ public extension InductiveCasePath {
 
 // MARK: - Extensional matching (~=)
 
-public func ~= <Root, Next, V>(
-    lhs: InductiveCasePath<Root, Next, V>,
-    rhs: InductiveCasePath<Root, Next, V>
-) -> Bool {
-    lhs.componentKeyPaths == rhs.componentKeyPaths
-}
-
 public extension InductiveCasePath {
     static func ~=(lhs: Self, rhs: InductiveCasePath<Root, some Any, Value>) -> Bool {
         lhs.componentKeyPaths == rhs.componentKeyPaths

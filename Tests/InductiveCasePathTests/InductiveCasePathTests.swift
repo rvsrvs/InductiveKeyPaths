@@ -1,6 +1,6 @@
-import KeyPathAlgebra
+import InductiveCasePath
 import Testing
-@testable import InductiveKeyPath
+import TypeFamilies
 
 // MARK: - Test-local @Prism enums
 

@@ -46,7 +46,7 @@ This writes a deployable static site to `./docs/`.
     swift package \
       --disable-sandbox \
       preview-documentation \
-      --target InductiveKeyPathMacros
+      --target OpticsMacros
 
 The macro target has no catalog; DocC generates API reference from inline
 doc comments only.

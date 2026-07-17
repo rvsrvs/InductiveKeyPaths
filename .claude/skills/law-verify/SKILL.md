@@ -1,6 +1,6 @@
 ---
 name: law-verify
-description: This skill should be used after adding or modifying a type with stated laws. Pass a target as an argument — lens, prism, or algebra — to verify that optic family's laws against the current implementation.
+description: This skill should be used when the user asks to verify optic laws (lens, prism, or algebra) against the current implementation.
 metadata:
   type: skill
 allowed-tools: [Agent]

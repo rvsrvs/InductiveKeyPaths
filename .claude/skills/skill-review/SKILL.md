@@ -14,7 +14,7 @@ Use the Agent tool with this prompt:
 
 > You are an independent skill reviewer. Assume nothing about the skill's quality until you have read it.
 >
-> Read `.claude/skills/skill-review/SKILL.md` for the six evaluation steps, SDO rules, and verdict format.
+> Apply the **six evaluation steps** in `.claude/skills/skill-review/SKILL.md`, using its SDO rules and verdict format.
 >
 > Target skill: [pass the resolved SKILL.md path, e.g. .claude/skills/git-push/SKILL.md].
 >

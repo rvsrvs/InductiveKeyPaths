@@ -1,6 +1,6 @@
 ---
 name: coding-standards
-description: This skill should be used before marking any phase complete or before creating a PR.
+description: This skill should be used when the user asks for Swift coding style rules, naming conventions, comment policy, or the exception process for any convention in this project.
 ---
 
 # Coding Standards Review

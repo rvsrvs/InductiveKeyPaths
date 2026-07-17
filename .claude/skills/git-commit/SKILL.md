@@ -94,7 +94,15 @@ them in the completion report so they can be addressed in a follow-up.
 
 ## Staging and commit
 
-Stage only the files explicitly supplied by the caller plus any files reformatted by swiftformat in Step 4. Never use `git add -A` or `git add .`.
+Before staging, run `git status` to see both staged and unstaged changes:
+
+```bash
+git status
+```
+
+If files are already staged that were not in the caller's supplied list, add them to the explicit staging set (they likely belong to the current phase from prior work). If any already-staged file clearly does not belong to this phase, unstage it with `git restore --staged <file>` and surface a warning.
+
+Stage only the files explicitly supplied by the caller plus any already-staged files and any files reformatted by swiftformat in Step 4. Never use `git add -A` or `git add .`.
 
 ```bash
 git add <file1> <file2> ...

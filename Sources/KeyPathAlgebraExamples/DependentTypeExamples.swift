@@ -47,6 +47,7 @@ public struct ExpandedCompanyToHub {
         public typealias Value = D.Value
         public typealias Next = Region.D.Value
         public static let value = \Root.division
+        // swiftlint:disable:next no_nonisolated_unsafe
         public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Company.division
         public static let components: [String] = []
         public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
@@ -55,6 +56,7 @@ public struct ExpandedCompanyToHub {
             public typealias Value = D.Value
             public typealias Next = Hub.D.Value
             public static let value = \Root.division.region
+            // swiftlint:disable:next no_nonisolated_unsafe
             public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Division.Value.region
             public static let components: [String] = []
             public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
@@ -63,6 +65,7 @@ public struct ExpandedCompanyToHub {
                 public typealias Value = D.Value
                 public typealias Next = Never
                 public static let value = \Root.division.region.hub
+                // swiftlint:disable:next no_nonisolated_unsafe
                 public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
                 public static let components: [String] = []
             }
@@ -76,6 +79,7 @@ extension ExpandedCompanyToHub: DependentTypes, InductiveTypes, OpticPathTypes, 
     public typealias Predecessor = Root
     public typealias Next = Division.Value
     public typealias Value = D.Value
+    // swiftlint:disable:next no_nonisolated_unsafe
     public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Root.self
     public static let components: [String] = []
 }

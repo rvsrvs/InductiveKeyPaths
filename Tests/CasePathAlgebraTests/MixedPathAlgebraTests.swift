@@ -1,8 +1,11 @@
+import CasePathAlgebra
 import ExampleModels
-import Foundation
 import KeyPathAlgebra
+import OpticAlgebra
 import Testing
-@testable import TestFixtures
+
+@Inductive(keyPath: \Company.division.region.hub)
+private struct CompanyToHub {}
 
 @Suite("Mixed-path algebra — classifyMixed and >=~? / <=~? / >~? / <~? / ~=?")
 struct MixedPathAlgebraTests {

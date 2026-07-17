@@ -23,8 +23,20 @@ let package = Package(
             targets: ["InductiveKeyPath"]
         ),
         .library(
+            name: "InductiveCasePath",
+            targets: ["InductiveCasePath"]
+        ),
+        .library(
             name: "KeyPathAlgebra",
             targets: ["KeyPathAlgebra"]
+        ),
+        .library(
+            name: "CasePathAlgebra",
+            targets: ["CasePathAlgebra"]
+        ),
+        .library(
+            name: "OpticAlgebra",
+            targets: ["OpticAlgebra"]
         ),
         .executable(
             name: "InductiveKeyPathExamples",
@@ -51,7 +63,7 @@ let package = Package(
         .target(
             name: "InductiveKeyPath",
             dependencies: [
-                "InductiveKeyPathMacros",
+                "OpticsMacros",
                 "TypeFamilies",
             ],
             swiftSettings: strict,
@@ -60,19 +72,50 @@ let package = Package(
             ]
         ),
 
+        // Prism type: InductiveCasePath, InductiveCasePathElement, @Prism macro declaration.
+        .target(
+            name: "InductiveCasePath",
+            dependencies: [
+                "OpticsMacros",
+                "TypeFamilies",
+            ],
+            swiftSettings: strict
+        ),
+
         // Path algebra: OpticTypes protocol stack, all algebra operators, @Inductive macro.
         // Re-exports InductiveKeyPath and TypeFamilies so callers only need `import KeyPathAlgebra`.
         .target(
             name: "KeyPathAlgebra",
             dependencies: [
                 "InductiveKeyPath",
-                "InductiveKeyPathMacros",
+                "OpticsMacros",
                 "TypeFamilies",
             ],
             swiftSettings: strict
         ),
 
-        // SwiftSyntax construction helpers for InductiveKeyPathMacros.
+        // Prism-side algebra: PrismTypes path comparison operators and classify.
+        .target(
+            name: "CasePathAlgebra",
+            dependencies: [
+                "InductiveCasePath",
+                "OpticsMacros",
+                "TypeFamilies",
+            ],
+            swiftSettings: strict
+        ),
+
+        // Mixed-optic algebra: operators that accept any OpticPathTypes (lens or prism).
+        .target(
+            name: "OpticAlgebra",
+            dependencies: [
+                "KeyPathAlgebra",
+                "CasePathAlgebra",
+            ],
+            swiftSettings: strict
+        ),
+
+        // SwiftSyntax construction helpers for lens (InductiveKeyPath) macros.
         // Internal build dependency only — not a library product.
         .target(
             name: "InductiveKeyPathSyntax",
@@ -83,12 +126,26 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Compiler plugin + macro implementation.
-        // Tests can import this target directly to reference InductiveMacro.self.
-        .macro(
-            name: "InductiveKeyPathMacros",
+        // SwiftSyntax construction helpers for prism (@Prism) macros.
+        // Depends on InductiveKeyPathSyntax for shared string/type utilities.
+        // Internal build dependency only — not a library product.
+        .target(
+            name: "InductiveCasePathSyntax",
             dependencies: [
                 "InductiveKeyPathSyntax",
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+            ],
+            swiftSettings: strict
+        ),
+
+        // Compiler plugin + macro implementation for all optics (@inductive, @Prism).
+        // Tests can import this target directly to reference macro types.
+        .macro(
+            name: "OpticsMacros",
+            dependencies: [
+                "InductiveKeyPathSyntax",
+                "InductiveCasePathSyntax",
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "SwiftDiagnostics", package: "swift-syntax"),
@@ -104,7 +161,7 @@ let package = Package(
         // Shared domain models used by both example executables.
         .target(
             name: "ExampleModels",
-            dependencies: ["KeyPathAlgebra"],
+            dependencies: ["KeyPathAlgebra", "InductiveCasePath"],
             path: "Sources/ExampleModels",
             swiftSettings: strict
         ),
@@ -155,10 +212,35 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Algebra-layer tests: @Inductive macro runtime, OpticTypes protocol stack, prism laws.
+        // Algebra-layer tests: @Inductive macro runtime and OpticTypes protocol stack (lens-side).
         .testTarget(
             name: "KeyPathAlgebraTests",
             dependencies: [
+                "KeyPathAlgebra",
+                "CasePathAlgebra",
+                "OpticAlgebra",
+                "ExampleModels",
+                "TestFixtures",
+            ],
+            swiftSettings: strict
+        ),
+
+        // InductiveCasePath invariants and prism laws (Q1–Q8).
+        .testTarget(
+            name: "InductiveCasePathTests",
+            dependencies: [
+                "InductiveCasePath",
+                "TestFixtures",
+            ],
+            swiftSettings: strict
+        ),
+
+        // CasePathAlgebra and OpticAlgebra tests: AnyCasePath round-trips, prism operators, mixed-path algebra.
+        .testTarget(
+            name: "CasePathAlgebraTests",
+            dependencies: [
+                "CasePathAlgebra",
+                "OpticAlgebra",
                 "KeyPathAlgebra",
                 "ExampleModels",
                 "TestFixtures",
@@ -171,7 +253,7 @@ let package = Package(
         .testTarget(
             name: "InductiveMacroTests",
             dependencies: [
-                "InductiveKeyPathMacros",
+                "OpticsMacros",
                 "MacroTestUtils",
                 .product(name: "MacroTesting", package: "swift-macro-testing"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),

@@ -2,6 +2,11 @@ import TypeFamilies
 
 // MARK: - InductiveCasePathElement
 
+/// Base protocol for a sum-type inductive case path from `Root` to `Value`.
+///
+/// Conforming types represent a morphism in the free Kleisli category — a partial
+/// function built from one or more composable enum case projections. Extraction
+/// may return `nil` when the enum is in a different case.
 public protocol InductiveCasePathElement<Root, Value>: Sendable {
     associatedtype Root
     associatedtype Value
@@ -9,7 +14,9 @@ public protocol InductiveCasePathElement<Root, Value>: Sendable {
     /// in root-to-value order. Identity hops are cut-eliminated.
     var componentKeyPaths: [String] { get }
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool
+    /// Attempts to extract a `Value` from `root`, returning `nil` if the enum is in a different case.
     func preview(_ root: Root) -> Value?
+    /// Embeds `value` into the `Root` enum by constructing the matching case.
     func review(_ value: Value) -> Root
 }
 
@@ -21,6 +28,18 @@ public extension InductiveCasePathElement {
 
 // MARK: - InductiveCasePath
 
+/// A type-safe, inductively-defined case path from `Root` to `Value` through an
+/// intermediate type `Next`.
+///
+/// `InductiveCasePath` is the sum-type parallel to `InductiveKeyPath`: each hop is a
+/// `CasePath<Root, Next>` (a partial function) rather than a `KeyPath<Root, Next>`.
+/// Extraction may return `nil` when the enum is in a different case. The type models
+/// a morphism in the free Kleisli category of `Optional`.
+///
+/// - Note: `CasePath` stored properties do not conform to `Sendable`, so this type is
+///   marked `@unchecked Sendable`. Concurrency safety is guaranteed by the immutability
+///   of `CasePath` values once constructed.
+// swiftlint:disable:next no_unchecked_sendable
 public enum InductiveCasePath<Root, Next, Value>: @unchecked Sendable, InductiveTypes {
     case leaf(CasePath<Root, Value>, name: String)
     case branch(
