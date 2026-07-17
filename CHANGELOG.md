@@ -4,6 +4,22 @@
 
 ---
 
+## [Plan 2.5 — Phase 1] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.5 (Automated plan-phase implementation loop).
+**Phase goal:** Create `parse-args.sh` and the `plan-implement` SKILL.md skeleton that establish the invocation contract and arg shape before any implementation logic is added.
+
+### Added
+- `.claude/skills/plan-implement/scripts/parse-args.sh` — self-contained arg parser outputting seven shell-quoted variables (`PLAN`, `PLAN_FILE`, `VERSION`, `END_PHASE`, `PAUSE_BEFORE_PR`, `PAUSE_BEFORE_MERGE`, `RESUME_RUN_ID`)
+- `.claude/skills/plan-implement/SKILL.md` — skill skeleton with WHEN-only frontmatter, invocation syntax with four usage examples, and three placeholder sections for Phases 2, 4, and 5
+
+### Build
+- Clean build ✓ — no Swift files changed; existing build remains clean
+
+---
+
 ## [Plan 2.4 — Phase 8] — 2026-07-17
 
 ### Context

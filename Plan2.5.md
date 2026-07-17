@@ -184,14 +184,14 @@ Plan 2.4 Phase 7 (Commit & Tag) checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `parse-args.sh` outputs all seven variables for: `2.5`, `2.5 --end-phase 3`, `4a --pause-before-pr`, `2.5 --resume wf_abc123`
-- [ ] SKILL.md frontmatter present with WHEN-only description ≤ 500 chars
-- [ ] SKILL.md invocation section present with four usage examples
-- [ ] SKILL.md has three placeholder sections (Workflow, Completion, Final-phase)
-- [ ] `parse-args.sh` is executable (`chmod +x`)
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `parse-args.sh` outputs all seven variables for: `2.5`, `2.5 --end-phase 3`, `4a --pause-before-pr`, `2.5 --resume wf_abc123`
+- [x] SKILL.md frontmatter present with WHEN-only description ≤ 500 chars
+- [x] SKILL.md invocation section present with four usage examples
+- [x] SKILL.md has three placeholder sections (Workflow, Completion, Final-phase)
+- [x] `parse-args.sh` is executable (`chmod +x`)
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
