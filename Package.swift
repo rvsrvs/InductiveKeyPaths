@@ -206,10 +206,10 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Shared fixture types used by InductiveKeyPathTests and KeyPathAlgebraTests.
+        // Shared fixture types used across all test targets.
         .target(
             name: "TestFixtures",
-            dependencies: ["KeyPathAlgebra"],
+            dependencies: ["KeyPathAlgebra", "InductiveCasePath"],
             path: "Tests/TestFixtures",
             swiftSettings: strict
         ),

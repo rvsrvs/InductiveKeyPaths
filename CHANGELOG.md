@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 2.4 — Phase 5] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Add clean-room `@Prism` enum fixtures to `TestFixtures` and runtime + prism-law tests exercising `#inductive`-constructed paths through all invariant scenarios.
+
+### Added
+- `Tests/TestFixtures/CasePathFixtures.swift` — four `@Prism` enums (`Leaf1`, `Leaf2`, `Branch1`, `Root1`) with `Sendable` and `Equatable` conformance, clean-room fixtures for `#inductive` macro runtime tests.
+- `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` — 10 tests covering leaf construction, void construction, 2-hop, 3-hop, `AnyInductiveCasePath` round-trip, prism laws 1 and 2, partial order, equality, and cross-type equality.
+
+### Changed
+- `Package.swift` — added `InductiveCasePath` to `TestFixtures` target dependencies (required for `@Prism` macro in `CasePathFixtures.swift`); updated target comment to reflect all test targets use it.
+
+### Build
+- Clean build ✓ — 182/182 tests pass (10 new + 172 existing); zero swiftformat/swiftlint violations; zero code-review findings.
+
+---
+
 ## [Plan 2.4 — Phase 4] — 2026-07-17
 
 ### Context

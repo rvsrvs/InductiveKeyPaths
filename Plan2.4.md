@@ -885,17 +885,17 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] User approved `Package.swift` change before any edit
-- [ ] `Package.swift` updated — `TestFixtures` depends on `InductiveCasePath`
-- [ ] `Tests/TestFixtures/CasePathFixtures.swift` created with four `@Prism` enums
-- [ ] `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` created
-- [ ] All new tests pass: leaf, void, 2-hop, 3-hop, AnyInductiveCasePath, prism laws, partial order
-- [ ] Existing Q1–Q8 tests in `InductiveCasePathTests` all still pass
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] User approved `Package.swift` change before any edit
+- [x] `Package.swift` updated — `TestFixtures` depends on `InductiveCasePath`
+- [x] `Tests/TestFixtures/CasePathFixtures.swift` created with four `@Prism` enums
+- [x] `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` created
+- [x] All new tests pass: leaf, void, 2-hop, 3-hop, AnyInductiveCasePath, prism laws, partial order
+- [x] Existing Q1–Q8 tests in `InductiveCasePathTests` all still pass
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
