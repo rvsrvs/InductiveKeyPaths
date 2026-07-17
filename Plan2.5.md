@@ -380,19 +380,19 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `meta` is a pure literal (no variables, computed values, or template strings)
-- [ ] Schemas defined as plain JS objects (no TypeScript annotations)
-- [ ] Discovery uses `parallel()` (barrier correct — both results needed before loop)
-- [ ] Phase loop is a serial `for` loop (not `pipeline()`)
-- [ ] Implement subagent prompt tells the subagent NOT to push/PR/merge
-- [ ] `STOPPED` return includes `phase` ID and `findings` array
-- [ ] `AGENT_ERROR` return includes `phase` ID and `stage`
-- [ ] `COMPLETE` return includes `isFinalPhase` boolean
-- [ ] No TypeScript annotations, no `Date.now()`, no `Math.random()`, no argless `new Date()`
-- [ ] `## Invoke the Workflow` section filled in `plan-implement` SKILL.md
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `meta` is a pure literal (no variables, computed values, or template strings)
+- [x] Schemas defined as plain JS objects (no TypeScript annotations)
+- [x] Discovery uses `parallel()` (barrier correct — both results needed before loop)
+- [x] Phase loop is a serial `for` loop (not `pipeline()`)
+- [x] Implement subagent prompt tells the subagent NOT to push/PR/merge
+- [x] `STOPPED` return includes `phase` ID and `findings` array
+- [x] `AGENT_ERROR` return includes `phase` ID and `stage`
+- [x] `COMPLETE` return includes `isFinalPhase` boolean
+- [x] No TypeScript annotations, no `Date.now()`, no `Math.random()`, no argless `new Date()`
+- [x] `## Invoke the Workflow` section filled in `plan-implement` SKILL.md
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

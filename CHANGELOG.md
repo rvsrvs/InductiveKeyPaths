@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2.5 — Phase 2] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.5 (Automated plan-phase implementation loop).
+**Phase goal:** Write `plan-implement.js` — the complete workflow loop that discovers remaining phases from the ledger and plan file, runs a serial implement/review loop for each phase, and returns structured results.
+
+### Added
+- `.claude/workflows/plan-implement.js` — workflow script with `meta`, three JSON schemas (LEDGER, PHASES, REVIEW), parallel discovery via barrier, serial per-phase implement→review loop, and structured status returns (`COMPLETE`, `STOPPED`, `AGENT_ERROR`, `DISCOVER_ERROR`)
+
+### Changed
+- `.claude/skills/plan-implement/SKILL.md` — filled in `## Invoke the Workflow` section with parse-args invocation and both resume/non-resume `Workflow()` call forms
+
+### Build
+- Clean build ✓ — no Swift files changed; existing build remains clean
+
+---
+
 ## [Plan 2.5 — Phase 1] — 2026-07-17
 
 ### Context

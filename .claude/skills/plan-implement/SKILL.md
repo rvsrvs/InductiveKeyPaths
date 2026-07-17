@@ -1,6 +1,6 @@
 ---
 name: plan-implement
-description: This skill should be used when asked to implement all remaining phases of a PlanN.md plan end-to-end.
+description: This skill should be used when the user asks to implement multiple phases or all phases of a PlanN.md plan in a single run.
 ---
 
 # Plan Implement
@@ -33,7 +33,26 @@ Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`, `VERSION`,
 
 ## Invoke the Workflow
 
-<!-- Phase 2 fills this in -->
+Parse args:
+
+```bash
+eval "$(bash .claude/skills/plan-implement/scripts/parse-args.sh <args>)"
+```
+
+Invoke using the `Workflow` tool (a built-in Claude Code primitive that runs `.claude/workflows/*.js` scripts):
+
+```
+If RESUME_RUN_ID is non-empty:
+  Workflow({name: 'plan-implement', args: {plan: PLAN, endPhase: END_PHASE,
+           pauseBeforePR: PAUSE_BEFORE_PR, pauseBeforeMerge: PAUSE_BEFORE_MERGE},
+           resumeFromRunId: RESUME_RUN_ID})
+Otherwise:
+  Workflow({name: 'plan-implement', args: {plan: PLAN, endPhase: END_PHASE,
+           pauseBeforePR: PAUSE_BEFORE_PR, pauseBeforeMerge: PAUSE_BEFORE_MERGE}})
+```
+
+Print the workflow run ID prominently after launch so the user can use --resume
+if the session remains active after an interruption.
 
 ## On Workflow Completion
 
