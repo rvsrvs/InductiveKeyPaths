@@ -729,16 +729,16 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `Tests/InductiveMacroTests/CasePathExpansionTests.swift` created
-- [ ] 1-hop leaf (value), 1-hop leaf (void), 2-hop, 3-hop expansion tests passing
-- [ ] `AnyInductiveCasePath` wrapper expansion test passing
-- [ ] Missing-root and missing-literal diagnostic tests passing
-- [ ] Existing `KeyPathExpansionTests` and `PrismMacroExpansionTests` still pass
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `Tests/InductiveMacroTests/CasePathExpansionTests.swift` created
+- [x] 1-hop leaf (value), 1-hop leaf (void), 2-hop, 3-hop expansion tests passing
+- [x] `AnyInductiveCasePath` wrapper expansion test passing
+- [x] Missing-root and missing-literal diagnostic tests passing
+- [x] Existing `KeyPathExpansionTests` and `PrismMacroExpansionTests` still pass
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

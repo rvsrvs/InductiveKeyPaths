@@ -4,6 +4,21 @@
 
 ---
 
+## [Plan 2.4 — Phase 4] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Add snapshot expansion tests covering 1-hop, 2-hop, 3-hop, and error cases for `#inductive(CasePath)` overloads.
+
+### Added
+- `Tests/InductiveMacroTests/CasePathExpansionTests.swift` — `CasePathExpansionTests` suite (6 tests: 1-hop value, 1-hop void, 2-hop, 3-hop, missing-root diagnostic, missing-literal diagnostic) and `AnyInductiveCasePathExpansionTests` suite (1 test: 1-hop wrapper).
+
+### Build
+- Clean build ✓ — 27/27 InductiveMacroTests pass (7 new + 20 existing); zero swiftformat/swiftlint violations; zero code-review findings.
+
+---
+
 ## [Plan 2.4 — Phase 3] — 2026-07-17
 
 ### Context
