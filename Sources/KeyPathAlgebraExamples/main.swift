@@ -6,5 +6,5 @@ print("╚═══════════════════════�
 print()
 
 runDependentTypeExamples()
-runOpticAlgebraExamples()
+runOpticsAlgebraExamples()
 runKeyPathAlgebraExamples()

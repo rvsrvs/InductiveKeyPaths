@@ -76,7 +76,7 @@
 - `InductiveCasePathSyntax` target: prism-specific SwiftSyntax helpers
 - `InductiveCasePath` target and library product: `InductiveCasePath`, `InductiveCasePathElement`
 - `CasePathAlgebra` target and library product: `PrismPathAlgebra` operators
-- `OpticAlgebra` target and library product: mixed lens/prism operators (`>=~?`, `<=~?`, etc.)
+- `OpticsAlgebra` target and library product: mixed lens/prism operators (`>=~?`, `<=~?`, etc.)
 - `InductiveCasePathTests` test target
 - `CasePathAlgebraTests` test target
 - `Evolution.md` — import path migration table for symbols moved in 0.2.3
@@ -92,12 +92,12 @@
 - `InductiveKeyPathMacros` target (replaced by `OpticsMacros`)
 - Prism types from `InductiveKeyPath` (moved to `InductiveCasePath`)
 - Prism algebra from `KeyPathAlgebra` (moved to `CasePathAlgebra`)
-- Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticAlgebra`)
+- Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticsAlgebra`)
 
 ### Breaking
 - Callers that `import InductiveKeyPath` for `InductiveCasePath` types must now `import InductiveCasePath`
 - Callers that `import KeyPathAlgebra` for prism operators must now `import CasePathAlgebra`
-- Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticAlgebra`
+- Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticsAlgebra`
 - `import InductiveKeyPathMacros` must be replaced with `import OpticsMacros`
 
 ### Build
@@ -139,25 +139,25 @@
 ### Context
 
 **Plan series:** Plan 2.3 (see Plan2.3.md).
-**Phase goal:** Create `CasePathAlgebra` and `OpticAlgebra` library targets by moving prism and mixed-optic algebra out of `KeyPathAlgebra`, leaving that target with lens-only algebra.
+**Phase goal:** Create `CasePathAlgebra` and `OpticsAlgebra` library targets by moving prism and mixed-optic algebra out of `KeyPathAlgebra`, leaving that target with lens-only algebra.
 
 ### Added
 
 - `Sources/TypeFamilies/KeyPathRelationship.swift` — `KeyPathRelationship` enum promoted from `KeyPathAlgebra` to `TypeFamilies` so `CasePathAlgebra` (which does not depend on `KeyPathAlgebra`) can access it
 - `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — pure-prism algebra (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) moved from `KeyPathAlgebra`; operator declarations re-stated (Swift allows idempotent redeclaration across modules); instance-based overloads use `L.self`/`R.self` per coding standards
-- `Sources/OpticAlgebra/MixedPathAlgebra.swift` — mixed-optic algebra (`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`) moved from `KeyPathAlgebra`; imports `KeyPathAlgebra` (which re-exports `TypeFamilies`) for `OpticPathTypes` and `KeyPathRelationship`
+- `Sources/OpticsAlgebra/MixedPathAlgebra.swift` — mixed-optic algebra (`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`) moved from `KeyPathAlgebra`; imports `KeyPathAlgebra` (which re-exports `TypeFamilies`) for `OpticPathTypes` and `KeyPathRelationship`
 
 ### Changed
 
 - `Sources/KeyPathAlgebra/KeyPathRelationship.swift` — removed `KeyPathRelationship` enum (now in `TypeFamilies`); retained `classify(InductiveKeyPath, InductiveKeyPath)` overload
-- `Package.swift` — added `CasePathAlgebra` and `OpticAlgebra` library products and targets; updated `KeyPathAlgebraTests` to depend on both new targets
+- `Package.swift` — added `CasePathAlgebra` and `OpticsAlgebra` library products and targets; updated `KeyPathAlgebraTests` to depend on both new targets
 - `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — added `import CasePathAlgebra` (prism operators now in that module)
-- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — added `import CasePathAlgebra` and `import OpticAlgebra`; removed unused `import Foundation`
+- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — added `import CasePathAlgebra` and `import OpticsAlgebra`; removed unused `import Foundation`
 
 ### Removed
 
 - `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — moved to `CasePathAlgebra`
-- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — moved to `OpticAlgebra`
+- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — moved to `OpticsAlgebra`
 
 ### Build
 

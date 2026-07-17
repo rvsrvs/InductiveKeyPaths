@@ -1,7 +1,7 @@
 import CasePathAlgebra
 import ExampleModels
 import KeyPathAlgebra
-import OpticAlgebra
+import OpticsAlgebra
 import Testing
 
 @Lens(keyPath: \Company.division.region.hub)

@@ -55,4 +55,4 @@ For any `root: Root`, applying each component key path in sequence yields the sa
 
 ---
 
-See [[OpticAlgebra]] (P4–P6 as algebra laws), [[CategoryTheory]] (P1 as functoriality), [[PrismLaws]] (Q1–Q8: the Kleisli analogues).
+See [[OpticsAlgebra]] (P4–P6 as algebra laws), [[CategoryTheory]] (P1 as functoriality), [[PrismLaws]] (Q1–Q8: the Kleisli analogues).

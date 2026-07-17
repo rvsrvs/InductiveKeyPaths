@@ -35,8 +35,8 @@ let package = Package(
             targets: ["CasePathAlgebra"]
         ),
         .library(
-            name: "OpticAlgebra",
-            targets: ["OpticAlgebra"]
+            name: "OpticsAlgebra",
+            targets: ["OpticsAlgebra"]
         ),
         .executable(
             name: "InductiveKeyPathExamples",
@@ -112,7 +112,7 @@ let package = Package(
 
         // Mixed-optic algebra: operators that accept any OpticPathTypes (lens or prism).
         .target(
-            name: "OpticAlgebra",
+            name: "OpticsAlgebra",
             dependencies: [
                 "KeyPathAlgebra",
                 "CasePathAlgebra",
@@ -231,7 +231,7 @@ let package = Package(
             dependencies: [
                 "KeyPathAlgebra",
                 "CasePathAlgebra",
-                "OpticAlgebra",
+                "OpticsAlgebra",
                 "ExampleModels",
                 "TestFixtures",
             ],
@@ -248,12 +248,12 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // CasePathAlgebra and OpticAlgebra tests: AnyCasePath round-trips, prism operators, mixed-path algebra.
+        // CasePathAlgebra and OpticsAlgebra tests: AnyCasePath round-trips, prism operators, mixed-path algebra.
         .testTarget(
             name: "CasePathAlgebraTests",
             dependencies: [
                 "CasePathAlgebra",
-                "OpticAlgebra",
+                "OpticsAlgebra",
                 "KeyPathAlgebra",
                 "ExampleModels",
                 "TestFixtures",

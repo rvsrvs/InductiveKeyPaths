@@ -38,7 +38,7 @@ takeaway.
 - Core types: [[InductiveKeyPath]], [[InductiveCasePath]], [[KeyPathElement]], [[DependentTypes]]
 - Optics: [[Lens]], [[Prism]], [[AffineTraversal]]
 - Macros: [[MacroSystem]]
-- Theory: [[CategoryTheory]], [[GADT]], [[LensLaws]], [[PrismLaws]], [[OpticAlgebra]]
+- Theory: [[CategoryTheory]], [[GADT]], [[LensLaws]], [[PrismLaws]], [[OpticsAlgebra]]
 - Planning: [[PlanSeries]]
 
 ---

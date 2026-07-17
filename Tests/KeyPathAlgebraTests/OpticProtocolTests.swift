@@ -42,7 +42,7 @@ struct OpticProtocolConformanceTests {
 // MARK: - Phase 5.2 — Full algebra operator test suite
 
 @Suite("Optic algebra — full operator set")
-struct OpticAlgebraFullTests {
+struct OpticsAlgebraFullTests {
     /// >=~ : root is an ancestor of all descendants (including transitive)
     @Test
     func root_isAncestorOf_allDescendants() {

@@ -7,7 +7,7 @@ import KeyPathAlgebra
 // All operators below use the macro-generated CompanyDivisionRegionHub hierarchy.
 // CompanyDivisionRegionHub is produced by @Lens(keyPath: \Company.division.region.hub).
 
-public func runOpticAlgebraExamples() {
+public func runOpticsAlgebraExamples() {
     print("=== OpticTypes Path Algebra Examples (macro-generated CompanyDivisionRegionHub) ===")
     print()
 

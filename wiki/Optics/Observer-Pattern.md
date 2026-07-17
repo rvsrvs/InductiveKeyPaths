@@ -30,7 +30,7 @@ Change at: \Blog.featured.engagement.views
 ```
 
 The notification predicate is: *does the observer's registered path form a prefix of the changed path?*
-This is exactly the `>=~` (extensional `isSuperpath`) operator in [[OpticAlgebra]].
+This is exactly the `>=~` (extensional `isSuperpath`) operator in [[OpticsAlgebra]].
 
 ---
 
@@ -66,7 +66,7 @@ guard mine.count <= theirs.count else { return false }
 return zip(mine, theirs).allSatisfy { $0 == $1 }
 ```
 
-This is precisely `>=~` (extensional superpath) from [[OpticAlgebra]]. The observer entry captures
+This is precisely `>=~` (extensional superpath) from [[OpticsAlgebra]]. The observer entry captures
 this closure at registration time:
 
 ```swift
@@ -138,7 +138,7 @@ The full algebra is:
 | `theirs` is a strict prefix of `mine` | subpath (skip) |
 | no prefix relationship | unrelated (skip) |
 
-Use `classify(lhs, rhs)` from [[OpticAlgebra]] to get the full `KeyPathRelationship` enum.
+Use `classify(lhs, rhs)` from [[OpticsAlgebra]] to get the full `KeyPathRelationship` enum.
 
 ---
 
@@ -146,5 +146,5 @@ Use `classify(lhs, rhs)` from [[OpticAlgebra]] to get the full `KeyPathRelations
 
 `Sources/InductiveKeyPathExamples/ObserverPatternExamples.swift` — `runObserverPatternExamples()`
 
-See also: [[OpticAlgebra]] (`>=~`, `isSuperpath`, `classify`), [[InductiveKeyPath]],
+See also: [[OpticsAlgebra]] (`>=~`, `isSuperpath`, `classify`), [[InductiveKeyPath]],
 [[KeyPathElement]], [[GADT]]

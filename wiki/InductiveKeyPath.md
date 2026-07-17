@@ -28,7 +28,7 @@ This is the statement that the forgetful functor **U : FreeKeyPath → Swft** is
 
 **Normal form:** `componentKeyPaths: [AnyKeyPath]` — the cut-eliminated sequence of single-hop key paths. Two `InductiveKeyPath` values are the same morphism iff their component sequences are equal. Identity hops (`\.self`) are omitted.
 
-**Algebra:** extensional equality `~=`, prefix ordering `>=~`/`<=~`, `classify`. See [[OpticAlgebra]].
+**Algebra:** extensional equality `~=`, prefix ordering `>=~`/`<=~`, `classify`. See [[OpticsAlgebra]].
 
 **Macros:** `#inductive`, `@Inductive(keyPath:)`, `@Inductive(keyPath:)`. See [[MacroSystem]].
 

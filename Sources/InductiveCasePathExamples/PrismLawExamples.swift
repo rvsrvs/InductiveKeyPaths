@@ -30,10 +30,10 @@ public func runPrismLawExamples() {
 
     // Void payload: pending
     let pendingPath = HttpOutcome.Prisms.pending
-    let pendingRoundTrip = pendingPath.preview(pendingPath.review(()))
+    let pendingMatches = pendingPath.preview(pendingPath.review(())) != nil
     print("  pendingPath.review(()) → .pending")
-    print("  pendingPath.preview(.pending) → \(pendingRoundTrip != nil ? "Some(())" : "nil")")
-    print("  Round-trip preserved: \(pendingRoundTrip != nil)")
+    print("  pendingPath.preview(.pending) → \(pendingMatches ? "Some(())" : "nil")")
+    print("  Round-trip preserved: \(pendingMatches)")
     print()
 
     // Multi-value payload: serverError(Int, String)

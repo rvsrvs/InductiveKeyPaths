@@ -298,5 +298,5 @@ level through the shared `componentKeyPaths` normal form and the prefix partial-
 [[Optics/Van-Laarhoven]] · [[Optics/Iso]] · [[Optics/Traversal]] · [[Optics/CaseKeyPath]] ·
 [[InductiveKeyPath]] · [[InductiveCasePath]] · [[AffineTraversal]] ·
 [[Lens]] · [[LensLaws]] · [[Prism]] · [[PrismLaws]] ·
-[[OpticAlgebra]] · [[CategoryTheory]] · [[GADT]] · [[MacroSystem]] · [[PlanSeries]] ·
+[[OpticsAlgebra]] · [[CategoryTheory]] · [[GADT]] · [[MacroSystem]] · [[PlanSeries]] ·
 [[People/Edward-Kmett]] · [[Learning/Kmett-Lenses-Talk]]

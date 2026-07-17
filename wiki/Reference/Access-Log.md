@@ -40,5 +40,5 @@ This page is exempt from orphan / stale / demote lint rules. Do not hand-edit; i
 - 2026-07-15 -- [[Optics/_index]] -- ingest -- matched: "Optics hub cross-ref scan"
 - 2026-07-15 -- [[Optics/_index]] -- ingest -- matched: "Optics hub routing for Observer-Pattern"
 - 2026-07-15 -- [[InductiveKeyPath]] -- ingest -- matched: "isSuperpath / componentKeyPaths cross-ref"
-- 2026-07-15 -- [[OpticAlgebra]] -- ingest -- matched: ">=~ isSuperpath operator application"
+- 2026-07-15 -- [[OpticsAlgebra]] -- ingest -- matched: ">=~ isSuperpath operator application"
 - 2026-07-15 -- [[Optics/Observer-Pattern]] -- ingest -- matched: "new page: Observer/Invalidation Pattern"

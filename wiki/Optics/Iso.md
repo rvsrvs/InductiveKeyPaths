@@ -77,4 +77,4 @@ in Swft but is not a full Iso — it lacks the `reverseGet` direction. Potential
 - **Plan 4 / WritableLens foundation** — a read-write `KeyPath<S, A>` (WritableKeyPath) is
   *almost* an Iso when combined with its set function, but without bijectivity proof
 
-See [[Lens]], [[Prism]], [[AffineTraversal]], [[OpticAlgebra]], [[Reference/bow-optics]].
+See [[Lens]], [[Prism]], [[AffineTraversal]], [[OpticsAlgebra]], [[Reference/bow-optics]].
