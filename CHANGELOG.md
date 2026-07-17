@@ -4,6 +4,41 @@
 
 ---
 
+## [0.2.3] — Structural: Parallel Target Hierarchy
+
+### Added
+- `InductiveCasePathSyntax` target: prism-specific SwiftSyntax helpers
+- `InductiveCasePath` target and library product: `InductiveCasePath`, `InductiveCasePathElement`
+- `CasePathAlgebra` target and library product: `PrismPathAlgebra` operators
+- `OpticAlgebra` target and library product: mixed lens/prism operators (`>=~?`, `<=~?`, etc.)
+- `InductiveCasePathTests` test target
+- `CasePathAlgebraTests` test target
+- `Evolution.md` — import path migration table for symbols moved in 0.2.3
+- DocC comments on `InductiveCasePathElement`, `InductiveCasePath`, and `MixedPathAlgebra` operators
+
+### Changed
+- `InductiveKeyPathMacros` renamed to `OpticsMacros`; hosts both `@Inductive` and `@Prism`
+- `InductiveKeyPath` target now contains only lens-side types
+- `KeyPathAlgebra` target now contains only lens-side algebra
+- `InductiveKeyPathSyntax` target now contains only lens-side syntax helpers
+
+### Removed
+- `InductiveKeyPathMacros` target (replaced by `OpticsMacros`)
+- Prism types from `InductiveKeyPath` (moved to `InductiveCasePath`)
+- Prism algebra from `KeyPathAlgebra` (moved to `CasePathAlgebra`)
+- Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticAlgebra`)
+
+### Breaking
+- Callers that `import InductiveKeyPath` for `InductiveCasePath` types must now `import InductiveCasePath`
+- Callers that `import KeyPathAlgebra` for prism operators must now `import CasePathAlgebra`
+- Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticAlgebra`
+- `import InductiveKeyPathMacros` must be replaced with `import OpticsMacros`
+
+### Build
+- Clean build ✓ — all 177 tests pass; zero warnings across all targets
+
+---
+
 ## [Plan 2.3 — Phase 4] — 2026-07-16
 
 ### Context

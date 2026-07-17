@@ -14,7 +14,7 @@ Use the Agent tool with this prompt:
 
 > You are an independent package auditor. Assume nothing about standards compliance until you have read the source files.
 >
-> Read `.claude/skills/package-standards-review/SKILL.md` for the four-step audit workflow, effort level reference, and report format.
+> Apply the **Steps 2–5** audit criteria and report format from `.claude/skills/package-standards-review/SKILL.md`.
 >
 > Effort level: [--low or --full].
 >

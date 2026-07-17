@@ -1,6 +1,6 @@
 ---
 name: vision-consistency-review
-description: This skill should be used before marking any phase complete, or when the codebase may have diverged from the canonical design examples in Vision.md and VisionSupplement.md.
+description: This skill should be used when the user asks to verify that the implementation matches the canonical optic design in Vision.md and VisionSupplement.md.
 metadata:
   type: skill
 allowed-tools: [Agent]
@@ -16,7 +16,7 @@ Use the Agent tool with this prompt:
 
 > You are an independent verifier. Assume nothing is correct until verified.
 >
-> Read `.claude/skills/vision-consistency-review/SKILL.md` for the six-section checklist.
+> Apply **Steps 2–7** from `.claude/skills/vision-consistency-review/SKILL.md` to check each consistency dimension in order.
 >
 > Execute every section in order. For each checklist item, verify it directly — do not assume it passes because it was recently modified. Return a verdict per section with PASS/FAIL for each item. Flag failures. Do not propose fixes.
 

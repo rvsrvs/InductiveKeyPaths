@@ -47,6 +47,7 @@ public extension InductiveKeyPathElement {
 /// `any InductiveKeyPathElement<Next, Value>` is the idiomatic workaround:
 /// it erases `ChildNext` while preserving the two constraints that matter —
 /// the child's root equals `Next`, and the child's value equals `Value`.
+// swiftlint:disable:next no_unchecked_sendable
 public enum InductiveKeyPath<Root, Next, Value>: @unchecked Sendable, InductiveTypes {
     case branch(
         keyPath: KeyPath<Root, Next>,

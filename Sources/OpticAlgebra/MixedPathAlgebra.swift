@@ -15,6 +15,7 @@ infix operator ~=?: ComparisonPrecedence
 
 // MARK: - Mixed-path comparison operators
 
+/// Returns the structural relationship between two optic paths of any mix of lens and prism steps.
 public func classifyMixed<L: OpticPathTypes, R: OpticPathTypes>(
     _: L.Type, _: R.Type
 ) -> KeyPathRelationship where L.Root == R.Root {
@@ -32,6 +33,7 @@ public func classifyMixed<L: OpticPathTypes, R: OpticPathTypes>(
     return .unrelated
 }
 
+/// True when L's component sequence is a prefix of R's across any mix of lens and prism steps.
 public func >=~? <L: OpticPathTypes, R: OpticPathTypes>(
     lhs: L.Type, rhs: R.Type
 ) -> Bool where L.Root == R.Root {
@@ -58,6 +60,7 @@ public func <~? <L: OpticPathTypes, R: OpticPathTypes>(
     classifyMixed(lhs, rhs) == .subpath
 }
 
+/// Extensional equality: same component sequence regardless of lens/prism step origin.
 public func ~=? <L: OpticPathTypes, R: OpticPathTypes>(
     lhs: L.Type, rhs: R.Type
 ) -> Bool where L.Root == R.Root {

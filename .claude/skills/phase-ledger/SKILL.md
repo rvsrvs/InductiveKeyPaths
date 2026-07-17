@@ -1,6 +1,6 @@
 ---
 name: phase-ledger
-description: This skill should be used at the start of any plan implementation and immediately after committing each completed phase.
+description: This skill should be used when the user asks which phases are complete, when starting a new plan session to orient from the ledger, or after committing a phase to record it as done.
 ---
 
 # Phase Ledger

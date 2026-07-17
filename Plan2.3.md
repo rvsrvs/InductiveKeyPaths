@@ -607,14 +607,14 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All new public symbols have DocC comments
-- [ ] `Vision.md` / `VisionSupplement.md` reflect current target names (no stale names)
-- [ ] `Evolution.md` updated with import path migration note
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] CHANGELOG entry added covering all four phases
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols have DocC comments
+- [x] `Vision.md` / `VisionSupplement.md` reflect current target names (no stale names)
+- [x] `Evolution.md` updated with import path migration note
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] CHANGELOG entry added covering all four phases
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
