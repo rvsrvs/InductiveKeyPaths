@@ -4,6 +4,37 @@
 
 ---
 
+## [Plan 2.3 — Phase 3] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Create `CasePathAlgebra` and `OpticAlgebra` library targets by moving prism and mixed-optic algebra out of `KeyPathAlgebra`, leaving that target with lens-only algebra.
+
+### Added
+
+- `Sources/TypeFamilies/KeyPathRelationship.swift` — `KeyPathRelationship` enum promoted from `KeyPathAlgebra` to `TypeFamilies` so `CasePathAlgebra` (which does not depend on `KeyPathAlgebra`) can access it
+- `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — pure-prism algebra (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) moved from `KeyPathAlgebra`; operator declarations re-stated (Swift allows idempotent redeclaration across modules); instance-based overloads use `L.self`/`R.self` per coding standards
+- `Sources/OpticAlgebra/MixedPathAlgebra.swift` — mixed-optic algebra (`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`) moved from `KeyPathAlgebra`; imports `KeyPathAlgebra` (which re-exports `TypeFamilies`) for `OpticPathTypes` and `KeyPathRelationship`
+
+### Changed
+
+- `Sources/KeyPathAlgebra/KeyPathRelationship.swift` — removed `KeyPathRelationship` enum (now in `TypeFamilies`); retained `classify(InductiveKeyPath, InductiveKeyPath)` overload
+- `Package.swift` — added `CasePathAlgebra` and `OpticAlgebra` library products and targets; updated `KeyPathAlgebraTests` to depend on both new targets
+- `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — added `import CasePathAlgebra` (prism operators now in that module)
+- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — added `import CasePathAlgebra` and `import OpticAlgebra`; removed unused `import Foundation`
+
+### Removed
+
+- `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — moved to `CasePathAlgebra`
+- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — moved to `OpticAlgebra`
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; 177/177 tests pass
+
+---
+
 ## [Plan 2.3 — Phase 2] — 2026-07-16
 
 ### Context

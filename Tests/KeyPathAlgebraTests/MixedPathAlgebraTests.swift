@@ -1,6 +1,7 @@
+import CasePathAlgebra
 import ExampleModels
-import Foundation
 import KeyPathAlgebra
+import OpticAlgebra
 import Testing
 @testable import TestFixtures
 

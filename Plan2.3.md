@@ -421,17 +421,17 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `Sources/CasePathAlgebra/` contains `PrismPathAlgebra.swift` (and `AttachedMacros.swift` if split)
-- [ ] `Sources/OpticAlgebra/` contains `MixedPathAlgebra.swift`
-- [ ] `Sources/KeyPathAlgebra/` contains no prism or mixed-path files
-- [ ] `KeyPathAlgebra/Exports.swift` re-exports only lens-side modules
-- [ ] `Package.swift` exports `CasePathAlgebra` and `OpticAlgebra` as library products
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] All tests pass (`RunAllTests`)
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `Sources/CasePathAlgebra/` contains `PrismPathAlgebra.swift` (and `AttachedMacros.swift` if split)
+- [x] `Sources/OpticAlgebra/` contains `MixedPathAlgebra.swift`
+- [x] `Sources/KeyPathAlgebra/` contains no prism or mixed-path files
+- [x] `KeyPathAlgebra/Exports.swift` re-exports only lens-side modules
+- [x] `Package.swift` exports `CasePathAlgebra` and `OpticAlgebra` as library products
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] All tests pass (`RunAllTests`)
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

@@ -5,6 +5,8 @@
 //  Created by Van Simmons on 7/12/26.
 //
 
+import KeyPathAlgebra
+
 infix operator >=~?: ComparisonPrecedence
 infix operator <=~?: ComparisonPrecedence
 infix operator >~?: ComparisonPrecedence
@@ -13,13 +15,9 @@ infix operator ~=?: ComparisonPrecedence
 
 // MARK: - Mixed-path comparison operators
 
-// Returns nil when the comparison cannot be determined; the guard let in each
-// operator is forward-compatible scaffolding for future relaxation of the
-// root-type constraint when AffineTypes is introduced in Plan 3.
-
 public func classifyMixed<L: OpticPathTypes, R: OpticPathTypes>(
     _: L.Type, _: R.Type
-) -> KeyPathRelationship? where L.Root == R.Root {
+) -> KeyPathRelationship where L.Root == R.Root {
     let lc = L.components
     let rc = R.components
     if lc == rc {
@@ -37,14 +35,14 @@ public func classifyMixed<L: OpticPathTypes, R: OpticPathTypes>(
 public func >=~? <L: OpticPathTypes, R: OpticPathTypes>(
     lhs: L.Type, rhs: R.Type
 ) -> Bool where L.Root == R.Root {
-    guard let rel = classifyMixed(lhs, rhs) else { return false }
+    let rel = classifyMixed(lhs, rhs)
     return rel == .superpath || rel == .equal
 }
 
 public func <=~? <L: OpticPathTypes, R: OpticPathTypes>(
     lhs: L.Type, rhs: R.Type
 ) -> Bool where L.Root == R.Root {
-    guard let rel = classifyMixed(lhs, rhs) else { return false }
+    let rel = classifyMixed(lhs, rhs)
     return rel == .subpath || rel == .equal
 }
 

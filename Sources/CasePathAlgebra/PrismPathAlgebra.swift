@@ -5,6 +5,13 @@
 //  Created by Van Simmons on 7/9/26.
 //
 
+import TypeFamilies
+
+infix operator >=~: ComparisonPrecedence
+infix operator <=~: ComparisonPrecedence
+infix operator >~: ComparisonPrecedence
+infix operator <~: ComparisonPrecedence
+
 // MARK: - Transitive algebra on PrismTypes (metatype overloads)
 
 /// True when L's component sequence is a prefix of R's (L is an ancestor of R).
@@ -56,32 +63,32 @@ public func classify<L: PrismTypes, R: PrismTypes>(
 
 // MARK: - Instance-based convenience overloads
 
-public func >=~ <L: PrismTypes, R: PrismTypes>(lhs: L, rhs: R) -> Bool
+public func >=~ <L: PrismTypes, R: PrismTypes>(_: L, _: R) -> Bool
     where L.Root == R.Root
 {
-    type(of: lhs) >=~ type(of: rhs)
+    L.self >=~ R.self
 }
 
-public func <=~ <L: PrismTypes, R: PrismTypes>(lhs: L, rhs: R) -> Bool
+public func <=~ <L: PrismTypes, R: PrismTypes>(_: L, _: R) -> Bool
     where L.Root == R.Root
 {
-    type(of: lhs) <=~ type(of: rhs)
+    L.self <=~ R.self
 }
 
-public func >~ <L: PrismTypes, R: PrismTypes>(lhs: L, rhs: R) -> Bool
+public func >~ <L: PrismTypes, R: PrismTypes>(_: L, _: R) -> Bool
     where L.Root == R.Root
 {
-    type(of: lhs) >~ type(of: rhs)
+    L.self >~ R.self
 }
 
-public func <~ <L: PrismTypes, R: PrismTypes>(lhs: L, rhs: R) -> Bool
+public func <~ <L: PrismTypes, R: PrismTypes>(_: L, _: R) -> Bool
     where L.Root == R.Root
 {
-    type(of: lhs) <~ type(of: rhs)
+    L.self <~ R.self
 }
 
-public func ~= <L: PrismTypes, R: PrismTypes>(lhs: L, rhs: R) -> Bool
+public func ~= <L: PrismTypes, R: PrismTypes>(_: L, _: R) -> Bool
     where L.Root == R.Root
 {
-    type(of: lhs) ~= type(of: rhs)
+    L.self ~= R.self
 }

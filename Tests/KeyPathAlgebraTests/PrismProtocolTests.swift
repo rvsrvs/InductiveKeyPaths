@@ -1,3 +1,4 @@
+import CasePathAlgebra
 import ExampleModels
 import Foundation
 import KeyPathAlgebra
