@@ -46,6 +46,10 @@ let package = Package(
             name: "KeyPathAlgebraExamples",
             targets: ["KeyPathAlgebraExamples"]
         ),
+        .executable(
+            name: "InductiveCasePathExamples",
+            targets: ["InductiveCasePathExamples"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.4.0"),
@@ -95,6 +99,7 @@ let package = Package(
         ),
 
         // Prism-side algebra: PrismTypes path comparison operators and classify.
+        // Re-exports InductiveCasePath and TypeFamilies so callers only need `import CasePathAlgebra`.
         .target(
             name: "CasePathAlgebra",
             dependencies: [
@@ -179,6 +184,14 @@ let package = Package(
             name: "KeyPathAlgebraExamples",
             dependencies: ["KeyPathAlgebra", "ExampleModels"],
             path: "Sources/KeyPathAlgebraExamples",
+            swiftSettings: strict
+        ),
+
+        // Runnable examples showcasing the @Prism macro and InductiveCasePath.
+        .executableTarget(
+            name: "InductiveCasePathExamples",
+            dependencies: ["CasePathAlgebra", "ExampleModels"],
+            path: "Sources/InductiveCasePathExamples",
             swiftSettings: strict
         ),
 
