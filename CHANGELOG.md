@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 2.4 — Phase 1] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (`#inductive` Overloads for CasePath → InductiveCasePath).
+**Phase goal:** Add `AnyInductiveCasePath<Root, Value>` to the `InductiveCasePath` target — a Next-erased wrapper parallel to `AnyInductiveKeyPath` that conforms to `InductiveCasePathElement`, `Equatable`, and `Hashable`.
+
+### Added
+
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `AnyInductiveCasePath<Root, Value>` struct: stores `_preview`/`_review` closures captured at `init` (approved exception per Decision Log D3), conforms to `InductiveCasePathElement`, `Equatable`, `Hashable`, and `@unchecked Sendable`. Includes cross-type `==` operators against `InductiveCasePath<Root, some Any, Value>`.
+
+### Build
+
+- Clean build ✓ — all targets compile without errors or warnings; zero swiftlint violations.
+
+---
+
 ## [Plan 2.3 — Phase 6] — 2026-07-16
 
 ### Context
@@ -833,7 +850,9 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 1 | `0.1.0` | Prism Protocol Layer | ✓ Complete |
 | Plan 2 | `0.2.0` | InductiveCasePath: Value-Level Prism Structure | ✓ Complete |
 | Plan 2.1 | `0.2.1` | InductiveKeyPath + @Inductive macro | ✓ Complete |
-| Plan 2.2 | `0.2.2` | String-keyed Component Paths | Phase 6/7 in progress |
+| Plan 2.2 | `0.2.2` | String-keyed Component Paths | ✓ Complete |
+| Plan 2.3 | `0.2.3` | Parallel InductiveCasePath Target Hierarchy | ✓ Complete |
+| Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | Phase 1/8 in progress |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
