@@ -432,15 +432,30 @@ morphisms.
 
 ### 8.1 `#inductive` — Expression Term Former
 
-The expression macro constructs a morphism (an `InductiveKeyPath` value) from a
-composed key path literal. The key path must have an explicit root type so the
-macro can identify the source object without consulting the type checker:
+The expression macro constructs a morphism from a composed path literal. Two overloads
+are provided. The path literal must have an explicit root type so the macro can identify
+the source object without consulting the type checker.
+
+**Free-category morphism** (`InductiveKeyPath`) — from a `KeyPath` literal in **Swft**:
 
 ```swift
 #inductive(\GrandParent.parent1.base1.i)
 // term of the free category: GrandParent → Parent1 → Base1 → Int
 // expansion: InductiveKeyPath(\GrandParent.parent1, InductiveKeyPath(\.base1, \.i))
 // type: InductiveKeyPath<GrandParent, Parent1, Int>
+```
+
+**Free-Kleisli-category morphism** (`InductiveCasePath` / `AnyInductiveCasePath`) —
+from a `CasePath` literal in **Kleisli(Maybe)**:
+
+```swift
+// InductiveCasePath — Next preserved (explicit type annotation required)
+let p: InductiveCasePath<Root1, Branch1, Leaf1> = #inductive(\Root1.Cases.branch.left)
+// term of the free Kleisli category: Root1 → Branch1 → Leaf1
+
+// AnyInductiveCasePath — Next erased (default without annotation)
+let anyP = #inductive(\Root1.Cases.branch)
+// type: AnyInductiveCasePath<Root1, Branch1>
 ```
 
 The `#keypath` declaration macro wraps `#inductive` and emits a named `let` or
@@ -474,14 +489,14 @@ outer struct conforming to `DependentTypes` for the full path:
 
 ```swift
 @Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyToHub {}
-// CompanyToHub.Division.value        : Company → Division  (1-hop morphism)
-// CompanyToHub.Division.Region.value : Company → Region    (2-hop morphism)
-// CompanyToHub.Division.Region.Hub.value : Company → Hub   (3-hop morphism)
-// CompanyToHub.value                 : Company → Hub       (= Hub.value; the full morphism)
+public struct CompanyDivisionRegionHub {}
+// CompanyDivisionRegionHub.Division.value        : Company → Division  (1-hop morphism)
+// CompanyDivisionRegionHub.Division.Region.value : Company → Region    (2-hop morphism)
+// CompanyDivisionRegionHub.Division.Region.Hub.value : Company → Hub   (3-hop morphism)
+// CompanyDivisionRegionHub.value                 : Company → Hub       (= Hub.value; the full morphism)
 ```
 
-The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ Hub ≡ CompanyToHub`.
+The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ Hub ≡ CompanyDivisionRegionHub`.
 Every struct in the lattice is extensionally equal to every other struct whose `value`
 encodes the same morphism (`~=` is true across the lattice at equal depths).
 

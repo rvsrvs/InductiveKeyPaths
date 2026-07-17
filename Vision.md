@@ -234,6 +234,22 @@ Deeper paths nest further. The macro pads identity hops when the root type expre
 is a member-type access (e.g. `\D.Next.something`) so that Swift's generic constraint
 propagation can resolve intermediate types.
 
+The same `#inductive` macro constructs `InductiveCasePath` or `AnyInductiveCasePath`
+values when applied to a `CasePath` literal (`\Root.Cases.caseName`). Two result-type
+overloads are provided; the compiler selects based on the expected return type:
+
+```swift
+// Explicit annotation → InductiveCasePath (Next preserved in type)
+let p: InductiveCasePath<Root1, Branch1, Leaf1> = #inductive(\Root1.Cases.branch.left)
+// type: InductiveCasePath<Root1, Branch1, Leaf1>
+// Next = Branch1 statically preserved; further case hops are in the child.
+
+// No annotation → AnyInductiveCasePath (Next erased)
+let anyP = #inductive(\HttpOutcome.Cases.clientError)
+// type: AnyInductiveCasePath<HttpOutcome, Int>
+// Next erased; preview/review API identical, intermediate type absent from signature.
+```
+
 ### `#keypath` — named binding
 
 The declaration macro wraps `#inductive` and emits a `let` (or `static let`) declaration
@@ -256,17 +272,17 @@ path from `Root` up to that hop. Two syntactic forms are equivalent:
 ```swift
 // Rooted form — root type inline in the key path literal:
 @Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyToHub {}
+public struct CompanyDivisionRegionHub {}
 
 // Generic form — root type as a type argument, relative key path:
 @Inductive<Company>(keyPath: \.division.region.hub)
-public struct CompanyToHub {}
+public struct CompanyDivisionRegionHub {}
 ```
 
 Both expand identically:
 
 ```swift
-public struct CompanyToHub {
+public struct CompanyDivisionRegionHub {
     public typealias Root = Company
 
     public struct Division: DependentTypes {
@@ -283,7 +299,7 @@ public struct CompanyToHub {
     }
 }
 
-extension CompanyToHub: DependentTypes {
+extension CompanyDivisionRegionHub: DependentTypes {
     public static let value = InductiveKeyPath(\Company.division,
         InductiveKeyPath(\.region, \.hub))
     var next: D.Next.Type { D.Next.self }
@@ -296,7 +312,7 @@ extensionally equal (`~=`). The nested structs form a **lattice of prefixes** un
 superpath partial order:
 
 ```
-Division ≥ Region ≥ Hub ≡ CompanyToHub.value
+Division ≥ Region ≥ Hub ≡ CompanyDivisionRegionHub.value
 ```
 
 Intermediate struct names are derived by UpperCamelCase-converting each key path
@@ -483,10 +499,10 @@ to a protocol stack rooted at `OpticTypes`. The stack is a complement to the val
 Plan 1 adds `PrismTypes` as a second leaf alongside `LensTypes`, one for each
 source-type shape:
 
-| Leaf protocol | Step type                         | Source structure |
-| :------------ | :-------------------------------- | :--------------- |
-| `LensTypes`   | `KeyPath<Predecessor, Value>`     | product (struct) |
-| `PrismTypes`  | `CaseKeyPath<Predecessor, Value>` | sum (enum)       |
+| Leaf protocol | Step type                         | Source structure | `#inductive` literal   |
+| :------------ | :-------------------------------- | :--------------- | :--------------------- |
+| `LensTypes`   | `KeyPath<Predecessor, Value>`     | product (struct) | `\Root.a.b`            |
+| `PrismTypes`  | `CaseKeyPath<Predecessor, Value>` | sum (enum)       | `\Root.Cases.caseName` |
 
 ### The Four Protocols
 

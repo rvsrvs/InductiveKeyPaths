@@ -87,7 +87,7 @@ In the monomorphic `Prism<S,A>`, this simplifies to `Option<A>`.
 | Any | Setter | Setter |
 | Any | Fold | Fold |
 
-This composition table is the target algebra for InductiveKeyPath. See [[OpticAlgebra]].
+This composition table is the target algebra for InductiveKeyPath. See [[OpticsAlgebra]].
 
 ## State / Reader Integration
 
@@ -106,4 +106,4 @@ Bow implements `modifyF<F: Functor>` using `Kind<F, T>` — the library's HKT en
 (Yallop / Leo White approach mentioned in [[Content/Rocca-Why-Monads-2018]]). This allows optic
 methods to be generic over functors/applicatives/monads at the cost of `Kind<>` wrapping boilerplate.
 
-See [[Lens]], [[Prism]], [[Optics/Iso]], [[AffineTraversal]], [[OpticAlgebra]], [[TypeTheory/Monad]].
+See [[Lens]], [[Prism]], [[Optics/Iso]], [[AffineTraversal]], [[OpticsAlgebra]], [[TypeTheory/Monad]].

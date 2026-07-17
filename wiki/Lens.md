@@ -32,4 +32,4 @@ Bow's `+` composition operator corresponds to InductiveKeyPath's `branch(keyPath
 Bow's `extract()`/`update()`/`assign()` bridge a lens to `State<S,A>` — same pattern as
 `InductiveKeyPath`'s Kleisli lifting described in [[CategoryTheory]].
 
-See [[LensLaws]] (P1–P8), [[OpticAlgebra]], [[MacroSystem]], [[PlanSeries]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (pragmatic intro with laws).
+See [[LensLaws]] (P1–P8), [[OpticsAlgebra]], [[MacroSystem]], [[PlanSeries]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (pragmatic intro with laws).

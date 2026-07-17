@@ -25,83 +25,91 @@ struct OpticProtocolConformanceTests {
 
     // isImmediateParent returns true for adjacent pairs.
     // Non-adjacent pairs are a compile error — e.g.:
-    //   CompanyToHub.isImmediateParent(of: CompanyToHub.Division.Region.self)
+    //   CompanyDivisionRegionHub.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self)
     // fails because Region.Predecessor == Division.Value, not Company.
     @Test
     func isImmediateParent_adjacentPairsReturnTrue() {
-        #expect(CompanyToHub.isImmediateParent(of: CompanyToHub.Division.self))
-        #expect(CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.self))
-        #expect(CompanyToHub.Division.Region.isImmediateParent(of: CompanyToHub.Division.Region.Hub.self))
+        #expect(CompanyDivisionRegionHub.isImmediateParent(of: CompanyDivisionRegionHub.Division.self))
+        #expect(CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self))
+        #expect(
+            CompanyDivisionRegionHub.Division.Region.isImmediateParent(
+                of: CompanyDivisionRegionHub.Division.Region.Hub.self
+            )
+        )
     }
 }
 
 // MARK: - Phase 5.2 — Full algebra operator test suite
 
 @Suite("Optic algebra — full operator set")
-struct OpticAlgebraFullTests {
+struct OpticsAlgebraFullTests {
     /// >=~ : root is an ancestor of all descendants (including transitive)
     @Test
     func root_isAncestorOf_allDescendants() {
-        #expect(CompanyToHub.self >=~ CompanyToHub.Division.self)
-        #expect(CompanyToHub.self >=~ CompanyToHub.Division.Region.self)
-        #expect(CompanyToHub.self >=~ CompanyToHub.Division.Region.Hub.self)
+        #expect(CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHub.Division.self)
+        #expect(CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHub.Division.Region.self)
+        #expect(CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHub.Division.Region.Hub.self)
     }
 
     /// >=~ : leaf is NOT an ancestor of its ancestors
     @Test
     func leaf_isNotAncestorOf_ancestors() {
-        #expect(!(CompanyToHub.Division.Region.Hub.self >=~ CompanyToHub.self))
-        #expect(!(CompanyToHub.Division.Region.Hub.self >=~ CompanyToHub.Division.self))
+        #expect(!(CompanyDivisionRegionHub.Division.Region.Hub.self >=~ CompanyDivisionRegionHub.self))
+        #expect(!(CompanyDivisionRegionHub.Division.Region.Hub.self >=~ CompanyDivisionRegionHub.Division.self))
     }
 
     /// <=~ : subpath operator
     @Test
     func subpath_operator() {
-        #expect(CompanyToHub.Division.Region.Hub.self <=~ CompanyToHub.self)
-        #expect(CompanyToHub.Division.Region.self <=~ CompanyToHub.Division.self)
-        #expect(!(CompanyToHub.self <=~ CompanyToHub.Division.self))
+        #expect(CompanyDivisionRegionHub.Division.Region.Hub.self <=~ CompanyDivisionRegionHub.self)
+        #expect(CompanyDivisionRegionHub.Division.Region.self <=~ CompanyDivisionRegionHub.Division.self)
+        #expect(!(CompanyDivisionRegionHub.self <=~ CompanyDivisionRegionHub.Division.self))
     }
 
     /// >~ : strict superpath — excludes reflexive case
     @Test
     func strict_superpath_operator() {
-        #expect(CompanyToHub.Division.self >~ CompanyToHub.Division.Region.self)
-        #expect(!(CompanyToHub.Division.self >~ CompanyToHub.Division.self))
+        #expect(CompanyDivisionRegionHub.Division.self >~ CompanyDivisionRegionHub.Division.Region.self)
+        #expect(!(CompanyDivisionRegionHub.Division.self >~ CompanyDivisionRegionHub.Division.self))
     }
 
     /// <~ : strict subpath — excludes reflexive case
     @Test
     func strict_subpath_operator() {
-        #expect(CompanyToHub.Division.Region.Hub.self <~ CompanyToHub.Division.self)
-        #expect(!(CompanyToHub.Division.self <~ CompanyToHub.Division.self))
+        #expect(CompanyDivisionRegionHub.Division.Region.Hub.self <~ CompanyDivisionRegionHub.Division.self)
+        #expect(!(CompanyDivisionRegionHub.Division.self <~ CompanyDivisionRegionHub.Division.self))
     }
 
     /// ~= : extensional equality — different Swift types, same component sequence
     @Test
     func extensional_equality_differentTypes_samePath() {
-        // AlternateDivisionPath.Division and CompanyToHub.Division are distinct types
-        // generated from two different @Inductive(keyPath:) declarations, both
+        // AlternateDivisionPath.Division and CompanyDivisionRegionHub.Division are distinct types
+        // generated from two different @Lens(keyPath:) declarations, both
         // rooted at \Company.division — components = [\Company.division] for each.
-        #expect(AlternateDivisionPath.Division.self ~= CompanyToHub.Division.self)
+        #expect(AlternateDivisionPath.Division.self ~= CompanyDivisionRegionHub.Division.self)
     }
 
     /// classify — .equal
     @Test
     func classify_equal() {
-        #expect(classify(CompanyToHub.Division.self, CompanyToHub.Division.self) == .equal)
+        #expect(classify(CompanyDivisionRegionHub.Division.self, CompanyDivisionRegionHub.Division.self) == .equal)
     }
 
     /// classify — .superpath
     @Test
     func classify_superpath() {
-        #expect(classify(CompanyToHub.self, CompanyToHub.Division.Region.Hub.self) == .superpath)
-        #expect(classify(CompanyToHub.Division.self, CompanyToHub.Division.Region.Hub.self) == .superpath)
+        #expect(classify(CompanyDivisionRegionHub.self, CompanyDivisionRegionHub.Division.Region.Hub.self) == .superpath)
+        #expect(
+            classify(CompanyDivisionRegionHub.Division.self, CompanyDivisionRegionHub.Division.Region.Hub.self) == .superpath
+        )
     }
 
     /// classify — .subpath
     @Test
     func classify_subpath() {
-        #expect(classify(CompanyToHub.Division.Region.Hub.self, CompanyToHub.Division.self) == .subpath)
+        #expect(
+            classify(CompanyDivisionRegionHub.Division.Region.Hub.self, CompanyDivisionRegionHub.Division.self) == .subpath
+        )
     }
 
     /// classify — .unrelated: two siblings from GrandParent that diverge at the first hop

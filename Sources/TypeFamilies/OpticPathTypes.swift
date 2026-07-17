@@ -21,10 +21,10 @@
 ///
 /// ```swift
 /// // ✓ Compiles — Region.Predecessor == Division.Value
-/// CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.self)
+/// CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self)
 ///
 /// // ✗ Compile error — Hub.Predecessor == Region, not Division
-/// CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.Hub.self)
+/// CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.Hub.self)
 /// ```
 ///
 /// Passing a non-adjacent child is a **compile error**, not a runtime `false`.

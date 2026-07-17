@@ -42,7 +42,7 @@ A compounding knowledge base for the InductiveKeyPath project. Maintained by Cla
 | [[GADT]] | Why Swift needs a GADT workaround; existential encoding today; `IKPBranch`/`IKPLeaf` future |
 | [[LensLaws]] | P1–P8: formal properties every correct `InductiveKeyPath` implementation must satisfy |
 | [[PrismLaws]] | Q1–Q8 + classical prism round-trip laws |
-| [[OpticAlgebra]] | `componentKeyPaths`, `~=`, `>=~`/`<=~`, `classify`, prefix partial order |
+| [[OpticsAlgebra]] | `componentKeyPaths`, `~=`, `>=~`/`<=~`, `classify`, prefix partial order |
 
 ## Plan Series
 

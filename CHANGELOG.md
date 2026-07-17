@@ -4,6 +4,138 @@
 
 ---
 
+## [Plan 2.4 — Phase 8] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Create the `0.2.4` release commit and annotated tag on the current HEAD.
+
+### Build
+- Clean build ✓ — working tree clean; tag `0.2.4` created on master merge commit via `gh-pr-merge`.
+
+---
+
+## [0.2.4] — 2026-07-17
+
+### Added
+- `AnyInductiveCasePath<Root, Value>` — `Next`-erased prism-side wrapper (parallel to `AnyInductiveKeyPath`)
+- `#inductive(CasePath<Root,Value>) -> InductiveCasePath<Root,Next,Value>` macro overload
+- `#inductive(CasePath<Root,Value>) -> AnyInductiveCasePath<Root,Value>` macro overload
+- `InductiveCasePathMacro` and `AnyInductiveCasePathMacro` in `OpticsMacros`
+- `ExprSyntax+InductiveCasePath.swift` code-gen helpers in `InductiveCasePathSyntax`
+- Clean-room `@Prism` enum fixtures in `TestFixtures` (`Root1`, `Branch1`, `Leaf1`, `Leaf2`)
+- `CasePathExpansionTests.swift` — snapshot expansion tests for both macro types
+- `InductiveCasePathMacroTests.swift` — runtime, law, and partial-order tests via `#inductive`
+- `InductiveCasePathExamples` examples updated to use `#inductive` throughout
+
+---
+
+## [Plan 2.4 — Phase 6] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Rewrite `InductiveCasePathExamples` to use `#inductive`-constructed paths throughout, mirroring the `InductiveKeyPathExamples` structure.
+
+### Changed
+- `Sources/InductiveCasePathExamples/DeepPathExamples.swift` — replaced both manual `InductiveCasePath(...)` constructions with `#inductive(\HttpOutcome.Cases.success.data)`; updated comments to explain type-annotation-driven overload selection.
+- `Sources/InductiveCasePathExamples/PartialOrderExamples.swift` — replaced `InductiveCasePath(...)` calls for `dataPath` and `redirectPath` with `#inductive(\HttpOutcome.Cases.success.data)` and `#inductive(\HttpOutcome.Cases.success.redirect)`.
+- `Sources/InductiveCasePathExamples/BasicExamples.swift` — added `AnyInductiveCasePath` demonstration section showing `#inductive(\HttpOutcome.Cases.clientError)` without a type annotation selects the Next-erased overload.
+
+### Build
+- Clean build ✓ — zero warnings; `swiftformat` reformatted one file (double-space → single-space in inline comment); zero swiftlint violations; no new code-review violations in phase delta.
+
+---
+
+## [Plan 2.4 — Phase 5] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Add clean-room `@Prism` enum fixtures to `TestFixtures` and runtime + prism-law tests exercising `#inductive`-constructed paths through all invariant scenarios.
+
+### Added
+- `Tests/TestFixtures/CasePathFixtures.swift` — four `@Prism` enums (`Leaf1`, `Leaf2`, `Branch1`, `Root1`) with `Sendable` and `Equatable` conformance, clean-room fixtures for `#inductive` macro runtime tests.
+- `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` — 10 tests covering leaf construction, void construction, 2-hop, 3-hop, `AnyInductiveCasePath` round-trip, prism laws 1 and 2, partial order, equality, and cross-type equality.
+
+### Changed
+- `Package.swift` — added `InductiveCasePath` to `TestFixtures` target dependencies (required for `@Prism` macro in `CasePathFixtures.swift`); updated target comment to reflect all test targets use it.
+
+### Build
+- Clean build ✓ — 182/182 tests pass (10 new + 172 existing); zero swiftformat/swiftlint violations; zero code-review findings.
+
+---
+
+## [Plan 2.4 — Phase 4] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Add snapshot expansion tests covering 1-hop, 2-hop, 3-hop, and error cases for `#inductive(CasePath)` overloads.
+
+### Added
+- `Tests/InductiveMacroTests/CasePathExpansionTests.swift` — `CasePathExpansionTests` suite (6 tests: 1-hop value, 1-hop void, 2-hop, 3-hop, missing-root diagnostic, missing-literal diagnostic) and `AnyInductiveCasePathExpansionTests` suite (1 test: 1-hop wrapper).
+
+### Build
+- Clean build ✓ — 27/27 InductiveMacroTests pass (7 new + 20 existing); zero swiftformat/swiftlint violations; zero code-review findings.
+
+---
+
+## [Plan 2.4 — Phase 3] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Add `InductiveCasePathMacro` and `AnyInductiveCasePathMacro` to `OpticsMacros`, register both in `Plugin.swift`, and declare two new `#inductive` overloads in `InductiveCasePath/Macros.swift`.
+
+### Added
+- `Sources/OpticsMacros/InductiveCasePathMacro.swift` — `InductiveCasePathMacro` (expands `#inductive(CasePath)` → `InductiveCasePath(...)`) and `AnyInductiveCasePathMacro` (wraps the inner result in `AnyInductiveCasePath(...)`), both conforming to `ExpressionMacro`.
+
+### Changed
+- `Sources/OpticsMacros/Plugin.swift` — registered `InductiveCasePathMacro.self` and `AnyInductiveCasePathMacro.self` in the `providingMacros` array.
+- `Sources/InductiveCasePath/Macros.swift` — added two `@freestanding(expression)` `#inductive` overloads: one returning `InductiveCasePath<Root, Next, Value>` and one returning `AnyInductiveCasePath<Root, Value>`, both dispatching to `OpticsMacros`.
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; zero swiftlint violations; no overload ambiguity.
+
+---
+
+## [Plan 2.4 — Phase 2] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Add SwiftSyntax construction helpers for leaf, two-hop, and branch `InductiveCasePath` initializer calls, parallel to `ExprSyntax+InductiveKeyPath.swift`.
+
+### Added
+- `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` — public `init(inductiveCasePath:components:)` entry point plus three internal AST-building inits (`inductiveCasePathLeaf`, `inductiveCasePathTwoHops`, `inductiveCasePathBranch`) and two private helpers (`drainUppercasePrefix`, `inductiveCasePathBody`) to keep the main init under 20 executable lines.
+
+### Changed
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — promoted `init(absoluteKeyPath:component:)` and `init(relativeKeyPath:)` from internal to `public` so `InductiveCasePathSyntax` (a separate module) can import them.
+
+### Build
+- Clean build ✓ — full `InductiveKeyPath-Package` scheme, zero errors and zero warnings.
+
+---
+
+## [Plan 2.4 — Phase 1] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (`#inductive` Overloads for CasePath → InductiveCasePath).
+**Phase goal:** Add `AnyInductiveCasePath<Root, Value>` to the `InductiveCasePath` target — a Next-erased wrapper parallel to `AnyInductiveKeyPath` that conforms to `InductiveCasePathElement`, `Equatable`, and `Hashable`.
+
+### Added
+
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `AnyInductiveCasePath<Root, Value>` struct: stores `_preview`/`_review` closures captured at `init` (approved exception per Decision Log D3), conforms to `InductiveCasePathElement`, `Equatable`, `Hashable`, and `@unchecked Sendable`. Includes cross-type `==` operators against `InductiveCasePath<Root, some Any, Value>`.
+
+### Build
+
+- Clean build ✓ — all targets compile without errors or warnings; zero swiftlint violations.
+
+---
+
 ## [Plan 2.3 — Phase 6] — 2026-07-16
 
 ### Context
@@ -22,7 +154,7 @@
 - `InductiveCasePathSyntax` target: prism-specific SwiftSyntax helpers
 - `InductiveCasePath` target and library product: `InductiveCasePath`, `InductiveCasePathElement`
 - `CasePathAlgebra` target and library product: `PrismPathAlgebra` operators
-- `OpticAlgebra` target and library product: mixed lens/prism operators (`>=~?`, `<=~?`, etc.)
+- `OpticsAlgebra` target and library product: mixed lens/prism operators (`>=~?`, `<=~?`, etc.)
 - `InductiveCasePathTests` test target
 - `CasePathAlgebraTests` test target
 - `Evolution.md` — import path migration table for symbols moved in 0.2.3
@@ -38,12 +170,12 @@
 - `InductiveKeyPathMacros` target (replaced by `OpticsMacros`)
 - Prism types from `InductiveKeyPath` (moved to `InductiveCasePath`)
 - Prism algebra from `KeyPathAlgebra` (moved to `CasePathAlgebra`)
-- Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticAlgebra`)
+- Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticsAlgebra`)
 
 ### Breaking
 - Callers that `import InductiveKeyPath` for `InductiveCasePath` types must now `import InductiveCasePath`
 - Callers that `import KeyPathAlgebra` for prism operators must now `import CasePathAlgebra`
-- Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticAlgebra`
+- Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticsAlgebra`
 - `import InductiveKeyPathMacros` must be replaced with `import OpticsMacros`
 
 ### Build
@@ -62,7 +194,7 @@
 
 - `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — migrated from `InductiveKeyPathTests`; prism-type invariants (Q1–Q8) and prism laws; imports cleaned up to `InductiveCasePath` + `TypeFamilies` (required for `@Prism` macro expansion)
 - `Tests/CasePathAlgebraTests/PrismProtocolTests.swift` — migrated from `KeyPathAlgebraTests`; `AnyCasePath` round-trip laws, `CasePathable` subscript API, `PrismTypes` static API, pure-prism algebra; untyped `throws` replaced with `guard let` + `Issue.record`
-- `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — migrated from `KeyPathAlgebraTests`; mixed-path algebra (`classifyMixed`, `>=~?` etc.); `CompanyToHub` redeclared locally via `@Inductive(keyPath: \Company.division.region.hub)` using `ExampleModels.Company`
+- `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — migrated from `KeyPathAlgebraTests`; mixed-path algebra (`classifyMixed`, `>=~?` etc.); `CompanyDivisionRegionHub` redeclared locally via `@Inductive(keyPath: \Company.division.region.hub)` using `ExampleModels.Company`
 
 ### Changed
 
@@ -85,25 +217,25 @@
 ### Context
 
 **Plan series:** Plan 2.3 (see Plan2.3.md).
-**Phase goal:** Create `CasePathAlgebra` and `OpticAlgebra` library targets by moving prism and mixed-optic algebra out of `KeyPathAlgebra`, leaving that target with lens-only algebra.
+**Phase goal:** Create `CasePathAlgebra` and `OpticsAlgebra` library targets by moving prism and mixed-optic algebra out of `KeyPathAlgebra`, leaving that target with lens-only algebra.
 
 ### Added
 
 - `Sources/TypeFamilies/KeyPathRelationship.swift` — `KeyPathRelationship` enum promoted from `KeyPathAlgebra` to `TypeFamilies` so `CasePathAlgebra` (which does not depend on `KeyPathAlgebra`) can access it
 - `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — pure-prism algebra (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) moved from `KeyPathAlgebra`; operator declarations re-stated (Swift allows idempotent redeclaration across modules); instance-based overloads use `L.self`/`R.self` per coding standards
-- `Sources/OpticAlgebra/MixedPathAlgebra.swift` — mixed-optic algebra (`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`) moved from `KeyPathAlgebra`; imports `KeyPathAlgebra` (which re-exports `TypeFamilies`) for `OpticPathTypes` and `KeyPathRelationship`
+- `Sources/OpticsAlgebra/MixedPathAlgebra.swift` — mixed-optic algebra (`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`) moved from `KeyPathAlgebra`; imports `KeyPathAlgebra` (which re-exports `TypeFamilies`) for `OpticPathTypes` and `KeyPathRelationship`
 
 ### Changed
 
 - `Sources/KeyPathAlgebra/KeyPathRelationship.swift` — removed `KeyPathRelationship` enum (now in `TypeFamilies`); retained `classify(InductiveKeyPath, InductiveKeyPath)` overload
-- `Package.swift` — added `CasePathAlgebra` and `OpticAlgebra` library products and targets; updated `KeyPathAlgebraTests` to depend on both new targets
+- `Package.swift` — added `CasePathAlgebra` and `OpticsAlgebra` library products and targets; updated `KeyPathAlgebraTests` to depend on both new targets
 - `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — added `import CasePathAlgebra` (prism operators now in that module)
-- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — added `import CasePathAlgebra` and `import OpticAlgebra`; removed unused `import Foundation`
+- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — added `import CasePathAlgebra` and `import OpticsAlgebra`; removed unused `import Foundation`
 
 ### Removed
 
 - `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — moved to `CasePathAlgebra`
-- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — moved to `OpticAlgebra`
+- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — moved to `OpticsAlgebra`
 
 ### Build
 
@@ -286,7 +418,7 @@
 - `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — root-node extension emits `[String]` instead of `[AnyKeyPath]`; `nonisolated(unsafe)` removed from `components` (unnecessary for Sendable `[String]`)
 - `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — generates `[String]` with string-literal component names instead of key-path expressions; `nonisolated(unsafe)` removed from `components`
 - `Sources/InductiveKeyPathSyntax/EnumDeclSyntax+Prisms.swift` — prism-node `components` type changed to `[String]`; body changed from `[caseStep]` to `[c.name]` string literal
-- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — hand-written `ExpandedCompanyToHub` conformances updated to `[String]` with provisional `[]`
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — hand-written `ExpandedCompanyDivisionRegionHub` conformances updated to `[String]` with provisional `[]`
 - `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — Q3 assertions updated from `[CasePath]` comparisons to provisional `[]`
 - `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — componentKeyPaths cut-elimination assertions updated to provisional `[]`
 - `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — componentKeyPaths structural assertions updated to provisional `[]`
@@ -833,7 +965,9 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 1 | `0.1.0` | Prism Protocol Layer | ✓ Complete |
 | Plan 2 | `0.2.0` | InductiveCasePath: Value-Level Prism Structure | ✓ Complete |
 | Plan 2.1 | `0.2.1` | InductiveKeyPath + @Inductive macro | ✓ Complete |
-| Plan 2.2 | `0.2.2` | String-keyed Component Paths | Phase 6/7 in progress |
+| Plan 2.2 | `0.2.2` | String-keyed Component Paths | ✓ Complete |
+| Plan 2.3 | `0.2.3` | Parallel InductiveCasePath Target Hierarchy | ✓ Complete |
+| Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | ✓ Complete |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

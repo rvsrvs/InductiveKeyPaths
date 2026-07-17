@@ -15,7 +15,7 @@ into dedicated targets. Importing the old modules for these symbols is now an er
 |:--|:--|:--|
 | `InductiveCasePath`, `InductiveCasePathElement` | `import InductiveKeyPath` | `import InductiveCasePath` |
 | `PrismPathAlgebra` operators (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) | `import KeyPathAlgebra` | `import CasePathAlgebra` |
-| Mixed-path operators (`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`) | `import KeyPathAlgebra` | `import OpticAlgebra` |
+| Mixed-path operators (`>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed`) | `import KeyPathAlgebra` | `import OpticsAlgebra` |
 | `@Prism` macro | `import InductiveKeyPathMacros` | `import OpticsMacros` |
 
 **Do not** `import InductiveKeyPath` for prism types — they no longer live there.

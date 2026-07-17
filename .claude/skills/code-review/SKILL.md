@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: This skill should be used after writing or modifying Swift files, before marking a phase complete, or before creating a PR.
+description: This skill should be used when Swift files have been written or modified, before marking a phase complete, or before creating a PR.
 allowed-tools: [Read, Bash, Skill, Agent]
 ---
 
@@ -41,12 +41,12 @@ Use the Agent tool with this prompt:
 
 > You are an independent code reviewer. Assume nothing about code quality until you have read the changed files.
 >
-> Read `.claude/skills/code-review/SKILL.md` for the review checklist, effort levels, and violation report format.
+> Apply the **`## Review checklist`** steps (Steps 1–4) and the **`## Effort levels`** section from `.claude/skills/code-review/SKILL.md`. Use the **`## Report format`** section for output format.
 >
 > Changed files: [list the changed files].
 > Effort level: [low or full — default is low for phase gates].
 >
-> Execute the full checklist for the specified effort level. Return a violation report per the format in the "Report format" section. Flag each issue with FILE, RULE, CODE, FIX. Do not propose architectural changes.
+> Execute the checklist steps for the specified effort level. Return a violation report per the `## Report format` section. Flag each issue with FILE, RULE, CODE, FIX. Do not propose architectural changes.
 
 Report the agent's verdict to the user.
 

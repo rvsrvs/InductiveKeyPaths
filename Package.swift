@@ -35,8 +35,8 @@ let package = Package(
             targets: ["CasePathAlgebra"]
         ),
         .library(
-            name: "OpticAlgebra",
-            targets: ["OpticAlgebra"]
+            name: "OpticsAlgebra",
+            targets: ["OpticsAlgebra"]
         ),
         .executable(
             name: "InductiveKeyPathExamples",
@@ -45,6 +45,10 @@ let package = Package(
         .executable(
             name: "KeyPathAlgebraExamples",
             targets: ["KeyPathAlgebraExamples"]
+        ),
+        .executable(
+            name: "InductiveCasePathExamples",
+            targets: ["InductiveCasePathExamples"]
         ),
     ],
     dependencies: [
@@ -82,7 +86,7 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Path algebra: OpticTypes protocol stack, all algebra operators, @Inductive macro.
+        // Path algebra: OpticTypes protocol stack, all algebra operators, @Lens macro.
         // Re-exports InductiveKeyPath and TypeFamilies so callers only need `import KeyPathAlgebra`.
         .target(
             name: "KeyPathAlgebra",
@@ -95,6 +99,7 @@ let package = Package(
         ),
 
         // Prism-side algebra: PrismTypes path comparison operators and classify.
+        // Re-exports InductiveCasePath and TypeFamilies so callers only need `import CasePathAlgebra`.
         .target(
             name: "CasePathAlgebra",
             dependencies: [
@@ -107,7 +112,7 @@ let package = Package(
 
         // Mixed-optic algebra: operators that accept any OpticPathTypes (lens or prism).
         .target(
-            name: "OpticAlgebra",
+            name: "OpticsAlgebra",
             dependencies: [
                 "KeyPathAlgebra",
                 "CasePathAlgebra",
@@ -174,11 +179,19 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Runnable examples showcasing the KeyPathAlgebra @Inductive macro and OpticTypes algebra.
+        // Runnable examples showcasing the KeyPathAlgebra @Lens macro and OpticTypes algebra.
         .executableTarget(
             name: "KeyPathAlgebraExamples",
             dependencies: ["KeyPathAlgebra", "ExampleModels"],
             path: "Sources/KeyPathAlgebraExamples",
+            swiftSettings: strict
+        ),
+
+        // Runnable examples showcasing the @Prism macro and InductiveCasePath.
+        .executableTarget(
+            name: "InductiveCasePathExamples",
+            dependencies: ["CasePathAlgebra", "ExampleModels"],
+            path: "Sources/InductiveCasePathExamples",
             swiftSettings: strict
         ),
 
@@ -193,10 +206,10 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Shared fixture types used by InductiveKeyPathTests and KeyPathAlgebraTests.
+        // Shared fixture types used across all test targets.
         .target(
             name: "TestFixtures",
-            dependencies: ["KeyPathAlgebra"],
+            dependencies: ["KeyPathAlgebra", "InductiveCasePath"],
             path: "Tests/TestFixtures",
             swiftSettings: strict
         ),
@@ -212,13 +225,13 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // Algebra-layer tests: @Inductive macro runtime and OpticTypes protocol stack (lens-side).
+        // Algebra-layer tests: @Lens macro runtime and OpticTypes protocol stack (lens-side).
         .testTarget(
             name: "KeyPathAlgebraTests",
             dependencies: [
                 "KeyPathAlgebra",
                 "CasePathAlgebra",
-                "OpticAlgebra",
+                "OpticsAlgebra",
                 "ExampleModels",
                 "TestFixtures",
             ],
@@ -235,12 +248,12 @@ let package = Package(
             swiftSettings: strict
         ),
 
-        // CasePathAlgebra and OpticAlgebra tests: AnyCasePath round-trips, prism operators, mixed-path algebra.
+        // CasePathAlgebra and OpticsAlgebra tests: AnyCasePath round-trips, prism operators, mixed-path algebra.
         .testTarget(
             name: "CasePathAlgebraTests",
             dependencies: [
                 "CasePathAlgebra",
-                "OpticAlgebra",
+                "OpticsAlgebra",
                 "KeyPathAlgebra",
                 "ExampleModels",
                 "TestFixtures",

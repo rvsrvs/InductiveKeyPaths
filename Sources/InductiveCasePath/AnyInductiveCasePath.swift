@@ -1,0 +1,61 @@
+import TypeFamilies
+
+// MARK: - AnyInductiveCasePath
+
+/// A type-erased `InductiveCasePathElement` that drops the `Next` type parameter.
+///
+/// Use when the intermediate type is irrelevant — e.g. for local bindings via
+/// `let x = #inductive(\Root.Cases.caseName)` without a `Next` annotation.
+/// Equality and hashing are extensional: based on `componentKeyPaths`.
+///
+/// `@unchecked Sendable` is required because the stored closures are not
+/// unconditionally Sendable. Safety is guaranteed by immutability — closures
+/// are set once at `init` and are never mutated.
+// swiftlint:disable:next no_unchecked_sendable
+public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked Sendable {
+    public let componentKeyPaths: [String]
+    private let _preview: (Root) -> Value?
+    private let _review: (Value) -> Root
+
+    public init(_ icp: some InductiveCasePathElement<Root, Value>) {
+        self.componentKeyPaths = icp.componentKeyPaths
+        self._preview = icp.preview
+        self._review = icp.review
+    }
+
+    public func preview(_ root: Root) -> Value? {
+        _preview(root)
+    }
+
+    public func review(_ value: Value) -> Root {
+        _review(value)
+    }
+
+    public static func ==(lhs: Self, rhs: Self) -> Bool {
+        lhs.componentKeyPaths == rhs.componentKeyPaths
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        for name in componentKeyPaths {
+            hasher.combine(name)
+        }
+    }
+}
+
+extension AnyInductiveCasePath: InductiveCasePathElement {
+    public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
+        componentKeyPaths == other.componentKeyPaths
+    }
+}
+
+// MARK: - Cross-type equality
+
+public extension AnyInductiveCasePath {
+    static func ==(lhs: Self, rhs: InductiveCasePath<Root, some Any, Value>) -> Bool {
+        lhs.componentKeyPaths == rhs.componentKeyPaths
+    }
+
+    static func ==(lhs: InductiveCasePath<Root, some Any, Value>, rhs: Self) -> Bool {
+        lhs.componentKeyPaths == rhs.componentKeyPaths
+    }
+}

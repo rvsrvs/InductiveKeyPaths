@@ -1,11 +1,11 @@
 import CasePathAlgebra
 import ExampleModels
 import KeyPathAlgebra
-import OpticAlgebra
+import OpticsAlgebra
 import Testing
 
-@Inductive(keyPath: \Company.division.region.hub)
-private struct CompanyToHub {}
+@Lens(keyPath: \Company.division.region.hub)
+private struct CompanyDivisionRegionHub {}
 
 @Suite("Mixed-path algebra — classifyMixed and >=~? / <=~? / >~? / <~? / ~=?")
 struct MixedPathAlgebraTests {
@@ -18,7 +18,7 @@ struct MixedPathAlgebraTests {
 
     @Test
     func classifyMixed_lensNode_reflexive() {
-        #expect(classifyMixed(CompanyToHub.Division.self, CompanyToHub.Division.self) == .equal)
+        #expect(classifyMixed(CompanyDivisionRegionHub.Division.self, CompanyDivisionRegionHub.Division.self) == .equal)
     }
 
     // MARK: - Same-family prism: unrelated sibling cases
@@ -42,23 +42,23 @@ struct MixedPathAlgebraTests {
 
     @Test
     func classifyMixed_sameFamilyLens_superpath() {
-        #expect(classifyMixed(CompanyToHub.self, CompanyToHub.Division.self) == .superpath)
+        #expect(classifyMixed(CompanyDivisionRegionHub.self, CompanyDivisionRegionHub.Division.self) == .superpath)
     }
 
     @Test
     func greaterThanOrEqualMixed_sameFamilyLens_superpath() {
-        #expect(CompanyToHub.self >=~? CompanyToHub.Division.self)
+        #expect(CompanyDivisionRegionHub.self >=~? CompanyDivisionRegionHub.Division.self)
     }
 
     @Test
     func lessThanOrEqualMixed_sameFamilyLens_subpath() {
-        #expect(CompanyToHub.Division.self <=~? CompanyToHub.self)
+        #expect(CompanyDivisionRegionHub.Division.self <=~? CompanyDivisionRegionHub.self)
     }
 
     @Test
     func strictGreaterMixed_sameFamilyLens_excludesEqual() {
-        #expect(CompanyToHub.self >~? CompanyToHub.Division.self)
-        #expect(!(CompanyToHub.Division.self >~? CompanyToHub.Division.self))
+        #expect(CompanyDivisionRegionHub.self >~? CompanyDivisionRegionHub.Division.self)
+        #expect(!(CompanyDivisionRegionHub.Division.self >~? CompanyDivisionRegionHub.Division.self))
     }
 
     // MARK: - Mixed operators agree with pure operators (same family, PrismTypes)

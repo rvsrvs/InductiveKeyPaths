@@ -27,7 +27,7 @@ later plan.
 | Macro plugin | `InductiveKeyPathMacros` hosts `@Inductive` and `@Prism` | `OpticsMacros` — single plugin, both macros |
 | `KeyPathAlgebra` target | Contains lens algebra, prism algebra, and mixed-path operators | Lens algebra only |
 | `CasePathAlgebra` target | Does not exist | New target; `PrismPathAlgebra.swift` moved here |
-| `OpticAlgebra` target | Does not exist | New target; `MixedPathAlgebra.swift` moved here |
+| `OpticsAlgebra` target | Does not exist | New target; `MixedPathAlgebra.swift` moved here |
 | Project rename to "Optics" | — | Deferred |
 | New optic functionality | — | Deferred |
 
@@ -57,11 +57,11 @@ later plan.
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| `MixedPathAlgebra.swift` references both `InductiveKeyPath` and `InductiveCasePath` types; a build break mid-phase if either target's dependency isn't wired before moving the file | High | Phase 3 wires `OpticAlgebra`'s dependency on both `KeyPathAlgebra` and `CasePathAlgebra` in `Package.swift` before moving the file |
+| `MixedPathAlgebra.swift` references both `InductiveKeyPath` and `InductiveCasePath` types; a build break mid-phase if either target's dependency isn't wired before moving the file | High | Phase 3 wires `OpticsAlgebra`'s dependency on both `KeyPathAlgebra` and `CasePathAlgebra` in `Package.swift` before moving the file |
 | Renaming `InductiveKeyPathMacros` → `OpticsMacros` cascades to every target's dependency list and to `import` statements in test code | Med | Phase 1 updates `Package.swift` and all `import InductiveKeyPathMacros` statements atomically; `XcodeRefreshCodeIssuesInFile` confirms before `BuildProject` |
 | `InductiveKeyPathSyntax` contains utilities (`StringUtilities.swift`, `TypeSyntax+DottedName.swift`) shared by both lens and prism macros; moving too many files breaks the lens macro | Med | Phase 1 audits each file for callers before moving; shared utilities stay in `InductiveKeyPathSyntax` and are imported by `InductiveCasePathSyntax` if needed |
 | `KeyPathAlgebra/Exports.swift` currently re-exports `InductiveCasePath`-related symbols; removing them breaks callers that rely on the umbrella import | Med | Phase 3 audits `Exports.swift` and updates all call-sites before removing re-exports |
-| `TestFixtures` and `MacroTestUtils` have transitive prism dependencies through `KeyPathAlgebra`; removing prism from that target breaks fixture compilation | Med | Phase 4 updates `TestFixtures` dep to `CasePathAlgebra` or `OpticAlgebra` before any test target is changed |
+| `TestFixtures` and `MacroTestUtils` have transitive prism dependencies through `KeyPathAlgebra`; removing prism from that target breaks fixture compilation | Med | Phase 4 updates `TestFixtures` dep to `CasePathAlgebra` or `OpticsAlgebra` before any test target is changed |
 
 ---
 
@@ -83,7 +83,7 @@ later plan.
 |---|---|---|
 | 1 | Syntax Split + Macro Rename | `InductiveCasePathSyntax` target; `InductiveKeyPathMacros` → `OpticsMacros` |
 | 2 | `InductiveCasePath` Target | New `InductiveCasePath` library target; all prism type files moved out of `InductiveKeyPath` |
-| 3 | `CasePathAlgebra` + `OpticAlgebra` Targets | Prism algebra and mixed-path algebra each in their own target |
+| 3 | `CasePathAlgebra` + `OpticsAlgebra` Targets | Prism algebra and mixed-path algebra each in their own target |
 | 4 | Tests, Examples, and Products | New test targets; updated dependency lists; updated `Package.swift` products |
 | 5 | Exports, Docs, CHANGELOG | Public API audit, DocC, Vision.md corrections, CHANGELOG |
 | 6 | Commit & Tag | `0.2.3` annotated tag |
@@ -95,7 +95,7 @@ later plan.
 | ID | Decision | Context | Options considered | Outcome |
 |---|---|---|---|---|
 | D1 | Single macro plugin `OpticsMacros` | Swift requires one compiler-plugin executable per `.macro` target | (a) Single `OpticsMacros` hosting both `@Inductive` and `@Prism`; (b) Two separate plugins | (a) — avoids loading two plugin processes; naming is consistent with the future "Optics" rename |
-| D2 | New `OpticAlgebra` target for mixed-path operators | `MixedPathAlgebra.swift` crosses the lens/prism boundary; cannot live in either side without a circular dependency | (a) New `OpticAlgebra` depending on both sides; (b) Fold into `CasePathAlgebra` | (a) — symmetrical with the lens/prism split; `CasePathAlgebra` stays prism-only |
+| D2 | New `OpticsAlgebra` target for mixed-path operators | `MixedPathAlgebra.swift` crosses the lens/prism boundary; cannot live in either side without a circular dependency | (a) New `OpticsAlgebra` depending on both sides; (b) Fold into `CasePathAlgebra` | (a) — symmetrical with the lens/prism split; `CasePathAlgebra` stays prism-only |
 | D3 | `TypeFamilies` stays shared and unchanged | `PrismTypes`, `CasePathTypes`, `AnyCasePath`, `CasePathable` all live there alongside lens protocols | (a) Move prism protocols to `InductiveCasePath`; (b) Keep `TypeFamilies` shared | (b) — `TypeFamilies` is the correct foundation layer; moving protocols would require updating every target that currently imports it |
 | D4 | No re-export shims | Callers that `import InductiveKeyPath` for prism types will break | (a) Add `@_exported import InductiveCasePath` in `InductiveKeyPath`; (b) Accept breakage | (b) — re-exports would defeat the purpose of the separation and defer the inevitable migration |
 
@@ -118,13 +118,13 @@ import InductiveCasePathMacros // @Prism
 import OpticsMacros
 ```
 
-### D2 — New `OpticAlgebra` target for mixed-path operators
+### D2 — New `OpticsAlgebra` target for mixed-path operators
 
 `MixedPathAlgebra.swift` defines operators like `>=~?`, `<=~?` that take one
 `InductiveKeyPath` argument and one `InductiveCasePath` argument. It cannot live in
 `KeyPathAlgebra` (would need to import `CasePathAlgebra`, creating a forward dependency)
 or in `CasePathAlgebra` (would need to import `KeyPathAlgebra` — allowed, but conceptually
-wrong). A dedicated `OpticAlgebra` target that imports both algebra targets is the cleanest
+wrong). A dedicated `OpticsAlgebra` target that imports both algebra targets is the cleanest
 cut: the dependency graph becomes a strict DAG, and the name previews the future project
 structure.
 
@@ -132,7 +132,7 @@ structure.
 // Import pattern after Plan 2.3:
 import KeyPathAlgebra   // lens paths + lens algebra
 import CasePathAlgebra  // prism paths + prism algebra
-import OpticAlgebra     // operators that cross the lens/prism boundary
+import OpticsAlgebra     // operators that cross the lens/prism boundary
 ```
 
 ### D3 — `TypeFamilies` stays shared and unchanged
@@ -341,17 +341,17 @@ Phase 1 checklist all `[x]`.
 
 ---
 
-## Phase 3 — `CasePathAlgebra` + `OpticAlgebra` Targets
+## Phase 3 — `CasePathAlgebra` + `OpticsAlgebra` Targets
 
 ### Goal
 
-Create `CasePathAlgebra` (prism-side algebra) and `OpticAlgebra` (mixed-path operators)
+Create `CasePathAlgebra` (prism-side algebra) and `OpticsAlgebra` (mixed-path operators)
 targets, stripping `KeyPathAlgebra` down to lens-only algebra.
 
 ### Interfaces
 
 - **Consumes:** `InductiveKeyPath` (Phase 2), `InductiveCasePath` (Phase 2), `OpticsMacros` (Phase 1)
-- **Produces:** `CasePathAlgebra` target, `OpticAlgebra` target
+- **Produces:** `CasePathAlgebra` target, `OpticsAlgebra` target
 
 ### Prerequisites
 
@@ -359,13 +359,13 @@ Phase 2 checklist all `[x]`.
 
 ### Steps
 
-1. Create `Sources/CasePathAlgebra/` and `Sources/OpticAlgebra/` directories.
+1. Create `Sources/CasePathAlgebra/` and `Sources/OpticsAlgebra/` directories.
 
 2. Move `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` →
    `Sources/CasePathAlgebra/PrismPathAlgebra.swift` using `XcodeMV`.
 
 3. Move `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` →
-   `Sources/OpticAlgebra/MixedPathAlgebra.swift` using `XcodeMV`.
+   `Sources/OpticsAlgebra/MixedPathAlgebra.swift` using `XcodeMV`.
 
 4. Read `Sources/KeyPathAlgebra/AttachedMacros.swift`. If it contains `@Prism`-related
    attached macro re-declarations (e.g., `public macro Prism(...)`), extract those into
@@ -373,9 +373,9 @@ Phase 2 checklist all `[x]`.
 
 5. Read `Sources/KeyPathAlgebra/Exports.swift`. Remove any `@_exported import` lines that
    re-export prism-related modules. Add a comment indicating consumers should now
-   `import CasePathAlgebra` or `import OpticAlgebra` for those symbols.
+   `import CasePathAlgebra` or `import OpticsAlgebra` for those symbols.
 
-6. Add `CasePathAlgebra` and `OpticAlgebra` targets and products to `Package.swift`:
+6. Add `CasePathAlgebra` and `OpticsAlgebra` targets and products to `Package.swift`:
 
    ```swift
    // In products:
@@ -384,8 +384,8 @@ Phase 2 checklist all `[x]`.
        targets: ["CasePathAlgebra"]
    ),
    .library(
-       name: "OpticAlgebra",
-       targets: ["OpticAlgebra"]
+       name: "OpticsAlgebra",
+       targets: ["OpticsAlgebra"]
    ),
 
    // In targets:
@@ -399,7 +399,7 @@ Phase 2 checklist all `[x]`.
        swiftSettings: strict
    ),
    .target(
-       name: "OpticAlgebra",
+       name: "OpticsAlgebra",
        dependencies: [
            "KeyPathAlgebra",
            "CasePathAlgebra",
@@ -411,9 +411,9 @@ Phase 2 checklist all `[x]`.
 7. Update imports in the moved files:
    - `CasePathAlgebra/PrismPathAlgebra.swift`: replace `import KeyPathAlgebra` with
      `import InductiveCasePath` (and `import TypeFamilies` if needed).
-   - `OpticAlgebra/MixedPathAlgebra.swift`: replace module imports as needed; it may
+   - `OpticsAlgebra/MixedPathAlgebra.swift`: replace module imports as needed; it may
      simply `import KeyPathAlgebra` and `import CasePathAlgebra` (both are now
-     dependencies of `OpticAlgebra`).
+     dependencies of `OpticsAlgebra`).
 
 8. Run `XcodeRefreshCodeIssuesInFile` on all changed files.
 
@@ -422,10 +422,10 @@ Phase 2 checklist all `[x]`.
 ### Checklist
 
 - [x] `Sources/CasePathAlgebra/` contains `PrismPathAlgebra.swift` (and `AttachedMacros.swift` if split)
-- [x] `Sources/OpticAlgebra/` contains `MixedPathAlgebra.swift`
+- [x] `Sources/OpticsAlgebra/` contains `MixedPathAlgebra.swift`
 - [x] `Sources/KeyPathAlgebra/` contains no prism or mixed-path files
 - [x] `KeyPathAlgebra/Exports.swift` re-exports only lens-side modules
-- [x] `Package.swift` exports `CasePathAlgebra` and `OpticAlgebra` as library products
+- [x] `Package.swift` exports `CasePathAlgebra` and `OpticsAlgebra` as library products
 - [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [x] All tests pass (`RunAllTests`)
@@ -444,7 +444,7 @@ target dependencies, and verify the full test suite passes.
 
 ### Interfaces
 
-- **Consumes:** `InductiveCasePath`, `CasePathAlgebra`, `OpticAlgebra` (all from Phase 3)
+- **Consumes:** `InductiveCasePath`, `CasePathAlgebra`, `OpticsAlgebra` (all from Phase 3)
 - **Produces:** `InductiveCasePathTests`, `CasePathAlgebraTests` test targets; updated `TestFixtures`, `ExampleModels`, example executables
 
 ### Prerequisites
@@ -472,7 +472,7 @@ Phase 3 checklist all `[x]`.
 3. Audit `Tests/KeyPathAlgebraTests/` for any test files that test `PrismPathAlgebra` or
    `MixedPathAlgebra` directly. Move prism files to `Tests/CasePathAlgebraTests/`; move
    mixed-path files to `Tests/CasePathAlgebraTests/` as well (or create a separate
-   `OpticAlgebraTests/` directory if the volume warrants it).
+   `OpticsAlgebraTests/` directory if the volume warrants it).
 
 4. Add new test targets to `Package.swift`:
 
@@ -490,7 +490,7 @@ Phase 3 checklist all `[x]`.
        name: "CasePathAlgebraTests",
        dependencies: [
            "CasePathAlgebra",
-           "OpticAlgebra",
+           "OpticsAlgebra",
            "ExampleModels",
            "TestFixtures",
        ],
@@ -502,7 +502,7 @@ Phase 3 checklist all `[x]`.
    Phase 1; confirm `Package.swift` lists `OpticsMacros` (not `InductiveKeyPathMacros`).
 
 6. Update `ExampleModels` in `Package.swift` — it currently depends on `KeyPathAlgebra`.
-   Add `CasePathAlgebra` and/or `OpticAlgebra` if `PrismConformances.swift` references
+   Add `CasePathAlgebra` and/or `OpticsAlgebra` if `PrismConformances.swift` references
    prism algebra operators:
 
    ```swift
@@ -515,7 +515,7 @@ Phase 3 checklist all `[x]`.
    ```
 
 7. Update `KeyPathAlgebraExamples` and `InductiveKeyPathExamples` dependencies in
-   `Package.swift` as needed — add `OpticAlgebra` if any example source uses mixed-path
+   `Package.swift` as needed — add `OpticsAlgebra` if any example source uses mixed-path
    operators.
 
 8. Run `RunAllTests`. All tests must pass. Any failures indicate a missed import or
@@ -555,7 +555,7 @@ Phase 4 checklist all `[x]`.
 ### Steps
 
 1. Audit `Sources/InductiveCasePath/`, `Sources/CasePathAlgebra/`, and
-   `Sources/OpticAlgebra/` — add `public` to any type/member that belongs in the public
+   `Sources/OpticsAlgebra/` — add `public` to any type/member that belongs in the public
    API and was `public` in its previous location.
 
 2. Add or update DocC documentation comments on all new public symbols introduced by the
@@ -569,7 +569,7 @@ Phase 4 checklist all `[x]`.
 4. Add an entry to `Evolution.md` (or create an "Import Path Migration" section):
    > **Do not** `import InductiveKeyPath` for prism types. Import `InductiveCasePath`
    > for `InductiveCasePath` and `InductiveCasePathElement`; import `CasePathAlgebra`
-   > for `PrismPathAlgebra` operators; import `OpticAlgebra` for mixed-path operators.
+   > for `PrismPathAlgebra` operators; import `OpticsAlgebra` for mixed-path operators.
 
 5. Run `/context-review`; resolve all Must-fix items before proceeding.
 
@@ -582,7 +582,7 @@ Phase 4 checklist all `[x]`.
    - `InductiveCasePathSyntax` target: prism-specific SwiftSyntax helpers
    - `InductiveCasePath` target and library product: `InductiveCasePath`, `InductiveCasePathElement`
    - `CasePathAlgebra` target and library product: `PrismPathAlgebra` operators
-   - `OpticAlgebra` target and library product: mixed lens/prism operators (`>=~?`, `<=~?`, etc.)
+   - `OpticsAlgebra` target and library product: mixed lens/prism operators (`>=~?`, `<=~?`, etc.)
    - `InductiveCasePathTests` test target
    - `CasePathAlgebraTests` test target
 
@@ -596,12 +596,12 @@ Phase 4 checklist all `[x]`.
    - `InductiveKeyPathMacros` target (replaced by `OpticsMacros`)
    - Prism types from `InductiveKeyPath` (moved to `InductiveCasePath`)
    - Prism algebra from `KeyPathAlgebra` (moved to `CasePathAlgebra`)
-   - Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticAlgebra`)
+   - Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticsAlgebra`)
 
    ### Breaking
    - Callers that `import InductiveKeyPath` for `InductiveCasePath` types must now `import InductiveCasePath`
    - Callers that `import KeyPathAlgebra` for prism operators must now `import CasePathAlgebra`
-   - Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticAlgebra`
+   - Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticsAlgebra`
    - `import InductiveKeyPathMacros` must be replaced with `import OpticsMacros`
    ```
 
@@ -639,7 +639,7 @@ Phase 5 checklist all `[x]`.
 
    Separates all InductiveCasePath and @Prism work into a parallel target
    hierarchy matching the InductiveKeyPath side. Introduces InductiveCasePath,
-   CasePathAlgebra, OpticAlgebra, and InductiveCasePathSyntax targets; renames
+   CasePathAlgebra, OpticsAlgebra, and InductiveCasePathSyntax targets; renames
    InductiveKeyPathMacros to OpticsMacros. No new optic functionality.
 
    Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>

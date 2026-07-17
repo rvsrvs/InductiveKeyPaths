@@ -54,22 +54,22 @@ Given:
 
 ```swift
 @Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyToHub {}
+public struct CompanyDivisionRegionHub {}
 ```
 
 the `@Inductive` macro synthesises (among other members) an extension on
 the outer struct and one nested struct per hop:
 
 ```swift
-extension CompanyToHub: DependentTypes {
+extension CompanyDivisionRegionHub: DependentTypes {
     public typealias D = KeyPath<Company, Company>
     public static var value: KeyPath<Company, Company> { \Company.self }
 }
-// CompanyToHub.Division.value == \Company.division
-// CompanyToHub.Division.Region.Hub.value == \Company.division.region.hub
+// CompanyDivisionRegionHub.Division.value == \Company.division
+// CompanyDivisionRegionHub.Division.Region.Hub.value == \Company.division.region.hub
 ```
 
-`CompanyToHub.Division.value` is not merely a stored property — it is a
+`CompanyDivisionRegionHub.Division.value` is not merely a stored property — it is a
 *type-level proof* that this struct corresponds to `\Company.division`.
 A different struct synthesised from a different root path would have a
 different `D` and a different `value`, and the Swift type-checker enforces
@@ -236,10 +236,10 @@ Passing a non-adjacent child is a **compile error**:
 
 ```swift
 // ✓ Compiles — Region.Predecessor == Division.Value
-CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.self)
+CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self)
 
 // ✗ Compile error — Hub.Predecessor == Region (not Division)
-CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.Hub.self)
+CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.Hub.self)
 ```
 
 The proof lives entirely in the type signature; no runtime branching
@@ -390,14 +390,14 @@ satisfied simultaneously. Given:
 
 ```swift
 @Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyToHub {}
+public struct CompanyDivisionRegionHub {}
 ```
 
 the macro expands to a nested struct hierarchy — one struct per key-path
 hop — and extends each to conform to all four protocols:
 
 ```
-CompanyToHub              Root node  (Predecessor == Company, components == [])
+CompanyDivisionRegionHub              Root node  (Predecessor == Company, components == [])
   └─ Division                        (Predecessor == Company, step == \Company.division)
        └─ Region                     (Predecessor == Division, step == \Division.region)
             └─ Hub        Leaf node  (Predecessor == Region,   step == \Region.hub)
@@ -407,13 +407,13 @@ Every node participates in the algebra immediately:
 
 ```swift
 // Superpath check: root is an ancestor of any descendant.
-CompanyToHub.self >=~ CompanyToHub.Division.Region.Hub.self  // true
+CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHub.Division.Region.Hub.self  // true
 
 // Compile-time adjacency proof — no runtime fallback needed.
-CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.self)  // true
+CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self)  // true
 
 // Classify the relationship between two nodes.
-classify(CompanyToHub.Division.self, CompanyToHub.Division.Region.Hub.self)
+classify(CompanyDivisionRegionHub.Division.self, CompanyDivisionRegionHub.Division.Region.Hub.self)
 // → KeyPathRelationship.superpath
 ```
 

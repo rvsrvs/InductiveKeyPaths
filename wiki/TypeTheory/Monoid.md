@@ -45,7 +45,7 @@ protocol Monoid {
 
 The `components: [AnyKeyPath]` array inside `InductiveKeyPath` and `InductiveCasePath` forms a
 monoid under concatenation — this is the structural basis for the prefix partial order (`isSubpath`,
-`isSuperpath`) and the path algebra operators. See [[OpticAlgebra]], [[CategoryTheory]].
+`isSuperpath`) and the path algebra operators. See [[OpticsAlgebra]], [[CategoryTheory]].
 
 The Writer monad in [[TypeTheory/ProductCoproduct]] requires `A` to be a `Monoid` so that `flatMap`
 can concatenate accumulated context (e.g. `[Log]`) across pipeline stages.

@@ -72,7 +72,7 @@ public struct PrimalAncestor {
     }
 }
 
-/// Org hierarchy for @Inductive(keyPath:) runtime tests
+/// Org hierarchy for @Lens(keyPath:) runtime tests
 public struct Company {
     public var division: Division
     public init(division: Division) {

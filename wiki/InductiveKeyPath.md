@@ -28,7 +28,7 @@ This is the statement that the forgetful functor **U : FreeKeyPath → Swft** is
 
 **Normal form:** `componentKeyPaths: [AnyKeyPath]` — the cut-eliminated sequence of single-hop key paths. Two `InductiveKeyPath` values are the same morphism iff their component sequences are equal. Identity hops (`\.self`) are omitted.
 
-**Algebra:** extensional equality `~=`, prefix ordering `>=~`/`<=~`, `classify`. See [[OpticAlgebra]].
+**Algebra:** extensional equality `~=`, prefix ordering `>=~`/`<=~`, `classify`. See [[OpticsAlgebra]].
 
 **Macros:** `#inductive`, `@Inductive(keyPath:)`, `@Inductive(keyPath:)`. See [[MacroSystem]].
 
@@ -51,7 +51,7 @@ Swift's `KeyPath<Root, Value>` erases all intermediate types — a performance t
 
 **Tier 1 — Paths as values.** `InductiveKeyPath` is a runtime value: it preserves `Next`, supports pattern matching on `.leaf`/`.branch`, and exposes `componentKeyPaths` for the full algebra (`~=`, `>=~`, `classify`).
 
-**Tier 2 — Paths as types.** `@Inductive(keyPath:)` generates zero-stored-property structs that _are_ specific paths. Two values of `CompanyToHub` always encode the same key path — the struct body is empty, and creating an instance is free. These types conform to [[DependentTypes]] and expose a `static let value` that IS the path.
+**Tier 2 — Paths as types.** `@Inductive(keyPath:)` generates zero-stored-property structs that _are_ specific paths. Two values of `CompanyDivisionRegionHub` always encode the same key path — the struct body is empty, and creating an instance is free. These types conform to [[DependentTypes]] and expose a `static let value` that IS the path.
 
 The tiers are independent: Tier 1 works without Tier 2 for runtime path arithmetic. Tier 2 uses Tier 1's `componentKeyPaths` as its canonical normal form and gains the full algebra for free.
 

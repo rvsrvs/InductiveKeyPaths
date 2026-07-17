@@ -15,7 +15,7 @@
 /// ### Relationship to other TypeFamilies protocols
 ///
 /// `InductiveTypes` is independent of ``DependentTypes`` and ``OpticTypes``.
-/// The `@Inductive` macro synthesises conformances to all four protocols
+/// The `@Lens` macro synthesises conformances to all four protocols
 /// simultaneously, but each captures a distinct aspect:
 ///
 /// | Protocol          | What it contributes            |

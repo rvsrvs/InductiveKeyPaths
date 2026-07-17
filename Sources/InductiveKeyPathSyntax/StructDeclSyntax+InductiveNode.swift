@@ -3,7 +3,7 @@ import SwiftSyntax
 public extension StructDeclSyntax {
     /// Recursively builds the nested struct at `depth`, along with all descendants.
     ///
-    /// Mirrors `InductiveAttachedMacro.generateNestedStructs(...)` exactly;
+    /// Mirrors `LensAttachedMacro.generateNestedStructs(...)` exactly;
     /// the generated source must be identical.
     init(
         inductiveNode structNames: [String],

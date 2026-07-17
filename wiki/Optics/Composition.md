@@ -114,14 +114,14 @@ single-hop key paths. This is the canonical normal form. All prefix-algebra oper
 ### 3 — DependentTypes (Zero-Cost Type-Level Paths)
 
 The **`@Inductive` / `@Prism` macros** generate zero-stored-property structs where the
-*type itself is the path*. Two instances of `CompanyToHub` always encode exactly the same
+*type itself is the path*. Two instances of `CompanyDivisionRegionHub` always encode exactly the same
 key path. The struct body is empty; instantiation is free.
 
 ```swift
 @Inductive(keyPath: \Company.hub)
-struct CompanyToHub {}
+struct CompanyDivisionRegionHub {}
 // Macro generates:
-// struct CompanyToHub: LensTypes {
+// struct CompanyDivisionRegionHub: LensTypes {
 //     typealias Root        = Company
 //     typealias Predecessor = Company  // first hop is Company itself
 //     typealias Value       = Hub
@@ -131,13 +131,13 @@ struct CompanyToHub {}
 // }
 ```
 
-This is the **dependent-type encoding**: the type `CompanyToHub` is a singleton — it has
+This is the **dependent-type encoding**: the type `CompanyDivisionRegionHub` is a singleton — it has
 exactly one canonical meaning. The compiler can verify path relationships as type constraints:
 
 ```swift
 // "Any path from Company through Hub":
 func process<P: LensTypes>(path: P.Type) where P.Root == Company, P.Value == Hub { ... }
-process(path: CompanyToHub.self)   // ✓ verified by type checker
+process(path: CompanyDivisionRegionHub.self)   // ✓ verified by type checker
 ```
 
 No runtime lookup, no dictionary, no AnyKeyPath comparison at the call site. The metatype
@@ -167,9 +167,9 @@ let path = #inductive(\Company.hub.region)
 let region = company[keyPath: companyToRegion.keyPath]
 
 // Tier 2 — type-level (@Inductive macro chain):
-@Inductive(keyPath: \Company.hub)   struct CompanyToHub     {}
+@Inductive(keyPath: \Company.hub)   struct CompanyDivisionRegionHub     {}
 @Inductive(keyPath: \Hub.region)    struct HubToRegion      {}
-// @Inductive also generates: CompanyToHub → HubToRegion compositions
+// @Inductive also generates: CompanyDivisionRegionHub → HubToRegion compositions
 // (exact API depends on Plan 2 finalisation)
 ```
 
@@ -232,22 +232,22 @@ This enables a uniform prefix partial order across all tiers and optic types.
 
 ```swift
 // Extensional equality — same component sequence regardless of Next type:
-companyToHub ~= companyToHub2          // true ↔ same components
+CompanyDivisionRegionHub ~= CompanyDivisionRegionHub2          // true ↔ same components
 
 // Prefix ordering:
-companyToHub >=~ companyToHubRegion    // true  — hub is a prefix of hub.region
-companyToRegion <=~ companyToHub       // false — region is not a prefix of hub
+CompanyDivisionRegionHub >=~ CompanyDivisionRegionHubRegion    // true  — hub is a prefix of hub.region
+companyToRegion <=~ CompanyDivisionRegionHub       // false — region is not a prefix of hub
 
 // Strict prefix:
-companyToHub >~ companyToHubRegion     // true  — strict superpath
-companyToHub ~= companyToHubRegion     // false — not equal
+CompanyDivisionRegionHub >~ CompanyDivisionRegionHubRegion     // true  — strict superpath
+CompanyDivisionRegionHub ~= CompanyDivisionRegionHubRegion     // false — not equal
 
 // Classify the structural relationship:
-classify(companyToHub, companyToRegion)
+classify(CompanyDivisionRegionHub, companyToRegion)
 // → .subpath (.hub < .hub.region in the prefix order)
 
 // Tier 2 — zero-cost metatype operators (no runtime comparison):
-CompanyToHub.self >=~ CompanyToHubRegion.self   // compiler-verified
+CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHubRegion.self   // compiler-verified
 ```
 
 **Identity / cut elimination:** `\.self` hops are omitted from `componentKeyPaths`. A path
@@ -298,5 +298,5 @@ level through the shared `componentKeyPaths` normal form and the prefix partial-
 [[Optics/Van-Laarhoven]] · [[Optics/Iso]] · [[Optics/Traversal]] · [[Optics/CaseKeyPath]] ·
 [[InductiveKeyPath]] · [[InductiveCasePath]] · [[AffineTraversal]] ·
 [[Lens]] · [[LensLaws]] · [[Prism]] · [[PrismLaws]] ·
-[[OpticAlgebra]] · [[CategoryTheory]] · [[GADT]] · [[MacroSystem]] · [[PlanSeries]] ·
+[[OpticsAlgebra]] · [[CategoryTheory]] · [[GADT]] · [[MacroSystem]] · [[PlanSeries]] ·
 [[People/Edward-Kmett]] · [[Learning/Kmett-Lenses-Talk]]

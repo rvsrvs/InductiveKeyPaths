@@ -113,4 +113,4 @@ Iso ──── Lens ─────────── AffineTraversal ──�
 
 ## Related Pages
 
-[[Optics/Van-Laarhoven]] · [[Optics/Traversal]] · [[People/Edward-Kmett]] · [[Lens]] · [[LensLaws]] · [[Prism]] · [[PrismLaws]] · [[AffineTraversal]] · [[Optics/Iso]] · [[OpticAlgebra]]
+[[Optics/Van-Laarhoven]] · [[Optics/Traversal]] · [[People/Edward-Kmett]] · [[Lens]] · [[LensLaws]] · [[Prism]] · [[PrismLaws]] · [[AffineTraversal]] · [[Optics/Iso]] · [[OpticsAlgebra]]
