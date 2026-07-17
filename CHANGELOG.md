@@ -4,6 +4,35 @@
 
 ---
 
+## [Plan 2.3 — Phase 4] — 2026-07-16
+
+### Context
+
+**Plan series:** Plan 2.3 (see Plan2.3.md).
+**Phase goal:** Add `InductiveCasePathTests` and `CasePathAlgebraTests` test targets, migrate prism-side and mixed-path test files to the new targets, and verify all 177 tests pass.
+
+### Added
+
+- `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — migrated from `InductiveKeyPathTests`; prism-type invariants (Q1–Q8) and prism laws; imports cleaned up to `InductiveCasePath` + `TypeFamilies` (required for `@Prism` macro expansion)
+- `Tests/CasePathAlgebraTests/PrismProtocolTests.swift` — migrated from `KeyPathAlgebraTests`; `AnyCasePath` round-trip laws, `CasePathable` subscript API, `PrismTypes` static API, pure-prism algebra; untyped `throws` replaced with `guard let` + `Issue.record`
+- `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — migrated from `KeyPathAlgebraTests`; mixed-path algebra (`classifyMixed`, `>=~?` etc.); `CompanyToHub` redeclared locally via `@Inductive(keyPath: \Company.division.region.hub)` using `ExampleModels.Company`
+
+### Changed
+
+- `Package.swift` — added `InductiveCasePathTests` and `CasePathAlgebraTests` test targets; removed `"InductiveCasePath"` from `InductiveKeyPathTests` deps (no longer needed after migration)
+
+### Removed
+
+- `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — moved to `InductiveCasePathTests/`
+- `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — moved to `CasePathAlgebraTests/`
+- `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — moved to `CasePathAlgebraTests/`
+
+### Build
+
+- Clean build ✓ — all 177 tests pass across 6 test targets; `swiftformat` made no changes; pre-existing `@unchecked Sendable` swiftlint warnings in `InductiveKeyPath` are not introduced by this phase
+
+---
+
 ## [Plan 2.3 — Phase 3] — 2026-07-16
 
 ### Context

@@ -19,10 +19,13 @@ struct AnyCasePathRoundTripTests {
     }
 
     @Test
-    func timeout_law2() throws {
+    func timeout_law2() {
         let path = NetworkError.allCasePaths.timeout
         let root = NetworkError.timeout(.seconds(30))
-        let value = try #require(path.extract(from: root))
+        guard let value = path.extract(from: root) else {
+            Issue.record("extract returned nil for matching case")
+            return
+        }
         guard case let .timeout(d) = path.embed(value) else {
             Issue.record("embed returned wrong case")
             return
@@ -37,18 +40,27 @@ struct AnyCasePathRoundTripTests {
     }
 
     @Test
-    func notFound_law1() throws {
+    func notFound_law1() {
         let path = NetworkError.allCasePaths.notFound
-        let value = try #require(URL(string: "https://example.com"))
+        guard let value = URL(string: "https://example.com") else {
+            Issue.record("Failed to construct URL")
+            return
+        }
         #expect(path.extract(from: path.embed(value)) == value)
     }
 
     @Test
-    func notFound_law2() throws {
+    func notFound_law2() {
         let path = NetworkError.allCasePaths.notFound
-        let url = try #require(URL(string: "https://example.com"))
+        guard let url = URL(string: "https://example.com") else {
+            Issue.record("Failed to construct URL")
+            return
+        }
         let root = NetworkError.notFound(url)
-        let value = try #require(path.extract(from: root))
+        guard let value = path.extract(from: root) else {
+            Issue.record("extract returned nil for matching case")
+            return
+        }
         guard case let .notFound(u) = path.embed(value) else {
             Issue.record("embed returned wrong case")
             return
@@ -78,22 +90,25 @@ struct AnyCasePathRoundTripTests {
     }
 
     @Test
-    func division_law1() throws {
+    func division_law1() {
         let path = OrgUnit.allCasePaths.division
-        let div = Division(
+        let div = ExampleModels.Division(
             name: "Engineering",
-            region: Region(
+            region: ExampleModels.Region(
                 name: "EMEA",
-                hub: Hub(
+                hub: ExampleModels.Hub(
                     city: "London",
-                    department: Department(
+                    department: ExampleModels.Department(
                         name: "Infra",
-                        team: Team(name: "Platform", headcount: 10)
+                        team: ExampleModels.Team(name: "Platform", headcount: 10)
                     )
                 )
             )
         )
-        let extracted = try #require(path.extract(from: path.embed(div)))
+        guard let extracted = path.extract(from: path.embed(div)) else {
+            Issue.record("extract returned nil after embed")
+            return
+        }
         #expect(extracted.name == div.name)
     }
 
@@ -134,8 +149,11 @@ struct CasePathableSubscriptTests {
     }
 
     @Test
-    func extract_subscript_nonMatchingCase() throws {
-        let url = try #require(URL(string: "https://example.com"))
+    func extract_subscript_nonMatchingCase() {
+        guard let url = URL(string: "https://example.com") else {
+            Issue.record("Failed to construct URL")
+            return
+        }
         let err = NetworkError.notFound(url)
         #expect(err[case: \NetworkError.Cases.timeout] == nil)
     }

@@ -527,18 +527,18 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `Tests/InductiveCasePathTests/` exists with migrated prism type tests
-- [ ] `Tests/CasePathAlgebraTests/` exists with migrated prism algebra tests
-- [ ] `InductiveKeyPathTests` and `KeyPathAlgebraTests` contain only lens-side tests
-- [ ] `TestFixtures` dependency list updated
-- [ ] `ExampleModels` dependency list updated
-- [ ] Both example executables build and run without errors
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] All tests pass (`RunAllTests`)
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `Tests/InductiveCasePathTests/` exists with migrated prism type tests
+- [x] `Tests/CasePathAlgebraTests/` exists with migrated prism algebra tests
+- [x] `InductiveKeyPathTests` and `KeyPathAlgebraTests` contain only lens-side tests
+- [x] `TestFixtures` dependency list updated
+- [x] `ExampleModels` dependency list updated
+- [x] Both example executables build and run without errors
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] All tests pass (`RunAllTests`)
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

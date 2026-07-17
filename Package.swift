@@ -206,20 +206,42 @@ let package = Package(
             name: "InductiveKeyPathTests",
             dependencies: [
                 "InductiveKeyPath", // @testable access for white-box tests
-                "InductiveCasePath",
                 "KeyPathAlgebra",
                 "TestFixtures",
             ],
             swiftSettings: strict
         ),
 
-        // Algebra-layer tests: @Inductive macro runtime, OpticTypes protocol stack, prism laws.
+        // Algebra-layer tests: @Inductive macro runtime and OpticTypes protocol stack (lens-side).
         .testTarget(
             name: "KeyPathAlgebraTests",
             dependencies: [
                 "KeyPathAlgebra",
                 "CasePathAlgebra",
                 "OpticAlgebra",
+                "ExampleModels",
+                "TestFixtures",
+            ],
+            swiftSettings: strict
+        ),
+
+        // InductiveCasePath invariants and prism laws (Q1–Q8).
+        .testTarget(
+            name: "InductiveCasePathTests",
+            dependencies: [
+                "InductiveCasePath",
+                "TestFixtures",
+            ],
+            swiftSettings: strict
+        ),
+
+        // CasePathAlgebra and OpticAlgebra tests: AnyCasePath round-trips, prism operators, mixed-path algebra.
+        .testTarget(
+            name: "CasePathAlgebraTests",
+            dependencies: [
+                "CasePathAlgebra",
+                "OpticAlgebra",
+                "KeyPathAlgebra",
                 "ExampleModels",
                 "TestFixtures",
             ],
