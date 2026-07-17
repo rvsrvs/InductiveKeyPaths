@@ -657,13 +657,13 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Tag `0.2.3` on HEAD
-- [ ] `git describe --tags HEAD` == `0.2.3`
-- [ ] PR open against `master`
-- [ ] `gh-pr-review` passed
-- [ ] PR merged via `gh-pr-merge`; tag confirmed on `master`
+- [x] Working tree clean
+- [x] Commit created with correct message format
+- [x] Tag `0.2.3` on HEAD
+- [x] `git describe --tags HEAD` == `0.2.3`
+- [x] PR open against `master`
+- [x] `gh-pr-review` passed
+- [x] PR merged via `gh-pr-merge`; tag confirmed on `master`
 
 ---
 
