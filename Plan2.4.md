@@ -478,15 +478,15 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `ExprSyntax(relativeKeyPath:)` and `ExprSyntax(absoluteKeyPath:component:)` are `public` in `InductiveKeyPathSyntax`
-- [ ] `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` created
-- [ ] `init(inductiveCasePath:components:)` drains uppercase prefix and generates correct AST nodes
-- [ ] Internal helpers `inductiveCasePathLeaf`, `inductiveCasePathTwoHops`, `inductiveCasePathBranch` all defined
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on `ExprSyntax+InductiveCasePath.swift`
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `ExprSyntax(relativeKeyPath:)` and `ExprSyntax(absoluteKeyPath:component:)` are `public` in `InductiveKeyPathSyntax`
+- [x] `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` created
+- [x] `init(inductiveCasePath:components:)` drains uppercase prefix and generates correct AST nodes
+- [x] Internal helpers `inductiveCasePathLeaf`, `inductiveCasePathTwoHops`, `inductiveCasePathBranch` all defined
+- [x] `XcodeRefreshCodeIssuesInFile` clean on `ExprSyntax+InductiveCasePath.swift`
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2.4 — Phase 2] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.4 (AnyInductiveCasePath + Macro Code-Gen).
+**Phase goal:** Add SwiftSyntax construction helpers for leaf, two-hop, and branch `InductiveCasePath` initializer calls, parallel to `ExprSyntax+InductiveKeyPath.swift`.
+
+### Added
+- `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` — public `init(inductiveCasePath:components:)` entry point plus three internal AST-building inits (`inductiveCasePathLeaf`, `inductiveCasePathTwoHops`, `inductiveCasePathBranch`) and two private helpers (`drainUppercasePrefix`, `inductiveCasePathBody`) to keep the main init under 20 executable lines.
+
+### Changed
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — promoted `init(absoluteKeyPath:component:)` and `init(relativeKeyPath:)` from internal to `public` so `InductiveCasePathSyntax` (a separate module) can import them.
+
+### Build
+- Clean build ✓ — full `InductiveKeyPath-Package` scheme, zero errors and zero warnings.
+
+---
+
 ## [Plan 2.4 — Phase 1] — 2026-07-17
 
 ### Context

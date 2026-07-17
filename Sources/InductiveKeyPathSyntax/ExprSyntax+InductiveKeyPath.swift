@@ -208,7 +208,7 @@ extension ExprSyntax {
     }
 
     /// \\Root.component
-    init(absoluteKeyPath root: String, component: String) {
+    public init(absoluteKeyPath root: String, component: String) {
         self = ExprSyntax(KeyPathExprSyntax(
             root: TypeSyntax(dottedName: root),
             components: KeyPathComponentListSyntax([
@@ -223,7 +223,7 @@ extension ExprSyntax {
     }
 
     /// \\.component
-    init(relativeKeyPath component: String) {
+    public init(relativeKeyPath component: String) {
         self = ExprSyntax(KeyPathExprSyntax(
             components: KeyPathComponentListSyntax([
                 KeyPathComponentSyntax(
