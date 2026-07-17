@@ -15,6 +15,7 @@ Routing lines, one per child page. `query` Phase 0 reads only this list to route
 - [[Content/Rocca-Why-Monads-2018]] -- Elviro Rocca 2018: monoids → monads, Effect/State monads, Swift HKT limitation #monad #hkt #swift
 - [[Content/Inami-Functional-iOS-Architecture-2020]] -- Yasuhiro Inami iOSDC 2020: Harvest/TCA/Bow Arch comparison; contravariant Lens/Prism reducer composition; comonadic UI theory #optics #lens #prism #swift #architecture
 - [[Content/Penner-Optics-By-Example-2020]] -- Chris Penner Leanpub book: practical Haskell lens guide; chapter map; IKP mapping #optics #lens #haskell #book
+- [[Content/Pickering-Gibbons-Wu-Profunctor-Optics]] -- Pickering/Gibbons/Wu ASEP paper: profunctor optics; concrete↔P equivalence; composition lattice #profunctor #optics #haskell #paper
 
 ### Archive
 

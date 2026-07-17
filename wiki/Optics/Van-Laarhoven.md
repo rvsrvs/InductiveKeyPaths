@@ -87,15 +87,31 @@ of the constraints of its components. This gives composition its subtyping seman
 
 ## Comparison with Profunctor Encoding
 
-An alternative encoding replaces the functor `f` with a profunctor `p`:
+An alternative encoding replaces the functor `f` with a profunctor `p`. The Pickering–Gibbons–Wu
+presentation ([[Content/Pickering-Gibbons-Wu-Profunctor-Optics]], full note [[Optics/Profunctor-Optics]])
+uses the pure form:
 
 ```haskell
-type OpticP p f s t a b = p a (f b) -> p s (f t)
+type Optic p a b s t = p a b → p s t
+-- AdapterP  = ∀p. Profunctor p  ⇒ Optic p …
+-- LensP     = ∀p. Cartesian p   ⇒ Optic p …   -- aka Strong
+-- PrismP    = ∀p. Cocartesian p ⇒ Optic p …   -- aka Choice
+-- TraversalP = ∀p. (Cartesian, Cocartesian, Monoidal) ⇒ Optic p …
 ```
 
-Both encodings are equivalent in expressiveness. The Van Laarhoven form is more common in practice
-(easier for GHC to infer, simpler operator API). The profunctor form makes the categorical structure
-more explicit.
+(A combined “profunctor + functor” shape `p a (f b) → p s (f t)` also appears in the ecosystem; the paper’s
+equivalence proofs target the pure `Optic p` form against *concrete* records.)
+
+| | Van Laarhoven | Profunctor (PGW) |
+|---|---|---|
+| Varies by | constraint on `f` | constraint on `p` |
+| Composition | `(.)` | `(.)` |
+| Mixed lens∘prism | constraint intersection | Cartesian+Cocartesian (5th lattice point; ≈ affine) |
+| Practical API | `view`/`over` via `Const`/`Identity` | categorical structure explicit |
+
+Both encodings are equivalent in expressiveness. The Van Laarhoven form is more common in day-to-day
+`lens` use (GHC inference, operators). The profunctor form is the cleanest account of **why**
+heterogeneous composition works and of the constraint lattice.
 
 ## Relevance to InductiveKeyPath (Swift)
 
@@ -115,7 +131,7 @@ Swift must build composition via the `branch(keyPath:child:)` API and inductive 
 
 ## Related Pages
 
-[[Optics/Iso]] · [[Optics/CaseKeyPath]] · [[Optics/Traversal]] · [[People/Edward-Kmett]] · [[Lens]] · [[Prism]] · [[LensLaws]] · [[PrismLaws]] · [[Learning/Kmett-Lenses-Talk]]
+[[Optics/Iso]] · [[Optics/CaseKeyPath]] · [[Optics/Traversal]] · [[Optics/Profunctor-Optics]] · [[People/Edward-Kmett]] · [[People/Jeremy-Gibbons]] · [[Lens]] · [[Prism]] · [[LensLaws]] · [[PrismLaws]] · [[Learning/Kmett-Lenses-Talk]] · [[Content/Pickering-Gibbons-Wu-Profunctor-Optics]]
 
 ---
 
