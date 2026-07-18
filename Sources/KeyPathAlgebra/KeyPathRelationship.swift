@@ -1,3 +1,5 @@
+import InductiveKeyPath
+
 // MARK: - classify
 
 /// Classifies how two InductiveKeyPaths from the same Root relate to each other.
@@ -8,8 +10,8 @@
 ///
 /// Works for any pair sharing a Root — Next and Value types may differ.
 public func classify<R>(
-    _ lhs: InductiveKeyPath<R, some Any, some Any>,
-    _ rhs: InductiveKeyPath<R, some Any, some Any>
+    _ lhs: some InductiveKeyPathElement<R, some Any>,
+    _ rhs: some InductiveKeyPathElement<R, some Any>
 ) -> KeyPathRelationship {
     let lIsSuper = lhs.isSuperpath(of: rhs)
     let rIsSuper = rhs.isSuperpath(of: lhs)

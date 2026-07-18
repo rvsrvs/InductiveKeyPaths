@@ -8,8 +8,8 @@ import KeyPathAlgebra
 /// path must be notified — it monitors something that encompasses the changed
 /// field.  isSuperpath makes this check exact and type-safe.
 ///
-/// Because InductiveKeyPath is Hashable, paths can be stored directly as
-/// dictionary keys (using AnyHashable for heterogeneous collections).
+/// Because AnyInductiveKeyPath is Hashable, paths can be stored directly as
+/// dictionary keys.
 public func runObserverPatternExamples() {
     print("=== Observer / Invalidation Pattern ===")
     print()
@@ -24,12 +24,12 @@ public func runObserverPatternExamples() {
         let isSuperpath: (any InductiveKeyPathElement) -> Bool
     }
 
-    /// Build a registry entry for any InductiveKeyPath.
+    /// Build a registry entry for any InductiveKeyPathElement.
     /// The closure captures the registered path and calls isSuperpath when a change
-    /// arrives, delegating to InductiveKeyPath's own prefix-comparison logic.
+    /// arrives, delegating to InductiveKeyPathElement's own prefix-comparison logic.
     func makeEntry(
         label: String,
-        path: InductiveKeyPath<some Any, some Any, some Any>
+        path: some InductiveKeyPathElement
     ) -> ObserverEntry {
         ObserverEntry(label: label) { changed in
             let mine = path.componentKeyPaths
@@ -44,32 +44,32 @@ public func runObserverPatternExamples() {
     let observers: [ObserverEntry] = [
         makeEntry(
             label: "whole-blog  (\\Blog.self)",
-            path: InductiveKeyPath<Blog, Never, Blog>(keyPath: \Blog.self, name: "self")
+            path: InductiveKeyPathLeaf(step: \Blog.self, name: "self")
         ),
         makeEntry(
             label: "featured    (\\Blog.featured)",
-            path: InductiveKeyPath<Blog, Never, Post>(keyPath: \Blog.featured, name: "featured")
+            path: InductiveKeyPathLeaf(step: \Blog.featured, name: "featured")
         ),
         makeEntry(
             label: "engagement  (\\Blog.featured.engagement)",
-            path: #inductive(\Blog.featured.engagement) as InductiveKeyPath<Blog, Post, Engagement>
+            path: #inductive(\Blog.featured.engagement)
         ),
         makeEntry(
             label: "views       (\\Blog.featured.engagement.views)",
-            path: #inductive(\Blog.featured.engagement.views) as InductiveKeyPath<Blog, Post, Int>
+            path: #inductive(\Blog.featured.engagement.views)
         ),
         makeEntry(
             label: "likes       (\\Blog.featured.engagement.likes)",
-            path: #inductive(\Blog.featured.engagement.likes) as InductiveKeyPath<Blog, Post, Int>
+            path: #inductive(\Blog.featured.engagement.likes)
         ),
         makeEntry(
             label: "owner-name  (\\Blog.owner.displayName)",
-            path: #inductive(\Blog.owner.displayName) as InductiveKeyPath<Blog, Author, String>
+            path: #inductive(\Blog.owner.displayName)
         ),
     ]
 
     // Simulate a change at \Blog.featured.engagement.views.
-    let changedPath: InductiveKeyPath<_, Post, _> = #inductive(\Blog.featured.engagement.views)
+    let changedPath = #inductive(\Blog.featured.engagement.views)
 
     print("Change detected at path: \\Blog.featured.engagement.views")
     print()
@@ -96,14 +96,18 @@ public func runObserverPatternExamples() {
     print()
 
     // Two independently constructed paths representing the same chain.
-    let keyA: InductiveKeyPath<_, Post, Int> = #inductive(\Blog.featured.engagement.views)
-    let keyB = InductiveKeyPath(
-        \Blog.featured,
-        name: "featured",
-        .init(\Post.engagement, name: "engagement", \Engagement.views, name: "views")
+    let keyA = #inductive(\Blog.featured.engagement.views)
+    let keyB = AnyInductiveKeyPath(
+        InductiveKeyPathBranch(
+            step: \Blog.featured, name: "featured",
+            tail: InductiveKeyPathBranch(
+                step: \Post.engagement, name: "engagement",
+                tail: InductiveKeyPathLeaf(step: \Engagement.views, name: "views")
+            )
+        )
     )
 
-    var table: [InductiveKeyPath<Blog, Post, Int>: String] = [:]
+    var table: [AnyInductiveKeyPath<Blog, Int>: String] = [:]
     table[keyA] = "registered via #inductive"
 
     print("  keyA == keyB:          \(keyA == keyB)")

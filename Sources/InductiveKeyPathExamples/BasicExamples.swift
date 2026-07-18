@@ -5,8 +5,10 @@ import KeyPathAlgebra
 ///
 /// The key insight: `KeyPath<Root, Value>` records only Root and Value — every
 /// intermediate type is silently erased at the type boundary.
-/// `InductiveKeyPath<Root, Next, Value>` records the first intermediate type as
-/// `Next` and keeps a structural component list for deeper inspection.
+/// `AnyInductiveKeyPath<Root, Value>` erases the intermediate type but keeps a
+/// structural component list for deeper inspection.  The concrete GADT structs
+/// (`InductiveKeyPathLeaf`, `InductiveKeyPathBranch`) preserve every hop's type
+/// when constructed directly.
 public func runBasicExamples() {
     print("=== Basic #inductive Examples ===")
     print()
@@ -28,32 +30,31 @@ public func runBasicExamples() {
         )
     )
 
-    // Leaf — single hop, Next is Never (no intermediate type).
+    // Leaf — single hop, AnyInductiveKeyPath erases the intermediate type.
     let namePath = #inductive(\Blog.name)
     print("Leaf path  \\Blog.name")
-    print("  Type:  InductiveKeyPath<Blog, Never, String>")
+    print("  Type:  AnyInductiveKeyPath<Blog, String>")
     print("  Value: \(blog[keyPath: namePath.keyPath])")
     print()
 
-    // 2-hop — Next = Author, the first (and only) intermediate type.
+    // 2-hop — AnyInductiveKeyPath erases the Author intermediate type.
     let displayNamePath = #inductive(\Blog.owner.displayName)
     print("2-hop path \\Blog.owner.displayName")
-    print("  Type:  InductiveKeyPath<Blog, Author, String>  (Next = Author)")
+    print("  Type:  AnyInductiveKeyPath<Blog, String>  (Author erased into componentKeyPaths)")
     print("  Value: \(blog[keyPath: displayNamePath.keyPath])")
     print()
 
-    // 3-hop — Next is still Author because Next always records the FIRST hop's destination.
-    // AuthorProfile (the second intermediate type) is visible only in componentKeyPaths.
+    // 3-hop — componentKeyPaths records all real hops after cut-elimination.
     let bioPath = #inductive(\Blog.owner.profile.bio)
     print("3-hop path \\Blog.owner.profile.bio")
-    print("  Type:  InductiveKeyPath<Blog, Author, String>  (Next = Author, not AuthorProfile)")
+    print("  Type:  AnyInductiveKeyPath<Blog, String>")
     print("  Value: \(blog[keyPath: bioPath.keyPath])")
     print()
 
-    // 4-hop — Next is Author; AuthorProfile and ContactInfo are inside the chain.
+    // 4-hop — all intermediate types are stored in componentKeyPaths.
     let emailPath = #inductive(\Blog.owner.profile.contact.email)
     print("4-hop path \\Blog.owner.profile.contact.email")
-    print("  Type:  InductiveKeyPath<Blog, Author, String>")
+    print("  Type:  AnyInductiveKeyPath<Blog, String>")
     print("  Value: \(blog[keyPath: emailPath.keyPath])")
     print()
 

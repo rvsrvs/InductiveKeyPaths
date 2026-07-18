@@ -24,47 +24,56 @@ struct ViaParentInt {}
 struct InductiveMacroRuntimeTests {
     @Test
     func leaf_equalsManualLeaf() {
-        let ikp: InductiveKeyPath<Base1, Never, Int> = #inductive(\Base1.i)
-        let expected = InductiveKeyPath<Base1, Never, Int>(keyPath: \Base1.i, name: "i")
-        #expect(expected.isEqual(to: ikp))
+        let ikp = #inductive(\Base1.i)
+        let expected = InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+        #expect(expected ~= ikp)
     }
 
     @Test
     func twoComponents_equalsManual() {
-        let ikp: InductiveKeyPath<Parent1, Base1, Int> = #inductive(\Parent1.base1.i)
-        let expected = InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.i, name: "i")
-        #expect(expected.isEqual(to: ikp))
+        let ikp = #inductive(\Parent1.base1.i)
+        let expected = InductiveKeyPathBranch(
+            step: \Parent1.base1, name: "base1",
+            tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+        )
+        #expect(expected ~= ikp)
     }
 
     @Test
     func threeComponents_equalsManual() {
-        let ikp: InductiveKeyPath<GrandParent, Parent1, Int> = #inductive(\GrandParent.parent1.base1.i)
-        let expected = InductiveKeyPath(
-            \GrandParent.parent1, name: "parent1",
-            InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.i, name: "i")
+        let ikp = #inductive(\GrandParent.parent1.base1.i)
+        let expected = InductiveKeyPathBranch(
+            step: \GrandParent.parent1, name: "parent1",
+            tail: InductiveKeyPathBranch(
+                step: \Parent1.base1, name: "base1",
+                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+            )
         )
-        #expect(expected.isEqual(to: ikp))
+        #expect(expected ~= ikp)
     }
 
     @Test
     func sixComponents_deepChain() {
-        let ikp: InductiveKeyPath<PrimalAncestor, Ancestor, Int> = #inductive(
+        let ikp = #inductive(
             \PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i
         )
-        let expected = InductiveKeyPath(
-            \PrimalAncestor.ancestor, name: "ancestor",
-            InductiveKeyPath(
-                \Ancestor.greatGrandParent, name: "greatGrandParent",
-                InductiveKeyPath(
-                    \GreatGrandParent.grandParent, name: "grandParent",
-                    InductiveKeyPath(
-                        \GrandParent.parent1, name: "parent1",
-                        InductiveKeyPath(\Parent1.base1, name: "base1", \Base1.i, name: "i")
+        let expected = InductiveKeyPathBranch(
+            step: \PrimalAncestor.ancestor, name: "ancestor",
+            tail: InductiveKeyPathBranch(
+                step: \Ancestor.greatGrandParent, name: "greatGrandParent",
+                tail: InductiveKeyPathBranch(
+                    step: \GreatGrandParent.grandParent, name: "grandParent",
+                    tail: InductiveKeyPathBranch(
+                        step: \GrandParent.parent1, name: "parent1",
+                        tail: InductiveKeyPathBranch(
+                            step: \Parent1.base1, name: "base1",
+                            tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                        )
                     )
                 )
             )
         )
-        #expect(expected.isEqual(to: ikp))
+        #expect(expected ~= ikp)
     }
 }
 

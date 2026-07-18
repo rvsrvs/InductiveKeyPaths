@@ -14,10 +14,10 @@ private struct DeepChainPaths {
 /// Demonstrates #inductive on paths with 5 and 6 components.
 ///
 /// The macro's code generator uses a uniform recursive strategy: for chains of
-/// 1 component it emits a leaf call; for 2 components a direct 2-arg call; for
-/// 3 or more it prepends the first key path around a recursively nested
-/// InductiveKeyPath tail.  These examples confirm that componentKeyPaths and
-/// the partial order work correctly at any depth.
+/// 1 component it emits a leaf call; for 2 or more components it prepends the
+/// first key path around a recursively nested InductiveKeyPathBranch tail.
+/// These examples confirm that componentKeyPaths and the partial order work
+/// correctly at any depth.
 public func runDeepChainExamples() {
     print("=== Deep Chain Examples ===")
     print()
@@ -53,7 +53,7 @@ public func runDeepChainExamples() {
     print("  Components: \(p.deptName.componentKeyPaths.count)")
     print()
 
-    // 6-hop path — six nested levels, the innermost a 2-arg call.
+    // 6-hop path — six nested levels.
     print("6-hop  \\Company.division.region.hub.department.team.headcount")
     print("  Value: \(company[keyPath: p.headcount.keyPath])")
     print("  Components: \(p.headcount.componentKeyPaths.count)")
@@ -76,21 +76,24 @@ public func runDeepChainExamples() {
     print("  division >= teamName:   \(p.division >= p.teamName)") // true — common ancestor
     print()
 
-    // Equality — same component sequence means equal, regardless of how constructed.
-    let headcountManual = InductiveKeyPath(
-        \Company.division, name: "division",
-        InductiveKeyPath(
-            \Division.region, name: "region",
-            InductiveKeyPath(
-                \Region.hub, name: "hub",
-                InductiveKeyPath(
-                    \Hub.department, name: "department",
-                    InductiveKeyPath(\Department.team, name: "team", \Team.headcount, name: "headcount")
+    // Extensional equality — same component sequence means ~=, regardless of how constructed.
+    let headcountManual = InductiveKeyPathBranch(
+        step: \Company.division, name: "division",
+        tail: InductiveKeyPathBranch(
+            step: \Division.region, name: "region",
+            tail: InductiveKeyPathBranch(
+                step: \Region.hub, name: "hub",
+                tail: InductiveKeyPathBranch(
+                    step: \Hub.department, name: "department",
+                    tail: InductiveKeyPathBranch(
+                        step: \Department.team, name: "team",
+                        tail: InductiveKeyPathLeaf(step: \Team.headcount, name: "headcount")
+                    )
                 )
             )
         )
     )
-    print("Manual construction equals #inductive expansion:")
-    print("  headcount == headcountManual: \(p.headcount == headcountManual)")
+    print("Manual construction equals #inductive expansion (extensional):")
+    print("  headcount ~= headcountManual: \(p.headcount ~= headcountManual)")
     print()
 }

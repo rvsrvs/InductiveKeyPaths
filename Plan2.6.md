@@ -387,23 +387,23 @@ public func == <Root, Value>(
 
 ### Checklist
 
-- [ ] `InductiveKeyPathLeaf.swift` created; `XcodeRefreshCodeIssuesInFile` clean
-- [ ] `InductiveKeyPathBranch.swift` created; `XcodeRefreshCodeIssuesInFile` clean
-- [ ] All 3-param `InductiveKeyPath` enum usages migrated (grep: zero remaining)
-- [ ] `AnyInductiveKeyPath.swift` updated; old enum-referencing `==` operators removed
-- [ ] `InductiveKeyPath.swift` (old enum) deleted
-- [ ] `InductiveKeyPath+Equatable.swift` and `InductiveKeyPath+Hashable.swift` deleted
-- [ ] `InductiveKeyPath+CustomStringConvertible.swift` updated; enum extension removed; `CustomStringConvertible` added to GADT structs
-- [ ] `InductiveKeyPath+Comparable.swift` migrated to `extension InductiveKeyPathElement`; `XcodeRefreshCodeIssuesInFile` clean
-- [ ] `InductiveKeyPath+ExtensionalEquality.swift` migrated; parameter types updated; `XcodeRefreshCodeIssuesInFile` clean
-- [ ] `Macros.swift` (InductiveKeyPath): 3-param `#inductive` overload deleted
-- [ ] Example source files migrated (grep `InductiveKeyPath<` in Examples targets: zero remaining)
-- [ ] New tests for direct GADT construction added
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] `BuildProject` clean, zero warnings
-- [ ] `RunAllTests` pass
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
+- [x] `InductiveKeyPathLeaf.swift` created; `XcodeRefreshCodeIssuesInFile` clean
+- [x] `InductiveKeyPathBranch.swift` created; `XcodeRefreshCodeIssuesInFile` clean
+- [x] All 3-param `InductiveKeyPath` enum usages migrated (grep: zero remaining)
+- [x] `AnyInductiveKeyPath.swift` updated; old enum-referencing `==` operators removed
+- [x] `InductiveKeyPath.swift` (old enum) deleted
+- [x] `InductiveKeyPath+Equatable.swift` and `InductiveKeyPath+Hashable.swift` deleted
+- [x] `InductiveKeyPath+CustomStringConvertible.swift` updated; enum extension removed; `CustomStringConvertible` added to GADT structs
+- [x] `InductiveKeyPath+Comparable.swift` migrated to `extension InductiveKeyPathElement`; `XcodeRefreshCodeIssuesInFile` clean
+- [x] `InductiveKeyPath+ExtensionalEquality.swift` migrated; parameter types updated; `XcodeRefreshCodeIssuesInFile` clean
+- [x] `Macros.swift` (InductiveKeyPath): 3-param `#inductive` overload deleted
+- [x] Example source files migrated (grep `InductiveKeyPath<` in Examples targets: zero remaining)
+- [x] New tests for direct GADT construction added
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] `BuildProject` clean, zero warnings
+- [x] `RunAllTests` pass
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
 - [ ] `code-review` (low effort) passed on all modified and new files
 
 ---

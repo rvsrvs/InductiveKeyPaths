@@ -39,13 +39,13 @@ extension AnyInductiveKeyPath: InductiveKeyPathElement {
 
 public func == <Root, Value>(
     lhs: AnyInductiveKeyPath<Root, Value>,
-    rhs: InductiveKeyPath<Root, some Any, Value>
+    rhs: some InductiveKeyPathElement<Root, Value>
 ) -> Bool {
     lhs.componentKeyPaths == rhs.componentKeyPaths
 }
 
 public func == <Root, Value>(
-    lhs: InductiveKeyPath<Root, some Any, Value>,
+    lhs: some InductiveKeyPathElement<Root, Value>,
     rhs: AnyInductiveKeyPath<Root, Value>
 ) -> Bool {
     lhs.componentKeyPaths == rhs.componentKeyPaths

@@ -7,7 +7,13 @@ extension InductiveKeyPathElement {
     }
 }
 
-extension InductiveKeyPath: CustomStringConvertible {
+extension InductiveKeyPathLeaf: CustomStringConvertible {
+    public var description: String {
+        _inductiveDescription
+    }
+}
+
+extension InductiveKeyPathBranch: CustomStringConvertible {
     public var description: String {
         _inductiveDescription
     }
