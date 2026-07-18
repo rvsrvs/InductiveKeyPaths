@@ -15,12 +15,3 @@ public protocol InductiveKeyPathElement<
     /// in root-to-value order. Identity hops (`\.self`) are cut-eliminated.
     var componentKeyPaths: [String] { get }
 }
-
-// MARK: - Protocol defaults
-
-public extension InductiveKeyPathElement {
-    func isEqual(to other: any InductiveKeyPathElement) -> Bool {
-        guard let other = other as? Self else { return false }
-        return self == other
-    }
-}

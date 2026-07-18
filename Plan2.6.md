@@ -404,7 +404,7 @@ public func == <Root, Value>(
 - [x] `RunAllTests` pass
 - [x] `swiftformat .` run; reformatted files staged
 - [x] `swiftlint` reports zero violations
-- [ ] `code-review` (low effort) passed on all modified and new files
+- [x] `code-review` (low effort) passed on all modified and new files
 
 ---
 

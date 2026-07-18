@@ -17,23 +17,22 @@ public func runObserverPatternExamples() {
     // A minimal observer registry.  In a real system this would fire closures;
     // here we just record which labels were notified.
     //
-    // The closure accepts any InductiveKeyPathElement — the changed path is
-    // passed directly and each registered path checks isSuperpath via components.
+    // The closure accepts the changed path's componentKeyPaths ([String]) —
+    // each registered entry compares its own components against the incoming sequence.
     struct ObserverEntry {
         let label: String
-        let isSuperpath: (any InductiveKeyPathElement) -> Bool
+        let isSuperpath: ([String]) -> Bool
     }
 
     /// Build a registry entry for any InductiveKeyPathElement.
-    /// The closure captures the registered path and calls isSuperpath when a change
-    /// arrives, delegating to InductiveKeyPathElement's own prefix-comparison logic.
+    /// Captures the registered path's componentKeyPaths at creation time and
+    /// performs a prefix comparison when a change arrives.
     func makeEntry(
         label: String,
         path: some InductiveKeyPathElement
     ) -> ObserverEntry {
-        ObserverEntry(label: label) { changed in
-            let mine = path.componentKeyPaths
-            let theirs = changed.componentKeyPaths
+        let mine = path.componentKeyPaths
+        return ObserverEntry(label: label) { theirs in
             guard mine.count <= theirs.count else { return false }
             return zip(mine, theirs).allSatisfy { $0 == $1 }
         }
@@ -76,7 +75,7 @@ public func runObserverPatternExamples() {
     print("Notifying observers whose registered path is a superpath of the changed path:")
     print()
     for entry in observers {
-        let notify = entry.isSuperpath(changedPath)
+        let notify = entry.isSuperpath(changedPath.componentKeyPaths)
         let mark = notify ? "▶ NOTIFY" : "  skip  "
         print("  \(mark)  \(entry.label)")
     }
