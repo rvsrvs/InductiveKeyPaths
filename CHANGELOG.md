@@ -4,6 +4,21 @@
 
 ---
 
+## [Plan Smoke — Phase 1] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan Smoke (smoke test plan for plan-implement end-to-end verification).
+**Phase goal:** Create a single test file to verify the phase creation and commit flow.
+
+### Added
+- `.claude/test-plans/smoke-output.txt` — new file with content "hello"; verifies phase-implement can create files and commit them
+
+### Build
+- Clean build ✓ — no Swift source changed; build trivially clean
+
+---
+
 ## [Plan 2.5 — Phase 5] — 2026-07-18
 
 ### Context
