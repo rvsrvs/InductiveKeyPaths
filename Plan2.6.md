@@ -837,13 +837,13 @@ None — this phase produces no new Swift types or files.
 
 ### Checklist
 
-- [ ] `git-commit` pre-flight passed; commit created
-- [ ] Branch pushed to remote
-- [ ] PR created
-- [ ] CI green; `gh-pr-review` passed
-- [ ] PR merged to `master`
-- [ ] Annotated tag `0.2.6` on `master` merge commit
-- [ ] `phase-ledger` updated
+- [x] `git-commit` pre-flight passed; commit created
+- [x] Branch pushed to remote
+- [x] PR created
+- [x] CI green; `gh-pr-review` passed
+- [x] PR merged to `master`
+- [x] Annotated tag `0.2.6` on `master` merge commit
+- [x] `phase-ledger` updated
 
 ---
 
