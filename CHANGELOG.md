@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 2.5 — Phase 6] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (plan-implement workflow and phase-review skill).
+**Phase goal:** Verify `plan-implement` via dry-run smoke test; update reference docs (CLAUDE.md, PROJECT.md, phase-implement SKILL.md); fix Must-fix SDO description violations found by context-review; add CHANGELOG entries for Phases 1–6.
+**Smoke test:** PlanSmoke Phases 1–2 committed artifacts to `.claude/test-plans/` and confirmed: Phase 1 PASS, Phase 2 STOPPED on planted scope violation, `AskUserQuestion` recovery options shown correctly.
+
+### Changed
+- `CLAUDE.md` — collapsed verbose "Implementing a plan" section to a single-line pointer (`/plan-implement` + `/phase-implement`); eliminates inline workflow restatement
+- `.claude/PROJECT.md` — added `plan-implement` and `phase-review` to the Skill Configuration table
+- `.claude/skills/phase-implement/SKILL.md` — added single-phase-only note near the top pointing to `/plan-implement` for multi-phase runs
+- `.claude/skills/plan-implement/SKILL.md` — fixed tautological SDO description to observable-predicate form
+- `.claude/skills/context-review/SKILL.md` — fixed SDO description from HOW/WHAT verb to observable predicate
+- `.claude/skills/package-standards-review/SKILL.md` — fixed SDO description from HOW/WHAT verb to observable predicate
+- `.claude/skills/vision-consistency-review/SKILL.md` — fixed SDO description from HOW/WHAT verb to observable predicate
+
+### Removed
+- `PlanSmoke.md` — temporary smoke test plan; deleted after successful verification run
+
+### Build
+- Clean build ✓ — no Swift source files changed; build trivially clean
+
+---
+
 ## [Plan Smoke — Phase 2] — 2026-07-18
 
 ### Context
@@ -1080,6 +1105,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.2 | `0.2.2` | String-keyed Component Paths | ✓ Complete |
 | Plan 2.3 | `0.2.3` | Parallel InductiveCasePath Target Hierarchy | ✓ Complete |
 | Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | ✓ Complete |
+| Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | In progress |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

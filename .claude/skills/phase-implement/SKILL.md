@@ -5,6 +5,8 @@ description: This skill should be used when the user asks to implement a single 
 
 # Phase Implement
 
+> For running multiple phases unattended, prefer `/plan-implement`. This skill handles single phases only.
+
 Invoke as `/phase-implement PLAN-PHASE` where PLAN and PHASE are both Dewey-decimal numbers separated by a hyphen.
 Examples:
 - `/phase-implement 2-1` → Phase 1 of Plan 2
@@ -133,7 +135,7 @@ Do not add features, abstractions, or error handling beyond what the phase expli
 After writing each file, run the fast diagnostics tool available for this project
 (e.g. `XcodeRefreshCodeIssuesInFile` in Xcode projects) and fix any errors before moving on.
 
-If you discover unexpected state mid-phase, stop and surface it rather than guessing.
+If unexpected state is discovered mid-phase, stop and surface it rather than guessing.
 
 ---
 

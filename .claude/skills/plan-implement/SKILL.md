@@ -1,6 +1,6 @@
 ---
 name: plan-implement
-description: This skill should be used when the user invokes `/plan-implement` or asks to implement all remaining phases of a PlanN.md plan.
+description: This skill should be used when a PlanN.md plan has remaining phases that should all be implemented in sequence without manual step-through.
 ---
 
 # Plan Implement

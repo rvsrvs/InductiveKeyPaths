@@ -658,17 +658,17 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Dry-run smoke test passes: Phase 1 PASS, Phase 2 STOPPED on planted scope violation, AskUserQuestion shown
-- [ ] `PlanSmoke.md` deleted from repo root after test (not committed)
-- [ ] CLAUDE.md updated with `/plan-implement` mention
-- [ ] `.claude/PROJECT.md` skill table updated with `plan-implement` and `phase-review` rows
-- [ ] `.claude/skills/phase-implement/SKILL.md` has single-phase-only note
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] CHANGELOG entries added for Phases 1–6
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] Dry-run smoke test passes: Phase 1 PASS, Phase 2 STOPPED on planted scope violation, AskUserQuestion shown
+- [x] `PlanSmoke.md` deleted from repo root after test (not committed)
+- [x] CLAUDE.md updated with `/plan-implement` mention
+- [x] `.claude/PROJECT.md` skill table updated with `plan-implement` and `phase-review` rows
+- [x] `.claude/skills/phase-implement/SKILL.md` has single-phase-only note
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] Stale skill references removed from CLAUDE.md
+- [x] CHANGELOG entries added for Phases 1–6
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
