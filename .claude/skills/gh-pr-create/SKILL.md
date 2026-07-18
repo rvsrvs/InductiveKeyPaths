@@ -3,14 +3,7 @@ name: gh-pr-create
 description: This skill should be used when asked to create a pull request, open a PR, or submit changes for review.
 ---
 
-# GitHub PR Create
-
-## Overview
-
-Create a pull request for the current branch against the repository's default base branch.
-Requires the GitHub CLI (`gh`) to be installed and authenticated.
-
----
+# gh-pr-create
 
 ## Step 1 — Verify prerequisites
 

@@ -17,7 +17,7 @@ All three conditions must be true:
 
 **If only one or two documents are involved**, the overhead of a scout exceeds the benefit — read them directly.
 
-**If you have N independent things to analyze**, use `parallel-agents` instead. The Scout is for information *distillation*, not parallel *distribution*.
+**When N independent things need analysis**, use `parallel-agents` instead. The Scout is for information *distillation*, not parallel *distribution*.
 
 **If the brief would be as long as the source**, the pattern doesn't help — the documents cannot be meaningfully distilled.
 

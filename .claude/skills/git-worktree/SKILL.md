@@ -11,7 +11,7 @@ Ensure work happens in an isolated workspace. Prefer the harness's native worktr
 
 **Core principle:** Detect existing isolation first. Use native tools. Fall back to git. Never fight the harness.
 
-**Announce at start:** "I'm using the git-worktree skill to set up an isolated workspace."
+**Announce at start:** "Setting up an isolated workspace using the git-worktree skill."
 
 ---
 
@@ -32,13 +32,13 @@ BRANCH=$(git branch --show-current)
 git rev-parse --show-superproject-working-tree 2>/dev/null
 ```
 
-**If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are already in a linked worktree. Skip to Step 2. Do **not** create another worktree.
+**If `GIT_DIR != GIT_COMMON` (and not a submodule):** The current directory is already a linked worktree. Skip to Step 2. Do **not** create another worktree.
 
 Report with branch state:
 - On a branch: "Already in isolated workspace at `<path>` on branch `<name>`."
 - Detached HEAD: "Already in isolated workspace at `<path>` (detached HEAD). Branch creation needed at finish time."
 
-**If `GIT_DIR == GIT_COMMON`:** You are in the main checkout. Ask for consent unless the user has already indicated a preference:
+**If `GIT_DIR == GIT_COMMON`:** The current directory is the main checkout. Ask for consent unless the user has already indicated a preference:
 
 > "Would you like me to set up an isolated worktree? It protects your current branch from changes."
 
@@ -104,11 +104,18 @@ Run a full build to confirm the worktree starts clean:
 
 **If the build fails:** Report the failures and ask whether to proceed or investigate before doing any work.
 
-**If the build passes:** Report ready.
+**If the build passes:** Pull bug refs, then report ready.
+
+```bash
+git bug pull
+```
+
+This syncs deferred issues filed in other worktrees or sessions. A failure here is non-blocking — report it but continue.
 
 ```
 Worktree ready at <full-path>
 Build: clean (0 errors, 0 warnings)
+Open bugs: N (run `git bug ls` to review)
 Ready to implement <feature-name>
 ```
 

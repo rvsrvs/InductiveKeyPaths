@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: This skill should be used when asked to review or evaluate a PlanN.md for structural conformance, phase gate completeness, code example quality, or naming conventions.
+description: This skill should be used when asked to review or evaluate a PlanN.md plan before implementation begins.
 allowed-tools: [Agent]
 ---
 
@@ -18,10 +18,25 @@ Dispatch four agents in parallel — this implements the `parallel-agents` patte
 >
 > Read:
 > 1. `.claude/skills/plan-create/SKILL.md` — note project-specific naming rules and conventions
-> 2. `.claude/skills/plan-create/references/plan-template` — exact required section structure
+> 2. `.claude/skills/plan-create/references/plan-template.md` — exact required section structure
 > 3. `[PLAN_FILE]`
 >
-> Check every required section from the Step 2 table in `.claude/skills/plan-review/SKILL.md` against the target plan. Mark each: Present | Missing | Deviation (with note).
+> Check every required section below against the target plan. Mark each: Present | Missing | Deviation (with note).
+>
+> | Section | Required |
+> |---|---|
+> | Version target + depends-on header | Yes |
+> | Overview paragraph | Yes |
+> | Delivered vs. deferred table (domain-specific rows) | Yes |
+> | Phases at a Glance table | Yes |
+> | Global Constraints section | Yes |
+> | Architectural Notes (≥1 section) | Yes |
+> | Phase 0 — Housekeeping (if prior plan has trailing changes) | Conditional |
+> | Each phase: Goal / Interfaces / Prerequisites / Steps / Checklist | Yes |
+> | Second-to-last phase titled "Exports, Docs, CHANGELOG" | Yes |
+> | Last phase titled "Commit & Tag" | Yes |
+> | Annotated tag version matches versioning scheme in `.claude/PROJECT.md` | Yes |
+>
 > Also flag any naming or convention violations per the plan-create skill (Step 7 criteria).
 >
 > Return findings as: `Priority | Item | Location`
@@ -31,11 +46,19 @@ Dispatch four agents in parallel — this implements the `parallel-agents` patte
 > You are an independent plan reviewer. Assume nothing about conformance until verified. Do not edit any files.
 >
 > Read:
-> 1. `.claude/skills/plan-create/references/phase-gate` — project-specific tool names for each gate category
+> 1. `.claude/skills/plan-create/references/phase-gate.md` — project-specific tool names for each gate category
 > 2. `[PLAN_FILE]`
 >
 > Apply Step 3 criteria: for every code-writing phase, verify the checklist has one item from each of the five gate categories (fast diagnostics, full build, format, lint, code-review). Phases touching only docs omit categories 1–2.
-> Apply Step 4 criteria: verify the Exports/Docs/CHANGELOG phase checklist includes every item from the Step 4 required list in `.claude/skills/plan-review/SKILL.md`.
+> Apply Step 4 criteria: verify the Exports/Docs/CHANGELOG phase checklist includes ALL of the following:
+> - All new public symbols have documentation comments
+> - Key reference documents listed in CLAUDE.md's overview table updated to reflect current API
+> - New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
+> - `/context-review` run; all Must-fix items resolved
+> - Stale skill references removed from CLAUDE.md
+> - CHANGELOG entries verified for all prior phases; missing entries added
+> - Any overall-progress tables in CHANGELOG.md updated
+> - Format / lint / code-review gate items
 >
 > Return findings as: `Priority | Item | Location`
 
@@ -70,14 +93,9 @@ After all four agents return, merge their findings. Deduplicate any finding flag
 
 Report the consolidated verdict to the user.
 
+After reporting the verdict, file any structural concerns that cannot be fixed by editing the current plan (e.g. gaps in the overall plan sequence, design decisions that will complicate future plans) as `design` bugs via `/log-bug`. These are observations for future planning, not Must-fix items for the current plan.
+
 ---
-
-## When to invoke
-
-- After drafting a new `PlanN.md` (via `plan-create` skill or manually)
-- After revising an existing plan
-- Before implementing Phase 1 of any plan
-- When the user asks to "review", "audit", or "evaluate" a plan
 
 ## Arguments
 

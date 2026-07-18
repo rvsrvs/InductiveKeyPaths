@@ -1,6 +1,6 @@
 ---
 name: plan-implement
-description: This skill should be used when a PlanN.md plan has remaining phases that should all be implemented in sequence without manual step-through.
+description: This skill should be used when a PlanN.md plan has remaining phases to implement end-to-end.
 ---
 
 # Plan Implement
@@ -31,6 +31,16 @@ bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-implement/scripts/par
 Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`, `VERSION`,
 `END_PHASE`, `PAUSE_BEFORE_PR`, `PAUSE_BEFORE_MERGE`, `RESUME_RUN_ID`.
 
+## Bug triage
+
+Before launching the workflow, run:
+
+```bash
+git bug ls
+```
+
+Report any open bugs to the user as context. Open bugs do not block plan-implement — they are informational orientation for what is known-but-deferred as this plan begins.
+
 ## Invoke the Workflow
 
 Load the variables:
@@ -40,7 +50,7 @@ REPO=$(git rev-parse --show-toplevel)
 eval "$(bash "$REPO/.claude/skills/plan-implement/scripts/parse-args.sh" <args>)"
 ```
 
-Invoke using the `Workflow` tool (a built-in Claude Code primitive that runs `.claude/workflows/*.js` scripts):
+Invoke using the `Workflow` tool (a built-in Claude Code primitive that runs `.claude/workflows/*.js` scripts). See Claude Code's built-in `Workflow` and `AskUserQuestion` tool schemas for parameter details. Both are available as native tools in any Claude Code session.
 
 ```
 If RESUME_RUN_ID is non-empty:
@@ -54,6 +64,10 @@ Otherwise:
 
 Print the workflow run ID prominently after launch so the user can use --resume
 if the session remains active after an interruption.
+
+## Dispatch
+
+This skill dispatches agents only in the `STOPPED` handler below — a Scout subagent reads the plan file and git state to diagnose why a phase-review check blocked. The primary execution path runs via the `Workflow` tool, not `Agent`.
 
 ## On Workflow Completion
 
@@ -149,4 +163,6 @@ the plan's final "Commit & Tag" phase:
   Fix any Must-fix violations (re-push, then re-run `/gh-pr-review`) until clean.
   Invoke `/gh-pr-merge`.
   (`gh-pr-merge` creates the annotated version tag on the master merge commit.)
+
+  After merging, run `git bug ls` and include the open bug count in the completion summary so the user can decide whether to address any before starting the next plan.
 

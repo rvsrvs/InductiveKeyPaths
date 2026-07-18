@@ -1,5 +1,8 @@
 # Recording Standards
 
+> **Conditional:** This document applies to macro test suites only.
+> Load when `Package.swift` contains macro targets or `README.md` declares macro development.
+
 ## Table of Contents
 
 - [10.1 Recording Configuration Requirements](#101-recording-configuration-requirements)
@@ -72,13 +75,11 @@ excluded in `Package.swift`:
 
 - Add `exclude: ["__Snapshots__"]` to the corresponding `.testTarget` entry.
 - Do **NOT** declare snapshot directories as processed resources (`.process`/`.copy`) because the files contain
-  duplicate names across subdirectories
-  (e.g., `buildZip…1.txt`), which causes SwiftPM to emit “multiple resources named …” build errors.
+  duplicate names across subdirectories (e.g., `buildZip…1.txt`), which causes SwiftPM to emit
+  "multiple resources named …" build errors.
 - After updating the manifest, run `swift build -Xswiftc -warnings-as-errors` to verify
-  SwiftPM no longer issues “unhandled resource” warnings for that target.
-- Apply this rule consistently for every snapshot-backed test target (e.g., `DependentTypeSyntaxTests`,
-  `StructuralProductSyntaxTests`, `StructuralSumSyntaxTests`, `CainsSyntaxTests`, `UnsafeParallelZipTests`) and any
-  new suites that introduce snapshots.
+  SwiftPM no longer issues "unhandled resource" warnings for that target.
+- Apply this rule consistently for every snapshot-backed test target and any new suites that introduce snapshots.
 
 **Rationale:** Excluding the `__Snapshots__` directory prevents SwiftPM from trying to bundle the snapshot files
 (which are already managed directly by SnapshotTesting) while keeping the build output free of warnings or manifest
@@ -113,34 +114,12 @@ struct MyMacroTests {
 
 **REQUIRED:** Unit tests using SnapshotTesting MUST integrate with RecordingConfiguration:
 
-**File Requirements:**
-
-- Import SnapshotTesting library
-- Import TestUtils for RecordingConfiguration
-- Use RecordingConfiguration.current() for recording mode detection
-- Document recording workflow in test file headers
-
-**Recording Configuration Integration:**
-
 ```swift
 import SnapshotTesting
 import TestUtils
 
-// In test file header:
-// To re-record snapshots when Syntax elements change:
-// 1. Set SNAPSHOT_TESTING_RECORD=all environment variable
-// 2. Run tests: swift test
-// OR use script: AIPrompts/Roles/Coder/scripts/rerecord-test.sh --file TestFile.swift
-
 @Suite("WidthAwareFormattingTests")
 struct WidthAwareFormattingTests {
-    func checkRecordingConfiguration() {
-        let config = RecordingConfiguration.current()
-        if config != .disabled {
-            print("Recording mode: \(config)")
-        }
-    }
-
     @Test("Width-aware parameters with 8 elements")
     func testWidthAwareParameters_8Elements() {
         // ... test implementation
@@ -149,180 +128,83 @@ struct WidthAwareFormattingTests {
 }
 ```
 
-**Recording Script Integration:**
+**Recording Configuration Integration:**
 
-- Unit tests using SnapshotTesting work with `rerecord-test.sh` script
-- Script recognizes SnapshotTesting test files (not just MacroTesting)
-- Use `--file`, `--suite`, `--target`, or `--all` flags
-- Script handles file-based configuration for xcodebuild compatibility
-
-**Re-recording Workflow:**
-
-```bash
-# Re-record all unit test snapshots
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --all
-
-# Re-record specific test suite
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --target CainsSyntaxTests
-
-# Re-record specific test file
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --file WidthAwareFormattingTests.swift
-
-# Re-record with specific mode
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --mode missing --file TestFile.swift
-```
+- Import SnapshotTesting and the project's TestUtils (or equivalent) for `RecordingConfiguration`
+- Use `RecordingConfiguration.current()` for recording mode detection
+- Document the rerecording workflow in the test file header when non-obvious
 
 ## 10.2.3 Snapshot File Management
 
 **REQUIRED:** Snapshot files MUST be properly managed:
 
-**File Organization:**
-
 - Snapshot files generated in correct location relative to test files
 - Snapshot files included in version control for regression testing
-- Snapshot files reviewed like code changes in pull requests
-
-**Naming Conventions:**
-
-- Use descriptive snapshot names for easy identification
-- Follow consistent naming patterns across test suites
-- Include test context in snapshot names when helpful
+- Snapshot changes reviewed like code changes in pull requests
 
 ## 10.2.4 Recording Validation
 
 **REQUIRED:** All recording functionality MUST be validated:
-
-**Test Coverage:**
 
 - Test all recording modes (disabled, missing, all)
 - Test environment variable integration
 - Test macro mapping configuration
 - Test snapshot file generation and loading
 
-**Quality Assurance:**
-
-- Recording configuration is part of code review
-- Snapshot changes are reviewed like code changes
-- Recording mode is verified in CI/CD
-- Documentation is updated with recording guidance
-
 ## 10.3 Recording Integration Standards
 
-### 10.3.1 Plan Implementation Integration
-
-**REQUIRED:** Recording MUST be integrated with plan implementation workflows:
-
-**Phase-Specific Usage:**
-
-- Phase 1-3: Use recording during test migration
-- Phase 4: Document recording usage (this phase)
-- Phase 5: Test recording functionality comprehensively
-- Phase 6: Finalize recording integration
-
-**Development Workflow:**
-
-- Enable recording when developing new macro features
-- Use `missing` mode when migrating existing tests
-- Verify recording works before committing changes
-- Disable recording before phase completion
-
-#### 10.3.2 CI/CD Integration
+#### 10.3.1 CI/CD Integration
 
 **REQUIRED:** Recording MUST be properly integrated with CI/CD:
-
-**CI/CD Standards:**
 
 - Always use `disabled` mode in CI/CD pipelines
 - Set `SNAPSHOT_TESTING_RECORD=disabled` in CI configuration
 - Verify recording mode is disabled in automated testing
-- Test recording functionality in development environments only
 
-**Environment Configuration:**
-
-- Document environment variable usage
-- Provide clear instructions for enabling recording locally
-- Ensure CI/CD never accidentally enables recording
-
-#### 10.3.3 Quality Assurance Integration
+#### 10.3.2 Quality Assurance Integration
 
 **REQUIRED:** Recording MUST be part of quality assurance processes:
-
-**Code Review Requirements:**
 
 - Recording configuration is reviewed like other code
 - Snapshot changes are reviewed for correctness
 - Recording mode is verified in pull requests
-- Documentation updates include recording guidance
-
-**Testing Requirements:**
-
-- Recording functionality is tested comprehensively
-- All recording modes are validated
-- Environment variable integration is tested
-- Snapshot file management is verified
 
 ## 10.4 Recording Best Practices
 
-### 10.4.1 Development Practices
-
-**RECOMMENDED:** Follow these practices for recording usage:
-
 1. **Start with missing mode** when migrating existing tests
-2. **Use all mode sparingly** - only when output changes significantly
+2. **Use all mode sparingly** — only when output changes significantly
 3. **Always test with disabled mode** before committing
-4. **Document recording decisions** in commit messages
-5. **Keep snapshots in version control** for regression testing
-6. **Review snapshot changes** before committing
-7. **Use descriptive snapshot names** for easy identification
-
-#### 10.4.2 Troubleshooting Practices
-
-**RECOMMENDED:** Follow these practices for recording issues:
+4. **Keep snapshots in version control** for regression testing
+5. **Review snapshot changes** before committing
 
 **Common Issues:**
 
 - Tests fail with "snapshot not found" → Use `missing` mode
 - Snapshots not updating when macro changes → Use `all` mode
 - CI tests failing due to recording mode → Ensure CI uses `disabled` mode
-- Recording configuration not working → Verify @Suite has .macros() trait
-
-**Prevention:**
-
-- Always record snapshots during initial test development
-- Use `missing` mode for incremental updates
-- Set environment variable in CI configuration
-- Follow recording configuration checklist
-
-#### 10.4.3 Documentation Practices
-
-**REQUIRED:** Recording usage MUST be documented:
-
-**Documentation Requirements:**
-
-- Document environment variable usage
-- Provide examples of different recording modes
-- Include troubleshooting guide for common issues
-- Update documentation when recording behavior changes
-
-**Integration Documentation:**
-
-- Document integration with existing workflows
-- Explain CI/CD integration considerations
-- Provide migration guide for existing tests
-- Include performance considerations
+- Recording configuration not working → Verify @Suite has `.macros()` trait
 
 ---
 
 ## 10.5 Rerecording Procedure (MANDATORY)
 
-**ALL snapshot re-recording MUST be performed via the script below. Do NOT run `xcodebuild` directly.**
+**ALL snapshot re-recording MUST be performed via the project rerecord script. Do NOT run `xcodebuild` directly.**
+
+Locate the project's rerecord script (check `scripts/` or the path documented in `README.md`), then run with the
+appropriate selector flag:
 
 ```bash
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --file MacroTests.swift
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --suite SIMDVectorStorage
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --test testBasic
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --file BasicThreeTypesTest.swift
-AIPrompts/Roles/Coder/scripts/rerecord-test.sh --all
+# Re-record all snapshots
+rerecord-test.sh --all
+
+# Re-record specific test suite
+rerecord-test.sh --target <TargetName>
+
+# Re-record specific test file
+rerecord-test.sh --file <TestFile.swift>
+
+# Re-record with specific mode
+rerecord-test.sh --mode missing --file <TestFile.swift>
 ```
 
 Requirements:
@@ -331,3 +213,37 @@ Requirements:
 - Ensure `SNAPSHOT_TESTING_RECORD` is managed by the script; do not set it manually unless troubleshooting.
 - Verify updated snapshots and include them in commits; review diffs like code changes.
 - Reference the exact command(s) used in the plan or commit message when recording is performed.
+
+---
+
+## 10.6 Inline Snapshot Content Rules
+
+**NEVER** write the body of an `assertMacro` trailing closure (`expansion:`,
+`diagnostics:`) by hand. The content is code-generated by the test runner.
+
+**ALWAYS** delete the existing closure body before editing an `assertMacro` call,
+so that running the tests in record mode regenerates it cleanly:
+
+```swift
+// ✅ BEFORE editing — delete the expansion body first, then run tests to regenerate:
+assertMacro {
+    """
+    @MyMacro struct Foo {}
+    """
+}
+
+// ❌ WRONG — do not edit expansion content directly:
+assertMacro {
+    """
+    @MyMacro struct Foo {}
+    """
+} expansion: {
+    """
+    struct Foo {
+        // ... hand-edited content that may be wrong ...
+    }
+    """
+}
+```
+
+After deleting the body, run tests in `.missing` or `.all` record mode (see §10.5) to regenerate.

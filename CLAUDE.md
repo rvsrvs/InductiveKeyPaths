@@ -25,6 +25,20 @@ Use `/plan-implement` (all phases) or `/phase-implement` (single phase). Run `/p
 
 ---
 
+## First-time setup
+
+After cloning, run once:
+
+```bash
+brew install lefthook git-bug
+lefthook install
+git bug user new
+```
+
+This installs git hooks that keep bug refs in sync with every push and pull.
+
+---
+
 ## Tools
 
 Prefer Xcode MCP tools over Bash for file operations. Prefer skills over MCP tools.
@@ -77,6 +91,8 @@ Read `Evolution.md` for current constraints; all listed constructs are hard erro
 ## Plan and phase numbering
 
 Plans numbered 1–6 (with 4a/4b); phases start at 1. Checklist markers: `[ ]` not started · `[x]` complete · `[~]` in progress · `[!]` blocked.
+
+Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and version tag links is `plans/INDEX.md`.
 
 ---
 

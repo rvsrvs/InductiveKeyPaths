@@ -23,7 +23,7 @@ git diff HEAD~1 HEAD --name-only   # files changed by this commit
 git diff HEAD~1 HEAD --stat        # change summary
 ```
 
-Read Phase N's **Steps** and **Checklist** sections from `PlanN.md`.
+Read Phase N's **Steps** and **Checklist** sections from `plans/PlanN.md`.
 
 ---
 
@@ -32,7 +32,7 @@ Read Phase N's **Steps** and **Checklist** sections from `PlanN.md`.
 For each file in `--name-only` output, determine whether it can be traced to the phase's Steps text.
 
 **Always exempt** (post-flight artifacts automatically updated by `phase-implement`):
-- `PlanN.md`
+- `plans/PlanN.md`
 - `CHANGELOG.md`
 - `.claude/progress/PlanN.md`
 
@@ -44,7 +44,7 @@ Classification:
 
 ## Check 2 — Completeness
 
-Read the phase's Checklist from `PlanN.md`. Every item must be `[x]`.
+Read the phase's Checklist from `plans/PlanN.md`. Every item must be `[x]`.
 
 - **blocking** — any item still `[ ]`
 

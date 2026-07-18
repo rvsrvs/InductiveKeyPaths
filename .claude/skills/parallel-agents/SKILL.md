@@ -25,15 +25,14 @@ That's the entire mechanic. This skill is about when to apply it and how to writ
 **Design alternatives** — exploring two competing approaches before committing:
 - Prototype A in one agent, Prototype B in another; synthesize after both return
 
-## When NOT to use
+## When to use parallel-agents vs. alternatives
 
-**Implementation phases** — phases in PlanN.md are sequentially gated. Phase N cannot start until Phase N−1 has a clean build and a passing `code-review`. Never dispatch Phase N and Phase N+1 in parallel.
-
-**Related failures** — if a build error in one file might be causing errors in another, investigate together. Parallel agents will chase symptoms rather than root causes.
-
-**Shared files** — if two agents would edit the same file, their changes will conflict. Only one agent may write to a file at a time.
-
-**Exploratory debugging** — when you don't yet know what's broken, a single agent reading broadly beats two agents reading narrowly.
+- If there is only 1 item to process, dispatch it directly without this skill.
+- If item N+1's work depends on item N's results, use `for-each` instead.
+- If a build error in one file might be causing errors in another, investigate with a single agent — parallel agents will chase symptoms rather than root causes.
+- If two agents would edit the same file, run them sequentially — their changes will conflict.
+- If the task is simple enough to fit in one response, answer directly.
+- If all items feed into a single final synthesis, parallel-agents still applies — synthesize after all agents return.
 
 ## Decision guide
 
@@ -47,7 +46,7 @@ Is this 2+ independent questions / files / topics?
                   No  → Dispatch in parallel
 ```
 
-## Prompt structure
+## Dispatch
 
 Each agent prompt must be self-contained — it has no memory of the current conversation. Include:
 

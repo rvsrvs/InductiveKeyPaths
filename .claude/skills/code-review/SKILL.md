@@ -41,12 +41,32 @@ Use the Agent tool with this prompt:
 
 > You are an independent code reviewer. Assume nothing about code quality until you have read the changed files.
 >
-> Apply the **`## Review checklist`** steps (Steps 1–4) and the **`## Effort levels`** section from `.claude/skills/code-review/SKILL.md`. Use the **`## Report format`** section for output format.
->
 > Changed files: [list the changed files].
 > Effort level: [low or full — default is low for phase gates].
 >
-> Execute the checklist steps for the specified effort level. Return a violation report per the `## Report format` section. Flag each issue with FILE, RULE, CODE, FIX. Do not propose architectural changes.
+> **Checklist (apply to each changed file):**
+>
+> 1. **Coding standards** — check against the quick-reference violations: `throws` (untyped), no-arg `func foo() -> T` (use computed property), method body >20 executable lines, top-level free function (use `init` on return type). Also check Embedded Swift restrictions (**[E]**) if the project targets Embedded Swift, and macro development rules (**[M]**) if the project has macro targets.
+>
+> 2. **Migration constraints** — read `Evolution.md` for the current prohibited constructs. Apply every listed constraint as a hard error. Run `scripts/check-prohibited.sh` if present.
+>
+> 3. **Surgical changes** — verify every changed line traces directly to the current phase's task. Flag any "cleanup" not requested.
+>
+> 4. **No speculative abstractions** — no features, flexibility, configurability, or error handling for impossible scenarios beyond what the phase requires.
+>
+> **For full effort:** also read `AGENTS.md` at the repo root for the 10 review dimensions and dispatch one agent per applicable dimension (scoped to the file lists you received).
+>
+> **Report format** — for each violation:
+> ```
+> FILE: Sources/Foo.swift:42
+> RULE: @escaping closure prohibited outside macro targets
+> CODE: func register(handler: @escaping () -> Void)
+> FIX:  func register() async -> Void
+> ```
+> If no violations: "No violations found."
+> For findings in files NOT in the changed-file list, include them in an `OUT-OF-SCOPE:` section at the end.
+>
+> Do not propose architectural changes.
 
 Report the agent's verdict to the user.
 
@@ -77,6 +97,8 @@ Pay particular attention to:
 ### 2. Migration constraints
 
 Read `Evolution.md` for the current migration constraints. Apply every listed constraint as a hard error. Do not enumerate constraints here — derive them at runtime so the skill stays current across plans.
+
+Run `scripts/check-prohibited.sh` against changed Swift files to catch any Evolution.md-prohibited constructs not caught by the compiler.
 
 ### 3. Surgical changes
 
@@ -131,3 +153,23 @@ FIX:  func register() async -> Void
 ```
 
 If no violations: "No violations found."
+
+## Out-of-scope findings
+
+If the review agent notices issues in files **not** in the changed-file list, it should include them in a separate `OUT-OF-SCOPE` section at the end of its report:
+
+```
+OUT-OF-SCOPE:
+FILE: Sources/Foo.swift:42
+ISSUE: <description>
+REASON: <why it should eventually be fixed>
+```
+
+After receiving all agent reports, the orchestrating agent must file each out-of-scope finding as a bug before concluding the review:
+
+```bash
+git bug add -t "SHORT TITLE" -m "Noticed during code review.\n\nFile: Sources/Foo.swift:42\nIssue: <description>"
+git bug label add <ID_PREFIX> out-of-scope
+```
+
+Or invoke `/log-bug` for each finding. Do not silently drop them.

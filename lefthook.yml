@@ -1,0 +1,9 @@
+post-merge:
+  commands:
+    sync-bugs:
+      run: git bug pull || true
+
+pre-push:
+  commands:
+    push-bugs:
+      run: git bug push || true

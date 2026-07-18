@@ -1,6 +1,6 @@
 ---
 name: for-each
-description: This skill should be used when the user asks to process a list of items — files, targets, or phases — sequentially.
+description: This skill should be used when the user asks to process a list of items — files, targets, or phases — one at a time.
 ---
 
 # For-Each
@@ -31,22 +31,12 @@ That's the entire mechanic. This skill is about when to apply it and how to stru
 
 **Lists too long for a single context** — when fanning out all items in parallel would hit concurrency limits or make aggregation unwieldy
 
-## When NOT to use
-
-**Items are fully independent and can all start at once** — use `parallel-agents` instead. Parallel is faster; sequential dispatch is only necessary when you need each result before starting the next.
-
-**Single item** — dispatch a subagent directly. No loop needed.
-
-**Trivially short list (≤3 items)** — consider whether `parallel-agents` is simpler.
-
 ## Decision guide
 
 ```
-Do you have N > 1 items to process with the same operation?
-  No  → Dispatch a single subagent directly
-  Yes → Must item N+1 wait for item N's result?
-          No  → parallel-agents (all items at once, faster)
-          Yes → for-each (this skill — sequential subagents)
+If N == 1, dispatch a single subagent directly.
+If items are independent, use parallel-agents instead (all items at once, faster).
+If item N+1 depends on item N's result, use for-each (this skill — sequential subagents).
 ```
 
 ---
@@ -170,22 +160,14 @@ Each subagent prompt must be self-contained — it has no memory of the current 
 ### Template — per-file review subagent
 
 ```
-Read <file.swift> using XcodeRead.
+Read <file> using the appropriate read tool.
 
-Target type: <production | macro | test>   ← determined by the orchestrator before dispatch
+Item category: <category>   ← determined by the orchestrator before dispatch
 
-Check it against these coding-standards reference files for its target type:
-- production: .claude/skills/coding-standards/references/01-QuickReference.md,
-              02-CodeOrganization.md, 03-EmbeddedSwift/, 08-ErrorHandling.md
-- macro:      .claude/skills/coding-standards/references/04-MacroDevelopment/,
-              01-QuickReference.md
-- test:       .claude/skills/coding-standards/references/01-QuickReference.md
-              (plus any test-specific sections noted in the quick reference)
-
-Do NOT read the full coding-standards skill — the reference paths for this target type are listed above.
+Check it against the criteria for its category (pass only the relevant subset).
 
 At [low | full] effort:
-- Low: top violations from 01-QuickReference.md + migration constraints
+- Low: top violations from the quick-reference + migration constraints
 - Full: all rules in the listed reference files
 
 Return a list of violations in this format:
@@ -198,6 +180,8 @@ If no violations: return "none".
 
 Do NOT edit any files.
 ```
+
+For Swift projects, see `references/swift-coding-standards-template.md` for a concrete subagent prompt example.
 
 ---
 

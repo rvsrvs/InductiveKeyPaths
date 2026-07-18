@@ -1,4 +1,7 @@
-# Testing Requirements
+# Testing Requirements — Macro Development
+
+> **Conditional:** Load this document only when `Package.swift` contains macro targets
+> (`.macro(name:…)`) or `README.md` explicitly declares macro development.
 
 ## 9.1 Macro Testing Requirements
 
@@ -23,7 +26,7 @@ Test successful macro expansions with various inputs:
 3. **Function types**: `((Int) -> String).self`, `((Double, Bool) -> Float).self`
 4. **Generic types**: `Array<Int>.self`, `Optional<String>.self`, `Result<T, E>.self`
 5. **Nested types**: `Outer.Inner.self`, `Module.Type.self`
-6. **Nested tuple structures**: `Int.self, (String, Double).self, Int.self` - tuples mixed with other types
+6. **Nested tuple structures**: `Int.self, (String, Double).self, Int.self` — tuples mixed with other types
 
 **Rationale:** Type parameters can accept any type expression. Macros must handle the full range of Swift's type system,
 not just simple nominal types. Tuple and function types are particularly important as they exercise different code paths
@@ -141,7 +144,7 @@ func missingParameter() {
 
 - Parser utilities (argument extraction, type parsing)
 - Builder utilities (AST node construction)
-- Helper functions/extensions in CainsSyntax
+- Helper functions/extensions in shared syntax targets
 
 This enables faster debugging when issues occur.
 
@@ -154,7 +157,7 @@ This enables faster debugging when issues occur.
 - `*BuilderTests.swift`: Unit tests for builder utilities (optional but recommended)
 - `*DiagnosticTests.swift`: Error validation tests (REQUIRED)
 
-Split test files when they exceed 400 lines to comply with SwiftLint file length limits.
+Split test files when they exceed 400 lines.
 
 ### 9.2 Test Coverage Checklist
 
@@ -189,7 +192,7 @@ When implementing a new macro, verify:
 
 ### 9.3 Syntax Target Unit Testing Requirements
 
-**CRITICAL:** Unit tests for Syntax targets (CainsSyntax, StructuralProductSyntax, etc.) MUST follow these requirements:
+**CRITICAL:** Unit tests for Syntax targets MUST follow these requirements.
 
 #### 9.3.1 Test Scope and Strategy
 
@@ -200,11 +203,11 @@ When implementing a new macro, verify:
 
 **Test Categories to Cover:**
 
-1. **Width-aware formatting methods** - Parameter/argument packing algorithms
-2. **Multi-line formatting methods** - Line breaking and indentation logic
-3. **AST construction methods** - Complex SwiftSyntax node generation
-4. **Packing algorithms** - Optimal item-per-line selection (16, 8, 4, 2, 1)
-5. **Width calculation methods** - Character width estimation for types/parameters
+1. **Width-aware formatting methods** — Parameter/argument packing algorithms
+2. **Multi-line formatting methods** — Line breaking and indentation logic
+3. **AST construction methods** — Complex SwiftSyntax node generation
+4. **Packing algorithms** — Optimal item-per-line selection (16, 8, 4, 2, 1)
+5. **Width calculation methods** — Character width estimation for types/parameters
 
 #### 9.3.2 Edge Case Coverage Requirements
 
@@ -225,18 +228,19 @@ When implementing a new macro, verify:
 
 **REQUIRED:** Test organization MUST follow this pattern:
 
-- **One test suite per target**: `CainsSyntaxTests`, `StructuralProductSyntaxTests`, etc.
+- **One test suite per target**
 - **Group tests by functionality**: Create separate files for different functionality areas
-  - `WidthAwareFormattingTests.swift` - Width-aware parameter/argument formatting
-  - `MultiLineFormattingTests.swift` - Multi-line formatting logic
-  - `PackingAlgorithmTests.swift` - Packing algorithm tests
-  - `BuilderTests.swift` - Builder method tests
-  - `EdgeCaseTests.swift` - Comprehensive edge case coverage
+  - `WidthAwareFormattingTests.swift` — Width-aware parameter/argument formatting
+  - `MultiLineFormattingTests.swift` — Multi-line formatting logic
+  - `PackingAlgorithmTests.swift` — Packing algorithm tests
+  - `BuilderTests.swift` — Builder method tests
+  - `EdgeCaseTests.swift` — Comprehensive edge case coverage
 - **Use Swift Testing @Suite** for organization within test files
 
 #### 9.3.4 Snapshot Testing Requirements
 
 **CRITICAL:** All SwiftSyntax AST comparisons MUST use SnapshotTesting with RecordingConfiguration.
+See [10-Recording.md](02-MacroTesting/10-Recording.md) for full recording standards.
 
 **Snapshot Generation Requirements:**
 
@@ -267,6 +271,3 @@ When implementing a new macro, verify:
 - Build with `-warnings-as-errors` flag or equivalent
 - Both Sources/ and Tests/ must compile with ZERO warnings
 - ZERO errors required for both targets
-- This applies to all phases and plans going forward
-
----

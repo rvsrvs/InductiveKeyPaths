@@ -1,11 +1,11 @@
 ---
 name: obsidian-markdown
-description: This skill should be used when creating or editing Obsidian Flavored Markdown files, or when the user references Obsidian-specific note syntax.
+description: This skill should be used when creating or editing Obsidian Flavored Markdown files.
 source: https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-markdown
 allowed-tools: Read, Write, Edit
 ---
 
-# Obsidian Flavored Markdown Skill
+# obsidian-markdown
 
 Create and edit valid Obsidian Flavored Markdown. Obsidian extends CommonMark and GFM with wikilinks, embeds, callouts, properties, comments, and other syntax. This skill covers only Obsidian-specific extensions — standard Markdown (headings, bold, italic, lists, quotes, code blocks, tables) is assumed knowledge.
 
@@ -16,7 +16,7 @@ Create and edit valid Obsidian Flavored Markdown. Obsidian extends CommonMark an
 3. **Link related notes** using wikilinks (`[[Note]]`) for internal vault connections, or standard Markdown links for external URLs.
 4. **Embed content** from other notes, images, or PDFs using the `![[embed]]` syntax. See [EMBEDS.md](references/EMBEDS.md) for all embed types.
 5. **Add callouts** for highlighted information using `> [!type]` syntax. See [CALLOUTS.md](references/CALLOUTS.md) for all callout types.
-6. **Verify** the note renders correctly in Obsidian's reading view.
+6. **Confirm** frontmatter is valid YAML and all wikilink targets exist in wiki/.
 
 > When choosing between wikilinks and Markdown links: use `[[wikilinks]]` for notes within the vault (Obsidian tracks renames automatically) and `[text](url)` for external URLs only.
 
