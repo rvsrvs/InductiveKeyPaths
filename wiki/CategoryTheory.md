@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-12
-updated: 2026-07-15
+updated: 2026-07-18
 confidence: high
 source: memory-migration
 ---
@@ -84,3 +84,11 @@ identical to the Kleisli(Maybe) morphism-composition rule above.
 
 **Bifunctor:** both types are bifunctors when neither component is privileged — `mapLeft`/`mapRight`
 operate independently; `fold` reconciles two branches into a common type.
+
+---
+
+## Path groupoids vs FreeKeyPath (HoTT pointer)
+
+In homotopy type theory, each type carries a **groupoid** (really ∞-groupoid) of identifications: paths, path-concat, inverses ([[TypeTheory/Identity-Types]]; Rijke §5). That structure is *internal* to a single type *A*.
+
+[[InductiveKeyPath]] / FreeKeyPath is a different category: objects are Swift types, morphisms are **factorized key-path sequences** between types. The shared slogan is “remember path structure that a quotient forgets” (Swft’s `KeyPath` vs free factorization; HoTT’s judgmental equality vs propositional paths). Do **not** identify FreeKeyPath morphisms with HoTT identity proofs — different arrows. Source notes: [[Content/Rijke-Introduction-to-HoTT-2019]], [[TypeTheory/Homotopy-Type-Theory]].

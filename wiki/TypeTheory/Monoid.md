@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-18
 confidence: high
 source: ingest
 ---
@@ -41,6 +41,30 @@ protocol Monoid {
 | `Bool` (any) | `\|\|` | `false` |
 | `Bool` (all) | `&&` | `true` |
 
+## Stdlib: `AdditiveArithmetic` ([[Content/SE-0233-AdditiveArithmetic]])
+
+Swift 5 introduced `AdditiveArithmetic` as a **weakening of `Numeric`**:
+
+```swift
+protocol AdditiveArithmetic: Equatable {
+    static var zero: Self { get }
+    static func + (lhs: Self, rhs: Self) -> Self
+    static func - (lhs: Self, rhs: Self) -> Self
+    // +=, -=
+}
+// Numeric: AdditiveArithmetic & ExpressibleByIntegerLiteral + * / magnitude …
+```
+
+| Algebra (approx.) | Protocol |
+|---|---|
+| Additive monoid (`+`, `0`) | subset of `AdditiveArithmetic` |
+| Additive group (`+`, `0`, `-`) | **`AdditiveArithmetic`** |
+| Ring (`+` and `*`) | **`Numeric`** |
+
+Motivation: **vectors** share additive structure with scalars without ring multiplication or integer-literal conversion (dynamically shaped tensors, `x * 1` overload ambiguity). Default `zero` via `ExpressibleByIntegerLiteral` keeps existing scalar code source-compatible.
+
+Do not confuse with optics **`Monoidal`** (profunctor multi-focus sequencing) on [[Optics/Profunctor-Optics]].
+
 ## Role in InductiveKeyPath
 
 The `components: [AnyKeyPath]` array inside `InductiveKeyPath` and `InductiveCasePath` forms a
@@ -49,3 +73,7 @@ monoid under concatenation — this is the structural basis for the prefix parti
 
 The Writer monad in [[TypeTheory/ProductCoproduct]] requires `A` to be a `Monoid` so that `flatMap`
 can concatenate accumulated context (e.g. `[Log]`) across pipeline stages.
+
+## Related pages
+
+[[Content/SE-0233-AdditiveArithmetic]] · [[TypeTheory/Monad]] · [[TypeTheory/ProductCoproduct]] · [[OpticsAlgebra]] · [[CategoryTheory]] · [[Optics/Fold]]

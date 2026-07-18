@@ -1,7 +1,7 @@
 ---
 type: hub
 namespace: "Optics"
-updated: "2026-07-17"
+updated: "2026-07-18"
 ---
 
 # Optics
@@ -10,7 +10,7 @@ updated: "2026-07-17"
 
 Routing lines, one per child page. `query` Phase 0 reads only this list to route to the right pages — the wiki's page table. Keep descriptions terse and distinctive.
 
-- [[Optics/CaseKeyPath]] -- CaseKeyPath<Root,Value> as Swift's compiler-native prism; IS-A KeyPath/AnyKeyPath; @CasePathable macro; legacy AnyCasePath #prism #swift #optics
+- [[Optics/CaseKeyPath]] -- CaseKeyPath prism; @CasePathable; SE-0280 cases as static factories; AnyKeyPath shared algebra #prism #swift #optics
 - [[Optics/Iso]] -- Isomorphism optic: lossless bidirectional total; get+reverseGet; Adapter in profunctor paper; not yet in InductiveKeyPath #iso #optics
 - [[Optics/What-Are-Optics]] -- Swift-first intro: nested-data problem; KeyPath limits; enum gap; Bow + Point-Free history; what InductiveKeyPath adds; no Haskell required #intro #swift #optics
 - [[Optics/Composition]] -- How to compose optics in Swift: InductiveTypes+DependentTypes+OpticsTypes; VL hierarchy mapped to Swift; full Penner/Monocle composition table #swift #composition #optics

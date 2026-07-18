@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-17
+updated: 2026-07-18
 confidence: high
 source: ingest
 ---
@@ -158,3 +158,14 @@ type TraversalP a b s t =
 `Monoidal` (`par` / `empty`) sequences multi-focus effects; Lens∘Prism alone only needs Cartesian+Cocartesian
 (paper’s fifth lattice point — see [[AffineTraversal]], [[Optics/Profunctor-Optics]]). Equivalence of
 concrete `Traversal` records and `TraversalP` is Theorem 4 in the paper (via `traverse` / `fuse` on `FunList`).
+
+---
+
+## Swift `Sequence` / `Collection` nesting ([[Content/SE-0157-Recursive-Protocol-Constraints]])
+
+Swift 4.1+ allows recursive associated-type constraints such as
+`SubSequence: Sequence where SubSequence.SubSequence == SubSequence`. That makes
+nested collection shapes **compiler-enforced**, so traversals over
+collections-of-collections (or `dropFirst`/`slice` pipelines) do not restate
+“subsequence is still a sequence” at every generic use site. Distinct from IKP’s
+value-level path induction, but essential for Collection-shaped multi-focus optics.

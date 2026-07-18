@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: "2026-07-14"
-updated: "2026-07-15"
+updated: "2026-07-18"
 confidence: high
 ---
 
@@ -71,3 +71,9 @@ These use runtime `EnumMetadata` rather than compiler-native synthesis — they 
 `AnyCasePath<Root, Value>` pre-dates the macro; uses runtime `EnumMetadata` reflection and an embed closure. Extracting associated values requires a cache keyed on enum tag. Available via `init(unsafe:)` for backwards compat — all new code should use `CaseKeyPath`.
 
 See [[Reference/swift-case-paths]], [[Prism]], [[InductiveCasePath]], [[PrismLaws]].
+
+---
+
+## Related language feature: SE-0280
+
+[[Content/SE-0280-Enum-Cases-as-Protocol-Witnesses]] (Swift 5.3): a no-payload case witnesses `static var …: Self`, a payload case witnesses `static func … -> Self`. That is the same “case as embed factory” idea that `CaseKeyPath` makes first-class as a **path** (extract + embed). SE-0280 is about **protocol witness matching**; `CaseKeyPath` is about **composable case access**. Complementary layers.
