@@ -601,13 +601,13 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `isFinalPhase: false` case handled — report and stop, no push
-- [ ] `--pause-before-pr` stop documented with exact message and next-step instructions
-- [ ] `--pause-before-merge` stop documented with exact message and PR URL and next-step instructions
-- [ ] Full-auto path includes the `/gh-pr-review` Must-fix loop before merge
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `isFinalPhase: false` case handled — report and stop, no push
+- [x] `--pause-before-pr` stop documented with exact message and next-step instructions
+- [x] `--pause-before-merge` stop documented with exact message and PR URL and next-step instructions
+- [x] Full-auto path includes the `/gh-pr-review` Must-fix loop before merge
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

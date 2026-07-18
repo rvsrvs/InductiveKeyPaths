@@ -4,6 +4,21 @@
 
 ---
 
+## [Plan 2.5 — Phase 5] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (plan-implement workflow and phase-review skill).
+**Phase goal:** Complete `plan-implement` SKILL.md with the final-phase sequence (push → PR → review → merge) and the `--pause-before-pr` / `--pause-before-merge` flags.
+
+### Changed
+- `.claude/skills/plan-implement/SKILL.md` — filled in `## Final-phase push/PR/merge` with `isFinalPhase: false` early-stop path, `--pause-before-pr` and `--pause-before-merge` checkpoint stops, and the full-auto push → PR → review-loop → merge sequence
+
+### Build
+- Clean build ✓ — no Swift source changed; swiftformat and swiftlint trivially clean
+
+---
+
 ## [Plan 2.5 — Phase 4] — 2026-07-18
 
 ### Context

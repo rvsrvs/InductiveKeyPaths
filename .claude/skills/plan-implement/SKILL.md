@@ -25,7 +25,7 @@ Examples:
 Inspect the parsed values:
 
 ```bash
-bash .claude/skills/plan-implement/scripts/parse-args.sh <args>
+bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-implement/scripts/parse-args.sh" <args>
 ```
 
 Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`, `VERSION`,
@@ -36,7 +36,8 @@ Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`, `VERSION`,
 Load the variables:
 
 ```bash
-eval "$(bash .claude/skills/plan-implement/scripts/parse-args.sh <args>)"
+REPO=$(git rev-parse --show-toplevel)
+eval "$(bash "$REPO/.claude/skills/plan-implement/scripts/parse-args.sh" <args>)"
 ```
 
 Invoke using the `Workflow` tool (a built-in Claude Code primitive that runs `.claude/workflows/*.js` scripts):
@@ -122,8 +123,30 @@ then runs only the remaining work live.
 
 ## Final-phase push/PR/merge
 
-> **Stub** — Phase 5 of Plan 2.5 fills in this section.
+The workflow's `COMPLETE` result includes `isFinalPhase` (boolean) and `completedPhases`
+(list of phase IDs just committed).
 
-If this section contains only a stub notice, report the plan complete to the user and
-stop. Do not push, open a PR, or merge.
+**If `isFinalPhase` is false** — `--end-phase` was set, or the last completed phase was not
+the plan's final "Commit & Tag" phase:
+
+  Report the completed phase IDs. Tell the user to re-run `/plan-implement PLAN` to
+  continue with the remaining phases. Stop — do not push or open a PR.
+
+**If `isFinalPhase` is true:**
+
+  If `PAUSE_BEFORE_PR` is true (the user passed `--pause-before-pr`):
+    Report: "All phases committed. Run `/git-push` and `/gh-pr-create` when ready."
+    Stop.
+
+  Invoke `/git-push`.
+  Invoke `/gh-pr-create`.
+
+  If `PAUSE_BEFORE_MERGE` is true (the user passed `--pause-before-merge`):
+    Report: "PR created: <URL>. Run `/gh-pr-review` and `/gh-pr-merge` when ready."
+    Stop.
+
+  Invoke `/gh-pr-review`.
+  Fix any Must-fix violations (re-push, then re-run `/gh-pr-review`) until clean.
+  Invoke `/gh-pr-merge`.
+  (`gh-pr-merge` creates the annotated version tag on the master merge commit.)
 
