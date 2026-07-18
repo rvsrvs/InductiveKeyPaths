@@ -4,6 +4,21 @@
 
 ---
 
+## [Plan 2.5 — Phase 3] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (Automated plan-phase implementation loop).
+**Phase goal:** Write the standalone `phase-review` SKILL.md so any agent can verify that a single committed phase delivered exactly what was planned.
+
+### Added
+- `.claude/skills/phase-review/SKILL.md` — standalone skill with invocation contract, three checks (scope, completeness, test validity), REVIEW_SCHEMA, verdict rule, and extensibility note
+
+### Build
+- Clean build ✓ — no Swift files changed; existing build remains clean
+
+---
+
 ## [Plan 2.5 — Phase 2] — 2026-07-17
 
 ### Context

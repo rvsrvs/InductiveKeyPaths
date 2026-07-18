@@ -476,16 +476,16 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] SKILL.md frontmatter complete (name, description WHEN-only ≤ 500 chars)
-- [ ] Invocation section with parse-args command
-- [ ] All three checks documented with blocking/warning criteria
-- [ ] Scope exemptions listed explicitly (PlanN.md, CHANGELOG.md, progress ledger)
-- [ ] Verdict derivation rule stated explicitly
-- [ ] REVIEW_SCHEMA shown verbatim
-- [ ] Extensibility note present
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] SKILL.md frontmatter complete (name, description WHEN-only ≤ 500 chars)
+- [x] Invocation section with parse-args command
+- [x] All three checks documented with blocking/warning criteria
+- [x] Scope exemptions listed explicitly (PlanN.md, CHANGELOG.md, progress ledger)
+- [x] Verdict derivation rule stated explicitly
+- [x] REVIEW_SCHEMA shown verbatim
+- [x] Extensibility note present
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
