@@ -3,75 +3,146 @@ name: coding-standards
 description: This skill should be used when the user asks for Swift coding style rules, naming conventions, comment policy, or the exception process for any convention in this project.
 ---
 
-# Coding Standards Review
+# Coding Standards
 
 ## When to invoke
 
 - After writing any Swift source file
-- Before marking a phase complete (Step 5b in CLAUDE.md)
+- Before marking a phase complete
 - When `code-review` flags a potential violation
 - When writing code examples in a new plan
 
-## Quick reference — top violations
+---
 
-The rules below are NOT exhaustive. Every rule in the reference documents exists because a previous
-version of Claude violated it. Read the full documents before concluding something is allowed.
+## Step 1 — Detect project capabilities
+
+Before applying conditional rules, inspect the project:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+
+# Embedded Swift: look for the flag or a .embedInfo file
+grep -qE 'Embedded|embeddedSwift|-enable-experimental-feature Embedded' "$REPO/Package.swift" \
+  && echo "EMBEDDED=true" || echo "EMBEDDED=false"
+
+# Macro targets: .macro( product type or .executableTarget with macro keyword
+grep -qE '\.macro\(' "$REPO/Package.swift" \
+  && echo "MACROS=true" || echo "MACROS=false"
+
+# README can also declare these (check first 100 lines)
+head -100 "$REPO/README.md"
+```
+
+| Finding | Action |
+|---|---|
+| Embedded declared in Package.swift or README.md | `03-EmbeddedSwift`: **mandatory** — all non-Embedded constructs are errors |
+| No Embedded declaration | `03-EmbeddedSwift`: **preferred practice** — choose Embedded-compatible constructs when a choice exists; do not flag non-Embedded constructs as errors |
+| Macro targets in Package.swift or README.md declares macro development | Load `04-MacroDevelopment` and `09-Testing/02-MacroTesting.md` |
+| No macro targets | Skip `04-MacroDevelopment` and `09-Testing/02-MacroTesting.md` |
+
+---
+
+## Step 2 — Quick reference
+
+**Rule markers:** No marker = always enforced · **[E]** = error when project targets Embedded Swift, prefer-avoid otherwise · **[M]** = enforced only in projects with macro targets
+
+### Always-enforced violations
 
 | Violation | Fix | Full rule |
 |---|---|---|
-| `Any`, `AnyObject` as type | Generic `<T>` constraint | [01-QuickReference.md](references/01-QuickReference.md) |
-| `@escaping` closure | `async/await` or `borrowing` | [03-EmbeddedSwift/01-TypeRestrictions.md](references/03-EmbeddedSwift/01-TypeRestrictions.md) |
 | `throws` (untyped) | `throws(MyError)` or `Result<T, E>` | [08-ErrorHandling.md](references/08-ErrorHandling.md) |
-| `class Foo` in non-macro source | `struct` or `actor` | [03-EmbeddedSwift/03-TypeSystemRestrictions.md](references/03-EmbeddedSwift/03-TypeSystemRestrictions.md) |
-| `DispatchQueue` | `async`/`Task` | [03-EmbeddedSwift/04-AdvancedRestrictions.md](references/03-EmbeddedSwift/04-AdvancedRestrictions.md) |
-| `Mirror` / `type(of:)` | Compile-time generics | [03-EmbeddedSwift/02-RuntimeRestrictions.md](references/03-EmbeddedSwift/02-RuntimeRestrictions.md) |
-| `@objc` / `NSObject` | Pure Swift only | [03-EmbeddedSwift/02-RuntimeRestrictions.md](references/03-EmbeddedSwift/02-RuntimeRestrictions.md) |
-| `any Protocol` in stored property | `some Protocol` or generic parameter | [03-EmbeddedSwift/03-TypeSystemRestrictions.md](references/03-EmbeddedSwift/03-TypeSystemRestrictions.md) |
 | No-arg `func foo() -> T` | Computed property `var foo: T` | [02-CodeOrganization.md](references/02-CodeOrganization.md) |
 | Method body >20 executable lines | Refactor | [02-CodeOrganization.md](references/02-CodeOrganization.md) |
 | Top-level free function | `init` on return type | [02-CodeOrganization.md](references/02-CodeOrganization.md) |
+
+### Embedded Swift restrictions **[E]**
+
+| Violation | Fix | Full rule |
+|---|---|---|
+| `Any`, `AnyObject` as type | Generic `<T>` constraint | [03-EmbeddedSwift/01-TypeRestrictions.md](references/03-EmbeddedSwift/01-TypeRestrictions.md) |
+| `@escaping` closure | `async/await` or `borrowing` | [03-EmbeddedSwift/01-TypeRestrictions.md](references/03-EmbeddedSwift/01-TypeRestrictions.md) |
+| `class Foo` in production source | `struct` or `actor` | [03-EmbeddedSwift/03-TypeSystemRestrictions.md](references/03-EmbeddedSwift/03-TypeSystemRestrictions.md) |
+| `Mirror` / `type(of:)` | Compile-time generics | [03-EmbeddedSwift/02-RuntimeRestrictions.md](references/03-EmbeddedSwift/02-RuntimeRestrictions.md) |
+| `@objc` / `NSObject` | Pure Swift only | [03-EmbeddedSwift/02-RuntimeRestrictions.md](references/03-EmbeddedSwift/02-RuntimeRestrictions.md) |
+| `any Protocol` in stored property | `some Protocol` or generic parameter | [03-EmbeddedSwift/03-TypeSystemRestrictions.md](references/03-EmbeddedSwift/03-TypeSystemRestrictions.md) |
+| `DispatchQueue` | `async`/`Task` | [03-EmbeddedSwift/04-AdvancedRestrictions.md](references/03-EmbeddedSwift/04-AdvancedRestrictions.md) |
+| `NSString`, `NSArray`, etc. | Swift native types | [03-EmbeddedSwift/04-AdvancedRestrictions.md](references/03-EmbeddedSwift/04-AdvancedRestrictions.md) |
+
+### Macro development rules **[M]**
+
+| Violation | Fix | Full rule |
+|---|---|---|
 | Static builder on another type | `init` on return type | [04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.7-StaticBuilderFunctionsAreProhibited.md](references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.7-StaticBuilderFunctionsAreProhibited.md) |
 | String interpolation for SwiftSyntax | Node constructors | [04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md](references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md) |
+| `.tab` in macro code | `.spaces(n)` | [04-MacroDevelopment/03-FormattingStandards.md](references/04-MacroDevelopment/03-FormattingStandards.md) |
 
-## Scope — what these rules apply to
+---
 
-**Applies:**
-- All production Swift code except macro implementation targets
-- Code **generated** by macros at the call site
+## Step 3 — Scope
 
-**Exempt:**
-- Macro **implementation** targets (check CLAUDE.md or `Package.swift` to identify which targets are macro implementations — they are the only exempt targets)
+**Always applies:**
+- All production Swift code
+- Code organization rules (§2)
+- Type safety and memory management (§6, §7)
+- Error handling (§8)
+- General testing (§9-General)
 
-## Full reference documents
+**Conditionally applies:**
+- **Embedded Swift restrictions (§3):** mandatory when Package.swift or README.md declares Embedded Swift; preferred practice otherwise
+- **Macro standards (§4, §9-Macro):** only when Package.swift has macro targets or README.md declares macro development
 
-Start with [01-QuickReference.md](references/01-QuickReference.md).
-For any rule in the quick reference, follow its link to the chapter document for the full constraint and fix examples.
+**Macro implementation targets** (the targets that run at compile time, not the call sites) are exempt from production code rules. Identify them from Package.swift.
+
+---
+
+## Step 4 — Full reference documents
+
+Start with [01-QuickReference.md](references/01-QuickReference.md) for a complete prohibited-constructs list.
+
+### Always-load documents
 
 | Document | Covers |
 |---|---|
 | [01-QuickReference.md](references/01-QuickReference.md) | All prohibited constructs, one-line summary |
 | [02-CodeOrganization.md](references/02-CodeOrganization.md) | Method length, computed properties, file structure |
+| [05-ScriptDevelopment.md](references/05-ScriptDevelopment.md) | Shell script organization and standards |
+| [06-TypeSafety.md](references/06-TypeSafety.md) | Generics, opaque types, protocol constraints |
+| [07-MemoryManagement.md](references/07-MemoryManagement.md) | `~Copyable`, `borrowing`/`consuming`/`inout`, `async` defaults |
+| [08-ErrorHandling.md](references/08-ErrorHandling.md) | Typed throws, `Result<T, E>` |
+| [09-Testing/01-General.md](references/09-Testing/01-General.md) | Swift Testing framework requirements |
+| [12-ExceptionProcess.md](references/12-ExceptionProcess.md) | How to request a standards exception |
+
+### Conditional — Embedded Swift **[E]**
+
+| Document | Covers |
+|---|---|
 | [03-EmbeddedSwift.md](references/03-EmbeddedSwift.md) | Embedded Swift scope and chapter index |
 | [03-EmbeddedSwift/01-TypeRestrictions.md](references/03-EmbeddedSwift/01-TypeRestrictions.md) | `Any`, `@escaping`, untyped `throws`, class instantiation |
 | [03-EmbeddedSwift/02-RuntimeRestrictions.md](references/03-EmbeddedSwift/02-RuntimeRestrictions.md) | `Mirror`, `@objc`, `@dynamicMemberLookup` |
 | [03-EmbeddedSwift/03-TypeSystemRestrictions.md](references/03-EmbeddedSwift/03-TypeSystemRestrictions.md) | Existentials, heap types, metatypes |
 | [03-EmbeddedSwift/04-AdvancedRestrictions.md](references/03-EmbeddedSwift/04-AdvancedRestrictions.md) | Concurrency, `DispatchQueue`, Foundation types |
+
+### Conditional — Macro development **[M]**
+
+| Document | Covers |
+|---|---|
 | [04-MacroDevelopment.md](references/04-MacroDevelopment.md) | Macro chapter index |
 | [04-MacroDevelopment/01-MacroBasics.md](references/04-MacroDevelopment/01-MacroBasics.md) | Macro patterns, exemption scope |
 | [04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md](references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md) | SwiftSyntax code generation rules |
 | [04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.7-StaticBuilderFunctionsAreProhibited.md](references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.7-StaticBuilderFunctionsAreProhibited.md) | Why static builders are prohibited |
 | [04-MacroDevelopment/03-FormattingStandards.md](references/04-MacroDevelopment/03-FormattingStandards.md) | `.spaces(n)` trivia, trivia rules |
 | [04-MacroDevelopment/04-InliningStandards.md](references/04-MacroDevelopment/04-InliningStandards.md) | `@inlinable`, `@inline(__always)` |
-| [06-TypeSafety.md](references/06-TypeSafety.md) | Generics, opaque types, protocol constraints |
-| [07-MemoryManagement.md](references/07-MemoryManagement.md) | `~Copyable`, `borrowing`/`consuming`/`inout`, `async` defaults |
-| [08-ErrorHandling.md](references/08-ErrorHandling.md) | Typed throws, `Result<T, E>` |
-| [09-Testing.md](references/09-Testing.md) | `assertMacro`, `diagnostics:`, snapshot rules, file length |
-| [10-Recording.md](references/10-Recording.md) | Snapshot recording configuration, `RecordingConfiguration.current()` |
-| [12-ExceptionProcess.md](references/12-ExceptionProcess.md) | How to request a standards exception |
+| [09-Testing/02-MacroTesting.md](references/09-Testing/02-MacroTesting.md) | Macro-specific test requirements |
+| [09-Testing/02-MacroTesting/10-Recording.md](references/09-Testing/02-MacroTesting/10-Recording.md) | Snapshot recording configuration |
+| [13-SyntaxTargetOrganization.md](references/13-SyntaxTargetOrganization.md) | Syntax target structure (project-specific) |
+
+---
 
 ## Migration constraints
 
-Read `Evolution.md` for the current plan-to-plan migration constraints. All listed constructs are hard errors — flag and fix immediately. Do not enumerate them here; derive at runtime so this skill stays current across plans.
+Read `Evolution.md` (if present) for the current plan-to-plan migration constraints. All listed constructs are hard errors — flag and fix immediately.
+
+---
 
 ## Exception process
 
