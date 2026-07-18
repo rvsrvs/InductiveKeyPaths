@@ -1,6 +1,6 @@
 ---
 name: script-review
-description: This skill should be used when bash scripts in .claude/skills/*/scripts/ have been written or modified, before marking a phase complete, or before committing skill scripts. Runs shellcheck, structural checks, and an LLM quality review.
+description: This skill should be used when bash scripts in .claude/skills/*/scripts/ have been written or modified, before marking a phase complete, or before committing skill scripts.
 ---
 
 # Script Review

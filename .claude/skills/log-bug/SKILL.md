@@ -1,6 +1,6 @@
 ---
 name: log-bug
-description: This skill should be used to file a deferred issue in git-bug when a problem is noticed but cannot be addressed in the current scope. Use during code-review, phase-implement, plan-review, or any time an out-of-scope issue is consciously deferred.
+description: This skill should be used when a problem is noticed during code-review, phase-implement, plan-review, or any phase where an out-of-scope issue is consciously deferred.
 allowed-tools: [Bash]
 ---
 

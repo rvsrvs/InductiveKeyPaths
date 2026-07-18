@@ -52,7 +52,7 @@ This prints `<ahead>\t<behind>`. Interpret the result:
 
 | ahead | behind | Action |
 |---|---|---|
-| N | 0 | Branch is up to date — skip to Step 6 |
+| N | 0 | Branch is up to date — skip to Step 7 |
 | N | M | Rebase needed — continue to Step 5 |
 | 0 | M | Nothing local to push after rebase — report and stop |
 
@@ -64,7 +64,7 @@ This prints `<ahead>\t<behind>`. Interpret the result:
 git rebase origin/$(git rev-parse --abbrev-ref HEAD)
 ```
 
-**If rebase succeeds (exit 0):** the working tree is clean. Continue to Step 5b.
+**If rebase succeeds (exit 0):** the working tree is clean. Continue to Step 6.
 
 **If rebase reports conflicts (exit non-zero):**
 1. Run `git rebase --abort` to restore the pre-rebase state.
@@ -77,7 +77,11 @@ requested them.
 
 ---
 
-## Step 5b — Post-rebase pre-flight
+## Step 6 — Post-rebase pre-flight
+
+**Non-Swift worktree branches:** If the branch contains no `.swift` files, skip the
+build/test/format/lint sub-steps below entirely and proceed directly to Step 7. The
+rebase in Step 5 still runs.
 
 A rebase can break the build or tests even when it completes cleanly (e.g. two branches
 independently modified the same function). Run the full pre-flight sequence from
@@ -97,7 +101,7 @@ Abort and report on any failure. Do not push a broken state.
 
 ---
 
-## Step 6 — Push
+## Step 7 — Push
 
 ```bash
 git push origin $(git rev-parse --abbrev-ref HEAD)
@@ -108,7 +112,17 @@ and the target branch is not main/master.
 
 ---
 
-## Step 7 — Confirm
+## Step 7a — Push bug refs
+
+```bash
+git bug push
+```
+
+Push git-bug issue refs to the remote alongside the code. A failure here is non-blocking — report it but do not abort the push that already succeeded.
+
+---
+
+## Step 8 — Confirm
 
 ```bash
 git log --oneline origin/$(git rev-parse --abbrev-ref HEAD) -5
@@ -118,12 +132,10 @@ Verify the pushed commits appear in the remote log. Report the pushed SHA(s).
 
 **Worktree branches (`wt/*`):** After confirming the push, remind the user to open a PR to `master` via `/gh-pr-create` when the work is ready to land.
 
-**Non-Swift worktree branches:** Skip steps 5b build/test/format/lint if the branch contains no `.swift` files. The rebase in Step 5 still runs.
-
 ---
 
 ## Portability
 
-For projects without `swiftformat` or `swiftlint`, skip those sub-steps in Step 5b and
+For projects without `swiftformat` or `swiftlint`, skip those sub-steps in Step 6 and
 note the omission. For projects without Swift Package Manager example executables, skip
 the examples sub-step and note the omission.

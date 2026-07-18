@@ -56,6 +56,12 @@ gh pr diff --name-only
 
 Invoke the `code-review` skill at **low effort** against the changed files.
 
+Example invocation:
+```
+/code-review --low <file1.swift> <file2.swift>
+```
+Pass only the Swift files changed in this PR.
+
 Report all violations found. If any are **Must fix**, stop: "Code review found Must-fix violations — fix them before merging."
 
 If there are no Swift files in the diff (docs-only, skill-only, etc.), skip the `code-review` invocation and note the omission.

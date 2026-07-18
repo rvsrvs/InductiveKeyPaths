@@ -1,6 +1,6 @@
 ---
 name: plan-archive
-description: This skill should be used after a plan-final PR is merged to mark the plan complete in plans/INDEX.md and commit the update to master.
+description: This skill should be used when a plan-final PR has been merged and plans/INDEX.md needs to be updated.
 ---
 
 # Plan Archive
@@ -35,6 +35,8 @@ Both must succeed and HEAD must be on master before continuing.
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-archive/scripts/plan-index.sh" init
 ```
+
+`scripts/plan-index.sh` delegates audit-log entries to `scripts/plan-log.sh`; callers do not invoke `plan-log.sh` directly.
 
 ---
 
@@ -102,6 +104,12 @@ bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" repair
 
 Then commit with `/git-commit plans/INDEX.md` and a title of
 `plans/INDEX.md: repair stale entries`.
+
+---
+
+## Tests
+
+Run `bash tests/run-tests.sh` from this skill directory to verify the bundled scripts. Tests use bats and cover `parse-args.sh`, `plan-index.sh`, and `plan-log.sh`.
 
 ---
 

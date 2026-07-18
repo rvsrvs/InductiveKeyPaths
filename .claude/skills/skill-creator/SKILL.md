@@ -15,13 +15,19 @@ Skills are modular packages that extend Claude's capabilities by providing speci
 ```
 skill-name/
 ├── SKILL.md (required)
-│   ├── YAML frontmatter  — name, description
+│   ├── YAML frontmatter  — name, description, sources (optional)
 │   └── Markdown instructions
 └── Bundled Resources (optional)
     ├── scripts/      — Executable code; deterministic, token-efficient
     ├── references/   — Docs loaded into context as needed
     └── assets/       — Files used in output (templates, images)
 ```
+
+**Frontmatter fields:**
+- `name:` (required) — the skill's identifier, matching its directory name
+- `description:` (required) — triggering conditions only (see SDO Rule below)
+- `allowed-tools:` (optional) — list of tools the skill is permitted to invoke
+- `sources:` (optional) — attribution; a URL or citation for the canonical reference this skill was derived from
 
 ### Progressive Disclosure — Three Levels
 

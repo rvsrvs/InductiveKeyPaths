@@ -127,3 +127,65 @@ func emptyInputThrows() {
 
 Test targets compile with the same standards as production code. Zero warnings, zero errors.
 `-warnings-as-errors` applies unless the target is explicitly exempted in Package.swift.
+
+---
+
+## 9.1 Assertion Quality — CustomDump
+
+Use `expectNoDifference` (from `CustomDump`) instead of `#expect(lhs == rhs)` for
+equality assertions. It prints a structured diff on failure instead of raw `!=` output.
+
+```swift
+// ✅ REQUIRED — shows diff on failure
+expectNoDifference(result, expected)
+
+// ❌ PROHIBITED — raw equality output on failure
+#expect(result == expected)
+```
+
+For assertions on mutations, use `expectDifference`:
+
+```swift
+// ✅ REQUIRED for mutation tests
+expectDifference(model.path) {
+    model.doSomething()
+} changes: {
+    $0.leaf = newValue
+}
+```
+
+Rules:
+- **DO NOT** use the legacy `XCTAssertNoDifference`/`XCTAssertDifference` forms.
+- **ONLY** use `expectDifference` with value types.
+- **ALWAYS** mutate the minimal fields — not entire structs or array elements.
+- **PREFER** `expectDifference` over `expectNoDifference` when asserting the result of an action.
+
+---
+
+## 9.2 Test Target Transitive Dependencies
+
+Test targets inherit all transitive dependencies from the target they test.
+**Do NOT re-link any dependency already reachable transitively.** Doing so produces:
+
+> `objc[…]: Class X is implemented in both … and … One of the two must be removed.`
+
+```swift
+// ✅ CORRECT — CustomDump not in MyLibrary's deps, link it here
+.testTarget(
+    name: "MyLibraryTests",
+    dependencies: [
+        "MyLibrary",
+        .product(name: "CustomDump", package: "swift-custom-dump"),
+    ]
+)
+
+// ❌ WRONG — if MyLibrary already links SnapshotTesting transitively,
+//   re-linking it in the test target causes duplicate-symbol warnings
+.testTarget(
+    name: "MyLibraryTests",
+    dependencies: [
+        "MyLibrary",
+        .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
+    ]
+)
+```

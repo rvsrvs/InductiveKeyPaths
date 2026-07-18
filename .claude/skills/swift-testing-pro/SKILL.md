@@ -1,6 +1,6 @@
 ---
 name: swift-testing-pro
-description: This skill should be used when writing, reviewing, or migrating Swift Testing code.
+description: This skill should be used when the user asks to write, review, or migrate Swift Testing code.
 license: MIT
 metadata:
   author: Paul Hudson

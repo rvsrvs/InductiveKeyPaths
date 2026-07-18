@@ -51,6 +51,14 @@ The invariant: **a phase starts on a clean tree and ends on a clean tree.**
 Any file created or modified during a phase must be committed as part of that phase's
 commit — nothing may be left over.
 
+### 0a. Consult open bugs
+
+```bash
+git bug ls
+```
+
+Include the open bug list in the pre-flight summary so any relevant deferred issues are visible before implementation begins. Do not fix out-of-scope bugs — note them only.
+
 ### 1. Check the ledger
 
 Invoke the `phase-ledger` skill. Any phase recorded there is already in git — skip it.
@@ -160,9 +168,20 @@ Invoke the `code-review` skill at **low effort** against every file changed by t
 Fix all violations before proceeding. When code-review returns "No violations found,"
 continue immediately to Step 5c — do not wait for user acknowledgement.
 
+### 5b.1 File deferred findings
+
+Any out-of-scope findings from the code-review report must be filed as bugs before continuing. For each:
+
+```bash
+git bug add -t "SHORT TITLE" -m "Noticed during Plan M Phase N.\n\nFile: <file:line>\nIssue: <description>"
+git bug label add <ID_PREFIX> out-of-scope
+```
+
+Also, if any deliberate scope decisions were made during implementation — consciously choosing not to fix something to stay in scope — file each as a `deferred` bug now. Do not carry these forward silently.
+
 ### 5c. Format and lint
 
-Run the project's format and lint tools as specified in CLAUDE.md.
+Run the project's format and lint tools using the `FORMAT_LINT_COMMAND` field from the scout brief.
 Both must report zero violations. Stage any auto-reformatted files as part of this phase's
 commit — do not let formatting changes bleed into the next phase.
 

@@ -7,7 +7,7 @@ description: This skill should be used when the user is adding a feature, design
 
 Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
 
-Start by understanding the current project context, then ask questions one at a time to refine the idea. Once you understand what you're building, present the design and get user approval.
+Start by understanding the current project context, then ask questions one at a time to refine the idea. Once the idea is understood, present the design and get user approval.
 
 <HARD-GATE>
 Do NOT invoke plan-create, write any code, scaffold any project, or take any implementation action until you have presented a design and the user has approved it. This applies to EVERY request regardless of perceived simplicity.
@@ -15,11 +15,11 @@ Do NOT invoke plan-create, write any code, scaffold any project, or take any imp
 
 ## Anti-Pattern: "This Is Too Simple To Need A Design"
 
-Every request goes through this process. A single new type, a one-function utility, a minor protocol change — all of them. "Simple" requests are where unexamined assumptions cause the most wasted work. The design can be short (a few sentences for truly simple requests), but you MUST present it and get approval.
+Every request goes through this process. A single new type, a one-function utility, a minor protocol change — all of them. "Simple" requests are where unexamined assumptions cause the most wasted work. The design can be short (a few sentences for truly simple requests), but a design must be presented and approved before proceeding.
 
 ## Checklist
 
-You MUST create a task for each of these items and complete them in order:
+Create a task for each of these items and complete them in order:
 
 1. **Explore project context** — read `.claude/PROJECT.md`, check files, recent commits, relevant PlanN.md sections
 2. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
@@ -74,12 +74,12 @@ digraph brainstorming {
 **Exploring approaches:**
 
 - Propose 2-3 different approaches with trade-offs
-- Present options conversationally with your recommendation and reasoning
-- Lead with your recommended option and explain why
+- Present options conversationally with a recommendation and reasoning
+- Lead with the recommended option and explain why
 
 **Presenting the design:**
 
-- Once you believe you understand what you're building, present the design
+- Once the scope is understood, present the design
 - Scale each section to its complexity: a few sentences if straightforward, up to 200-300 words if nuanced
 - Ask after each section whether it looks right so far
 - Cover: architecture, types/protocols, data flow, error handling, testing
@@ -88,8 +88,8 @@ digraph brainstorming {
 **Design for isolation and clarity:**
 
 - Break the system into smaller units that each have one clear purpose, communicate through well-defined interfaces, and can be understood and tested independently
-- For each unit, you should be able to answer: what does it do, how do you use it, and what does it depend on?
-- Can someone understand what a unit does without reading its internals? Can you change the internals without breaking consumers? If not, the boundaries need work.
+- For each unit, the following questions must have clear answers: what does it do, how do you use it, and what does it depend on?
+- A unit's purpose must be understandable without reading its internals. Internals must be changeable without breaking consumers. If not, the boundaries need work.
 
 **Working in existing codebases:**
 

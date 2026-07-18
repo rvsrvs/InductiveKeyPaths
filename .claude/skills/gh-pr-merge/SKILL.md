@@ -43,7 +43,7 @@ Match against the pattern `Plan M · Phase N — <Phase Title>`. If matched:
 1. Locate `plans/PlanM.md` (e.g. `plans/Plan2.2.md` for M = `2.2`).
 2. Find the highest-numbered phase in that file.
 3. If Phase N equals the highest phase number: this is a **plan-final merge**.
-4. Derive the version tag from `.claude/PROJECT.md`:
+4. Derive the version tag from `.claude/PROJECT.md`. If `.claude/PROJECT.md` does not exist, skip the version-tag step and note the omission to the user. Otherwise:
    - plan `N` (integer) → `0.N.0`
    - plan `N.M` (decimal sub-plan) → `0.N.M`
    - plan `Na` (letter suffix) → `0.N.1`, `Nb` → `0.N.2`, etc.
@@ -65,7 +65,12 @@ file **before** the squash so it survives into the final commit:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-bash "$REPO/.claude/skills/plan-archive/scripts/plan-log.sh" <plan-id>
+PLAN_LOG="$REPO/.claude/skills/plan-archive/scripts/plan-log.sh"
+if [[ -x "$PLAN_LOG" ]]; then
+  bash "$PLAN_LOG" <plan-id>
+else
+  echo "Warning: plan-log.sh not found — skipping audit log entry."
+fi
 ```
 
 If the script reports commits were added, stage and commit the updated plan file:

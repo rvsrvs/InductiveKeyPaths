@@ -108,8 +108,8 @@ Start with [01-QuickReference.md](references/01-QuickReference.md) for a complet
 | [05-ScriptDevelopment.md](references/05-ScriptDevelopment.md) | Shell script organization and standards |
 | [06-TypeSafety.md](references/06-TypeSafety.md) | Generics, opaque types, protocol constraints |
 | [07-MemoryManagement.md](references/07-MemoryManagement.md) | `~Copyable`, `borrowing`/`consuming`/`inout`, `async` defaults |
-| [08-ErrorHandling.md](references/08-ErrorHandling.md) | Typed throws, `Result<T, E>` |
-| [09-Testing/01-General.md](references/09-Testing/01-General.md) | Swift Testing framework requirements |
+| [08-ErrorHandling.md](references/08-ErrorHandling.md) | Typed throws, `Result<T, E>`, `reportIssue` for programmer errors (§8.3) |
+| [09-Testing/01-General.md](references/09-Testing/01-General.md) | Swift Testing framework requirements, CustomDump assertion rules (§9.1), transitive dependency linking (§9.2) |
 | [12-ExceptionProcess.md](references/12-ExceptionProcess.md) | How to request a standards exception |
 
 ### Conditional — Embedded Swift **[E]**
@@ -150,3 +150,26 @@ If a standard must be violated, follow [12-ExceptionProcess.md](references/12-Ex
 1. **Request permission** — do not simply make the exception
 2. Document the reason in a code comment at the violation site
 3. Reference the exception in the phase CHANGELOG entry
+
+---
+
+## Additional References
+
+### Swift Syntax Code Generation (subsections of §4.4)
+- `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.1-SingleArgumentFunctionConversion.md`
+- `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.2-MultiArgumentFunctionConversion.md`
+- `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.3-ZeroArgumentFunctionConversion.md`
+- `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.4-ComplexMultiArgumentExample.md`
+- `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.5-NamingConventions.md`
+- `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.6-Rationale.md`
+- `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.8-ExtensionPlacementRequirements.md`
+
+### Additional Macro Development References
+- `references/04-MacroDevelopment/02b-SwiftSyntaxBestPractices.md`
+- `references/04-MacroDevelopment/05-MacroLimitations.md`
+- `references/04-MacroDevelopment/06-FunctionParameterFormatting.md`
+
+### Appendices
+- `references/14-References.md`
+- `references/15-Appendices.md`
+- `references/16-RevisionHistory.md`

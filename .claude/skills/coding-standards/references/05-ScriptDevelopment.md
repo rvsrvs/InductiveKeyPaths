@@ -1,10 +1,10 @@
-# Scripts Coding Standards for Compositional AI Project
+# Scripts Coding Standards
 
 ## Purpose
 
-This document defines the coding standards for shell scripts in the Compositional AI iN Swift (CAINS) project. These
-standards ensure that the scripts directory remains organized, maintainable, and free of temporary or experimental
-scripts that clutter the codebase.
+This document defines the coding standards for shell scripts in a Swift project. These standards ensure that the
+scripts directory remains organized, maintainable, and free of temporary or experimental scripts that clutter the
+codebase.
 
 ## Table of Contents
 
@@ -491,31 +491,6 @@ Regular maintenance:
 
 ---
 
-## 5.11 Appendix: Historical Context
-
-### Scripts Simplification Plan
-
-These standards are derived from the learnings of the `SimplifyScriptsPlan.md`, which successfully:
-
-1. Categorized scripts into top-level, lower-level, and utilities
-2. Consolidated 5 lower-level scripts into their calling scripts
-3. Removed 15 one-time use/experimental scripts
-4. Reduced scripts directory from 54 to 38 actively-used scripts
-5. Updated all documentation and references
-
-### Key Learnings
-
-From the SimplifyScriptsPlan:
-
-- **Lower-level scripts**: Should be functions in their calling scripts
-- **One-time use scripts**: Must be removed before PR preparation
-- **Function creation**: Preferable to new script creation
-- **Script organization**: Essential for maintainability
-- **Documentation**: Critical for understanding script relationships
-
-These learnings are now codified in this document to prevent similar issues in the future.
-
 ---
 
-**Document Version:** 1.0 **Last Updated:** Based on SimplifyScriptsPlan.md learnings **Applies To:** All shell scripts
-in `scripts/` directory
+**Applies To:** All shell scripts in the project's `scripts/` directory

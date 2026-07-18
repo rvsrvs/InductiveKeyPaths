@@ -25,6 +25,20 @@ Use `/plan-implement` (all phases) or `/phase-implement` (single phase). Run `/p
 
 ---
 
+## First-time setup
+
+After cloning, run once:
+
+```bash
+brew install lefthook git-bug
+lefthook install
+git bug user new
+```
+
+This installs git hooks that keep bug refs in sync with every push and pull.
+
+---
+
 ## Tools
 
 Prefer Xcode MCP tools over Bash for file operations. Prefer skills over MCP tools.

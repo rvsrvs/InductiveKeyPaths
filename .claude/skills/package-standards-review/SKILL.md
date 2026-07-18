@@ -10,6 +10,8 @@ Dispatch the audit to a fresh-context agent — do not run the audit inline.
 
 ## Dispatch
 
+Substitute `[--low or --full]` with the actual effort flag received from the user before dispatching the agent.
+
 Use the Agent tool with this prompt:
 
 > You are an independent package auditor. Assume nothing about standards compliance until you have read the source files.
@@ -141,6 +143,6 @@ All N files across M targets: no violations found.
 ## Notes
 
 - This skill delegates rule knowledge entirely to `coding-standards`. It does not duplicate rule content. When `coding-standards` is updated, this skill automatically benefits.
-- Test targets are reviewable by default. Test-specific rules (from `coding-standards` reference `09-Testing.md`) apply to test files at full effort.
+- Test targets are reviewable by default. Test-specific rules (from `coding-standards` references `references/09-Testing/01-General.md` and `references/09-Testing/02-MacroTesting.md`) apply to test files at full effort.
 - Generated files (e.g. DocC output, `.build/`) are never in the Xcode project tree and are never listed by `XcodeGlob` — no explicit exclusion is needed.
 - If a target's source directory cannot be found, report it as a warning in the summary rather than silently skipping it.

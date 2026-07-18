@@ -47,14 +47,14 @@ Protocol definitions:
 
 Algebra operators:
 - `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — lens algebra + cross-type IKP↔LensTypes
-- `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — prism algebra
+- `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — prism algebra
 - `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — mixed operators (`>=~?`, `<=~?`, `classifyMixed`)
 
 Inductive case paths:
-- `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePath<Root, Next, Value>` enum
-- `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `componentKeyPaths`, `isSuperpath`, `isSubpath`, `~=`
-- `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — `Equatable` conformance
-- `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift` — `Hashable` conformance
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePath<Root, Next, Value>` enum
+- `Sources/InductiveCasePath/InductiveCasePath+Components.swift` — `componentKeyPaths`, `isSuperpath`, `isSubpath`, `~=`
+- `Sources/InductiveCasePath/InductiveCasePath+Equatable.swift` — `Equatable` conformance
+- `Sources/InductiveCasePath/InductiveCasePath+Hashable.swift` — `Hashable` conformance
 
 Macros:
 - `Sources/KeyPathAlgebra/AttachedMacros.swift` — `@Inductive` forms
@@ -385,6 +385,31 @@ assert(p.embed(p.extract(from: root)!) == root)
 // Wrong case must return nil
 assert(p.extract(from: MyEnum.differentCase(...)) == nil)
 ```
+
+---
+
+## PRIOR ART — CasePaths library (PointFree)
+
+The official [`swift-case-paths`](https://github.com/pointfreeco/swift-case-paths) library
+is a direct design peer. Key API mappings:
+
+| CasePaths | InductiveKeyPath equivalent |
+|---|---|
+| `@CasePathable` macro | `@Prism` macro |
+| `AnyCasePath<Root, Value>` | `AnyCasePath<Root, Value>` (shared type via `TypeFamilies`) |
+| `root[case: \.someCase]` | prism extract via `~=` operator |
+| `\.someCase(value)` embed | `InductiveCasePath` embed |
+| `allCasePaths` static | `CasePathIterable.allCasePaths` |
+| `root.is(\.someCase)` | `case .someCase = root` or `~=` check |
+
+Key differences from CasePaths:
+- `InductiveCasePath` is inductive (composable chains) vs CasePaths' flat `AnyCasePath`
+- Components exposed as `[AnyKeyPath]` enables structural comparison (`isSubpath`, `isSuperpath`)
+- Algebra operators (`>=~`, `<=~`, `~=`) compare paths across families (lens × prism)
+- No `@dynamicMemberLookup` shortcut — explicit operators are preferred for clarity
+
+Use this section when evaluating whether a new design should align with or diverge from
+the CasePaths convention.
 
 ---
 

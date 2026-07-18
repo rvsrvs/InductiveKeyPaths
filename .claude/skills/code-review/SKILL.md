@@ -78,6 +78,8 @@ Pay particular attention to:
 
 Read `Evolution.md` for the current migration constraints. Apply every listed constraint as a hard error. Do not enumerate constraints here — derive them at runtime so the skill stays current across plans.
 
+Run `scripts/check-prohibited.sh` against changed Swift files to catch any Evolution.md-prohibited constructs not caught by the compiler.
+
 ### 3. Surgical changes
 
 Verify every changed line traces directly to the current phase's task.
@@ -131,3 +133,23 @@ FIX:  func register() async -> Void
 ```
 
 If no violations: "No violations found."
+
+## Out-of-scope findings
+
+If the review agent notices issues in files **not** in the changed-file list, it should include them in a separate `OUT-OF-SCOPE` section at the end of its report:
+
+```
+OUT-OF-SCOPE:
+FILE: Sources/Foo.swift:42
+ISSUE: <description>
+REASON: <why it should eventually be fixed>
+```
+
+After receiving all agent reports, the orchestrating agent must file each out-of-scope finding as a bug before concluding the review:
+
+```bash
+git bug add -t "SHORT TITLE" -m "Noticed during code review.\n\nFile: Sources/Foo.swift:42\nIssue: <description>"
+git bug label add <ID_PREFIX> out-of-scope
+```
+
+Or invoke `/log-bug` for each finding. Do not silently drop them.

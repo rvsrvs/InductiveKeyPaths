@@ -42,7 +42,7 @@ Project Scout agent prompt:
 >
 > If `.claude/PROJECT.md` exists, read it first — it lists the reference documents and their reading order. If it does not exist, read in order: `Vision.md`, `README.md`, `CHANGELOG.md`, and the highest-numbered `PlanN.md` file present.
 >
-> Read each reference document fully. Return this structured summary and nothing else:
+> Run `git bug ls` and note any open issues. Read each reference document fully. Return this structured summary and nothing else:
 >
 > ```
 > PROJECT_PURPOSE: <one paragraph from the purpose statement>
@@ -68,6 +68,9 @@ Project Scout agent prompt:
 > SKILL_INVENTORY:
 > <bullet list of skills in .claude/skills/ relevant to this project domain>
 >
+> OPEN_BUGS:
+> <list of open git-bug IDs and titles from `git bug ls`, or "none">
+>
 > PLAN_FILE_PATH: Plan[N].md
 > VERSION_TARGET: <derived from plan numbering rules>
 > MISSING: <"PROJECT.md absent" if not found; otherwise "none">
@@ -89,6 +92,7 @@ After reading the documents, interview the user **before writing a single line o
 - What does this plan explicitly **defer** to a later plan?
 - What is the minimum viable deliverable — if the plan stopped after Phase 1, what would still be useful?
 - Are there any existing types or APIs from prior plans that this plan **replaces or removes**?
+- Are any open bugs (from `OPEN_BUGS` in the scout summary) relevant to this plan and should be incorporated or closed?
 
 ### Group B — Architectural decisions
 
@@ -146,6 +150,8 @@ Ask the user to confirm or correct the summary **before writing the plan**.
 ---
 
 ## Step 4 — Write the plan
+
+Load `references/plan-template.md` for the canonical plan structure. Load `references/phase-gate.md` for the required phase-gate checklist content.
 
 Use the template path from `.claude/PROJECT.md` (Skill Configuration → `plan-create`).
 
