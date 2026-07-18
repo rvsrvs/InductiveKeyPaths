@@ -19,13 +19,9 @@ Key reference documents (read them at the start of every session):
 
 ---
 
-## Implementing a phase
+## Implementing a plan
 
-Use `/phase-implement`. The skill handles the full workflow: orient, verify prerequisites,
-surface ambiguities, implement, build, code review, format, update checklist and CHANGELOG,
-commit, and (if final phase) push, open PR, review CI, and merge.
-
-Before a new `PlanN.md`: run `/plan-review` first and fix all **Must fix** items.
+Use `/plan-implement` (all phases) or `/phase-implement` (single phase). Run `/plan-review` before starting a new `PlanN.md`.
 
 ---
 

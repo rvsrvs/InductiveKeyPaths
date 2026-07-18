@@ -1,7 +1,21 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bash .claude/skills/phase-implement/scripts/parse-args.sh *)"
+      "Bash(bash .claude/skills/phase-implement/scripts/parse-args.sh *)",
+      "Bash(cd * && bash .claude/skills/phase-implement/scripts/parse-args.sh *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat); f=$(echo \"$input\" | jq -r '.tool_input.file_path // \"\"'); [[ -z \"$f\" || \"$f\" != *settings.json ]] && exit 0; jq -e 'any(.permissions.allow[]?; test(\"/Users/|/home/|/opt/|/var/\"))' \"$f\" > /dev/null 2>&1 && printf '{\"decision\":\"block\",\"reason\":\"settings.json allow rule contains an absolute path — use relative paths only.\"}' || exit 0"
+          }
+        ]
+      }
     ]
   }
 }

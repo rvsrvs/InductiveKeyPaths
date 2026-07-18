@@ -66,3 +66,5 @@ Run these as part of pre-commit validation (via the `git-commit` skill):
 | `plan-review` | Evaluates `PlanN.md` for structural conformance before Phase 1 |
 | `phase-implement` | Drives a single phase end-to-end including build, format, lint, code-review, commit |
 | `phase-ledger` | Tracks and resumes multi-phase progress; invoke at start and after each commit |
+| `plan-implement` | Drives all phases of a plan end-to-end via Workflow; per-phase review gate |
+| `phase-review` | Verifies a committed phase delivered exactly what was planned (scope, completeness, test validity) |

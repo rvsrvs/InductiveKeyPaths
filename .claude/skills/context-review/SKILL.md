@@ -1,6 +1,6 @@
 ---
 name: context-review
-description: This skill should be used when auditing the Claude configuration for context bloat, skill description drift, stale hooks, or missing allow-list entries.
+description: This skill should be used when CLAUDE.md has grown, a skill description has changed, a hook may be stale, or the allow-list may be missing entries.
 metadata:
   type: skill
 allowed-tools: [Agent]

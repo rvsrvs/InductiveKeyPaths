@@ -4,6 +4,158 @@
 
 ---
 
+## [Plan 2.5 — Phase 7] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (plan-implement workflow and phase-review skill).
+**Phase goal:** Confirm clean working tree; mark final checklist; land PR on master with `0.2.5` annotated tag created by `gh-pr-merge`.
+
+### Changed
+- `Plan2.5.md` — Phase 7 checklist marked `[x]`
+
+### Build
+- Clean build ✓ — no Swift source files changed; build trivially clean
+
+---
+
+## [Plan 2.5 — Phase 6] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (plan-implement workflow and phase-review skill).
+**Phase goal:** Verify `plan-implement` via dry-run smoke test; update reference docs (CLAUDE.md, PROJECT.md, phase-implement SKILL.md); fix Must-fix SDO description violations found by context-review; add CHANGELOG entries for Phases 1–6.
+**Smoke test:** PlanSmoke Phases 1–2 committed artifacts to `.claude/test-plans/` and confirmed: Phase 1 PASS, Phase 2 STOPPED on planted scope violation, `AskUserQuestion` recovery options shown correctly.
+
+### Changed
+- `CLAUDE.md` — collapsed verbose "Implementing a plan" section to a single-line pointer (`/plan-implement` + `/phase-implement`); eliminates inline workflow restatement
+- `.claude/PROJECT.md` — added `plan-implement` and `phase-review` to the Skill Configuration table
+- `.claude/skills/phase-implement/SKILL.md` — added single-phase-only note near the top pointing to `/plan-implement` for multi-phase runs
+- `.claude/skills/plan-implement/SKILL.md` — fixed tautological SDO description to observable-predicate form
+- `.claude/skills/context-review/SKILL.md` — fixed SDO description from HOW/WHAT verb to observable predicate
+- `.claude/skills/package-standards-review/SKILL.md` — fixed SDO description from HOW/WHAT verb to observable predicate
+- `.claude/skills/vision-consistency-review/SKILL.md` — fixed SDO description from HOW/WHAT verb to observable predicate
+
+### Removed
+- `PlanSmoke.md` — temporary smoke test plan; deleted after successful verification run
+
+### Build
+- Clean build ✓ — no Swift source files changed; build trivially clean
+
+---
+
+## [Plan Smoke — Phase 2] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan Smoke (smoke test plan for plan-implement end-to-end verification).
+**Phase goal:** Edit the smoke output file to replace "hello" with "world" and plant an out-of-scope artifact for phase-review scope detection.
+
+### Changed
+- `.claude/test-plans/smoke-output.txt` — content replaced from "hello" to "world"; demonstrates phase-implement edit flow
+
+### Added
+- `.claude/test-plans/planted-violation.txt` — planted out-of-scope artifact with content "planted violation"; used by phase-review to verify scope detection
+
+### Build
+- Clean build ✓ — no Swift source changed; build trivially clean
+
+---
+
+## [Plan Smoke — Phase 1] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan Smoke (smoke test plan for plan-implement end-to-end verification).
+**Phase goal:** Create a single test file to verify the phase creation and commit flow.
+
+### Added
+- `.claude/test-plans/smoke-output.txt` — new file with content "hello"; verifies phase-implement can create files and commit them
+
+### Build
+- Clean build ✓ — no Swift source changed; build trivially clean
+
+---
+
+## [Plan 2.5 — Phase 5] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (plan-implement workflow and phase-review skill).
+**Phase goal:** Complete `plan-implement` SKILL.md with the final-phase sequence (push → PR → review → merge) and the `--pause-before-pr` / `--pause-before-merge` flags.
+
+### Changed
+- `.claude/skills/plan-implement/SKILL.md` — filled in `## Final-phase push/PR/merge` with `isFinalPhase: false` early-stop path, `--pause-before-pr` and `--pause-before-merge` checkpoint stops, and the full-auto push → PR → review-loop → merge sequence
+
+### Build
+- Clean build ✓ — no Swift source changed; swiftformat and swiftlint trivially clean
+
+---
+
+## [Plan 2.5 — Phase 4] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (plan-implement workflow and phase-review skill).
+**Phase goal:** Complete `plan-implement` SKILL.md with post-workflow failure handling: DISCOVER_ERROR, AGENT_ERROR, STOPPED, and COMPLETE cases, plus a Resume section.
+
+### Changed
+- `.claude/skills/plan-implement/SKILL.md` — filled in `## On Workflow Completion` with all four status-code handlers; added `## Resume` with cross-session (ledger) and same-session (run ID) paths
+
+### Build
+- Clean build ✓ — no Swift source changed; swiftformat and swiftlint trivially clean
+
+---
+
+## [Plan 2.5 — Phase 3] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (Automated plan-phase implementation loop).
+**Phase goal:** Write the standalone `phase-review` SKILL.md so any agent can verify that a single committed phase delivered exactly what was planned.
+
+### Added
+- `.claude/skills/phase-review/SKILL.md` — standalone skill with invocation contract, three checks (scope, completeness, test validity), REVIEW_SCHEMA, verdict rule, and extensibility note
+
+### Build
+- Clean build ✓ — no Swift files changed; existing build remains clean
+
+---
+
+## [Plan 2.5 — Phase 2] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.5 (Automated plan-phase implementation loop).
+**Phase goal:** Write `plan-implement.js` — the complete workflow loop that discovers remaining phases from the ledger and plan file, runs a serial implement/review loop for each phase, and returns structured results.
+
+### Added
+- `.claude/workflows/plan-implement.js` — workflow script with `meta`, three JSON schemas (LEDGER, PHASES, REVIEW), parallel discovery via barrier, serial per-phase implement→review loop, and structured status returns (`COMPLETE`, `STOPPED`, `AGENT_ERROR`, `DISCOVER_ERROR`)
+
+### Changed
+- `.claude/skills/plan-implement/SKILL.md` — filled in `## Invoke the Workflow` section with parse-args invocation and both resume/non-resume `Workflow()` call forms
+
+### Build
+- Clean build ✓ — no Swift files changed; existing build remains clean
+
+---
+
+## [Plan 2.5 — Phase 1] — 2026-07-17
+
+### Context
+
+**Plan series:** Plan 2.5 (Automated plan-phase implementation loop).
+**Phase goal:** Create `parse-args.sh` and the `plan-implement` SKILL.md skeleton that establish the invocation contract and arg shape before any implementation logic is added.
+
+### Added
+- `.claude/skills/plan-implement/scripts/parse-args.sh` — self-contained arg parser outputting seven shell-quoted variables (`PLAN`, `PLAN_FILE`, `VERSION`, `END_PHASE`, `PAUSE_BEFORE_PR`, `PAUSE_BEFORE_MERGE`, `RESUME_RUN_ID`)
+- `.claude/skills/plan-implement/SKILL.md` — skill skeleton with WHEN-only frontmatter, invocation syntax with four usage examples, and three placeholder sections for Phases 2, 4, and 5
+
+### Build
+- Clean build ✓ — no Swift files changed; existing build remains clean
+
+---
+
 ## [Plan 2.4 — Phase 8] — 2026-07-17
 
 ### Context
@@ -968,6 +1120,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.2 | `0.2.2` | String-keyed Component Paths | ✓ Complete |
 | Plan 2.3 | `0.2.3` | Parallel InductiveCasePath Target Hierarchy | ✓ Complete |
 | Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | ✓ Complete |
+| Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | In progress |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

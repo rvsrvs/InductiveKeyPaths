@@ -1,6 +1,6 @@
 ---
 name: vision-consistency-review
-description: This skill should be used when the user asks to verify that the implementation matches the canonical optic design in Vision.md and VisionSupplement.md.
+description: This skill should be used when a phase has been committed and its types or protocol conformances need to be checked against the canonical optic design in Vision.md.
 metadata:
   type: skill
 allowed-tools: [Agent]
