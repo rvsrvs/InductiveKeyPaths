@@ -28,10 +28,10 @@ public macro Prism() = #externalMacro(
 
 // MARK: - #inductive (CasePath overload)
 
-/// Constructs an `AnyInductiveCasePath` from a case path literal, erasing the concrete
-/// GADT type into the type-erased wrapper.
+/// Constructs an inductive case path from a case path literal.
 ///
-/// Use this overload when the intermediate type is irrelevant:
+/// The returned `AnyInductiveCasePath<Root, Value>` conforms to `InductiveCasePathElement`
+/// and works with all cross-type algebra operators.
 ///
 ///     let p = #inductive(\Root1.Cases.branch)   // AnyInductiveCasePath<Root1, Branch1>
 ///

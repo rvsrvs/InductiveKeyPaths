@@ -1,14 +1,12 @@
 import TypeFamilies
 
-/// Constructs an `AnyInductiveKeyPath` from a composed key path literal, erasing the concrete
-/// GADT type into the type-erased wrapper. For a result typed as `some InductiveKeyPathElement`,
-/// use the wrapped form directly:
+/// Constructs an inductive key path from a composed key path literal.
+///
+/// The returned `AnyInductiveKeyPath<Root, Value>` conforms to `InductiveKeyPathElement`
+/// and works with all cross-type algebra operators (`>=~`, `<=~`, `~=`, `classify`, …).
 ///
 ///     let ikpDiv  = #inductive(\Company.division)
 ///     let ikpDept = #inductive(\Company.division.region.hub.department)
-///
-/// The returned `AnyInductiveKeyPath<Root, Value>` conforms to `InductiveKeyPathElement` and
-/// works with all cross-type algebra operators (`>=~`, `<=~`, `~=`, `classify`, …).
 ///
 /// The key path literal must have an explicit root type.
 /// Subscripts and optional-chain components are not supported in v1.

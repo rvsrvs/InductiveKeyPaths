@@ -606,7 +606,7 @@ extension InductiveCasePathElement {
 
 ### Goal
 
-Update `#inductive` to emit GADT struct construction syntax and return `some InductiveKeyPathElement<Root, Value>`. Update `@Lens(keyPath:)` to replace any `InductiveTypes.Next` references in generated conformances with `First` from `InductiveKeyPathElement`. Update `AttachedMacros.swift` and `StructDeclSyntax+InductiveNode.swift` to remove `InductiveTypes` from the synthesised conformance list.
+Update `#inductive` to emit GADT struct construction syntax (`InductiveKeyPathBranch`/`InductiveKeyPathLeaf`); the `AnyInductiveKeyPathMacro` wrapper retains its `AnyInductiveKeyPath<Root, Value>` declared return type (Swift prohibits `some Protocol` in freestanding macro declarations). Update `@Lens(keyPath:)` to replace any `InductiveTypes.Next` references in generated conformances with `First` from `InductiveKeyPathElement`. Update `AttachedMacros.swift` and `StructDeclSyntax+InductiveNode.swift` to remove `InductiveTypes` from the synthesised conformance list.
 
 ### Interfaces
 
@@ -614,8 +614,8 @@ Update `#inductive` to emit GADT struct construction syntax and return `some Ind
 - `Sources/OpticsMacros/` — `#inductive` implementation files
 - `Sources/KeyPathAlgebra/AttachedMacros.swift` — `@Lens(keyPath:)` macro declarations; `InductiveTypes` removed from `@attached(extension, conformances:...)`
 - `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — `"InductiveTypes"` removed from the synthesised conformance strings array
-- `Sources/InductiveKeyPath/Macros.swift` — 2-param `#inductive` return type updated to `some InductiveKeyPathElement<Root, Value>`
-- `Sources/InductiveCasePath/Macros.swift` — 2-param `#inductive` return type updated to `some InductiveCasePathElement<Root, Value>`
+- `Sources/InductiveKeyPath/Macros.swift` — 2-param `#inductive` declared return type stays `AnyInductiveKeyPath<Root, Value>` (Swift prohibits `some Protocol` in freestanding macro declarations; the `AnyInductiveKeyPathMacro` wrapper produces this type)
+- `Sources/InductiveCasePath/Macros.swift` — 2-param `#inductive` declared return type stays `AnyInductiveCasePath<Root, Value>` (same reason)
 - `InductiveKeyPathLeaf`, `InductiveKeyPathBranch` (produced by Phase 2) — referenced in macro expansion output
 
 **Produces:**
@@ -628,7 +628,7 @@ InductiveKeyPathBranch(
     tail: InductiveKeyPathLeaf(step: \Division.name, name: "name")
 )
 ```
-with inferred return type `some InductiveKeyPathElement<Company, String>`.
+wrapped as `AnyInductiveKeyPath(InductiveKeyPathBranch(...))` — the `AnyInductiveKeyPathMacro` layer retains the `AnyInductiveKeyPath<Company, String>` declared return type.
 
 A single-hop `#inductive(\Company.name)` expands to:
 ```swift
@@ -647,7 +647,7 @@ InductiveKeyPathLeaf(step: \Company.name, name: "name")
 
 2. In the `#inductive` expander: replace enum-case construction (`.branch(keyPath:name:child:)`, `.leaf(_:name:)`) with `InductiveKeyPathBranch(step:name:tail:)` and `InductiveKeyPathLeaf(step:name:)`. For N hops, emit N−1 nested `InductiveKeyPathBranch` calls wrapping a single `InductiveKeyPathLeaf` at the innermost position.
 
-3. Update the return type annotation emitted by the macro from the 3-param enum spelling to `some InductiveKeyPathElement<Root, Value>`.
+3. Verify the inner `InductiveMacro` expansion emits nested GADT struct syntax (no `some` annotation needed in the emitted code; the declared return type in `Macros.swift` remains `AnyInductiveKeyPath<Root, Value>`).
 
 4. In the `@Lens(keyPath:)` expander: grep the generated conformance code for `InductiveTypes` and `Next`. Replace each usage with the appropriate `InductiveKeyPathElement.First` reference.
 
@@ -655,7 +655,7 @@ InductiveKeyPathLeaf(step: \Company.name, name: "name")
 
 6. Read `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift`. Find the `conformances` string array containing `"InductiveTypes"` and remove that entry. Run `XcodeRefreshCodeIssuesInFile` on both files.
 
-7. In `Sources/InductiveKeyPath/Macros.swift`: update the 2-param `#inductive<Root, Value>` overload return type from `AnyInductiveKeyPath<Root, Value>` to `some InductiveKeyPathElement<Root, Value>`. Repeat for `Sources/InductiveCasePath/Macros.swift` with `some InductiveCasePathElement<Root, Value>`.
+7. Verify `Sources/InductiveKeyPath/Macros.swift` declares `-> AnyInductiveKeyPath<Root, Value>` (the actual type produced by `AnyInductiveKeyPathMacro`). Verify `Sources/InductiveCasePath/Macros.swift` declares `-> AnyInductiveCasePath<Root, Value>`. No change needed: `some Protocol` is invalid in freestanding macro declarations; these types accurately reflect what the expansion produces.
 
 8. Run `XcodeRefreshCodeIssuesInFile` on all modified macro implementation files.
 
@@ -666,13 +666,13 @@ InductiveKeyPathLeaf(step: \Company.name, name: "name")
 ### Checklist
 
 - [x] `#inductive` emits `InductiveKeyPathBranch`/`InductiveKeyPathLeaf` struct construction
-- [x] `#inductive` return type is `some InductiveKeyPathElement<Root, Value>`
+- [x] `#inductive` declared return type is `AnyInductiveKeyPath<Root, Value>` (actual expansion type; `some Protocol` invalid in macro declarations)
 - [x] Single-hop `#inductive` emits `InductiveKeyPathLeaf` directly (no wrapping branch)
 - [x] `@Lens(keyPath:)` no longer references `InductiveTypes` or `.Next`
 - [x] `@Lens(keyPath:)` generated conformances use `First` correctly
 - [x] `AttachedMacros.swift`: `InductiveTypes` removed from all `@attached` conformance lists
 - [x] `StructDeclSyntax+InductiveNode.swift`: `"InductiveTypes"` removed from conformance strings array
-- [x] `Macros.swift` (both targets): 2-param `#inductive` return type updated
+- [x] `Macros.swift` (both targets): 2-param `#inductive` declared return type is `AnyInductiveKeyPath<Root, Value>` / `AnyInductiveCasePath<Root, Value>` (correct; `some Protocol` invalid in macro declarations)
 - [x] `XcodeRefreshCodeIssuesInFile` clean on all modified macro files
 - [x] `BuildProject` clean, zero warnings
 - [x] `RunAllTests` pass (macro expansion tests included)
