@@ -1,11 +1,9 @@
 ---
 name: plan-implement
-description: This skill should be used when the user asks to implement multiple phases or all phases of a PlanN.md plan in a single run.
+description: This skill should be used when the user invokes `/plan-implement` or asks to implement all remaining phases of a PlanN.md plan.
 ---
 
 # Plan Implement
-
-Runs all remaining phases of a plan in a single automated loop.
 
 ## Invocation
 
@@ -24,6 +22,8 @@ Examples:
 
 ## Parse args
 
+Inspect the parsed values:
+
 ```bash
 bash .claude/skills/plan-implement/scripts/parse-args.sh <args>
 ```
@@ -33,7 +33,7 @@ Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`, `VERSION`,
 
 ## Invoke the Workflow
 
-Parse args:
+Load the variables:
 
 ```bash
 eval "$(bash .claude/skills/plan-implement/scripts/parse-args.sh <args>)"
@@ -56,9 +56,74 @@ if the session remains active after an interruption.
 
 ## On Workflow Completion
 
-<!-- Phase 4 fills this in -->
+The workflow returns a status object. Handle each `status` value as follows.
+
+### `DISCOVER_ERROR`
+
+Report that the ledger or plan file could not be read. Ask the user to verify that
+`PlanN.md` exists and that the plan identifier passed to `/plan-implement` is correct.
+Do not proceed.
+
+### `AGENT_ERROR`
+
+Report which phase's subagent returned null (available in the return value's `phase`
+field). Then call `AskUserQuestion` (a built-in Claude Code primitive that prompts the
+user to choose from labelled options) with:
+
+- **Retry** — "Re-run `/plan-implement PLAN`; the ledger will skip phases already committed."
+- **Abort** — "Stop here. Investigate the failure and restart manually."
+
+### `STOPPED`
+
+A phase-review check blocked the phase. Proceed as follows:
+
+1. Print the `phase` ID and every entry in `findings`, grouped by severity (`blocking` first, then `warning`).
+
+2. Dispatch a Scout subagent via the `Agent` tool with this prompt.
+   Before dispatching, substitute the actual phase number (from the `phase` field of
+   the status object) for every occurrence of `[N]`, and the plan file name for `PlanN.md`.
+
+   > "Read:
+   > 1. `git log --oneline -5`
+   > 2. `git diff HEAD --stat` (any uncommitted changes)
+   > 3. `PlanN.md` — Phase [N]'s Steps and Checklist
+   >
+   > Return:
+   > (a) whether Phase [N]'s Checklist is fully marked `[x]`
+   > (b) files changed (from git log) vs. the Steps scope — any unexpected files?
+   > (c) one-sentence summary of what most likely went wrong
+   >
+   > Do NOT edit any files."
+
+3. Present the scout summary alongside the review findings.
+
+4. Call `AskUserQuestion` with these options:
+
+   - **Fix and continue** — "Fix the issue, then re-run `/plan-implement PLAN` to resume
+     from this phase (ledger will skip prior phases)."
+   - **Override (warning-only findings)** — "The finding is a false positive. Mark Phase [N]
+     complete in the ledger manually, then re-run."
+     *(Offer this option only when ALL blocking findings have been cleared — i.e. every
+     remaining finding is a warning.)*
+   - **Abort** — "Stop here. Investigate and restart manually."
+
+### `COMPLETE`
+
+Proceed to `## Final-phase push/PR/merge` below.
+
+## Resume
+
+**Cross-session:** Re-run `/plan-implement PLAN`. The ledger auto-skips every phase
+already committed — the run picks up at the first incomplete phase.
+
+**Same-session:** Re-run `/plan-implement PLAN --resume wf_ID`, where `wf_ID` is the
+run ID printed at launch. The workflow journal replays completed agent calls instantly,
+then runs only the remaining work live.
 
 ## Final-phase push/PR/merge
 
-<!-- Phase 5 fills this in -->
+> **Stub** — Phase 5 of Plan 2.5 fills in this section.
+
+If this section contains only a stub notice, report the plan complete to the user and
+stop. Do not push, open a PR, or merge.
 

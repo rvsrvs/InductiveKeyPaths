@@ -4,6 +4,21 @@
 
 ---
 
+## [Plan 2.5 — Phase 4] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (plan-implement workflow and phase-review skill).
+**Phase goal:** Complete `plan-implement` SKILL.md with post-workflow failure handling: DISCOVER_ERROR, AGENT_ERROR, STOPPED, and COMPLETE cases, plus a Resume section.
+
+### Changed
+- `.claude/skills/plan-implement/SKILL.md` — filled in `## On Workflow Completion` with all four status-code handlers; added `## Resume` with cross-session (ledger) and same-session (run ID) paths
+
+### Build
+- Clean build ✓ — no Swift source changed; swiftformat and swiftlint trivially clean
+
+---
+
 ## [Plan 2.5 — Phase 3] — 2026-07-18
 
 ### Context

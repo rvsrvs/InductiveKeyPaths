@@ -546,13 +546,13 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `## On Workflow Completion` covers all four status codes (`DISCOVER_ERROR`, `AGENT_ERROR`, `STOPPED`, `COMPLETE`)
-- [ ] `STOPPED` path dispatches a Scout subagent with the specified prompt
-- [ ] `AskUserQuestion` Override option gated on warning-only (no blocking) findings
-- [ ] `## Resume` documents both cross-session (ledger) and same-session (run ID) paths
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `## On Workflow Completion` covers all four status codes (`DISCOVER_ERROR`, `AGENT_ERROR`, `STOPPED`, `COMPLETE`)
+- [x] `STOPPED` path dispatches a Scout subagent with the specified prompt
+- [x] `AskUserQuestion` Override option gated on warning-only (no blocking) findings
+- [x] `## Resume` documents both cross-session (ledger) and same-session (run ID) paths
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
