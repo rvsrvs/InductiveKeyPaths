@@ -11,7 +11,7 @@ system (`InductiveOptics`). It is written to complement `Vision.md` and
   foundations of `InductivePath` as the free category on single-hop key paths.
   Sections 1–9 there are prerequisites for Part I of this document.
 - **`Vision.md`** — the Swift-programmer-facing account of `InductivePath` and
-  the `@Inductive` macro. The protocol and macro designs described there are the
+  the `@Lens` macro. The protocol and macro designs described there are the
   baseline from which this document departs.
 - **This document** — analyzes the single largest structural limitation of the
   current design (the `any` existential forced by Swift's lack of GADTs),
@@ -356,20 +356,19 @@ enum; update `#inductive` macro to always emit GADT structs.
 **Milestone gate**: Build passes; existing tests pass; a new test confirms a
 constructed path carries no heap allocation.
 
-- [ ] Define `InductiveKeyPathLeaf<Root, Value>` conforming to `InductiveKeyPathElement`
-- [ ] Define `InductiveKeyPathBranch<Root, Next, Tail>` conforming to `InductiveKeyPathElement`
-- [ ] Add `First` associated type to `InductiveKeyPathElement` protocol
-- [ ] Update `InductiveKeyPathLeaf.First = Value`; `InductiveKeyPathBranch.First = Next`
-- [ ] Define `InductiveKeyPath<Root, Value>` (2-param) as type-erased struct wrapping
-      `any InductiveKeyPathElement<Root, Value>`; retire the 3-param enum
-- [ ] Update `DependentTypes` extension to use `First` instead of `Next`
-- [ ] Update `InductiveTypes` protocol or retire it in favour of `First`
-- [ ] Update `#inductive` macro to always emit
+- [x] Define `InductiveKeyPathLeaf<Root, Value>` conforming to `InductiveKeyPathElement`
+- [x] Define `InductiveKeyPathBranch<Root, Next, Tail>` conforming to `InductiveKeyPathElement`
+- [x] Add `First` associated type to `InductiveKeyPathElement` protocol
+- [x] Update `InductiveKeyPathLeaf.First = Value`; `InductiveKeyPathBranch.First = Next`
+- [x] Define `AnyInductiveKeyPath<Root, Value>` as type-erased wrapper; retire the 3-param enum
+- [x] Update `DependentTypes` extension to use `First` instead of `Next`
+- [x] Retire `InductiveTypes` protocol in favour of `First`
+- [x] Update `#inductive` macro to always emit
       `InductiveKeyPathBranch(step:, tail: InductiveKeyPathBranch(step:, tail: InductiveKeyPathLeaf(step:)))`
-- [ ] Return type of `#inductive` is `some InductiveKeyPathElement<Root, Value>`
-- [ ] Add tests: path constructed without `any` or heap allocation
-- [ ] Add tests: `InductiveKeyPathBranch.keyPath` matches the composed Swift `KeyPath`
-- [ ] Confirm existing tests still pass
+- [x] Return type of `#inductive` is `AnyInductiveKeyPath<Root, Value>`
+- [x] Add tests: path constructed without `any` or heap allocation
+- [x] Add tests: `InductiveKeyPathBranch.keyPath` matches the composed Swift `KeyPath`
+- [x] Confirm existing tests still pass
 
 ---
 
@@ -674,12 +673,12 @@ func makePath() -> some InductiveKeyPathElement<Company, Hub> {
 | Embedded Swift target | GADT constructors (only valid form; no heap) |
 | Storing paths in `[AnyHashable: Handler]` dict | `InductiveKeyPath<Root, Value>` (type-erased) |
 | Protocol-generic code, no storage | Either (use `some InductiveKeyPathElement`) |
-| `@Inductive` macro expansion | Always emits GADT constructors |
+| `@Lens` macro expansion | Always emits GADT constructors |
 | Type-level path reification (`DependentTypes`) | Either; same protocol surface |
 
 ### 4.4 Macro Output
 
-The `#inductive` and `@Inductive` macros always emit the GADT constructor form:
+The `#inductive` and `@Lens` macros always emit the GADT constructor form:
 
 ```swift
 // #inductive expansion — pseudocode:
@@ -981,10 +980,10 @@ inductive structure:
 @Traversal         on a collection field → (Plan 5) Layer 1: TraversalTypes conformance
                                                     Layer 2: InductiveTraversal static
 
-@Inductive(keyPath:)       existing     → (Plan 0) single InductiveKeyPath (DependentTypes conformance)
-@Inductive(keyPath:)   existing     → (Plan 0) prefix hierarchy of InductiveKeyPaths
-@Inductive(casePath:)      new          → (Plan 6) single InductiveCasePath (DependentTypes conformance)
-@Inductive(casePath:)  new          → (Plan 6) prefix hierarchy crossing prism boundaries
+@Lens(keyPath:)       existing     → (Plan 0) single AnyInductiveKeyPath (DependentTypes conformance)
+@Lens(keyPath:)   existing     → (Plan 0) prefix hierarchy of AnyInductiveKeyPaths
+@Lens(casePath:)      new          → (Plan 6) single AnyInductiveCasePath (DependentTypes conformance)
+@Lens(casePath:)  new          → (Plan 6) prefix hierarchy crossing prism boundaries
 ```
 
 ### 5.10 Phase C Checklist — InductiveCasePath / Prisms  *(Plan 2 + Plan 3)*
@@ -1161,7 +1160,7 @@ graph TD
 ```
 
 Each optic IS a `DependentTypes` instance for the appropriate structural type.
-`@Inductive` is the term former for `InductiveKeyPath`; `@Prism` is the term
+`@Lens` is the term former for `InductiveKeyPath`; `@Prism` is the term
 former for `InductiveCasePath`; and so on.
 
 ### 6.6 Phase H Checklist — StructuralType Integration
@@ -1317,7 +1316,7 @@ When resuming work in a new session, read these files before beginning:
 | `Sources/InductiveKeyPath/Macros.swift` | All macro declarations |
 | `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` | Attached macro implementation |
 | `Sources/InductiveKeyPathMacros/InductiveMacro.swift` | Expression macro and `#keypath` |
-| `Sources/InductiveKeyPathExamples/DependentTypeExamples.swift` | `@Inductive(keyPath:)` usage examples |
+| `Sources/InductiveKeyPathExamples/DependentTypeExamples.swift` | `@Lens(keyPath:)` usage examples |
 | `Sources/InductiveKeyPathExamples/RootKeyPathAlgebraExamples.swift` | Path algebra operator examples |
 
 Check off phase checklists in this document as work completes.

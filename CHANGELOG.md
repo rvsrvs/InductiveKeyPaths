@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 2.6 — Phase 5] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.6 (GADT KeyPath and CasePath Constructors).
+**Phase goal:** Update the three primary reference documents to reflect Plan 2.6 changes; mark Phase A checklist items `[x]` in `GeneralizedAlgebraicDataTypes.md`.
+
+### Changed
+- `Vision.md` — replaced all 3-param enum descriptions with GADT struct descriptions; `InductiveTypes` removed from protocol hierarchy table; `@Inductive` → `@Lens` throughout; `#inductive` return type updated to `AnyInductiveKeyPath`/`AnyInductiveCasePath`; superpath/subpath signatures updated to use `some InductiveKeyPathElement`; `classify` → `KeyPathRelationship.init(_:_:)`
+- `VisionSupplement.md` — corrected all references to the 3-param enum form; `@Inductive` → `@Lens`; GADT struct descriptions replace enum case descriptions throughout; `DependentTypes` section updated to remove `InductiveTypes`
+- `GeneralizedAlgebraicDataTypes.md` — Phase A checklist marked `[x]`; `@Inductive` → `@Lens` throughout; stale `IKPLeaf`/`IKPBranch` references verified absent
+
+### Build
+- No Swift source changes — build state unchanged from Phase 4 (203/203 tests pass, zero warnings).
+
+---
+
 ## [Plan 2.6 — Phase 4] — 2026-07-18
 
 ### Context

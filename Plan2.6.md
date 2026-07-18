@@ -715,13 +715,13 @@ Update the three primary reference documents to reflect the Plan 2.6 changes. Ma
 
 ### Checklist
 
-- [ ] `Vision.md` updated: enum form replaced; `InductiveTypes` removed; `#inductive` example updated
-- [ ] `VisionSupplement.md` updated
-- [ ] `GeneralizedAlgebraicDataTypes.md` Phase A checklist marked `[x]`
-- [ ] No stale type names remain in any of the three documents
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` (low effort) passed on all modified documents
+- [x] `Vision.md` updated: enum form replaced; `InductiveTypes` removed; `#inductive` example updated
+- [x] `VisionSupplement.md` updated
+- [x] `GeneralizedAlgebraicDataTypes.md` Phase A checklist marked `[x]`
+- [x] No stale type names remain in any of the three documents
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` (low effort) passed on all modified documents
 
 ---
 
