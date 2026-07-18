@@ -78,6 +78,8 @@ Read `Evolution.md` for current constraints; all listed constructs are hard erro
 
 Plans numbered 1–6 (with 4a/4b); phases start at 1. Checklist markers: `[ ]` not started · `[x]` complete · `[~]` in progress · `[!]` blocked.
 
+Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and version tag links is `plans/INDEX.md`.
+
 ---
 
 ## Working guidelines

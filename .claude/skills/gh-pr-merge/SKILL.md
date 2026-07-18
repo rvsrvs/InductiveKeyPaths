@@ -40,7 +40,7 @@ gh pr view --json title --jq '.title'
 
 Match against the pattern `Plan M · Phase N — <Phase Title>`. If matched:
 
-1. Locate `PlanM.md` (e.g. `Plan2.2.md` for M = `2.2`).
+1. Locate `plans/PlanM.md` (e.g. `plans/Plan2.2.md` for M = `2.2`).
 2. Find the highest-numbered phase in that file.
 3. If Phase N equals the highest phase number: this is a **plan-final merge**.
 4. Derive the version tag from `.claude/PROJECT.md`:
@@ -50,6 +50,27 @@ Match against the pattern `Plan M · Phase N — <Phase Title>`. If matched:
 5. Note the one-line plan summary from the plan's overview section — used in the tag message.
 
 If the PR title does not match the pattern, proceed without tagging (Step 6 is skipped).
+
+---
+
+## Step 3.5 — Capture implementation history (plan-final only)
+
+If Step 3 identified this as a plan-final merge, append the phase commit log to the plan
+file **before** the squash so it survives into the final commit:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+bash "$REPO/.claude/skills/plan-archive/scripts/plan-log.sh" <plan-id>
+```
+
+If the script reports commits were added, stage and commit the updated plan file:
+
+```bash
+git add plans/Plan<N>.md
+git commit -m "plans/Plan<N>.md: add implementation history"
+```
+
+This commit will be folded into the squash in Step 4.
 
 ---
 
@@ -111,6 +132,17 @@ git ls-remote --tags origin | grep <version>
 ```
 
 If `git push origin <version>` fails, report the exact error and provide the command for the user to run manually — do not silently skip.
+
+---
+
+## Step 6.5 — Archive the plan (plan-final only)
+
+If Step 3 identified this as a plan-final merge, run `/plan-archive` with:
+- **Plan ID:** the plan number M from Step 3
+- **PR URL:** `gh pr view --json url --jq '.url'` (run before squash if needed; PR URL is stable)
+- **Tag URL:** `https://github.com/<owner>/<repo>/releases/tag/<version>`
+
+This marks the plan complete in `plans/INDEX.md` and pushes the update to master.
 
 ---
 

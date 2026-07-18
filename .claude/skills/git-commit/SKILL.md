@@ -39,7 +39,7 @@ For ad-hoc commits, use a clear imperative title with no prefix:
 
 Run these steps in order. Abort and report on any failure — do not stage or commit.
 
-**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 only if `.claude/` files are staged. This applies to wiki worktree commits and documentation-only changes.
+**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
 
 ### 1. Build
 
@@ -75,7 +75,26 @@ Run `swiftformat .` from the package root. It rewrites files in place. Add any r
 
 Run `swiftlint` from the package root. Require zero violations.
 
-### 6. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
+### 6. Script tests and review (when skill scripts are in the staged set)
+
+Trigger this step when the staged set includes any file matching
+`.claude/skills/*/scripts/*.sh`.
+
+**6a. Tests** — For each affected skill that has a `tests/run-tests.sh`:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/skills/<skill>/tests/run-tests.sh"
+```
+
+Require zero test failures. A failing test suite blocks the commit — fix the script or
+the test before proceeding. If no `tests/run-tests.sh` exists, note the gap but do
+not block.
+
+**6b. Script review** — Invoke `/script-review` on all staged `.sh` files. Require
+zero **Must fix** findings before proceeding. **Should fix** findings are surfaced but
+do not block.
+
+### 7. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
 
 Trigger this step when the staged set includes any of:
 - `.claude/skills/*/SKILL.md` — review that skill directly

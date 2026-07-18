@@ -1,0 +1,11 @@
+# InductiveKeyPath — Plans Index
+
+| Plan | Title | Version | Status | PR | Tag |
+|---|---|---|---|---|---|
+| [1](Plan1.md) | Prism Protocol Layer | 0.1.0 | complete | — | [0.1.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.1.0) |
+| [2](Plan2.md) | InductiveCasePath + @Prism | 0.2.0 | complete | — | [0.2.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.0) |
+| [2.1](Plan2.1.md) | Macro Compliance: SwiftSyntax-Native Code Generation | 0.2.1 | complete | — | [0.2.1](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.1) |
+| [2.2](Plan2.2.md) | String-keyed Component Paths | 0.2.2 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/5) | [0.2.2](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.2) |
+| [2.3](Plan2.3.md) | Separate InductiveCasePath/Prism into Parallel Target Hierarchy | 0.2.3 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/11) | [0.2.3](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.3) |
+| [2.4](Plan2.4.md) | `#inductive` Overloads for CasePath → InductiveCasePath | 0.2.4 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/13) | [0.2.4](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.4) |
+| [2.5](Plan2.5.md) | plan-implement workflow and phase-review skill | 0.2.5 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/20) | [0.2.5](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.5) |

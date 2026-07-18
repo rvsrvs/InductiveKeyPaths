@@ -6,18 +6,18 @@
 #           PLAN                 (plan number only; description must be asked)
 #
 # Plan number examples:
-#   2       → PLAN=2   VERSION=0.2.0  FILE=Plan2.md
-#   2.1     → PLAN=2.1 VERSION=0.2.1  FILE=Plan2.1.md
-#   2.2     → PLAN=2.2 VERSION=0.2.2  FILE=Plan2.2.md
-#   4a      → PLAN=4a  VERSION=0.4.1  FILE=Plan4a.md   (letter suffix: patch .1)
-#   4b      → PLAN=4b  VERSION=0.4.2  FILE=Plan4b.md   (letter suffix: patch .2)
+#   2       → PLAN=2   VERSION=0.2.0  FILE=plans/Plan2.md
+#   2.1     → PLAN=2.1 VERSION=0.2.1  FILE=plans/Plan2.1.md
+#   2.2     → PLAN=2.2 VERSION=0.2.2  FILE=plans/Plan2.2.md
+#   4a      → PLAN=4a  VERSION=0.4.1  FILE=plans/Plan4a.md   (letter suffix: patch .1)
+#   4b      → PLAN=4b  VERSION=0.4.2  FILE=plans/Plan4b.md   (letter suffix: patch .2)
 #
 # Versioning rule:
 #   N       → 0.N.0
 #   N.M     → 0.N.M
 #   Na      → 0.N.1  (a=1, b=2, ...)
 #
-# Prints:  PLAN=...  VERSION=...  FILE=...  DESCRIPTION=...
+# Prints:  PLAN=...  VERSION=...  PLAN_DIR=plans  FILE=plans/Plan<N>.md  DESCRIPTION=...
 # Exits 0 on success, 1 on parse failure.
 
 DEWEY_INT='^[0-9]+$'
@@ -59,9 +59,11 @@ else
 fi
 
 VERSION="0.${MINOR}.${PATCH}"
-FILE="Plan${PLAN}.md"
+PLAN_DIR="plans"
+FILE="${PLAN_DIR}/Plan${PLAN}.md"
 
 echo "PLAN=${PLAN}"
 echo "VERSION=${VERSION}"
+echo "PLAN_DIR=${PLAN_DIR}"
 echo "FILE=${FILE}"
 echo "DESCRIPTION=${DESCRIPTION}"

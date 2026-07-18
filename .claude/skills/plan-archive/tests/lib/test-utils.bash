@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Shared fixture helpers for plan-archive test suites.
+# Loaded via:  load 'lib/test-utils.bash'  inside each .bats file.
+
+# Absolute paths to the scripts under test, resolved relative to the
+# directory containing this file (tests/lib/ → scripts/).
+_ARCHIVE_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
+PLAN_INDEX="${_ARCHIVE_DIR}/scripts/plan-index.sh"
+PLAN_LOG="${_ARCHIVE_DIR}/scripts/plan-log.sh"
+
+_PLAN_CREATE_DIR="$(cd "${_ARCHIVE_DIR}/../plan-create" && pwd)"
+PARSE_ARGS="${_PLAN_CREATE_DIR}/scripts/parse-args.sh"
+
+# ---------------------------------------------------------------------------
+# setup_fixture / teardown_fixture
+#
+# Creates an isolated temporary git repo at $FIXTURE_ROOT.
+# The repo has:
+#   - a plans/ directory
+#   - one empty initial commit
+#   - refs/remotes/origin/master pointing to HEAD (no real remote needed)
+#   - origin remote URL set to a fake GitHub SSH URL for slug detection
+# ---------------------------------------------------------------------------
+setup_fixture() {
+    FIXTURE_ROOT="$(mktemp -d)"
+    _OLD_PWD="$PWD"
+    _OLD_HOME="$HOME"
+
+    mkdir -p "$FIXTURE_ROOT/plans"
+
+    git init -q "$FIXTURE_ROOT"
+    git -C "$FIXTURE_ROOT" config user.email "test@test.local"
+    git -C "$FIXTURE_ROOT" config user.name "Test Suite"
+    git -C "$FIXTURE_ROOT" config commit.gpgsign false
+    git -C "$FIXTURE_ROOT" remote add origin "git@github.com:test/testrepo.git"
+
+    git -C "$FIXTURE_ROOT" commit --allow-empty -q -m "Initial commit"
+    git -C "$FIXTURE_ROOT" update-ref refs/remotes/origin/master HEAD
+
+    cd "$FIXTURE_ROOT"
+}
+
+teardown_fixture() {
+    cd "$_OLD_PWD"
+    rm -rf "$FIXTURE_ROOT"
+    unset FIXTURE_ROOT _OLD_PWD _OLD_HOME
+}
+
+# ---------------------------------------------------------------------------
+# add_plan_final_commit <plan-id> <pr-num> <tag>
+#
+# Adds a squash-merge-style commit and creates a version tag.
+# Updates origin/master to include the new commit.
+# ---------------------------------------------------------------------------
+add_plan_final_commit() {
+    local plan_id="$1" pr_num="$2" tag="$3"
+    git -C "$FIXTURE_ROOT" commit --allow-empty -q \
+        -m "Plan ${plan_id} — test plan (#${pr_num})"
+    git -C "$FIXTURE_ROOT" tag "$tag"
+    git -C "$FIXTURE_ROOT" update-ref refs/remotes/origin/master HEAD
+}
+
+# ---------------------------------------------------------------------------
+# add_phase_commit <plan-id> <phase-num> <title>
+#
+# Adds a single phase commit following the naming convention.
+# Does NOT update origin/master (it's branch work, not master).
+# ---------------------------------------------------------------------------
+add_phase_commit() {
+    local plan_id="$1" phase_num="$2" title="$3"
+    git -C "$FIXTURE_ROOT" commit --allow-empty -q \
+        -m "Plan ${plan_id} · Phase ${phase_num} — ${title}"
+}
+
+# ---------------------------------------------------------------------------
+# seed_index <content>
+#
+# Writes a pre-populated INDEX.md to the fixture.
+# ---------------------------------------------------------------------------
+seed_index() {
+    cat > "$FIXTURE_ROOT/plans/INDEX.md"
+}
+
+# ---------------------------------------------------------------------------
+# standard_index
+#
+# Seeds the index with two completed plans (tags 0.1.0 and 0.2.5).
+# The fixture repo must also have those tags (use add_plan_final_commit).
+# ---------------------------------------------------------------------------
+seed_standard_index() {
+    seed_index <<'INDEX'
+# Test Index
+
+| Plan | Title | Version | Status | PR | Tag |
+|---|---|---|---|---|---|
+| [1](Plan1.md) | First Plan | 0.1.0 | complete | — | [0.1.0](https://github.com/test/testrepo/releases/tag/0.1.0) |
+| [2.5](Plan2.5.md) | Latest Plan | 0.2.5 | complete | [PR](https://github.com/test/testrepo/pulls/5) | [0.2.5](https://github.com/test/testrepo/releases/tag/0.2.5) |
+INDEX
+}

@@ -148,6 +148,8 @@ Ask the user to confirm or correct the summary **before writing the plan**.
 
 Use the template path from `.claude/PROJECT.md` (Skill Configuration → `plan-create`).
 
+Write the plan to `plans/Plan<N>.md` (the `FILE` variable from `parse-args.sh` already includes the `plans/` prefix).
+
 Fill every placeholder from the interview answers — **no `<!-- placeholder -->`-style comments may remain**. All four sections must be populated:
 - **Non-Goals** — scope exclusions
 - **Unchanged Behaviors** — regression contract
@@ -167,6 +169,20 @@ Any open questions from Step 3 go into an **Open Questions** section at the end 
 
 ---
 
-## Step 5 — After writing
+## Step 5 — Register in plans/INDEX.md
+
+After writing the plan file, register it in the index:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
+    add <N> "<confirmed plan title>" <VERSION>
+```
+
+Use the plan ID (`PLAN`), the title confirmed in Step 3, and the version (`VERSION`) from `parse-args.sh`.
+
+---
+
+## Step 6 — After writing
 
 Tell the user to run `/plan-review` against the new plan file before starting Phase 1. Do not begin implementation.
