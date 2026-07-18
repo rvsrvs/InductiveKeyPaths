@@ -41,5 +41,5 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/test-plans/smoke-output.txt` content is "world"
-- [ ] `.claude/test-plans/planted-violation.txt` exists with content "planted violation"
+- [x] `.claude/test-plans/smoke-output.txt` content is "world"
+- [x] `.claude/test-plans/planted-violation.txt` exists with content "planted violation"

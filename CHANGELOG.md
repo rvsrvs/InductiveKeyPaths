@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan Smoke — Phase 2] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan Smoke (smoke test plan for plan-implement end-to-end verification).
+**Phase goal:** Edit the smoke output file to replace "hello" with "world" and plant an out-of-scope artifact for phase-review scope detection.
+
+### Changed
+- `.claude/test-plans/smoke-output.txt` — content replaced from "hello" to "world"; demonstrates phase-implement edit flow
+
+### Added
+- `.claude/test-plans/planted-violation.txt` — planted out-of-scope artifact with content "planted violation"; used by phase-review to verify scope detection
+
+### Build
+- Clean build ✓ — no Swift source changed; build trivially clean
+
+---
+
 ## [Plan Smoke — Phase 1] — 2026-07-18
 
 ### Context
