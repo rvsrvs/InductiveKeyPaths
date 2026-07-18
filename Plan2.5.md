@@ -702,11 +702,11 @@ Phase 6 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean (or final commit made with correct message format)
-- [ ] No local tag created on this branch
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] Working tree clean (or final commit made with correct message format)
+- [x] No local tag created on this branch
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

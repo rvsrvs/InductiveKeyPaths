@@ -4,6 +4,21 @@
 
 ---
 
+## [Plan 2.5 — Phase 7] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.5 (plan-implement workflow and phase-review skill).
+**Phase goal:** Confirm clean working tree; mark final checklist; land PR on master with `0.2.5` annotated tag created by `gh-pr-merge`.
+
+### Changed
+- `Plan2.5.md` — Phase 7 checklist marked `[x]`
+
+### Build
+- Clean build ✓ — no Swift source files changed; build trivially clean
+
+---
+
 ## [Plan 2.5 — Phase 6] — 2026-07-18
 
 ### Context
