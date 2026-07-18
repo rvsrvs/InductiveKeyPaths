@@ -51,9 +51,112 @@ The `Branch` constructor introduces a type variable `next` that:
 2. Appears as the root of its second argument (`InductivePath next value`)
 3. Does NOT appear in the return type (`InductivePath root value`)
 
-This means `next` is **existentially quantified within the Branch constructor**:
-callers of `Branch` must supply a concrete `next`; pattern-matchees see only
-that some `next` exists, not which type it is.
+This means `next` is **existentially quantified within the Branch constructor**.
+An *existential type* holds a value of some concrete type that satisfies a
+constraint, without revealing which concrete type it is to the outside world —
+in Swift, written `any SomeProtocol`. The type exists; its identity is hidden.
+Callers of `Branch` must supply a concrete `next`; pattern-matchees see only
+that some `next` exists, not which type it is (see §1.1a).
+
+### 1.1a — Existential Types and Protocol Witnesses
+
+#### What an existential type is
+
+An **existential type** is a *mystery box with a label*. The label tells you what
+the box's contents can do (the protocol interface); the box hides which concrete
+type is inside. In Swift, `any Animal` means "I have something that is an Animal,
+but I am not saying which Animal." The interface is visible; the concrete type is
+erased.
+
+The formal notation makes this precise. `∃T. Animal(T)` reads: "there *exists* some
+type T satisfying Animal." You are asserting existence without naming T. That is
+the origin of the word *existential*. The `any` keyword (required since Swift 5.7)
+is Swift's way of writing `∃`, and its mandatory use is a deliberate signal that
+runtime indirection is involved.
+
+Compare this to a generic function `func feed<T: Animal>(_ a: T)`, which corresponds
+to `∀T. Animal(T) → ...`: the *caller* picks a concrete T and the compiler knows T
+at every call site. Generics are universal quantification (`∀`); existentials are
+existential quantification (`∃`). Swift's `some Animal` sits between the two: the
+concrete type is fixed (known to the callee) but hidden from the caller.
+
+#### What a protocol witness is
+
+When Swift encounters `creature.makeNoise()` on an `any Animal` value, it must find
+the right implementation at runtime. The link between a protocol requirement and its
+concrete implementation for a specific type is called a **witness**. All the witnesses
+for a given (type, protocol) conformance are collected into a **Protocol Witness
+Table (PWT)** — a flat lookup table of function pointers, one row per protocol
+requirement.
+
+```mermaid
+graph LR
+    subgraph dog_pwt["Dog's witness table for Animal"]
+        d_mn["makeNoise"] -->|"Dog-specific function"| d_mn_impl["Dog.makeNoise()"]
+        d_sl["sleep"] --> d_sl_impl["Dog.sleep()"]
+    end
+    subgraph cat_pwt["Cat's witness table for Animal"]
+        c_mn["makeNoise"] -->|"completely different function"| c_mn_impl["Cat.makeNoise()"]
+        c_sl["sleep"] --> c_sl_impl["Cat.sleep()"]
+    end
+```
+
+The term *witness* comes from logic: a proof that "there exists an Animal" must
+exhibit a concrete type and show it satisfies each Animal requirement. The PWT is
+that proof.
+
+#### How the existential container uses witness tables
+
+Swift implements `any Animal` as an **existential container** — a runtime structure
+that holds three things together:
+
+```mermaid
+graph TB
+    subgraph EC["existential container"]
+        VB["value buffer ← Dog() or pointer"]
+        TM["type metadata ptr → Dog's metadata"]
+        WT["witness table ptr → Dog's PWT"]
+    end
+```
+
+Calling `creature.makeNoise()` requires two pointer hops at runtime: read the
+witness table pointer, look up `makeNoise`, call through it. Neither can be
+inlined. This is the direct cost of `any Animal` versus `<T: Animal>` or
+`some Animal`. It also explains the Embedded Swift exclusion: both the heap box
+and the witness-table dispatch are incompatible with bare-metal constraints
+(§1.3).
+
+#### The connection back to ∃
+
+Formally, `∃T. Animal(T)` packages three things into one value:
+
+1. A type T (hidden — the concrete type)
+2. A witness that `T: Animal` (the PWT)
+3. A value of type T
+
+Unpacking requires all three together. This is exactly what the existential
+container stores. The formal vocabulary and the Swift runtime vocabulary are
+describing the same box from different angles.
+
+#### References
+
+- WWDC 2016, *Understanding Swift Performance* (session 416) — memory-layout
+  diagrams of Protocol Witness Tables and existential containers. Findable by
+  title at `developer.apple.com/videos`.
+- WWDC 2022, *Embrace Swift generics* and *Design protocol interfaces in Swift*
+  — introduced `any` as required syntax; explain when witness-table overhead
+  matters and when to prefer `some`.
+- Pierce, *Types and Programming Languages* (MIT Press, 2002), Chapter 24
+  "Existential Types" — standard pedagogical treatment connecting existential
+  packages to information hiding and abstract data types.
+- Mitchell & Plotkin, *Abstract Types Have Existential Type* (ACM TOCL 1988;
+  originally POPL 1985) — the foundational paper: a module with a hidden
+  representation type *is* an existential type.
+- Wikipedia, *Existential type* — concise formal definition with the ∃T notation.
+- nLab, *existential type* — precise treatment from category-theory and
+  dependent-type-theory perspectives.
+- Swift compiler source, `docs/ABI/` in `github.com/swiftlang/swift` — exact
+  memory layout of existential containers and witness tables.
 
 ### 1.2 The Swift Limitation
 
@@ -106,15 +209,17 @@ exclude:
 
 The current `InductiveKeyPath` enum is therefore **not usable in Embedded Swift**
 due to the `any InductiveKeyPathElement` in `.branch`. Additionally, the path
-algebra uses `componentKeyPaths: [AnyKeyPath]`, and `Array` is a heap-allocated
+algebra uses `componentKeyPaths: [String]`, and `Array` is a heap-allocated
 type — a second incompatibility.
 
-### 1.4 A Secondary Heap Use: [AnyKeyPath]
+### 1.4 A Secondary Heap Use: [String]
 
-`componentKeyPaths: [AnyKeyPath]` is the canonical form used by `isSuperpath`,
-`isSubpath`, `~=`, and `Hashable`. For Embedded Swift this is also a heap
-allocation. The path algebra must be reimplemented without array allocation for
-the embedded encoding (see Part III, §3.3).
+`componentKeyPaths: [String]` is the canonical form used by `isSuperpath`,
+`isSubpath`, `~=`, and `Hashable`. Property names are extracted at macro
+expansion time and stored as Swift `String` values. For Embedded Swift this is
+a double heap allocation: the `Array` itself and each `String` element. The
+path algebra must be reimplemented without array or `String` allocation for
+the embedded encoding (see Part III, §3.3 and §3.5).
 
 ---
 
@@ -129,7 +234,7 @@ expansion time) rather than at runtime:
 
 ```swift
 // Leaf constructor — KeyPath<Root, Value> → InductivePath root value
-public struct IKPLeaf<Root, Value>: InductiveKeyPathElement {
+public struct InductiveKeyPathLeaf<Root, Value>: InductiveKeyPathElement {
     public typealias Root  = Root
     public typealias Value = Value
     public typealias First = Value    // leaf: no intermediate; First == Value
@@ -139,7 +244,7 @@ public struct IKPLeaf<Root, Value>: InductiveKeyPathElement {
 
 // Branch constructor — introduces Next concretely via the type parameter;
 // no `any` anywhere.
-public struct IKPBranch<Root, Next, Tail: InductiveKeyPathElement>: InductiveKeyPathElement
+public struct InductiveKeyPathBranch<Root, Next, Tail: InductiveKeyPathElement>: InductiveKeyPathElement
     where Tail.Root == Next
 {
     public typealias Root  = Root
@@ -164,15 +269,15 @@ struct** — no enum, no existential, no heap allocation:
 let path: some InductiveKeyPathElement<Company, Hub> = #inductive(\Company.division.region.hub)
 
 // Macro expansion (GADT encoding):
-IKPBranch(
+InductiveKeyPathBranch(
     step: \Company.division,
-    tail: IKPBranch(
+    tail: InductiveKeyPathBranch(
         step: \Division.region,
-        tail: IKPLeaf(step: \Region.hub)
+        tail: InductiveKeyPathLeaf(step: \Region.hub)
     )
 )
 // Static type:
-// IKPBranch<Company, Division, IKPBranch<Division, Region, IKPLeaf<Region, Hub>>>
+// InductiveKeyPathBranch<Company, Division, InductiveKeyPathBranch<Division, Region, InductiveKeyPathLeaf<Region, Hub>>>
 // Conforms to: InductiveKeyPathElement<Company, Hub>
 // Entirely stack-allocated. Zero heap.
 ```
@@ -186,15 +291,15 @@ type IS the proof.
 
 | GADT constructor | Haskell type | Swift GADT struct |
 |---|---|---|
-| `Leaf a b` | `InductivePath a b` | `IKPLeaf<A, B>` |
-| `Branch a next b` | `InductivePath a b` | `IKPBranch<A, Next, Tail>` where `Tail: InductiveKeyPathElement, Tail.Root == Next, Tail.Value == B` |
-| Existential `next` in `Branch` | universally quantified in return type | concrete type param in `IKPBranch<Root, Next, Tail>`, resolved at macro expansion |
+| `Leaf a b` | `InductivePath a b` | `InductiveKeyPathLeaf<A, B>` |
+| `Branch a next b` | `InductivePath a b` | `InductiveKeyPathBranch<A, Next, Tail>` where `Tail: InductiveKeyPathElement, Tail.Root == Next, Tail.Value == B` |
+| Existential `next` in `Branch` | universally quantified in return type | concrete type param in `InductiveKeyPathBranch<Root, Next, Tail>`, resolved at macro expansion |
 
 ### 2.4 The `First` Associated Type
 
 The current `InductiveKeyPath<Root, Next, Value>` exposes `Next` at the top
 level because the enum carries it. With the GADT structs, `Next` lives inside
-`IKPBranch` as its second type parameter. To preserve the `DependentTypes` /
+`InductiveKeyPathBranch` as its second type parameter. To preserve the `DependentTypes` /
 `InductiveTypes` machinery that currently uses `D.Next`, the protocol gains a
 `First` associated type:
 
@@ -206,8 +311,8 @@ public protocol InductiveKeyPathElement<Root, Value> {
     var keyPath: KeyPath<Root, Value> { get }
 }
 
-// IKPLeaf.First = Value  (terminal; no intermediate)
-// IKPBranch.First = Next (the first hop's target type)
+// InductiveKeyPathLeaf.First = Value  (terminal; no intermediate)
+// InductiveKeyPathBranch.First = Next (the first hop's target type)
 ```
 
 `DependentTypes` and `InductiveTypes` are updated to use `.First` in place of
@@ -228,40 +333,151 @@ public protocol InductiveKeyPathElement<Root, Value>: Sendable, ~Copyable, ~Esca
     associatedtype Value: ~Copyable & ~Escapable
     associatedtype First: ~Copyable & ~Escapable  // NEW: replaces Next at top level
     var keyPath: KeyPath<Root, Value> { get }
+    /// Property names in root-to-value order; identity hops cut-eliminated.
+    var componentKeyPaths: [String] { get }
 }
 
-// Two concrete implementations (GADT constructors):
-public struct IKPLeaf<Root, Value>: InductiveKeyPathElement { ... }
-public struct IKPBranch<Root, Next, Tail: InductiveKeyPathElement>: InductiveKeyPathElement
+// Two concrete GADT constructors — stack-allocated, zero heap:
+public struct InductiveKeyPathLeaf<Root, Value>: InductiveKeyPathElement { ... }
+public struct InductiveKeyPathBranch<Root, Next, Tail: InductiveKeyPathElement>: InductiveKeyPathElement
     where Tail.Root == Next { ... }
 
-// The existing enum remains as the non-embedded convenience wrapper:
-public enum InductiveKeyPath<Root, Next, Value>: InductiveKeyPathElement { ... }
+// Type-erased form for heterogeneous storage (Next fully erased; 2 params):
+public struct InductiveKeyPath<Root, Value>: InductiveKeyPathElement { ... }
+// Wraps any InductiveKeyPathElement<Root, Value>; heap-allocates at the erasure site.
 ```
 
 ### 2.6 Phase A Checklist — GADT Encoding  *(Plan 6)*
 
-**Goal**: Implement `IKPLeaf` and `IKPBranch`; update protocol; update
-`#inductive` macro to emit GADT structs when targeting embedded.
+**Goal**: Implement `InductiveKeyPathLeaf` and `InductiveKeyPathBranch`; define
+`InductiveKeyPath<Root, Value>` (2-param) as the type-erased form; retire the 3-param
+enum; update `#inductive` macro to always emit GADT structs.
 
-**Milestone gate**: Build passes; existing tests pass; a new embedded-targeted
-test confirms no heap allocation in a simple path.
+**Milestone gate**: Build passes; existing tests pass; a new test confirms a
+constructed path carries no heap allocation.
 
-- [ ] Define `IKPLeaf<Root, Value>` conforming to `InductiveKeyPathElement`
-- [ ] Define `IKPBranch<Root, Next, Tail>` conforming to `InductiveKeyPathElement`
+- [ ] Define `InductiveKeyPathLeaf<Root, Value>` conforming to `InductiveKeyPathElement`
+- [ ] Define `InductiveKeyPathBranch<Root, Next, Tail>` conforming to `InductiveKeyPathElement`
 - [ ] Add `First` associated type to `InductiveKeyPathElement` protocol
-- [ ] Update `IKPLeaf.First = Value`; `IKPBranch.First = Next`
-- [ ] Update `InductiveKeyPath` enum to declare `First` (= `Next`)
+- [ ] Update `InductiveKeyPathLeaf.First = Value`; `InductiveKeyPathBranch.First = Next`
+- [ ] Define `InductiveKeyPath<Root, Value>` (2-param) as type-erased struct wrapping
+      `any InductiveKeyPathElement<Root, Value>`; retire the 3-param enum
 - [ ] Update `DependentTypes` extension to use `First` instead of `Next`
 - [ ] Update `InductiveTypes` protocol or retire it in favour of `First`
-- [ ] Add `#if canImport(...)` / build-config guard in `#inductive` macro to
-      select between enum emission (non-embedded) and GADT struct emission (embedded)
-- [ ] Update `#inductive` expansion to generate
-      `IKPBranch(step:, tail: IKPBranch(step:, tail: IKPLeaf(step:)))` for embedded
-- [ ] Return type of embedded `#inductive` is `some InductiveKeyPathElement<Root, Value>`
-- [ ] Add tests: embedded path constructed without `any` or heap allocation
-- [ ] Add tests: `IKPBranch.keyPath` matches the composed Swift `KeyPath`
-- [ ] Confirm existing non-embedded tests still pass
+- [ ] Update `#inductive` macro to always emit
+      `InductiveKeyPathBranch(step:, tail: InductiveKeyPathBranch(step:, tail: InductiveKeyPathLeaf(step:)))`
+- [ ] Return type of `#inductive` is `some InductiveKeyPathElement<Root, Value>`
+- [ ] Add tests: path constructed without `any` or heap allocation
+- [ ] Add tests: `InductiveKeyPathBranch.keyPath` matches the composed Swift `KeyPath`
+- [ ] Confirm existing tests still pass
+
+---
+
+## Part IIa — The General Pattern: Free Category over `InductiveStep`
+
+### 2a.1 The Core Abstraction
+
+The `InductiveKeyPathLeaf`/`InductiveKeyPathBranch` pattern is not specific to
+`KeyPath`. The inductive structure — a `Leaf` wrapping a single step, a `Branch`
+pairing a step with a statically-typed tail — is the general construction of a
+**free category** over any composable step type. Every inductive optic in the plan
+series (`InductiveKeyPath`, `InductiveCasePath`, `InductiveWritableKeyPath`) is an
+instance of this same construction.
+
+Define a step protocol:
+
+```swift
+public protocol InductiveStep<Root, Value> {
+    associatedtype Root
+    associatedtype Value
+}
+```
+
+The generic GADT constructors are then:
+
+```swift
+public struct InductiveLeaf<S: InductiveStep>: InductiveElement {
+    public typealias Root  = S.Root
+    public typealias Value = S.Value
+    public typealias First = S.Value    // leaf: no intermediate; First == Value
+    public let step: S
+}
+
+public struct InductiveBranch<S: InductiveStep, Tail: InductiveElement>: InductiveElement
+    where S.Value == Tail.Root
+{
+    public typealias Root  = S.Root
+    public typealias Value = Tail.Value
+    public typealias First = S.Value    // first intermediate type, statically known
+    public let step: S
+    public let tail: Tail
+}
+```
+
+`InductiveKeyPathLeaf<Root, Value>` and `InductiveKeyPathBranch<Root, Next, Tail>`
+from Part II are specializations of this generic construction with `S = KeyPath<Root, Value>`
+and `S = KeyPath<Root, Next>` respectively.
+
+### 2a.2 Specializations Across the Plan Series
+
+Each plan's optic type specializes the same two generic constructors with a different
+step type:
+
+| Step type `S` | Leaf typealias | Branch typealias | Type-erased form |
+|---|---|---|---|
+| `KeyPath<Root, Value>` | `InductiveKeyPathLeaf` | `InductiveKeyPathBranch` | `InductiveKeyPath<Root, Value>` |
+| `CaseKeyPath<Root, Value>` | `InductiveCasePathLeaf` | `InductiveCasePathBranch` | `InductiveCasePath<Root, Value>` |
+| `WritableKeyPath<Root, Value>` | `InductiveWritableKeyPathLeaf` | `InductiveWritableKeyPathBranch` | `InductiveWritableKeyPath<Root, Value>` |
+
+Plans 2–4 each introduce a new step type. The `InductiveLeaf`/`InductiveBranch` generic
+structs are shared — no per-plan re-implementation of the inductive spine.
+
+### 2a.3 Semantic Operations Are Step-Specific
+
+The generic `InductiveLeaf`/`InductiveBranch` structs carry only structural information
+(`step`, `tail`, `First`). Semantic operations are added via conditional conformances
+or protocols specific to each step type:
+
+- `KeyPath<Root, Value>` steps → `var keyPath: KeyPath<Root, Value>` via `appending(path:)`
+- `CaseKeyPath<Root, Value>` steps → `func preview(_ root: Root) -> Value?` and `func review(_ value: Value) -> Root`
+- `WritableKeyPath<Root, Value>` steps → `func get`, `func set`, `func modify`
+
+The inductive spine is reused; the semantic interpretation of each step type is
+defined once per step type, not per optic.
+
+### 2a.4 The Type-Erased Form
+
+For each optic, the type-erased form wraps `any InductiveElement<Root, Value>` conforming
+to the optic's semantic protocol:
+
+```swift
+// InductiveKeyPath<Root, Value> — type-erased KeyPath-step path
+public struct InductiveKeyPath<Root, Value>: InductiveKeyPathElement {
+    private let _base: any InductiveKeyPathElement<Root, Value>
+    public var keyPath: KeyPath<Root, Value> { _base.keyPath }
+    // Hashable via componentKeyPaths; heap-allocates at the erasure site.
+}
+```
+
+This pattern applies uniformly: `InductiveCasePath<Root, Value>`,
+`InductiveWritableKeyPath<Root, Value>` etc. are all 2-param type-erased wrappers
+over their respective GADT constructors. The `Next` type parameter appears only in
+the concrete GADT constructors (`InductiveKeyPathBranch<Root, Next, Tail>`) where it
+carries real static type information.
+
+### 2a.5 The Composition Lattice Revisited
+
+Under the `InductiveStep` framing, mixed-optic composition is natural: composing a
+chain of `KeyPath` steps with a chain of `CaseKeyPath` steps produces a path whose
+step type changes at the composition boundary. The composition lattice (§5.7) is
+determined by the step types of the two operands:
+
+- `KeyPath` ∘ `KeyPath` → `KeyPath` (total getter)
+- `KeyPath` ∘ `CaseKeyPath` → `AffineTraversal` (partial, 0 or 1 focus)
+- `CaseKeyPath` ∘ `CaseKeyPath` → `CasePath` (still a prism — review direction stays total)
+
+A macro could in principle derive the composition rules automatically from
+`InductiveStep` conformances rather than enumerating them explicitly.
 
 ---
 
@@ -270,7 +486,7 @@ test confirms no heap allocation in a simple path.
 ### 3.1 The Problem
 
 The current path algebra (`isSuperpath`, `isSubpath`, `~=`, `Hashable`) is
-implemented via `componentKeyPaths: [AnyKeyPath]`. This uses `Array` — a
+implemented via `componentKeyPaths: [String]`. This uses `Array` — a
 heap-allocated type — and is therefore unavailable in Embedded Swift. The GADT
 encoding enables a different strategy: compute relationships **structurally,
 by recursing through the type**. No array construction is needed.
@@ -278,41 +494,47 @@ by recursing through the type**. No array construction is needed.
 ### 3.2 Structural Superpath Computation
 
 The superpath relation `P.isSuperpath(of: Q)` holds when every component of `P`
-is an initial prefix of `Q`. This can be computed by peeling one component from
-each path simultaneously:
+is an initial prefix of `Q`. This can be computed by peeling one name from
+each path simultaneously, without materialising a `[String]` array:
 
 ```swift
-// Protocol method: check whether head of self matches the given key, then
+// Protocol method: check whether head of self matches the given name, then
 // continue the check with the remaining tail.
 // The continuation receives the "rest of self after dropping the first hop."
-// This indirection is needed because droppingFirst() returns a different
+// This indirection is needed because _dropFirstThen returns a different
 // concrete type at each depth — we avoid materialising that type by passing
 // the check as a closure into the element.
 public protocol InductiveKeyPathElement<Root, Value> {
     // ...
+    var _firstComponent: String { get }
+    func _dropFirstThen<R>(_ body: (some InductiveKeyPathElement) -> R) -> R
     func _checkPrefix<Other: InductiveKeyPathElement>(
         against other: Other,
         depth: Int
     ) -> Bool where Other.Root == Root
 }
 
-extension IKPLeaf {
+extension InductiveKeyPathLeaf {
+    public var _firstComponent: String { name }
+    public func _dropFirstThen<R>(_ body: (InductiveKeyPathLeaf<Root, Value>) -> R) -> R {
+        body(self)  // leaf is its own terminal; caller guards on depth
+    }
     public func _checkPrefix<Other: InductiveKeyPathElement>(
         against other: Other, depth: Int
     ) -> Bool where Other.Root == Root {
-        // Leaf: I have exactly one component.
-        // other must have at least one component, and its first must equal my step.
-        other._firstStep == AnyKeyPath(step)
+        other._firstComponent == name
     }
 }
 
-extension IKPBranch {
+extension InductiveKeyPathBranch {
+    public var _firstComponent: String { name }
+    public func _dropFirstThen<R>(_ body: (Tail) -> R) -> R {
+        body(tail)   // tail is concretely typed — no allocation
+    }
     public func _checkPrefix<Other: InductiveKeyPathElement>(
         against other: Other, depth: Int
     ) -> Bool where Other.Root == Root {
-        // Branch: check my head matches other's head,
-        // then recurse with my tail against other's tail.
-        guard other._firstStep == AnyKeyPath(step) else { return false }
+        guard other._firstComponent == name else { return false }
         return other._dropFirstThen { tail in
             self.tail._checkPrefix(against: tail, depth: depth + 1)
         }
@@ -320,96 +542,110 @@ extension IKPBranch {
 }
 ```
 
-The `_firstStep` and `_dropFirstThen` helpers on `InductiveKeyPathElement`:
-
-```swift
-public protocol InductiveKeyPathElement<Root, Value> {
-    // ...
-    var _firstStep: AnyKeyPath { get }
-    func _dropFirstThen<R>(_ body: (some InductiveKeyPathElement) -> R) -> R
-}
-
-extension IKPLeaf {
-    public var _firstStep: AnyKeyPath { AnyKeyPath(step) }
-    public func _dropFirstThen<R>(_ body: (IKPLeaf<Root, Value>) -> R) -> R {
-        // Leaf has only one step; dropping it leaves the terminal.
-        // This is only called when the caller already verified there's a step.
-        // Return an empty signal — caller guards on this.
-        body(self)  // or: fatalError for ill-formed call
-    }
-}
-
-extension IKPBranch {
-    public var _firstStep: AnyKeyPath { AnyKeyPath(step) }
-    public func _dropFirstThen<R>(_ body: (Tail) -> R) -> R {
-        body(tail)   // tail is concretely typed — no allocation
-    }
-}
-```
-
-**Note**: `AnyKeyPath` construction from a typed `KeyPath` is a value-type copy
-on the stack (no heap allocation in current Swift). Comparison via `==` on
-`AnyKeyPath` is by identity (same key path object), which matches the existing
-`componentKeyPaths`-based comparison.
+**Note**: `String` equality is value-based (not identity-based like `AnyKeyPath`),
+matching the semantics of `componentKeyPaths`-based comparison. For truly
+embedded targets where even `String` allocation is prohibited, see §3.5.
 
 ### 3.3 Embedded Path Algebra Strategy
 
-For fully embedded use (zero heap, including no `AnyKeyPath` boxing):
+Three tiers of embedding depth, from most to least permissive:
 
-1. **Comparison by structural recursion** (above) — avoids `Array` but still
-   uses `AnyKeyPath` internally. Sufficient for most embedded targets.
-2. **Pure type-level comparison** — at compile time, use macro-generated
-   `where Tail == SomeType` constraints to enforce prefix relationships.
-   Applicable for static analysis; not applicable for runtime classification.
-3. **`classify` as a static method** — for embedded targets, expose only the
-   compile-time form of `classify`; the runtime form remains non-embedded.
+1. **`[String]`-based (full Swift, current)** — `componentKeyPaths` materialises
+   a heap `Array` of heap `String` values. Correct and simple; not usable on
+   bare-metal embedded.
+2. **Structural recursion (§3.2)** — `_checkPrefix`/`_dropFirstThen` avoid the
+   `Array` allocation. `String` values are still heap-allocated. Sufficient for
+   embedded targets that permit heap `String` but not heap `Array`.
+3. **`StructuralProduct<StaticString, ...>` (§3.5)** — component names stored as
+   `StaticString` (compile-time constant, stack pointer); no `String` or `Array`
+   heap allocation. Requires integration with `compositional-ai/macros` for the
+   `StructuralProduct` type.
 
 The full runtime path algebra (`classify`, `>=~`, `<=~`) remains available
-in non-embedded builds. Embedded builds expose only the protocol methods above.
+in non-embedded builds. Embedded builds may stop at tier 2 or 3 depending
+on their heap constraints.
 
 ### 3.4 Phase B Checklist — Embedded Path Algebra  *(Plan 6)*
 
 **Goal**: Implement structural superpath/subpath comparison without `Array` or
 heap allocation.
 
-**Milestone gate**: `isSuperpath` and `isSubpath` work on `IKPBranch`/`IKPLeaf`
-values compiled with embedded settings (no-heap verification).
+**Milestone gate**: `isSuperpath` and `isSubpath` work on `InductiveKeyPathBranch`/`InductiveKeyPathLeaf`
+values without materialising a `[String]` array.
 
-- [ ] Add `_firstStep: AnyKeyPath` to `InductiveKeyPathElement`
+- [ ] Add `_firstComponent: String` to `InductiveKeyPathElement`
 - [ ] Add `_dropFirstThen<R>(_:)` to `InductiveKeyPathElement`
-- [ ] Implement both on `IKPLeaf` and `IKPBranch`
-- [ ] Implement `_checkPrefix(against:depth:)` on both
+- [ ] Add `_checkPrefix(against:depth:)` to `InductiveKeyPathElement`
+- [ ] Implement all three on `InductiveKeyPathLeaf` and `InductiveKeyPathBranch`
 - [ ] Add default `isSuperpath(of:)` / `isSubpath(of:)` via `_checkPrefix`
 - [ ] Guard `componentKeyPaths` and `Array`-based operations under
       `#if !EMBEDDED_SWIFT` (or equivalent)
 - [ ] Verify `~=` and `Hashable` still work in non-embedded via `componentKeyPaths`
 - [ ] Define embedded-only `~=` using `_checkPrefix` (mutual prefix → equal)
-- [ ] Tests: embedded path comparison on 1-, 2-, 3-hop paths
+- [ ] Tests: path comparison on 1-, 2-, 3-hop GADT paths without Array materialisation
 - [ ] Tests: unrelated paths return false; proper prefix/suffix return correctly
+
+### 3.5 `StructuralProduct<String, ...>` for Fully Embedded Targets  *(macros integration)*
+
+When integrated into `compositional-ai/macros`, the `[String]` component
+representation can be replaced with a `StructuralProduct<String, Tail.Components>`
+associated type that encodes the path length **statically in the type**, with zero
+heap allocation even for the individual component values.
+
+The protocol gains a `Components` associated type:
+
+```swift
+public protocol InductiveKeyPathElement<Root, Value>: ... {
+    associatedtype Root
+    associatedtype Value
+    associatedtype First
+    associatedtype Components   // NEW: statically-typed product of names
+    var keyPath: KeyPath<Root, Value> { get }
+    var componentKeyPaths: [String] { get }  // erasure; kept for interop with LensTypes
+}
+
+// InductiveKeyPathLeaf.Components  = String
+// InductiveKeyPathBranch.Components = StructuralProduct<String, Tail.Components>
+// InductiveKeyPath<Root, Value>.Components = [String]  (erased)
+```
+
+For bare-metal targets where even `String` heap allocation is prohibited,
+`String` is replaced by `StaticString` — a pointer to compile-time constant
+data. Macro-generated property names are always compile-time constants,
+so `StaticString` is always available at macro expansion time:
+
+```swift
+// Fully embedded — zero heap, zero dynamic allocation:
+// InductiveKeyPathLeaf.Components  = StaticString
+// InductiveKeyPathBranch.Components = StructuralProduct<StaticString, Tail.Components>
+```
+
+The prefix relation then operates by recursing through `StructuralProduct`
+structurally rather than iterating a `[String]` array, and is naturally
+implemented by the same `_checkPrefix`/`_dropFirstThen` pattern from §3.2
+(just using `StaticString` comparison instead of `String`).
+
+**Integration note**: `LensTypes.components: [String]` is a static property
+(computed once at type instantiation, not per-value), so it carries no per-value
+heap cost. The cross-system operators (`>=~`, `<=~`, `~=`) that compare
+`componentKeyPaths: [String]` with `L.components: [String]` continue to work
+unchanged even when GADT paths carry a typed `StructuralProduct` internally.
 
 ---
 
 ## Part IV — The Two-Tier Strategy
 
-### 4.1 The Two Representations
+### 4.1 GADT Constructors and Type-Erased Form
 
-The GADT encoding and the existing enum encoding are not in conflict. They serve
-different targets and can coexist:
+The two concrete forms serve different purposes and coexist:
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  Protocol Layer (shared)                                        │
-│  InductiveKeyPathElement<Root, Value>                           │
-│  + First, keyPath, _firstStep, _dropFirstThen, isSuperpath ...  │
-└───────────────────────┬──────────────────────────┬─────────────┘
-                        │                          │
-          ┌─────────────▼──────────┐   ┌───────────▼─────────────┐
-          │  Non-Embedded          │   │  Embedded (GADT)        │
-          │  InductiveKeyPath<R,N,V│   │  IKPLeaf<R,V>           │
-          │  .leaf / .branch       │   │  IKPBranch<R,N,Tail>    │
-          │  Uses `any`            │   │  No `any`, no heap      │
-          │  Homogeneous container │   │  Unique type per path   │
-          └────────────────────────┘   └─────────────────────────┘
+```mermaid
+graph TD
+    P["Protocol Layer (shared)<br/>InductiveKeyPathElement&lt;Root, Value&gt;<br/>+ First, keyPath, _firstComponent, _dropFirstThen, isSuperpath ..."]
+    G["GADT Constructors<br/>InductiveKeyPathLeaf<br/>InductiveKeyPathBranch<br/>No any, no heap<br/>Unique type per path"]
+    TE["Type-Erased Form<br/>InductiveKeyPath&lt;R,V&gt;<br/>Wraps any IKPElement<br/>Heap at erasure site<br/>Heterogeneous storage"]
+    P --> G
+    P --> TE
 ```
 
 ### 4.2 The `some` Unification
@@ -419,43 +655,46 @@ that does not need to store paths in a collection can be written against the
 protocol and work with either representation:
 
 ```swift
-// Works with both InductiveKeyPath<...> AND IKPBranch<...>:
+// Works with InductiveKeyPath<...> (erased) AND InductiveKeyPathBranch<...> (GADT):
 func get<P: InductiveKeyPathElement>(from root: P.Root, via path: P) -> P.Value {
     root[keyPath: path.keyPath]
 }
 
 // Opaque return type — hides the concrete GADT type from callers:
 func makePath() -> some InductiveKeyPathElement<Company, Hub> {
-    #inductive(\Company.division.region.hub)  // expands to IKPBranch<...> in embedded
+    #inductive(\Company.division.region.hub)  // expands to InductiveKeyPathBranch<...>
 }
 ```
 
-### 4.3 When Each Tier Is Appropriate
+### 4.3 When Each Form Is Appropriate
 
 | Scenario | Use |
 |---|---|
-| Embedded Swift target | GADT encoding (`IKPBranch`/`IKPLeaf`) |
-| Storing paths in `[AnyHashable: Handler]` dict | `InductiveKeyPath` enum (non-embedded) |
+| Any target, static types known at use site | GADT constructors (`InductiveKeyPathBranch`/`InductiveKeyPathLeaf`) |
+| Embedded Swift target | GADT constructors (only valid form; no heap) |
+| Storing paths in `[AnyHashable: Handler]` dict | `InductiveKeyPath<Root, Value>` (type-erased) |
 | Protocol-generic code, no storage | Either (use `some InductiveKeyPathElement`) |
-| `@Inductive` macro hierarchy | Either; macro selects based on build config |
+| `@Inductive` macro expansion | Always emits GADT constructors |
 | Type-level path reification (`DependentTypes`) | Either; same protocol surface |
 
-### 4.4 Macro Build-Config Selection
+### 4.4 Macro Output
 
-The `#inductive` and `@Inductive` macros select the encoding at expansion time
-based on the active build configuration:
+The `#inductive` and `@Inductive` macros always emit the GADT constructor form:
 
 ```swift
 // #inductive expansion — pseudocode:
-#if EMBEDDED_SWIFT
-    // emit IKPBranch(step:, tail: IKPBranch(step:, tail: IKPLeaf(step:)))
-#else
-    // emit InductiveKeyPath(.branch(keyPath:, child:))
-#endif
+// emit InductiveKeyPathBranch(step:, tail: InductiveKeyPathBranch(step:, tail: InductiveKeyPathLeaf(step:)))
+// Return type: some InductiveKeyPathElement<Root, Value>
 ```
 
-This is transparent to call sites; both emit a value conforming to
-`InductiveKeyPathElement<Root, Value>`.
+To obtain a type-erased `InductiveKeyPath<Root, Value>` for storage, wrap explicitly:
+
+```swift
+let erased = InductiveKeyPath(#inductive(\Company.division.region.hub))
+```
+
+This makes heap allocation explicit at the call site rather than hidden inside a
+macro expansion or enum constructor.
 
 ---
 
@@ -476,13 +715,19 @@ idiomatic name for the product-type optic, mirroring the Swift standard library'
 
 The full hierarchy, in Swift naming:
 
-```
-InductiveKeyPathElement          ← base protocol (shared by all optics)
-├── InductiveKeyPath<R,N,V>      ← product access, read-only    (Getter)
-│   └── InductiveWritableKeyPath ← product access, read+write   (Lens)
-├── InductiveCasePath<R,N,V>     ← sum access, may fail         (Prism)
-├── InductiveAffineTraversal     ← product+sum, 0 or 1 target   (AffineTraversal)
-└── InductiveTraversal           ← 0..n targets                 (Traversal)
+```mermaid
+graph TD
+    Base["InductiveKeyPathElement<br/>base protocol, shared by all optics"]
+    KP["InductiveKeyPath&lt;R,V&gt;<br/>product access, read-only — Getter, type-erased"]
+    WKP["InductiveWritableKeyPath&lt;R,V&gt;<br/>product access, read+write — Lens, type-erased"]
+    CP["InductiveCasePath&lt;R,V&gt;<br/>sum access, may fail — Prism, type-erased"]
+    AT["InductiveAffineTraversal<br/>product+sum, 0 or 1 target — AffineTraversal"]
+    T["InductiveTraversal<br/>0..n targets — Traversal"]
+    Base --> KP
+    KP --> WKP
+    Base --> CP
+    Base --> AT
+    Base --> T
 ```
 
 The naming follows the Swift convention: use the Swift-native concept name where
@@ -505,23 +750,23 @@ two-tier architecture established for `InductiveKeyPath`. Rather than storing
 1. **Layer 1 — CasePathable normalization** (Plan 1, complete): `CasePathable` and its
    `AllCasePaths` associated type normalize enum cases into `CaseKeyPath` values — the same
    normalization the Swift compiler provides for struct fields via `KeyPath`. `CaseKeyPath`
-   is `AnyKeyPath`-compatible, so case steps sit in the same `components: [AnyKeyPath]`
-   arrays as lens steps.
+   produces `CaseKeyPath` values whose string names sit in the same
+   `componentKeyPaths: [String]` arrays as lens step names.
 
 2. **Layer 2 — InductiveCasePath inductive structure** (Plan 2): Built over `CaseKeyPath`
-   steps, parallel to `InductiveKeyPath` over `KeyPath` steps:
+   steps using the same `InductiveLeaf`/`InductiveBranch` generic constructors from Part IIa:
 
 ```swift
-// Plan 2 — parallel to InductiveKeyPath<Root, Next, Value>:
-public enum InductiveCasePath<Root, Next, Value> {
-    case leaf(CaseKeyPath<Root, Value>)            // Next == Never; single case hop
-    case branch(
-        caseKeyPath: CaseKeyPath<Root, Next>,      // first case hop: Root → Next?
-        child:       any InductiveCasePathElement<Next, Value>
-    )
-}
+// Plan 2 — CaseKeyPath as InductiveStep; same GADT pattern as KeyPath:
+public typealias InductiveCasePathLeaf<Root, Value>
+    = InductiveLeaf<CaseKeyPath<Root, Value>>
+public typealias InductiveCasePathBranch<Root, Next, Tail: InductiveElement>
+    = InductiveBranch<CaseKeyPath<Root, Next>, Tail>
+
+// Type-erased 2-param form for storage (parallel to InductiveKeyPath<Root, Value>):
+public struct InductiveCasePath<Root, Value>: InductiveCasePathElement { ... }
 // CaseKeyPath<Root, Next> = KeyPath<Case<Root>, Case<Next>>
-// Both step types erase to AnyKeyPath — the components array stays uniform
+// Both step types contribute string names to componentKeyPaths — the array stays uniform
 ```
 
 The `preview`/`review` operations are derived from `CaseKeyPath` at runtime rather than
@@ -530,8 +775,12 @@ the `CaseKeyPath`'s `@dynamicMemberLookup` subscript provides the `preview` side
 
 **Note on `any` in the branch case**: Same situation as `InductiveKeyPath` — Swift enum
 cases cannot introduce per-case type parameters, so the child's `ChildNext` is erased by
-`any InductiveCasePathElement<Next, Value>`. The GADT encoding uses `IKPPrismLeaf`/
-`IKPPrismBranch` structs to eliminate this existential for embedded targets.
+`any InductiveCasePathElement<Next, Value>`. The GADT encoding uses
+`InductiveCasePathLeaf`/`InductiveCasePathBranch` (equivalently,
+`InductiveLeaf<CaseKeyPath<...>>`/`InductiveBranch<CaseKeyPath<...>, ...>` from Part IIa)
+to eliminate this existential. The 3-param `InductiveCasePath<Root, Next, Value>` enum is
+retired in favour of a 2-param type-erased `InductiveCasePath<Root, Value>` on the same
+pattern as `InductiveKeyPath`.
 
 #### The `@Prism` Macro (Plan 2)
 
@@ -576,8 +825,8 @@ extension NetworkError {
 The full Lens requires both `get` and `set`/`modify`:
 
 ```swift
-public struct InductiveWritableKeyPath<Root, Next, Value> {
-    public let readPath:  InductiveKeyPath<Root, Next, Value>
+public struct InductiveWritableKeyPath<Root, Value> {
+    public let readPath:  InductiveKeyPath<Root, Value>   // type-erased; carries path algebra
     public let writePath: WritableKeyPath<Root, Value>
 
     public func get(_ root: Root) -> Value {
@@ -887,34 +1136,28 @@ runtime law-checking or user annotation is needed.
 
 From `VisionSupplement.md` §7.2:
 
-```
-DependentTypes<KeyPath<Root, Value>>
-        |
-        |  specialize D to KeyPath; add Tail, step, componentKeyPaths
-        v
-InductivePath (= InductiveKeyPath)
+```mermaid
+graph TD
+    DT["DependentTypes&lt;KeyPath&lt;Root, Value&gt;&gt;"]
+    IP["InductivePath (= InductiveKeyPath)"]
+    DT -->|"specialize D to KeyPath; add Tail, step, componentKeyPaths"| IP
 ```
 
 Extended to the full optic hierarchy:
 
-```
-DependentTypes<StructuralExponential<S, A>>
-        |
-        |  specialize to Getter
-        v
-InductiveKeyPath                        (product projection chain)
+```mermaid
+graph TD
+    DT1["DependentTypes&lt;StructuralExponential&lt;S, A&gt;&gt;"]
+    IKP["InductiveKeyPath — product projection chain"]
+    DT1 -->|"specialize to Getter"| IKP
 
-DependentTypes<StructuralExponential<S, Store<A,S>>>
-        |
-        |  specialize to Lens
-        v
-InductiveWritableKeyPath
+    DT2["DependentTypes&lt;StructuralExponential&lt;S, Store&lt;A,S&gt;&gt;&gt;"]
+    IWKP["InductiveWritableKeyPath"]
+    DT2 -->|"specialize to Lens"| IWKP
 
-DependentTypes<StructuralProduct<StructuralExponential<S,A?>, StructuralExponential<A,S>>>
-        |
-        |  specialize to Prism
-        v
-InductiveCasePath
+    DT3["DependentTypes&lt;StructuralProduct&lt;StructuralExponential&lt;S,A?&gt;, StructuralExponential&lt;A,S&gt;&gt;&gt;"]
+    ICP["InductiveCasePath"]
+    DT3 -->|"specialize to Prism"| ICP
 ```
 
 Each optic IS a `DependentTypes` instance for the appropriate structural type.
@@ -946,13 +1189,13 @@ the GADT encoding. The following additional properties apply to the full optics
 system:
 
 **P9 — GADT round-trip**
-For every `IKPLeaf<Root, Value>` with step `kp`:
+For every `InductiveKeyPathLeaf<Root, Value>` with step `kp`:
 ```
-IKPLeaf(step: kp).keyPath == kp
+InductiveKeyPathLeaf(step: kp).keyPath == kp
 ```
-For every `IKPBranch<Root, Next, Tail>` with step `s` and tail `t`:
+For every `InductiveKeyPathBranch<Root, Next, Tail>` with step `s` and tail `t`:
 ```
-IKPBranch(step: s, tail: t).keyPath == s.appending(path: t.keyPath)
+InductiveKeyPathBranch(step: s, tail: t).keyPath == s.appending(path: t.keyPath)
 ```
 
 **P10 — No heap allocation (embedded)**
@@ -1006,7 +1249,7 @@ construction.
 
 | Phase | Description | Key Deliverable | Depends On |
 |---|---|---|---|
-| **A** | GADT Encoding | `IKPLeaf`, `IKPBranch`, updated protocol | None |
+| **A** | GADT Encoding | `InductiveKeyPathLeaf`, `InductiveKeyPathBranch`, 2-param `InductiveKeyPath<Root,Value>`, updated protocol | None |
 | **B** | Embedded Path Algebra | Structural superpath/subpath, no heap | A |
 | **C** | InductiveCasePath / Prisms | Prism type, `@Prism` macro, `Cases` namespace | A |
 | **D** | InductiveWritableKeyPath / Lenses | Write/modify, Lens protocol | A |
@@ -1016,8 +1259,8 @@ construction.
 | **H** | StructuralType Integration | `StructuralProduct/Sum/Exponential` grounding | G |
 
 **Notes on ordering**:
-- Phases A and B may be done incrementally: implement `IKPLeaf`/`IKPBranch`
-  without the embedded path algebra first, then add it in B.
+- Phases A and B may be done incrementally: implement `InductiveKeyPathLeaf`/`InductiveKeyPathBranch`
+  and the 2-param `InductiveKeyPath<Root,Value>` erased form first, then add the embedded path algebra in B.
 - Phases C and D are independent of each other; both depend on A.
 - Phase E depends on D (traversals need write access).
 - Phase F is the integration phase — do it after C, D, and E are stable.
@@ -1033,9 +1276,19 @@ construction.
 |---|---|
 | **GADT** | Generalized Algebraic Data Type — a data type where constructors can specialize the return type's indices and introduce per-constructor existential type variables |
 | **Tagless final** | An encoding style where each constructor is a generic function/struct; the type IS the term; no runtime tag or existential |
-| **IKPLeaf** | The leaf GADT constructor for `InductiveKeyPathElement` — a single-hop path |
-| **IKPBranch** | The branch GADT constructor — a head hop plus a typed tail |
-| **First** | Associated type on `InductiveKeyPathElement` giving the first intermediate type (= `Next` for branches, `= Value` for leaves) |
+| **existential type** | A value `any P` asserting "there exists some concrete type T satisfying P, but T's identity is erased"; written `∃T. P(T)` in type theory; runtime implementation is the existential container; introduced in §1.1a |
+| **existential container** | The runtime box holding an `any P` value; stores the value (inline or as a heap pointer), a pointer to the concrete type's metadata, and a pointer to its Protocol Witness Table |
+| **Protocol Witness Table (PWT)** | A flat table of function pointers, one row per protocol requirement, specific to one (ConcreteType, Protocol) conformance pair; stored inside the existential container; dispatched at runtime to resolve protocol method calls |
+| **witness** | A concrete implementation proving a type satisfies one protocol requirement; by extension, the PWT is the complete witness for a conformance; from logic, where a witness to `∃x. P(x)` is a specific x together with a proof that P(x) holds |
+| **componentKeyPaths** | `[String]` property on `InductiveKeyPathElement`; property names in root-to-value order, identity hops cut-eliminated; the runtime erasure of the typed `Components` associated type |
+| **Components** | Associated type added during macros integration; `StructuralProduct<String, Tail.Components>` for GADT constructors, `[String]` for the type-erased form; encodes path length statically |
+| **InductiveStep** | Protocol for a single composable hop type; `KeyPath`, `CaseKeyPath`, `WritableKeyPath` all conform; the generic type parameter of `InductiveLeaf`/`InductiveBranch` |
+| **InductiveLeaf** | Generic GADT leaf constructor over any `InductiveStep` — the free-category base case; `InductiveKeyPathLeaf<Root,Value>` = `InductiveLeaf<KeyPath<Root,Value>>` |
+| **InductiveBranch** | Generic GADT branch constructor over any `InductiveStep` — the free-category recursive case; `InductiveKeyPathBranch<Root,Next,Tail>` = `InductiveBranch<KeyPath<Root,Next>,Tail>` |
+| **InductiveKeyPathLeaf** | Leaf GADT constructor for `KeyPath` steps — a single-hop path; specialization of `InductiveLeaf` |
+| **InductiveKeyPathBranch** | Branch GADT constructor for `KeyPath` steps — a head hop plus a statically-typed tail; specialization of `InductiveBranch` |
+| **InductiveKeyPath** | 2-param type-erased wrapper `InductiveKeyPath<Root,Value>` for heterogeneous storage; the 3-param enum `InductiveKeyPath<Root,Next,Value>` is retired |
+| **First** | Associated type on `InductiveKeyPathElement` giving the first intermediate type (= `Next` for branches, = `Value` for leaves) |
 | **Getter** | An optic that reads exactly one value; `InductiveKeyPath` conforms |
 | **Lens** | A Getter that also supports lawful write/modify; `InductiveWritableKeyPath` conforms |
 | **Prism** | An optic for sum types — `preview` (may fail) + `review` (always succeeds); `InductiveCasePath` conforms |
