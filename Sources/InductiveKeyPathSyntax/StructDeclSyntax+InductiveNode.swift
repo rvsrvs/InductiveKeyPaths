@@ -159,7 +159,7 @@ public extension StructDeclSyntax {
             memberItems.append(MemberBlockItemSyntax(decl: DeclSyntax(childStruct)))
         }
 
-        let conformances = ["DependentTypes", "InductiveTypes", "OpticPathTypes", "LensTypes"]
+        let conformances = ["DependentTypes", "OpticPathTypes", "LensTypes"]
         let inheritedTypes = InheritedTypeListSyntax(conformances.enumerated().map { i, typeName in
             InheritedTypeSyntax(
                 type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(typeName))),

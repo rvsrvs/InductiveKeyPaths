@@ -582,23 +582,23 @@ extension InductiveCasePathElement {
 
 ### Checklist
 
-- [ ] `InductiveCasePathLeaf.swift` created; `XcodeRefreshCodeIssuesInFile` clean
-- [ ] `InductiveCasePathBranch.swift` created; `XcodeRefreshCodeIssuesInFile` clean
-- [ ] All 3-param `InductiveCasePath` enum usages migrated (grep: zero remaining)
-- [ ] `AnyInductiveCasePath.swift` updated; old enum-referencing operators removed
-- [ ] `InductiveCasePath.swift` (old enum) deleted
-- [ ] `InductiveCasePath+Equatable.swift`, `+Hashable.swift`, `+Components.swift` deleted
-- [ ] `InductiveCasePathElement+Components.swift` created with `isSuperpath`/`isSubpath`/`~=` protocol extension
-- [ ] `Macros.swift` (InductiveCasePath): 3-param `#inductive` overload deleted
-- [ ] `InductiveTypes.swift` deleted (grep confirms zero remaining usages)
-- [ ] Embedded-Swift note added to `OpticPathAlgebra.swift`
-- [ ] New tests for CasePath GADT constructors added
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] `BuildProject` clean, zero warnings
-- [ ] `RunAllTests` pass
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` (low effort) passed on all modified and new files
+- [x] `InductiveCasePathLeaf.swift` created; `XcodeRefreshCodeIssuesInFile` clean
+- [x] `InductiveCasePathBranch.swift` created; `XcodeRefreshCodeIssuesInFile` clean
+- [x] All 3-param `InductiveCasePath` enum usages migrated (grep: zero remaining)
+- [x] `AnyInductiveCasePath.swift` updated; old enum-referencing operators removed
+- [x] `InductiveCasePath.swift` (old enum) deleted
+- [x] `InductiveCasePath+Equatable.swift`, `+Hashable.swift`, `+Components.swift` deleted
+- [x] `InductiveCasePathElement+Components.swift` created with `isSuperpath`/`isSubpath`/`~=` protocol extension
+- [x] `Macros.swift` (InductiveCasePath): 3-param `#inductive` overload deleted
+- [x] `InductiveTypes.swift` deleted (grep confirms zero remaining usages)
+- [x] Embedded-Swift note added to `OpticPathAlgebra.swift`
+- [x] New tests for CasePath GADT constructors added
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] `BuildProject` clean, zero warnings
+- [x] `RunAllTests` pass
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` (low effort) passed on all modified and new files
 
 ---
 

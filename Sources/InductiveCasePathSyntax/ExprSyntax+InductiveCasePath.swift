@@ -2,12 +2,11 @@ import InductiveKeyPathSyntax
 import SwiftSyntax
 
 public extension ExprSyntax {
-    /// Builds an `InductiveCasePath(...)` expression from a root type name and
-    /// the post-drain component list (already stripped of the `Cases` prefix).
+    /// Builds an `InductiveCasePathLeaf` / `InductiveCasePathBranch` expression from a root
+    /// type name and the post-drain component list (already stripped of the `Cases` prefix).
     ///
-    /// Mirrors `ExprSyntax(inductiveKeyPath:components:)` but emits
-    /// `InductiveCasePath` initializer calls and uses `\Root.Cases.caseName`
-    /// as the anchor rather than `\Root.caseName`.
+    /// Mirrors `ExprSyntax(inductiveKeyPath:components:)` but emits GADT case-path
+    /// initializer calls and uses `\Root.Cases.caseName` as the anchor.
     init(inductiveCasePath root: String?, components: [String]) {
         precondition(!components.isEmpty)
         let (effectiveRoot, props) = ExprSyntax.drainUppercasePrefix(root: root, from: components)
@@ -47,13 +46,6 @@ extension ExprSyntax {
         switch props.count {
             case 1:
                 ExprSyntax(inductiveCasePathLeaf: head, name: props[0])
-            case 2:
-                ExprSyntax(
-                    inductiveCasePathTwoHops: head,
-                    headName: props[0],
-                    tailKey: ExprSyntax(relativeKeyPath: props[1]),
-                    tailName: props[1]
-                )
             default:
                 ExprSyntax(
                     inductiveCasePathBranch: head,
@@ -66,7 +58,7 @@ extension ExprSyntax {
     init(inductiveCasePathLeaf anchor: ExprSyntax, name: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(DeclReferenceExprSyntax(
-                baseName: .identifier("InductiveCasePath")
+                baseName: .identifier("InductiveCasePathLeaf")
             )),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
@@ -94,66 +86,16 @@ extension ExprSyntax {
         ))
     }
 
-    init(
-        inductiveCasePathTwoHops head: ExprSyntax,
-        headName: String,
-        tailKey: ExprSyntax,
-        tailName: String
-    ) {
-        self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(
-                baseName: .identifier("InductiveCasePath")
-            )),
-            leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax([
-                LabeledExprSyntax(
-                    expression: head,
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    label: .identifier("name"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(
-                        openingQuote: .stringQuoteToken(),
-                        segments: StringLiteralSegmentListSyntax([
-                            .stringSegment(StringSegmentSyntax(
-                                content: .stringSegment(headName)
-                            )),
-                        ]),
-                        closingQuote: .stringQuoteToken()
-                    )),
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    expression: tailKey,
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    label: .identifier("name"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(
-                        openingQuote: .stringQuoteToken(),
-                        segments: StringLiteralSegmentListSyntax([
-                            .stringSegment(StringSegmentSyntax(
-                                content: .stringSegment(tailName)
-                            )),
-                        ]),
-                        closingQuote: .stringQuoteToken()
-                    ))
-                ),
-            ]),
-            rightParen: .rightParenToken()
-        ))
-    }
-
     init(inductiveCasePathBranch head: ExprSyntax, headName: String, tail: ExprSyntax) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(DeclReferenceExprSyntax(
-                baseName: .identifier("InductiveCasePath")
+                baseName: .identifier("InductiveCasePathBranch")
             )),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
                 LabeledExprSyntax(
+                    label: .identifier("casePath"),
+                    colon: .colonToken(trailingTrivia: .spaces(1)),
                     expression: head,
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
@@ -171,7 +113,11 @@ extension ExprSyntax {
                     )),
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
-                LabeledExprSyntax(expression: tail),
+                LabeledExprSyntax(
+                    label: .identifier("tail"),
+                    colon: .colonToken(trailingTrivia: .spaces(1)),
+                    expression: tail
+                ),
             ]),
             rightParen: .rightParenToken()
         ))

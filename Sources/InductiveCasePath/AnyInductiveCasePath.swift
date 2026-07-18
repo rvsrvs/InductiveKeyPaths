@@ -52,12 +52,16 @@ extension AnyInductiveCasePath: InductiveCasePathElement {
 
 // MARK: - Cross-type equality
 
-public extension AnyInductiveCasePath {
-    static func ==(lhs: Self, rhs: InductiveCasePath<Root, some Any, Value>) -> Bool {
-        lhs.componentKeyPaths == rhs.componentKeyPaths
-    }
+public func == <Root, Value>(
+    lhs: AnyInductiveCasePath<Root, Value>,
+    rhs: some InductiveCasePathElement<Root, Value>
+) -> Bool {
+    lhs.componentKeyPaths == rhs.componentKeyPaths
+}
 
-    static func ==(lhs: InductiveCasePath<Root, some Any, Value>, rhs: Self) -> Bool {
-        lhs.componentKeyPaths == rhs.componentKeyPaths
-    }
+public func == <Root, Value>(
+    lhs: some InductiveCasePathElement<Root, Value>,
+    rhs: AnyInductiveCasePath<Root, Value>
+) -> Bool {
+    lhs.componentKeyPaths == rhs.componentKeyPaths
 }

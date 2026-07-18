@@ -6,15 +6,6 @@ import Testing
 
 @Suite("Optic protocol conformance")
 struct OpticProtocolConformanceTests {
-    /// Never satisfies InductiveTypes with Next == Never.
-    /// Compile-time proof: assigning Never.self to a Never.Next.Type variable is
-    /// only valid when Never.Next == Never.
-    @Test
-    func never_satisfiesInductiveTypes_nextIsNever() {
-        let next: Never.Next.Type = Never.self
-        _ = next
-    }
-
     /// KeyPath satisfies OpticTypes (via extension KeyPath: OpticTypes in OpticTypes.swift).
     /// Compile-time proof via a generic parameter bound.
     @Test

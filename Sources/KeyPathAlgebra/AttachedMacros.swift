@@ -1,8 +1,8 @@
 // MARK: - @Lens (attached)
 
-/// Generates a `DependentTypes, InductiveTypes, OpticPathTypes, LensTypes` conformance for the
+/// Generates a `DependentTypes, OpticPathTypes, LensTypes` conformance for the
 /// outer struct **and** a fully-typed nested struct hierarchy — one named struct per hop — each
-/// itself conforming to all four protocols with its own prefix `value` KeyPath, `step`, and
+/// itself conforming to all three protocols with its own prefix `value` KeyPath, `step`, and
 /// `components`.
 ///
 /// The root type can be supplied either inline in the key path literal or as an explicit
@@ -28,7 +28,6 @@
 @attached(
     extension,
     conformances: DependentTypes,
-    InductiveTypes,
     OpticPathTypes,
     LensTypes,
     names: named(value),
@@ -56,7 +55,6 @@ public macro Lens<Root, Value>(
 @attached(
     extension,
     conformances: DependentTypes,
-    InductiveTypes,
     OpticPathTypes,
     LensTypes,
     names: named(value),
@@ -84,7 +82,6 @@ public macro Lens<Root>(
 @attached(
     extension,
     conformances: DependentTypes,
-    InductiveTypes,
     OpticPathTypes,
     LensTypes,
     names: named(value),
@@ -112,7 +109,6 @@ public macro Lens<Root, Value>(
 @attached(
     extension,
     conformances: DependentTypes,
-    InductiveTypes,
     OpticPathTypes,
     LensTypes,
     names: named(value),

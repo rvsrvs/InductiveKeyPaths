@@ -347,7 +347,7 @@ extension [ExtensionDeclSyntax] {
             MemberBlockItemSyntax(decl: DeclSyntax(componentsDecl)),
         ]
 
-        let conformances = ["DependentTypes", "InductiveTypes", "OpticPathTypes", "LensTypes"]
+        let conformances = ["DependentTypes", "OpticPathTypes", "LensTypes"]
         let inheritedTypes = InheritedTypeListSyntax(conformances.enumerated().map { i, typeName in
             InheritedTypeSyntax(
                 type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(typeName))),

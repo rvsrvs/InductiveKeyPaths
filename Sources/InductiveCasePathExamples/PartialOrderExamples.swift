@@ -23,9 +23,9 @@ public func runPartialOrderExamples() {
     let successPath = HttpOutcome.Prisms.success // InductiveCasePath<HttpOutcome, Never, SuccessResult>
     let clientPath = HttpOutcome.Prisms.clientError // InductiveCasePath<HttpOutcome, Never, Int>
 
-    let dataPath: InductiveCasePath<HttpOutcome, SuccessResult, String> =
+    let dataPath: AnyInductiveCasePath<HttpOutcome, String> =
         #inductive(\HttpOutcome.Cases.success.data)
-    let redirectPath: InductiveCasePath<HttpOutcome, SuccessResult, String> =
+    let redirectPath: AnyInductiveCasePath<HttpOutcome, String> =
         #inductive(\HttpOutcome.Cases.success.redirect)
 
     // MARK: isSuperpath — the prefix relation
