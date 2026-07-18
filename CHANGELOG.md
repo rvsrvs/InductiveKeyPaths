@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 2.6 — Phase 4] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.6 (GADT KeyPath and CasePath Constructors).
+**Phase goal:** Update `#inductive` macro expansion to emit GADT struct construction and update `@Lens(keyPath:)` generated conformances to use `typealias First` in place of `typealias Next`. Remove `InductiveTypes` from all generated conformance lists and stale doc comments.
+
+### Changed
+- `Sources/OpticsMacros/LensAttachedMacro.swift` — generated extension now emits `typealias First` instead of `typealias Next`; removed stale `InductiveTypes` from doc comment; renamed `nextTypeName` → `firstTypeName`
+- `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — nested struct emission changed from `typealias Next` to `typealias First`; renamed `nextType` → `firstType`
+- `Sources/KeyPathAlgebra/AttachedMacros.swift` — all four `@Lens` macro overloads: `named(Next)` replaced with `named(First)` in `@attached(extension, ...)` attribute lists
+- `Sources/InductiveKeyPath/Macros.swift` — doc comment updated to reflect GADT-based expansion
+- `Sources/InductiveCasePath/Macros.swift` — doc comment updated to reflect GADT-based expansion
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — hand-written `ExpandedCompanyDivisionRegionHub` mirrors macro output; all `typealias Next` renamed to `typealias First`; runtime prints updated
+- `Sources/TypeFamilies/DependentTypes.swift` — stale `InductiveTypes` DocC cross-reference removed from `- SeeAlso:` list
+- `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — all snapshot expansion strings updated from `typealias Next` to `typealias First`
+
+### Notes
+- Swift macro declarations do not permit `some` opaque return types (`some InductiveKeyPathElement<Root, Value>`); `#inductive` macro declarations retain `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` as the declared return types. The expansion emitted by `InductiveMacro`/`InductiveCasePathMacro` uses GADT struct construction (implemented in Phase 2/3); `AnyInductiveKeyPathMacro`/`AnyInductiveCasePathMacro` wrap those expansions for the declared type to type-check.
+
+### Build
+- Clean build ✓ — 203/203 tests pass, zero warnings, zero swiftlint violations.
+
+---
+
 ## [Plan 2.6 — Phase 3] — 2026-07-18
 
 ### Context

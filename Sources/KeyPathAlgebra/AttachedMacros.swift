@@ -36,7 +36,7 @@
     named(step),
     named(components),
     named(Predecessor),
-    named(Next),
+    named(First),
     named(Value)
 )
 public macro Lens<Root, Value>(
@@ -63,7 +63,7 @@ public macro Lens<Root, Value>(
     named(step),
     named(components),
     named(Predecessor),
-    named(Next),
+    named(First),
     named(Value)
 )
 public macro Lens<Root>(
@@ -90,7 +90,7 @@ public macro Lens<Root>(
     named(step),
     named(components),
     named(Predecessor),
-    named(Next),
+    named(First),
     named(Value)
 )
 public macro Lens<Root, Value>(
@@ -117,7 +117,7 @@ public macro Lens<Root, Value>(
     named(step),
     named(components),
     named(Predecessor),
-    named(Next),
+    named(First),
     named(Value)
 )
 public macro Lens<Root>(

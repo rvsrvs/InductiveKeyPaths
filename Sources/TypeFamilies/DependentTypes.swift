@@ -41,7 +41,7 @@
 /// (`~Copyable`) or region-isolated (`~Escapable`) types can adopt this
 /// protocol without modification, keeping the abstraction maximally general.
 ///
-/// - SeeAlso: ``InductiveTypes``, ``OpticTypes``
+/// - SeeAlso: ``OpticTypes``
 public protocol DependentTypes<D>: ~Copyable, ~Escapable {
     associatedtype D
     static var value: D { get }

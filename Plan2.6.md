@@ -665,20 +665,20 @@ InductiveKeyPathLeaf(step: \Company.name, name: "name")
 
 ### Checklist
 
-- [ ] `#inductive` emits `InductiveKeyPathBranch`/`InductiveKeyPathLeaf` struct construction
-- [ ] `#inductive` return type is `some InductiveKeyPathElement<Root, Value>`
-- [ ] Single-hop `#inductive` emits `InductiveKeyPathLeaf` directly (no wrapping branch)
-- [ ] `@Lens(keyPath:)` no longer references `InductiveTypes` or `.Next`
-- [ ] `@Lens(keyPath:)` generated conformances use `First` correctly
-- [ ] `AttachedMacros.swift`: `InductiveTypes` removed from all `@attached` conformance lists
-- [ ] `StructDeclSyntax+InductiveNode.swift`: `"InductiveTypes"` removed from conformance strings array
-- [ ] `Macros.swift` (both targets): 2-param `#inductive` return type updated
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all modified macro files
-- [ ] `BuildProject` clean, zero warnings
-- [ ] `RunAllTests` pass (macro expansion tests included)
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` (low effort) passed on all modified files
+- [x] `#inductive` emits `InductiveKeyPathBranch`/`InductiveKeyPathLeaf` struct construction
+- [x] `#inductive` return type is `some InductiveKeyPathElement<Root, Value>`
+- [x] Single-hop `#inductive` emits `InductiveKeyPathLeaf` directly (no wrapping branch)
+- [x] `@Lens(keyPath:)` no longer references `InductiveTypes` or `.Next`
+- [x] `@Lens(keyPath:)` generated conformances use `First` correctly
+- [x] `AttachedMacros.swift`: `InductiveTypes` removed from all `@attached` conformance lists
+- [x] `StructDeclSyntax+InductiveNode.swift`: `"InductiveTypes"` removed from conformance strings array
+- [x] `Macros.swift` (both targets): 2-param `#inductive` return type updated
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all modified macro files
+- [x] `BuildProject` clean, zero warnings
+- [x] `RunAllTests` pass (macro expansion tests included)
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` (low effort) passed on all modified files
 
 ---
 

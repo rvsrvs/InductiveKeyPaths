@@ -28,8 +28,8 @@ public macro Prism() = #externalMacro(
 
 // MARK: - #inductive (CasePath overload)
 
-/// Constructs an `AnyInductiveCasePath` from a case path literal, erasing the
-/// intermediate type `Next`.
+/// Constructs an `AnyInductiveCasePath` from a case path literal, erasing the concrete
+/// GADT type into the type-erased wrapper.
 ///
 /// Use this overload when the intermediate type is irrelevant:
 ///

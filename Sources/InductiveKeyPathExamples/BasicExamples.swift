@@ -30,7 +30,7 @@ public func runBasicExamples() {
         )
     )
 
-    // Leaf — single hop, AnyInductiveKeyPath erases the intermediate type.
+    // Leaf — single hop, AnyInductiveKeyPath erases the concrete GADT type.
     let namePath = #inductive(\Blog.name)
     print("Leaf path  \\Blog.name")
     print("  Type:  AnyInductiveKeyPath<Blog, String>")

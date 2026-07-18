@@ -2,10 +2,11 @@ import TypeFamilies
 
 // MARK: - AnyInductiveCasePath
 
-/// A type-erased `InductiveCasePathElement` that drops the `Next` type parameter.
+/// A type-erased `InductiveCasePathElement` for heterogeneous storage.
 ///
-/// Use when the intermediate type is irrelevant — e.g. for local bindings via
-/// `let x = #inductive(\Root.Cases.caseName)` without a `Next` annotation.
+/// Wrap an `InductiveCasePathLeaf` or `InductiveCasePathBranch` to erase the concrete
+/// GADT type. Heap allocation is explicit at the erasure site:
+/// `AnyInductiveCasePath(#inductive(\Root.Cases.caseName))`.
 /// Equality and hashing are extensional: based on `componentKeyPaths`.
 ///
 /// `@unchecked Sendable` is required because the stored closures are not

@@ -1,8 +1,8 @@
 import TypeFamilies
 
-/// Constructs an `AnyInductiveKeyPath` from a composed key path literal, erasing the intermediate type.
-///
-/// Use this for local bindings when the intermediate type is unimportant:
+/// Constructs an `AnyInductiveKeyPath` from a composed key path literal, erasing the concrete
+/// GADT type into the type-erased wrapper. For a result typed as `some InductiveKeyPathElement`,
+/// use the wrapped form directly:
 ///
 ///     let ikpDiv  = #inductive(\Company.division)
 ///     let ikpDept = #inductive(\Company.division.region.hub.department)
