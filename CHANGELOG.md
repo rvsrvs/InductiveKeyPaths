@@ -4,6 +4,53 @@
 
 ---
 
+## [Plan 2.6 — Phase 6] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.6 (GADT KeyPath and CasePath Constructors).
+**Phase goal:** Confirm module exports correct for all new types, add DocC comments to new public symbols, run context-review, write the `0.2.6` CHANGELOG section, and verify build/tests.
+
+### Added
+- `Sources/InductiveKeyPath/InductiveKeyPathLeaf.swift` — DocC documentation comment added
+- `Sources/InductiveKeyPath/InductiveKeyPathBranch.swift` — DocC documentation comment added
+- `CHANGELOG.md` — `0.2.6` versioned section written; Plan 2.6 added to overall-progress table
+
+### Changed
+- `.claude/skills/obsidian-defuddle/SKILL.md` — description SDO fix: removed trailing capability-list clause
+- `.claude/skills/obsidian-markdown/SKILL.md` — description SDO fix: replaced capability enumeration with clean trigger statement
+
+### Build
+- Clean build ✓ — 203/203 tests pass, zero warnings, zero swiftlint violations.
+
+---
+
+## [0.2.6] — GADT KeyPath and CasePath Constructors — 2026-07-18
+
+### Added
+- `InductiveKeyPathLeaf<Root, Value>` — single-hop GADT struct; stack-allocated; `@unchecked Sendable`
+- `InductiveKeyPathBranch<Root, Next, Tail: InductiveKeyPathElement>` — multi-hop GADT struct; no existential in storage; `@unchecked Sendable`
+- `InductiveCasePathLeaf<Root, Value>` — single-hop GADT case-path struct
+- `InductiveCasePathBranch<Root, Next, Tail: InductiveCasePathElement>` — multi-hop GADT case-path struct
+- `associatedtype First` on `InductiveKeyPathElement` and `InductiveCasePathElement`
+
+### Removed
+- `InductiveKeyPath<Root, Next, Value>` enum — replaced by `InductiveKeyPathLeaf` + `InductiveKeyPathBranch`; use `AnyInductiveKeyPath<Root, Value>` for type-erased storage
+- `InductiveCasePath<Root, Next, Value>` enum — replaced by `InductiveCasePathLeaf` + `InductiveCasePathBranch`; use `AnyInductiveCasePath<Root, Value>` for type-erased storage
+- `InductiveTypes` protocol — retired; `First` on `InductiveKeyPathElement` / `InductiveCasePathElement` covers the same role
+
+### Changed
+- `#inductive` macro return type is `AnyInductiveKeyPath<Root, Value>` / `AnyInductiveCasePath<Root, Value>`; expansion emits nested `InductiveKeyPathBranch`/`InductiveKeyPathLeaf` struct construction
+- `@Lens(keyPath:)` generated conformances use `InductiveKeyPathElement.First` instead of `InductiveTypes.Next`
+- `AnyInductiveKeyPath` and `AnyInductiveCasePath` cross-type `==` operators now accept `some InductiveKeyPathElement` / `some InductiveCasePathElement` rather than the removed 3-param enum
+- `@Inductive` macro renamed to `@Lens`
+
+### Notes
+- `@unchecked Sendable` is retained on `InductiveKeyPathLeaf`, `InductiveKeyPathBranch`, `AnyInductiveKeyPath`, and their CasePath counterparts because `KeyPath<Root,Value>` is not unconditionally `Sendable` with unconstrained Root and Value under strict concurrency.
+- `[String]`-based path algebra is unchanged. A future plan will migrate to Embedded-Swift-compatible structural recursion (`_firstComponent`, `_dropFirstThen`, `_checkPrefix`).
+
+---
+
 ## [Plan 2.6 — Phase 5] — 2026-07-18
 
 ### Context
@@ -1269,7 +1316,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.2 | `0.2.2` | String-keyed Component Paths | ✓ Complete |
 | Plan 2.3 | `0.2.3` | Parallel InductiveCasePath Target Hierarchy | ✓ Complete |
 | Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | ✓ Complete |
-| Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | In progress |
+| Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | ✓ Complete |
+| Plan 2.6 | `0.2.6` | GADT KeyPath and CasePath Constructors | ✓ Complete |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

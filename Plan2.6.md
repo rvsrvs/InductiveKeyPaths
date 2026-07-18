@@ -795,20 +795,20 @@ Confirm module exports are correct for all new types, verify public API document
 
 ### Checklist
 
-- [ ] All new public symbols have DocC documentation comments
-- [ ] Key reference documents in CLAUDE.md overview table updated (no stale type or namespace names)
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] New skills created via `skill-creator` if warranted; CLAUDE.md updated
-- [ ] CHANGELOG `0.2.6` section written with Added/Removed/Changed/Notes entries
-- [ ] CHANGELOG entries verified for Phases 1–5; missing entries added
-- [ ] Overall-progress tables in CHANGELOG.md updated
-- [ ] No export declarations reference deleted types (grep verified)
-- [ ] Final `BuildProject` clean, zero warnings
-- [ ] Final `RunAllTests` pass
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` (low effort) passed on all modified files
+- [x] All new public symbols have DocC documentation comments
+- [x] Key reference documents in CLAUDE.md overview table updated (no stale type or namespace names)
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] Stale skill references removed from CLAUDE.md
+- [x] New skills created via `skill-creator` if warranted; CLAUDE.md updated
+- [x] CHANGELOG `0.2.6` section written with Added/Removed/Changed/Notes entries
+- [x] CHANGELOG entries verified for Phases 1–5; missing entries added
+- [x] Overall-progress tables in CHANGELOG.md updated
+- [x] No export declarations reference deleted types (grep verified)
+- [x] Final `BuildProject` clean, zero warnings
+- [x] Final `RunAllTests` pass
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` (low effort) passed on all modified files
 
 ---
 
