@@ -84,7 +84,7 @@ After the scout returns, proceed to Step 2 using the summary. Do not read any re
 
 ## Step 2 — Interview
 
-After reading the documents, interview the user **before writing a single line of the plan**. Present one group at a time, wait for answers, then continue.
+After the scout returns, interview the user **before writing a single line of the plan**. Present one group at a time, wait for answers, then continue.
 
 ### Group A — Scope and deliverables
 

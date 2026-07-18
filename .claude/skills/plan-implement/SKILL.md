@@ -1,6 +1,6 @@
 ---
 name: plan-implement
-description: This skill should be used when a PlanN.md plan has remaining phases that should all be implemented in sequence without manual step-through.
+description: This skill should be used when a PlanN.md plan has remaining phases to implement end-to-end.
 ---
 
 # Plan Implement
@@ -64,6 +64,10 @@ Otherwise:
 
 Print the workflow run ID prominently after launch so the user can use --resume
 if the session remains active after an interruption.
+
+## Dispatch
+
+This skill dispatches agents only in the `STOPPED` handler below — a Scout subagent reads the plan file and git state to diagnose why a phase-review check blocked. The primary execution path runs via the `Workflow` tool, not `Agent`.
 
 ## On Workflow Completion
 

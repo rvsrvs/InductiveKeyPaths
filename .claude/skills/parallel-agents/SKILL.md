@@ -46,7 +46,7 @@ Is this 2+ independent questions / files / topics?
                   No  → Dispatch in parallel
 ```
 
-## Prompt structure
+## Dispatch
 
 Each agent prompt must be self-contained — it has no memory of the current conversation. Include:
 

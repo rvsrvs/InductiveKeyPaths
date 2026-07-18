@@ -1,6 +1,6 @@
 ---
 name: plan-archive
-description: This skill should be used when a plan-final PR has been merged and plans/INDEX.md needs to be updated.
+description: This skill should be used when a plan-final PR has been merged and the plan index must be marked complete.
 ---
 
 # Plan Archive

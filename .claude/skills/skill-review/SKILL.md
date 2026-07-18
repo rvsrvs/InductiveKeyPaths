@@ -85,12 +85,6 @@ Report the agent's verdict to the user.
 
 ---
 
-## When to invoke
-
-- After creating or modifying a skill
-- When auditing existing skills for SDO compliance
-- When the user asks to "review", "audit", or "check" a skill
-
 ## Arguments
 
 Pass a skill name or path: e.g. `git-push` or `.claude/skills/git-push/SKILL.md`.

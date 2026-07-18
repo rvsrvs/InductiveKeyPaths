@@ -16,9 +16,32 @@ Use the Agent tool with this prompt:
 
 > You are an independent package auditor. Assume nothing about standards compliance until you have read the source files.
 >
-> Apply **Steps 1–4** from `.claude/skills/package-standards-review/SKILL.md` — target identification (Step 1), source-file discovery (Step 2), parallel per-target review (Step 3), and aggregate report (Step 4).
->
 > Effort level: [--low or --full].
+>
+> **Step 1 — Identify targets and exemptions**
+> Read `Package.swift`. Identify macro implementation targets (exempt from coding-standards): target name ends in `Macro`/`MacroImpl`/`MacroPlugin`, depends on `SwiftSyntax`/`SwiftSyntaxMacros`/`SwiftCompilerPlugin`, or type is `.macro(...)`. Build two lists: reviewable targets and exempt targets.
+>
+> **Step 2 — Discover source files**
+> For each reviewable target, use `XcodeGlob` (or `find Sources Tests -name "*.swift"`) to list all `.swift` files under `Sources/<TargetName>/` and `Tests/<TargetName>/`. Group files by target.
+>
+> **Step 3 — Dispatch parallel review agents**
+> Spawn one agent per target. Each agent receives its target's file list, effort level, and target name. Each agent iterates over its files using the for-each pattern, checking against coding-standards rules:
+> - Low effort: top violations (untyped throws, no-arg funcs >20 lines, free functions) + migration constraints
+> - Full effort: all rules including ownership defaults, `~Copyable`, `async` defaults, and test rules
+>
+> **Step 4 — Aggregate and report**
+> Format output as:
+> ```
+> ## Package Standards Review — <effort>
+> ### Summary
+> - Targets reviewed: N / exempt: M / files: K / violations: V
+> ### Violations by target
+> #### <TargetName>
+> FILE: ...  RULE: ...  CODE: ...  FIX: ...
+> ### Exempt targets
+> - <MacroTargetName> — macro implementation
+> ```
+> If clean: "All N files across M targets: no violations found."
 >
 > Execute all four steps, including dispatching parallel agents per target. Return the full audit report.
 

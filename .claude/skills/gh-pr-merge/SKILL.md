@@ -5,8 +5,7 @@ description: This skill should be used when asked to merge a pull request, land 
 
 # GitHub PR Merge
 
-Squash-merge a pull request, pull master, reset the worktree branch to the squash commit, and — if this is the final phase of a plan — create an annotated version tag and push it to origin.
-Requires the GitHub CLI (`gh`) to be installed and authenticated.
+Squash-merge a pull request and, for plan-final phases, tag the master merge commit.
 
 ---
 
@@ -22,9 +21,7 @@ If this fails, stop: "GitHub CLI is not authenticated. Run `gh auth login` and t
 
 ## Step 2 — Confirm the PR is ready
 
-Confirm `/gh-pr-review` was run and passed (all CI checks green, no Must-fix code review violations).
-
-If in doubt, run `/gh-pr-review` now and require a clean verdict before continuing.
+Run `/gh-pr-review` and require a clean verdict (all CI checks green, no Must-fix violations) before continuing.
 
 ---
 

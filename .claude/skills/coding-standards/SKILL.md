@@ -5,15 +5,6 @@ description: This skill should be used when the user asks for Swift coding style
 
 # Coding Standards
 
-## When to invoke
-
-- After writing any Swift source file
-- Before marking a phase complete
-- When `code-review` flags a potential violation
-- When writing code examples in a new plan
-
----
-
 ## Step 1 — Detect project capabilities
 
 Before applying conditional rules, inspect the project:

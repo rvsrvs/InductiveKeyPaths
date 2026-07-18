@@ -5,13 +5,6 @@ description: This skill should be used when asked to create a pull request, open
 
 # gh-pr-create
 
-## Overview
-
-Create a pull request for the current branch against the repository's default base branch.
-Requires the GitHub CLI (`gh`) to be installed and authenticated.
-
----
-
 ## Step 1 — Verify prerequisites
 
 ```bash

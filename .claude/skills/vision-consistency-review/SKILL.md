@@ -76,16 +76,6 @@ Report the agent's verdict to the user.
 A structured checklist for verifying the codebase against the canonical design
 documented in `Vision.md` and `VisionSupplement.md`.
 
-## When to Use
-
-- Before marking any phase complete (especially phases that touch protocol conformances,
-  macro output, or algebra operators)
-- After refactoring or renaming types to confirm Vision.md examples still match
-- When adding a new `LensTypes` or `PrismTypes` conformer
-- When reviewing Plan N for cross-plan consistency before implementation
-
----
-
 ## Checklist
 
 ### 1. Protocol Stack Completeness

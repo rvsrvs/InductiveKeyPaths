@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: This skill should be used when asked to review or evaluate a PlanN.md for structural conformance, phase gate completeness, code example quality, or naming conventions.
+description: This skill should be used when asked to review or evaluate a PlanN.md plan before implementation begins.
 allowed-tools: [Agent]
 ---
 
@@ -50,7 +50,15 @@ Dispatch four agents in parallel — this implements the `parallel-agents` patte
 > 2. `[PLAN_FILE]`
 >
 > Apply Step 3 criteria: for every code-writing phase, verify the checklist has one item from each of the five gate categories (fast diagnostics, full build, format, lint, code-review). Phases touching only docs omit categories 1–2.
-> Apply Step 4 criteria: verify the Exports/Docs/CHANGELOG phase checklist includes every item from the Step 4 required list in `.claude/skills/plan-review/SKILL.md`.
+> Apply Step 4 criteria: verify the Exports/Docs/CHANGELOG phase checklist includes ALL of the following:
+> - All new public symbols have documentation comments
+> - Key reference documents listed in CLAUDE.md's overview table updated to reflect current API
+> - New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
+> - `/context-review` run; all Must-fix items resolved
+> - Stale skill references removed from CLAUDE.md
+> - CHANGELOG entries verified for all prior phases; missing entries added
+> - Any overall-progress tables in CHANGELOG.md updated
+> - Format / lint / code-review gate items
 >
 > Return findings as: `Priority | Item | Location`
 
@@ -88,13 +96,6 @@ Report the consolidated verdict to the user.
 After reporting the verdict, file any structural concerns that cannot be fixed by editing the current plan (e.g. gaps in the overall plan sequence, design decisions that will complicate future plans) as `design` bugs via `/log-bug`. These are observations for future planning, not Must-fix items for the current plan.
 
 ---
-
-## When to invoke
-
-- After drafting a new `PlanN.md` (via `plan-create` skill or manually)
-- After revising an existing plan
-- Before implementing Phase 1 of any plan
-- When the user asks to "review", "audit", or "evaluate" a plan
 
 ## Arguments
 

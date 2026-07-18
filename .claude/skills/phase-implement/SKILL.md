@@ -119,7 +119,7 @@ If the brief indicates the codebase state conflicts with a checked item (e.g. a 
 
 ### 4. Surface ambiguities
 
-Before writing any code, use `AskUserQuestion` for anything in Phase N that is:
+Before writing any code, ask the user about anything in Phase N that is:
 - Not specified
 - Contradictory
 - A genuine design choice the plan leaves open

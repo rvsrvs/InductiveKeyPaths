@@ -1,6 +1,6 @@
 ---
 name: inductive-keypath
-description: This skill should be used when adding optic paths to a Swift struct or enum, or when looking up InductiveKeyPath API usage for lenses, prisms, or traversals.
+description: This skill should be used when adding optic paths to a Swift struct or enum using the InductiveKeyPath library.
 metadata:
   type: skill
   short-description: Type-safe optic paths for Swift structs and enums.
@@ -386,50 +386,3 @@ assert(p.embed(p.extract(from: root)!) == root)
 assert(p.extract(from: MyEnum.differentCase(...)) == nil)
 ```
 
----
-
-## PRIOR ART — CasePaths library (PointFree)
-
-The official [`swift-case-paths`](https://github.com/pointfreeco/swift-case-paths) library
-is a direct design peer. Key API mappings:
-
-| CasePaths | InductiveKeyPath equivalent |
-|---|---|
-| `@CasePathable` macro | `@Prism` macro |
-| `AnyCasePath<Root, Value>` | `AnyCasePath<Root, Value>` (shared type via `TypeFamilies`) |
-| `root[case: \.someCase]` | prism extract via `~=` operator |
-| `\.someCase(value)` embed | `InductiveCasePath` embed |
-| `allCasePaths` static | `CasePathIterable.allCasePaths` |
-| `root.is(\.someCase)` | `case .someCase = root` or `~=` check |
-
-Key differences from CasePaths:
-- `InductiveCasePath` is inductive (composable chains) vs CasePaths' flat `AnyCasePath`
-- Components exposed as `[AnyKeyPath]` enables structural comparison (`isSubpath`, `isSuperpath`)
-- Algebra operators (`>=~`, `<=~`, `~=`) compare paths across families (lens × prism)
-- No `@dynamicMemberLookup` shortcut — explicit operators are preferred for clarity
-
-Use this section when evaluating whether a new design should align with or diverge from
-the CasePaths convention.
-
----
-
-## EXTENSIBILITY — adding a Traversal family (future)
-
-When `TraversalTypes` is added it will extend `OpticPathTypes` as a third sibling:
-
-```swift
-// Future shape — do not implement until the plan specifies it:
-public protocol TraversalTypes: OpticPathTypes {
-    // The single-hop step visits zero or more Values in a Root.
-    static var traversalStep: (Predecessor) -> [Value] { get }
-    // Accumulated component array — same [AnyKeyPath] identity convention.
-    static var components: [AnyKeyPath] { get }
-}
-```
-
-The `components` identity convention is the load-bearing compatibility point.
-As long as a new optic family exposes `components: [AnyKeyPath]` using the same
-key path literals as lens and prism steps, the existing algebra operators extend
-naturally via new overloads in a new `TraversalPathAlgebra.swift` file.
-Mixed-family algebra (lens × traversal, prism × traversal) follows the same
-pattern as the existing `PrismPathAlgebra.swift` comment placeholder.
