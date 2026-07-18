@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2.6 — Phase 1] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.6 (GADT KeyPath and CasePath Constructors).
+**Phase goal:** Add `associatedtype First` to `InductiveKeyPathElement` and `InductiveCasePathElement`; provide transitional `typealias First` on all existing conformers so the build stays clean.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `associatedtype First` added to `InductiveKeyPathElement` protocol; `typealias First = Next` added to `extension InductiveKeyPath: InductiveKeyPathElement`
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `typealias First = Value` added to `extension AnyInductiveKeyPath: InductiveKeyPathElement`
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — `associatedtype First` added to `InductiveCasePathElement` protocol; `typealias First = Next` added to `extension InductiveCasePath: InductiveCasePathElement`
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `typealias First = Value` added to `extension AnyInductiveCasePath: InductiveCasePathElement`
+
+### Build
+- Clean build ✓ — all four conformers satisfy the new `First` requirement; zero warnings
+
+---
+
 ## [Plan 2.5 — Phase 7] — 2026-07-18
 
 ### Context

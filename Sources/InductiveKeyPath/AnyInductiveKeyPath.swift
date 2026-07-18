@@ -31,7 +31,9 @@ public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
     }
 }
 
-extension AnyInductiveKeyPath: InductiveKeyPathElement {}
+extension AnyInductiveKeyPath: InductiveKeyPathElement {
+    public typealias First = Value
+}
 
 // MARK: - Cross-type equality
 

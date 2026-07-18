@@ -10,6 +10,7 @@ import TypeFamilies
 public protocol InductiveCasePathElement<Root, Value>: Sendable {
     associatedtype Root
     associatedtype Value
+    associatedtype First
     /// Case names extracted from Swift syntax at macro expansion time,
     /// in root-to-value order. Identity hops are cut-eliminated.
     var componentKeyPaths: [String] { get }
@@ -87,6 +88,8 @@ public extension InductiveCasePath {
 // MARK: - InductiveCasePathElement conformance
 
 extension InductiveCasePath: InductiveCasePathElement {
+    public typealias First = Next
+
     public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
         guard let other = other as? Self else { return false }
         return self == other

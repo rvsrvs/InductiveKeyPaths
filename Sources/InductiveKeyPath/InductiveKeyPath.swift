@@ -6,6 +6,7 @@ public protocol InductiveKeyPathElement<
 >: Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
+    associatedtype First
 
     var keyPath: KeyPath<Root, Value> { get }
     /// Property names extracted from Swift syntax at macro expansion time,
@@ -93,6 +94,8 @@ public extension InductiveKeyPath {
 }
 
 extension InductiveKeyPath: InductiveKeyPathElement {
+    public typealias First = Next
+
     public var keyPath: KeyPath<Root, Value> {
         switch self {
             case let .leaf(kp, _):

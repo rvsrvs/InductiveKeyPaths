@@ -43,6 +43,8 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
 }
 
 extension AnyInductiveCasePath: InductiveCasePathElement {
+    public typealias First = Value
+
     public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
         componentKeyPaths == other.componentKeyPaths
     }
