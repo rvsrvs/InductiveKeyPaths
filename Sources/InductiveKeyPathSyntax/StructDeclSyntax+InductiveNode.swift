@@ -27,7 +27,7 @@ public extension StructDeclSyntax {
         }
 
         let thisAccumulated = accumulatedStepExprs + [stepExpr]
-        let nextType = isLeaf ? "Never" : "\(structNames[depth + 1]).D.Value"
+        let firstType = isLeaf ? "Never" : "\(structNames[depth + 1]).D.Value"
         let rootAlias = "\(parentNavStructName).Root"
         let valueComponents = Array(allComponents[0 ... depth])
 
@@ -141,7 +141,7 @@ public extension StructDeclSyntax {
                 decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Predecessor", to: predecessorType))
             ),
             MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Value", to: "D.Value"))),
-            MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Next", to: nextType))),
+            MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "First", to: firstType))),
             MemberBlockItemSyntax(decl: DeclSyntax(valueDecl)),
             MemberBlockItemSyntax(decl: DeclSyntax(stepDecl)),
             MemberBlockItemSyntax(decl: DeclSyntax(componentsDecl)),
@@ -159,7 +159,7 @@ public extension StructDeclSyntax {
             memberItems.append(MemberBlockItemSyntax(decl: DeclSyntax(childStruct)))
         }
 
-        let conformances = ["DependentTypes", "InductiveTypes", "OpticPathTypes", "LensTypes"]
+        let conformances = ["DependentTypes", "OpticPathTypes", "LensTypes"]
         let inheritedTypes = InheritedTypeListSyntax(conformances.enumerated().map { i, typeName in
             InheritedTypeSyntax(
                 type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(typeName))),

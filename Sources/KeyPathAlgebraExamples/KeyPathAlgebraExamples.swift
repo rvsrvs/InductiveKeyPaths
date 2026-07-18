@@ -92,10 +92,10 @@ public func runKeyPathAlgebraExamples() {
 
     // Cross-type algebra — InductiveKeyPath values compare directly with LensTypes metatypes.
     // Both sides reduce to [AnyKeyPath] component sequences; Root must match.
-    // Next must be annotated explicitly for #inductive; Root and Value are inferred via _.
+    // Root and Value are inferred from the key path literal.
     print("Cross-type algebra (InductiveKeyPath ↔ LensTypes):")
-    let ikpDiv: InductiveKeyPath<_, Never, _> = #inductive(\Company.division)
-    let ikpDept: InductiveKeyPath<_, Division, _> = #inductive(\Company.division.region.hub.department)
+    let ikpDiv = #inductive(\Company.division)
+    let ikpDept = #inductive(\Company.division.region.hub.department)
     print("  ikpDiv >=~ dept (IKP is ancestor of LensType) : \(ikpDiv >=~ dept)")
     print("  ikpDiv ~= div   (same 1-hop path)             : \(ikpDiv ~= div)")
     print("  ikpDept <=~ div (IKP is descendant of LensType): \(ikpDept <=~ div)")

@@ -24,12 +24,12 @@ public func runPartialOrderExamples() {
     //   likes    = \Blog.featured.engagement.likes   (3 components — sibling of views)
     //   owner    = \Blog.owner                       (1 component — different branch)
     //
-    let root: InductiveKeyPath<_, Never, _> = #inductive(\Blog.self)
-    let featured: InductiveKeyPath<_, Never, _> = #inductive(\Blog.featured)
-    let engPath: InductiveKeyPath<_, Post, _> = #inductive(\Blog.featured.engagement)
-    let views: InductiveKeyPath<_, Post, _> = #inductive(\Blog.featured.engagement.views)
-    let likes: InductiveKeyPath<_, Post, _> = #inductive(\Blog.featured.engagement.likes)
-    let owner: InductiveKeyPath<_, Never, _> = #inductive(\Blog.owner)
+    let root = #inductive(\Blog.self)
+    let featured = #inductive(\Blog.featured)
+    let engPath = #inductive(\Blog.featured.engagement)
+    let views = #inductive(\Blog.featured.engagement.views)
+    let likes = #inductive(\Blog.featured.engagement.likes)
+    let owner = #inductive(\Blog.owner)
 
     // MARK: isSuperpath — the prefix relation
 

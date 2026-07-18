@@ -33,29 +33,29 @@ public struct CompanyDivisionRegionHub {}
 public struct ExpandedCompanyDivisionRegionHub {
     public typealias Root = Company
 
-    public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+    public struct Division: DependentTypes, OpticPathTypes, LensTypes {
         public typealias Root = ExpandedCompanyDivisionRegionHub.Root
         public typealias Predecessor = Company
         public typealias Value = D.Value
-        public typealias Next = Region.D.Value
+        public typealias First = Region.D.Value
         public static let value = \Root.division
         // swiftlint:disable:next no_nonisolated_unsafe
         public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Company.division
         public static let components: [String] = []
-        public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+        public struct Region: DependentTypes, OpticPathTypes, LensTypes {
             public typealias Root = Division.Root
             public typealias Predecessor = Division.Value
             public typealias Value = D.Value
-            public typealias Next = Hub.D.Value
+            public typealias First = Hub.D.Value
             public static let value = \Root.division.region
             // swiftlint:disable:next no_nonisolated_unsafe
             public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Division.Value.region
             public static let components: [String] = []
-            public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            public struct Hub: DependentTypes, OpticPathTypes, LensTypes {
                 public typealias Root = Region.Root
                 public typealias Predecessor = Region.Value
                 public typealias Value = D.Value
-                public typealias Next = Never
+                public typealias First = Never
                 public static let value = \Root.division.region.hub
                 // swiftlint:disable:next no_nonisolated_unsafe
                 public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
@@ -65,11 +65,11 @@ public struct ExpandedCompanyDivisionRegionHub {
     }
 }
 
-extension ExpandedCompanyDivisionRegionHub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+extension ExpandedCompanyDivisionRegionHub: DependentTypes, OpticPathTypes, LensTypes {
     public static let value = \Root.self
     public static let keyPath = \Root.division.region.hub
     public typealias Predecessor = Root
-    public typealias Next = Division.Value
+    public typealias First = Division.Value
     public typealias Value = D.Value
     // swiftlint:disable:next no_nonisolated_unsafe
     public nonisolated(unsafe) static let step: KeyPath<Predecessor, Value> = \Root.self
@@ -103,7 +103,7 @@ public func runDependentTypeExamples() {
     print()
 
     // value is now a plain KeyPath<Root, Value> (D = KeyPath<Root, Value>).
-    print("CompanyDivisionRegionHub.Next: \(CompanyDivisionRegionHub.Next.self)")
+    print("CompanyDivisionRegionHub.First: \(CompanyDivisionRegionHub.First.self)")
     print()
 
     // For keyPath: structs, value = \Root.self (identity, root node of hierarchy).
@@ -114,9 +114,9 @@ public func runDependentTypeExamples() {
     print("  6-hop  TeamHeadcount → \(company[keyPath: CompanyToTeamHeadcount.keyPath])")
     print()
 
-    // D is the type of value; Next is the struct's own InductiveTypes typealias.
-    print("Inductive structure (D and Next):")
+    // D is the type of value; First is the struct's own macro-generated typealias.
+    print("Inductive structure (D and First):")
     print("  CompanyDivisionRegionHub.D    = \(CompanyDivisionRegionHub.D.self)")
-    print("  CompanyDivisionRegionHub.Next = \(CompanyDivisionRegionHub.Next.self)")
+    print("  CompanyDivisionRegionHub.First = \(CompanyDivisionRegionHub.First.self)")
     print()
 }

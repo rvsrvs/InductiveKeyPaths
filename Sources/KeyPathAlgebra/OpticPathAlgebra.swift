@@ -20,6 +20,10 @@ public extension OpticPathTypes {
     }
 }
 
+// Note: the [String]-based algebra used here is incompatible with Embedded Swift targets
+// (Array and String heap-allocate). A future plan will replace it with structural recursion
+// per GeneralizedAlgebraicDataTypes.md Part III.
+
 // MARK: - Transitive algebra on LensTypes (metatype overloads)
 
 /// True when L's component sequence is a prefix of R's (L is an ancestor of R).

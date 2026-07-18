@@ -1,7 +1,7 @@
 import SwiftSyntax
 
 public extension ExprSyntax {
-    /// Primary entry point — mirrors InductiveMacro.generate(root:components:).
+    /// Primary entry point — generates nested GADT struct constructors.
     init(inductiveKeyPath root: String?, components: [String]) {
         precondition(!components.isEmpty)
         // Drain consecutive uppercase-leading components into the effective root.
@@ -25,10 +25,12 @@ public extension ExprSyntax {
             }
             if props.count == 1 {
                 self = ExprSyntax(
-                    inductiveKeyPathTwoHops: anchor,
+                    inductiveKeyPathBranch: anchor,
                     headName: "self",
-                    tailKey: ExprSyntax(relativeKeyPath: props[0]),
-                    tailName: props[0]
+                    tail: ExprSyntax(
+                        inductiveKeyPathLeaf: ExprSyntax(relativeKeyPath: props[0]),
+                        name: props[0]
+                    )
                 )
                 return
             }
@@ -48,13 +50,6 @@ public extension ExprSyntax {
         switch components.count {
             case 1:
                 self = ExprSyntax(inductiveKeyPathLeaf: head, name: components[0])
-            case 2:
-                self = ExprSyntax(
-                    inductiveKeyPathTwoHops: head,
-                    headName: components[0],
-                    tailKey: ExprSyntax(relativeKeyPath: components[1]),
-                    tailName: components[1]
-                )
             default:
                 self = ExprSyntax(
                     inductiveKeyPathBranch: head,
@@ -109,14 +104,14 @@ public extension ExprSyntax {
 // MARK: - Internal syntax helpers
 
 extension ExprSyntax {
-    // InductiveKeyPath(keyPath: <anchor>, name: "<name>")
+    // InductiveKeyPathLeaf(step: <anchor>, name: "<name>")
     init(inductiveKeyPathLeaf anchor: ExprSyntax, name: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
+            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPathLeaf"))),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
                 LabeledExprSyntax(
-                    label: .identifier("keyPath"),
+                    label: .identifier("step"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
                     expression: anchor,
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
@@ -137,55 +132,15 @@ extension ExprSyntax {
         ))
     }
 
-    /// InductiveKeyPath(<head>, name: "<headName>", <tailKey>, name: "<tailName>")
-    init(inductiveKeyPathTwoHops head: ExprSyntax, headName: String, tailKey: ExprSyntax, tailName: String) {
-        self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
-            leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax([
-                LabeledExprSyntax(
-                    expression: head,
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    label: .identifier("name"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(
-                        openingQuote: .stringQuoteToken(),
-                        segments: StringLiteralSegmentListSyntax([
-                            .stringSegment(StringSegmentSyntax(content: .stringSegment(headName))),
-                        ]),
-                        closingQuote: .stringQuoteToken()
-                    )),
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    expression: tailKey,
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    label: .identifier("name"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(
-                        openingQuote: .stringQuoteToken(),
-                        segments: StringLiteralSegmentListSyntax([
-                            .stringSegment(StringSegmentSyntax(content: .stringSegment(tailName))),
-                        ]),
-                        closingQuote: .stringQuoteToken()
-                    ))
-                ),
-            ]),
-            rightParen: .rightParenToken()
-        ))
-    }
-
-    /// InductiveKeyPath(<head>, name: "<headName>", <tail>)
+    /// InductiveKeyPathBranch(step: <head>, name: "<headName>", tail: <tail>)
     init(inductiveKeyPathBranch head: ExprSyntax, headName: String, tail: ExprSyntax) {
         self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
+            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPathBranch"))),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
                 LabeledExprSyntax(
+                    label: .identifier("step"),
+                    colon: .colonToken(trailingTrivia: .spaces(1)),
                     expression: head,
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
@@ -201,7 +156,11 @@ extension ExprSyntax {
                     )),
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
-                LabeledExprSyntax(expression: tail),
+                LabeledExprSyntax(
+                    label: .identifier("tail"),
+                    colon: .colonToken(trailingTrivia: .spaces(1)),
+                    expression: tail
+                ),
             ]),
             rightParen: .rightParenToken()
         ))

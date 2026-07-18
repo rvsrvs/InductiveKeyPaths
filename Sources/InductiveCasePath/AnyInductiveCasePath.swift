@@ -2,10 +2,11 @@ import TypeFamilies
 
 // MARK: - AnyInductiveCasePath
 
-/// A type-erased `InductiveCasePathElement` that drops the `Next` type parameter.
+/// A type-erased `InductiveCasePathElement` for heterogeneous storage.
 ///
-/// Use when the intermediate type is irrelevant — e.g. for local bindings via
-/// `let x = #inductive(\Root.Cases.caseName)` without a `Next` annotation.
+/// Wrap an `InductiveCasePathLeaf` or `InductiveCasePathBranch` to erase the concrete
+/// GADT type. Heap allocation is explicit at the erasure site:
+/// `AnyInductiveCasePath(#inductive(\Root.Cases.caseName))`.
 /// Equality and hashing are extensional: based on `componentKeyPaths`.
 ///
 /// `@unchecked Sendable` is required because the stored closures are not
@@ -43,6 +44,8 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
 }
 
 extension AnyInductiveCasePath: InductiveCasePathElement {
+    public typealias First = Value
+
     public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
         componentKeyPaths == other.componentKeyPaths
     }
@@ -50,12 +53,16 @@ extension AnyInductiveCasePath: InductiveCasePathElement {
 
 // MARK: - Cross-type equality
 
-public extension AnyInductiveCasePath {
-    static func ==(lhs: Self, rhs: InductiveCasePath<Root, some Any, Value>) -> Bool {
-        lhs.componentKeyPaths == rhs.componentKeyPaths
-    }
+public func == <Root, Value>(
+    lhs: AnyInductiveCasePath<Root, Value>,
+    rhs: some InductiveCasePathElement<Root, Value>
+) -> Bool {
+    lhs.componentKeyPaths == rhs.componentKeyPaths
+}
 
-    static func ==(lhs: InductiveCasePath<Root, some Any, Value>, rhs: Self) -> Bool {
-        lhs.componentKeyPaths == rhs.componentKeyPaths
-    }
+public func == <Root, Value>(
+    lhs: some InductiveCasePathElement<Root, Value>,
+    rhs: AnyInductiveCasePath<Root, Value>
+) -> Bool {
+    lhs.componentKeyPaths == rhs.componentKeyPaths
 }

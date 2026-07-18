@@ -13,19 +13,17 @@ public func runDeepPathExamples() {
 
     // MARK: Building the 2-hop path
 
-    // #inductive constructs an InductiveCasePath from a key path literal.
-    // The explicit type annotation selects the Next-preserving overload over
-    // the AnyInductiveCasePath overload.
+    // #inductive constructs an AnyInductiveCasePath from a key path literal.
+    // The expansion emits InductiveCasePathBranch/Leaf GADT structs wrapped in AnyInductiveCasePath.
     let dataPath = #inductive(\HttpOutcome.Cases.success.data)
     print("2-hop path: HttpOutcome → SuccessResult → String")
-    print("  Type: InductiveCasePath<HttpOutcome, SuccessResult, String>")
+    print("  Type: AnyInductiveCasePath<HttpOutcome, String>")
     print("  componentKeyPaths: \(dataPath.componentKeyPaths)")
     print()
 
-    // The type annotation drives overload selection: annotating with
-    // InductiveCasePath<HttpOutcome, SuccessResult, String> selects the Next-preserving overload.
+    // A second binding to the same path — same GADT expansion, identical components.
     let dataPath2 = #inductive(\HttpOutcome.Cases.success.data)
-    print("Same path — type annotation selects the Next-preserving overload:")
+    print("Same path — two independently constructed AnyInductiveCasePath values:")
     print("  dataPath2.componentKeyPaths: \(dataPath2.componentKeyPaths)  ← identical")
     print()
 
@@ -58,18 +56,16 @@ public func runDeepPathExamples() {
 
     // MARK: AnyInductiveCasePath — same literal, Next erased
 
-    // Without a type annotation the same literal selects the AnyInductiveCasePath overload,
+    // Without a type annotation the same literal returns AnyInductiveCasePath,
     // erasing SuccessResult (the intermediate type) from the static signature.
     let anyDataPath = #inductive(\HttpOutcome.Cases.success.data)
-    print("AnyInductiveCasePath — no annotation erases Next (SuccessResult):")
-    print("  Type: AnyInductiveCasePath<HttpOutcome, String>")
+    print("AnyInductiveCasePath — intermediate type erased:")
     print("  componentKeyPaths: \(anyDataPath.componentKeyPaths)  ← identical to the typed form")
     print("  anyDataPath.preview(outcome1): \(String(describing: anyDataPath.preview(outcome1)))")
     print("  anyDataPath.preview(outcome3): \(String(describing: anyDataPath.preview(outcome3)))  ← nil")
     print()
 
     // The redirect variant: 2-hop path to a different SuccessResult case.
-    // Same pattern — no annotation → AnyInductiveCasePath, Next erased.
     let anyRedirectPath = #inductive(\HttpOutcome.Cases.success.redirect)
     print("AnyInductiveCasePath for redirect (same technique, different leaf):")
     print("  componentKeyPaths: \(anyRedirectPath.componentKeyPaths)")
@@ -81,7 +77,7 @@ public func runDeepPathExamples() {
 
     let successPath = HttpOutcome.Prisms.success
     print("1-hop path HttpOutcome.Prisms.success (for comparison):")
-    print("  Type:              InductiveCasePath<HttpOutcome, Never, SuccessResult>")
+    print("  Type:              InductiveCasePathLeaf<HttpOutcome, SuccessResult>")
     print("  componentKeyPaths: \(successPath.componentKeyPaths)")
     print("  To reach String you need the 2-hop path \(dataPath.componentKeyPaths).")
     print()

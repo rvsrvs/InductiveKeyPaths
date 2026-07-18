@@ -7,14 +7,10 @@ public extension EnumDeclSyntax {
     init(prisms cases: [CaseInfo], for typeName: String) throws {
         let layer2: [MemberBlockItemSyntax] = cases.map { c in
             let inductiveCasePathType = TypeSyntax(IdentifierTypeSyntax(
-                name: .identifier("InductiveCasePath"),
+                name: .identifier("InductiveCasePathLeaf"),
                 genericArgumentClause: GenericArgumentClauseSyntax(arguments: GenericArgumentListSyntax([
                     GenericArgumentSyntax(
                         argument: .type(TypeSyntax(IdentifierTypeSyntax(name: .identifier(typeName)))),
-                        trailingComma: .commaToken(trailingTrivia: .space)
-                    ),
-                    GenericArgumentSyntax(
-                        argument: .type(TypeSyntax(IdentifierTypeSyntax(name: .identifier("Never")))),
                         trailingComma: .commaToken(trailingTrivia: .space)
                     ),
                     GenericArgumentSyntax(argument: .type(TypeSyntax("\(raw: c.valueType)"))),
@@ -45,7 +41,7 @@ public extension EnumDeclSyntax {
                 closingQuote: .stringQuoteToken()
             ))
             let leafCall = FunctionCallExprSyntax(
-                calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
+                calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePathLeaf"))),
                 leftParen: .leftParenToken(),
                 arguments: LabeledExprListSyntax([
                     LabeledExprSyntax(

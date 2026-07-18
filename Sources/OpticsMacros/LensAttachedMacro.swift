@@ -83,7 +83,7 @@ public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
         }
 
         // Derive the first nested struct name so the extension can emit
-        // `typealias Next = <FirstStruct>.Value`.
+        // `typealias First = <FirstStruct>.Value`.
         let firstChildStructName: String? = if let namesArg = args.first(where: { $0.label?.text == "names" }),
                                                let arrayExpr = namesArg.expression.as(ArrayExprSyntax.self),
                                                let firstElem = arrayExpr.elements.first,
@@ -215,7 +215,7 @@ extension LensAttachedMacro {
 
 extension [ExtensionDeclSyntax] {
     /// Builds the extension that conforms the attached struct to
-    /// `DependentTypes, InductiveTypes, OpticPathTypes, LensTypes`.
+    /// `DependentTypes, OpticPathTypes, LensTypes`.
     ///
     /// The outer struct is the root node of the hierarchy: `value = \Root.self` (identity path)
     /// and a `keyPath` member with the full plain KeyPath for direct traversal.
@@ -229,7 +229,7 @@ extension [ExtensionDeclSyntax] {
         let compParts = kpExpr.components.compactMap { comp -> String? in
             comp.component.as(KeyPathPropertyComponentSyntax.self)?.declName.baseName.text
         }
-        let nextTypeName = firstChildStructName.map { "\($0).Value" } ?? "Never"
+        let firstTypeName = firstChildStructName.map { "\($0).Value" } ?? "Never"
 
         let nonisolatedModifier = DeclModifierSyntax(
             name: .keyword(.nonisolated),
@@ -341,13 +341,13 @@ extension [ExtensionDeclSyntax] {
         }
         memberItems += [
             MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Predecessor", to: rootAlias))),
-            MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Next", to: nextTypeName))),
+            MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "First", to: firstTypeName))),
             MemberBlockItemSyntax(decl: DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Value", to: "D.Value"))),
             MemberBlockItemSyntax(decl: DeclSyntax(stepDecl)),
             MemberBlockItemSyntax(decl: DeclSyntax(componentsDecl)),
         ]
 
-        let conformances = ["DependentTypes", "InductiveTypes", "OpticPathTypes", "LensTypes"]
+        let conformances = ["DependentTypes", "OpticPathTypes", "LensTypes"]
         let inheritedTypes = InheritedTypeListSyntax(conformances.enumerated().map { i, typeName in
             InheritedTypeSyntax(
                 type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(typeName))),

@@ -26,33 +26,17 @@ public macro Prism() = #externalMacro(
     type: "PrismAttachedMacro"
 )
 
-// MARK: - #inductive (CasePath overloads)
+// MARK: - #inductive (CasePath overload)
 
-/// Constructs an `InductiveCasePath` from a case path literal,
-/// preserving `Next` (the first-hop intermediate type) in the chain.
+/// Constructs an inductive case path from a case path literal.
 ///
-///     let p: InductiveCasePath<Root1, Branch1, Leaf1> = #inductive(\Root1.Cases.branch.left)
-///
-/// The key path literal must have an explicit root type and every intermediate
-/// enum must be `CasePathable` (annotated with `@Prism` or a manual conformance).
-@freestanding(expression)
-public macro inductive<Root, Next, Value>(
-    _ casePath: CasePath<Root, Value>
-) -> InductiveCasePath<Root, Next, Value> = #externalMacro(
-    module: "OpticsMacros", type: "InductiveCasePathMacro"
-)
-
-/// Constructs an `AnyInductiveCasePath` from a case path literal, erasing `Next`.
-///
-/// Use this overload when the intermediate type is irrelevant:
+/// The returned `AnyInductiveCasePath<Root, Value>` conforms to `InductiveCasePathElement`
+/// and works with all cross-type algebra operators.
 ///
 ///     let p = #inductive(\Root1.Cases.branch)   // AnyInductiveCasePath<Root1, Branch1>
 ///
-/// When `Next` matters, use an explicit type annotation:
-///
-///     let p: InductiveCasePath<Root1, Branch1, _> = #inductive(\Root1.Cases.branch.left)
-///
-/// The key path literal must have an explicit root type.
+/// The key path literal must have an explicit root type and every intermediate
+/// enum must be `CasePathable` (annotated with `@Prism` or a manual conformance).
 @freestanding(expression)
 public macro inductive<Root, Value>(
     _ casePath: CasePath<Root, Value>

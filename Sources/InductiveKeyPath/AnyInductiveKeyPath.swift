@@ -2,10 +2,11 @@ import TypeFamilies
 
 // MARK: - AnyInductiveKeyPath
 
-/// A type-erased `InductiveKeyPathElement` that drops the `Next` type parameter.
+/// A type-erased `InductiveKeyPathElement` for heterogeneous storage.
 ///
-/// Use when the intermediate type is irrelevant — e.g. for local bindings via
-/// `let x = #inductive(\Root.a.b.c)` without a `Next` annotation.
+/// Wrap an `InductiveKeyPathLeaf` or `InductiveKeyPathBranch` to erase the concrete
+/// GADT type. Heap allocation is explicit at the erasure site:
+/// `AnyInductiveKeyPath(#inductive(\Root.a.b.c))`.
 /// Equality and hashing are extensional: based on `componentKeyPaths`.
 ///
 /// `@unchecked Sendable` is retained because `KeyPath<Root, Value>` is not
@@ -31,19 +32,21 @@ public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
     }
 }
 
-extension AnyInductiveKeyPath: InductiveKeyPathElement {}
+extension AnyInductiveKeyPath: InductiveKeyPathElement {
+    public typealias First = Value
+}
 
 // MARK: - Cross-type equality
 
 public func == <Root, Value>(
     lhs: AnyInductiveKeyPath<Root, Value>,
-    rhs: InductiveKeyPath<Root, some Any, Value>
+    rhs: some InductiveKeyPathElement<Root, Value>
 ) -> Bool {
     lhs.componentKeyPaths == rhs.componentKeyPaths
 }
 
 public func == <Root, Value>(
-    lhs: InductiveKeyPath<Root, some Any, Value>,
+    lhs: some InductiveKeyPathElement<Root, Value>,
     rhs: AnyInductiveKeyPath<Root, Value>
 ) -> Bool {
     lhs.componentKeyPaths == rhs.componentKeyPaths

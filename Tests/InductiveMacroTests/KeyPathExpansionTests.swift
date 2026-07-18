@@ -23,22 +23,22 @@ struct KeyPathExpansionTests {
 
                 public typealias Root = Company
 
-                public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public struct Division: DependentTypes, OpticPathTypes, LensTypes {
                     public typealias Root = Foo.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
-                    public typealias Next = Never
+                    public typealias First = Never
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
                     public static let components: [String] = ["division", ]
                 }
             }
 
-            extension Foo: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension Foo: DependentTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division
                 public typealias Predecessor = Root
-                public typealias Next = Division.Value
+                public typealias First = Division.Value
                 public typealias Value = D.Value
                 nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Root.self
                 public static let components: [String] = []
@@ -60,19 +60,19 @@ struct KeyPathExpansionTests {
 
                 public typealias Root = Company
 
-                public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public struct Division: DependentTypes, OpticPathTypes, LensTypes {
                     public typealias Root = Foo.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
-                    public typealias Next = Region.D.Value
+                    public typealias First = Region.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
                     public static let components: [String] = ["division", ]
-                    public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                    public struct Region: DependentTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Division.Root
                         public typealias Predecessor = Division.Value
                         public typealias Value = D.Value
-                        public typealias Next = Never
+                        public typealias First = Never
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Division.Value.region
                         public static let components: [String] = ["division", "region", ]
@@ -80,11 +80,11 @@ struct KeyPathExpansionTests {
                 }
             }
 
-            extension Foo: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension Foo: DependentTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division.region
                 public typealias Predecessor = Root
-                public typealias Next = Division.Value
+                public typealias First = Division.Value
                 public typealias Value = D.Value
                 nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Root.self
                 public static let components: [String] = []
@@ -106,27 +106,27 @@ struct KeyPathExpansionTests {
 
                 public typealias Root = Company
 
-                public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public struct Division: DependentTypes, OpticPathTypes, LensTypes {
                     public typealias Root = CompanyDivisionRegionHub.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
-                    public typealias Next = Region.D.Value
+                    public typealias First = Region.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
                     public static let components: [String] = ["division", ]
-                    public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                    public struct Region: DependentTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Division.Root
                         public typealias Predecessor = Division.Value
                         public typealias Value = D.Value
-                        public typealias Next = Hub.D.Value
+                        public typealias First = Hub.D.Value
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Division.Value.region
                         public static let components: [String] = ["division", "region", ]
-                        public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                        public struct Hub: DependentTypes, OpticPathTypes, LensTypes {
                             public typealias Root = Region.Root
                             public typealias Predecessor = Region.Value
                             public typealias Value = D.Value
-                            public typealias Next = Never
+                            public typealias First = Never
                             public static let value = \Root.division.region.hub
                             nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
                             public static let components: [String] = ["division", "region", "hub", ]
@@ -135,11 +135,11 @@ struct KeyPathExpansionTests {
                 }
             }
 
-            extension CompanyDivisionRegionHub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension CompanyDivisionRegionHub: DependentTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division.region.hub
                 public typealias Predecessor = Root
-                public typealias Next = Division.Value
+                public typealias First = Division.Value
                 public typealias Value = D.Value
                 nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Root.self
                 public static let components: [String] = []
@@ -161,19 +161,19 @@ struct KeyPathExpansionTests {
 
                 public typealias Root = Company
 
-                public struct Div: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public struct Div: DependentTypes, OpticPathTypes, LensTypes {
                     public typealias Root = Foo.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
-                    public typealias Next = Reg.D.Value
+                    public typealias First = Reg.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
                     public static let components: [String] = ["division", ]
-                    public struct Reg: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                    public struct Reg: DependentTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Div.Root
                         public typealias Predecessor = Div.Value
                         public typealias Value = D.Value
-                        public typealias Next = Never
+                        public typealias First = Never
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Div.Value.region
                         public static let components: [String] = ["division", "region", ]
@@ -181,11 +181,11 @@ struct KeyPathExpansionTests {
                 }
             }
 
-            extension Foo: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension Foo: DependentTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division.region
                 public typealias Predecessor = Root
-                public typealias Next = Div.Value
+                public typealias First = Div.Value
                 public typealias Value = D.Value
                 nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Root.self
                 public static let components: [String] = []
@@ -245,22 +245,22 @@ struct KeyPathExpansionTests {
 
                 public typealias Root = Company
 
-                public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public struct Division: DependentTypes, OpticPathTypes, LensTypes {
                     public typealias Root = Foo.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
-                    public typealias Next = Never
+                    public typealias First = Never
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
                     public static let components: [String] = ["division", ]
                 }
             }
 
-            extension Foo: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension Foo: DependentTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division
                 public typealias Predecessor = Root
-                public typealias Next = Division.Value
+                public typealias First = Division.Value
                 public typealias Value = D.Value
                 nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Root.self
                 public static let components: [String] = []
@@ -282,27 +282,27 @@ struct KeyPathExpansionTests {
 
                 public typealias Root = Company
 
-                public struct Division: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public struct Division: DependentTypes, OpticPathTypes, LensTypes {
                     public typealias Root = CompanyDivisionRegionHub.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
-                    public typealias Next = Region.D.Value
+                    public typealias First = Region.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
                     public static let components: [String] = ["division", ]
-                    public struct Region: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                    public struct Region: DependentTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Division.Root
                         public typealias Predecessor = Division.Value
                         public typealias Value = D.Value
-                        public typealias Next = Hub.D.Value
+                        public typealias First = Hub.D.Value
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Division.Value.region
                         public static let components: [String] = ["division", "region", ]
-                        public struct Hub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                        public struct Hub: DependentTypes, OpticPathTypes, LensTypes {
                             public typealias Root = Region.Root
                             public typealias Predecessor = Region.Value
                             public typealias Value = D.Value
-                            public typealias Next = Never
+                            public typealias First = Never
                             public static let value = \Root.division.region.hub
                             nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Region.Value.hub
                             public static let components: [String] = ["division", "region", "hub", ]
@@ -311,11 +311,11 @@ struct KeyPathExpansionTests {
                 }
             }
 
-            extension CompanyDivisionRegionHub: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension CompanyDivisionRegionHub: DependentTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division.region.hub
                 public typealias Predecessor = Root
-                public typealias Next = Division.Value
+                public typealias First = Division.Value
                 public typealias Value = D.Value
                 nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Root.self
                 public static let components: [String] = []
@@ -337,19 +337,19 @@ struct KeyPathExpansionTests {
 
                 public typealias Root = Company
 
-                public struct Div: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                public struct Div: DependentTypes, OpticPathTypes, LensTypes {
                     public typealias Root = Foo.Root
                     public typealias Predecessor = Company
                     public typealias Value = D.Value
-                    public typealias Next = Reg.D.Value
+                    public typealias First = Reg.D.Value
                     public static let value = \Root.division
                     nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Company.division
                     public static let components: [String] = ["division", ]
-                    public struct Reg: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+                    public struct Reg: DependentTypes, OpticPathTypes, LensTypes {
                         public typealias Root = Div.Root
                         public typealias Predecessor = Div.Value
                         public typealias Value = D.Value
-                        public typealias Next = Never
+                        public typealias First = Never
                         public static let value = \Root.division.region
                         nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Div.Value.region
                         public static let components: [String] = ["division", "region", ]
@@ -357,11 +357,11 @@ struct KeyPathExpansionTests {
                 }
             }
 
-            extension Foo: DependentTypes, InductiveTypes, OpticPathTypes, LensTypes {
+            extension Foo: DependentTypes, OpticPathTypes, LensTypes {
                 public static let value = \Root.self
                 public static let keyPath = \Root.division.region
                 public typealias Predecessor = Root
-                public typealias Next = Div.Value
+                public typealias First = Div.Value
                 public typealias Value = D.Value
                 nonisolated(unsafe) public static let step: KeyPath<Predecessor, Value> = \Root.self
                 public static let components: [String] = []
