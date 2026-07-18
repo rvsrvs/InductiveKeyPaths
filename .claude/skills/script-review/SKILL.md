@@ -36,8 +36,8 @@ shellcheck --severity=style <script.sh>
 - `warning` — Must fix. Blocks commit.
 - `info` / `style` — Should fix. Surfaced but does not block.
 
-If `shellcheck` is not installed, skip this step and note the gap:
-`brew install shellcheck` to install.
+If `shellcheck` is not installed, report **Should fix: shellcheck not installed**
+(`brew install shellcheck` to install) and continue to Step 2 without shellcheck results.
 
 ---
 
@@ -57,8 +57,9 @@ For each script, verify:
 
 ## Step 3 — Test coverage check
 
-For each script at path `.claude/skills/<skill>/scripts/<name>.sh`, check whether a
-corresponding test exists:
+For each script at path `.claude/skills/<skill>/scripts/<name>.sh`, derive `<skill>`
+as the path segment between `skills/` and `scripts/`. Check whether a corresponding
+test exists:
 
 ```bash
 ls .claude/skills/<skill>/tests/
@@ -87,8 +88,6 @@ Read each script in full and evaluate these categories. Report findings as
 - Are all external commands checked for availability before use?
 - Does the script handle the case where `git rev-parse --show-toplevel` fails
   (not in a git repo)?
-- For scripts that call Python via heredoc: does the Python code handle malformed
-  input without crashing silently?
 
 ### Idempotency
 

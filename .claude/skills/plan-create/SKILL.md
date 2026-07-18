@@ -21,7 +21,8 @@ description: This skill should be used when the user asks to create or draft a n
 Parse arguments by running:
 
 ```bash
-bash .claude/skills/plan-create/scripts/parse-args.sh <N> ["description"]
+REPO=$(git rev-parse --show-toplevel)
+bash "$REPO/.claude/skills/plan-create/scripts/parse-args.sh" <N> ["description"]
 # outputs: PLAN=...  VERSION=...  FILE=...  DESCRIPTION=...
 ```
 

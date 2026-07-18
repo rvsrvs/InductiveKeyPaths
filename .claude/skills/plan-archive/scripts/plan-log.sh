@@ -36,7 +36,8 @@ if grep -q "^## Implementation History" "$plan_file"; then
     exit 0
 fi
 
-# Collect all commits between base and HEAD, oldest first
+# Collect all commits between base and HEAD, oldest first.
+# The ·· (U+00B7 middle dots) in the grep pattern catch bullet-separated title styles.
 phase_commits=$(
     git -C "$REPO" log --reverse --oneline "${base}..HEAD" 2>/dev/null \
     | grep -iE "Plan[[:space:]]+${plan_id//\./\\.}[[:space:]··]" \

@@ -61,14 +61,16 @@ bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
 Use `/git-commit` with:
 - **Files:** `plans/INDEX.md`
 - **Title:** `plans/INDEX.md: mark Plan <N> complete`
-- **Skip build/test:** this is a Markdown-only commit; the git-commit skill's non-Swift
-  fast path applies
+- **Skip build/test:** this is a Markdown-only commit; git-commit skips all pre-flight
+  steps (Steps 1–7 — no `.swift` files, no `.sh` files, no `SKILL.md` files)
 
 ---
 
 ## Step 5 — Push
 
 ```bash
+branch=$(git rev-parse --abbrev-ref HEAD)
+[[ "$branch" == "master" ]] || { echo "ERROR: not on master (on ${branch})" >&2; exit 1; }
 git push origin master
 ```
 
@@ -89,11 +91,13 @@ If `plans/INDEX.md` falls out of sync with git tags (e.g. after a rebase or a mi
 `plan-archive` run), use the repair command:
 
 ```bash
+REPO=$(git rev-parse --show-toplevel)
+
 # Preview what would change
-bash .claude/skills/plan-archive/scripts/plan-index.sh check
+bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" check
 
 # Apply fixes
-bash .claude/skills/plan-archive/scripts/plan-index.sh repair
+bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" repair
 ```
 
 Then commit with `/git-commit plans/INDEX.md` and a title of

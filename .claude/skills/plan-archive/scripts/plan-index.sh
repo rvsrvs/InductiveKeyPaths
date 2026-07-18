@@ -100,6 +100,7 @@ do_add() {
     # Walk the file and find the first data row whose plan ID sorts after $id.
     local tmp insert_done=false row_id
     tmp=$(mktemp)
+    trap 'rm -f "$tmp"' RETURN
 
     while IFS= read -r line; do
         if ! $insert_done && [[ "$line" =~ ^\|\ \[([^]]+)\]\( ]]; then
@@ -140,6 +141,7 @@ do_complete() {
 
     local tmp
     tmp=$(mktemp)
+    trap 'rm -f "$tmp"' RETURN
     if awk -v id="$id" -v pr="$pr_cell" -v tag="$tag_cell" \
         'BEGIN { FS = OFS = "|" }
          $2 ~ "\\[" id "\\]\\(" { $5 = " complete "; $6 = pr; $7 = tag; found=1 }
