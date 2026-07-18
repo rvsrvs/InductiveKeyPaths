@@ -79,7 +79,7 @@ both type-safe and reusable across all collections.
 
 ---
 
-## The PAT wall (2014–2019)
+## The PAT wall (2014–2022)
 
 The moment a protocol used `associatedtype` or referred to `Self`, Swift refused to let
 you use it as a plain type:
@@ -92,7 +92,9 @@ because it has Self or associated type requirements
 This was a major ergonomics problem for years. You could write `var shapes: [Drawable]`
 but not `var items: [Collection]`. The reason: when the element type is part of the
 protocol's contract, the compiler can't build that hidden box without knowing what the
-element type actually is.
+element type actually is. Doug Gregor named this as an implementation limit — not a
+design decision — in the 2016 Generics Manifesto, calling the goal "generalized
+existentials."
 
 ---
 
@@ -111,7 +113,7 @@ type your `body` returns; callers just see `View`.
 
 ---
 
-## Swift 5.6–5.7 (2022): making the box visible
+## Swift 5.6–5.7 (2022): making the box visible and usable
 
 SE-0335 introduced the `any` keyword to mark existentials explicitly:
 
@@ -124,9 +126,28 @@ Before this, writing `Drawable` as a type was an *implicit* existential — you 
 paying for a hidden runtime box without knowing it. The `any` keyword makes the cost
 visible and intentional.
 
-Swift 5.7 (SE-0309, SE-0352) also finally unlocked existentials for protocols with
-associated types — so `any Collection<Int>` became legal. This closed the PAT wall
-that had existed since 2014.
+Swift 5.7 also closed the PAT wall entirely. SE-0309 removed the blanket ban on using
+PAT protocols as types; SE-0346 and SE-0353 added the constrained spelling — so
+`any Collection<Int>` became legal, specifying both the protocol and its element type
+in one shot.
+
+### Produce vs consume: why `any` is still sometimes frustrating
+
+Unlocking PAT existentials doesn't mean you can call every method on them freely. There
+is a directional rule that explains most of the remaining friction.
+
+When you have `any Animal` and call a method whose associated type appears in *return
+position* — say `produce() -> CommodityType` — the compiler safely erases the result to
+`any Food` (the upper bound of `CommodityType`). That always works.
+
+When the associated type appears in *parameter position* — say `eat(_ feed: FeedType)`
+— the compiler can't help. It would need to conjure a specific `Hay` or `Scratch` from
+an unknown `FeedType`. In that case you have to unbox the existential first: pass it
+into a generic function that takes `some Animal`, so the compiler works with the
+concrete type directly. SE-0352 makes this unboxing implicit in many common cases.
+
+Short version: `any T` works fine for *getting* associated-type values out; it needs
+extra help for *putting* associated-type values in.
 
 ---
 
@@ -138,6 +159,7 @@ that had existed since 2014.
 | Swift 1–5.5 | `var shape: Drawable` | Same, but looks like a type |
 | Swift 5.1+ | `var shape: some Drawable` | Specific type, compiler-known |
 | Swift 5.6+ | `var shape: any Drawable` | Any type, runtime-boxed, visible cost |
+| Swift 5.7+ | `var items: any Collection<Int>` | PAT existential with element type fixed |
 
 ---
 
@@ -155,8 +177,8 @@ that had existed since 2014.
 - **SE-0352** — Implicitly Opened Existentials:
   https://github.com/apple/swift-evolution/blob/main/proposals/0352-implicit-open-existentials.md
 
+- **SE-0353** — Constrained Existential Types:
+  https://github.com/apple/swift-evolution/blob/main/proposals/0353-constrained-existential-types.md
+
 - **Swift book — Protocols**:
   https://docs.swift.org/swift-book/documentation/the-swift-programming-language/protocols
-
-> **Note:** The proposal filenames are my best recollection — if a link 404s, search
-> `site:github.com/apple/swift-evolution SE-XXXX` to find the current filename.

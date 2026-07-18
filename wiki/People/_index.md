@@ -1,7 +1,7 @@
 ---
 type: hub
 namespace: "People"
-updated: "2026-07-17"
+updated: "2026-07-18"
 ---
 
 # People
@@ -19,6 +19,13 @@ Routing lines, one per child page. `query` Phase 0 reads only this list to route
 - [[People/Jeremy-Gibbons]] -- Oxford professor; co-author of Profunctor Optics (modular data accessors) paper #haskell #optics #profunctor
 - [[People/Matthew-Pickering]] -- Bristol; first author of Profunctor Optics; Oxford undergrad thesis origin #haskell #optics #profunctor
 - [[People/Nicolas-Wu]] -- Bristol lecturer; co-author of Profunctor Optics paper #haskell #optics #profunctor
+- [[People/John-C-Mitchell]] -- Stanford; co-author of Abstract Types Have Existential Type (SOL, pack/∃) #typetheory #existential
+- [[People/Gordon-Plotkin]] -- Edinburgh; co-author of Abstract Types Have Existential Type (TOPLAS 1988) #typetheory #existential
+- [[People/Joe-Groff]] -- Swift engineer; Improving the UI of generics (2019); some/any vision parent #swift #generics
+- [[People/Doug-Gregor]] -- Generics Manifesto; SE-0244 some returns; SE-0352 open author #swift #generics #compiler
+- [[People/Egbert-Rijke]] -- Author of Introduction to Homotopy Type Theory (CMU HoTT school 2019) #hott #typetheory
+- [[People/Holly-Borla]] -- Swift compiler; SE-0335 any; WWDC22 Embrace Swift generics #swift #generics #compiler
+- [[People/Slava-Pestov]] -- Swift compiler; WWDC22 Design protocol interfaces (PAT/same-type) #swift #generics #compiler
 
 ### Archive
 

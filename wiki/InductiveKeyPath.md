@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-12
-updated: 2026-07-15
+updated: 2026-07-18
 confidence: high
 source: memory-migration
 ---
@@ -54,7 +54,9 @@ Swift's `KeyPath<Root, Value>` erases all intermediate types — a performance t
 - Compare two paths for shared prefixes without runtime `AnyKeyPath` equality
 - Build path-indexed collections without full type erasure via `AnyKeyPath`
 
-`InductiveKeyPath<Root, Next, Value>` preserves `Next` (the first intermediate type) and chains further hops via the `InductiveKeyPathElement` existential. See [[GADT]] for the embedded-Swift cost and the encoding that eliminates the existential entirely.
+`InductiveKeyPath<Root, Next, Value>` preserves `Next` (the first intermediate type) and chains further hops via the `InductiveKeyPathElement` **boxed protocol type** (`any …` existential). See [[GADT]] for the embedded-Swift cost and the encoding that eliminates the existential entirely; see [[TypeTheory/Opaque-Types]] for TSPL’s `some` vs `any` distinction (opaque returns preserve identity; `any` is what `.branch` uses).
+
+**Two kinds of “recursive” in the ecosystem:** (1) **Value-level** induction — this enum’s `.branch` → child path (IKP’s core). (2) **Type-level** recursive *protocol* constraints — e.g. `SubSequence: Sequence where SubSequence.SubSequence == SubSequence` ([[Content/SE-0157-Recursive-Protocol-Constraints]]). IKP does not express path structure via recursive associated types; it uses the enum. SE-0157 still underpins stdlib `Sequence`/`Collection` nesting used by collection/traversal optics.
 
 ## The Two Tiers
 

@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-18
 confidence: high
 source: ingest
 ---
@@ -12,6 +12,8 @@ source: ingest
 A monad is a type constructor `M<_>` equipped with two operations satisfying laws analogous to
 a [[Monoid]]. See [[Content/Rocca-Why-Monads-2018]] for a full Swift derivation and
 [[CategoryTheory]] for the Kleisli-category perspective.
+
+**Swift limitation:** abstracting `M<_>` itself wants [[TypeTheory/Higher-Kinded-Types]], which Swift lacks (Generics Manifesto “Maybe” — [[Content/Generics-Manifesto-Maybe]]).
 
 ## Definition
 
@@ -63,7 +65,10 @@ must be implemented independently. Workarounds:
 - **HKT emulation:** phantom-type tags (Yallop / Leo White technique) encode type constructors
   — used in libraries like `bow`
 - **`some Protocol`:** opaque return types let callers stay generic over return monads without
-  naming the type constructor
+  naming the type constructor — reverse of generics; single underlying type preserved for the
+  compiler ([[TypeTheory/Opaque-Types]], [[Content/TSPL-Opaque-and-Boxed-Protocol-Types]])
+- **`any Protocol`:** boxed existential for heterogeneous monadic values; loses nesting/`Self`
+  guarantees that opaque/`some` keeps
 
 This limitation is why InductiveKeyPath has separate `InductiveKeyPath` (Swft morphism) and
 `InductiveCasePath` (Kleisli(Maybe) morphism) types rather than a single unified `Optic<M>` type

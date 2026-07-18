@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-17
+updated: 2026-07-18
 confidence: high
 source: ingest
 ---
@@ -40,13 +40,19 @@ Swift has none of these in the same form. What Swift **does** have:
 | `protocol` with `associatedtype` | type class |
 | `KeyPath<Root, Value>` | morphism in the product-type category (compiler-synthesised) |
 | `CaseKeyPath<Root, Value>` | morphism in the coproduct category (compiler-synthesised via `@CasePathable`) |
-| `some Protocol` / `any Protocol` | existential / opaque type |
+| `some Protocol` (opaque) / `any Protocol` (boxed existential) | reverse-generic hide / runtime existential — see [[TypeTheory/Opaque-Types]] |
 | Swift macros (SE-0389) | Template Haskell / GHC.Generics derivation |
 | `~Copyable`, `~Escapable` | affine / linear type annotations |
 
 The gap: Swift cannot write `forall f. Functor f => ...` and therefore cannot unify all optics as
 one type. Instead, InductiveKeyPath uses **three orthogonal mechanisms** to reconstruct the same
 hierarchy.
+
+**`some` vs `any` (do not conflate):** TSPL + SE-0335 treat them as dual keywords — opaque `some P`
+preserves a single underlying type identity; boxed `any P` erases identity for runtime flexibility
+and may insert a box. IKP’s recursive `.branch` child is **`any`**, not `some` (required spelling
+for PAT existentials). See [[TypeTheory/Opaque-Types]], [[Content/SE-0335-Existential-Any]],
+[[Content/TSPL-Opaque-and-Boxed-Protocol-Types]], [[GADT]].
 
 ---
 

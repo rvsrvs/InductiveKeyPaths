@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-12
-updated: 2026-07-15
+updated: 2026-07-18
 confidence: high
 source: memory-migration
 ---
@@ -50,3 +50,16 @@ unchanged source in `.left` — required for the polymorphic 4-type-param form; 
 Bow's `reverseGet: (B) -> T` corresponds to the embed direction of a `CaseKeyPath`.
 
 See [[InductiveCasePath]], [[PrismLaws]] (Q1–Q8 + round-trip laws), [[MacroSystem]], [[CategoryTheory]] (Kleisli(Maybe)), [[Optics/CaseKeyPath]], [[Reference/swift-case-paths]], [[Content/Rocca-Lenses-Prisms-Swift-2017]] (pragmatic intro with laws).
+
+---
+
+## Enum cases as static factories ([[Content/SE-0280-Enum-Cases-as-Protocol-Witnesses]])
+
+Swift 5.3+ allows enum cases to **witness** static protocol requirements when shapes match:
+
+| Protocol requirement | Case witness |
+|---|---|
+| `static var name: Self { get }` | `case name` (no payload) |
+| `static func name(args…) -> Self` | `case name(args…)` (same labels) |
+
+That matches the prism **embed** mental model: a case is already a static constructor of `Self`. SE-0280 makes protocol witness matching consistent with how cases work as values/functions everywhere else. It does **not** replace `@CasePathable` / `CaseKeyPath` for **extract** — only removes the need for `_case` + manual static wrappers when a protocol demands factories that are the cases themselves.

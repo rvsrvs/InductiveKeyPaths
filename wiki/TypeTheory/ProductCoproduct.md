@@ -2,7 +2,7 @@
 type: knowledge
 domain: tech
 created: 2026-07-15
-updated: 2026-07-15
+updated: 2026-07-18
 confidence: high
 source: ingest
 ---
@@ -102,3 +102,35 @@ and `.some` carries the value.
 
 Struct fields (product projections) generate `KeyPath` steps — total morphisms in [[CategoryTheory#Swft]].  
 Enum cases (coproduct injections) generate `CaseKeyPath` steps — partial morphisms in [[CategoryTheory#Kleisli(Maybe)]].
+
+---
+
+## Parameter packs: variable-arity products
+
+Structural products of **unknown length** use type parameter packs and abstract tuples `(repeat each T)`. To hang conformances and API on such a product, lift to a nominal type:
+
+```swift
+struct Tuple<each Element> {
+  var value: (repeat each Element)
+}
+```
+
+Full stack and design rationale (packs ≠ tuples; SE-0393–0408): [[TypeTheory/Parameter-Packs]].
+
+---
+
+## MLTT / HoTT presentation (Rijke 2019)
+
+Rijke develops the same algebra as **inductive types** in Martin-Löf type theory ([[Content/Rijke-Introduction-to-HoTT-2019]] §§4–4.7):
+
+| Notes | Constructor / elim sketch |
+|---|---|
+| Unit `1` | `★`; induction like `Void`/`()` |
+| Empty `∅` | no constructors; induction = explosion |
+| Booleans `2` | two points |
+| Coproduct `A + B` | `inl`, `inr`; `ind₊` / case analysis |
+| Σ `∑(x:A) B(x)` | dependent pairs `(a,b)`; `pr₁`, `pr₂` |
+| Product `A × B` | Σ with constant family *B* |
+| Π `∏(x:A) B(x)` | dependent functions; `A → B` when *B* constant |
+
+Under propositions-as-types: `×` ≈ conjunction, `+` ≈ disjunction, `∏` ≈ ∀, Σ ≈ (proof-relevant) ∃. For the PL existential package vs open Σ, see [[TypeTheory/Existential-Types]]. Paths between pairs live in Id of Σ — [[TypeTheory/Identity-Types]].

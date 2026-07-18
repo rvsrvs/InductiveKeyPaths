@@ -2,7 +2,7 @@
 type: entity
 entity-type: tool
 created: "2026-07-14"
-updated: "2026-07-15"
+updated: "2026-07-18"
 status: active
 source: ingest
 ---
@@ -117,3 +117,9 @@ Three episodes document the design philosophy behind the library (see
 struct properties — case paths are the missing half of the key path hierarchy.
 
 See [[Optics/CaseKeyPath]], [[Prism]], [[InductiveCasePath]], [[MacroSystem]].
+
+---
+
+## Language foundation: cases as static members
+
+[[Content/SE-0280-Enum-Cases-as-Protocol-Witnesses]] (Swift 5.3) lets cases witness static protocol requirements — the same “case ≅ static factory of `Self`” model that makes embed on a `CaseKeyPath` feel natural. Case-paths remain the library layer for **extract + compose**; SE-0280 is the language layer for **protocol factories**.
