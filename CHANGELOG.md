@@ -1508,7 +1508,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | ✓ Complete |
 | Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | ✓ Complete |
 | Plan 2.6 | `0.2.6` | GADT KeyPath and CasePath Constructors | ✓ Complete |
-| Plan 2.7 | `0.2.7` | GADT Constructor Namespacing and Pattern Matching | In progress (Phase 4/5 complete) |
+| Plan 2.7 | `0.2.7` | GADT Constructor Namespacing and Pattern Matching | ✓ Complete |
+| Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | In progress |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
