@@ -4,6 +4,30 @@
 
 ---
 
+## [Plan 2.9 — Phase 1] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Match Discriminator + Structural fold).
+**Phase goal:** Replace `Match<Root, Value>` with a parameter-free `enum Match { case leaf; case branch }`, promote structural fold to a protocol requirement, and migrate all match and fold call sites.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `Match` enum loses type parameters and associated values; `Leaf.match` and `Branch.match` return the new discriminator; `fold` added as a concrete method on both.
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `match` protocol requirement updated to `Match` (no type params); `fold<R>(leaf:branch:(Self)->R)` promoted from default extension to protocol requirement; old default extension deleted.
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `_match: Match<Root,Value>` replaced with private `_Storage` enum preserving the leaf for fold dispatch; `match` and `fold` implemented on the conformance extension.
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — same `Match` / `fold` changes as InductiveKeyPath.
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — same protocol requirement changes as InductiveKeyPathElement.
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — same `_Storage` pattern as AnyInductiveKeyPath.
+- `Tests/InductiveKeyPathTests/InductiveKeyPathMatchTests.swift` — two tests that pattern-matched on associated values rewritten using `fold`; new dispatch tests added.
+- `Tests/InductiveCasePathTests/InductiveCasePathMatchTests.swift` — same test migration as InductiveKeyPathMatchTests.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; `swiftformat` and `swiftlint` both report clean.
+
+---
+
 ## [Plan 2.8 — Phase 4] — 2026-07-19
 
 ### Context

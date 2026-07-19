@@ -9,14 +9,14 @@ import TypeFamilies
 public enum InductiveKeyPath {
     // MARK: - Match
 
-    /// Exhaustive pattern-matching enum for inductive key paths.
+    /// Exhaustive discriminator for inductive key paths.
     ///
     /// `match` on any `InductiveKeyPathElement` returns one of two cases:
-    /// - `.leaf` — the path is a single-hop leaf; the associated value carries the full `Leaf<Root,Value>`.
-    /// - `.branch` — the path has at least two hops; `Next` is erased so callers need not name it.
-    public enum Match<Root, Value> {
-        case leaf(Leaf<Root, Value>)
-        case branch(any InductiveKeyPathElement<Root, Value>)
+    /// - `.leaf` — the path is a single-hop leaf.
+    /// - `.branch` — the path has at least two hops.
+    public enum Match: Sendable {
+        case leaf
+        case branch
     }
 
     // MARK: - Leaf
@@ -47,9 +47,16 @@ public enum InductiveKeyPath {
             name == "self" ? [] : [name]
         }
 
-        /// Returns `.leaf(self)`, identifying this element as a single-hop leaf constructor.
-        public var match: InductiveKeyPath.Match<Root, Value> {
-            .leaf(self)
+        /// Returns `.leaf`, identifying this element as a single-hop leaf constructor.
+        public var match: InductiveKeyPath.Match {
+            .leaf
+        }
+
+        public func fold<R>(
+            leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+            branch _: (Self) -> R
+        ) -> R {
+            leaf(self)
         }
     }
 
@@ -88,9 +95,16 @@ public enum InductiveKeyPath {
             (name == "self" ? [] : [name]) + tail.componentKeyPaths
         }
 
-        /// Returns `.branch(self)`, erasing `Next` and identifying this element as a multi-hop branch constructor.
-        public var match: InductiveKeyPath.Match<Root, Value> {
-            .branch(self)
+        /// Returns `.branch`, identifying this element as a multi-hop branch constructor.
+        public var match: InductiveKeyPath.Match {
+            .branch
+        }
+
+        public func fold<R>(
+            leaf _: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+            branch: (Self) -> R
+        ) -> R {
+            branch(self)
         }
     }
 }

@@ -35,13 +35,13 @@ struct InductiveCasePathMatchTests {
     }
 
     @Test
-    func leaf_match_leafAssociatedValue_componentKeyPaths() {
+    func leaf_fold_passesLeafSelfToLeafClosure() {
         let leaf = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
-        if case let .leaf(l) = leaf.match {
-            #expect(l.componentKeyPaths == ["circle"])
-        } else {
-            Issue.record("Expected .leaf case")
-        }
+        let components = leaf.fold(
+            leaf: { $0.componentKeyPaths },
+            branch: { $0.componentKeyPaths }
+        )
+        #expect(components == ["circle"])
     }
 
     // MARK: Branch.match is .branch
@@ -57,14 +57,14 @@ struct InductiveCasePathMatchTests {
     }
 
     @Test
-    func branch_match_branchComponentKeyPaths() {
+    func branch_fold_passesBranchSelfWithCorrectComponentKeyPaths() {
         let inner = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
         let branch = InductiveCasePath.Branch(casePath: \Canvas.Cases.filled, name: "filled", tail: inner)
-        if case let .branch(b) = branch.match {
-            #expect(b.componentKeyPaths == ["filled", "circle"])
-        } else {
-            Issue.record("Expected .branch case")
-        }
+        let components = branch.fold(
+            leaf: { _ in [String]() },
+            branch: { $0.componentKeyPaths }
+        )
+        #expect(components == ["filled", "circle"])
     }
 }
 

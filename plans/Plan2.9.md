@@ -290,19 +290,19 @@ Plan 2.8 Phase 4 (Commit & Tag) complete `[x]`.
 
 ### Checklist
 
-- [ ] `enum Match { case leaf; case branch }` defined (no type params, no associated values) for both `InductiveKeyPath` and `InductiveCasePath`
-- [ ] `match: Match` protocol requirement updated on `InductiveKeyPathElement` and `InductiveCasePathElement`
-- [ ] `fold<R>(leaf:branch:(Self)->R)` is a protocol requirement (not a default extension) on both protocols
-- [ ] `Leaf` and `Branch` for both families implement `fold` explicitly
-- [ ] Old `fold` default extension deleted
-- [ ] All `case .branch(let` payload pattern-match sites migrated to `fold` (zero `case .branch(let` patterns remain in non-macro source)
-- [ ] All optic algebra operators compile and pass their existing tests
-- [ ] New `match` and `fold` dispatch tests added
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `enum Match { case leaf; case branch }` defined (no type params, no associated values) for both `InductiveKeyPath` and `InductiveCasePath`
+- [x] `match: Match` protocol requirement updated on `InductiveKeyPathElement` and `InductiveCasePathElement`
+- [x] `fold<R>(leaf:branch:(Self)->R)` is a protocol requirement (not a default extension) on both protocols
+- [x] `Leaf` and `Branch` for both families implement `fold` explicitly
+- [x] Old `fold` default extension deleted
+- [x] All `case .branch(let` payload pattern-match sites migrated to `fold` (zero `case .branch(let` patterns remain in non-macro source)
+- [x] All optic algebra operators compile and pass their existing tests
+- [x] New `match` and `fold` dispatch tests added
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

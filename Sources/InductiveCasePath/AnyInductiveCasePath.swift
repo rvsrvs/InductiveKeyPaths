@@ -17,13 +17,18 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
     public let componentKeyPaths: [String]
     private let _preview: (Root) -> Value?
     private let _review: (Value) -> Root
-    private let _match: InductiveCasePath.Match<Root, Value>
+    private let _storage: _Storage
+
+    private enum _Storage {
+        case leaf(InductiveCasePath.Leaf<Root, Value>)
+        case branch
+    }
 
     public init(_ icp: some InductiveCasePathElement<Root, Value>) {
         self.componentKeyPaths = icp.componentKeyPaths
         self._preview = icp.preview
         self._review = icp.review
-        self._match = icp.match
+        self._storage = icp.fold(leaf: { .leaf($0) }, branch: { _ in .branch })
     }
 
     public func preview(_ root: Root) -> Value? {
@@ -48,9 +53,22 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
 extension AnyInductiveCasePath: InductiveCasePathElement {
     public typealias First = Value
 
-    /// Returns the match enum captured at erasure time, reflecting the original GADT constructor.
-    public var match: InductiveCasePath.Match<Root, Value> {
-        _match
+    /// Returns the match discriminator captured at erasure time, reflecting the original GADT constructor.
+    public var match: InductiveCasePath.Match {
+        switch _storage {
+            case .leaf: .leaf
+            case .branch: .branch
+        }
+    }
+
+    public func fold<R>(
+        leaf leafFn: (InductiveCasePath.Leaf<Root, Value>) -> R,
+        branch branchFn: (Self) -> R
+    ) -> R {
+        switch _storage {
+            case let .leaf(l): leafFn(l)
+            case .branch: branchFn(self)
+        }
     }
 
     public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {

@@ -15,12 +15,17 @@ import TypeFamilies
 public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
     public let keyPath: KeyPath<Root, Value>
     public let componentKeyPaths: [String]
-    private let _match: InductiveKeyPath.Match<Root, Value>
+    private let _storage: _Storage
+
+    private enum _Storage {
+        case leaf(InductiveKeyPath.Leaf<Root, Value>)
+        case branch
+    }
 
     public init(_ ikp: some InductiveKeyPathElement<Root, Value>) {
         self.keyPath = ikp.keyPath
         self.componentKeyPaths = ikp.componentKeyPaths
-        self._match = ikp.match
+        self._storage = ikp.fold(leaf: { .leaf($0) }, branch: { _ in .branch })
     }
 
     public static func ==(lhs: Self, rhs: Self) -> Bool {
@@ -37,9 +42,22 @@ public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
 extension AnyInductiveKeyPath: InductiveKeyPathElement {
     public typealias First = Value
 
-    /// Returns the match enum captured at erasure time, reflecting the original GADT constructor.
-    public var match: InductiveKeyPath.Match<Root, Value> {
-        _match
+    /// Returns the match discriminator captured at erasure time, reflecting the original GADT constructor.
+    public var match: InductiveKeyPath.Match {
+        switch _storage {
+            case .leaf: .leaf
+            case .branch: .branch
+        }
+    }
+
+    public func fold<R>(
+        leaf leafFn: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+        branch branchFn: (Self) -> R
+    ) -> R {
+        switch _storage {
+            case let .leaf(l): leafFn(l)
+            case .branch: branchFn(self)
+        }
     }
 }
 
