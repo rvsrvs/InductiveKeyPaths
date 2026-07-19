@@ -151,7 +151,7 @@ The allocation happens inside `FoldVisitor` — not in the visitor protocol itse
 
 SE-0519 (Swift 6.4) introduces:
 - `Ref<Value>`: `Copyable & ~Escapable` — shared (read-only) borrow
-- `MutableRef<Value>`: `~Copyable & ~Escapable` — exclusive (mutable) borrow
+- `MutableRef<Value>`: `~Copyable & ~Escapable` — exclusive (mutable) borrow aka `inout`
 
 These enable hand-rolling a "borrowed existential" — the Rust `&dyn Trait` pattern — without heap allocation. The design:
 
