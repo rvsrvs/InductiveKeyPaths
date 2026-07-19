@@ -2,7 +2,7 @@ import InductiveKeyPathSyntax
 import SwiftSyntax
 
 public extension ExprSyntax {
-    /// Builds an `InductiveCasePathLeaf` / `InductiveCasePathBranch` expression from a root
+    /// Builds an `InductiveCasePath.Leaf` / `InductiveCasePath.Branch` expression from a root
     /// type name and the post-drain component list (already stripped of the `Cases` prefix).
     ///
     /// Mirrors `ExprSyntax(inductiveKeyPath:components:)` but emits GADT case-path
@@ -57,8 +57,10 @@ extension ExprSyntax {
 
     init(inductiveCasePathLeaf anchor: ExprSyntax, name: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(
-                baseName: .identifier("InductiveCasePathLeaf")
+            calledExpression: ExprSyntax(MemberAccessExprSyntax(
+                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
+                period: .periodToken(),
+                name: .identifier("Leaf")
             )),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
@@ -88,8 +90,10 @@ extension ExprSyntax {
 
     init(inductiveCasePathBranch head: ExprSyntax, headName: String, tail: ExprSyntax) {
         self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(
-                baseName: .identifier("InductiveCasePathBranch")
+            calledExpression: ExprSyntax(MemberAccessExprSyntax(
+                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
+                period: .periodToken(),
+                name: .identifier("Branch")
             )),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([

@@ -60,17 +60,17 @@ public func runExtensionalMatchExamples() {
 
     // MARK: - Extensional ~= across GADT struct types
 
-    // GADT structs use intensional (structural) equality — InductiveKeyPathBranch with a
+    // GADT structs use intensional (structural) equality — InductiveKeyPath.Branch with a
     // leading identity hop differs structurally from the clean form.  ~= cuts identity hops.
-    let cleanBranch = InductiveKeyPathBranch(
+    let cleanBranch = InductiveKeyPath.Branch(
         step: \Blog.owner, name: "owner",
-        tail: InductiveKeyPathLeaf(step: \Author.displayName, name: "displayName")
+        tail: InductiveKeyPath.Leaf(step: \Author.displayName, name: "displayName")
     )
-    let identityBranch = InductiveKeyPathBranch(
+    let identityBranch = InductiveKeyPath.Branch(
         step: \Blog.self, name: "self",
-        tail: InductiveKeyPathBranch(
+        tail: InductiveKeyPath.Branch(
             step: \Blog.owner, name: "owner",
-            tail: InductiveKeyPathLeaf(step: \Author.displayName, name: "displayName")
+            tail: InductiveKeyPath.Leaf(step: \Author.displayName, name: "displayName")
         )
     )
     print("GADT struct cross-type ~= (identity hop cut-elimination):")

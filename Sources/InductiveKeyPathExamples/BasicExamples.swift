@@ -7,7 +7,7 @@ import KeyPathAlgebra
 /// intermediate type is silently erased at the type boundary.
 /// `AnyInductiveKeyPath<Root, Value>` erases the intermediate type but keeps a
 /// structural component list for deeper inspection.  The concrete GADT structs
-/// (`InductiveKeyPathLeaf`, `InductiveKeyPathBranch`) preserve every hop's type
+/// (`InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`) preserve every hop's type
 /// when constructed directly.
 public func runBasicExamples() {
     print("=== Basic #inductive Examples ===")

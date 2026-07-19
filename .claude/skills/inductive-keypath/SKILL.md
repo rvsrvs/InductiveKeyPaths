@@ -51,7 +51,7 @@ Algebra operators:
 - `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — mixed operators (`>=~?`, `<=~?`, `classifyMixed`)
 
 Inductive case paths:
-- `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePath<Root, Next, Value>` enum
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePath` namespace with `Leaf` and `Branch` GADT structs
 - `Sources/InductiveCasePath/InductiveCasePath+Components.swift` — `componentKeyPaths`, `isSuperpath`, `isSubpath`, `~=`
 - `Sources/InductiveCasePath/InductiveCasePath+Equatable.swift` — `Equatable` conformance
 - `Sources/InductiveCasePath/InductiveCasePath+Hashable.swift` — `Hashable` conformance
@@ -325,12 +325,12 @@ CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.Hub.sel
 
 ### How to mix lens paths with cross-type InductiveKeyPath algebra
 
-`InductiveKeyPath` values (created with `#inductive`) compare directly with
-`LensTypes` metatypes because both reduce to `[AnyKeyPath]` component sequences:
+`AnyInductiveKeyPath` values (created with `#inductive`) compare directly with
+`LensTypes` metatypes because both reduce to `[String]` component sequences:
 
 ```swift
-let ikpDiv: InductiveKeyPath<_, Never, _>    = #inductive(\Company.division)
-let ikpDept: InductiveKeyPath<_, Division, _> = #inductive(\Company.division.region.hub.department)
+let ikpDiv  = #inductive(\Company.division)             // AnyInductiveKeyPath<Company, Division>
+let ikpDept = #inductive(\Company.division.region.hub.department)  // AnyInductiveKeyPath<Company, Department>
 
 ikpDiv >=~ CompanyToDept.Division.self    // true  — IKP is ancestor of LensType
 ikpDiv ~=  CompanyToDept.Division.self    // true  — same 1-hop path
@@ -342,26 +342,32 @@ classify(ikpDiv, CompanyToDept.Division.self)  // .equal
 
 ## INDUCTIVE KEY PATHS — value-level paths
 
-`InductiveKeyPath<Root, Next, Value>` is a value (not a metatype) suitable for
-runtime path construction and storage:
+`AnyInductiveKeyPath<Root, Value>` is a type-erased value suitable for runtime
+path construction and storage. The concrete GADT constructors are
+`InductiveKeyPath.Leaf<Root, Value>` (single hop) and
+`InductiveKeyPath.Branch<Root, Next, Tail>` (multi-hop):
 
 ```swift
-// Leaf (single hop):
-let leaf: InductiveKeyPath<Company, Never, Division> = #inductive(\Company.division)
-// or:
-let leaf = InductiveKeyPath<Company, Never, Division>(keyPath: \Company.division)
+// Leaf (single hop) — constructed by #inductive or directly:
+let leaf = #inductive(\Company.division)
+// type: AnyInductiveKeyPath<Company, Division>
+// backed by: InductiveKeyPath.Leaf(step: \Company.division, name: "division")
 
 // Branch (two hops):
-let branch: InductiveKeyPath<Company, Division, Region> =
-    InductiveKeyPath(\Company.division, \Division.region)
-
-// Compose a tail onto an existing path:
-let tail: InductiveKeyPath<Division, Never, Region> = InductiveKeyPath(keyPath: \Division.region)
-let composed = InductiveKeyPath(\Company.division, tail)
+let branch = #inductive(\Company.division.region)
+// type: AnyInductiveKeyPath<Company, Region>
+// backed by: InductiveKeyPath.Branch(step: \Company.division, name: "division",
+//                tail: InductiveKeyPath.Leaf(step: \Division.region, name: "region"))
 
 // Unwrap to a plain KeyPath:
 leaf.keyPath    // KeyPath<Company, Division>
 branch.keyPath  // KeyPath<Company, Region>   (appends hops automatically)
+
+// Pattern match via match property (Plan 2.7+):
+switch branch.match {
+case .leaf(let l):   print(l.keyPath)
+case .branch(let b): print(b.componentKeyPaths)
+}
 ```
 
 ---

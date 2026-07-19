@@ -4,7 +4,7 @@ import TypeFamilies
 
 /// A type-erased `InductiveKeyPathElement` for heterogeneous storage.
 ///
-/// Wrap an `InductiveKeyPathLeaf` or `InductiveKeyPathBranch` to erase the concrete
+/// Wrap an `InductiveKeyPath.Leaf` or `InductiveKeyPath.Branch` to erase the concrete
 /// GADT type. Heap allocation is explicit at the erasure site:
 /// `AnyInductiveKeyPath(#inductive(\Root.a.b.c))`.
 /// Equality and hashing are extensional: based on `componentKeyPaths`.
@@ -15,10 +15,12 @@ import TypeFamilies
 public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
     public let keyPath: KeyPath<Root, Value>
     public let componentKeyPaths: [String]
+    private let _match: InductiveKeyPath.Match<Root, Value>
 
     public init(_ ikp: some InductiveKeyPathElement<Root, Value>) {
         self.keyPath = ikp.keyPath
         self.componentKeyPaths = ikp.componentKeyPaths
+        self._match = ikp.match
     }
 
     public static func ==(lhs: Self, rhs: Self) -> Bool {
@@ -34,6 +36,11 @@ public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
 
 extension AnyInductiveKeyPath: InductiveKeyPathElement {
     public typealias First = Value
+
+    /// Returns the match enum captured at erasure time, reflecting the original GADT constructor.
+    public var match: InductiveKeyPath.Match<Root, Value> {
+        _match
+    }
 }
 
 // MARK: - Cross-type equality

@@ -4,7 +4,7 @@ import TypeFamilies
 
 /// A type-erased `InductiveCasePathElement` for heterogeneous storage.
 ///
-/// Wrap an `InductiveCasePathLeaf` or `InductiveCasePathBranch` to erase the concrete
+/// Wrap an `InductiveCasePath.Leaf` or `InductiveCasePath.Branch` to erase the concrete
 /// GADT type. Heap allocation is explicit at the erasure site:
 /// `AnyInductiveCasePath(#inductive(\Root.Cases.caseName))`.
 /// Equality and hashing are extensional: based on `componentKeyPaths`.
@@ -17,11 +17,13 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
     public let componentKeyPaths: [String]
     private let _preview: (Root) -> Value?
     private let _review: (Value) -> Root
+    private let _match: InductiveCasePath.Match<Root, Value>
 
     public init(_ icp: some InductiveCasePathElement<Root, Value>) {
         self.componentKeyPaths = icp.componentKeyPaths
         self._preview = icp.preview
         self._review = icp.review
+        self._match = icp.match
     }
 
     public func preview(_ root: Root) -> Value? {
@@ -45,6 +47,11 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
 
 extension AnyInductiveCasePath: InductiveCasePathElement {
     public typealias First = Value
+
+    /// Returns the match enum captured at erasure time, reflecting the original GADT constructor.
+    public var match: InductiveCasePath.Match<Root, Value> {
+        _match
+    }
 
     public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
         componentKeyPaths == other.componentKeyPaths

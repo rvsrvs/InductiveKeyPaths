@@ -70,7 +70,7 @@ struct InductiveCasePathMacroTests {
     @Test
     func crossTypeEquality() {
         let any: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
-        let leaf = InductiveCasePathLeaf<Root1, Int>(casePath: \Root1.Cases.direct, name: "direct")
+        let leaf = InductiveCasePath.Leaf<Root1, Int>(casePath: \Root1.Cases.direct, name: "direct")
         #expect(any == leaf)
         #expect(leaf == any)
     }

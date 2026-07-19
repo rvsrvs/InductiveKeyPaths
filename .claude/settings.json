@@ -2,7 +2,22 @@
   "permissions": {
     "allow": [
       "Bash(bash .claude/skills/phase-implement/scripts/parse-args.sh *)",
-      "Bash(cd * && bash .claude/skills/phase-implement/scripts/parse-args.sh *)"
+      "Bash(cd * && bash .claude/skills/phase-implement/scripts/parse-args.sh *)",
+      "mcp__xcode-tools__XcodeRead",
+      "mcp__xcode-tools__XcodeGrep",
+      "mcp__xcode-tools__XcodeGlob",
+      "mcp__xcode-tools__XcodeLS",
+      "mcp__xcode-tools__XcodeListSchemes",
+      "mcp__xcode-tools__XcodeListRunDestinations",
+      "mcp__xcode-tools__XcodeListNavigatorIssues",
+      "mcp__xcode-tools__XcodeRefreshCodeIssuesInFile",
+      "mcp__xcode-tools__DocumentationSearch",
+      "mcp__xcode-tools__GetBuildLog",
+      "mcp__xcode-tools__GetTargetBuildSettings",
+      "mcp__xcode-tools__GetTestList",
+      "mcp__xcode-tools__GetFileCompilerFlags",
+      "mcp__xcode-tools__GetConsoleOutput",
+      "mcp__xapi__get_users_me"
     ]
   },
   "hooks": {

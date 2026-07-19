@@ -68,7 +68,7 @@ public func runBasicExamples() {
     print("  s4.is(\\HttpOutcome.Cases.pending):        \(s4.is(\HttpOutcome.Cases.pending))")
     print()
 
-    // InductiveCasePathLeaf — typed GADT form with preview/review API
+    // InductiveCasePath.Leaf — typed GADT form with preview/review API
     let anyPath = #inductive(\HttpOutcome.Cases.clientError)
     print("anyPath.componentKeyPaths: \(anyPath.componentKeyPaths)")
     print("anyPath.preview(.clientError(404)): \(String(describing: anyPath.preview(s2)))")

@@ -13,7 +13,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\Base1.i)"
         } expansion: {
-            "InductiveKeyPathLeaf(step: \\Base1.i, name: \"i\")"
+            "InductiveKeyPath.Leaf(step: \\Base1.i, name: \"i\")"
         }
     }
 
@@ -22,7 +22,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\Parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPathBranch(step: \\Parent1.base1, name: \"base1\", tail: InductiveKeyPathLeaf(step: \\.i, name: \"i\"))"
+            "InductiveKeyPath.Branch(step: \\Parent1.base1, name: \"base1\", tail: InductiveKeyPath.Leaf(step: \\.i, name: \"i\"))"
         }
     }
 
@@ -31,7 +31,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\GrandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPathBranch(step: \\GrandParent.parent1, name: \"parent1\", tail: InductiveKeyPathBranch(step: \\.base1, name: \"base1\", tail: InductiveKeyPathLeaf(step: \\.i, name: \"i\")))"
+            "InductiveKeyPath.Branch(step: \\GrandParent.parent1, name: \"parent1\", tail: InductiveKeyPath.Branch(step: \\.base1, name: \"base1\", tail: InductiveKeyPath.Leaf(step: \\.i, name: \"i\")))"
         }
     }
 
@@ -40,7 +40,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPathBranch(step: \\PrimalAncestor.ancestor, name: \"ancestor\", tail: InductiveKeyPathBranch(step: \\.greatGrandParent, name: \"greatGrandParent\", tail: InductiveKeyPathBranch(step: \\.grandParent, name: \"grandParent\", tail: InductiveKeyPathBranch(step: \\.parent1, name: \"parent1\", tail: InductiveKeyPathBranch(step: \\.base1, name: \"base1\", tail: InductiveKeyPathLeaf(step: \\.i, name: \"i\"))))))"
+            "InductiveKeyPath.Branch(step: \\PrimalAncestor.ancestor, name: \"ancestor\", tail: InductiveKeyPath.Branch(step: \\.greatGrandParent, name: \"greatGrandParent\", tail: InductiveKeyPath.Branch(step: \\.grandParent, name: \"grandParent\", tail: InductiveKeyPath.Branch(step: \\.parent1, name: \"parent1\", tail: InductiveKeyPath.Branch(step: \\.base1, name: \"base1\", tail: InductiveKeyPath.Leaf(step: \\.i, name: \"i\"))))))"
         }
     }
 
@@ -51,7 +51,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.s.dummy)"
         } expansion: {
-            "InductiveKeyPathBranch(step: \\PrimalAncestor.ancestor, name: \"ancestor\", tail: InductiveKeyPathBranch(step: \\.greatGrandParent, name: \"greatGrandParent\", tail: InductiveKeyPathBranch(step: \\.grandParent, name: \"grandParent\", tail: InductiveKeyPathBranch(step: \\.parent1, name: \"parent1\", tail: InductiveKeyPathBranch(step: \\.base1, name: \"base1\", tail: InductiveKeyPathBranch(step: \\.s, name: \"s\", tail: InductiveKeyPathLeaf(step: \\.dummy, name: \"dummy\")))))))"
+            "InductiveKeyPath.Branch(step: \\PrimalAncestor.ancestor, name: \"ancestor\", tail: InductiveKeyPath.Branch(step: \\.greatGrandParent, name: \"greatGrandParent\", tail: InductiveKeyPath.Branch(step: \\.grandParent, name: \"grandParent\", tail: InductiveKeyPath.Branch(step: \\.parent1, name: \"parent1\", tail: InductiveKeyPath.Branch(step: \\.base1, name: \"base1\", tail: InductiveKeyPath.Branch(step: \\.s, name: \"s\", tail: InductiveKeyPath.Leaf(step: \\.dummy, name: \"dummy\")))))))"
         }
     }
 
