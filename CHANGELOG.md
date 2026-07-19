@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2.7 — Phase 3] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.7 (GADT Constructor Namespacing and Pattern Matching).
+**Phase goal:** Update all reference documents and skills to reflect namespaced type names; add `@InductiveEnum` future-plan note to `Vision.md`; add the flat-name prohibition to `Evolution.md`.
+
+### Changed
+- `Vision.md` — all code examples updated to `InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`/`InductiveCasePath.Leaf`/`InductiveCasePath.Branch`; `@InductiveEnum` future-plan note added to Implementation Roadmap; GADT constructor struct declarations updated to show namespace enum wrapper
+- `VisionSupplement.md` — all flat-name references replaced with namespaced forms throughout
+- `GeneralizedAlgebraicDataTypes.md` — all flat-name references replaced; Phase A checklist updated; type-erased form references corrected to `AnyInductiveKeyPath`/`AnyInductiveCasePath`
+- `Evolution.md` — GADT constructor renaming section added with prohibition table for all four flat names
+- `.claude/skills/inductive-keypath/SKILL.md` — `INDUCTIVE KEY PATHS` section rewritten for `AnyInductiveKeyPath` and namespaced constructors; stale cross-type algebra example updated
+- `plans/Plan2.6.md` — historical flat-name references updated to namespaced forms
+- `CHANGELOG.md` — historical flat-name references updated to namespaced forms
+
+### Build
+- Clean build ✓ — no Swift files changed; doc-only phase; 231/231 tests continue to pass.
+
+---
+
 ## [Plan 2.7 — Phase 2] — 2026-07-18
 
 ### Context
@@ -38,10 +59,10 @@
 - `Sources/InductiveCasePath/InductiveCasePath.swift` — caseless namespace enum containing `Leaf<Root,Value>` and `Branch<Root,Next,Tail>` structs
 
 ### Removed
-- `Sources/InductiveKeyPath/InductiveKeyPathLeaf.swift` — content merged into `InductiveKeyPath.swift`
-- `Sources/InductiveKeyPath/InductiveKeyPathBranch.swift` — content merged into `InductiveKeyPath.swift`
-- `Sources/InductiveCasePath/InductiveCasePathLeaf.swift` — content merged into `InductiveCasePath.swift`
-- `Sources/InductiveCasePath/InductiveCasePathBranch.swift` — content merged into `InductiveCasePath.swift`
+- `Sources/InductiveKeyPath/InductiveKeyPath.Leaf.swift` — content merged into `InductiveKeyPath.swift`
+- `Sources/InductiveKeyPath/InductiveKeyPath.Branch.swift` — content merged into `InductiveKeyPath.swift`
+- `Sources/InductiveCasePath/InductiveCasePath.Leaf.swift` — content merged into `InductiveCasePath.swift`
+- `Sources/InductiveCasePath/InductiveCasePath.Branch.swift` — content merged into `InductiveCasePath.swift`
 
 ### Changed
 - Macro syntax helpers (`ExprSyntax+InductiveKeyPath.swift`, `ExprSyntax+InductiveCasePath.swift`, `EnumDeclSyntax+Prisms.swift`) — emit `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveCasePath.Leaf`, `InductiveCasePath.Branch` via `MemberAccessExprSyntax` / `MemberTypeSyntax`
@@ -61,8 +82,8 @@
 **Phase goal:** Confirm module exports correct for all new types, add DocC comments to new public symbols, run context-review, write the `0.2.6` CHANGELOG section, and verify build/tests.
 
 ### Added
-- `Sources/InductiveKeyPath/InductiveKeyPathLeaf.swift` — DocC documentation comment added
-- `Sources/InductiveKeyPath/InductiveKeyPathBranch.swift` — DocC documentation comment added
+- `Sources/InductiveKeyPath/InductiveKeyPath.Leaf.swift` — DocC documentation comment added
+- `Sources/InductiveKeyPath/InductiveKeyPath.Branch.swift` — DocC documentation comment added
 - `CHANGELOG.md` — `0.2.6` versioned section written; Plan 2.6 added to overall-progress table
 
 ### Changed
@@ -77,25 +98,25 @@
 ## [0.2.6] — GADT KeyPath and CasePath Constructors — 2026-07-18
 
 ### Added
-- `InductiveKeyPathLeaf<Root, Value>` — single-hop GADT struct; stack-allocated; `@unchecked Sendable`
-- `InductiveKeyPathBranch<Root, Next, Tail: InductiveKeyPathElement>` — multi-hop GADT struct; no existential in storage; `@unchecked Sendable`
-- `InductiveCasePathLeaf<Root, Value>` — single-hop GADT case-path struct
-- `InductiveCasePathBranch<Root, Next, Tail: InductiveCasePathElement>` — multi-hop GADT case-path struct
+- `InductiveKeyPath.Leaf<Root, Value>` — single-hop GADT struct; stack-allocated; `@unchecked Sendable`
+- `InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement>` — multi-hop GADT struct; no existential in storage; `@unchecked Sendable`
+- `InductiveCasePath.Leaf<Root, Value>` — single-hop GADT case-path struct
+- `InductiveCasePath.Branch<Root, Next, Tail: InductiveCasePathElement>` — multi-hop GADT case-path struct
 - `associatedtype First` on `InductiveKeyPathElement` and `InductiveCasePathElement`
 
 ### Removed
-- `InductiveKeyPath<Root, Next, Value>` enum — replaced by `InductiveKeyPathLeaf` + `InductiveKeyPathBranch`; use `AnyInductiveKeyPath<Root, Value>` for type-erased storage
-- `InductiveCasePath<Root, Next, Value>` enum — replaced by `InductiveCasePathLeaf` + `InductiveCasePathBranch`; use `AnyInductiveCasePath<Root, Value>` for type-erased storage
+- `InductiveKeyPath<Root, Next, Value>` enum — replaced by `InductiveKeyPath.Leaf` + `InductiveKeyPath.Branch`; use `AnyInductiveKeyPath<Root, Value>` for type-erased storage
+- `InductiveCasePath<Root, Next, Value>` enum — replaced by `InductiveCasePath.Leaf` + `InductiveCasePath.Branch`; use `AnyInductiveCasePath<Root, Value>` for type-erased storage
 - `InductiveTypes` protocol — retired; `First` on `InductiveKeyPathElement` / `InductiveCasePathElement` covers the same role
 
 ### Changed
-- `#inductive` macro return type is `AnyInductiveKeyPath<Root, Value>` / `AnyInductiveCasePath<Root, Value>`; expansion emits nested `InductiveKeyPathBranch`/`InductiveKeyPathLeaf` struct construction
+- `#inductive` macro return type is `AnyInductiveKeyPath<Root, Value>` / `AnyInductiveCasePath<Root, Value>`; expansion emits nested `InductiveKeyPath.Branch`/`InductiveKeyPath.Leaf` struct construction
 - `@Lens(keyPath:)` generated conformances use `InductiveKeyPathElement.First` instead of `InductiveTypes.Next`
 - `AnyInductiveKeyPath` and `AnyInductiveCasePath` cross-type `==` operators now accept `some InductiveKeyPathElement` / `some InductiveCasePathElement` rather than the removed 3-param enum
 - `@Inductive` macro renamed to `@Lens`
 
 ### Notes
-- `@unchecked Sendable` is retained on `InductiveKeyPathLeaf`, `InductiveKeyPathBranch`, `AnyInductiveKeyPath`, and their CasePath counterparts because `KeyPath<Root,Value>` is not unconditionally `Sendable` with unconstrained Root and Value under strict concurrency.
+- `@unchecked Sendable` is retained on `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `AnyInductiveKeyPath`, and their CasePath counterparts because `KeyPath<Root,Value>` is not unconditionally `Sendable` with unconstrained Root and Value under strict concurrency.
 - `[String]`-based path algebra is unchanged. A future plan will migrate to Embedded-Swift-compatible structural recursion (`_firstComponent`, `_dropFirstThen`, `_checkPrefix`).
 
 ---
@@ -147,12 +168,12 @@
 ### Context
 
 **Plan series:** Plan 2.6 (GADT KeyPath and CasePath Constructors).
-**Phase goal:** Replace `InductiveCasePath<Root, Next, Value>` enum with `InductiveCasePathLeaf<Root, Value>` and `InductiveCasePathBranch<Root, Next, Tail>` GADT structs. Delete the old enum and its extension files. Retire and delete `InductiveTypes` protocol. Update `AnyInductiveCasePath` cross-type operators, `@Prism` macro output, `#inductive` macro expansion syntax, all call sites, and snapshot tests. Add `InductiveCasePathElement` standalone protocol file. Add Embedded Swift migration note to `OpticPathAlgebra.swift`.
+**Phase goal:** Replace `InductiveCasePath<Root, Next, Value>` enum with `InductiveCasePath.Leaf<Root, Value>` and `InductiveCasePath.Branch<Root, Next, Tail>` GADT structs. Delete the old enum and its extension files. Retire and delete `InductiveTypes` protocol. Update `AnyInductiveCasePath` cross-type operators, `@Prism` macro output, `#inductive` macro expansion syntax, all call sites, and snapshot tests. Add `InductiveCasePathElement` standalone protocol file. Add Embedded Swift migration note to `OpticPathAlgebra.swift`.
 
 ### Added
 - `Sources/InductiveCasePath/InductiveCasePathElement.swift` — standalone `InductiveCasePathElement<Root, Value>` base protocol; replaces inline definition in deleted enum file; declares `Root`, `Value`, `First` associated types, `componentKeyPaths`, `preview`, `review`, `isEqual(to:)`
-- `Sources/InductiveCasePath/InductiveCasePathLeaf.swift` — new `InductiveCasePathLeaf<Root, Value>` GADT struct; single-hop case-path; stack-allocated; `@unchecked Sendable`; `Equatable`/`Hashable` via `componentKeyPaths`; conforms to `InductiveCasePathElement`
-- `Sources/InductiveCasePath/InductiveCasePathBranch.swift` — new `InductiveCasePathBranch<Root, Next, Tail: InductiveCasePathElement>` GADT struct where `Tail.Root == Next`; multi-hop case-path; no existential; conforms to `InductiveCasePathElement`; `==` delegates to `tail.isEqual(to:)`
+- `Sources/InductiveCasePath/InductiveCasePath.Leaf.swift` — new `InductiveCasePath.Leaf<Root, Value>` GADT struct; single-hop case-path; stack-allocated; `@unchecked Sendable`; `Equatable`/`Hashable` via `componentKeyPaths`; conforms to `InductiveCasePathElement`
+- `Sources/InductiveCasePath/InductiveCasePath.Branch.swift` — new `InductiveCasePath.Branch<Root, Next, Tail: InductiveCasePathElement>` GADT struct where `Tail.Root == Next`; multi-hop case-path; no existential; conforms to `InductiveCasePathElement`; `==` delegates to `tail.isEqual(to:)`
 - `Sources/InductiveCasePath/InductiveCasePathElement+Components.swift` — `isSuperpath(of:)`, `isSubpath(of:)`, `~=` as protocol extension on `InductiveCasePathElement`; includes Embedded Swift migration note
 
 ### Removed
@@ -165,8 +186,8 @@
 ### Changed
 - `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — removed 3-param-enum `==` operators; added free-function `==` overloads accepting `some InductiveCasePathElement<Root, Value>`; conforms `AnyInductiveCasePath` to `InductiveCasePathElement`
 - `Sources/InductiveCasePath/Macros.swift` — deleted 3-param `#inductive<Root, Next, Value>` overload; retained 2-param overload; updated doc comment
-- `Sources/InductiveCasePathSyntax/EnumDeclSyntax+Prisms.swift` — `@Prism` Layer 2 now emits `InductiveCasePathLeaf<Root, Value>` statics instead of 3-param `InductiveCasePath`
-- `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` — `#inductive` macro now emits `InductiveCasePathLeaf(casePath:name:)` for 1-hop and `InductiveCasePathBranch(casePath:name:tail:)` for multi-hop; removed old 2-hop shortcut and 3-param enum calls
+- `Sources/InductiveCasePathSyntax/EnumDeclSyntax+Prisms.swift` — `@Prism` Layer 2 now emits `InductiveCasePath.Leaf<Root, Value>` statics instead of 3-param `InductiveCasePath`
+- `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` — `#inductive` macro now emits `InductiveCasePath.Leaf(casePath:name:)` for 1-hop and `InductiveCasePath.Branch(casePath:name:tail:)` for multi-hop; removed old 2-hop shortcut and 3-param enum calls
 - `Sources/KeyPathAlgebra/AttachedMacros.swift` — removed `InductiveTypes` from all 4 `@attached(extension, conformances:)` attribute lists
 - `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — added one-line Embedded Swift migration note
 - `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — removed `InductiveTypes` from all hand-written conformance lists; updated comment
@@ -174,9 +195,9 @@
 - `Sources/OpticsMacros/LensAttachedMacro.swift` — removed `InductiveTypes` from generated conformance list
 - `Sources/InductiveCasePathExamples/PartialOrderExamples.swift` — replaced 3-param `InductiveCasePath<>` type annotations with `AnyInductiveCasePath<>`
 - `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — migrated from 3-param enum to GADT structs; added `@Suite("InductiveCasePath GADT constructors")` with 5 new tests
-- `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` — updated `crossTypeEquality` test to use `InductiveCasePathLeaf` directly
-- `Tests/InductiveMacroTests/CasePathExpansionTests.swift` — updated snapshot strings to `InductiveCasePathLeaf`/`InductiveCasePathBranch` call syntax
-- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — updated all snapshot strings from 3-param `InductiveCasePath` to `InductiveCasePathLeaf`
+- `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` — updated `crossTypeEquality` test to use `InductiveCasePath.Leaf` directly
+- `Tests/InductiveMacroTests/CasePathExpansionTests.swift` — updated snapshot strings to `InductiveCasePath.Leaf`/`InductiveCasePath.Branch` call syntax
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — updated all snapshot strings from 3-param `InductiveCasePath` to `InductiveCasePath.Leaf`
 - `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — removed `InductiveTypes` from all expected expansion strings
 - `Tests/KeyPathAlgebraTests/OpticProtocolTests.swift` — deleted `never_satisfiesInductiveTypes_nextIsNever` test (uses `Never.Next` which no longer exists)
 
@@ -192,28 +213,28 @@
 ### Context
 
 **Plan series:** Plan 2.6 (GADT KeyPath and CasePath Constructors).
-**Phase goal:** Replace `InductiveKeyPath<Root, Next, Value>` enum with `InductiveKeyPathLeaf<Root, Value>` and `InductiveKeyPathBranch<Root, Next, Tail>` GADT structs. Delete the old enum and its enum-specific extension files. Update `AnyInductiveKeyPath` cross-type `==` operators. Migrate all internal call sites. Update algebra files. Delete 3-param `#inductive` macro overload. Update macro code generator to emit GADT struct syntax. Add new GADT construction tests.
+**Phase goal:** Replace `InductiveKeyPath<Root, Next, Value>` enum with `InductiveKeyPath.Leaf<Root, Value>` and `InductiveKeyPath.Branch<Root, Next, Tail>` GADT structs. Delete the old enum and its enum-specific extension files. Update `AnyInductiveKeyPath` cross-type `==` operators. Migrate all internal call sites. Update algebra files. Delete 3-param `#inductive` macro overload. Update macro code generator to emit GADT struct syntax. Add new GADT construction tests.
 
 ### Added
-- `Sources/InductiveKeyPath/InductiveKeyPathLeaf.swift` — new `InductiveKeyPathLeaf<Root, Value>` GADT struct; single-hop path; stack-allocated; `@unchecked Sendable`; auto-synthesized `Equatable`/`Hashable`; `CustomStringConvertible` via `_inductiveDescription`
-- `Sources/InductiveKeyPath/InductiveKeyPathBranch.swift` — new `InductiveKeyPathBranch<Root, Next, Tail: InductiveKeyPathElement> where Tail.Root == Next` GADT struct; multi-hop path; no existential in storage; `@unchecked Sendable`; auto-synthesized `Equatable`/`Hashable`; `CustomStringConvertible` via `_inductiveDescription`
+- `Sources/InductiveKeyPath/InductiveKeyPath.Leaf.swift` — new `InductiveKeyPath.Leaf<Root, Value>` GADT struct; single-hop path; stack-allocated; `@unchecked Sendable`; auto-synthesized `Equatable`/`Hashable`; `CustomStringConvertible` via `_inductiveDescription`
+- `Sources/InductiveKeyPath/InductiveKeyPath.Branch.swift` — new `InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement> where Tail.Root == Next` GADT struct; multi-hop path; no existential in storage; `@unchecked Sendable`; auto-synthesized `Equatable`/`Hashable`; `CustomStringConvertible` via `_inductiveDescription`
 - `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — protocol extracted from deleted `InductiveKeyPath.swift` into its own file
 - `Tests/InductiveKeyPathTests/GADTConstructionTests.swift` — new test suite: leaf/branch `componentKeyPaths`, `keyPath`, `AnyInductiveKeyPath` erasure round-trip, cross-type `==`, `Equatable`/`Hashable` on GADT structs
 
 ### Changed
 - `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — cross-type `==` operators updated from `InductiveKeyPath<Root, some Any, Value>` to `some InductiveKeyPathElement<Root, Value>`
-- `Sources/InductiveKeyPath/InductiveKeyPath+CustomStringConvertible.swift` — removed `extension InductiveKeyPath: CustomStringConvertible`; added `CustomStringConvertible` conformances to `InductiveKeyPathLeaf` and `InductiveKeyPathBranch`
+- `Sources/InductiveKeyPath/InductiveKeyPath+CustomStringConvertible.swift` — removed `extension InductiveKeyPath: CustomStringConvertible`; added `CustomStringConvertible` conformances to `InductiveKeyPath.Leaf` and `InductiveKeyPath.Branch`
 - `Sources/InductiveKeyPath/Macros.swift` — 3-param `#inductive<Root, Next, Value>` overload deleted; 2-param overload retained
 - `Sources/KeyPathAlgebra/InductiveKeyPath+Comparable.swift` — migrated from `extension InductiveKeyPath: Comparable` to `extension InductiveKeyPathElement`; parameter types `InductiveKeyPath<Root, some Any, some Any>` → `some InductiveKeyPathElement<Root, some Any>`
 - `Sources/KeyPathAlgebra/InductiveKeyPath+ExtensionalEquality.swift` — `~=` redesigned as static member on `InductiveKeyPathElement` (cross-type) + same-type free function; `>=~`/`<=~`/`>~`/`<~` free functions updated to `some InductiveKeyPathElement<Root, some Any>`
 - `Sources/KeyPathAlgebra/KeyPathRelationship.swift` — `classify` parameter types updated to `some InductiveKeyPathElement<R, some Any>`
-- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — code generator updated to emit `InductiveKeyPathLeaf(step:name:)` and `InductiveKeyPathBranch(step:name:tail:)` instead of old `InductiveKeyPath(keyPath:name:)` and `InductiveKeyPath(_:name:_:name:)` patterns
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — code generator updated to emit `InductiveKeyPath.Leaf(step:name:)` and `InductiveKeyPath.Branch(step:name:tail:)` instead of old `InductiveKeyPath(keyPath:name:)` and `InductiveKeyPath(_:name:_:name:)` patterns
 - `Tests/InductiveMacroTests/MacroExpansionTests.swift` — snapshots updated to reflect new GADT struct expansion syntax
-- `Tests/InductiveKeyPathTests/KeyPathTests.swift` — all `InductiveKeyPath<R,N,V>(keyPath:name:)` → `InductiveKeyPathLeaf(step:name:)`; nested constructors → `InductiveKeyPathBranch(step:name:tail:)`; 3-param `#inductive` annotations removed
+- `Tests/InductiveKeyPathTests/KeyPathTests.swift` — all `InductiveKeyPath<R,N,V>(keyPath:name:)` → `InductiveKeyPath.Leaf(step:name:)`; nested constructors → `InductiveKeyPath.Branch(step:name:tail:)`; 3-param `#inductive` annotations removed
 - `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — redesigned for `AnyInductiveKeyPath` extensional equality model; intensional tests removed; cross-GADT-type `~=` tests added
 - `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — `isEqual(to:)` calls replaced with `~=`; GADT struct constructors used
 - `Sources/InductiveKeyPathExamples/ObserverPatternExamples.swift` — `makeEntry(path:)` migrated to `some InductiveKeyPathElement`; `InductiveKeyPath` constructors replaced; `AnyInductiveKeyPath<Blog, Int>` used as dictionary key type
-- `Sources/InductiveKeyPathExamples/TypeConstrainedFunctionExamples.swift` — `readPostField`/`readAuthorField` migrated to `InductiveKeyPathBranch<Blog, Post/Author, ...>` parameter; GADT struct construction used throughout
+- `Sources/InductiveKeyPathExamples/TypeConstrainedFunctionExamples.swift` — `readPostField`/`readAuthorField` migrated to `InductiveKeyPath.Branch<Blog, Post/Author, ...>` parameter; GADT struct construction used throughout
 - `Sources/InductiveKeyPathExamples/ExtensionalMatchExamples.swift` — 3-param annotations removed; `AnyInductiveKeyPath` extensional equality model documented
 - `Sources/InductiveKeyPathExamples/PartialOrderExamples.swift` — 3-param annotations removed
 - `Sources/InductiveKeyPathExamples/BasicExamples.swift` — print strings updated to describe `AnyInductiveKeyPath`
