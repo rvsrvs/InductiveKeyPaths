@@ -13,7 +13,7 @@ struct CasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.direct)"
         } expansion: {
-            "InductiveCasePathLeaf(casePath: \\Root1.Cases.direct, name: \"direct\")"
+            "InductiveCasePath.Leaf(casePath: \\Root1.Cases.direct, name: \"direct\")"
         }
     }
 
@@ -22,7 +22,7 @@ struct CasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.unit)"
         } expansion: {
-            "InductiveCasePathLeaf(casePath: \\Root1.Cases.unit, name: \"unit\")"
+            "InductiveCasePath.Leaf(casePath: \\Root1.Cases.unit, name: \"unit\")"
         }
     }
 
@@ -31,7 +31,7 @@ struct CasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.branch.left)"
         } expansion: {
-            "InductiveCasePathBranch(casePath: \\Root1.Cases.branch, name: \"branch\", tail: InductiveCasePathLeaf(casePath: \\.left, name: \"left\"))"
+            "InductiveCasePath.Branch(casePath: \\Root1.Cases.branch, name: \"branch\", tail: InductiveCasePath.Leaf(casePath: \\.left, name: \"left\"))"
         }
     }
 
@@ -40,7 +40,7 @@ struct CasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.branch.left.x)"
         } expansion: {
-            "InductiveCasePathBranch(casePath: \\Root1.Cases.branch, name: \"branch\", tail: InductiveCasePathBranch(casePath: \\.left, name: \"left\", tail: InductiveCasePathLeaf(casePath: \\.x, name: \"x\")))"
+            "InductiveCasePath.Branch(casePath: \\Root1.Cases.branch, name: \"branch\", tail: InductiveCasePath.Branch(casePath: \\.left, name: \"left\", tail: InductiveCasePath.Leaf(casePath: \\.x, name: \"x\")))"
         }
     }
 
@@ -80,7 +80,7 @@ struct AnyInductiveCasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.branch)"
         } expansion: {
-            "AnyInductiveCasePath(InductiveCasePathLeaf(casePath: \\Root1.Cases.branch, name: \"branch\"))"
+            "AnyInductiveCasePath(InductiveCasePath.Leaf(casePath: \\Root1.Cases.branch, name: \"branch\"))"
         }
     }
 }

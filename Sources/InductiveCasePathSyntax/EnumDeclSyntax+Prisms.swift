@@ -6,8 +6,11 @@ public extension EnumDeclSyntax {
     /// Builds `public enum Prisms { ... }` with static InductiveCasePath leaves and PrismTypes node structs.
     init(prisms cases: [CaseInfo], for typeName: String) throws {
         let layer2: [MemberBlockItemSyntax] = cases.map { c in
-            let inductiveCasePathType = TypeSyntax(IdentifierTypeSyntax(
-                name: .identifier("InductiveCasePathLeaf"),
+            // Build InductiveCasePath.Leaf<TypeName, ValueType> as a member type
+            let leafMemberType = TypeSyntax(MemberTypeSyntax(
+                baseType: TypeSyntax(IdentifierTypeSyntax(name: .identifier("InductiveCasePath"))),
+                period: .periodToken(),
+                name: .identifier("Leaf"),
                 genericArgumentClause: GenericArgumentClauseSyntax(arguments: GenericArgumentListSyntax([
                     GenericArgumentSyntax(
                         argument: .type(TypeSyntax(IdentifierTypeSyntax(name: .identifier(typeName)))),
@@ -41,7 +44,11 @@ public extension EnumDeclSyntax {
                 closingQuote: .stringQuoteToken()
             ))
             let leafCall = FunctionCallExprSyntax(
-                calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePathLeaf"))),
+                calledExpression: ExprSyntax(MemberAccessExprSyntax(
+                    base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
+                    period: .periodToken(),
+                    name: .identifier("Leaf")
+                )),
                 leftParen: .leftParenToken(),
                 arguments: LabeledExprListSyntax([
                     LabeledExprSyntax(
@@ -69,7 +76,7 @@ public extension EnumDeclSyntax {
                         pattern: IdentifierPatternSyntax(identifier: .identifier(c.name)),
                         typeAnnotation: TypeAnnotationSyntax(
                             colon: .colonToken(trailingTrivia: .space),
-                            type: inductiveCasePathType
+                            type: leafMemberType
                         ),
                         initializer: InitializerClauseSyntax(
                             equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),

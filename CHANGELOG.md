@@ -4,6 +4,33 @@
 
 ---
 
+## [Plan 2.7 — Phase 1] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.7 (GADT Constructor Namespacing and Pattern Matching).
+**Phase goal:** Introduce `enum InductiveKeyPath` and `enum InductiveCasePath` as caseless namespace containers; move `Leaf` and `Branch` structs inside each; update every reference site (protocols, extensions, macros, macro expansion tests, production tests) to the namespaced names.
+
+### Added
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — caseless namespace enum containing `Leaf<Root,Value>` and `Branch<Root,Next,Tail>` structs
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — caseless namespace enum containing `Leaf<Root,Value>` and `Branch<Root,Next,Tail>` structs
+
+### Removed
+- `Sources/InductiveKeyPath/InductiveKeyPathLeaf.swift` — content merged into `InductiveKeyPath.swift`
+- `Sources/InductiveKeyPath/InductiveKeyPathBranch.swift` — content merged into `InductiveKeyPath.swift`
+- `Sources/InductiveCasePath/InductiveCasePathLeaf.swift` — content merged into `InductiveCasePath.swift`
+- `Sources/InductiveCasePath/InductiveCasePathBranch.swift` — content merged into `InductiveCasePath.swift`
+
+### Changed
+- Macro syntax helpers (`ExprSyntax+InductiveKeyPath.swift`, `ExprSyntax+InductiveCasePath.swift`, `EnumDeclSyntax+Prisms.swift`) — emit `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveCasePath.Leaf`, `InductiveCasePath.Branch` via `MemberAccessExprSyntax` / `MemberTypeSyntax`
+- All example files and test files — flat constructor calls updated to namespaced forms (`InductiveKeyPath.Leaf(...)`, `InductiveKeyPath.Branch(...)`, `InductiveCasePath.Leaf(...)`, `InductiveCasePath.Branch(...)`)
+- Macro expansion test strings in `MacroExpansionTests.swift`, `CasePathExpansionTests.swift`, `PrismMacroExpansionTests.swift` — expected output updated to namespaced names
+
+### Build
+- Clean build ✓ — 203/203 tests pass, zero warnings, zero swiftlint violations.
+
+---
+
 ## [Plan 2.6 — Phase 6] — 2026-07-18
 
 ### Context

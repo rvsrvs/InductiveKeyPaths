@@ -1,11 +1,11 @@
 import InductiveKeyPath
 import KeyPathAlgebra
 
-/// Demonstrates how InductiveKeyPathBranch<Root, Next, Tail> enables functions
+/// Demonstrates how InductiveKeyPath.Branch<Root, Next, Tail> enables functions
 /// that only accept paths passing through a specific intermediate type.
 ///
 /// Plain `KeyPath<Blog, Value>` cannot express this — any path from Blog to
-/// Value is accepted. `InductiveKeyPathBranch<Blog, Post, some InductiveKeyPathElement<Post, V>>`
+/// Value is accepted. `InductiveKeyPath.Branch<Blog, Post, some InductiveKeyPathElement<Post, V>>`
 /// restricts callers to paths whose first hop lands on Post, which the compiler
 /// enforces at the call site.
 public func runTypeConstrainedFunctionExamples() {
@@ -33,33 +33,33 @@ public func runTypeConstrainedFunctionExamples() {
     /// The Next=Post constraint is enforced at the call site — you cannot
     /// accidentally pass an author path here.
     func readPostField<V>(
-        _ path: InductiveKeyPathBranch<Blog, Post, some InductiveKeyPathElement<Post, V>>,
+        _ path: InductiveKeyPath.Branch<Blog, Post, some InductiveKeyPathElement<Post, V>>,
         from blog: Blog
     ) -> V {
         blog[keyPath: path.keyPath]
     }
 
-    let postTitle = InductiveKeyPathBranch(
+    let postTitle = InductiveKeyPath.Branch(
         step: \Blog.featured, name: "featured",
-        tail: InductiveKeyPathLeaf(step: \Post.title, name: "title")
+        tail: InductiveKeyPath.Leaf(step: \Post.title, name: "title")
     )
-    let postViews = InductiveKeyPathBranch(
+    let postViews = InductiveKeyPath.Branch(
         step: \Blog.featured, name: "featured",
-        tail: InductiveKeyPathBranch(
+        tail: InductiveKeyPath.Branch(
             step: \Post.engagement, name: "engagement",
-            tail: InductiveKeyPathLeaf(step: \Engagement.views, name: "views")
+            tail: InductiveKeyPath.Leaf(step: \Engagement.views, name: "views")
         )
     )
-    let postLikes = InductiveKeyPathBranch(
+    let postLikes = InductiveKeyPath.Branch(
         step: \Blog.featured, name: "featured",
-        tail: InductiveKeyPathBranch(
+        tail: InductiveKeyPath.Branch(
             step: \Post.engagement, name: "engagement",
-            tail: InductiveKeyPathLeaf(step: \Engagement.likes, name: "likes")
+            tail: InductiveKeyPath.Leaf(step: \Engagement.likes, name: "likes")
         )
     )
-    let postWordCount = InductiveKeyPathBranch(
+    let postWordCount = InductiveKeyPath.Branch(
         step: \Blog.featured, name: "featured",
-        tail: InductiveKeyPathLeaf(step: \Post.wordCount, name: "wordCount")
+        tail: InductiveKeyPath.Leaf(step: \Post.wordCount, name: "wordCount")
     )
 
     print("Post-scoped paths (Next = Post):")
@@ -71,35 +71,35 @@ public func runTypeConstrainedFunctionExamples() {
 
     /// readAuthorField only accepts author-scoped paths.
     func readAuthorField<V>(
-        _ path: InductiveKeyPathBranch<Blog, Author, some InductiveKeyPathElement<Author, V>>,
+        _ path: InductiveKeyPath.Branch<Blog, Author, some InductiveKeyPathElement<Author, V>>,
         from blog: Blog
     ) -> V {
         blog[keyPath: path.keyPath]
     }
 
-    let authorName = InductiveKeyPathBranch(
+    let authorName = InductiveKeyPath.Branch(
         step: \Blog.owner, name: "owner",
-        tail: InductiveKeyPathLeaf(step: \Author.displayName, name: "displayName")
+        tail: InductiveKeyPath.Leaf(step: \Author.displayName, name: "displayName")
     )
-    let authorBio = InductiveKeyPathBranch(
+    let authorBio = InductiveKeyPath.Branch(
         step: \Blog.owner, name: "owner",
-        tail: InductiveKeyPathBranch(
+        tail: InductiveKeyPath.Branch(
             step: \Author.profile, name: "profile",
-            tail: InductiveKeyPathLeaf(step: \AuthorProfile.bio, name: "bio")
+            tail: InductiveKeyPath.Leaf(step: \AuthorProfile.bio, name: "bio")
         )
     )
-    let authorFollowers = InductiveKeyPathBranch(
+    let authorFollowers = InductiveKeyPath.Branch(
         step: \Blog.owner, name: "owner",
-        tail: InductiveKeyPathBranch(
+        tail: InductiveKeyPath.Branch(
             step: \Author.stats, name: "stats",
-            tail: InductiveKeyPathLeaf(step: \AuthorStats.followers, name: "followers")
+            tail: InductiveKeyPath.Leaf(step: \AuthorStats.followers, name: "followers")
         )
     )
-    let authorViews = InductiveKeyPathBranch(
+    let authorViews = InductiveKeyPath.Branch(
         step: \Blog.owner, name: "owner",
-        tail: InductiveKeyPathBranch(
+        tail: InductiveKeyPath.Branch(
             step: \Author.stats, name: "stats",
-            tail: InductiveKeyPathLeaf(step: \AuthorStats.totalViews, name: "totalViews")
+            tail: InductiveKeyPath.Leaf(step: \AuthorStats.totalViews, name: "totalViews")
         )
     )
 
@@ -115,15 +115,15 @@ public func runTypeConstrainedFunctionExamples() {
     //
     //   readPostField(authorName,  from: blog)
     //   // error: cannot convert value of type
-    //   //   'InductiveKeyPathBranch<Blog, Author, ...>'
+    //   //   'InductiveKeyPath.Branch<Blog, Author, ...>'
     //   //   to expected argument type
-    //   //   'InductiveKeyPathBranch<Blog, Post, ...>'
+    //   //   'InductiveKeyPath.Branch<Blog, Post, ...>'
     //
     //   readAuthorField(postViews, from: blog)
     //   // error: cannot convert value of type
-    //   //   'InductiveKeyPathBranch<Blog, Post, ...>'
+    //   //   'InductiveKeyPath.Branch<Blog, Post, ...>'
     //   //   to expected argument type
-    //   //   'InductiveKeyPathBranch<Blog, Author, ...>'
+    //   //   'InductiveKeyPath.Branch<Blog, Author, ...>'
     //
     // With plain KeyPath<Blog, Int>, both calls would compile — the distinction
     // between "a path through Post" and "a path through Author" is invisible.

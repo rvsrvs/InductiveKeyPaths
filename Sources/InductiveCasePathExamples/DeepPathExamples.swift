@@ -14,7 +14,7 @@ public func runDeepPathExamples() {
     // MARK: Building the 2-hop path
 
     // #inductive constructs an AnyInductiveCasePath from a key path literal.
-    // The expansion emits InductiveCasePathBranch/Leaf GADT structs wrapped in AnyInductiveCasePath.
+    // The expansion emits InductiveCasePath.Branch/Leaf GADT structs wrapped in AnyInductiveCasePath.
     let dataPath = #inductive(\HttpOutcome.Cases.success.data)
     print("2-hop path: HttpOutcome → SuccessResult → String")
     print("  Type: AnyInductiveCasePath<HttpOutcome, String>")
@@ -77,7 +77,7 @@ public func runDeepPathExamples() {
 
     let successPath = HttpOutcome.Prisms.success
     print("1-hop path HttpOutcome.Prisms.success (for comparison):")
-    print("  Type:              InductiveCasePathLeaf<HttpOutcome, SuccessResult>")
+    print("  Type:              InductiveCasePath.Leaf<HttpOutcome, SuccessResult>")
     print("  componentKeyPaths: \(successPath.componentKeyPaths)")
     print("  To reach String you need the 2-hop path \(dataPath.componentKeyPaths).")
     print()

@@ -4,7 +4,7 @@ import TypeFamilies
 
 /// A type-erased `InductiveCasePathElement` for heterogeneous storage.
 ///
-/// Wrap an `InductiveCasePathLeaf` or `InductiveCasePathBranch` to erase the concrete
+/// Wrap an `InductiveCasePath.Leaf` or `InductiveCasePath.Branch` to erase the concrete
 /// GADT type. Heap allocation is explicit at the erasure site:
 /// `AnyInductiveCasePath(#inductive(\Root.Cases.caseName))`.
 /// Equality and hashing are extensional: based on `componentKeyPaths`.

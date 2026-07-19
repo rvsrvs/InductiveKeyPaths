@@ -191,16 +191,16 @@ Plan 2.6 Phase 7 (Commit & Tag) complete `[x]`. Tag `0.2.6` on HEAD.
 
 ### Checklist
 
-- [ ] `enum InductiveKeyPath` (caseless) contains `Leaf` and `Branch`; no top-level `InductiveKeyPathLeaf` / `InductiveKeyPathBranch` remain in `.swift` source
-- [ ] `enum InductiveCasePath` (caseless) contains `Leaf` and `Branch`; no top-level `InductiveCasePathLeaf` / `InductiveCasePathBranch` remain in `.swift` source
-- [ ] `XcodeGrep` for all four flat names in `.swift` files returns zero hits
-- [ ] Macro expansion tests updated; expected expansions show namespaced names
-- [ ] All 203 existing tests pass (names updated, semantics identical)
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `enum InductiveKeyPath` (caseless) contains `Leaf` and `Branch`; no top-level `InductiveKeyPathLeaf` / `InductiveKeyPathBranch` remain in `.swift` source
+- [x] `enum InductiveCasePath` (caseless) contains `Leaf` and `Branch`; no top-level `InductiveCasePathLeaf` / `InductiveCasePathBranch` remain in `.swift` source
+- [x] `XcodeGrep` for all four flat names in `.swift` files returns zero hits
+- [x] Macro expansion tests updated; expected expansions show namespaced names
+- [x] All 203 existing tests pass (names updated, semantics identical)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

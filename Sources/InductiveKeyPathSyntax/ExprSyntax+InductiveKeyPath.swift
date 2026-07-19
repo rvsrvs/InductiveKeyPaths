@@ -104,10 +104,14 @@ public extension ExprSyntax {
 // MARK: - Internal syntax helpers
 
 extension ExprSyntax {
-    // InductiveKeyPathLeaf(step: <anchor>, name: "<name>")
+    // InductiveKeyPath.Leaf(step: <anchor>, name: "<name>")
     init(inductiveKeyPathLeaf anchor: ExprSyntax, name: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPathLeaf"))),
+            calledExpression: ExprSyntax(MemberAccessExprSyntax(
+                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
+                period: .periodToken(),
+                name: .identifier("Leaf")
+            )),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
                 LabeledExprSyntax(
@@ -132,10 +136,14 @@ extension ExprSyntax {
         ))
     }
 
-    /// InductiveKeyPathBranch(step: <head>, name: "<headName>", tail: <tail>)
+    /// InductiveKeyPath.Branch(step: <head>, name: "<headName>", tail: <tail>)
     init(inductiveKeyPathBranch head: ExprSyntax, headName: String, tail: ExprSyntax) {
         self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPathBranch"))),
+            calledExpression: ExprSyntax(MemberAccessExprSyntax(
+                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
+                period: .periodToken(),
+                name: .identifier("Branch")
+            )),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
                 LabeledExprSyntax(

@@ -85,8 +85,8 @@ public struct InductiveMacro: ExpressionMacro {
 
 // MARK: - AnyInductiveKeyPathMacro
 
-/// Expands `#inductive(\Root.a.b)` to `AnyInductiveKeyPath(InductiveKeyPathBranch(step: \Root.a, name: "a", tail:
-/// InductiveKeyPathLeaf(step: \.b, name: "b")))`,
+/// Expands `#inductive(\Root.a.b)` to `AnyInductiveKeyPath(InductiveKeyPath.Branch(step: \Root.a, name: "a", tail:
+/// InductiveKeyPath.Leaf(step: \.b, name: "b")))`,
 /// erasing the intermediate type so the caller doesn't need to annotate it.
 public struct AnyInductiveKeyPathMacro: ExpressionMacro {
     public static func expansion(

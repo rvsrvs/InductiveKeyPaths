@@ -25,16 +25,16 @@ struct InductiveMacroRuntimeTests {
     @Test
     func leaf_equalsManualLeaf() {
         let ikp = #inductive(\Base1.i)
-        let expected = InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+        let expected = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
         #expect(expected ~= ikp)
     }
 
     @Test
     func twoComponents_equalsManual() {
         let ikp = #inductive(\Parent1.base1.i)
-        let expected = InductiveKeyPathBranch(
+        let expected = InductiveKeyPath.Branch(
             step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
         )
         #expect(expected ~= ikp)
     }
@@ -42,11 +42,11 @@ struct InductiveMacroRuntimeTests {
     @Test
     func threeComponents_equalsManual() {
         let ikp = #inductive(\GrandParent.parent1.base1.i)
-        let expected = InductiveKeyPathBranch(
+        let expected = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
         #expect(expected ~= ikp)
@@ -57,17 +57,17 @@ struct InductiveMacroRuntimeTests {
         let ikp = #inductive(
             \PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i
         )
-        let expected = InductiveKeyPathBranch(
+        let expected = InductiveKeyPath.Branch(
             step: \PrimalAncestor.ancestor, name: "ancestor",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Ancestor.greatGrandParent, name: "greatGrandParent",
-                tail: InductiveKeyPathBranch(
+                tail: InductiveKeyPath.Branch(
                     step: \GreatGrandParent.grandParent, name: "grandParent",
-                    tail: InductiveKeyPathBranch(
+                    tail: InductiveKeyPath.Branch(
                         step: \GrandParent.parent1, name: "parent1",
-                        tail: InductiveKeyPathBranch(
+                        tail: InductiveKeyPath.Branch(
                             step: \Parent1.base1, name: "base1",
-                            tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
                         )
                     )
                 )

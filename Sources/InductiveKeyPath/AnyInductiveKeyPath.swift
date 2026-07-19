@@ -4,7 +4,7 @@ import TypeFamilies
 
 /// A type-erased `InductiveKeyPathElement` for heterogeneous storage.
 ///
-/// Wrap an `InductiveKeyPathLeaf` or `InductiveKeyPathBranch` to erase the concrete
+/// Wrap an `InductiveKeyPath.Leaf` or `InductiveKeyPath.Branch` to erase the concrete
 /// GADT type. Heap allocation is explicit at the erasure site:
 /// `AnyInductiveKeyPath(#inductive(\Root.a.b.c))`.
 /// Equality and hashing are extensional: based on `componentKeyPaths`.

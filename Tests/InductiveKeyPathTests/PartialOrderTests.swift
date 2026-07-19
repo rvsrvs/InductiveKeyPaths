@@ -18,32 +18,32 @@ struct InductiveKeyPathPartialOrderTests {
 
     @Test
     func identity_hasEmptyComponents() {
-        let gp1 = InductiveKeyPathLeaf(step: \GrandParent.self, name: "self")
+        let gp1 = InductiveKeyPath.Leaf(step: \GrandParent.self, name: "self")
         #expect(gp1.componentKeyPaths.isEmpty)
     }
 
     @Test
     func leaf_hasOneComponent() {
-        let p1 = InductiveKeyPathLeaf(step: \GrandParent.parent1, name: "parent1")
+        let p1 = InductiveKeyPath.Leaf(step: \GrandParent.parent1, name: "parent1")
         #expect(p1.componentKeyPaths == ["parent1"])
     }
 
     @Test
     func twoHop_hasTwoComponents() {
-        let b1 = InductiveKeyPathBranch(
+        let b1 = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathLeaf(step: \Parent1.base1, name: "base1")
+            tail: InductiveKeyPath.Leaf(step: \Parent1.base1, name: "base1")
         )
         #expect(b1.componentKeyPaths == ["parent1", "base1"])
     }
 
     @Test
     func threeHop_hasThreeComponents() {
-        let i = InductiveKeyPathBranch(
+        let i = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
         #expect(i.componentKeyPaths == ["parent1", "base1", "i"])
@@ -227,13 +227,13 @@ struct InductiveKeyPathPartialOrderTests {
 
     @Test
     func operators_greaterThanOrEqual_reflexive() {
-        let gp1 = InductiveKeyPathLeaf(step: \GrandParent.self, name: "self")
-        let p1 = InductiveKeyPathLeaf(step: \GrandParent.parent1, name: "parent1")
-        let i = InductiveKeyPathBranch(
+        let gp1 = InductiveKeyPath.Leaf(step: \GrandParent.self, name: "self")
+        let p1 = InductiveKeyPath.Leaf(step: \GrandParent.parent1, name: "parent1")
+        let i = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
         #expect(gp1 >= gp1)
@@ -243,12 +243,12 @@ struct InductiveKeyPathPartialOrderTests {
 
     @Test
     func operators_lessThanOrEqual_reflexive() {
-        let gp1 = InductiveKeyPathLeaf(step: \GrandParent.self, name: "self")
-        let i = InductiveKeyPathBranch(
+        let gp1 = InductiveKeyPath.Leaf(step: \GrandParent.self, name: "self")
+        let i = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
         #expect(gp1 <= gp1)
@@ -257,17 +257,17 @@ struct InductiveKeyPathPartialOrderTests {
 
     @Test
     func operators_greaterThanOrEqual_order() {
-        let gp1 = InductiveKeyPathLeaf(step: \GrandParent.self, name: "self")
-        let p1 = InductiveKeyPathLeaf(step: \GrandParent.parent1, name: "parent1")
-        let b1 = InductiveKeyPathBranch(
+        let gp1 = InductiveKeyPath.Leaf(step: \GrandParent.self, name: "self")
+        let p1 = InductiveKeyPath.Leaf(step: \GrandParent.parent1, name: "parent1")
+        let b1 = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathLeaf(step: \Parent1.base1, name: "base1")
+            tail: InductiveKeyPath.Leaf(step: \Parent1.base1, name: "base1")
         )
-        let i = InductiveKeyPathBranch(
+        let i = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
         #expect(gp1 >= p1)
@@ -282,17 +282,17 @@ struct InductiveKeyPathPartialOrderTests {
 
     @Test
     func operators_lessThanOrEqual_order() {
-        let gp1 = InductiveKeyPathLeaf(step: \GrandParent.self, name: "self")
-        let p1 = InductiveKeyPathLeaf(step: \GrandParent.parent1, name: "parent1")
-        let b1 = InductiveKeyPathBranch(
+        let gp1 = InductiveKeyPath.Leaf(step: \GrandParent.self, name: "self")
+        let p1 = InductiveKeyPath.Leaf(step: \GrandParent.parent1, name: "parent1")
+        let b1 = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathLeaf(step: \Parent1.base1, name: "base1")
+            tail: InductiveKeyPath.Leaf(step: \Parent1.base1, name: "base1")
         )
-        let i = InductiveKeyPathBranch(
+        let i = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
         #expect(i <= b1)
@@ -307,13 +307,13 @@ struct InductiveKeyPathPartialOrderTests {
 
     @Test
     func operators_strictGreaterThan() {
-        let gp1 = InductiveKeyPathLeaf(step: \GrandParent.self, name: "self")
-        let p1 = InductiveKeyPathLeaf(step: \GrandParent.parent1, name: "parent1")
-        let i = InductiveKeyPathBranch(
+        let gp1 = InductiveKeyPath.Leaf(step: \GrandParent.self, name: "self")
+        let p1 = InductiveKeyPath.Leaf(step: \GrandParent.parent1, name: "parent1")
+        let i = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
         #expect(gp1 > p1)
@@ -325,17 +325,17 @@ struct InductiveKeyPathPartialOrderTests {
 
     @Test
     func operators_strictLessThan() {
-        let gp1 = InductiveKeyPathLeaf(step: \GrandParent.self, name: "self")
-        let p1 = InductiveKeyPathLeaf(step: \GrandParent.parent1, name: "parent1")
-        let b1 = InductiveKeyPathBranch(
+        let gp1 = InductiveKeyPath.Leaf(step: \GrandParent.self, name: "self")
+        let p1 = InductiveKeyPath.Leaf(step: \GrandParent.parent1, name: "parent1")
+        let b1 = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathLeaf(step: \Parent1.base1, name: "base1")
+            tail: InductiveKeyPath.Leaf(step: \Parent1.base1, name: "base1")
         )
-        let i = InductiveKeyPathBranch(
+        let i = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
         #expect(i < b1)

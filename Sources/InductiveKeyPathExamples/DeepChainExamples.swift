@@ -15,7 +15,7 @@ private struct DeepChainPaths {
 ///
 /// The macro's code generator uses a uniform recursive strategy: for chains of
 /// 1 component it emits a leaf call; for 2 or more components it prepends the
-/// first key path around a recursively nested InductiveKeyPathBranch tail.
+/// first key path around a recursively nested InductiveKeyPath.Branch tail.
 /// These examples confirm that componentKeyPaths and the partial order work
 /// correctly at any depth.
 public func runDeepChainExamples() {
@@ -77,17 +77,17 @@ public func runDeepChainExamples() {
     print()
 
     // Extensional equality — same component sequence means ~=, regardless of how constructed.
-    let headcountManual = InductiveKeyPathBranch(
+    let headcountManual = InductiveKeyPath.Branch(
         step: \Company.division, name: "division",
-        tail: InductiveKeyPathBranch(
+        tail: InductiveKeyPath.Branch(
             step: \Division.region, name: "region",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Region.hub, name: "hub",
-                tail: InductiveKeyPathBranch(
+                tail: InductiveKeyPath.Branch(
                     step: \Hub.department, name: "department",
-                    tail: InductiveKeyPathBranch(
+                    tail: InductiveKeyPath.Branch(
                         step: \Department.team, name: "team",
-                        tail: InductiveKeyPathLeaf(step: \Team.headcount, name: "headcount")
+                        tail: InductiveKeyPath.Leaf(step: \Team.headcount, name: "headcount")
                     )
                 )
             )

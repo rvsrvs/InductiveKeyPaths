@@ -76,20 +76,20 @@ struct ExtensionalMatchTests {
 
     @Test
     func crossType_identityFirst_extensionallyEqual() {
-        let leaf1 = InductiveKeyPathBranch(
+        let leaf1 = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
-        let leaf3 = InductiveKeyPathBranch(
+        let leaf3 = InductiveKeyPath.Branch(
             step: \GrandParent.self, name: "self",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \GrandParent.parent1, name: "parent1",
-                tail: InductiveKeyPathBranch(
+                tail: InductiveKeyPath.Branch(
                     step: \Parent1.base1, name: "base1",
-                    tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i")
+                    tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
                 )
             )
         )
@@ -115,11 +115,11 @@ struct ExtensionalMatchTests {
     @Test
     func differentComponentSequence_doesNotExtensionallyMatch() {
         let viaBase1 = #inductive(\GrandParent.parent1.base1.i)
-        let viaBase2 = InductiveKeyPathBranch(
+        let viaBase2 = InductiveKeyPath.Branch(
             step: \GrandParent.parent1, name: "parent1",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Parent1.base2, name: "base2",
-                tail: InductiveKeyPathLeaf(step: \Base2.i, name: "i")
+                tail: InductiveKeyPath.Leaf(step: \Base2.i, name: "i")
             )
         )
         #expect(!(viaBase1 ~= viaBase2))

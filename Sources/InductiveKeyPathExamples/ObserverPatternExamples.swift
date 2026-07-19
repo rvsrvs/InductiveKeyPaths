@@ -43,11 +43,11 @@ public func runObserverPatternExamples() {
     let observers: [ObserverEntry] = [
         makeEntry(
             label: "whole-blog  (\\Blog.self)",
-            path: InductiveKeyPathLeaf(step: \Blog.self, name: "self")
+            path: InductiveKeyPath.Leaf(step: \Blog.self, name: "self")
         ),
         makeEntry(
             label: "featured    (\\Blog.featured)",
-            path: InductiveKeyPathLeaf(step: \Blog.featured, name: "featured")
+            path: InductiveKeyPath.Leaf(step: \Blog.featured, name: "featured")
         ),
         makeEntry(
             label: "engagement  (\\Blog.featured.engagement)",
@@ -97,11 +97,11 @@ public func runObserverPatternExamples() {
     // Two independently constructed paths representing the same chain.
     let keyA = #inductive(\Blog.featured.engagement.views)
     let keyB = AnyInductiveKeyPath(
-        InductiveKeyPathBranch(
+        InductiveKeyPath.Branch(
             step: \Blog.featured, name: "featured",
-            tail: InductiveKeyPathBranch(
+            tail: InductiveKeyPath.Branch(
                 step: \Post.engagement, name: "engagement",
-                tail: InductiveKeyPathLeaf(step: \Engagement.views, name: "views")
+                tail: InductiveKeyPath.Leaf(step: \Engagement.views, name: "views")
             )
         )
     )
