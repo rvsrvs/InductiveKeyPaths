@@ -75,8 +75,8 @@ public func runDeepPathExamples() {
 
     // MARK: Contrast: 1-hop path stops at SuccessResult
 
-    let successPath = HttpOutcome.Prisms.success
-    print("1-hop path HttpOutcome.Prisms.success (for comparison):")
+    let successPath = HttpOutcome.SuccessPath.value
+    print("1-hop path HttpOutcome.SuccessPath.value (for comparison):")
     print("  Type:              InductiveCasePath.Leaf<HttpOutcome, SuccessResult>")
     print("  componentKeyPaths: \(successPath.componentKeyPaths)")
     print("  To reach String you need the 2-hop path \(dataPath.componentKeyPaths).")

@@ -49,22 +49,24 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
         return try [ExtensionDeclSyntax(casePathable: cases, conformingTo: type)]
     }
 
-    // MARK: MemberMacro — Layer 2 + 3: Prisms enum
+    // MARK: MemberMacro — Layer 2: {CaseName}Path structs
 
     public static func expansion(
-        of _: AttributeSyntax,
+        of node: AttributeSyntax,
         providingMembersOf declaration: some DeclGroupSyntax,
         conformingTo _: [TypeSyntax],
-        in _: some MacroExpansionContext
+        in context: some MacroExpansionContext
     ) throws -> [DeclSyntax] {
         guard let enumDecl = declaration.as(EnumDeclSyntax.self) else {
+            context.diagnose(Diagnostic(node: node, message: PrismAttachedDiagnostic.mustBeAttachedToEnum))
             return []
         }
 
         let typeName = enumDecl.name.text
         let cases = collectCases(from: enumDecl)
-        let prismsDecl = try DeclSyntax(EnumDeclSyntax(prisms: cases, for: typeName))
-        return [prismsDecl]
+        return cases.map { c in
+            DeclSyntax(StructDeclSyntax(casePathStruct: c, typeName: typeName))
+        }
     }
 }
 

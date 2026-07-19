@@ -22,19 +22,8 @@ struct PrismMacroSingleValueExpansionTests {
             enum Status {
                 case active(Int)
 
-                public enum Prisms {
-                    public static let active: InductiveCasePath.Leaf<Status, Int> = InductiveCasePath.Leaf(casePath: \Status.Cases.active, name: "active")
-                    public struct ActiveNode: PrismTypes {
-                        public typealias Root = Status
-                        public typealias Predecessor = Status
-                        public typealias Value = Int
-                        public static var caseStep: CasePath<Status, Int> {
-                            \Status.Cases.active
-                        }
-                        public static var components: [String] {
-                            ["active"]
-                        }
-                    }
+                public struct ActivePath: DependentTypes {
+                    public static let value = InductiveCasePath.Leaf(casePath: \Status.Cases.active, name: "active")
                 }
             }
 
@@ -79,19 +68,8 @@ struct PrismMacroZeroValueExpansionTests {
             enum Flag {
                 case enabled
 
-                public enum Prisms {
-                    public static let enabled: InductiveCasePath.Leaf<Flag, Void> = InductiveCasePath.Leaf(casePath: \Flag.Cases.enabled, name: "enabled")
-                    public struct EnabledNode: PrismTypes {
-                        public typealias Root = Flag
-                        public typealias Predecessor = Flag
-                        public typealias Value = Void
-                        public static var caseStep: CasePath<Flag, Void> {
-                            \Flag.Cases.enabled
-                        }
-                        public static var components: [String] {
-                            ["enabled"]
-                        }
-                    }
+                public struct EnabledPath: DependentTypes {
+                    public static let value = InductiveCasePath.Leaf(casePath: \Flag.Cases.enabled, name: "enabled")
                 }
             }
 
@@ -136,19 +114,8 @@ struct PrismMacroMultiValueExpansionTests {
             enum Result {
                 case failure(Int, String)
 
-                public enum Prisms {
-                    public static let failure: InductiveCasePath.Leaf<Result, (Int, String)> = InductiveCasePath.Leaf(casePath: \Result.Cases.failure, name: "failure")
-                    public struct FailureNode: PrismTypes {
-                        public typealias Root = Result
-                        public typealias Predecessor = Result
-                        public typealias Value = (Int, String)
-                        public static var caseStep: CasePath<Result, (Int, String)> {
-                            \Result.Cases.failure
-                        }
-                        public static var components: [String] {
-                            ["failure"]
-                        }
-                    }
+                public struct FailurePath: DependentTypes {
+                    public static let value = InductiveCasePath.Leaf(casePath: \Result.Cases.failure, name: "failure")
                 }
             }
 
@@ -197,43 +164,16 @@ struct PrismMacroMixedShapeExpansionTests {
                 case rectangle(Double, Double)
                 case point
 
-                public enum Prisms {
-                    public static let circle: InductiveCasePath.Leaf<Shape, Double> = InductiveCasePath.Leaf(casePath: \Shape.Cases.circle, name: "circle")
-                    public static let rectangle: InductiveCasePath.Leaf<Shape, (Double, Double)> = InductiveCasePath.Leaf(casePath: \Shape.Cases.rectangle, name: "rectangle")
-                    public static let point: InductiveCasePath.Leaf<Shape, Void> = InductiveCasePath.Leaf(casePath: \Shape.Cases.point, name: "point")
-                    public struct CircleNode: PrismTypes {
-                        public typealias Root = Shape
-                        public typealias Predecessor = Shape
-                        public typealias Value = Double
-                        public static var caseStep: CasePath<Shape, Double> {
-                            \Shape.Cases.circle
-                        }
-                        public static var components: [String] {
-                            ["circle"]
-                        }
-                    }
-                    public struct RectangleNode: PrismTypes {
-                        public typealias Root = Shape
-                        public typealias Predecessor = Shape
-                        public typealias Value = (Double, Double)
-                        public static var caseStep: CasePath<Shape, (Double, Double)> {
-                            \Shape.Cases.rectangle
-                        }
-                        public static var components: [String] {
-                            ["rectangle"]
-                        }
-                    }
-                    public struct PointNode: PrismTypes {
-                        public typealias Root = Shape
-                        public typealias Predecessor = Shape
-                        public typealias Value = Void
-                        public static var caseStep: CasePath<Shape, Void> {
-                            \Shape.Cases.point
-                        }
-                        public static var components: [String] {
-                            ["point"]
-                        }
-                    }
+                public struct CirclePath: DependentTypes {
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.circle, name: "circle")
+                }
+
+                public struct RectanglePath: DependentTypes {
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.rectangle, name: "rectangle")
+                }
+
+                public struct PointPath: DependentTypes {
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.point, name: "point")
                 }
             }
 

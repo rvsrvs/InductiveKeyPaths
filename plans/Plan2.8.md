@@ -460,18 +460,18 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `@Prism(casePath:)` macro declared in `AttachedMacros.swift` with correct `@attached` attributes
-- [ ] `PrismCasePathAttachedMacro` implemented; 1-hop (Leaf) and multi-hop (Branch) expansions verified
-- [ ] `@Prism` enum annotation — `{CaseName}Path` structs generated directly on enum extension; no `Prisms` namespace
-- [ ] Layer 1 (`CasePathable`) generation confirmed unchanged
-- [ ] `PrismTypes` deleted from `Sources/`; `XcodeGrep` returns zero hits in `.swift` files
-- [ ] All `Prisms.` and `PrismTypes` usage removed from tests and fixtures
-- [ ] Macro expansion tests updated for all `@Prism`-annotated cases
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `@Prism(casePath:)` macro declared in `AttachedMacros.swift` with correct `@attached` attributes
+- [x] `PrismCasePathAttachedMacro` implemented; 1-hop (Leaf) and multi-hop (Branch) expansions verified
+- [x] `@Prism` enum annotation — `{CaseName}Path` structs generated directly on enum extension; no `Prisms` namespace
+- [x] Layer 1 (`CasePathable`) generation confirmed unchanged
+- [x] `PrismTypes` deleted from `Sources/`; `XcodeGrep` returns zero hits in `.swift` files
+- [x] All `Prisms.` and `PrismTypes` usage removed from tests and fixtures
+- [x] Macro expansion tests updated for all `@Prism`-annotated cases
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

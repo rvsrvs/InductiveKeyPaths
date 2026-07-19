@@ -166,14 +166,14 @@ struct InductiveCasePathPrismLawTests {
 
     @Test
     func law1_singleValueCase() {
-        let path = Color.Prisms.red
+        let path = Color.RedPath.value
         let value = 128
         #expect(path.preview(path.review(value)) == value)
     }
 
     @Test
     func law1_zeroValueCase() {
-        let path = Color.Prisms.transparent
+        let path = Color.TransparentPath.value
         let reviewed = path.review(())
         #expect(path.preview(reviewed) != nil)
     }
@@ -182,7 +182,7 @@ struct InductiveCasePathPrismLawTests {
 
     @Test
     func law2_matchingCase() {
-        let path = Color.Prisms.red
+        let path = Color.RedPath.value
         let root = Color.red(200)
         if let value = path.preview(root) {
             #expect(path.review(value) == root)
@@ -193,7 +193,7 @@ struct InductiveCasePathPrismLawTests {
 
     @Test
     func law2_nonMatchingCase_previewNil() {
-        let path = Color.Prisms.red
+        let path = Color.RedPath.value
         let root = Color.transparent
         #expect(path.preview(root) == nil)
     }

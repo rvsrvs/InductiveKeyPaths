@@ -4,6 +4,37 @@
 
 ---
 
+## [Plan 2.8 — Phase 2] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.8 (GADT Value Promotion: `@Lens` and `@Prism` Rework).
+**Phase goal:** Add `@Prism(casePath:)` macro form on empty structs; update the `@Prism` enum annotation to emit `{CaseName}Path: DependentTypes` directly on the enum extension; remove the `Prisms` namespace and `PrismTypes`; migrate all affected tests and examples.
+
+### Added
+- `Sources/OpticsMacros/PrismCasePathAttachedMacro.swift` — new `PrismCasePathAttachedMacro: ExtensionMacro` implementing `@Prism(casePath:)`; parses `\Root.Cases.caseName` key path, strips the `Cases` accessor, and emits `extension S: DependentTypes { public static let value = InductiveCasePath.Leaf(...) }`
+- `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` — two new helpers: `init(casePathKeyPath:caseName:)` builds `\Root.Cases.caseName` key path syntax; `init(inductiveCasePathStruct:caseName:)` composes a `Leaf` expression with the correct case-path anchor
+- `Sources/OpticsMacros/Plugin.swift` — `PrismCasePathAttachedMacro.self` registered in `providingMacros`
+
+### Changed
+- `Sources/InductiveKeyPath/AttachedMacros.swift` (InductiveCasePath module) — `@Prism` enum form updated: `@attached(member, names: arbitrary)` replaces `names: named(Prisms)`; `@Prism(casePath:)` macro declaration added
+- `Sources/OpticsMacros/PrismAttachedMacro.swift` — `MemberMacro` expansion now emits `{CaseName}Path: DependentTypes` structs directly on the enum; no longer generates `enum Prisms` namespace
+- `Sources/InductiveCasePathSyntax/EnumDeclSyntax+Prisms.swift` — renamed and rewritten: `StructDeclSyntax(casePathStruct:typeName:)` replaces old `prisms:for:` enum builder
+- All example files (`BasicExamples.swift`, `PrismLawExamples.swift`, `DeepPathExamples.swift`, `PartialOrderExamples.swift`) — `HttpOutcome.Prisms.success` → `HttpOutcome.SuccessPath.value` etc.
+- `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — `Color.Prisms.red` → `Color.RedPath.value`
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — all four expansion tests updated to reflect `{CaseName}Path` struct output
+- `Tests/CasePathAlgebraTests/PrismProtocolTests.swift` — Group 3 and Group 4 tests migrated to new API: `NetworkError.TimeoutPath.value.preview(...)`, `componentKeyPaths`; cross-type inequality test uses `componentKeyPaths !=` instead of `~=`
+- `Sources/TypeFamilies/CasePathable.swift` — `SeeAlso` updated from `PrismTypes` to `DependentTypes`
+
+### Removed
+- `Sources/TypeFamilies/PrismTypes.swift` — protocol and associated types removed; hard break
+- `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — `PrismTypes`-typed algebra operators removed
+
+### Build
+- Clean build ✓ — 210/210 tests pass; zero warnings.
+
+---
+
 ## [Plan 2.8 — Phase 1] — 2026-07-19
 
 ### Context

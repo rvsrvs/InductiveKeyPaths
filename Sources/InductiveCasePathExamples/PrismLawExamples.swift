@@ -17,7 +17,7 @@ public func runPrismLawExamples() {
     // MARK: Law 1 — preview ∘ review == id
 
     // Int payload: clientError(Int)
-    let clientPath = HttpOutcome.Prisms.clientError
+    let clientPath = HttpOutcome.ClientErrorPath.value
     let code = 503
     let roundTripped = clientPath.preview(clientPath.review(code))
     print("Law 1 — preview(review(v)) == Some(v):")
@@ -29,7 +29,7 @@ public func runPrismLawExamples() {
     print()
 
     // Void payload: pending
-    let pendingPath = HttpOutcome.Prisms.pending
+    let pendingPath = HttpOutcome.PendingPath.value
     let pendingMatches = pendingPath.preview(pendingPath.review(())) != nil
     print("  pendingPath.review(()) → .pending")
     print("  pendingPath.preview(.pending) → \(pendingMatches ? "Some(())" : "nil")")
@@ -37,7 +37,7 @@ public func runPrismLawExamples() {
     print()
 
     // Multi-value payload: serverError(Int, String)
-    let serverPath = HttpOutcome.Prisms.serverError
+    let serverPath = HttpOutcome.ServerErrorPath.value
     let payload = (500, "Internal Server Error")
     if let extracted = serverPath.preview(serverPath.review(payload)) {
         print("  serverPath.review((500, \"...\")) → .serverError(500, \"...\")")

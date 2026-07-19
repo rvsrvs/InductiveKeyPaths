@@ -20,8 +20,8 @@ public func runPartialOrderExamples() {
     //   redirectPath  = ["success", "redirect"] (2 hops — sibling of dataPath)
     //   clientPath    = ["clientError"]         (1 hop — unrelated to the success branch)
     //
-    let successPath = HttpOutcome.Prisms.success // InductiveCasePath.Leaf<HttpOutcome, SuccessResult>
-    let clientPath = HttpOutcome.Prisms.clientError // InductiveCasePath.Leaf<HttpOutcome, Int>
+    let successPath = HttpOutcome.SuccessPath.value // InductiveCasePath.Leaf<HttpOutcome, SuccessResult>
+    let clientPath = HttpOutcome.ClientErrorPath.value // InductiveCasePath.Leaf<HttpOutcome, Int>
 
     let dataPath: AnyInductiveCasePath<HttpOutcome, String> =
         #inductive(\HttpOutcome.Cases.success.data)

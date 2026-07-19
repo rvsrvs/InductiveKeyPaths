@@ -1,20 +1,20 @@
 import TypeFamilies
 
-// MARK: - @Prism
+// MARK: - @Prism (enum annotation)
 
-/// Generates all three optic layers from an enum annotation:
-/// - Layer 1: `CasePathable` + `AllCasePaths` conformance
-/// - Layer 2 + 3: `Prisms` namespace with `InductiveCasePath` statics and `PrismTypes` node structs
+/// Generates case-path optic layers from an enum annotation:
+/// - Layer 1: `CasePathable` + `AllCasePaths` conformance (via `@attached(extension)`)
+/// - Layer 2: `{CaseName}Path` structs conforming to `DependentTypes` (via `@attached(member)`)
 ///
 ///     @Prism
 ///     public enum OrgUnit { case division(Division); case contractor(String); case inactive }
 ///
 /// The macro is applied to an enum and produces:
 /// - `extension OrgUnit: CasePathable { public struct AllCasePaths { ... } }`
-/// - `public enum Prisms { ... }` as a member of `OrgUnit`
+/// - `public struct DivisionPath: DependentTypes { ... }` etc. as direct members of the enum
 @attached(
     member,
-    names: named(Prisms)
+    names: arbitrary
 )
 @attached(
     extension,
@@ -25,6 +25,23 @@ public macro Prism() = #externalMacro(
     module: "OpticsMacros",
     type: "PrismAttachedMacro"
 )
+
+// MARK: - @Prism(casePath:) (struct annotation)
+
+/// Promotes a case key path literal to a `DependentTypes`-conforming type.
+/// The annotated struct must be empty. The macro generates a single extension
+/// conforming to `DependentTypes` with `static let value` holding the promoted
+/// `InductiveCasePath.Leaf` or `InductiveCasePath.Branch` value.
+///
+/// Usage:
+///
+///     @Prism(casePath: \OrgUnit.Cases.division)
+///     public struct OrgUnitDivisionPath {}
+///
+@attached(extension, conformances: DependentTypes, names: named(value))
+public macro Prism<Root, Value>(
+    casePath: CasePath<Root, Value>
+) = #externalMacro(module: "OpticsMacros", type: "PrismCasePathAttachedMacro")
 
 // MARK: - #inductive (CasePath overload)
 
