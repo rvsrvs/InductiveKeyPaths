@@ -59,6 +59,22 @@ extension AnyInductiveKeyPath: InductiveKeyPathElement {
             case .branch: branchFn(self)
         }
     }
+
+    /// `accept` for the branch case is unsupported: the concrete Branch type was erased at init.
+    /// AnyInductiveKeyPath is removed in Phase 3; use the structural fold directly until then.
+    public func accept<V: InductiveKeyPathVisitor>(_ visitor: inout V) -> V.Result
+        where V.Root == Root, V.Value == Value
+    {
+        switch _storage {
+            case let .leaf(l): l.accept(&visitor)
+            case .branch:
+                preconditionFailure(
+                    "accept on AnyInductiveKeyPath branch is unsupported: " +
+                        "the concrete Branch type was erased at initialisation. " +
+                        "Use fold(leaf:branch:) directly. AnyInductiveKeyPath is removed in Phase 3."
+                )
+        }
+    }
 }
 
 // MARK: - Cross-type equality

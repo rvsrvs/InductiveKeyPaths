@@ -4,6 +4,37 @@
 
 ---
 
+## [Plan 2.9 — Phase 2] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Visitor Protocol + accept + Ergonomic fold).
+**Phase goal:** Introduce `InductiveKeyPathVisitor` and `InductiveCasePathVisitor` protocols, promote `accept` to a protocol requirement on both element protocols, implement a private `FoldVisitor` adapter, and add the ergonomic `fold(leaf:branch:(any)->R)` default extension.
+
+### Added
+
+- `Sources/InductiveKeyPath/InductiveKeyPathVisitor.swift` — `InductiveKeyPathVisitor` protocol with `visitLeaf` and generic `visitBranch<Next,Tail>` requirements; static dispatch, no heap allocation.
+- `Sources/InductiveCasePath/InductiveCasePathVisitor.swift` — `InductiveCasePathVisitor` protocol in parallel.
+- `Sources/InductiveKeyPath/InductiveKeyPath+ErgonomicFold.swift` — private `FoldVisitor<Root,Value,R>` adapter and public ergonomic `fold(leaf:branch:(any InductiveKeyPathElement)->R)` extension on `InductiveKeyPathElement`.
+- `Sources/InductiveCasePath/InductiveCasePath+ErgonomicFold.swift` — parallel `FoldVisitor` and ergonomic fold for `InductiveCasePathElement`.
+- `Tests/InductiveKeyPathTests/InductiveKeyPathVisitorTests.swift` — visitor dispatch correctness, fold/accept equivalence, and catamorphism law tests for `InductiveKeyPath`.
+- `Tests/InductiveCasePathTests/InductiveCasePathVisitorTests.swift` — parallel visitor and fold/accept tests for `InductiveCasePath`.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `accept<V: InductiveKeyPathVisitor>` added as protocol requirement.
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `accept` implemented on `Leaf` and `Branch`; static dispatch to `visitLeaf`/`visitBranch`.
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `accept` implemented; leaf case delegates to stored `Leaf.accept`; branch case is a documented `preconditionFailure` (type erased; removed in Phase 3).
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — `accept<V: InductiveCasePathVisitor>` added as protocol requirement.
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — `accept` implemented on `Leaf` and `Branch`.
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `accept` implemented with the same placeholder pattern as `AnyInductiveKeyPath`.
+
+### Build
+
+- Clean build ✓ — 228/228 tests pass; zero warnings; `swiftformat` and `swiftlint` clean.
+
+---
+
 ## [Plan 2.9 — Phase 1] — 2026-07-19
 
 ### Context

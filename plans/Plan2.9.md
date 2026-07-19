@@ -415,20 +415,20 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `InductiveKeyPathVisitor` protocol defined with `visitLeaf` and `visitBranch<Next,Tail>` requirements
-- [ ] `InductiveCasePathVisitor` protocol defined in parallel
-- [ ] `accept<V>` protocol requirement added to `InductiveKeyPathElement` and `InductiveCasePathElement`
-- [ ] `accept` implemented on all four concrete types (IKP.Leaf, IKP.Branch, ICP.Leaf, ICP.Branch)
-- [ ] `FoldVisitor` adapter implemented (private)
-- [ ] Ergonomic `fold(leaf:branch:(any)->R)` default extension added
-- [ ] Visitor dispatch correctness tests pass
-- [ ] `fold`/`accept` equivalence tests pass
-- [ ] `law-verify` passes for fold catamorphism laws
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `InductiveKeyPathVisitor` protocol defined with `visitLeaf` and `visitBranch<Next,Tail>` requirements
+- [x] `InductiveCasePathVisitor` protocol defined in parallel
+- [x] `accept<V>` protocol requirement added to `InductiveKeyPathElement` and `InductiveCasePathElement`
+- [x] `accept` implemented on all four concrete types (IKP.Leaf, IKP.Branch, ICP.Leaf, ICP.Branch)
+- [x] `FoldVisitor` adapter implemented (private)
+- [x] Ergonomic `fold(leaf:branch:(any)->R)` default extension added
+- [x] Visitor dispatch correctness tests pass
+- [x] `fold`/`accept` equivalence tests pass
+- [x] `law-verify` passes for fold catamorphism laws
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

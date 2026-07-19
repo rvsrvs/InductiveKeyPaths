@@ -75,6 +75,12 @@ public enum InductiveCasePath {
         ) -> R {
             leaf(self)
         }
+
+        public func accept<V: InductiveCasePathVisitor>(_ visitor: inout V) -> V.Result
+            where V.Root == Root, V.Value == Value
+        {
+            visitor.visitLeaf(self)
+        }
     }
 
     // MARK: - Branch
@@ -144,6 +150,12 @@ public enum InductiveCasePath {
             branch: (Self) -> R
         ) -> R {
             branch(self)
+        }
+
+        public func accept<V: InductiveCasePathVisitor>(_ visitor: inout V) -> V.Result
+            where V.Root == Root, V.Value == Value
+        {
+            visitor.visitBranch(self)
         }
     }
 }

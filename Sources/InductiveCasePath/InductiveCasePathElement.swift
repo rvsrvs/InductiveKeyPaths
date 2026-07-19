@@ -29,6 +29,14 @@ public protocol InductiveCasePathElement<Root, Value> {
         branch: (Self) -> R
     ) -> R
 
+    /// Accepts a visitor, dispatching to `visitLeaf` or `visitBranch` with static dispatch.
+    ///
+    /// The compiler monomorphizes one copy per `(V, concrete Self)` pair — no heap allocation,
+    /// no existential box. Implement this as a protocol requirement (not a default extension)
+    /// to preserve the static-dispatch guarantee.
+    func accept<V: InductiveCasePathVisitor>(_ visitor: inout V) -> V.Result
+        where V.Root == Root, V.Value == Value
+
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool
 
     func preview(_ root: Root) -> Value?
