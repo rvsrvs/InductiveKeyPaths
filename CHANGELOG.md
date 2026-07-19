@@ -4,6 +4,34 @@
 
 ---
 
+## [Plan 2.8 — Phase 1] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.8 (GADT Value Promotion: `@Lens` and `@Prism` Rework).
+**Phase goal:** Rewrite `LensAttachedMacro.swift` to emit a single `DependentTypes<GADT>` conformance; remove `LensTypes`, `OpticPathTypes`, and `OpticTypes`; update all `@Lens` usages in tests and examples; confirm all tests green with zero warnings.
+
+### Changed
+- `Sources/OpticsMacros/LensAttachedMacro.swift` — `ExtensionMacro` now emits a single `extension S: DependentTypes` with `static let value = InductiveKeyPath.Leaf/Branch(...)`; `MemberMacro` returns `[]`; `wrongNamesCount` diagnostic case removed
+- `Sources/KeyPathAlgebra/AttachedMacros.swift` — reduced to two `@Lens` overloads (`KeyPath` and `PartialKeyPath` forms); `names:` overloads and old `@attached` attribute lists removed; DocC updated
+- `Sources/TypeFamilies/PrismTypes.swift` — decoupled from `OpticPathTypes` (which was removed); now a standalone protocol with its own `Root`, `Value`, `Predecessor` associated types; retained as a transitional protocol pending Phase 2
+
+### Removed
+- `Sources/TypeFamilies/LensTypes.swift` — protocol and `extension KeyPath: OpticTypes {}` retroactive conformance removed; hard break
+- `Sources/TypeFamilies/OpticPathTypes.swift` — protocol removed; hard break
+- `Sources/TypeFamilies/OpticTypes.swift` — protocol removed; hard break
+- `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — all `LensTypes`-typed algebra operators (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`, `isImmediateParent`) removed
+- `Sources/OpticsAlgebra/MixedPathAlgebra.swift` — `OpticPathTypes`-typed mixed operators removed; `OpticsAlgebra` target retained as a placeholder
+- `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — deleted; tests used `LensTypes` nested struct metatypes and `PrismTypes` node metatypes
+
+### Added
+- `Sources/OpticsAlgebra/OpticsAlgebra.swift` — placeholder file retaining the `OpticsAlgebra` product target while the module body is empty post-removal
+
+### Build
+- Clean build ✓ — 211/211 tests pass; zero warnings; `swiftformat` reformatted 2 example files (staged); `swiftlint` zero violations; code-review (low effort) no violations found.
+
+---
+
 ## [Plan 2.7 — Phase 5] — 2026-07-18
 
 ### Context

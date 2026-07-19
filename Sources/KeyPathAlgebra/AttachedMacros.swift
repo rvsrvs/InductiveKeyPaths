@@ -1,12 +1,14 @@
 // MARK: - @Lens (attached)
 
-/// Generates a `DependentTypes, OpticPathTypes, LensTypes` conformance for the
-/// outer struct **and** a fully-typed nested struct hierarchy — one named struct per hop — each
-/// itself conforming to all three protocols with its own prefix `value` KeyPath, `step`, and
-/// `components`.
+/// Promotes a key path to a `DependentTypes`-conforming type where `D` is the
+/// concrete GADT type — `InductiveKeyPath.Leaf` for single-hop paths, or
+/// `InductiveKeyPath.Branch<Root, Next, Tail>` for multi-hop paths.
 ///
-/// The root type can be supplied either inline in the key path literal or as an explicit
-/// generic argument:
+/// The annotated struct must be empty. The macro generates a single extension
+/// conforming to `DependentTypes` with `static let value` holding the promoted
+/// `InductiveKeyPath.Leaf` or `InductiveKeyPath.Branch` value.
+///
+/// Two equivalent syntactic forms are accepted:
 ///
 ///     // Rooted form — root type in the key path:
 ///     @Lens(keyPath: \Company.division.region.hub)
@@ -16,29 +18,8 @@
 ///     @Lens<Company>(keyPath: \.division.region.hub)
 ///     public struct CompanyDivisionRegionHub {}
 ///
-/// The outer struct is the root node of the hierarchy (`value = \Root.self`, `components = []`).
-/// Each nested struct carries `step` (single-hop KeyPath from its parent's Value) and
-/// `components` (accumulated per-hop AnyKeyPath array from Root to that node).
-///
-/// Intermediate struct names are derived by converting each key path component to
-/// UpperCamelCase (`division` → `Division`, `hubCity` → `HubCity`).
-///
 /// Can only be applied to a struct.
-@attached(member, names: named(Root), arbitrary)
-@attached(
-    extension,
-    conformances: DependentTypes,
-    OpticPathTypes,
-    LensTypes,
-    names: named(value),
-    named(next),
-    named(keyPath),
-    named(step),
-    named(components),
-    named(Predecessor),
-    named(First),
-    named(Value)
-)
+@attached(extension, conformances: DependentTypes, names: named(value))
 public macro Lens<Root, Value>(
     keyPath: KeyPath<Root, Value>
 ) = #externalMacro(module: "OpticsMacros", type: "LensAttachedMacro")
@@ -51,76 +32,7 @@ public macro Lens<Root, Value>(
 ///     public struct CompanyDivisionRegionHub {}
 ///
 /// Can only be applied to a struct.
-@attached(member, names: named(Root), arbitrary)
-@attached(
-    extension,
-    conformances: DependentTypes,
-    OpticPathTypes,
-    LensTypes,
-    names: named(value),
-    named(next),
-    named(keyPath),
-    named(step),
-    named(components),
-    named(Predecessor),
-    named(First),
-    named(Value)
-)
+@attached(extension, conformances: DependentTypes, names: named(value))
 public macro Lens<Root>(
     keyPath: PartialKeyPath<Root>
-) = #externalMacro(module: "OpticsMacros", type: "LensAttachedMacro")
-
-/// Same as `Lens(keyPath:)` but with explicit names for every struct in the
-/// generated hierarchy, including the leaf.  `names` must contain exactly as many entries
-/// as there are key path components (one per hop).
-///
-///     @Lens(keyPath: \Company.division.region.hub, names: ["Div", "Reg", "Hub"])
-///     public struct CompanyDivisionRegionHub {}
-///
-/// Can only be applied to a struct.
-@attached(member, names: named(Root), arbitrary)
-@attached(
-    extension,
-    conformances: DependentTypes,
-    OpticPathTypes,
-    LensTypes,
-    names: named(value),
-    named(next),
-    named(keyPath),
-    named(step),
-    named(components),
-    named(Predecessor),
-    named(First),
-    named(Value)
-)
-public macro Lens<Root, Value>(
-    keyPath: KeyPath<Root, Value>,
-    names: [String]
-) = #externalMacro(module: "OpticsMacros", type: "LensAttachedMacro")
-
-/// Generic form of `Lens(keyPath:names:)`: supply `Root` as a type argument
-/// and use a relative key path with explicit struct names.
-///
-///     @Lens<Company>(keyPath: \.division.region.hub, names: ["Div", "Reg", "Hub"])
-///     public struct CompanyDivisionRegionHub {}
-///
-/// Can only be applied to a struct.
-@attached(member, names: named(Root), arbitrary)
-@attached(
-    extension,
-    conformances: DependentTypes,
-    OpticPathTypes,
-    LensTypes,
-    names: named(value),
-    named(next),
-    named(keyPath),
-    named(step),
-    named(components),
-    named(Predecessor),
-    named(First),
-    named(Value)
-)
-public macro Lens<Root>(
-    keyPath: PartialKeyPath<Root>,
-    names: [String]
 ) = #externalMacro(module: "OpticsMacros", type: "LensAttachedMacro")

@@ -7,8 +7,6 @@ import Testing
 @Lens(keyPath: \Company.division.region.hub)
 struct CompanyDivisionRegionHub {}
 
-/// Same Division.components as CompanyDivisionRegionHub.Division — used to verify extensional equality
-/// between two keyPath: hierarchies sharing the same first-hop component.
 @Lens(keyPath: \Company.division)
 struct AlternateDivisionPath {}
 
@@ -89,58 +87,49 @@ struct DependentTypeRuntimeTests {
         )
     )
 
-    /// After Phase 4, the outer struct's `value` is the identity path (\Root.self).
-    /// Use the generated `keyPath` static for full-path traversal.
+    /// The outer struct's `value` is the GADT encoding the full 3-hop path.
+    /// Use `.keyPath` to obtain the plain KeyPath for subscript navigation.
+    @Test
+    func value_isGADT_threeHops() {
+        let gadt = CompanyDivisionRegionHub.value
+        let componentNames = gadt.componentKeyPaths
+        #expect(componentNames == ["division", "region", "hub"])
+    }
+
     @Test
     func keyPath_navigatesCompanyDivisionRegionHub() {
-        #expect(company[keyPath: CompanyDivisionRegionHub.keyPath].city == "Singapore")
+        #expect(company[keyPath: CompanyDivisionRegionHub.value.keyPath].city == "Singapore")
     }
 
-    /// Nested struct `value` properties are now plain KeyPaths (the full prefix path).
+    /// Algebra operators act on InductiveKeyPath values via value-level operators.
+    /// `>=` means "is superpath of" (my components are a prefix of rhs's components).
+    /// A 2-hop path is a superpath of a 3-hop path sharing the same prefix.
     @Test
-    func division_value_navigatesCompanyToDivision() {
-        let div = company[keyPath: CompanyDivisionRegionHub.Division.value]
-        #expect(div.region.hub.city == "Singapore")
-    }
-
-    @Test
-    func region_value_navigatesCompanyToRegion() {
-        let reg = company[keyPath: CompanyDivisionRegionHub.Division.Region.value]
-        #expect(reg.hub.city == "Singapore")
+    func twoHop_isSuperpath_of_threeHop() {
+        let threeHop = CompanyDivisionRegionHub.value
+        let twoHop = #inductive(\Company.division.region)
+        #expect(twoHop >= threeHop)
     }
 
     @Test
-    func hub_value_matchesCompanyDivisionRegionHub_keyPath() {
-        // Hub.value = \Root.division.region.hub = CompanyDivisionRegionHub.keyPath (both are the 3-hop path).
-        let viaHierarchy = company[keyPath: CompanyDivisionRegionHub.Division.Region.Hub.value]
-        let viaRoot = company[keyPath: CompanyDivisionRegionHub.keyPath]
-        #expect(viaHierarchy.city == viaRoot.city)
-    }
-
-    /// Algebra operators act on LensTypes metatypes (.self), not on plain KeyPath values.
-    @Test
-    func division_isSuperpath_of_region() {
-        #expect(CompanyDivisionRegionHub.Division.self >=~ CompanyDivisionRegionHub.Division.Region.self)
+    func oneHop_isSuperpath_of_threeHop() {
+        let oneHop = AlternateDivisionPath.value
+        let threeHop = CompanyDivisionRegionHub.value
+        #expect(oneHop >= threeHop)
     }
 
     @Test
-    func region_isSuperpath_of_hub() {
-        #expect(CompanyDivisionRegionHub.Division.Region.self >=~ CompanyDivisionRegionHub.Division.Region.Hub.self)
+    func same_GADT_extensionally_equal() {
+        let a = CompanyDivisionRegionHub.value
+        let b = CompanyDivisionRegionHub.value
+        #expect(a ~= b)
     }
 
     @Test
-    func division_isSuperpath_of_hub_transitive() {
-        #expect(CompanyDivisionRegionHub.Division.self >=~ CompanyDivisionRegionHub.Division.Region.Hub.self)
-    }
-
-    @Test
-    func hub_value_equals_CompanyDivisionRegionHub_keyPath() {
-        // Both encode the full \Company.division.region.hub path.
-        #expect(CompanyDivisionRegionHub.Division.Region.Hub.value == CompanyDivisionRegionHub.keyPath)
-    }
-
-    @Test
-    func same_type_extensionally_equal() {
-        #expect(CompanyDivisionRegionHub.Division.self ~= CompanyDivisionRegionHub.Division.self)
+    func siblings_unrelated() {
+        let base3Path = ViaBase3.value
+        let parent1Path = ViaParentInt.value
+        #expect(!(base3Path >= parent1Path))
+        #expect(!(parent1Path >= base3Path))
     }
 }

@@ -323,17 +323,17 @@ Plan 2.7 Phase 5 (Commit & Tag) complete. Tag `0.2.7` on HEAD.
 
 ### Checklist
 
-- [ ] `LensAttachedMacro.swift` — `ExtensionMacro` emits `DependentTypes` only; no nested struct generation
-- [ ] `LensAttachedMacro.swift` — `MemberMacro` removed (or returns `[]`)
-- [ ] `AttachedMacros.swift` — only two `@Lens` macro overloads remain (no `names:` variants); `@attached` lists only `DependentTypes` and `named(value)`
-- [ ] `LensTypes`, `OpticPathTypes`, `OpticTypes` deleted from `Sources/`; `XcodeGrep` returns zero hits in `.swift` files
-- [ ] All `@Lens`-generated prefix hierarchy usage removed from tests and fixtures; `XcodeGrep` for old nested type names returns zero hits
-- [ ] Macro expansion tests updated; expected output matches new single-extension form
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `LensAttachedMacro.swift` — `ExtensionMacro` emits `DependentTypes` only; no nested struct generation
+- [x] `LensAttachedMacro.swift` — `MemberMacro` removed (or returns `[]`)
+- [x] `AttachedMacros.swift` — only two `@Lens` macro overloads remain (no `names:` variants); `@attached` lists only `DependentTypes` and `named(value)`
+- [x] `LensTypes`, `OpticPathTypes`, `OpticTypes` deleted from `Sources/`; `XcodeGrep` returns zero hits in `.swift` files
+- [x] All `@Lens`-generated prefix hierarchy usage removed from tests and fixtures; `XcodeGrep` for old nested type names returns zero hits
+- [x] Macro expansion tests updated; expected output matches new single-extension form
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

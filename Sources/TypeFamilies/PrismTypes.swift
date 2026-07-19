@@ -7,27 +7,15 @@
 
 /// An optic path node focusing on one case of a sum type (enum).
 ///
-/// `PrismTypes` is a sibling of ``LensTypes`` in the optic hierarchy.
-/// Both extend ``OpticPathTypes`` with a step and a components array.
-/// The distinction is the step type:
+/// `PrismTypes` provides the step and components array for prism algebra.
+/// It will be removed in Plan 2.8 Phase 2 when the GADT-promoted `{CaseName}Path`
+/// design replaces this metatype-based approach.
 ///
-/// | Protocol | Step type | Source structure |
-/// |---|---|---|
-/// | `LensTypes`  | `KeyPath<Predecessor, Value>`  | product (struct) |
-/// | `PrismTypes` | `CasePath<Predecessor, Value>` | sum (enum)       |
-///
-/// ### `components` and the path algebra
-///
-/// The `components: [String]` array holds the accumulated case names from
-/// Root to Value, enabling the same prefix-comparison algebra as `LensTypes`.
-///
-/// ### Hand-written vs macro-generated
-///
-/// Plan 1 uses hand-written conformances. Plan 2 introduces the `@Prism` macro
-/// that synthesises `CasePathable` and `PrismTypes` from an enum annotation.
-///
-/// - SeeAlso: ``LensTypes``, ``CasePathable``, ``OpticPathTypes``
-public protocol PrismTypes: OpticPathTypes {
+/// - SeeAlso: ``CasePathable``, ``DependentTypes``
+public protocol PrismTypes: ~Copyable, ~Escapable {
+    associatedtype Root
+    associatedtype Value
+    associatedtype Predecessor
     /// Single incremental CasePath from the parent's Value to this node's Value.
     static var caseStep: CasePath<Predecessor, Value> { get }
     /// Accumulated component names from Root to Value.
