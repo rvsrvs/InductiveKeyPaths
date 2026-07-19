@@ -4,6 +4,18 @@
 
 ---
 
+## [Plan 2.8 — Phase 4] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.8 (GADT Value Promotion: `@Lens` and `@Prism` Rework).
+**Phase goal:** Commit all Plan 2.8 work and tag `0.2.8` on the master merge commit.
+
+### Build
+- Clean build ✓ — working tree clean; pre-flight commit created; push, PR, CI review, merge, and `0.2.8` tag handled by orchestrating skill.
+
+---
+
 ## [Plan 2.8 — Phase 3] — 2026-07-19
 
 ### Context
