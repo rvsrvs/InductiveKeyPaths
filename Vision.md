@@ -410,11 +410,10 @@ their `componentKeyPaths` sequences are equal.
 of concrete GADT type or `First` type. Same `Root` and same `Value` are required:
 
 ```swift
-let a = #inductive(\Company.division.region)   // AnyInductiveKeyPath<Company, Region>
-let b = AnyInductiveKeyPath(
-    InductiveKeyPath.Branch(step: \Company.self, name: "self",
-        tail: InductiveKeyPath.Branch(step: \Company.division, name: "division",
-            tail: InductiveKeyPath.Leaf(step: \Division.region, name: "region"))))
+let a = #inductive(\Company.division.region)
+let b = InductiveKeyPath.Branch(step: \Company.self, name: "self",
+    tail: InductiveKeyPath.Branch(step: \Company.division, name: "division",
+        tail: InductiveKeyPath.Leaf(step: \Division.region, name: "region")))
 // b has an identity first hop; cut-elimination removes it.
 a ~= b   // true — same component sequence after elimination
 ```
