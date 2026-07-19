@@ -17,7 +17,12 @@
       "mcp__xcode-tools__GetTestList",
       "mcp__xcode-tools__GetFileCompilerFlags",
       "mcp__xcode-tools__GetConsoleOutput",
-      "mcp__xapi__get_users_me"
+      "mcp__xapi__get_users_me",
+      "mcp__xcode-tools__RunAllTests",
+      "mcp__xcode-tools__BuildProject",
+      "Bash(swiftlint lint *)",
+      "Bash(shellcheck *)",
+      "Bash(git rev-list *)"
     ]
   },
   "hooks": {

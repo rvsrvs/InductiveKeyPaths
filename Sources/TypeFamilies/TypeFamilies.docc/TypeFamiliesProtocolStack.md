@@ -1,6 +1,6 @@
 # The TypeFamilies Protocol Stack
 
-Understand the five foundation protocols — ``DependentTypes``, ``InductiveTypes``, ``OpticTypes``, ``OpticPathTypes``, and ``LensTypes`` — and how they collectively implement dependent typing, inductive chains, and composable path optics in standard Swift.
+Understand the foundation protocols — ``DependentTypes`` and ``InductiveTypes`` — and how they implement dependent typing, inductive chains, and composable path algebra in standard Swift.
 
 ## Overview
 
@@ -8,7 +8,7 @@ Swift's generic system is powerful in one direction: types can be
 parameterised by other types, and values can depend on type arguments. What
 Swift cannot express natively is a *type* that depends on a *runtime value*.
 That second direction — the heart of dependent type theory — is what
-`TypeFamilies` approximates through five lightweight protocols.
+`TypeFamilies` approximates through its lightweight protocols.
 
 The explicit design goal is to enable a **broad variety of type-theoretic
 programming patterns** in Swift — starting with dependent types and key-path
@@ -21,11 +21,11 @@ other computational effects. Two concrete expansion targets are
 zero-heap static dispatch are hard requirements). Both are described in
 <doc:TypeFamiliesProtocolStack#Expanding-Across-Domains>.
 
-The current user-facing entry point, the `@Inductive` macro, synthesises all
-five conformances from a single key-path attribute. Understanding the protocols
-individually is, however, essential when writing generic code constrained on
-them, adding hand-crafted conformances, or reasoning about the compile-time
-guarantees the algebra provides.
+The `@Lens` and `@Prism` attached macros synthesise `DependentTypes`
+conformances from a single key-path or case-path attribute. Understanding
+the protocols individually is, however, essential when writing generic code
+constrained on them, adding hand-crafted conformances, or reasoning about the
+compile-time guarantees the algebra provides.
 
 ## Dependent Types in Swift
 
@@ -53,24 +53,31 @@ system.
 Given:
 
 ```swift
-@Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyDivisionRegionHub {}
+@Lens(keyPath: \Company.division.region.hub)
+public struct CompanyToHub {}
 ```
 
-the `@Inductive` macro synthesises (among other members) an extension on
-the outer struct and one nested struct per hop:
+the `@Lens` macro synthesises a `DependentTypes` conformance where `D` is
+the full inductive key-path structure:
 
 ```swift
-extension CompanyDivisionRegionHub: DependentTypes {
-    public typealias D = KeyPath<Company, Company>
-    public static var value: KeyPath<Company, Company> { \Company.self }
+extension CompanyToHub: DependentTypes {
+    public static let value = InductiveKeyPath.Branch(
+        step: \Company.division, name: "division",
+        tail: InductiveKeyPath.Branch(
+            step: \Division.region, name: "region",
+            tail: InductiveKeyPath.Leaf(step: \Region.hub, name: "hub")
+        )
+    )
 }
-// CompanyDivisionRegionHub.Division.value == \Company.division
-// CompanyDivisionRegionHub.Division.Region.Hub.value == \Company.division.region.hub
+// D is inferred:
+//   InductiveKeyPath.Branch<Company, Division,
+//     InductiveKeyPath.Branch<Division, Region,
+//       InductiveKeyPath.Leaf<Region, Hub>>>
 ```
 
-`CompanyDivisionRegionHub.Division.value` is not merely a stored property — it is a
-*type-level proof* that this struct corresponds to `\Company.division`.
+`CompanyToHub.value` is not merely a stored property — it is a
+*type-level proof* that this struct corresponds to `\Company.division.region.hub`.
 A different struct synthesised from a different root path would have a
 different `D` and a different `value`, and the Swift type-checker enforces
 that distinction at every call site.
@@ -102,12 +109,12 @@ it is not the only one.
 *Linear types* and *affine types* are two closely related systems from
 substructural type theory. Both restrict how many times a value may be used:
 
-| System         | Use count | Swift encoding                           |
-| :------------- | :-------- | :--------------------------------------- |
-| Unrestricted   | 0 or more | ordinary `Copyable` struct               |
-| **Affine**     | 0 or 1    | `~Copyable` struct (may be dropped)      |
+| System         | Use count | Swift encoding                                   |
+| :------------- | :-------- | :----------------------------------------------- |
+| Unrestricted   | 0 or more | ordinary `Copyable` struct                       |
+| **Affine**     | 0 or 1    | `~Copyable` struct (may be dropped)              |
 | **Linear**     | exactly 1 | `~Copyable` + `consuming` + `deinit` side-effect |
-| Relevant       | 1 or more | (not directly expressible in Swift today)|
+| Relevant       | 1 or more | (not directly expressible in Swift today)        |
 
 Swift's `~Copyable` annotation suppresses the structural rule of
 *contraction* (the rule that permits a value to be used more than once).
@@ -141,9 +148,7 @@ language theory:
 
 `DependentTypes<D>` is the mechanism for lifting these tokens to the type
 level. `InductiveTypes` provides the chain structure for sequencing protocol
-steps. `OpticPathTypes.Predecessor` provides the compile-time proof of
-adjacency in a state-machine transition graph. The combination is a natural
-substrate for encoding typed effects.
+steps. The combination is a natural substrate for encoding typed effects.
 
 ## Inductive Chains
 
@@ -170,186 +175,9 @@ produces a further `Next`, and a close transitions to `Never`. The
 inductive structure makes the protocol's finite-state automaton explicit in
 the Swift type system.
 
-`InductiveTypes` is independent of ``DependentTypes`` and ``OpticTypes``.
-A type can conform to either without the other, but `@Inductive` synthesises
-all four protocols simultaneously so that the full algebra is available.
-
-### The four protocols side by side
-
-| Protocol          | What it contributes            |
-| :---------------- | :----------------------------- |
-| `DependentTypes`  | type-level value (`value`)     |
-| `InductiveTypes`  | chain linkage (`Next`)         |
-| `OpticTypes`      | traversal source and focus     |
-| `LensTypes`       | concrete key-path fragments    |
-
-## The Path-Optic Hierarchy
-
-The three optic protocols form a strict inheritance chain. Each layer adds
-exactly one conceptual capability; the stack is intentionally narrow so
-that non-optic types can adopt as little or as much as they need.
-
-### OpticTypes — source and focus
-
-```swift
-public protocol OpticTypes<Root, Value>: ~Copyable, ~Escapable {
-    associatedtype Root
-    associatedtype Value
-}
-```
-
-This is the minimal optic: *where traversal starts* (`Root`) and *where
-it ends* (`Value`). The protocol is intentionally silent about mechanism —
-it describes the signature, not the implementation.
-
-Swift's built-in `KeyPath<Root, Value>` retroactively conforms to
-`OpticTypes` (declared in `LensTypes.swift`), so every key path in the
-language is already a first-class `OpticTypes` participant.
-
-### OpticPathTypes — provenance
-
-```swift
-public protocol OpticPathTypes: OpticTypes {
-    associatedtype Predecessor
-}
-```
-
-`OpticPathTypes` adds *provenance*: `Predecessor` is the `Value` type of
-the parent node. Two invariants define how `Predecessor` is assigned:
-
-- **Root nodes**: `Predecessor == Root` — traversal has not advanced,
-  so the parent is the root itself.
-- **Non-root nodes**: `Predecessor` is the `Value` produced by the
-  immediately preceding step.
-
-This single associated type elevates adjacency from a runtime check to a
-compile-time constraint. The `isImmediateParent(of:)` method in
-`KeyPathAlgebra` carries:
-
-```swift
-static func isImmediateParent<Child: OpticPathTypes>(
-    of child: Child.Type
-) -> Bool where Child.Predecessor == Value
-```
-
-Passing a non-adjacent child is a **compile error**:
-
-```swift
-// ✓ Compiles — Region.Predecessor == Division.Value
-CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self)
-
-// ✗ Compile error — Hub.Predecessor == Region (not Division)
-CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.Hub.self)
-```
-
-The proof lives entirely in the type signature; no runtime branching
-is necessary. For state-machine encodings, this means only valid transitions
-can be expressed — invalid state sequences are rejected at compile time.
-
-### LensTypes — algebra-ready fragments
-
-```swift
-public protocol LensTypes: OpticPathTypes {
-    static var step: KeyPath<Predecessor, Value> { get }
-    static var components: [AnyKeyPath] { get }
-}
-```
-
-`LensTypes` exposes the two properties that the path-algebra operators
-actually inspect:
-
-- **`step`** is the single edge this node adds to the path —
-  `KeyPath<Predecessor, Value>`.
-- **`components`** is the full accumulated sequence of single-hop key paths
-  from `Root` to `Value`, each erased to `AnyKeyPath`.
-
-Every algebra operator (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) in
-`KeyPathAlgebra` reduces to a comparison of `components` arrays. Because
-both properties are `static`, comparisons operate on metatypes — no
-instances required.
-
-For a node at `Company → Division → Region → Hub` (three hops):
-
-| Property      | Value                                                    |
-| :------------ | :------------------------------------------------------- |
-| `step`        | `\Region.hub`                                            |
-| `components`  | `[\Company.division, \Division.region, \Region.hub]`     |
-
-The root node of a hierarchy always satisfies `components == []`,
-making it the maximum element under the superpath partial order — every
-non-root path is a strict subpath of the root.
-
-### PrismTypes — sum-type optics
-
-```swift
-public protocol PrismTypes: OpticPathTypes {
-    static var caseStep: CaseKeyPath<Predecessor, Value> { get }
-    static var components: [AnyKeyPath] { get }
-}
-```
-
-`PrismTypes` is the sum-type sibling of `LensTypes`. Both extend `OpticPathTypes`
-with a step and a components array; the distinction is the step type:
-
-| Protocol     | Step type                         | Source structure |
-| :----------- | :-------------------------------- | :--------------- |
-| `LensTypes`  | `KeyPath<Predecessor, Value>`     | product (struct) |
-| `PrismTypes` | `CaseKeyPath<Predecessor, Value>` | sum (enum)       |
-
-#### The `Case<>` wrapper and `CaseKeyPath` typealias
-
-`CaseKeyPath<Root, Value>` is defined as `KeyPath<Case<Root>, Case<Value>>`, where
-`Case<Value>` is a phantom wrapper carrying embed and extract closures. Because
-`CaseKeyPath` IS a `KeyPath`, it IS an `AnyKeyPath` — prism steps can sit in the same
-`components: [AnyKeyPath]` array as lens steps, and all path-algebra operators
-(`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) apply uniformly.
-
-The expression `\NetworkError.Cases.timeout` desugars via `Case`'s
-`@dynamicMemberLookup` subscript to `KeyPath<Case<NetworkError>, Case<Duration>>` —
-a `CaseKeyPath<NetworkError, Duration>`.
-
-#### `CasePathable` and `AllCasePaths`
-
-For `CaseKeyPath` expressions to be well-typed, the enum must conform to ``CasePathable``
-and expose an `AllCasePaths` struct with one ``AnyCasePath`` property per case:
-
-```swift
-extension NetworkError: CasePathable {
-    public struct AllCasePaths {
-        public var timeout: AnyCasePath<NetworkError, Duration> { ... }
-        public var notFound: AnyCasePath<NetworkError, URL>     { ... }
-        public var serverError: AnyCasePath<NetworkError, (Int, String)> { ... }
-    }
-    public static var allCasePaths: AllCasePaths { .init() }
-}
-```
-
-#### Hand-written conformance example
-
-```swift
-public struct NetworkErrorTimeout: PrismTypes {
-    public typealias Root        = NetworkError
-    public typealias Predecessor = NetworkError   // depth-1: Predecessor == Root
-    public typealias Value       = Duration
-
-    public static var caseStep: CaseKeyPath<NetworkError, Duration> {
-        \NetworkError.Cases.timeout
-    }
-    public static var components: [AnyKeyPath] { [caseStep] }
-}
-```
-
-All algebra operators apply immediately:
-
-```swift
-NetworkErrorTimeout.extract(from: .timeout(.seconds(30)))  // Optional(30s)
-NetworkErrorTimeout.extract(from: .notFound(url))          // nil
-NetworkErrorTimeout.embed(.seconds(30))                    // .timeout(.seconds(30))
-NetworkErrorTimeout.self >=~ NetworkErrorTimeout.self      // true
-```
-
-Plan 2 introduces the `@Prism` macro, which generates `CasePathable` and `PrismTypes`
-conformances automatically from an enum annotation.
+`InductiveTypes` is independent of ``DependentTypes``.
+A type can conform to either without the other, but `@Lens` and `@Prism`
+synthesise both conformances together so that the full algebra is available.
 
 ## ~Copyable and ~Escapable: Design Intent
 
@@ -367,9 +195,9 @@ concurrency and effect encoding:
 
 - **Suppressing `~Copyable`** removes the structural rule of *contraction*,
   yielding an affine type system for conformers that opt in. An affine
-  `LensTypes` conformer can represent a capability that may be consumed at
-  most once — the right model for exclusive resource access and for one side
-  of a linear channel.
+  `DependentTypes` conformer can represent a capability that may be consumed
+  at most once — the right model for exclusive resource access and for one
+  side of a linear channel.
 - **Suppressing `~Escapable`** removes the structural rule of *weakening*
   for lifetimes, bounding a conformer's existence to a scope or region. A
   region-scoped optic can be a compile-time proof that a traversal stays
@@ -379,55 +207,17 @@ concurrency and effect encoding:
   scope that created them — the classical substrate for session types and
   region-based memory management.
 
-In practice, all `@Inductive`-synthesised conformers today are ordinary
-copyable structs. The suppression unlocks the deeper type-theoretic
+In practice, all `@Lens`- and `@Prism`-synthesised conformers today are
+ordinary copyable structs. The suppression unlocks the deeper type-theoretic
 patterns described in the next section.
-
-## How the Protocols Compose: @Inductive
-
-The `@Inductive` attached macro is the primary way all five protocols are
-satisfied simultaneously. Given:
-
-```swift
-@Inductive(keyPath: \Company.division.region.hub)
-public struct CompanyDivisionRegionHub {}
-```
-
-the macro expands to a nested struct hierarchy — one struct per key-path
-hop — and extends each to conform to all four protocols:
-
-```
-CompanyDivisionRegionHub              Root node  (Predecessor == Company, components == [])
-  └─ Division                        (Predecessor == Company, step == \Company.division)
-       └─ Region                     (Predecessor == Division, step == \Division.region)
-            └─ Hub        Leaf node  (Predecessor == Region,   step == \Region.hub)
-```
-
-Every node participates in the algebra immediately:
-
-```swift
-// Superpath check: root is an ancestor of any descendant.
-CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHub.Division.Region.Hub.self  // true
-
-// Compile-time adjacency proof — no runtime fallback needed.
-CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self)  // true
-
-// Classify the relationship between two nodes.
-classify(CompanyDivisionRegionHub.Division.self, CompanyDivisionRegionHub.Division.Region.Hub.self)
-// → KeyPathRelationship.superpath
-```
-
-The root node's `DependentTypes.value` is `\Company.self` (the identity
-path); each descendant's `value` is the full accumulated key path from
-`Company` to that node's `Value` type.
 
 ## Expanding Across Domains
 
 Key-path algebra is the first concrete application of the `TypeFamilies`
 protocols; it is not the last. The protocols are intentionally generic in
-`D`, `Root`, `Value`, and `Predecessor` so that the same five-protocol
-stack can serve as the foundation for dependent-type, linear-type, and
-affine-type patterns in entirely different problem domains.
+`D` so that the same protocol stack can serve as the foundation for
+dependent-type, linear-type, and affine-type patterns in entirely different
+problem domains.
 
 ### Concurrent Programming
 
@@ -440,9 +230,7 @@ Each interaction step *consumes* the current channel type and produces the
 next. Linearity — enforced by `~Copyable` — ensures both ends follow the
 protocol without skipping or repeating steps. `InductiveTypes.Next` is the
 natural carrier for the successor channel type; `DependentTypes.value` lifts
-the current protocol state to the type level; and `OpticPathTypes.Predecessor`
-can encode the previous state, making each step's pre- and post-conditions
-visible to the type checker.
+the current protocol state to the type level.
 
 **Actor isolation and `~Escapable`.** Swift actors protect mutable state
 through isolation domains. A `~Escapable` `DependentTypes` conformer can
@@ -464,23 +252,22 @@ discharged before the computation returns.
 Swift for embedded targets (bare-metal microcontrollers, RTOS environments)
 operates under constraints that align tightly with the `TypeFamilies` design:
 
-**Zero heap allocation.** All five protocols rely exclusively on `static`
-properties (`value`, `step`, `components`) and associated types resolved at
-compile time. An `@Inductive`-synthesised conformer generates no heap
-allocation — no ARC, no dynamic dispatch, no existentials beyond the explicit
-`AnyKeyPath` erasure in `components`. On targets where heap allocation is
-forbidden, `components` can be replaced by a custom `LensTypes` conformer
-whose static array is emitted as a read-only data segment, or elided entirely
-when only `step`-based algebra is needed.
+**Zero heap allocation.** All protocols rely exclusively on `static`
+properties (`value`) and associated types resolved at compile time. A
+`@Lens`-synthesised conformer generates no heap allocation — no ARC, no
+dynamic dispatch, no existentials beyond the explicit `AnyKeyPath` erasure in
+`componentKeyPaths`. On targets where heap allocation is forbidden, path
+component storage can be elided entirely when only direct key-path access is
+needed.
 
 **Memory-mapped register paths.** Hardware peripherals are modelled as nested
 register banks reachable via fixed offsets from a base address. These paths
-have exactly the structure `LensTypes` describes: a `Root` (the peripheral
-base), a sequence of single-hop `step` accessors (bank → register → bitfield),
-and a `Predecessor`/`Value` chain the compiler verifies at every use site. A
-hand-written or macro-generated hierarchy of `LensTypes` conformers can
-express register-map traversal with compile-time bounds on valid access
-sequences and zero runtime overhead.
+have exactly the structure `InductiveKeyPath` describes: a `Root` (the
+peripheral base), a sequence of single-hop steps (bank → register → bitfield),
+and a type chain the compiler verifies at every use site. A hand-written or
+macro-generated hierarchy of `DependentTypes` conformers can express
+register-map traversal with compile-time bounds on valid access sequences
+and zero runtime overhead.
 
 **Affine peripheral handles.** Peripheral ownership on embedded systems is
 exclusive: only one subsystem should configure a given peripheral at a time.
@@ -558,25 +345,40 @@ Both laws are verified in `InductiveCasePathTests.swift` for every
 
 ### `@Prism` macro
 
-The `@Prism` macro generates all three layers from a single enum annotation:
+The `@Prism` attached macro generates two layers from a single enum annotation:
 
 - **Layer 1** — `CasePathable` + `AllCasePaths` (normalization)
-- **Layer 2** — `Prisms` enum with `InductiveCasePath` statics (value-level paths)
-- **Layer 3** — `{CaseName}Node: PrismTypes` structs inside `Prisms` (type-level algebra)
+- **Layer 2** — one `{CaseName}Path: DependentTypes` struct per case, added
+  directly to the enum extension; each holds `static let value` of type
+  `InductiveCasePath.Leaf`
 
-The `Prisms` namespace is used (not `Cases`) to avoid shadowing the
-`typealias Cases = Case<Self>` that `CasePathable` injects into every conformer.
+```swift
+@Prism
+enum OrgUnit { case division(Division), region(Region) }
+
+extension OrgUnit {
+    public struct DivisionPath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(
+            casePath: \OrgUnit.Cases.division, name: "division"
+        )
+    }
+    public struct RegionPath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(
+            casePath: \OrgUnit.Cases.region, name: "region"
+        )
+    }
+}
+```
+
+The `Path` suffix avoids name collisions — `struct Division` inside an
+`OrgUnit` extension would shadow the standalone `Division` type.
 
 ## Summary
 
-| Protocol / Type     | Layer                | Key addition                |
-| :------------------ | :------------------- | :-------------------------- |
-| ``DependentTypes``  | Type-level values    | `static value: D`           |
-| ``InductiveTypes``  | Inductive chain      | `associatedtype Next`       |
-| ``OpticTypes``      | Optic root           | `Root`, `Value`             |
-| ``OpticPathTypes``  | Path provenance      | `Predecessor`               |
-| ``LensTypes``       | Algebra fragments    | `step`, `components`        |
-| ``PrismTypes``      | Sum-type optics      | `caseStep`, `components`    |
+| Protocol / Type     | Layer                 | Key addition                             |
+| :------------------ | :-------------------- | :--------------------------------------- |
+| ``DependentTypes``  | Type-level values     | `static value: D`                        |
+| ``InductiveTypes``  | Inductive chain       | `associatedtype Next`                    |
 | `InductiveCasePath` | Free Kleisli morphism | `preview`, `review`, `componentKeyPaths` |
 
 Together these protocols and types form the compile-time type algebra that

@@ -20,151 +20,142 @@ library. Use this skill when you want to:
 
 The library has two path families — **lenses** (product types / structs) and
 **prisms** (sum types / enums) — sharing a single algebra over a uniform
-`[AnyKeyPath]` component representation. A future **traversal** family will
-extend the same hierarchy.
+`componentKeyPaths: [String]` component representation. A future **traversal** family
+will extend the same hierarchy.
 
 ## Quick start
 
 ```swift
-import KeyPathAlgebra  // re-exports InductiveKeyPath and TypeFamilies
+import InductiveKeyPath    // lenses
+import InductiveCasePath   // prisms
+import OpticsMacros        // #inductive, @Lens, @Prism
 ```
 
-**Struct paths (lenses):** annotate with `@Inductive`
-**Enum paths (prisms):** annotate with `@Prism` (Plan 2+)
+Add `KeyPathAlgebra` and/or `CasePathAlgebra` when using `~=`, subpath ordering, or
+hash-keyed path tables.
 
 ## API interface
 
-Protocol definitions:
-- `Sources/TypeFamilies/OpticTypes.swift` — `OpticTypes<Root, Value>`
-- `Sources/TypeFamilies/OpticPathTypes.swift` — `OpticPathTypes` (adds `Predecessor`)
-- `Sources/TypeFamilies/LensTypes.swift` — `LensTypes` (adds `step`, `components`)
+Core protocols:
 - `Sources/TypeFamilies/DependentTypes.swift` — `DependentTypes<D>` (type-level value)
-- `Sources/TypeFamilies/InductiveTypes.swift` — `InductiveTypes` (chain linkage)
 - `Sources/TypeFamilies/CasePathable.swift` — `CasePathable`, `CasePathIterable`
-- `Sources/TypeFamilies/PrismTypes.swift` — `PrismTypes` (adds `caseStep`, `components`)
 - `Sources/TypeFamilies/AnyCasePath.swift` — `AnyCasePath<Root, Value>`
 - `Sources/TypeFamilies/CasePathTypes.swift` — `Case<Value>`, `CaseKeyPath` typealias
 
-Algebra operators:
-- `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — lens algebra + cross-type IKP↔LensTypes
-- `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — prism algebra
-- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — mixed operators (`>=~?`, `<=~?`, `classifyMixed`)
-
-Inductive case paths:
+GADT element protocols:
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPath` namespace with `Leaf` and `Branch` GADT structs
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `InductiveKeyPathElement` protocol
 - `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePath` namespace with `Leaf` and `Branch` GADT structs
-- `Sources/InductiveCasePath/InductiveCasePath+Components.swift` — `componentKeyPaths`, `isSuperpath`, `isSubpath`, `~=`
-- `Sources/InductiveCasePath/InductiveCasePath+Equatable.swift` — `Equatable` conformance
-- `Sources/InductiveCasePath/InductiveCasePath+Hashable.swift` — `Hashable` conformance
+
+Algebra operators:
+- `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — lens algebra
+- `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — prism algebra
+- `Sources/OpticsAlgebra/MixedPathAlgebra.swift` — mixed operators (`>=~?`, `<=~?`, `classifyMixed`)
 
 Macros:
-- `Sources/KeyPathAlgebra/AttachedMacros.swift` — `@Inductive` forms
-- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPath` enum + `#inductive`
-- `Sources/InductiveKeyPath/Macros.swift` — `@Prism` macro declaration
+- `Sources/KeyPathAlgebra/AttachedMacros.swift` — `@Lens(keyPath:)` forms
+- `Sources/InductiveCasePath/Macros.swift` — `@Prism`, `@Prism(casePath:)`, `#inductive` (case path overload)
+- `Sources/InductiveKeyPath/Macros.swift` — `#inductive` (key path overload)
 
-## Protocol hierarchy
+## GADT type hierarchy
 
 ```
-OpticTypes<Root, Value>           (~Copyable, ~Escapable — widest possible)
-└── OpticPathTypes                (adds Predecessor — root nodes: Predecessor == Root)
-    ├── LensTypes                 (adds step: KeyPath, components: [AnyKeyPath])
-    ├── PrismTypes                (adds caseStep: CaseKeyPath, components: [AnyKeyPath])
-    └── TraversalTypes  [Plan N]  (adds traversalStep: (Root) -> [Value], components: [AnyKeyPath])
-```
+InductiveKeyPathElement<Root, Value>     — base protocol, Sendable, Hashable
+├── InductiveKeyPath.Leaf<Root, Value>   — single-hop key path (First == Value)
+├── InductiveKeyPath.Branch<Root, Next, Tail>  — multi-hop (First == Next)
+└── AnyInductiveKeyPath<Root, Value>     — type-erased for heterogeneous storage
 
-All three leaf families expose the same `components: [AnyKeyPath]` interface.
-The algebra operators (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) compare
-these arrays uniformly; the path family only changes the type of the single hop.
+InductiveCasePathElement<Root, Value>    — base protocol for case paths
+├── InductiveCasePath.Leaf<Root, Value>  — single-hop case path
+├── InductiveCasePath.Branch<Root, Next, Tail>  — multi-hop case path
+└── AnyInductiveCasePath<Root, Value>    — type-erased form
+
+DependentTypes<D>                        — type-level value; conformers have no stored properties
+```
 
 ---
 
 ## LENSES — struct / product-type paths
 
-### How to create a single-hop lens path (flat form)
+### How to promote a key path to a type
 
-Annotate an empty struct with `@Inductive(keyPath:)`. The full key path literal
-gives both the `Root` and `Value` types and the `DependentTypes.value` property:
+Annotate an empty struct with `@Lens(keyPath:)`. The macro generates a single
+`DependentTypes` conformance where `D` is the GADT type:
 
 ```swift
-@Inductive(keyPath: \Company.division)
+@Lens(keyPath: \Company.division)
 public struct CompanyDivision {}
 
 // Generated:
-// CompanyDivision.value      == \Company.division  (KeyPath<Company, Division>)
-// CompanyDivision.step       == \Company.division
-// CompanyDivision.components == [\Company.division]
-// CompanyDivision.D          == KeyPath<Company, Division>
-// CompanyDivision.Next       == Never  (leaf)
+// extension CompanyDivision: DependentTypes {
+//     public static let value = InductiveKeyPath.Leaf(step: \Company.division, name: "division")
+// }
+// CompanyDivision.D == InductiveKeyPath.Leaf<Company, Division>
+// CompanyDivision.value.keyPath == \Company.division
+// CompanyDivision.value.componentKeyPaths == ["division"]
 ```
 
-### How to create a nested lens hierarchy (rootKeyPath form)
-
-Annotate with `@Inductive(rootKeyPath:)` to generate one named nested struct per
-hop. All struct names default to UpperCamelCase of the key path component:
+Multi-hop paths produce nested `Branch` wrappers:
 
 ```swift
-@Inductive(rootKeyPath: \Company.division.region.hub)
+@Lens(keyPath: \Company.division.region.hub)
 public struct CompanyToHub {}
 
-// Generated nested types:
-// CompanyToHub               — root node, value = \Company.self, components = []
-// CompanyToHub.Division      — step = \Company.division,   components = [\Company.division]
-// CompanyToHub.Division.Region — step = \Division.region,  components = [\Company.division, \Division.region]
-// CompanyToHub.Division.Region.Hub — step = \Region.hub,   components = [3 entries]
+// extension CompanyToHub: DependentTypes {
+//     public static let value = InductiveKeyPath.Branch(
+//         step: \Company.division, name: "division",
+//         tail: InductiveKeyPath.Branch(
+//             step: \Division.region, name: "region",
+//             tail: InductiveKeyPath.Leaf(step: \Region.hub, name: "hub")
+//         )
+//     )
+// }
+// CompanyToHub.D == InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Branch<Division, Region, InductiveKeyPath.Leaf<Region, Hub>>>
 ```
 
-Generic form (relative key path, root as type argument):
+Generic form (root as a type argument):
 
 ```swift
-@Inductive<Company>(rootKeyPath: \.division.region.hub)
+@Lens<Company>(keyPath: \.division.region.hub)
 public struct CompanyToHub {}
 ```
 
-### How to use custom struct names
+### How to construct a path value at the call site
 
-Provide a `names:` array — one entry per hop, leaf last:
+Use `#inductive` for runtime value construction without type promotion:
 
 ```swift
-@Inductive<Company>(rootKeyPath: \.division.region, names: ["Div", "Reg"])
-public struct OrgToRegion {}
-
-// OrgToRegion.Div      (was Division)
-// OrgToRegion.Div.Reg  (was Region)
+let div  = #inductive(\Company.division)             // AnyInductiveKeyPath<Company, Division>
+let full = #inductive(\Company.division.region.hub)  // AnyInductiveKeyPath<Company, Hub>
 ```
 
 ### How to read a value through a lens path
 
-Use `keyPath:` (multi-hop) or `value` (single-hop flat) as a standard `KeyPath`:
-
 ```swift
-let city = company[keyPath: CompanyToHub.keyPath].city   // Hub (multi-hop)
-let div  = company[keyPath: CompanyDivision.value]       // Division (single-hop flat)
+let hub = company[keyPath: CompanyToHub.value.keyPath]  // Hub
+let div = company[keyPath: div.keyPath]                  // Division (from #inductive)
 ```
 
-### How to access the key path type of a node
+### How to inspect the GADT structure
 
 ```swift
-CompanyDivision.D.self   // KeyPath<Company, Division>.Type
-CompanyDivision.Next.self  // Never.Type (leaf)
-CompanyToHub.Division.Next.self  // Region.Type (mid-chain)
-```
+// Pattern match via match property:
+switch full.match {
+case .leaf(let l):   print(l.step)
+case .branch(let b): print(b.componentKeyPaths)
+}
 
-### How to inspect the chain linkage
-
-`InductiveTypes.Next` is the `Value` type of the CHILD node.
-`Never` signals a leaf (chain end):
-
-```swift
-CompanyDivision.Next.self   // Never  — leaf
-CompanyToHub.Division.Next.self  // Region  — has children
+// Component names (always available):
+CompanyToHub.value.componentKeyPaths  // ["division", "region", "hub"]
 ```
 
 ---
 
 ## PRISMS — enum / sum-type paths
 
-### How to add case paths to an enum (Plan 2+: use `@Prism`)
+### How to add case paths to an enum
 
-Annotate the enum with `@Prism`. The macro generates all three layers:
+Annotate the enum with `@Prism`. The macro generates two layers:
 
 ```swift
 @Prism
@@ -177,12 +168,36 @@ public enum NetworkError: Error, Sendable {
 
 This generates:
 - **Layer 1** — `CasePathable` conformance with `AllCasePaths` (enables `\NetworkError.Cases.timeout` syntax)
-- **Layer 2** — `NetworkError.Prisms` enum with `InductiveCasePath` statics
-- **Layer 3** — `PrismTypes`-conforming node structs inside `NetworkError.Prisms`
+- **Layer 2** — `{CaseName}Path: DependentTypes` structs directly on the enum extension
 
-The `Cases` typealias (`Case<Self>`) is synthesised by `CasePathable`; it powers
-the `\NetworkError.Cases.timeout` key path expression syntax. The `Prisms` enum
-is separate — using `enum Cases { }` would shadow this typealias.
+```swift
+// Layer 2 generated:
+extension NetworkError {
+    public struct TimeoutPath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(
+            casePath: \NetworkError.Cases.timeout, name: "timeout"
+        )
+    }
+    // TimeoutPath.D == InductiveCasePath.Leaf<NetworkError, Duration>
+}
+```
+
+Access: `NetworkError.TimeoutPath.value` — the promoted `InductiveCasePath.Leaf`.
+
+### How to promote a case path to a type (struct form)
+
+Use `@Prism(casePath:)` on an empty struct, mirroring `@Lens(keyPath:)`:
+
+```swift
+@Prism(casePath: \OrgUnit.Cases.division)
+public struct OrgUnitDivisionPath {}
+
+// extension OrgUnitDivisionPath: DependentTypes {
+//     public static let value = InductiveCasePath.Leaf(
+//         casePath: \OrgUnit.Cases.division, name: "division"
+//     )
+// }
+```
 
 ### How to check if an enum value is a certain case
 
@@ -211,131 +226,45 @@ case \NetworkError.Cases.notFound: ...
 }
 ```
 
-### How to add a zero-value (void) case
-
-Use `Void` as the `Value` type:
-
-```swift
-public var inactive: AnyCasePath<OrgUnit, Void> {
-    AnyCasePath(
-        embed:   { _ in .inactive },
-        extract: { if case .inactive = $0 { return () }; return nil }
-    )
-}
-```
-
-### How to add a multi-value (tuple) case
-
-Swift represents `case foo(Int, String)` as a single `(Int, String)` tuple:
-
-```swift
-public var serverError: AnyCasePath<NetworkError, (Int, String)> {
-    AnyCasePath(
-        embed:   { .serverError($0.0, $0.1) },
-        extract: { if case .serverError(let a, let b) = $0 { return (a, b) }; return nil }
-    )
-}
-```
-
-### How to create a PrismTypes node
-
-One zero-stored-property struct per case. `Predecessor == Root` for root-level cases:
-
-```swift
-public struct NetworkErrorTimeout: PrismTypes {
-    public typealias Root        = NetworkError
-    public typealias Value       = Duration
-    public typealias Predecessor = NetworkError
-    public static var caseStep: CaseKeyPath<NetworkError, Duration> { \NetworkError.Cases.timeout }
-    public static var components: [AnyKeyPath] { [caseStep] }
-}
-```
-
-### How to create a multi-hop PrismTypes node
-
-`components` must accumulate ALL steps from `Root` to `Value`:
-
-```swift
-public struct OuterFooInnerBar: PrismTypes {
-    public typealias Root        = OuterEnum
-    public typealias Value       = InnerType
-    public typealias Predecessor = InnerEnum
-    public static var caseStep: CaseKeyPath<InnerEnum, InnerType> { \InnerEnum.Cases.bar }
-    public static var components: [AnyKeyPath] { OuterFooCase.components + [caseStep] }
-}
-```
-
-### How to use PrismTypes static extraction and embedding
-
-```swift
-NetworkErrorTimeout.extract(from: err)   // Duration?
-NetworkErrorTimeout.embed(.seconds(30))  // NetworkError
-NetworkErrorTimeout.anyCasePath          // AnyCasePath<NetworkError, Duration>
-```
-
 ---
 
 ## ALGEBRA — shared operators
 
-All operators compare `components: [AnyKeyPath]` arrays. They work on any
-`LensTypes` or `PrismTypes` types with the same `Root`.
+All operators compare `componentKeyPaths: [String]` sequences. They work on any
+`InductiveKeyPathElement` or `InductiveCasePathElement` conformers with the same `Root`.
 
-### How to compare lens paths
+### How to compare key paths
 
 ```swift
-CompanyToHub.self >=~ CompanyToHub.Division.Region.Hub.self  // true  (ancestor)
-CompanyToHub.Division.self <=~ CompanyToHub.self              // false (not descendant of root)
-CompanyToHub.Division.self >~ CompanyToHub.Division.self      // false (strict, excludes equal)
-classify(CompanyToHub.Division.self, CompanyToHub.Division.Region.Hub.self)
-// → .superpath
+let full = CompanyToHub.value              // 3-hop GADT value
+let div  = #inductive(\Company.division)  // AnyInductiveKeyPath<Company, Division>
+
+div.isSuperpath(of: full)   // true  — div is a prefix of full
+full.isSubpath(of: div)     // true  — full extends div
+classify(div, full)         // .superpath
 ```
+
+**Extensional operators** (via `>=~` infix, go through cut-eliminated `componentKeyPaths`):
 
 | Operator | Meaning |
 |---|---|
-| `L >=~ R` | L's components are a prefix of R's — L is ancestor-or-equal |
-| `L <=~ R` | R's components are a prefix of L's — L is descendant-or-equal |
-| `L >~ R`  | L is a strict ancestor (prefix and not equal) |
-| `L <~ R`  | L is a strict descendant |
-| `L ~= R`  | Same component sequence regardless of Swift type |
-| `classify(L, R)` | Returns `KeyPathRelationship`: `.equal`, `.superpath`, `.subpath`, `.unrelated` |
+| `p >=~ q` | p's components are a prefix of q's — p is ancestor-or-equal |
+| `p <=~ q` | q's components are a prefix of p's — p is descendant-or-equal |
+| `p >~ q`  | p is a strict ancestor (prefix and not equal) |
+| `p <~ q`  | p is a strict descendant |
+| `p ~= q`  | Same component sequence regardless of Swift type |
+| `classify(p, q)` | Returns `KeyPathRelationship`: `.equal`, `.superpath`, `.subpath`, `.unrelated` |
 
 ### How to compare prism paths
 
-Same operators, same semantics — `PrismTypes` replaces `LensTypes`:
+Same operators, same semantics applied to `InductiveCasePathElement` conformers:
 
 ```swift
-NetworkErrorTimeout.self >=~ NetworkErrorTimeout.self   // true  (equal)
-NetworkErrorTimeout.self >=~ NetworkErrorNotFound.self  // false (different case — unrelated)
-classify(NetworkErrorTimeout.self, NetworkErrorTimeout.self)  // .equal
-classify(NetworkErrorTimeout.self, NetworkErrorNotFound.self) // .unrelated
-```
+let div = OrgUnit.DivisionPath.value
+let con = OrgUnit.ContractorPath.value
 
-### How to check compile-time adjacency (no type erasure)
-
-`isImmediateParent(of:)` accepts only an immediately adjacent child.
-Passing a non-adjacent type is a **compile error**, not a runtime false:
-
-```swift
-// ✓ compiles — Region.Predecessor == Division.Value
-CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.self)
-
-// ✗ compile error — Hub.Predecessor == Region, not Division
-CompanyToHub.Division.isImmediateParent(of: CompanyToHub.Division.Region.Hub.self)
-```
-
-### How to mix lens paths with cross-type InductiveKeyPath algebra
-
-`AnyInductiveKeyPath` values (created with `#inductive`) compare directly with
-`LensTypes` metatypes because both reduce to `[String]` component sequences:
-
-```swift
-let ikpDiv  = #inductive(\Company.division)             // AnyInductiveKeyPath<Company, Division>
-let ikpDept = #inductive(\Company.division.region.hub.department)  // AnyInductiveKeyPath<Company, Department>
-
-ikpDiv >=~ CompanyToDept.Division.self    // true  — IKP is ancestor of LensType
-ikpDiv ~=  CompanyToDept.Division.self    // true  — same 1-hop path
-ikpDept <=~ CompanyToDept.Division.self  // true  — IKP is a descendant
-classify(ikpDiv, CompanyToDept.Division.self)  // .equal
+classify(div, con)  // .unrelated — different cases
+div ~= div          // true
 ```
 
 ---
@@ -391,4 +320,3 @@ assert(p.embed(p.extract(from: root)!) == root)
 // Wrong case must return nil
 assert(p.extract(from: MyEnum.differentCase(...)) == nil)
 ```
-

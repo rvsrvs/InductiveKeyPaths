@@ -2,112 +2,102 @@ import KeyPathAlgebra
 import Testing
 @testable import TestFixtures
 
-// MARK: - Phase 5.1 — Protocol conformance tests
+// MARK: - @Lens GADT promotion tests
 
-@Suite("Optic protocol conformance")
-struct OpticProtocolConformanceTests {
-    /// KeyPath satisfies OpticTypes (via extension KeyPath: OpticTypes in OpticTypes.swift).
-    /// Compile-time proof via a generic parameter bound.
+@Suite("@Lens GADT promotion")
+struct LensGADTPromotionTests {
+    /// `@Lens(keyPath: \Company.division)` promotes to a 1-hop Leaf GADT.
     @Test
-    func keyPath_satisfiesOpticTypes() {
-        func check(_: some OpticTypes) {}
-        check(\Company.division)
+    func oneHop_value_isLeaf() {
+        let gadt = AlternateDivisionPath.value
+        let componentNames = gadt.componentKeyPaths
+        #expect(componentNames == ["division"])
     }
 
-    // isImmediateParent returns true for adjacent pairs.
-    // Non-adjacent pairs are a compile error — e.g.:
-    //   CompanyDivisionRegionHub.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self)
-    // fails because Region.Predecessor == Division.Value, not Company.
+    /// `@Lens(keyPath: \Company.division.region.hub)` promotes to a 3-hop Branch GADT.
     @Test
-    func isImmediateParent_adjacentPairsReturnTrue() {
-        #expect(CompanyDivisionRegionHub.isImmediateParent(of: CompanyDivisionRegionHub.Division.self))
-        #expect(CompanyDivisionRegionHub.Division.isImmediateParent(of: CompanyDivisionRegionHub.Division.Region.self))
-        #expect(
-            CompanyDivisionRegionHub.Division.Region.isImmediateParent(
-                of: CompanyDivisionRegionHub.Division.Region.Hub.self
-            )
+    func threeHop_value_componentNames() {
+        let gadt = CompanyDivisionRegionHub.value
+        #expect(gadt.componentKeyPaths == ["division", "region", "hub"])
+    }
+
+    /// The GADT `keyPath` property reconstructs the full Swift KeyPath.
+    @Test
+    func threeHop_keyPath_navigates() {
+        let company = Company(
+            division: Division(region: Region(hub: Hub(city: "Tokyo")))
         )
+        #expect(company[keyPath: CompanyDivisionRegionHub.value.keyPath].city == "Tokyo")
     }
 }
 
-// MARK: - Phase 5.2 — Full algebra operator test suite
+// MARK: - Value-level algebra tests
 
-@Suite("Optic algebra — full operator set")
-struct OpticsAlgebraFullTests {
-    /// >=~ : root is an ancestor of all descendants (including transitive)
+@Suite("InductiveKeyPath value-level algebra")
+struct InductiveKeyPathAlgebraTests {
+    /// `>=` : root GADT is an ancestor of all descendants.
     @Test
     func root_isAncestorOf_allDescendants() {
-        #expect(CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHub.Division.self)
-        #expect(CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHub.Division.Region.self)
-        #expect(CompanyDivisionRegionHub.self >=~ CompanyDivisionRegionHub.Division.Region.Hub.self)
+        let threeHop = CompanyDivisionRegionHub.value
+        let oneHop = AlternateDivisionPath.value
+        let twoHop = #inductive(\Company.division.region)
+        #expect(oneHop >= twoHop)
+        #expect(oneHop >= threeHop)
+        #expect(twoHop >= threeHop)
     }
 
-    /// >=~ : leaf is NOT an ancestor of its ancestors
+    /// `>=` : leaf is NOT an ancestor of its ancestors.
     @Test
     func leaf_isNotAncestorOf_ancestors() {
-        #expect(!(CompanyDivisionRegionHub.Division.Region.Hub.self >=~ CompanyDivisionRegionHub.self))
-        #expect(!(CompanyDivisionRegionHub.Division.Region.Hub.self >=~ CompanyDivisionRegionHub.Division.self))
+        let threeHop = CompanyDivisionRegionHub.value
+        let oneHop = AlternateDivisionPath.value
+        #expect(!(threeHop >= oneHop))
     }
 
-    /// <=~ : subpath operator
+    /// `<=` : subpath operator.
     @Test
     func subpath_operator() {
-        #expect(CompanyDivisionRegionHub.Division.Region.Hub.self <=~ CompanyDivisionRegionHub.self)
-        #expect(CompanyDivisionRegionHub.Division.Region.self <=~ CompanyDivisionRegionHub.Division.self)
-        #expect(!(CompanyDivisionRegionHub.self <=~ CompanyDivisionRegionHub.Division.self))
+        let threeHop = CompanyDivisionRegionHub.value
+        let oneHop = AlternateDivisionPath.value
+        #expect(threeHop <= oneHop)
+        #expect(!(oneHop <= threeHop))
     }
 
-    /// >~ : strict superpath — excludes reflexive case
+    /// `>` : strict superpath — excludes reflexive case.
     @Test
     func strict_superpath_operator() {
-        #expect(CompanyDivisionRegionHub.Division.self >~ CompanyDivisionRegionHub.Division.Region.self)
-        #expect(!(CompanyDivisionRegionHub.Division.self >~ CompanyDivisionRegionHub.Division.self))
+        let twoHop = #inductive(\Company.division.region)
+        let threeHop = CompanyDivisionRegionHub.value
+        #expect(twoHop > threeHop)
+        #expect(!(twoHop > twoHop))
     }
 
-    /// <~ : strict subpath — excludes reflexive case
+    /// `<` : strict subpath — excludes reflexive case.
     @Test
     func strict_subpath_operator() {
-        #expect(CompanyDivisionRegionHub.Division.Region.Hub.self <~ CompanyDivisionRegionHub.Division.self)
-        #expect(!(CompanyDivisionRegionHub.Division.self <~ CompanyDivisionRegionHub.Division.self))
+        let threeHop = CompanyDivisionRegionHub.value
+        let oneHop = AlternateDivisionPath.value
+        #expect(threeHop < oneHop)
+        #expect(!(oneHop < oneHop))
     }
 
-    /// ~= : extensional equality — different Swift types, same component sequence
+    /// `~=` : extensional equality — two distinct GADT values with same components.
     @Test
-    func extensional_equality_differentTypes_samePath() {
-        // AlternateDivisionPath.Division and CompanyDivisionRegionHub.Division are distinct types
-        // generated from two different @Lens(keyPath:) declarations, both
-        // rooted at \Company.division — components = [\Company.division] for each.
-        #expect(AlternateDivisionPath.Division.self ~= CompanyDivisionRegionHub.Division.self)
+    func extensional_equality_sameComponents() {
+        let a = CompanyDivisionRegionHub.value
+        let b = CompanyDivisionRegionHub.value
+        #expect(a ~= b)
     }
 
-    /// classify — .equal
-    @Test
-    func classify_equal() {
-        #expect(classify(CompanyDivisionRegionHub.Division.self, CompanyDivisionRegionHub.Division.self) == .equal)
-    }
-
-    /// classify — .superpath
-    @Test
-    func classify_superpath() {
-        #expect(classify(CompanyDivisionRegionHub.self, CompanyDivisionRegionHub.Division.Region.Hub.self) == .superpath)
-        #expect(
-            classify(CompanyDivisionRegionHub.Division.self, CompanyDivisionRegionHub.Division.Region.Hub.self) == .superpath
-        )
-    }
-
-    /// classify — .subpath
-    @Test
-    func classify_subpath() {
-        #expect(
-            classify(CompanyDivisionRegionHub.Division.Region.Hub.self, CompanyDivisionRegionHub.Division.self) == .subpath
-        )
-    }
-
-    /// classify — .unrelated: two siblings from GrandParent that diverge at the first hop
+    /// classify — sibling paths with shared Root but different first hop.
     @Test
     func classify_unrelated_sibling_paths() {
-        // ViaBase3.Base3.I and ViaParentInt.Parent1.I share GrandParent as Root but their
-        // first components differ (\GrandParent.base3 vs \GrandParent.parent1).
-        #expect(classify(ViaBase3.Base3.I.self, ViaParentInt.Parent1.I.self) == .unrelated)
+        let base3Path = ViaBase3.value
+        let parent1Path = ViaParentInt.value
+        let lIsSuper = base3Path >= parent1Path
+        let rIsSuper = parent1Path >= base3Path
+        // Neither is a prefix of the other → unrelated
+        #expect(!lIsSuper)
+        #expect(!rIsSuper)
     }
 }

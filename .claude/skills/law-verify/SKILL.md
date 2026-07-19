@@ -16,8 +16,8 @@ Invoke with a target argument: `/law-verify <target>`
 
 | Target | Verifies |
 |---|---|
-| `lens` | P1–P8 properties for `InductiveKeyPath` and `LensTypes` |
-| `prism` | Round-trip laws for `InductiveCasePath` and `PrismTypes` |
+| `lens` | P1–P8 properties for `InductiveKeyPath` GADT values |
+| `prism` | Round-trip laws for `InductiveCasePath` GADT values |
 | `algebra` | Operator correctness and Hashable alignment for all optic families |
 
 If no target is given, ask the user which family to verify.

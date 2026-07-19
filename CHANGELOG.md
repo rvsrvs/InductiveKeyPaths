@@ -4,6 +4,105 @@
 
 ---
 
+## [Plan 2.8 — Phase 4] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.8 (GADT Value Promotion: `@Lens` and `@Prism` Rework).
+**Phase goal:** Commit all Plan 2.8 work and tag `0.2.8` on the master merge commit.
+
+### Build
+- Clean build ✓ — working tree clean; pre-flight commit created; push, PR, CI review, merge, and `0.2.8` tag handled by orchestrating skill.
+
+---
+
+## [Plan 2.8 — Phase 3] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.8 (GADT Value Promotion: `@Lens` and `@Prism` Rework).
+**Phase goal:** Update all reference documents and skills to reflect the new `@Lens`/`@Prism` semantics; record the removed protocols in `Evolution.md`; add DocC documentation comments on new and changed public symbols; finalise CHANGELOG entries for all phases.
+
+### Changed
+- `Sources/TypeFamilies/DependentTypes.swift` — doc comment `@Lens` usage example updated from old `KeyPath<Company, Company>` identity value to new GADT promotion showing `InductiveKeyPath.Branch` inferred type
+- `Vision.md` — `@Lens(keyPath:)` and `@Prism` sections rewritten to show new single-conformance output; "Four Protocols" subsection removed; Plan 2 roadmap entry updated to reflect `{CaseName}Path: DependentTypes` Layer 2 output
+- `GeneralizedAlgebraicDataTypes.md` — §5.9 macro system table updated to include `@Lens(keyPath:)` and `@Prism(casePath:)` new forms; stale `LensTypes` integration notes replaced; speculative `componentKeyPaths` comment updated
+- `VisionSupplement.md` — removed protocol references updated; formal properties updated to reflect value-level GADT algebra
+- `Evolution.md` — "Protocol Stack Removal (0.2.8 — Plan 2.8)" section added with full prohibition table for `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes`, `@Lens(keyPath:names:)`, `Prisms` namespace, and `{CaseName}Node` suffix
+- `.claude/skills/inductive-keypath/SKILL.md` — API interface section updated to remove `LensTypes`/`PrismTypes`/`OpticPathTypes` references; `@Lens` and `@Prism` examples rewritten to new single-conformance forms
+- `.claude/skills/vision-consistency-review/SKILL.md` — all checklist items and dispatch prompts updated to reflect Plan 2.8 API (GADT element protocols, `{CaseName}Path` structs, removal of four protocols)
+- `.claude/skills/law-verify/SKILL.md` — target table descriptions updated to remove `LensTypes`/`PrismTypes` references
+- `.claude/skills/law-verify/references/algebra.md` — operator constraint descriptions updated from `LensTypes`/`PrismTypes` to `InductiveKeyPathElement`/`InductiveCasePathElement`
+- `.claude/skills/law-verify/references/lens.md` — "Verifying LensTypes Conformers" section replaced with "Verifying `@Lens`-Promoted GADT Values"
+- `.claude/skills/law-verify/references/prism.md` — `PrismTypes` references removed; examples updated to `OrgUnit.DivisionPath.value`
+
+### Added
+- `GADTImplementationNotes.md` — supplementary implementation notes on the GADT encoding strategy, macro output structure, and embedded Swift path algebra considerations
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; `swiftformat` and `swiftlint` zero violations; `code-review` (low effort) no violations found.
+
+---
+
+## [Plan 2.8 — Phase 2] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.8 (GADT Value Promotion: `@Lens` and `@Prism` Rework).
+**Phase goal:** Add `@Prism(casePath:)` macro form on empty structs; update the `@Prism` enum annotation to emit `{CaseName}Path: DependentTypes` directly on the enum extension; remove the `Prisms` namespace and `PrismTypes`; migrate all affected tests and examples.
+
+### Added
+- `Sources/OpticsMacros/PrismCasePathAttachedMacro.swift` — new `PrismCasePathAttachedMacro: ExtensionMacro` implementing `@Prism(casePath:)`; parses `\Root.Cases.caseName` key path, strips the `Cases` accessor, and emits `extension S: DependentTypes { public static let value = InductiveCasePath.Leaf(...) }`
+- `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` — two new helpers: `init(casePathKeyPath:caseName:)` builds `\Root.Cases.caseName` key path syntax; `init(inductiveCasePathStruct:caseName:)` composes a `Leaf` expression with the correct case-path anchor
+- `Sources/OpticsMacros/Plugin.swift` — `PrismCasePathAttachedMacro.self` registered in `providingMacros`
+
+### Changed
+- `Sources/InductiveKeyPath/AttachedMacros.swift` (InductiveCasePath module) — `@Prism` enum form updated: `@attached(member, names: arbitrary)` replaces `names: named(Prisms)`; `@Prism(casePath:)` macro declaration added
+- `Sources/OpticsMacros/PrismAttachedMacro.swift` — `MemberMacro` expansion now emits `{CaseName}Path: DependentTypes` structs directly on the enum; no longer generates `enum Prisms` namespace
+- `Sources/InductiveCasePathSyntax/EnumDeclSyntax+Prisms.swift` — renamed and rewritten: `StructDeclSyntax(casePathStruct:typeName:)` replaces old `prisms:for:` enum builder
+- All example files (`BasicExamples.swift`, `PrismLawExamples.swift`, `DeepPathExamples.swift`, `PartialOrderExamples.swift`) — `HttpOutcome.Prisms.success` → `HttpOutcome.SuccessPath.value` etc.
+- `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — `Color.Prisms.red` → `Color.RedPath.value`
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — all four expansion tests updated to reflect `{CaseName}Path` struct output
+- `Tests/CasePathAlgebraTests/PrismProtocolTests.swift` — Group 3 and Group 4 tests migrated to new API: `NetworkError.TimeoutPath.value.preview(...)`, `componentKeyPaths`; cross-type inequality test uses `componentKeyPaths !=` instead of `~=`
+- `Sources/TypeFamilies/CasePathable.swift` — `SeeAlso` updated from `PrismTypes` to `DependentTypes`
+
+### Removed
+- `Sources/TypeFamilies/PrismTypes.swift` — protocol and associated types removed; hard break
+- `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — `PrismTypes`-typed algebra operators removed
+
+### Build
+- Clean build ✓ — 210/210 tests pass; zero warnings.
+
+---
+
+## [Plan 2.8 — Phase 1] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.8 (GADT Value Promotion: `@Lens` and `@Prism` Rework).
+**Phase goal:** Rewrite `LensAttachedMacro.swift` to emit a single `DependentTypes<GADT>` conformance; remove `LensTypes`, `OpticPathTypes`, and `OpticTypes`; update all `@Lens` usages in tests and examples; confirm all tests green with zero warnings.
+
+### Changed
+- `Sources/OpticsMacros/LensAttachedMacro.swift` — `ExtensionMacro` now emits a single `extension S: DependentTypes` with `static let value = InductiveKeyPath.Leaf/Branch(...)`; `MemberMacro` returns `[]`; `wrongNamesCount` diagnostic case removed
+- `Sources/KeyPathAlgebra/AttachedMacros.swift` — reduced to two `@Lens` overloads (`KeyPath` and `PartialKeyPath` forms); `names:` overloads and old `@attached` attribute lists removed; DocC updated
+- `Sources/TypeFamilies/PrismTypes.swift` — decoupled from `OpticPathTypes` (which was removed); now a standalone protocol with its own `Root`, `Value`, `Predecessor` associated types; retained as a transitional protocol pending Phase 2
+
+### Removed
+- `Sources/TypeFamilies/LensTypes.swift` — protocol and `extension KeyPath: OpticTypes {}` retroactive conformance removed; hard break
+- `Sources/TypeFamilies/OpticPathTypes.swift` — protocol removed; hard break
+- `Sources/TypeFamilies/OpticTypes.swift` — protocol removed; hard break
+- `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — all `LensTypes`-typed algebra operators (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`, `isImmediateParent`) removed
+- `Sources/OpticsAlgebra/MixedPathAlgebra.swift` — `OpticPathTypes`-typed mixed operators removed; `OpticsAlgebra` target retained as a placeholder
+- `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — deleted; tests used `LensTypes` nested struct metatypes and `PrismTypes` node metatypes
+
+### Added
+- `Sources/OpticsAlgebra/OpticsAlgebra.swift` — placeholder file retaining the `OpticsAlgebra` product target while the module body is empty post-removal
+
+### Build
+- Clean build ✓ — 211/211 tests pass; zero warnings; `swiftformat` reformatted 2 example files (staged); `swiftlint` zero violations; code-review (low effort) no violations found.
+
+---
+
 ## [Plan 2.7 — Phase 5] — 2026-07-18
 
 ### Context
@@ -1421,7 +1520,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | ✓ Complete |
 | Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | ✓ Complete |
 | Plan 2.6 | `0.2.6` | GADT KeyPath and CasePath Constructors | ✓ Complete |
-| Plan 2.7 | `0.2.7` | GADT Constructor Namespacing and Pattern Matching | In progress (Phase 4/5 complete) |
+| Plan 2.7 | `0.2.7` | GADT Constructor Namespacing and Pattern Matching | ✓ Complete |
+| Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | In progress |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

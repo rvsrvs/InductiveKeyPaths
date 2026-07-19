@@ -4,23 +4,12 @@ import KeyPathAlgebra
 // MARK: - Generated type hierarchy
 
 //
-// @Lens(keyPath:) synthesises one named nested struct per key path
-// hop.  Each struct gets a static `value` property — a plain KeyPath encoding
-// the prefix up to that hop — so the entire struct hierarchy doubles as a
-// lattice of typed prefix paths:
+// @Lens(keyPath:) synthesises a DependentTypes conformance where `value`
+// is an InductiveKeyPath GADT encoding all intermediate types structurally.
+// No nested struct hierarchy is generated.
 //
-//   CompanyToDept.Division                            value: Company → Division  (1 hop)
-//   CompanyToDept.Division.Region                     value: Company → Region    (2 hops)
-//   CompanyToDept.Division.Region.Hub                 value: Company → Hub       (3 hops)
-//   CompanyToDept.Division.Region.Hub.Department      value: Company → Department(4 hops)
-//   CompanyToDept                                     value: Company → Company   (identity, root node)
-//
-// Algebra operators act on LensTypes METATYPES (e.g. CompanyToDept.Division.self),
-// not on .value properties (which are now plain KeyPath values after Phase 4).
-//
-// Under the prefix (superpath) partial order:
-//
-//   CompanyToDept ≥ Division ≥ Region ≥ Hub ≥ Department
+// Value-level algebra operators (>=, <=, >, <, ~=) act on GADT values directly.
+// Use `.keyPath` on any GADT value to obtain the plain Swift KeyPath.
 //
 // Two equivalent syntactic forms are accepted:
 //
@@ -35,8 +24,7 @@ import KeyPathAlgebra
 public struct CompanyToDept {}
 
 /// Generic form: root type supplied as a type argument; relative key path used.
-/// The names: overload is supported in both forms — one name per hop, leaf last.
-@Lens<Company>(keyPath: \.division.region, names: ["Div", "Reg"])
+@Lens<Company>(keyPath: \.division.region)
 public struct OrgToRegion {}
 
 // MARK: - Examples
@@ -45,62 +33,61 @@ public func runKeyPathAlgebraExamples() {
     print("=== @Lens(keyPath:) Algebraic Operator Examples ===")
     print()
 
-    // Metatype aliases — algebra acts on types, not keypath values.
-    let full = CompanyToDept.self
-    let div = CompanyToDept.Division.self
-    let reg = CompanyToDept.Division.Region.self
-    let hub = CompanyToDept.Division.Region.Hub.self
-    let dept = CompanyToDept.Division.Region.Hub.Department.self
+    // GADT values — algebra acts on values, not metatypes.
+    let full = CompanyToDept.value // \Company.division.region.hub.department (4 hops)
+    let div = #inductive(\Company.division) // 1 hop
+    let reg = #inductive(\Company.division.region) // 2 hops
+    let hub = #inductive(\Company.division.region.hub) // 3 hops
+    let dept = CompanyToDept.value // 4 hops
 
-    print("Hierarchy: CompanyToDept ≥ Division ≥ Region ≥ Hub ≥ Department")
+    print("Hierarchy components:")
+    print("  div  = \(div.componentKeyPaths)")
+    print("  reg  = \(reg.componentKeyPaths)")
+    print("  hub  = \(hub.componentKeyPaths)")
+    print("  dept = \(dept.componentKeyPaths)")
     print()
 
-    print("Superpath (>=~): L's components are a prefix of R's")
-    print("  full >=~ div  : \(full >=~ div)")
-    print("  full >=~ dept : \(full >=~ dept)")
-    print("  div  >=~ dept : \(div >=~ dept)")
-    print("  dept >=~ div  : \(dept >=~ div)")
-    print("  div  >=~ div  : \(div >=~ div)")
+    print("Superpath (>=): L's components are a prefix of R's")
+    print("  div >= reg  : \(div >= reg)")
+    print("  div >= dept : \(div >= dept)")
+    print("  div >= div  : \(div >= div)")
+    print("  dept >= div : \(dept >= div)")
     print()
 
-    print("Subpath (<=~): L's components extend R's")
-    print("  dept <=~ full : \(dept <=~ full)")
-    print("  reg  <=~ div  : \(reg <=~ div)")
-    print("  div  <=~ dept : \(div <=~ dept)")
+    print("Subpath (<=): L's components extend R's")
+    print("  dept <= div : \(dept <= div)")
+    print("  reg  <= div : \(reg <= div)")
+    print("  div  <= dept: \(div <= dept)")
     print()
 
-    print("Strict ordering (>~, <~): excludes reflexive case")
-    print("  div >~ reg  : \(div >~ reg)")
-    print("  div >~ div  : \(div >~ div)")
-    print("  hub <~ div  : \(hub <~ div)")
-    print("  hub <~ hub  : \(hub <~ hub)")
+    print("Strict ordering (>, <): excludes reflexive case")
+    print("  div > reg  : \(div > reg)")
+    print("  div > div  : \(div > div)")
+    print("  hub < div  : \(hub < div)")
+    print("  hub < hub  : \(hub < hub)")
     print()
 
-    print("classify: returns KeyPathRelationship")
-    print("  classify(full, dept) = \(classify(full, dept))")
-    print("  classify(dept, full) = \(classify(dept, full))")
-    print("  classify(div,  div)  = \(classify(div, div))")
+    // OrgToRegion uses 2-hop path \Company.division.region.
+    let orgReg = OrgToRegion.value
+    print("OrgToRegion components: \(orgReg.componentKeyPaths)")
+    print("  orgReg ~= reg (same 2-hop path): \(orgReg ~= reg)")
     print()
 
-    print("Custom names (OrgToRegion.Div ≥ OrgToRegion.Div.Reg):")
-    let divNamed = OrgToRegion.Div.self
-    let regNamed = OrgToRegion.Div.Reg.self
-    print("  Div >=~ Reg : \(divNamed >=~ regNamed)")
-    print("  Reg <=~ Div : \(regNamed <=~ divNamed)")
-    print("  classify(Div, Reg) = \(classify(divNamed, regNamed))")
-    print()
-
-    // Cross-type algebra — InductiveKeyPath values compare directly with LensTypes metatypes.
-    // Both sides reduce to [AnyKeyPath] component sequences; Root must match.
-    // Root and Value are inferred from the key path literal.
-    print("Cross-type algebra (InductiveKeyPath ↔ LensTypes):")
+    // Cross-type comparison — InductiveKeyPath values compare via componentKeyPaths.
     let ikpDiv = #inductive(\Company.division)
     let ikpDept = #inductive(\Company.division.region.hub.department)
-    print("  ikpDiv >=~ dept (IKP is ancestor of LensType) : \(ikpDiv >=~ dept)")
-    print("  ikpDiv ~= div   (same 1-hop path)             : \(ikpDiv ~= div)")
-    print("  ikpDept <=~ div (IKP is descendant of LensType): \(ikpDept <=~ div)")
-    print("  div >=~ ikpDept (LensType is ancestor of IKP)  : \(div >=~ ikpDept)")
-    print("  classify(ikpDiv, dept) = \(classify(ikpDiv, dept))")
-    print("  classify(dept, ikpDiv) = \(classify(dept, ikpDiv))")
+    print("Cross-value algebra (IKP values):")
+    print("  ikpDiv >= dept  (1-hop is ancestor of 4-hop): \(ikpDiv >= full)")
+    print("  ikpDiv ~= div   (same 1-hop path)           : \(ikpDiv ~= div)")
+    print("  ikpDept <= div  (4-hop is descendant of 1-hop): \(ikpDept <= div)")
     print()
+
+    _ = full
+    _ = reg
+    _ = hub
+    _ = div
+    _ = dept
+    _ = orgReg
+    _ = ikpDiv
+    _ = ikpDept
 }

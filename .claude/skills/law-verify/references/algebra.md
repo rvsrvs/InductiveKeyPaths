@@ -5,49 +5,46 @@ and catch subtle mismatches from misaligned `Hashable` implementations.
 
 ## The Operators
 
-### Pure-lens operators (LensTypes × LensTypes)
+### Pure-lens operators (InductiveKeyPathElement × InductiveKeyPathElement)
 
 | Operator | Returns | Meaning |
 |---|---|---|
-| `L >=~ R` | `Bool` | L's components are a prefix of R's — L is ancestor-or-equal |
-| `L <=~ R` | `Bool` | R's components are a prefix of L's — L is descendant-or-equal |
-| `L >~ R`  | `Bool` | L is a strict ancestor (prefix and shorter) |
-| `L <~ R`  | `Bool` | L is a strict descendant |
-| `L ~= R`  | `Bool` | Same component sequence, any Swift type |
-| `classify(L, R)` | `KeyPathRelationship` | `.equal`, `.superpath`, `.subpath`, `.unrelated` |
+| `p >=~ q` | `Bool` | p's components are a prefix of q's — p is ancestor-or-equal |
+| `p <=~ q` | `Bool` | q's components are a prefix of p's — p is descendant-or-equal |
+| `p >~ q`  | `Bool` | p is a strict ancestor (prefix and shorter) |
+| `p <~ q`  | `Bool` | p is a strict descendant |
+| `p ~= q`  | `Bool` | Same component sequence, any Swift type |
+| `classify(p, q)` | `KeyPathRelationship` | `.equal`, `.superpath`, `.subpath`, `.unrelated` |
 
-### Pure-prism operators (PrismTypes × PrismTypes)
+### Pure-prism operators (InductiveCasePathElement × InductiveCasePathElement)
 
-Same operator names and semantics; `LensTypes` replaced by `PrismTypes`.
+Same operator names and semantics; constraint uses `InductiveCasePathElement` instead of `InductiveKeyPathElement`.
 
-### Mixed operators (OpticPathTypes × OpticPathTypes)
+### Mixed operators (mixed InductiveKeyPathElement and InductiveCasePathElement)
 
 | Operator | Returns | Meaning |
 |---|---|---|
-| `L >=~? R` | `Bool` | Mixed-family superpath-or-equal |
-| `L <=~? R` | `Bool` | Mixed-family subpath-or-equal |
-| `L >~? R`  | `Bool` | Mixed-family strict superpath |
-| `L <~? R`  | `Bool` | Mixed-family strict subpath |
-| `L ~=? R`  | `Bool` | Mixed-family extensional equality |
-| `classifyMixed(L, R)` | `KeyPathRelationship?` | `nil` if undetermined |
+| `p >=~? q` | `Bool` | Mixed-family superpath-or-equal |
+| `p <=~? q` | `Bool` | Mixed-family subpath-or-equal |
+| `p >~? q`  | `Bool` | Mixed-family strict superpath |
+| `p <~? q`  | `Bool` | Mixed-family strict subpath |
+| `p ~=? q`  | `Bool` | Mixed-family extensional equality |
+| `classifyMixed(p, q)` | `KeyPathRelationship?` | `nil` if undetermined |
 
-The `?` suffix signals these operators may be revised when Plan 3 introduces
+The `?` suffix signals these operators may be revised when future plans introduce
 `AffineTypes`.
 
-## How to Read `components` Arrays
+## How to Read `componentKeyPaths` Sequences
 
-Every optic node exposes `static var components: [AnyKeyPath]`. Print them
-in a `RunCodeSnippet` to debug unexpected results:
+Every `InductiveKeyPathElement` and `InductiveCasePathElement` conformer exposes
+`var componentKeyPaths: [String]`. Print them in a `RunCodeSnippet` to debug:
 
 ```swift
-print(CompanyToHub.Division.components)
-// [KeyPath<Company, Division>]  — one hop
+print(CompanyToHub.value.componentKeyPaths)
+// ["division", "region", "hub"]  — three hops
 
-print(CompanyToHub.Division.Region.Hub.components)
-// [KeyPath<Company, Division>, KeyPath<Division, Region>, KeyPath<Region, Hub>]
-
-print(OrgUnit.Prisms.DivisionNode.components)
-// [KeyPath<Case<OrgUnit>, Case<Division>>]  — one CaseKeyPath hop
+print(OrgUnit.DivisionPath.value.componentKeyPaths)
+// ["division"]  — one case hop
 ```
 
 ## How to Interpret `KeyPathRelationship` Values
@@ -77,16 +74,11 @@ From `VisionSupplement.md §13.3`, the expected results for the example hierarch
 
 | LHS | RHS | `classify` |
 |---|---|---|
-| `CompanyToHub` | `CompanyToHub` | `.equal` |
-| `CompanyToHub` | `CompanyToHub.Division` | `.superpath` |
-| `CompanyToHub.Division` | `CompanyToHub` | `.subpath` |
-| `CompanyToHub.Division` | `CompanyToHub.Division.Region.Hub` | `.superpath` |
-| `CompanyToHub.Division` | `OrgUnit.Prisms.DivisionNode` | `.unrelated` (different Root) |
-
-For cross-family pairs with the SAME root and component sequence — e.g., a
-`LensTypes` path and a `PrismTypes` path that happen to use the same steps —
-the result is `.unrelated` because `KeyPath<A,B> != CaseKeyPath<A,B>` at the
-`AnyKeyPath` equality level.
+| `#inductive(\Company.division)` | `#inductive(\Company.division)` | `.equal` |
+| `#inductive(\Company.division)` | `CompanyToHub.value` | `.superpath` |
+| `CompanyToHub.value` | `#inductive(\Company.division)` | `.subpath` |
+| `#inductive(\Company.division)` | `#inductive(\Company.division.region.hub)` | `.superpath` |
+| `#inductive(\Company.division)` | `OrgUnit.DivisionPath.value` | `.unrelated` (different Root) |
 
 ## Catching False-Positive `.equal` from Misaligned Hashable
 
@@ -95,8 +87,8 @@ bucket and compare equal via `~=`. Check with:
 
 ```swift
 // These should NOT be equal:
-let a = OrgUnit.Prisms.division    // leaf CaseKeyPath for .division
-let b = OrgUnit.Prisms.contractor  // leaf CaseKeyPath for .contractor
+let a = OrgUnit.DivisionPath.value    // leaf for .division
+let b = OrgUnit.ContractorPath.value  // leaf for .contractor
 print(a ~= b)    // must be false
 print(a == b)    // must be false
 
@@ -104,21 +96,20 @@ print(a == b)    // must be false
 print(a.hashValue == b.hashValue)  // false in a correct implementation
 ```
 
-`InductiveCasePath` hashes from `componentKeyPaths` (via `_InductiveKeyPathComponents`).
-If hashing from structural placeholders (an earlier bug — see Phase 3 of Plan 2),
-distinct leaf paths could collide. The Phase 3 fix replaced the structural hash with
-the canonical-form hash.
+`InductiveCasePath` hashes from `componentKeyPaths`. If hashing from structural
+placeholders, distinct leaf paths could collide.
 
 ## Verifying Mixed Operators Agree with Pure Operators
 
-When `>=~?` is called with two `PrismTypes` arguments, it should return the same
-result as `>=~`:
+When `>=~?` is called with two `InductiveCasePathElement` arguments, it should return
+the same result as `>=~`:
 
 ```swift
 // Pure prism:
-let pureSame  = OrgUnit.Prisms.DivisionNode.self >=~ OrgUnit.Prisms.DivisionNode.self
+let a = OrgUnit.DivisionPath.value
+let pureSame  = a >=~ a
 // Mixed:
-let mixedSame = OrgUnit.Prisms.DivisionNode.self >=~? OrgUnit.Prisms.DivisionNode.self
+let mixedSame = a >=~? a
 assert(pureSame == mixedSame)  // must agree
 ```
 
@@ -128,13 +119,13 @@ specialization (pure operators are more specific).
 ## Locating the Relevant Tests
 
 - Pure-lens algebra: `Tests/KeyPathAlgebraTests/KeyPathAlgebraTests.swift`
-- Pure-prism algebra: `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift`
-- Mixed algebra: `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift`
-- `InductiveCasePath` components decomposition (Q2–Q3): `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift`
+- Pure-prism algebra: `Tests/CasePathAlgebraTests/PrismAlgebraTests.swift`
+- Mixed algebra: `Tests/OpticsAlgebraTests/MixedPathAlgebraTests.swift`
+- `InductiveCasePath` components decomposition (Q2–Q3): `Tests/InductiveCasePathTests/InductiveCasePathTests.swift`
 
 ## Reference
 
 - `VisionSupplement.md §13.3` — composition table
 - `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — pure-lens operator implementations
-- `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — pure-prism operator implementations
-- `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — mixed operator implementations
+- `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — pure-prism operator implementations
+- `Sources/OpticsAlgebra/` — mixed operator implementations

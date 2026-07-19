@@ -202,84 +202,77 @@ struct CasePathableSubscriptTests {
     }
 }
 
-// MARK: - Group 3: PrismTypes static API
+// MARK: - Group 3: DependentTypes Path static API
 
-@Suite("PrismTypes static API")
-struct PrismTypesStaticTests {
+@Suite("DependentTypes Path static API")
+struct DependentTypesPathTests {
     @Test
-    func extract_matchingCase() {
+    func preview_matchingCase() {
         let err = NetworkError.timeout(.seconds(30))
-        #expect(NetworkError.Prisms.TimeoutNode.extract(from: err) == .seconds(30))
+        #expect(NetworkError.TimeoutPath.value.preview(err) == .seconds(30))
     }
 
     @Test
-    func extract_nonMatchingCase() {
+    func preview_nonMatchingCase() {
         let err = NetworkError.timeout(.seconds(30))
-        #expect(NetworkError.Prisms.NotFoundNode.extract(from: err) == nil)
+        #expect(NetworkError.NotFoundPath.value.preview(err) == nil)
     }
 
     @Test
-    func embed_producesCorrectCase() {
-        let embedded = NetworkError.Prisms.TimeoutNode.embed(.seconds(30))
+    func review_producesCorrectCase() {
+        let embedded = NetworkError.TimeoutPath.value.review(.seconds(30))
         guard case let .timeout(d) = embedded else {
-            Issue.record("embed returned wrong case")
+            Issue.record("review returned wrong case")
             return
         }
         #expect(d == .seconds(30))
     }
 
     @Test
-    func components_count_isOne() {
-        #expect(NetworkError.Prisms.TimeoutNode.components.count == 1)
-        #expect(NetworkError.Prisms.NotFoundNode.components.count == 1)
-        #expect(OrgUnit.Prisms.InactiveNode.components.count == 1)
+    func componentKeyPaths_count_isOne() {
+        #expect(NetworkError.TimeoutPath.value.componentKeyPaths.count == 1)
+        #expect(NetworkError.NotFoundPath.value.componentKeyPaths.count == 1)
+        #expect(OrgUnit.InactivePath.value.componentKeyPaths.count == 1)
+    }
+
+    @Test
+    func componentKeyPaths_names() {
+        #expect(NetworkError.TimeoutPath.value.componentKeyPaths == ["timeout"])
+        #expect(NetworkError.NotFoundPath.value.componentKeyPaths == ["notFound"])
+        #expect(OrgUnit.InactivePath.value.componentKeyPaths == ["inactive"])
     }
 }
 
-// MARK: - Group 4: Pure-prism path algebra
+// MARK: - Group 4: InductiveCasePath partial order algebra
 
-@Suite("Pure-prism path algebra")
-struct PrismAlgebraTests {
+@Suite("InductiveCasePath partial order algebra")
+struct InductiveCasePathAlgebraTests {
     @Test
     func reflexive() {
-        #expect(NetworkError.Prisms.TimeoutNode.self >=~ NetworkError.Prisms.TimeoutNode.self)
-        #expect(NetworkError.Prisms.TimeoutNode.self <=~ NetworkError.Prisms.TimeoutNode.self)
+        let path = NetworkError.TimeoutPath.value
+        #expect(path.isSuperpath(of: path))
+        #expect(path.isSubpath(of: path))
     }
 
     @Test
-    func strict_operators_exclude_equal() {
-        #expect(!(NetworkError.Prisms.TimeoutNode.self >~ NetworkError.Prisms.TimeoutNode.self))
-        #expect(!(NetworkError.Prisms.TimeoutNode.self <~ NetworkError.Prisms.TimeoutNode.self))
-    }
-
-    @Test
-    func classify_equal() {
-        #expect(classify(NetworkError.Prisms.TimeoutNode.self, NetworkError.Prisms.TimeoutNode.self) == .equal)
-    }
-
-    @Test
-    func classify_unrelated_differentCasesOfSameEnum() {
-        #expect(classify(NetworkError.Prisms.TimeoutNode.self, NetworkError.Prisms.NotFoundNode.self) == .unrelated)
-    }
-
-    @Test
-    func classify_unrelated_differentCasesOfOrgUnit() {
-        #expect(classify(OrgUnit.Prisms.ContractorNode.self, OrgUnit.Prisms.InactiveNode.self) == .unrelated)
+    func unrelated_differentCases() {
+        let t = NetworkError.TimeoutPath.value
+        let n = NetworkError.NotFoundPath.value
+        #expect(!t.isSuperpath(of: n))
+        #expect(!t.isSubpath(of: n))
     }
 
     @Test
     func extensionalEquality_reflexive() {
-        #expect(NetworkError.Prisms.TimeoutNode.self ~= NetworkError.Prisms.TimeoutNode.self)
+        let path = NetworkError.TimeoutPath.value
+        #expect(path ~= path)
+    }
+
+    @Test
+    func extensionalInequality_differentCases() {
+        let t = NetworkError.TimeoutPath.value
+        let n = NetworkError.NotFoundPath.value
+        // ~= requires the same Value type; use componentKeyPaths for cross-type comparison.
+        #expect(t.componentKeyPaths != n.componentKeyPaths)
     }
 }
-
-// MARK: - Group 5: Compile-time adjacency (isImmediateParent)
-
-//
-// isImmediateParent requires two PrismTypes nodes where the child's Predecessor
-// equals the parent's Value — i.e., a hierarchical enum (an enum case whose
-// associated value is itself a CasePathable enum). At Phase 7 all PrismTypes
-// nodes are depth-1 from their root enum (Predecessor == Root == NetworkError
-// or OrgUnit). Multi-hop prism hierarchies will be introduced in Plan 2 when
-// the @Prism macro generates nested conformances. The isImmediateParent API
-// itself is already correct for PrismTypes via the OpticPathTypes extension.

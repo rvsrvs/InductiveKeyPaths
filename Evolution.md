@@ -42,3 +42,25 @@ The namespace enums (`InductiveKeyPath`, `InductiveCasePath`) are caseless and n
 instantiable; they serve purely as namespaces for their nested constructor structs.
 
 ---
+
+## Protocol Stack Removal (0.2.8 — Plan 2.8)
+
+The four protocol types and associated overloads were removed as part of the `@Lens`
+and `@Prism` macro rework. The GADT encoding in `DependentTypes<D>` makes them
+unnecessary — all intermediate types are preserved in `D`'s type parameters.
+
+| Construct | Prohibited since | Use instead |
+|---|---|---|
+| `LensTypes` | 0.2.8 | `DependentTypes where D: InductiveKeyPathElement` |
+| `PrismTypes` | 0.2.8 | `DependentTypes where D: InductiveCasePathElement` |
+| `OpticPathTypes` | 0.2.8 | Removed — no replacement; use GADT element protocols |
+| `OpticTypes` | 0.2.8 | Removed — no replacement; use GADT element protocols |
+| `@Lens(keyPath:names:)` | 0.2.8 | `@Lens(keyPath:)` — no nested structs to name |
+| `@Prism` `Prisms` namespace | 0.2.8 | `{CaseName}Path` structs directly on enum extension |
+| `{CaseName}Node` struct suffix | 0.2.8 | `{CaseName}Path` |
+
+**Do not** define or import `LensTypes`, `PrismTypes`, `OpticPathTypes`, or `OpticTypes`.
+**Do not** use `@Lens(keyPath:names:)` — the `names:` overloads no longer exist.
+**Do not** access case paths via `{EnumType}.Prisms.{caseName}` — use `{EnumType}.{CaseName}Path.value`.
+
+---

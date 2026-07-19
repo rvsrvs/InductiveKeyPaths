@@ -24,6 +24,17 @@ public extension ExprSyntax {
             head: ExprSyntax(absoluteKeyPath: er, component: props[0]), props: props
         )
     }
+
+    /// Builds an `InductiveCasePath.Leaf` expression for a single-hop case path from an
+    /// enum's macro-generated `{CaseName}Path` struct context.
+    ///
+    /// Unlike `init(inductiveCasePath:components:)`, this entry point is used when the
+    /// case name is already known and the anchor must be spelled `\Root.Cases.caseName`
+    /// (rather than draining `Cases` from the component list).
+    init(inductiveCasePathStruct root: String, caseName: String) {
+        let anchor = ExprSyntax(casePathKeyPath: root, caseName: caseName)
+        self = ExprSyntax(inductiveCasePathLeaf: anchor, name: caseName)
+    }
 }
 
 // MARK: - Internal syntax helpers
@@ -53,6 +64,27 @@ extension ExprSyntax {
                     tail: ExprSyntax(inductiveCasePath: nil, components: Array(props.dropFirst()))
                 )
         }
+    }
+
+    /// `\Root.Cases.caseName` — the `CasePath<Root, Value>` anchor used in `InductiveCasePath` nodes.
+    init(casePathKeyPath root: String, caseName: String) {
+        self = ExprSyntax(KeyPathExprSyntax(
+            root: TypeSyntax(dottedName: root),
+            components: KeyPathComponentListSyntax([
+                KeyPathComponentSyntax(
+                    period: .periodToken(),
+                    component: .property(KeyPathPropertyComponentSyntax(
+                        declName: DeclReferenceExprSyntax(baseName: .identifier("Cases"))
+                    ))
+                ),
+                KeyPathComponentSyntax(
+                    period: .periodToken(),
+                    component: .property(KeyPathPropertyComponentSyntax(
+                        declName: DeclReferenceExprSyntax(baseName: .identifier(caseName))
+                    ))
+                ),
+            ])
+        ))
     }
 
     init(inductiveCasePathLeaf anchor: ExprSyntax, name: String) {

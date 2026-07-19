@@ -5,7 +5,7 @@
 /// Hand-write it by providing an `AllCasePaths` struct with one computed
 /// `AnyCasePath` property per case.
 ///
-/// - SeeAlso: ``CasePathIterable``, ``AnyCasePath``, ``PrismTypes``
+/// - SeeAlso: ``CasePathIterable``, ``AnyCasePath``, ``DependentTypes``
 public protocol CasePathable {
     /// A type holding one `AnyCasePath` property per enum case.
     associatedtype AllCasePaths

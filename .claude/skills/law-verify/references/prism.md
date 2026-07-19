@@ -1,7 +1,7 @@
 # Prism Laws
 
-Verify the two prism round-trip laws for any `PrismTypes` conformer or
-`InductiveCasePath` value.
+Verify the two prism round-trip laws for any `InductiveCasePath` value or
+`CasePathable` conformance.
 
 ## The Two Laws
 
@@ -23,10 +23,10 @@ a value but re-embedding it changes the `Root`.
 
 ## How to Call `preview` and `review`
 
-### Via `InductiveCasePath` directly
+### Via `InductiveCasePath.Leaf` directly
 
 ```swift
-let cp = OrgUnit.Prisms.division   // InductiveCasePath<OrgUnit, Never, Division>
+let cp = OrgUnit.DivisionPath.value   // InductiveCasePath.Leaf<OrgUnit, Division>
 
 // Law 1
 let div = Division(name: "Eng")
@@ -57,14 +57,6 @@ let root: OrgUnit = .division(div)
 assert(ackp.embed(ackp.extract(from: root)!) == root)
 ```
 
-### Via `PrismTypes` static API
-
-```swift
-// PrismTypes provides extract(from:) and embed(_:) as protocol extensions
-OrgUnit.Prisms.DivisionNode.extract(from: root)   // Division?
-OrgUnit.Prisms.DivisionNode.embed(div)            // OrgUnit
-```
-
 ## Failure Modes to Watch For
 
 | Symptom | Likely cause |
@@ -73,7 +65,7 @@ OrgUnit.Prisms.DivisionNode.embed(div)            // OrgUnit
 | Law 2 fails for zero-value case | `review` returns a different instance (`Void` equality issue) |
 | Both laws fail | `caseStep` key path refers to the wrong case |
 | Nil for the correct case | `\T.Cases.caseName` expression resolves to wrong key path |
-| `components.count == 0` | Forgot to include `caseStep` in `components` |
+| `componentKeyPaths.count == 0` | Forgot to include `name` in GADT node |
 
 ## Locating the Relevant Tests
 
@@ -81,14 +73,14 @@ OrgUnit.Prisms.DivisionNode.embed(div)            // OrgUnit
   — `@Suite("Prism Laws")` group with `testPrismLaw1` and `testPrismLaw2`.
 - `AnyCasePath` round-trip laws: `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift`
   — `AnyCasePath Round-Trip Laws` suite.
-- `PrismTypes` extraction: `PrismProtocolTests.swift` — `PrismTypes Static API` suite.
+- `InductiveCasePath` promoted values: `PrismProtocolTests.swift` — `InductiveCasePath Round-Trip` suite.
 
 ## Quick Verification via RunCodeSnippet
 
 Use `RunCodeSnippet` in the context of a test file that imports `KeyPathAlgebra`:
 
 ```swift
-let cp = OrgUnit.Prisms.division
+let cp = OrgUnit.DivisionPath.value
 let div = Division(name: "Test")
 
 // Law 1

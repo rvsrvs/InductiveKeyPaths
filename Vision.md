@@ -71,25 +71,32 @@ let path = #inductive(\GrandParent.parent1.base1.i)
 ```
 
 **Tier 2 — Specific paths as types.** A zero-stored-property struct can be made to
-*be* a specific path by conforming to `DependentTypes<D>`, where `D` is a `KeyPath`.
-The `@Lens(keyPath:)` macro generates a complete **prefix hierarchy** — a family of
-`DependentTypes`-conforming structs, one per hop, each carrying the prefix `KeyPath`
-from `Root` up to that point:
+*be* a specific path by conforming to `DependentTypes<D>`, where `D` is the concrete
+GADT type. The `@Lens(keyPath:)` macro generates a single `DependentTypes` conformance
+whose `static let value` holds the nested `InductiveKeyPath.Branch`/`InductiveKeyPath.Leaf`
+value:
 
 ```swift
-@Lens(keyPath: \Company.division.region.hub.department)
-public struct CompanyToDept {}
+@Lens(keyPath: \Company.division.region.hub)
+public struct CompanyToHub {}
 
-// Generated nested hierarchy:
-// CompanyToDept.Division.value        : KeyPath<Company, Division>    (1 hop)
-// CompanyToDept.Division.Region.value : KeyPath<Company, Region>      (2 hops)
-// ...
-// CompanyToDept.value                 : KeyPath<Company, Department>  (4 hops, = leaf)
+// Generated single extension:
+// extension CompanyToHub: DependentTypes {
+//     public static let value = InductiveKeyPath.Branch(
+//         step: \Company.division, name: "division",
+//         tail: InductiveKeyPath.Branch(
+//             step: \Division.region, name: "region",
+//             tail: InductiveKeyPath.Leaf(step: \Region.hub, name: "hub")
+//         )
+//     )
+// }
+// CompanyToHub.D == InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Branch<...>>
+// CompanyToHub.value.keyPath == \Company.division.region.hub
 ```
 
-Tier 2 gives the dependent-type property that motivated this project: the type `CompanyToDept`
-*is* the path, not merely a holder of it. Two values of `CompanyToDept` always encode the
-same key path; the struct body is empty. Each nested struct likewise IS its prefix path.
+Tier 2 gives the dependent-type property that motivated this project: the type `CompanyToHub`
+*is* the path, not merely a holder of it. Two values of `CompanyToHub` always encode the
+same GADT path value; the struct body is empty.
 
 ---
 
@@ -253,12 +260,11 @@ with optional access modifier:
 // → public static let hubCity = InductiveKeyPath(...)
 ```
 
-### `@Lens(keyPath:)` — prefix hierarchy
+### `@Lens(keyPath:)` — single GADT conformance
 
-This form generates both the outer `DependentTypes, OpticPathTypes, LensTypes` conformance
-and a nested family of inner structs, one per hop, each conforming to all three protocols
-and carrying the prefix `KeyPath` from `Root` up to that hop. Two syntactic forms are
-equivalent:
+This form generates a single `DependentTypes` conformance. The `static let value`
+initializer walks the key path components and constructs the nested GADT call chain.
+Two syntactic forms are accepted:
 
 ```swift
 // Rooted form — root type inline in the key path literal:
@@ -273,80 +279,40 @@ public struct CompanyDivisionRegionHub {}
 Both expand identically:
 
 ```swift
-extension CompanyDivisionRegionHub: DependentTypes, OpticPathTypes, LensTypes {
-    public typealias Root = Company
-    public typealias Predecessor = Company
-    public typealias Value = Hub
-    public typealias First = Division
-    public static let value = \Root.self          // outer struct: identity
-    public static let keyPath = \Root.division.region.hub
-    public static let step: KeyPath<Predecessor, Value> = \Root.self
-    public static let components: [String] = []
-
-    public struct Division: DependentTypes, OpticPathTypes, LensTypes {
-        public typealias Predecessor = Company
-        public typealias Value = Division
-        public typealias First = Region
-        public static let value = \Root.division
-        public static let step: KeyPath<Predecessor, Value> = \Company.division
-        public static let components: [String] = []
-
-        public struct Region: DependentTypes, OpticPathTypes, LensTypes {
-            public typealias Predecessor = Division
-            public typealias Value = Region
-            public typealias First = Hub
-            public static let value = \Root.division.region
-            public static let step: KeyPath<Predecessor, Value> = \Division.region
-            public static let components: [String] = []
-
-            public struct Hub: DependentTypes, OpticPathTypes, LensTypes {
-                public typealias Predecessor = Region
-                public typealias Value = Hub
-                public typealias First = Never    // leaf
-                public static let value = \Root.division.region.hub
-                public static let step: KeyPath<Predecessor, Value> = \Region.hub
-                public static let components: [String] = []
-            }
-        }
-    }
+extension CompanyDivisionRegionHub: DependentTypes {
+    public static let value = InductiveKeyPath.Branch(
+        step: \Company.division, name: "division",
+        tail: InductiveKeyPath.Branch(
+            step: \Division.region, name: "region",
+            tail: InductiveKeyPath.Leaf(step: \Region.hub, name: "hub")
+        )
+    )
 }
+// D is inferred:
+// InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Branch<Division, Region, InductiveKeyPath.Leaf<Region, Hub>>>
+// CompanyDivisionRegionHub.value.keyPath == \Company.division.region.hub
+// CompanyDivisionRegionHub.value.componentKeyPaths == ["division", "region", "hub"]
 ```
 
-Every prefix path shares the same `Root` (`Company`). The nested structs form a
-**lattice of prefixes** under the superpath partial order:
+No nested structs are generated. No `LensTypes` or `OpticPathTypes` conformances are emitted.
+The GADT value itself encodes all intermediate types in its type parameters.
 
-```
-Division ≥ Region ≥ Hub
-```
+### `@Prism` — two-layer enum annotation
 
-Intermediate struct names are derived by UpperCamelCase-converting each key path
-component (`division` → `Division`, `hubCity` → `HubCity`). The `names:` overload
-accepts explicit names instead:
-
-```swift
-@Lens<Company>(keyPath: \.division.region, names: ["Div", "Reg"])
-public struct OrgToRegion {}
-// generates: OrgToRegion.Div, OrgToRegion.Div.Reg
-```
-
-### `@Prism` — three-layer enum annotation
-
-`@Prism` generates all three prism layers from a single enum annotation. Applied to
+`@Prism` generates two prism layers from a single enum annotation. Applied to
 an enum, it produces:
 
 - **Layer 1** (`CasePathable` + `AllCasePaths`) — normalizes enum cases into
   `CaseKeyPath` values, enabling `\OrgUnit.Cases.division`-style key path syntax.
-- **Layer 2** (`Prisms` enum with `InductiveCasePath.Leaf` statics) — one static let per
-  case, each an `InductiveCasePath.Leaf<Root, Value>` leaf.
-- **Layer 3** (`{CaseName}Node: PrismTypes` structs inside `Prisms`) — type-level
-  nodes for the path algebra, named with the `Node` suffix to avoid shadowing the
-  associated-value types (e.g., `DivisionNode` not `Division`).
+- **Layer 2** (`{CaseName}Path: DependentTypes` structs) — one promoted type per
+  case, each conforming to `DependentTypes` with `static let value` holding an
+  `InductiveCasePath.Leaf`. The `Path` suffix avoids shadowing the associated-value type.
 
 ```swift
 @Prism
 enum OrgUnit { case division(Division); case contractor(String); case inactive }
 
-// Layer 1 (generated):
+// Layer 1 (generated — unchanged from Plan 2.7):
 extension OrgUnit: CasePathable {
     public struct AllCasePaths {
         public var division:   CaseKeyPath<OrgUnit, Division> { \OrgUnit.Cases.division }
@@ -356,25 +322,46 @@ extension OrgUnit: CasePathable {
     public static var allCasePaths: AllCasePaths { .init() }
 }
 
-// Layer 2 + 3 (generated):
+// Layer 2 (generated — Plan 2.8+):
 extension OrgUnit {
-    public enum Prisms {
-        // Layer 2 — InductiveCasePath.Leaf statics
-        public static let division:   InductiveCasePath.Leaf<OrgUnit, Division> = .init(casePath: \OrgUnit.Cases.division, name: "division")
-        public static let contractor: InductiveCasePath.Leaf<OrgUnit, String>   = .init(casePath: \OrgUnit.Cases.contractor, name: "contractor")
-        public static let inactive:   InductiveCasePath.Leaf<OrgUnit, Void>     = .init(casePath: \OrgUnit.Cases.inactive, name: "inactive")
-
-        // Layer 3 — PrismTypes node structs
-        public struct DivisionNode: PrismTypes { ... }
-        public struct ContractorNode: PrismTypes { ... }
-        public struct InactiveNode: PrismTypes { ... }
+    public struct DivisionPath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(
+            casePath: \OrgUnit.Cases.division, name: "division"
+        )
+    }
+    public struct ContractorPath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(
+            casePath: \OrgUnit.Cases.contractor, name: "contractor"
+        )
+    }
+    public struct InactivePath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(
+            casePath: \OrgUnit.Cases.inactive, name: "inactive"
+        )
     }
 }
 ```
 
-The `Node` suffix on Layer 3 structs is required for correctness, not style: naming the
-struct `Division` inside `OrgUnit.Prisms` would shadow the standalone `Division` type,
-making `typealias Value = Division` resolve to itself.
+The `Path` suffix disambiguates the generated struct from the associated-value type:
+`DivisionPath` inside `OrgUnit` does not shadow the standalone `Division` type.
+
+### `@Prism(casePath:)` — single GADT conformance on a struct
+
+Mirrors `@Lens(keyPath:)` for case paths. The annotated struct must be empty:
+
+```swift
+@Prism(casePath: \OrgUnit.Cases.division)
+public struct OrgUnitDivisionPath {}
+
+// Generated:
+// extension OrgUnitDivisionPath: DependentTypes {
+//     public static let value = InductiveCasePath.Leaf(
+//         casePath: \OrgUnit.Cases.division, name: "division"
+//     )
+// }
+// OrgUnitDivisionPath.D == InductiveCasePath.Leaf<OrgUnit, Division>
+// OrgUnitDivisionPath.value.casePath == \OrgUnit.Cases.division
+```
 
 ---
 
@@ -495,130 +482,6 @@ classify(div,  name) // .unrelated  — different branch from Company
 
 ---
 
-## The Protocol Stack: LensTypes and PrismTypes
-
-`@Lens(keyPath:)` generates a named struct hierarchy where each node conforms
-to a protocol stack rooted at `OpticTypes`. The stack is a complement to the value-based
-`InductiveKeyPathElement` algebra — it operates entirely at the type level with no heap cost.
-Plan 1 adds `PrismTypes` as a second leaf alongside `LensTypes`, one for each
-source-type shape:
-
-| Leaf protocol | Step type                         | Source structure | `#inductive` literal   |
-| :------------ | :-------------------------------- | :--------------- | :--------------------- |
-| `LensTypes`   | `KeyPath<Predecessor, Value>`     | product (struct) | `\Root.a.b`            |
-| `PrismTypes`  | `CaseKeyPath<Predecessor, Value>` | sum (enum)       | `\Root.Cases.caseName` |
-
-### The Four Protocols
-
-```swift
-// Minimal projection endpoint pair — KeyPath<Root, Value> already conforms.
-public protocol OpticTypes {
-    associatedtype Root
-    associatedtype Value
-}
-
-// Adds provenance: Predecessor is the Value of the immediately preceding node.
-public protocol OpticPathTypes: OpticTypes {
-    associatedtype Predecessor
-}
-
-// Product-type branch: key-path fragments for struct traversal.
-public protocol LensTypes: OpticPathTypes {
-    static var step: KeyPath<Predecessor, Value> { get }
-    static var components: [String] { get }
-}
-
-// Sum-type branch: case key-path fragments for enum traversal.
-public protocol PrismTypes: OpticPathTypes {
-    static var caseStep: CaseKeyPath<Predecessor, Value> { get }
-    static var components: [String] { get }
-}
-```
-
-- **`OpticTypes`** is the minimal contract: a typed projection with `Root` and `Value`.
-  `KeyPath<Root, Value>` conforms to this via the extension in `LensTypes.swift`.
-
-- **`OpticPathTypes`** adds *provenance* — `Predecessor` is the `Value` type of the
-  immediately preceding step. For root nodes, `Predecessor == Root`.
-
-- **`LensTypes`** is the product-type branch: `step` is the single `KeyPath` edge this
-  node contributes; `components` is the accumulated sequence from `Root` to `Value`.
-  Takes its name from FP optics — the read-only getter is the first half of a lens pair.
-
-- **`PrismTypes`** is the sum-type branch: `caseStep` is a
-  `CaseKeyPath<Predecessor, Value>` (defined as `KeyPath<Case<Predecessor>, Case<Value>>`).
-  Both lens and prism nodes record their step as a `String` name extracted at macro
-  expansion time, so `components` arrays from both are structurally uniform and directly
-  comparable using the same algebra operators.
-
-### Two-Tier Algebra
-
-The two protocol levels expose two distinct algebraic operations:
-
-**Adjacent-hop check (`isImmediateParent`) — zero type erasure:**
-
-```swift
-extension OpticPathTypes {
-    static func isImmediateParent<Child: OpticPathTypes>(
-        of child: Child.Type
-    ) -> Bool where Child.Predecessor == Value {
-        return true  // the where clause IS the proof; there is no false path
-    }
-}
-```
-
-The `where Child.Predecessor == Value` constraint is verified entirely by the compiler.
-Calls where `Child` is not an immediate successor of `Self` fail to compile — no
-runtime `false` branch exists, and no type erasure occurs.
-
-**Transitive path algebra (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) — narrow erasure:**
-
-```swift
-public func >=~ <L: LensTypes, R: LensTypes>(lhs: L.Type, rhs: R.Type) -> Bool
-    where L.Root == R.Root {
-    let lc = L.components, rc = R.components
-    guard lc.count <= rc.count else { return false }
-    return zip(lc, rc).allSatisfy { $0 == $1 }
-}
-```
-
-String comparison is used inside the function body; no type erasure occurs.
-The operator signatures are fully typed — `L.Type` and `R.Type` are metatype parameters
-sharing a `Root` constraint. No existentials appear in protocol requirements or stored
-properties.
-
-**Prism algebra (`>=~`, `<=~`, `>~`, `<~`, `~=`, `classify`) — identical implementation:**
-
-```swift
-public func >=~ <L: PrismTypes, R: PrismTypes>(lhs: L.Type, rhs: R.Type) -> Bool
-    where L.Root == R.Root {
-    let lc = L.components, rc = R.components
-    guard lc.count <= rc.count else { return false }
-    return zip(lc, rc).allSatisfy { $0 == $1 }
-}
-```
-
-The implementation is structurally identical to the `LensTypes` version. Because both
-lens and prism nodes store `[String]` component names, `components` arrays from both are
-structurally compatible. Mixed-path operators combining lens and prism nodes are deferred
-to Plan 2.
-
-### Consistency with `InductiveKeyPath` Algebra
-
-For equivalent paths, the `LensTypes` operators and the `InductiveKeyPath` operators
-produce identical `KeyPathRelationship` results. Both use prefix comparison on the same
-sequence of component name strings — the `InductiveKeyPath` version computes this
-sequence at runtime via `componentKeyPaths`; the `LensTypes` version reads it from
-the `static let components` array generated by the macro.
-
-`AnyInductiveKeyPath` remains available for applications that need value-level path
-construction: the `First` type (first intermediate type), value-level path comparison
-via `componentKeyPaths`, and hash-aligned extensional equality across independently
-constructed paths. Use `LensTypes` when the path hierarchy is fully described at the
-type level via `@Lens(keyPath:)`.
-
----
-
 ## InductiveCasePath — Value-Level Prism Structure
 
 `InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch` represent product-type paths (struct
@@ -722,18 +585,23 @@ extension OrgUnit: CasePathable {
     static var allCasePaths: AllCasePaths { .init() }
 }
 
-// Layer 2 — InductiveCasePath.Leaf instances (Plan 2.6+):
+// Layer 2 — {CaseName}Path structs (Plan 2.8+):
 extension OrgUnit {
-    enum Prisms {
-        static let division:   InductiveCasePath.Leaf<OrgUnit, Division> = .init(casePath: \OrgUnit.Cases.division, name: "division")
-        static let contractor: InductiveCasePath.Leaf<OrgUnit, String>   = .init(casePath: \OrgUnit.Cases.contractor, name: "contractor")
-        static let inactive:   InductiveCasePath.Leaf<OrgUnit, Void>     = .init(casePath: \OrgUnit.Cases.inactive, name: "inactive")
+    public struct DivisionPath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(casePath: \OrgUnit.Cases.division, name: "division")
+    }
+    public struct ContractorPath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(casePath: \OrgUnit.Cases.contractor, name: "contractor")
+    }
+    public struct InactivePath: DependentTypes {
+        public static let value = InductiveCasePath.Leaf(casePath: \OrgUnit.Cases.inactive, name: "inactive")
     }
 }
 ```
 
-The `Prisms` namespace parallels `AllCasePaths` but provides the value-level inductive
-structure with `Next`-type preservation and the full path algebra.
+Each `{CaseName}Path` type IS the promoted case path. `OrgUnit.DivisionPath.value`
+provides the value-level inductive structure with `Next`-type preservation and the full
+path algebra.
 
 ---
 
@@ -744,12 +612,12 @@ importable so callers take on only the dependencies they need.
 
 | Target | Contents | Import when you need |
 |:--|:--|:--|
-| `InductiveKeyPath` | `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `AnyInductiveKeyPath`, `InductiveKeyPathElement`, `LensTypes`, `OpticPathTypes` | Read-only struct lenses |
-| `InductiveCasePath` | `InductiveCasePath.Leaf`, `InductiveCasePath.Branch`, `AnyInductiveCasePath`, `InductiveCasePathElement`, `PrismTypes` | Enum case paths (prisms) |
+| `InductiveKeyPath` | `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `AnyInductiveKeyPath`, `InductiveKeyPathElement` | Read-only struct lenses |
+| `InductiveCasePath` | `InductiveCasePath.Leaf`, `InductiveCasePath.Branch`, `AnyInductiveCasePath`, `InductiveCasePathElement` | Enum case paths (prisms) |
 | `KeyPathAlgebra` | `~=`, `Hashable`, `Comparable` conformances; subpath/superpath ordering | Path algebra operators on lenses |
 | `CasePathAlgebra` | Same operators applied to `InductiveCasePath` | Path algebra operators on prisms |
-| `OpticsAlgebra` | `OpticTypes`; cross-optic operators (mixed lens/prism composition) | Affine traversals, mixed-step paths |
-| `OpticsMacros` | `#inductive`, `#keypath`, `@Lens`, `@Prism` | Macro call sites |
+| `OpticsAlgebra` | Cross-optic operators (mixed lens/prism composition) | Affine traversals, mixed-step paths |
+| `OpticsMacros` | `#inductive`, `#keypath`, `@Lens`, `@Prism`, `@Prism(casePath:)` | Macro call sites |
 
 `TypeFamilies` is a support target (type-level arithmetic used by the macro plugin) and is
 not intended for direct import.
@@ -795,8 +663,8 @@ func directAccess<Root, Value>(
 **Prefix path relationships with no existential overhead:**
 
 ```swift
-let full    = CompanyToDept.value
-let partial = CompanyToDept.Division.value   // Company → Division
+let full    = CompanyToHub.value              // InductiveKeyPath.Branch<Company, Division, ...>
+let partial = #inductive(\Company.division)   // AnyInductiveKeyPath<Company, Division>
 
 full.isSubpath(of: partial)       // true
 partial.isSuperpath(of: full)     // true
@@ -828,20 +696,20 @@ var observerTable: [AnyHashable: () -> Void] = [:]
 observerTable[AnyHashable(HubCity.value)] = { print("city changed") }
 ```
 
-**The full prefix algebra from a single annotation:**
+**Path algebra via `componentKeyPaths`:**
 
 ```swift
-@Lens(keyPath: \Company.division.region.hub.department)
-public struct CompanyToDept {}
+@Lens(keyPath: \Company.division.region.hub)
+public struct CompanyToHub {}
 
-// All paths share Root = Company; they're comparable via componentKeyPaths:
-let div  = CompanyToDept.Division.value    // KeyPath<Company, Division>
-let reg  = CompanyToDept.Division.Region.value
-let hub  = CompanyToDept.Division.Region.Hub.value
-let dept = CompanyToDept.Division.Region.Hub.Department.value
+// The GADT value encodes all hops; use componentKeyPaths for prefix comparisons:
+let full = CompanyToHub.value   // InductiveKeyPath.Branch<Company, Division, ...>
+let div  = #inductive(\Company.division)           // AnyInductiveKeyPath<Company, Division>
+let reg  = #inductive(\Company.division.region)    // AnyInductiveKeyPath<Company, Region>
 
-CompanyToDept.Division.self >=~ CompanyToDept.Division.Region.self   // true — transitive ancestor
-CompanyToDept.Division.Region.Hub.self <=~ CompanyToDept.Division.self  // true — descendant
+div.isSuperpath(of: full)   // true — div is an ancestor of the 3-hop path
+reg.isSubpath(of: div)      // false — reg extends div, not the other way
+classify(div, full)         // .superpath
 ```
 
 ---
@@ -849,16 +717,22 @@ CompanyToDept.Division.Region.Hub.self <=~ CompanyToDept.Division.self  // true 
 ## Relationship to the Macros Package
 
 `DependentTypes<D>` is the general abstraction "a type that IS a specific value of
-type `D`." `InductiveKeyPath` is the specific choice of `D` for key paths:
+type `D`." `@Lens` and `@Prism` specialise this to GADT path types:
 
 ```
-DependentTypes<KeyPath<Root, Value>>   ← used by @Lens; value is a plain KeyPath
+DependentTypes where D: InductiveKeyPathElement  ← used by @Lens; D is a GADT struct
+DependentTypes where D: InductiveCasePathElement ← used by @Prism; D is a GADT struct
 ```
 
-`@Lens` is the term former: given a key path literal it produces a
-`DependentTypes`-conforming struct whose `value` IS that specific `KeyPath`, with the
-first intermediate type recoverable through the generated `typealias First`. The
-`#inductive` macro produces `AnyInductiveKeyPath`/`AnyInductiveCasePath` values for
+`@Lens` is the term former for key paths: given a key path literal it produces a
+`DependentTypes`-conforming struct whose `value` IS the nested GADT value. All intermediate
+types are preserved in `D`'s type parameters — nothing is erased.
+
+`@Prism(casePath:)` is the term former for case paths: given a case path literal it
+produces a `DependentTypes`-conforming struct whose `value` is an `InductiveCasePath.Leaf`
+or `InductiveCasePath.Branch`.
+
+The `#inductive` macro produces `AnyInductiveKeyPath`/`AnyInductiveCasePath` values for
 use outside the type-level hierarchy.
 
 A future `@InductiveType` macro in the macros package will generalise this pattern to
@@ -908,13 +782,13 @@ hierarchy. Every plan follows the same **two-tier pattern** established for `Ind
 **Goal**: Introduce the prism (sum-type optic) — Layer 1 only. The value-level
 `InductiveCasePath` and `@Prism` macro are deferred to Plan 2.
 
-**Layer 1 — CasePathable + PrismTypes:**
+**Layer 1 — CasePathable + PrismTypes** _(obsolete: PrismTypes removed in Plan 2.8)_**:**
 - `AnyCasePath<Root, Value>` — runtime embed/extract closure pair
 - `Case<Value>` phantom wrapper + `CaseKeyPath<Root, Value>` typealias =
   `KeyPath<Case<Root>, Case<Value>>`
 - `CasePathable` + `AllCasePaths` — normalizes enum cases into `CaseKeyPath` values
   whose names populate `[String]` components arrays
-- `PrismTypes: OpticPathTypes` — type-level algebra with `caseStep` and `components`
+- `PrismTypes: OpticPathTypes` — type-level algebra with `caseStep` and `components` _(removed in Plan 2.8)_
 - `PrismPathAlgebra` — `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` for pure-prism paths
 
 **Hand-written conformances** for `NetworkError` and `OrgUnit` serve as templates for
@@ -938,7 +812,7 @@ key-path GADT constructors, and the `@Prism` macro that generates both layers.
 
 **@Prism macro** — generates both layers:
 - `CasePathable` conformance with `AllCasePaths` (Layer 1 normalization, unchanged from Plan 1)
-- `InductiveCasePath.Leaf` statics per case in the `Prisms` namespace (Layer 2)
+- `{CaseName}Path: DependentTypes` structs directly on the enum extension (Layer 2, Plan 2.8+)
 - Handles single-value, multi-value (tuple), and zero-value (`Void`) case shapes
 
 **VisionSupplement additions**: §§10–13 — Kleisli ambient category, `InductiveCasePath` as
