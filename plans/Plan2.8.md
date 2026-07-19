@@ -42,6 +42,29 @@ After this plan:
 
 - `DependentTypes` protocol itself is unchanged.
 
+### Delivered vs. Deferred
+
+| Feature area | Plan 2.7 state | Plan 2.8 delivers | Deferred |
+|---|---|---|---|
+| `@Lens` macro output | Prefix-struct hierarchy + `LensTypes`/`OpticPathTypes` | Single `DependentTypes<GADT>` conformance; no nested structs | — |
+| `@Prism` enum annotation | `Prisms` namespace + `PrismTypes` structs | `{CaseName}Path: DependentTypes` directly on enum extension | — |
+| `@Prism(casePath:)` struct form | Absent | New form mirroring `@Lens` for case paths | — |
+| Protocol stack (`LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes`) | Present | Hard-removed; added to `Evolution.md` | — |
+| `isImmediateParent` in GADT design | Absent | Absent | Future plan |
+| Unified `@InductiveType` macro | Absent | Absent | Future plan |
+| `#inductive` / `#keypath` expression macros | Unchanged | Unchanged | — |
+| `DependentTypes<D>` protocol | Unchanged | Unchanged | — |
+
+### Unchanged Behaviors
+
+- `#inductive(\Root.a.b)` — call-site syntax and output type unchanged
+- `InductiveKeyPathElement` / `InductiveCasePathElement` protocols — unchanged
+- `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveCasePath.Leaf`, `InductiveCasePath.Branch` — unchanged
+- `AnyInductiveKeyPath<Root, Value>`, `AnyInductiveCasePath<Root, Value>` — unchanged
+- `match`, `fold`, all path algebra operators (`>=~`, `<=~`, `>~`, `<~`, `~=`, intensional and mixed variants) — unchanged
+- `@Prism` Layer 1 (`CasePathable` conformance + `AllCasePaths`) — unchanged
+- `DependentTypes<D>` protocol — unchanged
+
 ---
 
 ## Non-Goals
@@ -52,18 +75,6 @@ After this plan:
 - Changes to `#inductive` or `#keypath` expression macros
 - Embedded Swift path algebra (`_firstComponent` / `_dropFirstThen`)
 - `Package.swift` dependency changes
-
----
-
-## Unchanged Behaviors
-
-- `#inductive(\Root.a.b)` — call-site syntax and output type unchanged
-- `InductiveKeyPathElement` / `InductiveCasePathElement` protocols — unchanged
-- `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveCasePath.Leaf`, `InductiveCasePath.Branch` — unchanged
-- `AnyInductiveKeyPath<Root, Value>`, `AnyInductiveCasePath<Root, Value>` — unchanged
-- `match`, `fold`, all path algebra operators (`>=~`, `<=~`, `>~`, `<~`, `~=`, intensional and mixed variants) — unchanged
-- `@Prism` Layer 1 (`CasePathable` conformance + `AllCasePaths`) — unchanged
-- `DependentTypes<D>` protocol — unchanged
 
 ---
 
@@ -89,18 +100,22 @@ designed as a clean break.
 - No force unwraps
 - No `@escaping` closures outside macro targets
 - All constructs prohibited in `Evolution.md` remain prohibited
+- `Path` suffix is reserved for GADT-promoted case path types (D1); do not use it for any other purpose in this plan
+- `Node` suffix is prohibited for new types in this plan (D4/D5); all prior `{CaseName}Node` types are removed
 
 ---
 
 ## Phases at a Glance
 
+> **Phase 0 omitted:** Plan 2.7 is fully committed and tagged (`0.2.7`). No trailing housekeeping
+> is required.
+
 | # | Title | Delivers |
 |---|---|---|
 | 1 | `@Lens` Rework | New `@Lens` macro output; `LensTypes`, `OpticPathTypes`, `OpticTypes` removed; all `@Lens` usages in tests and fixtures migrated; all expansion tests updated; build clean |
 | 2 | `@Prism` Rework | `@Prism(casePath:)` new macro form; `@Prism` enum annotation updated; `PrismTypes` removed; `Prisms` namespace gone; all `@Prism` usages migrated; build clean |
-| 3 | Reference Docs and Skills | `Vision.md`, `GeneralizedAlgebraicDataTypes.md`, `VisionSupplement.md`, `Evolution.md`, `DependentTypes.swift` doc comment, `inductive-keypath` skill updated |
-| 4 | Exports, Docs, CHANGELOG | Public API audit, DocC comments, CHANGELOG entries, `/context-review` |
-| 5 | Commit & Tag | `0.2.8` annotated tag on master merge commit |
+| 3 | Exports, Docs, CHANGELOG | Reference docs updated; DocC comments on all new/changed public symbols; skills updated; CHANGELOG entries for all phases |
+| 4 | Commit & Tag | `0.2.8` annotated tag on master merge commit |
 
 ---
 
@@ -130,11 +145,14 @@ erases all intermediate types, so they had to be re-encoded in the names of nest
 GADT value gives a type whose `D` IS the full inductive structure. Nothing is lost; nothing
 needs recovering.
 
+> The "Before" block below is a simplified illustration of the old output — it is not
+> compilable as written; `Predecessor` and `Value` are stand-ins for the actual intermediate
+> types resolved at each expansion site.
+
 Before (3-hop path):
 ```swift
-// @Lens(keyPath: \Company.division.region.hub) on CompanyToHub generated:
 extension CompanyToHub: DependentTypes, OpticPathTypes, LensTypes {
-    public typealias D = KeyPath<Company, Company>   // identity — Root erased
+    public typealias D = KeyPath<Company, Company>
     public typealias Predecessor = Company
     public typealias First = Division.Value
     public static let value = \Root.self
@@ -148,7 +166,6 @@ extension CompanyToHub: DependentTypes, OpticPathTypes, LensTypes {
 
 After (3-hop path):
 ```swift
-// @Lens(keyPath: \Company.division.region.hub) on CompanyToHub generates only:
 extension CompanyToHub: DependentTypes {
     public static let value = InductiveKeyPath.Branch(
         step: \Company.division, name: "division",
@@ -186,6 +203,33 @@ extension OrgUnit {
 
 Value access: `OrgUnit.DivisionPath.value` (one extra step vs `OrgUnit.Prisms.division`).
 
+### D4 — Hard removal of the four protocol types
+
+No production callers outside this package exist for `LensTypes`, `PrismTypes`,
+`OpticPathTypes`, or `OpticTypes` — the only usages are internal to macro-generated code
+and the test fixtures that validate that generated code. Adding typealiases or deprecation
+warnings would perpetuate the old API surface in autocomplete and documentation without
+serving any user. The clean break is the right call; the `Evolution.md` prohibition table
+ensures they cannot re-enter.
+
+### D5 — Removal of `@Lens(keyPath:names:)` overloads
+
+The `names:` overloads existed to let callers give explicit names to the generated nested
+prefix structs (e.g., `@Lens(keyPath: \Company.division, names: .relative)`). With the
+prefix hierarchy gone, there are no nested structs to name. Keeping these overloads as
+no-ops would be misleading. They are removed; the `Evolution.md` prohibition table
+documents the reason.
+
+### D6 — Associated type inference from `static let value`
+
+Swift's associated-type inference resolves `DependentTypes.D` from the declared type of
+`static let value`. The macro generates `let value = InductiveKeyPath.Branch(...)` without
+an explicit `typealias D`. If Swift 6 rejects the inferred form for any reason (e.g., the
+inferred type is too deeply nested for inference to succeed), the fallback is to emit an
+explicit `public typealias D = InductiveKeyPath.Branch<…>` alongside `static let value`.
+Test 1-hop, 2-hop, and 3-hop expansions immediately in Phase 1 to determine whether
+inference succeeds before writing the rest of the macro.
+
 ---
 
 ## Phase 1 — `@Lens` Rework
@@ -219,13 +263,15 @@ Plan 2.7 Phase 5 (Commit & Tag) complete. Tag `0.2.7` on HEAD.
 3. Rewrite `LensAttachedMacro.swift`:
    - **`ExtensionMacro` expansion** — emit one extension conforming to `DependentTypes` only.
      The `static let value` initializer walks the key path components and constructs the
-     nested GADT call chain:
+     nested GADT call chain.
 
+     1-hop (Leaf):
      ```swift
-     // 1-hop (Leaf):
      InductiveKeyPath.Leaf(step: \Root.prop, name: "prop")
+     ```
 
-     // N-hop (Branch wrapping Leaf or Branch):
+     N-hop (Branch wrapping Leaf or Branch):
+     ```swift
      InductiveKeyPath.Branch(
          step: \Root.first,
          name: "first",
@@ -319,44 +365,70 @@ Phase 1 checklist all `[x]`.
    Layer 2 (`InductiveCasePath.Leaf` statics) and Layer 3 (`PrismTypes` struct) code — this
    is replaced.
 
-2. Add `@Prism(casePath:)` macro declaration to `AttachedMacros.swift`:
+2. Add `@Prism(casePath:)` macro declaration to `AttachedMacros.swift`. Before writing the
+   declaration, read `Sources/InductiveKeyPath/InductiveCasePath.swift` (or equivalent) to
+   confirm the exact type of the `casePath:` argument in `InductiveCasePath.Leaf.init(casePath:name:)`.
+   Use the same type for the macro parameter. The macro signature takes the form:
 
    ```swift
-   /// Promotes a CaseKeyPath literal to a named `DependentTypes<InductiveCasePath.Leaf/Branch>` type.
-   /// The annotated struct must be empty. Usage:
+   /// Promotes a case key path literal to a `DependentTypes`-conforming type.
+   /// The annotated struct must be empty. The macro generates a single extension
+   /// conforming to `DependentTypes` with `static let value` holding the promoted
+   /// `InductiveCasePath.Leaf` or `InductiveCasePath.Branch` value.
+   ///
+   /// Usage:
    ///
    ///     @Prism(casePath: \OrgUnit.Cases.division)
    ///     public struct OrgUnitDivisionPath {}
    ///
-   ///     @Prism(casePath: \Root.Cases.a.b)
-   ///     public struct RootABPath {}
-   ///
    @attached(extension, conformances: DependentTypes, names: named(value))
-   public macro Prism<Root, Value>(casePath: CaseKeyPath<Root, Value>)
+   public macro Prism<Root, Value>(casePath: KeyPath<Root.AllCasePaths, Value>)
        = #externalMacro(module: "OpticsMacros", type: "PrismCasePathAttachedMacro")
    ```
 
-3. Implement `PrismCasePathAttachedMacro` in `Sources/OpticsMacros/`. This is structurally
-   parallel to the new `LensAttachedMacro` but uses `InductiveCasePath.Leaf` /
-   `InductiveCasePath.Branch` instead of the `InductiveKeyPath` variants, and the step key
-   path uses `\Root.Cases.caseName` syntax. Extract component names from `KeyPathPropertyComponentSyntax`
-   as with `@Lens`.
+   The `casePath:` type must match what `\Root.Cases.caseName` resolves to under `@CasePathable`.
+   Adjust the generic signature if the existing `InductiveCasePath.Leaf` initializer uses a
+   different type (e.g., a project-local `CasePath<Root, Value>` typealias).
+
+3. Implement `PrismCasePathAttachedMacro` in `Sources/OpticsMacros/`. The macro structure
+   mirrors `LensAttachedMacro` with these key differences:
+
+   - The `casePath:` argument's `KeyPathExprSyntax` has a leading `Cases` component
+     (`\Root.Cases.caseName`). Skip the first component when extracting case names:
+     ```swift
+     let components = keyPathExpr.components
+         .compactMap { $0.component.as(KeyPathPropertyComponentSyntax.self) }
+         .dropFirst()   // skip the "Cases" accessor generated by @CasePathable
+     ```
+
+   - Build `InductiveCasePath.Leaf` / `InductiveCasePath.Branch` (not `InductiveKeyPath`
+     variants) from the remaining components. A single-component path produces a `Leaf`;
+     multiple components produce nested `Branch` wrappers.
+
+   - The step key path for each component uses `\Root.Cases.caseName` syntax for the
+     `casePath:` label on each `InductiveCasePath` node, not `\Root.property` as in `@Lens`.
+
+   - Emit the same `extension S: DependentTypes { public static let value = ... }` structure
+     as `LensAttachedMacro`.
 
 4. Update `@Prism` enum annotation macro — replace Layer 2 and Layer 3 generation:
    - **Remove:** generation of `enum Prisms { ... }` namespace, `InductiveCasePath.Leaf` statics
      inside `Prisms`, and `{CaseName}Node: PrismTypes` structs
    - **Add:** for each enum case, emit `public struct {CaseName}Path: DependentTypes` directly
-     on the enum extension:
+     on the enum extension.
 
+     For `case division(Division)`:
      ```swift
-     // For: case division(Division)
      public struct DivisionPath: DependentTypes {
          public static let value = InductiveCasePath.Leaf(
              casePath: \OrgUnit.Cases.division,
              name: "division"
          )
      }
-     // For: case inactive (no associated value → Void)
+     ```
+
+     For `case inactive` (no associated value — `Void`):
+     ```swift
      public struct InactivePath: DependentTypes {
          public static let value = InductiveCasePath.Leaf(
              casePath: \OrgUnit.Cases.inactive,
@@ -366,9 +438,11 @@ Phase 1 checklist all `[x]`.
      ```
 
    - The `Path` suffix avoids shadowing the associated-value type (see D1).
-   - The `@attached(extension)` declaration's `names:` list must declare all `{CaseName}Path`
-     names that will be generated. Use `arbitrary` if the case names are not statically known
-     to the declaration.
+   - The `@attached(extension)` declaration's `names:` must declare the generated struct names.
+     Use `names: suffixed(Path)` — this declares that the macro generates names with a `Path`
+     suffix, covering all `{CaseName}Path` structs without enumerating them individually, and
+     is the correct mechanism for `@attached(extension)` macros generating names that follow
+     a predictable suffix pattern.
 
 5. Remove `PrismTypes` protocol declaration from `Sources/`. Remove any `>=~` / `<=~` / `classify`
    overloads typed as `<L: PrismTypes, R: PrismTypes>`. Value-level prism algebra on
@@ -401,18 +475,21 @@ Phase 1 checklist all `[x]`.
 
 ---
 
-## Phase 3 — Reference Docs and Skills
+## Phase 3 — Exports, Docs, CHANGELOG
 
 ### Goal
 
 Update all reference documents and skills to reflect the new `@Lens`/`@Prism` semantics;
-record the removed protocols in `Evolution.md`; update `DependentTypes.swift` doc comment.
+record the removed protocols in `Evolution.md`; update `DependentTypes.swift` doc comment;
+finalise all DocC documentation comments on new and changed public symbols; record CHANGELOG
+entries for all phases.
 
 ### Interfaces
 
 - **Consumes:** New macro output from Phases 1–2
 - **Produces:** Updated `Vision.md`, `GeneralizedAlgebraicDataTypes.md`, `VisionSupplement.md`,
-  `Evolution.md`, `DependentTypes.swift`, `inductive-keypath` skill
+  `Evolution.md`, `DependentTypes.swift`, `inductive-keypath` skill; DocC comments on
+  `@Lens`, `@Prism`, `@Prism(casePath:)`, `DependentTypes`; CHANGELOG entries under `[0.2.8]`
 
 ### Prerequisites
 
@@ -472,6 +549,31 @@ Phase 2 checklist all `[x]`.
 7. Search all other skills in `.claude/skills/` for references to the removed protocols;
    update each.
 
+8. Audit `Sources/` — confirm `@Lens`, `@Prism`, `@Prism(casePath:)` macro declarations are
+   all `public`, and that no `LensTypes`/`PrismTypes`/`OpticPathTypes`/`OpticTypes` references
+   remain anywhere in `Sources/`.
+
+9. Add or update DocC documentation comments:
+   - `@Lens(keyPath:)` — describe the new single-extension output with GADT `D` type
+   - `@Prism(casePath:)` — new symbol; verify the doc comment drafted in Phase 2 Step 2 is
+     present and accurate in the final declaration
+   - `@Prism` enum annotation — update to describe `{CaseName}Path` generation
+
+10. Run `/context-review`; resolve all Must-fix items before proceeding.
+
+11. Invoke `skill-creator` for any new skills needed; update CLAUDE.md if needed. Remove
+    stale skill references from CLAUDE.md.
+
+12. Verify that all three reference documents listed in CLAUDE.md's overview table
+    (`Vision.md`, `VisionSupplement.md`, `GeneralizedAlgebraicDataTypes.md`) contain no
+    stale type or namespace names from before this plan.
+
+13. Verify prior-phase CHANGELOG entries are present; add any that are missing. Add entries
+    for all phases under `## [0.2.8]`. Include a "Removed" section listing `LensTypes`,
+    `PrismTypes`, `OpticPathTypes`, `OpticTypes`, `@Lens(keyPath:names:)`.
+
+14. Update the Evolution series progress table in `CHANGELOG.md`.
+
 ### Checklist
 
 - [ ] `DependentTypes.swift` doc comment updated to show GADT promotion example
@@ -481,66 +583,23 @@ Phase 2 checklist all `[x]`.
 - [ ] `Evolution.md` — Protocol Stack Removal section added with full table
 - [ ] `inductive-keypath` skill updated
 - [ ] All other skills with removed-protocol references updated
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
-
----
-
-## Phase 4 — Exports, Docs, CHANGELOG
-
-### Goal
-
-Finalise the public API surface, update DocC documentation comments on new symbols, and
-record CHANGELOG entries for all phases.
-
-### Interfaces
-
-None — this phase produces no new Swift types or files.
-
-### Prerequisites
-
-Phase 3 checklist all `[x]`.
-
-### Steps
-
-1. Audit `Sources/` — confirm `@Lens`, `@Prism`, `@Prism(casePath:)` macro declarations are
-   all `public`, and that no `LensTypes`/`PrismTypes`/`OpticPathTypes`/`OpticTypes` references
-   remain anywhere in `Sources/`.
-
-2. Add or update DocC documentation comments:
-   - `@Lens(keyPath:)` — describe the new single-extension output with GADT `D` type
-   - `@Prism(casePath:)` — new symbol, needs full doc comment with usage example
-   - `@Prism` enum annotation — update to describe `{CaseName}Path` generation
-
-3. Verify `Vision.md` reflects the current API — no stale type names, no old protocol names.
-
-4. Run `/context-review`; resolve all Must-fix items before proceeding.
-
-5. Add CHANGELOG entries for Phases 1–4 under `## [0.2.8]`. Include a "Removed" section
-   listing `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes`, `@Lens(keyPath:names:)`.
-
-6. Update the Evolution series progress table in `CHANGELOG.md`.
-
-### Checklist
-
 - [ ] All new/changed public symbols have DocC comments (`@Prism(casePath:)`, updated `@Lens`, updated `@Prism` enum form)
 - [ ] `Sources/` contains no `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` references
-- [ ] `Vision.md` reflects current API — no stale protocol or namespace names
-- [ ] `VisionSupplement.md` reflects current API — no stale names
-- [ ] `GeneralizedAlgebraicDataTypes.md` reflects current API — no stale names
+- [ ] All three CLAUDE.md overview table reference documents reflect current API — no stale protocol or namespace names
 - [ ] New skills created (invoked `skill-creator`) if needed; CLAUDE.md updated
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] Stale skill references removed from CLAUDE.md
-- [ ] CHANGELOG entries added for all phases under `[0.2.8]` including "Removed" section
+- [ ] Prior-phase CHANGELOG entries verified; CHANGELOG entries added for all phases under `[0.2.8]` including "Removed" section
 - [ ] Evolution table updated
+- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed `.swift` files
+- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [ ] `swiftformat .` run; reformatted files staged
 - [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run; violations fixed
 
 ---
 
-## Phase 5 — Commit & Tag
+## Phase 4 — Commit & Tag
 
 ### Goal
 
@@ -552,7 +611,7 @@ None — this phase produces no new Swift types or files.
 
 ### Prerequisites
 
-Phase 4 checklist all `[x]`.
+Phase 3 checklist all `[x]`.
 
 ### Steps
 
@@ -561,16 +620,19 @@ Phase 4 checklist all `[x]`.
 3. Run `/gh-pr-create` — create PR targeting `master`.
 4. Run `/gh-pr-review` — confirm CI green and code review passing.
 5. Run `/gh-pr-merge` — merge to `master`; tag `0.2.8` on the merge commit.
-6. Run `/phase-ledger` — record all phases complete.
+6. Verify: `git describe --tags HEAD` equals `0.2.8`.
+7. Run `/phase-ledger` — record all phases complete.
 
 ### Checklist
 
+- [ ] Working tree clean before commit
 - [ ] `git-commit` pre-flight passed; commit created
 - [ ] Branch pushed to remote
 - [ ] PR created
 - [ ] CI green; `gh-pr-review` passed
 - [ ] PR merged to `master`
 - [ ] Annotated tag `0.2.8` on `master` merge commit
+- [ ] `git describe --tags HEAD` equals `0.2.8`
 - [ ] `phase-ledger` updated
 
 ---
