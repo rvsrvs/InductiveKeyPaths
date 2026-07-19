@@ -782,13 +782,13 @@ hierarchy. Every plan follows the same **two-tier pattern** established for `Ind
 **Goal**: Introduce the prism (sum-type optic) — Layer 1 only. The value-level
 `InductiveCasePath` and `@Prism` macro are deferred to Plan 2.
 
-**Layer 1 — CasePathable + PrismTypes:**
+**Layer 1 — CasePathable + PrismTypes** _(obsolete: PrismTypes removed in Plan 2.8)_**:**
 - `AnyCasePath<Root, Value>` — runtime embed/extract closure pair
 - `Case<Value>` phantom wrapper + `CaseKeyPath<Root, Value>` typealias =
   `KeyPath<Case<Root>, Case<Value>>`
 - `CasePathable` + `AllCasePaths` — normalizes enum cases into `CaseKeyPath` values
   whose names populate `[String]` components arrays
-- `PrismTypes: OpticPathTypes` — type-level algebra with `caseStep` and `components`
+- `PrismTypes: OpticPathTypes` — type-level algebra with `caseStep` and `components` _(removed in Plan 2.8)_
 - `PrismPathAlgebra` — `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` for pure-prism paths
 
 **Hand-written conformances** for `NetworkError` and `OrgUnit` serve as templates for
