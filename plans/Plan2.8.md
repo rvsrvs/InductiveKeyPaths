@@ -625,8 +625,8 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean before commit
-- [ ] `git-commit` pre-flight passed; commit created
+- [x] Working tree clean before commit
+- [x] `git-commit` pre-flight passed; commit created
 - [ ] Branch pushed to remote
 - [ ] PR created
 - [ ] CI green; `gh-pr-review` passed
