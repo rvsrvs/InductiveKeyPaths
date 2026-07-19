@@ -437,7 +437,7 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `git-commit` pre-flight passed; commit created
+- [x] `git-commit` pre-flight passed; commit created
 - [ ] Branch pushed to remote
 - [ ] PR created
 - [ ] CI green; `gh-pr-review` passed

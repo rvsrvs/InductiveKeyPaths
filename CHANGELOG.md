@@ -4,6 +4,18 @@
 
 ---
 
+## [Plan 2.7 — Phase 5] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.7 (GADT Constructor Namespacing and Pattern Matching).
+**Phase goal:** Commit all Plan 2.7 work and tag `0.2.7` on the master merge commit.
+
+### Build
+- Clean build ✓ — 231/231 tests pass; push, PR, CI review, and tag delegated to orchestrating skill.
+
+---
+
 ## [Plan 2.7 — Phase 4] — 2026-07-18
 
 ### Context
