@@ -37,6 +37,7 @@ public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
 extension AnyInductiveKeyPath: InductiveKeyPathElement {
     public typealias First = Value
 
+    /// Returns the match enum captured at erasure time, reflecting the original GADT constructor.
     public var match: InductiveKeyPath.Match<Root, Value> {
         _match
     }

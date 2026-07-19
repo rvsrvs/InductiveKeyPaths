@@ -397,18 +397,18 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All new public symbols have DocC comments (`Match`, `match`, `fold`)
-- [ ] `Vision.md` reflects current API — no stale type or namespace names
-- [ ] `VisionSupplement.md` reflects current API — no stale flat names
-- [ ] `GeneralizedAlgebraicDataTypes.md` reflects current API — no stale flat names
-- [ ] New skills created (invoked `skill-creator`) if needed; CLAUDE.md updated
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] CHANGELOG entries added for all phases under `[0.2.7]`
-- [ ] Evolution table updated
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols have DocC comments (`Match`, `match`, `fold`)
+- [x] `Vision.md` reflects current API — no stale type or namespace names
+- [x] `VisionSupplement.md` reflects current API — no stale flat names
+- [x] `GeneralizedAlgebraicDataTypes.md` reflects current API — no stale flat names
+- [x] New skills created (invoked `skill-creator`) if needed; CLAUDE.md updated
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] Stale skill references removed from CLAUDE.md
+- [x] CHANGELOG entries added for all phases under `[0.2.7]`
+- [x] Evolution table updated
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

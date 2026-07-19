@@ -48,6 +48,7 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
 extension AnyInductiveCasePath: InductiveCasePathElement {
     public typealias First = Value
 
+    /// Returns the match enum captured at erasure time, reflecting the original GADT constructor.
     public var match: InductiveCasePath.Match<Root, Value> {
         _match
     }

@@ -64,6 +64,7 @@ public enum InductiveCasePath {
             Case<Value>(casePath)._embed(value) as! Root
         }
 
+        /// Returns `.leaf(self)`, identifying this element as a single-hop leaf constructor.
         public var match: InductiveCasePath.Match<Root, Value> {
             .leaf(self)
         }
@@ -126,6 +127,7 @@ public enum InductiveCasePath {
             return Case<Next>(casePath)._embed(next) as! Root
         }
 
+        /// Returns `.branch(self)`, erasing `Next` and identifying this element as a multi-hop branch constructor.
         public var match: InductiveCasePath.Match<Root, Value> {
             .branch(self)
         }

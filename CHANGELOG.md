@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2.7 — Phase 4] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.7 (GADT Constructor Namespacing and Pattern Matching).
+**Phase goal:** Finalise the public API surface, update DocC documentation comments, and record CHANGELOG entries for all phases.
+
+### Changed
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — DocC comments added on `InductiveKeyPath.Leaf.match` and `InductiveKeyPath.Branch.match` computed properties
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — DocC comments added on `match` protocol requirement and `fold` protocol extension
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — DocC comment added on `AnyInductiveKeyPath.match`
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — DocC comments added on `InductiveCasePath.Leaf.match` and `InductiveCasePath.Branch.match` computed properties
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — DocC comments added on `match` protocol requirement and `fold` protocol extension
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — DocC comment added on `AnyInductiveCasePath.match`
+- `.claude/settings.local.json` — allow list expanded: `bash .claude/skills/*/scripts/*.sh*` (Must-fix from context-review), 7 Xcode MCP tools, `git rev-parse*`, `git bug*`, `git tag*`
+
+### Build
+- Clean build ✓ — no Swift source logic changed; 231/231 tests continue to pass.
+
+---
+
 ## [Plan 2.7 — Phase 3] — 2026-07-18
 
 ### Context
@@ -1388,6 +1409,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.4 | `0.2.4` | #inductive Overloads for CasePath → InductiveCasePath | ✓ Complete |
 | Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | ✓ Complete |
 | Plan 2.6 | `0.2.6` | GADT KeyPath and CasePath Constructors | ✓ Complete |
+| Plan 2.7 | `0.2.7` | GADT Constructor Namespacing and Pattern Matching | In progress (Phase 4/5 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
