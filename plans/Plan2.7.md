@@ -450,3 +450,15 @@ Phase 4 checklist all `[x]`.
 ## Open Questions
 
 None.
+
+---
+
+## Implementation History
+
+- `6de9bd2` Plan 2.7 setup — move Plan2.6.md to plans/, add Plan2.7.md, update INDEX.md
+- `276afb3` Plan 2.7 · Phase 1 — Namespace Scaffolding
+- `6308dbe` Plan 2.7 · Phase 2 — Match Enum + match + fold
+- `5307f04` Plan 2.7 · Phase 3 — Documentation & Skill Sync
+- `d132948` Plan 2.7 · Phase 3 — CHANGELOG and Plan2.6 historical name updates
+- `6ea6984` Plan 2.7 · Phase 4 — Exports, Docs, CHANGELOG
+- `df34c2d` Plan 2.7 · Phase 5 — Commit & Tag
