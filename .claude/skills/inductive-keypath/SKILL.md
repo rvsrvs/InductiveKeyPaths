@@ -62,13 +62,17 @@ Macros:
 ```
 InductiveKeyPathElement<Root, Value>     — base protocol, Sendable, Hashable
 ├── InductiveKeyPath.Leaf<Root, Value>   — single-hop key path (First == Value)
-├── InductiveKeyPath.Branch<Root, Next, Tail>  — multi-hop (First == Next)
-└── AnyInductiveKeyPath<Root, Value>     — type-erased for heterogeneous storage
+└── InductiveKeyPath.Branch<Root, Next, Tail>  — multi-hop (First == Next)
+
+InductiveKeyPathVisitor                  — allocation-free GADT elimination via static dispatch
+BorrowedInductiveKeyPathElement<Root, Value>  — ~Copyable borrowed witness (macro-generated)
 
 InductiveCasePathElement<Root, Value>    — base protocol for case paths
 ├── InductiveCasePath.Leaf<Root, Value>  — single-hop case path
-├── InductiveCasePath.Branch<Root, Next, Tail>  — multi-hop case path
-└── AnyInductiveCasePath<Root, Value>    — type-erased form
+└── InductiveCasePath.Branch<Root, Next, Tail>  — multi-hop case path
+
+InductiveCasePathVisitor                 — allocation-free GADT elimination for case paths
+BorrowedInductiveCasePathElement<Root, Value>  — ~Copyable borrowed witness (macro-generated)
 
 DependentTypes<D>                        — type-level value; conformers have no stored properties
 ```
@@ -125,8 +129,9 @@ public struct CompanyToHub {}
 Use `#inductive` for runtime value construction without type promotion:
 
 ```swift
-let div  = #inductive(\Company.division)             // AnyInductiveKeyPath<Company, Division>
-let full = #inductive(\Company.division.region.hub)  // AnyInductiveKeyPath<Company, Hub>
+let div  = #inductive(\Company.division)             // any InductiveKeyPathElement<Company, Division>
+let full = #inductive(\Company.division.region.hub)  // any InductiveKeyPathElement<Company, Hub>
+// Concrete types: InductiveKeyPath.Leaf<...> and InductiveKeyPath.Branch<...> respectively
 ```
 
 ### How to read a value through a lens path
@@ -139,10 +144,39 @@ let div = company[keyPath: div.keyPath]                  // Division (from #indu
 ### How to inspect the GADT structure
 
 ```swift
-// Pattern match via match property:
+// Pattern match via match discriminator (no associated values):
 switch full.match {
-case .leaf(let l):   print(l.step)
-case .branch(let b): print(b.componentKeyPaths)
+case .leaf:   print("single-hop leaf")
+case .branch: print("multi-hop branch")
+}
+
+// Structural fold — branch arm receives concrete Self, no heap:
+full.fold(
+    leaf:   { leaf in print(leaf.step) },
+    branch: { branch in print(branch.componentKeyPaths) }
+)
+
+// Ergonomic fold — branch arm is (any InductiveKeyPathElement<Root,Value>):
+full.fold(
+    leaf:   { leaf in print(leaf.step) },
+    branch: { any in print(any.componentKeyPaths) }
+)
+
+// Visitor dispatch — allocation-free, static monomorphization:
+struct PrintVisitor: InductiveKeyPathVisitor {
+    typealias Root = Company; typealias Value = Hub; typealias Result = Void
+    mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Company, Hub>) { print(leaf.name) }
+    mutating func visitBranch<Next, Tail: InductiveKeyPathElement>(
+        _ branch: InductiveKeyPath.Branch<Company, Next, Tail>
+    ) where Tail.Root == Next, Tail.Value == Hub { print(branch.name) }
+}
+var v = PrintVisitor()
+full.accept(&v)
+
+// Borrowed witness — allocation-free access to non-generic requirements:
+full.withBorrowedWitness { bw in
+    print(bw.componentKeyPaths)  // [String]
+    print(bw.match)              // .branch
 }
 
 // Component names (always available):
@@ -237,7 +271,7 @@ All operators compare `componentKeyPaths: [String]` sequences. They work on any
 
 ```swift
 let full = CompanyToHub.value              // 3-hop GADT value
-let div  = #inductive(\Company.division)  // AnyInductiveKeyPath<Company, Division>
+let div  = #inductive(\Company.division)  // any InductiveKeyPathElement<Company, Division>
 
 div.isSuperpath(of: full)   // true  — div is a prefix of full
 full.isSubpath(of: div)     // true  — full extends div
@@ -271,32 +305,36 @@ div ~= div          // true
 
 ## INDUCTIVE KEY PATHS — value-level paths
 
-`AnyInductiveKeyPath<Root, Value>` is a type-erased value suitable for runtime
-path construction and storage. The concrete GADT constructors are
-`InductiveKeyPath.Leaf<Root, Value>` (single hop) and
-`InductiveKeyPath.Branch<Root, Next, Tail>` (multi-hop):
+The concrete GADT constructors are `InductiveKeyPath.Leaf<Root, Value>` (single hop)
+and `InductiveKeyPath.Branch<Root, Next, Tail>` (multi-hop). `#inductive` returns a
+concrete GADT type:
 
 ```swift
-// Leaf (single hop) — constructed by #inductive or directly:
+// Leaf (single hop):
 let leaf = #inductive(\Company.division)
-// type: AnyInductiveKeyPath<Company, Division>
-// backed by: InductiveKeyPath.Leaf(step: \Company.division, name: "division")
+// type: any InductiveKeyPathElement<Company, Division>
+// concrete: InductiveKeyPath.Leaf<Company, Division>
 
 // Branch (two hops):
 let branch = #inductive(\Company.division.region)
-// type: AnyInductiveKeyPath<Company, Region>
-// backed by: InductiveKeyPath.Branch(step: \Company.division, name: "division",
-//                tail: InductiveKeyPath.Leaf(step: \Division.region, name: "region"))
+// type: any InductiveKeyPathElement<Company, Region>
+// concrete: InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Leaf<Division, Region>>
 
-// Unwrap to a plain KeyPath:
+// Access the composed KeyPath:
 leaf.keyPath    // KeyPath<Company, Division>
 branch.keyPath  // KeyPath<Company, Region>   (appends hops automatically)
 
-// Pattern match via match property (Plan 2.7+):
+// Discriminate via match (pure tag, no associated values):
 switch branch.match {
-case .leaf(let l):   print(l.keyPath)
-case .branch(let b): print(b.componentKeyPaths)
+case .leaf:   print("leaf")
+case .branch: print("branch")
 }
+
+// Structural fold — concrete Self in branch arm:
+branch.fold(
+    leaf:   { l in print(l.keyPath) },
+    branch: { b in print(b.componentKeyPaths) }
+)
 ```
 
 ---

@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 2.9 — Phase 5] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Exports, Docs, CHANGELOG).
+**Phase goal:** Finalise the public API surface, update documentation and reference documents, update skills, and record the CHANGELOG entry for Plan 2.9.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — Added DocC comments on `Leaf.fold`, `Leaf.accept`, `Branch.fold`, and `Branch.accept` implementations.
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — Same DocC additions on `Leaf.fold`, `Leaf.accept`, `Branch.fold`, and `Branch.accept`.
+- `Vision.md` — Removed `AnyInductiveKeyPath`/`AnyInductiveCasePath` references throughout; updated `Match` description to parameter-free enum; updated `InductiveKeyPathElement` protocol signature to include `match`, `fold`, and `accept`; added "GADT elimination: match, fold, and accept" section; updated `#inductive` expansion examples to concrete GADT types; updated module structure table; updated `#keypath` expansion example; updated algebra examples.
+- `GeneralizedAlgebraicDataTypes.md` — Added implementation status header note for 0.2.9; updated Appendix A glossary entry for `AnyInductiveKeyPath` to "(removed in 0.2.9)"; updated Part VIII Summary table Phase A entry.
+- `VisionSupplement.md` — Updated `#inductive` expansion example to concrete GADT types; updated extensional equality operator example; updated §8.1 `#inductive` section.
+- `GADTImplementationNotes.md` — Marked §2–7 as implemented in 0.2.9 with parenthetical notes.
+- `.claude/skills/inductive-keypath/SKILL.md` — Removed `AnyInductiveKeyPath`/`AnyInductiveCasePath` from GADT hierarchy; added `InductiveKeyPathVisitor`, `InductiveCasePathVisitor`, `BorrowedInductiveKeyPathElement`, `BorrowedInductiveCasePathElement`; updated "How to inspect the GADT structure" to show `match`, structural `fold`, visitor, and `withBorrowedWitness`; updated all `#inductive` return type comments; updated algebra example.
+- `.claude/skills/vision-consistency-review/SKILL.md` — Updated agent dispatch prompt and checklist to verify Plan 2.9 API: visitor protocols, `accept` requirement, parameter-free `Match`, removal of `AnyInductiveKeyPath`/`AnyInductiveCasePath`.
+- `memory/current-plan.md` — Updated to reflect Plan 2.9 in progress (phases 1–4 complete).
+
+### Build
+
+- Clean build ✓ — DocC comment additions only; no functional changes.
+
+---
+
 ## [Plan 2.9 — Phase 4] — 2026-07-19
 
 ### Context
@@ -1658,7 +1683,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | ✓ Complete |
 | Plan 2.6 | `0.2.6` | GADT KeyPath and CasePath Constructors | ✓ Complete |
 | Plan 2.7 | `0.2.7` | GADT Constructor Namespacing and Pattern Matching | ✓ Complete |
-| Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | In progress |
+| Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | ✓ Complete |
+| Plan 2.9 | `0.2.9` | Catamorphism, Visitor Protocol, and @BorrowedWitness | In progress |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

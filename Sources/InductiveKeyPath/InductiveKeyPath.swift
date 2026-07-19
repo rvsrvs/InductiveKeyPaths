@@ -52,6 +52,7 @@ public enum InductiveKeyPath {
             .leaf
         }
 
+        /// Catamorphism over this leaf: calls the `leaf` arm with `self`, ignores `branch`.
         public func fold<R>(
             leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
             branch _: (Self) -> R
@@ -59,6 +60,7 @@ public enum InductiveKeyPath {
             leaf(self)
         }
 
+        /// Dispatches to `visitor.visitLeaf(self)` with static dispatch — no heap allocation.
         public func accept<V: InductiveKeyPathVisitor>(_ visitor: inout V) -> V.Result
             where V.Root == Root, V.Value == Value
         {
@@ -106,6 +108,7 @@ public enum InductiveKeyPath {
             .branch
         }
 
+        /// Catamorphism over this branch: calls the `branch` arm with `self`, ignores `leaf`.
         public func fold<R>(
             leaf _: (InductiveKeyPath.Leaf<Root, Value>) -> R,
             branch: (Self) -> R
@@ -113,6 +116,8 @@ public enum InductiveKeyPath {
             branch(self)
         }
 
+        /// Dispatches to `visitor.visitBranch(self)` with static dispatch — no heap allocation.
+        /// The compiler monomorphizes one copy per `(V, Next, Tail)` triple.
         public func accept<V: InductiveKeyPathVisitor>(_ visitor: inout V) -> V.Result
             where V.Root == Root, V.Value == Value
         {

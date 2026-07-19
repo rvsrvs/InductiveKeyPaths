@@ -1,5 +1,13 @@
 # Generalized Algebraic Data Types in Swift — Analysis and Road Map
 
+> **Implementation status (0.2.9):** `Match<Root, Value>` is redesigned as a parameter-free
+> `enum Match { case leaf; case branch }` discriminator (§4 below now implemented).
+> `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` are removed —
+> `#inductive` returns concrete GADT types (§2.6, §2a.4, §4.4 describe the removed forms
+> for historical context only). `fold` is a protocol requirement with non-escaping closures.
+> `InductiveKeyPathVisitor`/`accept` provide allocation-free GADT elimination.
+> `@BorrowedWitness` macro generates borrowed-existential infrastructure.
+
 ## How to Read This Document
 
 This document is the primary architectural reference for the evolution of the
@@ -1255,7 +1263,7 @@ construction.
 
 | Phase | Description | Key Deliverable | Depends On |
 |---|---|---|---|
-| **A** | GADT Encoding | `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `AnyInductiveKeyPath<Root,Value>`, updated protocol | None |
+| **A** | GADT Encoding | `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, updated protocol, `Match` discriminator, `fold`/`accept` protocol requirements, `@BorrowedWitness` macro (see status note above) | None |
 | **B** | Embedded Path Algebra | Structural superpath/subpath, no heap | A |
 | **C** | InductiveCasePath / Prisms | Prism type, `@Prism` macro, `Cases` namespace | A |
 | **D** | InductiveWritableKeyPath / Lenses | Write/modify, Lens protocol | A |
@@ -1293,7 +1301,7 @@ construction.
 | **InductiveBranch** | Generic GADT branch constructor over any `InductiveStep` — the free-category recursive case; `InductiveKeyPath.Branch<Root,Next,Tail>` = `InductiveBranch<KeyPath<Root,Next>,Tail>` |
 | **InductiveKeyPath.Leaf** | Leaf GADT constructor for `KeyPath` steps — a single-hop path; specialization of `InductiveLeaf`; nested inside the caseless `enum InductiveKeyPath` namespace |
 | **InductiveKeyPath.Branch** | Branch GADT constructor for `KeyPath` steps — a head hop plus a statically-typed tail; specialization of `InductiveBranch`; nested inside the caseless `enum InductiveKeyPath` namespace |
-| **AnyInductiveKeyPath** | 2-param type-erased wrapper `AnyInductiveKeyPath<Root,Value>` for heterogeneous storage; the 3-param enum `InductiveKeyPath<Root,Next,Value>` is retired |
+| **AnyInductiveKeyPath** | _(removed in 0.2.9)_ 2-param type-erased wrapper for heterogeneous storage; retired because `Match.branch` no longer needs a nameable payload type; use `any InductiveKeyPathElement<Root,Value>` for existential storage or `withBorrowedWitness` for allocation-free scoped access |
 | **First** | Associated type on `InductiveKeyPathElement` giving the first intermediate type (= `Next` for branches, = `Value` for leaves) |
 | **Getter** | An optic that reads exactly one value; `InductiveKeyPath` conforms |
 | **Lens** | A Getter that also supports lawful write/modify; `InductiveWritableKeyPath` conforms |

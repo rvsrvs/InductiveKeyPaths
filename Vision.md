@@ -60,14 +60,12 @@ The solution operates at two levels that can be used independently or together.
 **Tier 1 — Paths as values.** `InductiveKeyPath.Leaf<Root, Value>` and
 `InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement>` are GADT structs that
 preserve the first intermediate type (`First`) and recursively store further hops without
-existential boxing. The `#inductive` macro constructs them and wraps the result in
-`AnyInductiveKeyPath<Root, Value>` for convenient storage:
+existential boxing. The `#inductive` macro constructs them and returns the concrete GADT type:
 
 ```swift
 let path = #inductive(\GrandParent.parent1.base1.i)
-// type: AnyInductiveKeyPath<GrandParent, Int>
-// Backed by InductiveKeyPath.Branch<GrandParent, Parent1, InductiveKeyPath.Branch<...>>
-// First = Parent1 is preserved inside the concrete GADT struct.
+// type: InductiveKeyPath.Branch<GrandParent, Parent1, InductiveKeyPath.Branch<...>>
+// First = Parent1 is preserved in the type parameters.
 ```
 
 **Tier 2 — Specific paths as types.** A zero-stored-property struct can be made to
@@ -159,10 +157,19 @@ records the first intermediate type. Reading `First` on any `InductiveKeyPathEle
 conformer tells you whether a path is a leaf (`First == Value`) or a branch
 (`First` is the intermediate type after the first hop).
 
+### GADT elimination: `match`, `fold`, and `accept`
+
+Three complementary elimination forms are available:
+
+- `match: InductiveKeyPath.Match` — a pure boolean discriminator (`enum Match { case leaf; case branch }`) for exhaustive `switch` without a `default` clause.
+- `fold<R>(leaf:branch:(Self)->R)` — structural catamorphism; the `branch` arm receives concrete `Self`, not an existential. Non-escaping closures; no heap allocation.
+- `fold<R>(leaf:branch:(any InductiveKeyPathElement<Root,Value>)->R)` — ergonomic catamorphism via `FoldVisitor`; use when the branch type is unknown at the call site.
+- `accept<V: InductiveKeyPathVisitor>(_ visitor: inout V)` — allocation-free visitor dispatch via static monomorphization; the preferred form for Embedded Swift or performance-critical contexts.
+
 ### The `InductiveKeyPathElement` protocol
 
-`InductiveKeyPathElement<Root, Value>` is the base protocol that both `InductiveKeyPath.Leaf`,
-`InductiveKeyPath.Branch`, `AnyInductiveKeyPath`, and any future concrete path types conform to:
+`InductiveKeyPathElement<Root, Value>` is the base protocol that both `InductiveKeyPath.Leaf`
+and `InductiveKeyPath.Branch` conform to:
 
 ```swift
 public protocol InductiveKeyPathElement<Root, Value>: Sendable, Hashable, Equatable {
@@ -171,15 +178,21 @@ public protocol InductiveKeyPathElement<Root, Value>: Sendable, Hashable, Equata
     associatedtype First
     var keyPath: KeyPath<Root, Value> { get }
     var componentKeyPaths: [String] { get }
+    var match: InductiveKeyPath.Match { get }
+    func fold<R>(leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R, branch: (Self) -> R) -> R
+    func accept<V: InductiveKeyPathVisitor>(_ visitor: inout V) -> V.Result
+        where V.Root == Root, V.Value == Value
 }
 ```
 
 `First` records the first intermediate type: for leaf paths `First == Value`; for branch
-paths `First` is the intermediate type after the first hop. The protocol surface covers
-only the two type-checked endpoints plus `First`; the concrete GADT structure lives in
-`InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`. Generic code that doesn't need to inspect
-intermediate types is written against `InductiveKeyPathElement`; code that needs the first
-intermediate type constrains `Element.First`.
+paths `First` is the intermediate type after the first hop. `match` is a pure boolean
+discriminator (`enum Match { case leaf; case branch }`) — no associated values, no heap.
+`fold` and `accept` are the two elimination forms: `fold` with closures for ergonomic use,
+`accept` with a typed visitor for allocation-free static dispatch.
+
+Generic code that doesn't need to inspect intermediate types is written against
+`InductiveKeyPathElement`; code that needs the first intermediate type constrains `Element.First`.
 
 ### `DependentTypes`
 
@@ -211,40 +224,42 @@ first hop's value type; for leaf nodes `First = Never`.
 ### `#inductive` — path as value
 
 The expression macro constructs nested `InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`
-structs from a composed key path literal and wraps the result in `AnyInductiveKeyPath<Root, Value>`.
+structs from a composed key path literal and returns the concrete GADT type.
 The key path must have an explicit root type (`\Root.a.b` not `\.a.b`):
 
 ```swift
 #inductive(\Base1.i)
-// → AnyInductiveKeyPath(InductiveKeyPath.Leaf(step: \Base1.i, name: "i"))
-//   type: AnyInductiveKeyPath<Base1, Int>
+// → InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+//   type: any InductiveKeyPathElement<Base1, Int>
+//   concrete: InductiveKeyPath.Leaf<Base1, Int>
 
 #inductive(\Parent1.base1.i)
-// → AnyInductiveKeyPath(InductiveKeyPath.Branch(step: \Parent1.base1, name: "base1",
-//       tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")))
-//   type: AnyInductiveKeyPath<Parent1, Int>
+// → InductiveKeyPath.Branch(step: \Parent1.base1, name: "base1",
+//       tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i"))
+//   type: any InductiveKeyPathElement<Parent1, Int>
+//   concrete: InductiveKeyPath.Branch<Parent1, Base1, InductiveKeyPath.Leaf<Base1, Int>>
 
 #inductive(\GrandParent.parent1.base1.i)
-// → AnyInductiveKeyPath(InductiveKeyPath.Branch(step: \GrandParent.parent1, name: "parent1",
+// → InductiveKeyPath.Branch(step: \GrandParent.parent1, name: "parent1",
 //       tail: InductiveKeyPath.Branch(step: \Parent1.base1, name: "base1",
-//           tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i"))))
-//   type: AnyInductiveKeyPath<GrandParent, Int>
+//           tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")))
 ```
 
 Deeper paths nest further. The macro pads identity hops when the root type expression
 is a member-type access (e.g. `\D.Next.something`) so that Swift's generic constraint
 propagation can resolve intermediate types.
 
-The same `#inductive` macro constructs `AnyInductiveCasePath<Root, Value>` when applied
-to a `CasePath` literal (`\Root.Cases.caseName`):
+The same `#inductive` macro constructs concrete `InductiveCasePath` GADT structs when
+applied to a `CasePath` literal (`\Root.Cases.caseName`):
 
 ```swift
 let p = #inductive(\Root1.Cases.branch.left)
-// type: AnyInductiveCasePath<Root1, Leaf1>
-// Backed by nested InductiveCasePath.Branch/InductiveCasePath.Leaf structs.
+// type: any InductiveCasePathElement<Root1, Leaf1>
+// concrete: InductiveCasePath.Branch<Root1, Branch1, InductiveCasePath.Leaf<Branch1, Leaf1>>
 
 let anyP = #inductive(\HttpOutcome.Cases.clientError)
-// type: AnyInductiveCasePath<HttpOutcome, Int>
+// type: any InductiveCasePathElement<HttpOutcome, Int>
+// concrete: InductiveCasePath.Leaf<HttpOutcome, Int>
 ```
 
 ### `#keypath` — named binding
@@ -254,10 +269,13 @@ with optional access modifier:
 
 ```swift
 #keypath("hubCity", \Company.division.region.hub.city)
-// → let hubCity = InductiveKeyPath(\Company.division, name: "division", InductiveKeyPath(\.region, name: "region", InductiveKeyPath(\.hub, name: "hub", \.city, name: "city")))
+// → let hubCity = InductiveKeyPath.Branch(step: \Company.division, name: "division",
+//         tail: InductiveKeyPath.Branch(step: \Division.region, name: "region",
+//             tail: InductiveKeyPath.Branch(step: \Region.hub, name: "hub",
+//                 tail: InductiveKeyPath.Leaf(step: \Hub.city, name: "city"))))
 
 #keypath("hubCity", \Company.division.region.hub.city, access: .public, static: true)
-// → public static let hubCity = InductiveKeyPath(...)
+// → public static let hubCity = InductiveKeyPath.Branch(...)
 ```
 
 ### `@Lens(keyPath:)` — single GADT conformance
@@ -612,12 +630,12 @@ importable so callers take on only the dependencies they need.
 
 | Target | Contents | Import when you need |
 |:--|:--|:--|
-| `InductiveKeyPath` | `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `AnyInductiveKeyPath`, `InductiveKeyPathElement` | Read-only struct lenses |
-| `InductiveCasePath` | `InductiveCasePath.Leaf`, `InductiveCasePath.Branch`, `AnyInductiveCasePath`, `InductiveCasePathElement` | Enum case paths (prisms) |
+| `InductiveKeyPath` | `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveKeyPathElement`, `InductiveKeyPathVisitor`, `BorrowedInductiveKeyPathElement` | Read-only struct lenses |
+| `InductiveCasePath` | `InductiveCasePath.Leaf`, `InductiveCasePath.Branch`, `InductiveCasePathElement`, `InductiveCasePathVisitor`, `BorrowedInductiveCasePathElement` | Enum case paths (prisms) |
 | `KeyPathAlgebra` | `~=`, `Hashable`, `Comparable` conformances; subpath/superpath ordering | Path algebra operators on lenses |
 | `CasePathAlgebra` | Same operators applied to `InductiveCasePath` | Path algebra operators on prisms |
 | `OpticsAlgebra` | Cross-optic operators (mixed lens/prism composition) | Affine traversals, mixed-step paths |
-| `OpticsMacros` | `#inductive`, `#keypath`, `@Lens`, `@Prism`, `@Prism(casePath:)` | Macro call sites |
+| `OpticsMacros` | `#inductive`, `#keypath`, `@Lens`, `@Prism`, `@Prism(casePath:)`, `@BorrowedWitness` | Macro call sites |
 
 `TypeFamilies` is a support target (type-level arithmetic used by the macro plugin) and is
 not intended for direct import.
@@ -664,7 +682,7 @@ func directAccess<Root, Value>(
 
 ```swift
 let full    = CompanyToHub.value              // InductiveKeyPath.Branch<Company, Division, ...>
-let partial = #inductive(\Company.division)   // AnyInductiveKeyPath<Company, Division>
+let partial = #inductive(\Company.division)   // any InductiveKeyPathElement<Company, Division>
 
 full.isSubpath(of: partial)       // true
 partial.isSuperpath(of: full)     // true
@@ -675,12 +693,13 @@ classify(partial, full)           // .superpath
 
 ```swift
 // Two paths built differently but encoding the same morphism:
-let a = #inductive(\Company.division.region)   // AnyInductiveKeyPath<Company, Region>
-let b = AnyInductiveKeyPath(
-    InductiveKeyPath.Branch(step: \Company.division, name: "division",
-        tail: InductiveKeyPath.Leaf(step: \Division.region, name: "region")))
+let a = #inductive(\Company.division.region)
+// concrete: InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Leaf<Division, Region>>
 
-a == b              // true  — same component sequence
+let b = InductiveKeyPath.Branch(step: \Company.division, name: "division",
+            tail: InductiveKeyPath.Leaf(step: \Division.region, name: "region"))
+
+a ~= b   // true  — same component sequence
 
 // Cross-type extensional comparison via ~=:
 let withIdentity = #inductive(\Company.self.division)   // identity hop cut-eliminated
@@ -704,8 +723,8 @@ public struct CompanyToHub {}
 
 // The GADT value encodes all hops; use componentKeyPaths for prefix comparisons:
 let full = CompanyToHub.value   // InductiveKeyPath.Branch<Company, Division, ...>
-let div  = #inductive(\Company.division)           // AnyInductiveKeyPath<Company, Division>
-let reg  = #inductive(\Company.division.region)    // AnyInductiveKeyPath<Company, Region>
+let div  = #inductive(\Company.division)           // any InductiveKeyPathElement<Company, Division>
+let reg  = #inductive(\Company.division.region)    // any InductiveKeyPathElement<Company, Region>
 
 div.isSuperpath(of: full)   // true — div is an ancestor of the 3-hop path
 reg.isSubpath(of: div)      // false — reg extends div, not the other way
@@ -732,8 +751,8 @@ types are preserved in `D`'s type parameters — nothing is erased.
 produces a `DependentTypes`-conforming struct whose `value` is an `InductiveCasePath.Leaf`
 or `InductiveCasePath.Branch`.
 
-The `#inductive` macro produces `AnyInductiveKeyPath`/`AnyInductiveCasePath` values for
-use outside the type-level hierarchy.
+The `#inductive` macro produces concrete GADT values — `any InductiveKeyPathElement<Root, Value>`
+or `any InductiveCasePathElement<Root, Value>` — for use outside the type-level hierarchy.
 
 A future `@InductiveType` macro in the macros package will generalise this pattern to
 any inductively structured nominal type. `@Lens` is the prototype, with the
@@ -805,7 +824,8 @@ key-path GADT constructors, and the `@Prism` macro that generates both layers.
 - `InductiveCasePath.Leaf<Root, Value>` / `InductiveCasePath.Branch<Root, Next, Tail>` —
   GADT structs parallel to the key-path constructors (Plan 2.6 upgrade from original enum)
 - `InductiveCasePathElement<Root, Value>` — base protocol parallel to `InductiveKeyPathElement`
-- `AnyInductiveCasePath<Root, Value>` — type-erased wrapper for heterogeneous storage
+- `InductiveCasePathVisitor` — allocation-free GADT elimination via static dispatch (Plan 2.9)
+- `BorrowedInductiveCasePathElement` — borrowed-witness type generated by `@BorrowedWitness` (Plan 2.9)
 - `componentKeyPaths: [String]` — the canonical form, same comparison basis as key-path algebra
 - Mixed-path operators (`>=~?`, `<=~?`) for paths whose `components` array contains both
   struct property and enum case name strings

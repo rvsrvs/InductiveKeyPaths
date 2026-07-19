@@ -633,21 +633,21 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All new public symbols have DocC comments (`_InductiveKeyPathElementVTable` is internal — excluded)
-- [ ] `Vision.md` reflects current API (no stale `AnyInductiveKeyPath`, `Match<Root, Value>` references)
-- [ ] `GeneralizedAlgebraicDataTypes.md` updated if it referenced removed types
-- [ ] `VisionSupplement.md` updated if it referenced `AnyInductiveKeyPath`, `AnyInductiveCasePath`, or `Match<Root, Value>`
-- [ ] `GADTImplementationNotes.md` §2–7 marked implemented in 0.2.9
-- [ ] `inductive-keypath`, `law-verify`, `vision-consistency-review` skills updated via `skill-creator` for each modified skill; CLAUDE.md updated if any skill reference changed
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] CHANGELOG entries verified for all prior plans; missing entries added; Plan 2.9 entry added
-- [ ] Evolution table updated
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols have DocC comments (`_InductiveKeyPathElementVTable` is internal — excluded)
+- [x] `Vision.md` reflects current API (no stale `AnyInductiveKeyPath`, `Match<Root, Value>` references)
+- [x] `GeneralizedAlgebraicDataTypes.md` updated if it referenced removed types
+- [x] `VisionSupplement.md` updated if it referenced `AnyInductiveKeyPath`, `AnyInductiveCasePath`, or `Match<Root, Value>`
+- [x] `GADTImplementationNotes.md` §2–7 marked implemented in 0.2.9
+- [x] `inductive-keypath`, `law-verify`, `vision-consistency-review` skills updated via `skill-creator` for each modified skill; CLAUDE.md updated if any skill reference changed
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] Stale skill references removed from CLAUDE.md
+- [x] CHANGELOG entries verified for all prior plans; missing entries added; Plan 2.9 entry added
+- [x] Evolution table updated
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
