@@ -4,6 +4,19 @@
 
 ---
 
+## [Plan 2.9 — Phase 6] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Commit & Tag).
+**Phase goal:** Create the `0.2.9` release commit and annotated tag on the plan-final state.
+
+### Build
+
+- Clean build ✓ — Final phase; no source changes. All 212 tests pass; Plan 2.9 checklist complete.
+
+---
+
 ## [Plan 2.9 — Phase 5] — 2026-07-19
 
 ### Context
