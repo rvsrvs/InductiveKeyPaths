@@ -301,19 +301,19 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `InductiveKeyPath.Match<Root,Value>` exists with `.leaf` and `.branch` cases
-- [ ] `InductiveCasePath.Match<Root,Value>` exists with `.leaf` and `.branch` cases
-- [ ] `match` is a required computed property on `InductiveKeyPathElement` and `InductiveCasePathElement`
-- [ ] `InductiveKeyPath.Leaf.match` is `.leaf(self)`; `InductiveKeyPath.Branch.match` is `.branch(self)`
-- [ ] `fold` protocol extension exists on both element protocols
-- [ ] `AnyInductiveKeyPath` stores `_match` at init; `var match` conformance returns it
-- [ ] `AnyInductiveCasePath` stores `_match` at init; `var match` conformance returns it
-- [ ] New test files exist and all match/fold cases (including Any-wrappers) are covered
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `InductiveKeyPath.Match<Root,Value>` exists with `.leaf` and `.branch` cases
+- [x] `InductiveCasePath.Match<Root,Value>` exists with `.leaf` and `.branch` cases
+- [x] `match` is a required computed property on `InductiveKeyPathElement` and `InductiveCasePathElement`
+- [x] `InductiveKeyPath.Leaf.match` is `.leaf(self)`; `InductiveKeyPath.Branch.match` is `.branch(self)`
+- [x] `fold` protocol extension exists on both element protocols
+- [x] `AnyInductiveKeyPath` stores `_match` at init; `var match` conformance returns it
+- [x] `AnyInductiveCasePath` stores `_match` at init; `var match` conformance returns it
+- [x] New test files exist and all match/fold cases (including Any-wrappers) are covered
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

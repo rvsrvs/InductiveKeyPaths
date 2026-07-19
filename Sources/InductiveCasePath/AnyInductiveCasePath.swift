@@ -17,11 +17,13 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
     public let componentKeyPaths: [String]
     private let _preview: (Root) -> Value?
     private let _review: (Value) -> Root
+    private let _match: InductiveCasePath.Match<Root, Value>
 
     public init(_ icp: some InductiveCasePathElement<Root, Value>) {
         self.componentKeyPaths = icp.componentKeyPaths
         self._preview = icp.preview
         self._review = icp.review
+        self._match = icp.match
     }
 
     public func preview(_ root: Root) -> Value? {
@@ -45,6 +47,10 @@ public struct AnyInductiveCasePath<Root, Value>: Equatable, Hashable, @unchecked
 
 extension AnyInductiveCasePath: InductiveCasePathElement {
     public typealias First = Value
+
+    public var match: InductiveCasePath.Match<Root, Value> {
+        _match
+    }
 
     public func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
         componentKeyPaths == other.componentKeyPaths

@@ -7,6 +7,18 @@ import TypeFamilies
 /// Use `InductiveKeyPath.Leaf` and `InductiveKeyPath.Branch` to construct
 /// typed inductive key paths without heap allocation.
 public enum InductiveKeyPath {
+    // MARK: - Match
+
+    /// Exhaustive pattern-matching enum for inductive key paths.
+    ///
+    /// `match` on any `InductiveKeyPathElement` returns one of two cases:
+    /// - `.leaf` — the path is a single-hop leaf; the associated value carries the full `Leaf<Root,Value>`.
+    /// - `.branch` — the path has at least two hops; `Next` is erased so callers need not name it.
+    public enum Match<Root, Value> {
+        case leaf(Leaf<Root, Value>)
+        case branch(any InductiveKeyPathElement<Root, Value>)
+    }
+
     // MARK: - Leaf
 
     /// A single-hop GADT key-path struct: the leaf constructor of the free category over `KeyPath`.
@@ -33,6 +45,10 @@ public enum InductiveKeyPath {
 
         public var componentKeyPaths: [String] {
             name == "self" ? [] : [name]
+        }
+
+        public var match: InductiveKeyPath.Match<Root, Value> {
+            .leaf(self)
         }
     }
 
@@ -69,6 +85,10 @@ public enum InductiveKeyPath {
 
         public var componentKeyPaths: [String] {
             (name == "self" ? [] : [name]) + tail.componentKeyPaths
+        }
+
+        public var match: InductiveKeyPath.Match<Root, Value> {
+            .branch(self)
         }
     }
 }

@@ -15,10 +15,12 @@ import TypeFamilies
 public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
     public let keyPath: KeyPath<Root, Value>
     public let componentKeyPaths: [String]
+    private let _match: InductiveKeyPath.Match<Root, Value>
 
     public init(_ ikp: some InductiveKeyPathElement<Root, Value>) {
         self.keyPath = ikp.keyPath
         self.componentKeyPaths = ikp.componentKeyPaths
+        self._match = ikp.match
     }
 
     public static func ==(lhs: Self, rhs: Self) -> Bool {
@@ -34,6 +36,10 @@ public struct AnyInductiveKeyPath<Root, Value>: @unchecked Sendable {
 
 extension AnyInductiveKeyPath: InductiveKeyPathElement {
     public typealias First = Value
+
+    public var match: InductiveKeyPath.Match<Root, Value> {
+        _match
+    }
 }
 
 // MARK: - Cross-type equality

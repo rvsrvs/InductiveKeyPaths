@@ -4,6 +4,28 @@
 
 ---
 
+## [Plan 2.7 — Phase 2] — 2026-07-18
+
+### Context
+
+**Plan series:** Plan 2.7 (GADT Constructor Namespacing and Pattern Matching).
+**Phase goal:** Add `InductiveKeyPath.Match<Root,Value>` and `InductiveCasePath.Match<Root,Value>` enums; add `match` as a required computed property on each element protocol; implement it on each GADT struct; add `fold` as a protocol extension default; update `AnyInductiveKeyPath` and `AnyInductiveCasePath` to capture `match` at erasure time; add new test files.
+
+### Added
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPath.Match<Root,Value>` enum with `.leaf` and `.branch` cases; `match` computed property on `Leaf` and `Branch`
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `match` protocol requirement; `fold` protocol extension default
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `_match` stored property captured at init; `match` conformance
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePath.Match<Root,Value>` enum; `match` on `Leaf` and `Branch`
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — `match` protocol requirement; `fold` protocol extension default
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `_match` stored property captured at init; `match` conformance
+- `Tests/InductiveKeyPathTests/InductiveKeyPathMatchTests.swift` — 16 new tests covering `match`, `fold`, exhaustive `switch`, and `AnyInductiveKeyPath.match`
+- `Tests/InductiveCasePathTests/InductiveCasePathMatchTests.swift` — 16 new tests covering `match`, `fold`, exhaustive `switch`, and `AnyInductiveCasePath.match`
+
+### Build
+- Clean build ✓ — 231/231 tests pass (203 existing + 28 new), zero warnings, zero swiftlint violations.
+
+---
+
 ## [Plan 2.7 — Phase 1] — 2026-07-18
 
 ### Context

@@ -7,6 +7,18 @@ import TypeFamilies
 /// Use `InductiveCasePath.Leaf` and `InductiveCasePath.Branch` to construct
 /// typed inductive case paths without heap allocation.
 public enum InductiveCasePath {
+    // MARK: - Match
+
+    /// Exhaustive pattern-matching enum for inductive case paths.
+    ///
+    /// `match` on any `InductiveCasePathElement` returns one of two cases:
+    /// - `.leaf` — the path is a single-hop leaf; the associated value carries the full `Leaf<Root,Value>`.
+    /// - `.branch` — the path has at least two hops; `Next` is erased so callers need not name it.
+    public enum Match<Root, Value> {
+        case leaf(Leaf<Root, Value>)
+        case branch(any InductiveCasePathElement<Root, Value>)
+    }
+
     // MARK: - Leaf
 
     /// A single-hop GADT case-path struct: the leaf constructor of the free Kleisli category.
@@ -50,6 +62,10 @@ public enum InductiveCasePath {
         public func review(_ value: Value) -> Root {
             // swiftlint:disable:next force_cast
             Case<Value>(casePath)._embed(value) as! Root
+        }
+
+        public var match: InductiveCasePath.Match<Root, Value> {
+            .leaf(self)
         }
     }
 
@@ -108,6 +124,10 @@ public enum InductiveCasePath {
             let next = tail.review(value)
             // swiftlint:disable:next force_cast
             return Case<Next>(casePath)._embed(next) as! Root
+        }
+
+        public var match: InductiveCasePath.Match<Root, Value> {
+            .branch(self)
         }
     }
 }

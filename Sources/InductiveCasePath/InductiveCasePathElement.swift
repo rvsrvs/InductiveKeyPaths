@@ -14,9 +14,23 @@ public protocol InductiveCasePathElement<Root, Value> {
 
     var componentKeyPaths: [String] { get }
 
+    var match: InductiveCasePath.Match<Root, Value> { get }
+
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool
 
     func preview(_ root: Root) -> Value?
 
     func review(_ value: Value) -> Root
+}
+
+public extension InductiveCasePathElement {
+    func fold<R>(
+        leaf: (InductiveCasePath.Leaf<Root, Value>) -> R,
+        branch: (any InductiveCasePathElement<Root, Value>) -> R
+    ) -> R {
+        switch match {
+            case let .leaf(l): leaf(l)
+            case let .branch(b): branch(b)
+        }
+    }
 }
