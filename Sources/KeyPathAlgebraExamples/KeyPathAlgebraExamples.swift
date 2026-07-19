@@ -8,8 +8,12 @@ import KeyPathAlgebra
 // is an InductiveKeyPath GADT encoding all intermediate types structurally.
 // No nested struct hierarchy is generated.
 //
-// Value-level algebra operators (>=, <=, >, <, ~=) act on GADT values directly.
+// Value-level algebra operators (>=~, <=~, >~, <~, ~=) act on GADT values directly.
 // Use `.keyPath` on any GADT value to obtain the plain Swift KeyPath.
+//
+// #inductive returns any InductiveKeyPathElement<Root, Value>; use the
+// extensional free-function operators (>=~, <=~, >~, <~) when the lhs is
+// an #inductive result. For ~= with an #inductive rhs, compare componentKeyPaths.
 //
 // Two equivalent syntactic forms are accepted:
 //
@@ -47,39 +51,41 @@ public func runKeyPathAlgebraExamples() {
     print("  dept = \(dept.componentKeyPaths)")
     print()
 
-    print("Superpath (>=): L's components are a prefix of R's")
-    print("  div >= reg  : \(div >= reg)")
-    print("  div >= dept : \(div >= dept)")
-    print("  div >= div  : \(div >= div)")
-    print("  dept >= div : \(dept >= div)")
+    print("Superpath (>=~): L's components are a prefix of R's")
+    print("  div >=~ reg  : \(div >=~ reg)")
+    print("  div >=~ dept : \(div >=~ dept)")
+    print("  div >=~ div  : \(div >=~ div)")
+    print("  dept >=~ div : \(dept >=~ div)")
     print()
 
-    print("Subpath (<=): L's components extend R's")
-    print("  dept <= div : \(dept <= div)")
-    print("  reg  <= div : \(reg <= div)")
-    print("  div  <= dept: \(div <= dept)")
+    print("Subpath (<=~): L's components extend R's")
+    print("  dept <=~ div : \(dept <=~ div)")
+    print("  reg  <=~ div : \(reg <=~ div)")
+    print("  div  <=~ dept: \(div <=~ dept)")
     print()
 
-    print("Strict ordering (>, <): excludes reflexive case")
-    print("  div > reg  : \(div > reg)")
-    print("  div > div  : \(div > div)")
-    print("  hub < div  : \(hub < div)")
-    print("  hub < hub  : \(hub < hub)")
+    print("Strict ordering (>~, <~): excludes reflexive case")
+    print("  div >~ reg  : \(div >~ reg)")
+    print("  div >~ div  : \(div >~ div)")
+    print("  hub <~ div  : \(hub <~ div)")
+    print("  hub <~ hub  : \(hub <~ hub)")
     print()
 
     // OrgToRegion uses 2-hop path \Company.division.region.
     let orgReg = OrgToRegion.value
-    print("OrgToRegion components: \(orgReg.componentKeyPaths)")
-    print("  orgReg ~= reg (same 2-hop path): \(orgReg ~= reg)")
+    let orgRegComponents = orgReg.componentKeyPaths
+    let regComponents = reg.componentKeyPaths
+    print("OrgToRegion components: \(orgRegComponents)")
+    print("  orgReg ~= reg (same 2-hop path): \(orgRegComponents == regComponents)")
     print()
 
     // Cross-type comparison — InductiveKeyPath values compare via componentKeyPaths.
     let ikpDiv = #inductive(\Company.division)
     let ikpDept = #inductive(\Company.division.region.hub.department)
     print("Cross-value algebra (IKP values):")
-    print("  ikpDiv >= dept  (1-hop is ancestor of 4-hop): \(ikpDiv >= full)")
-    print("  ikpDiv ~= div   (same 1-hop path)           : \(ikpDiv ~= div)")
-    print("  ikpDept <= div  (4-hop is descendant of 1-hop): \(ikpDept <= div)")
+    print("  ikpDiv >=~ dept  (1-hop is ancestor of 4-hop): \(ikpDiv >=~ full)")
+    print("  ikpDiv ~= div    (same 1-hop path)           : \(ikpDiv.componentKeyPaths == div.componentKeyPaths)")
+    print("  ikpDept <=~ div  (4-hop is descendant of 1-hop): \(ikpDept <=~ div)")
     print()
 
     _ = full

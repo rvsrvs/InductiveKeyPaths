@@ -4,6 +4,51 @@
 
 ---
 
+## [Plan 2.9 — Phase 3] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Remove AnyInductiveKeyPath + Update #inductive Macro).
+**Phase goal:** Delete `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>`, and update the `#inductive` macro to expand to concrete GADT struct types rather than the removed type-erasing wrappers.
+
+### Removed
+
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `AnyInductiveKeyPath<Root, Value>` type-erasing wrapper deleted.
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath+CustomStringConvertible.swift` — `CustomStringConvertible` extension on `AnyInductiveKeyPath` deleted.
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `AnyInductiveCasePath<Root, Value>` type-erasing wrapper deleted.
+- `Sources/OpticsMacros/InductiveMacro.swift` — `AnyInductiveKeyPathMacro` struct removed.
+- `Sources/OpticsMacros/InductiveCasePathMacro.swift` — `AnyInductiveCasePathMacro` struct removed.
+- `Sources/OpticsMacros/Plugin.swift` — `AnyInductiveKeyPathMacro.self` and `AnyInductiveCasePathMacro.self` unregistered.
+- `Tests/InductiveMacroTests/CasePathExpansionTests.swift` — `AnyInductiveCasePathExpansionTests` suite removed (tested the now-deleted macro).
+- `Tests/InductiveKeyPathTests/InductiveKeyPathMatchTests.swift` — `AnyInductiveKeyPathMatchTests` suite removed.
+- `Tests/InductiveCasePathTests/InductiveCasePathMatchTests.swift` — `AnyInductiveCasePathMatchTests` suite removed.
+- `Tests/InductiveKeyPathTests/GADTConstructionTests.swift` — AnyInductiveKeyPath erasure round-trip and cross-type `==` tests removed (tested deleted type).
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — Hash-alignment tests removed; concrete GADT structs use synthesized `Hashable` (structural), not extensional (component-based) hashing.
+
+### Changed
+
+- `Sources/InductiveKeyPath/Macros.swift` — `#inductive` macro declaration updated: return type changed from `AnyInductiveKeyPath<Root, Value>` to `any InductiveKeyPathElement<Root, Value>`.
+- `Sources/InductiveCasePath/Macros.swift` — `#inductive` CasePath overload return type changed from `AnyInductiveCasePath<Root, Value>` to `any InductiveCasePathElement<Root, Value>`.
+- `Sources/KeyPathAlgebraExamples/OpticAlgebraExamples.swift` — Updated to use `>=~`, `<=~`, `>~`, `<~` free functions (existential-safe) instead of protocol-extension operators on `#inductive` results.
+- `Sources/KeyPathAlgebraExamples/KeyPathAlgebraExamples.swift` — Same extensional operator migration.
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — Pre-computed all `isSuperpath(of:)` / `isSubpath(of:)` results into `Bool` variables before `#expect` (Swift Testing macro captures existential subexpressions; pre-computation is required).
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — Comparisons between `#inductive` results use `componentKeyPaths ==` instead of `~=` (existential lhs cannot be used with static protocol extension operators).
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — Pre-computed `~=` and `isSuperpath(of:)` results before `#expect`.
+- `Tests/KeyPathAlgebraTests/OpticProtocolTests.swift` — Switched to `>=~`, `<=~`, `>~`, `<~` for tests involving `#inductive` results; pre-computed booleans as required.
+- `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` — Replaced `~=` on existential lhs with `componentKeyPaths ==`; pre-computed `isSuperpath(of:)` booleans.
+- `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — Removed `anyInductiveCasePath_erasureRoundTrip` test.
+
+### Notes
+
+- Swift prohibits `some Protocol` in freestanding macro declarations. Using `any Protocol` as the return type boxes `#inductive` results as existentials, which requires systematic workarounds at every use site: (1) use `componentKeyPaths ==` instead of `~=` when lhs is existential; (2) pre-compute all booleans before `#expect` (Swift Testing captures all subexpressions for diagnostics); (3) use `>=~`, `<=~`, `>~`, `<~` free functions (not protocol extension methods) when lhs is `any InductiveKeyPathElement`.
+- `#inductive` expansion remains unchanged (concrete GADT struct literals); only the declared macro return type changed from `AnyInductiveKeyPath` to `any InductiveKeyPathElement`.
+
+### Build
+
+- Clean build ✓ — 211/211 tests pass; zero warnings; `swiftformat` and `swiftlint` clean.
+
+---
+
 ## [Plan 2.9 — Phase 2] — 2026-07-19
 
 ### Context

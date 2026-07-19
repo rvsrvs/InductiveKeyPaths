@@ -230,13 +230,4 @@ struct InductiveCasePathGADTTests {
         let root = branch.review(value)
         #expect(branch.preview(root) == value)
     }
-
-    @Test
-    func anyInductiveCasePath_erasureRoundTrip() {
-        let leaf = InductiveCasePath.Leaf<Color, Int>(casePath: \Color.Cases.red, name: "red")
-        let erased = AnyInductiveCasePath(leaf)
-        #expect(erased.componentKeyPaths == ["red"])
-        #expect(erased.preview(Color.red(7)) == 7)
-        #expect(erased.review(7) == .red(7))
-    }
 }

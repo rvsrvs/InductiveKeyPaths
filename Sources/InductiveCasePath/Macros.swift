@@ -47,16 +47,18 @@ public macro Prism<Root, Value>(
 
 /// Constructs an inductive case path from a case path literal.
 ///
-/// The returned `AnyInductiveCasePath<Root, Value>` conforms to `InductiveCasePathElement`
-/// and works with all cross-type algebra operators.
+/// Returns the concrete GADT struct: `InductiveCasePath.Leaf<Root, Value>` for
+/// single-hop paths, `InductiveCasePath.Branch<Root, Next, Tail>` for multi-hop paths.
+/// The returned value conforms to `InductiveCasePathElement` and works with all
+/// cross-type algebra operators.
 ///
-///     let p = #inductive(\Root1.Cases.branch)   // AnyInductiveCasePath<Root1, Branch1>
+///     let p = #inductive(\Root1.Cases.branch)   // InductiveCasePath.Leaf<Root1, Branch1>
 ///
 /// The key path literal must have an explicit root type and every intermediate
 /// enum must be `CasePathable` (annotated with `@Prism` or a manual conformance).
 @freestanding(expression)
 public macro inductive<Root, Value>(
     _ casePath: CasePath<Root, Value>
-) -> AnyInductiveCasePath<Root, Value> = #externalMacro(
-    module: "OpticsMacros", type: "AnyInductiveCasePathMacro"
+) -> any InductiveCasePathElement<Root, Value> = #externalMacro(
+    module: "OpticsMacros", type: "InductiveCasePathMacro"
 )

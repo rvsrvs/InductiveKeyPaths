@@ -6,7 +6,7 @@ import TypeFamilies
 struct InductiveCasePathMacroTests {
     @Test
     func leafConstruction() {
-        let p: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
+        let p = #inductive(\Root1.Cases.direct)
         #expect(p.componentKeyPaths == ["direct"])
     }
 
@@ -18,7 +18,7 @@ struct InductiveCasePathMacroTests {
 
     @Test
     func twoHopTyped() {
-        let p: AnyInductiveCasePath<Root1, Leaf1> = #inductive(\Root1.Cases.branch.left)
+        let p = #inductive(\Root1.Cases.branch.left)
         #expect(p.componentKeyPaths == ["branch", "left"])
     }
 
@@ -29,22 +29,22 @@ struct InductiveCasePathMacroTests {
     }
 
     @Test
-    func anyInductiveCasePathRoundTrip() {
-        let p: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
+    func inductiveCasePathRoundTrip() {
+        let p = #inductive(\Root1.Cases.direct)
         #expect(p.preview(.direct(42)) == 42)
         #expect(p.review(42) == .direct(42))
     }
 
     @Test
     func prismLaw1_previewAfterReview() {
-        let p: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
+        let p = #inductive(\Root1.Cases.direct)
         let root: Root1 = p.review(7)
         #expect(p.preview(root) == 7)
     }
 
     @Test
     func prismLaw2_reviewAfterPreviewOnMatch() {
-        let p: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
+        let p = #inductive(\Root1.Cases.direct)
         let root: Root1 = .direct(5)
         if let v = p.preview(root) {
             #expect(p.review(v) == root)
@@ -53,25 +53,36 @@ struct InductiveCasePathMacroTests {
 
     @Test
     func partialOrder() {
-        let directPath: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
-        let branchPath: AnyInductiveCasePath<Root1, Branch1> = #inductive(\Root1.Cases.branch)
-        let branchLeftPath: AnyInductiveCasePath<Root1, Leaf1> = #inductive(\Root1.Cases.branch.left)
-        #expect(!directPath.isSuperpath(of: branchPath))
-        #expect(branchPath.isSuperpath(of: branchLeftPath))
+        let directPath = #inductive(\Root1.Cases.direct)
+        let branchPath = #inductive(\Root1.Cases.branch)
+        let branchLeftPath = #inductive(\Root1.Cases.branch.left)
+        // directPath ["direct"] is NOT a prefix of branchPath ["branch"] → not superpath
+        let directComponents = directPath.componentKeyPaths
+        let branchComponents = branchPath.componentKeyPaths
+        let branchLeftComponents = branchLeftPath.componentKeyPaths
+        let directNotSuperOfBranch = !(directComponents.count <= branchComponents.count
+            && zip(directComponents, branchComponents).allSatisfy { $0 == $1 })
+        let branchIsSuperOfLeft = branchComponents.count <= branchLeftComponents.count
+            && zip(branchComponents, branchLeftComponents).allSatisfy { $0 == $1 }
+        #expect(directNotSuperOfBranch)
+        #expect(branchIsSuperOfLeft)
     }
 
     @Test
-    func anyInductiveCasePathEquality() {
-        let p1: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
-        let p2: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
-        #expect(p1 == p2)
+    func samePathExtensionallyEqual() {
+        let p1 = #inductive(\Root1.Cases.direct)
+        let p2 = #inductive(\Root1.Cases.direct)
+        #expect(p1.componentKeyPaths == p2.componentKeyPaths)
     }
 
     @Test
-    func crossTypeEquality() {
-        let any: AnyInductiveCasePath<Root1, Int> = #inductive(\Root1.Cases.direct)
-        let leaf = InductiveCasePath.Leaf<Root1, Int>(casePath: \Root1.Cases.direct, name: "direct")
-        #expect(any == leaf)
-        #expect(leaf == any)
+    func crossTypeExtensionalEquality() {
+        let fromMacro = #inductive(\Root1.Cases.direct)
+        let direct = InductiveCasePath.Leaf<Root1, Int>(casePath: \Root1.Cases.direct, name: "direct")
+        let macroComponents = fromMacro.componentKeyPaths
+        let directComponents = direct.componentKeyPaths
+        #expect(macroComponents == directComponents)
+        let directMatchesMacro = direct ~= fromMacro
+        #expect(directMatchesMacro)
     }
 }

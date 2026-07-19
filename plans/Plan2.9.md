@@ -471,17 +471,17 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `#inductive` macro declaration approach documented (leaf/branch overloads or equivalent); no `AnyInductiveKeyPath` in declared return type
-- [ ] `#inductive(\Root.a)` expands to `InductiveKeyPath.Leaf<Root, A>` (verified via updated snapshot test)
-- [ ] `#inductive(\Root.a.b)` expands to `InductiveKeyPath.Branch<Root, A, InductiveKeyPath.Leaf<A, B>>` (verified via updated snapshot test)
-- [ ] `AnyInductiveKeyPath` deleted; zero references remain in non-test source
-- [ ] `AnyInductiveCasePath` deleted; zero references remain in non-test source
-- [ ] All existing tests pass (no behavior change, only deletions)
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `#inductive` macro declaration approach documented (leaf/branch overloads or equivalent); no `AnyInductiveKeyPath` in declared return type
+- [x] `#inductive(\Root.a)` expands to `InductiveKeyPath.Leaf<Root, A>` (verified via updated snapshot test)
+- [x] `#inductive(\Root.a.b)` expands to `InductiveKeyPath.Branch<Root, A, InductiveKeyPath.Leaf<A, B>>` (verified via updated snapshot test)
+- [x] `AnyInductiveKeyPath` deleted; zero references remain in non-test source
+- [x] `AnyInductiveCasePath` deleted; zero references remain in non-test source
+- [x] All existing tests pass (no behavior change, only deletions)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

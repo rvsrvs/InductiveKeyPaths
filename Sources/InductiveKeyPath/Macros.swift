@@ -2,8 +2,10 @@ import TypeFamilies
 
 /// Constructs an inductive key path from a composed key path literal.
 ///
-/// The returned `AnyInductiveKeyPath<Root, Value>` conforms to `InductiveKeyPathElement`
-/// and works with all cross-type algebra operators (`>=~`, `<=~`, `~=`, `classify`, …).
+/// Returns the concrete GADT struct: `InductiveKeyPath.Leaf<Root, Value>` for
+/// single-hop paths, `InductiveKeyPath.Branch<Root, Next, Tail>` for multi-hop paths.
+/// The returned value conforms to `InductiveKeyPathElement` and works with all
+/// cross-type algebra operators (`>=~`, `<=~`, `~=`, `classify`, …).
 ///
 ///     let ikpDiv  = #inductive(\Company.division)
 ///     let ikpDept = #inductive(\Company.division.region.hub.department)
@@ -13,7 +15,7 @@ import TypeFamilies
 @freestanding(expression)
 public macro inductive<Root, Value>(
     _ keyPath: KeyPath<Root, Value>
-) -> AnyInductiveKeyPath<Root, Value> = #externalMacro(
+) -> any InductiveKeyPathElement<Root, Value> = #externalMacro(
     module: "OpticsMacros",
-    type: "AnyInductiveKeyPathMacro"
+    type: "InductiveMacro"
 )

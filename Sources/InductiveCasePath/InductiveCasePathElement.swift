@@ -5,7 +5,7 @@ import TypeFamilies
 /// Base protocol for GADT-style case-path constructors.
 ///
 /// Both concrete constructors (`InductiveCasePath.Leaf` and `InductiveCasePath.Branch`)
-/// and the type-erased wrapper (`AnyInductiveCasePath`) conform to this protocol.
+/// conform to this protocol.
 /// Equality is heterogeneous: `isEqual(to:)` permits cross-constructor comparison.
 public protocol InductiveCasePathElement<Root, Value> {
     associatedtype Root

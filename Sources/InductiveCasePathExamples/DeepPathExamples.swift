@@ -13,17 +13,17 @@ public func runDeepPathExamples() {
 
     // MARK: Building the 2-hop path
 
-    // #inductive constructs an AnyInductiveCasePath from a key path literal.
-    // The expansion emits InductiveCasePath.Branch/Leaf GADT structs wrapped in AnyInductiveCasePath.
+    // #inductive constructs an InductiveCasePath from a key path literal.
+    // The expansion emits InductiveCasePath.Branch/Leaf GADT structs directly.
     let dataPath = #inductive(\HttpOutcome.Cases.success.data)
     print("2-hop path: HttpOutcome → SuccessResult → String")
-    print("  Type: AnyInductiveCasePath<HttpOutcome, String>")
+    print("  Type: InductiveCasePath.Branch<HttpOutcome, SuccessResult, InductiveCasePath.Leaf<SuccessResult, String>>")
     print("  componentKeyPaths: \(dataPath.componentKeyPaths)")
     print()
 
     // A second binding to the same path — same GADT expansion, identical components.
     let dataPath2 = #inductive(\HttpOutcome.Cases.success.data)
-    print("Same path — two independently constructed AnyInductiveCasePath values:")
+    print("Same path — two independently constructed InductiveCasePath values:")
     print("  dataPath2.componentKeyPaths: \(dataPath2.componentKeyPaths)  ← identical")
     print()
 
@@ -54,23 +54,13 @@ public func runDeepPathExamples() {
     print("  Inner case: .data   (hop 2 in reverse)")
     print()
 
-    // MARK: AnyInductiveCasePath — same literal, Next erased
+    // MARK: The redirect variant — same technique, different leaf
 
-    // Without a type annotation the same literal returns AnyInductiveCasePath,
-    // erasing SuccessResult (the intermediate type) from the static signature.
-    let anyDataPath = #inductive(\HttpOutcome.Cases.success.data)
-    print("AnyInductiveCasePath — intermediate type erased:")
-    print("  componentKeyPaths: \(anyDataPath.componentKeyPaths)  ← identical to the typed form")
-    print("  anyDataPath.preview(outcome1): \(String(describing: anyDataPath.preview(outcome1)))")
-    print("  anyDataPath.preview(outcome3): \(String(describing: anyDataPath.preview(outcome3)))  ← nil")
-    print()
-
-    // The redirect variant: 2-hop path to a different SuccessResult case.
-    let anyRedirectPath = #inductive(\HttpOutcome.Cases.success.redirect)
-    print("AnyInductiveCasePath for redirect (same technique, different leaf):")
-    print("  componentKeyPaths: \(anyRedirectPath.componentKeyPaths)")
-    print("  anyRedirectPath.preview(outcome2): \(String(describing: anyRedirectPath.preview(outcome2)))")
-    print("  anyRedirectPath.preview(outcome1): \(String(describing: anyRedirectPath.preview(outcome1)))  ← nil")
+    let redirectPath = #inductive(\HttpOutcome.Cases.success.redirect)
+    print("redirect path (same technique, different leaf):")
+    print("  componentKeyPaths: \(redirectPath.componentKeyPaths)")
+    print("  redirectPath.preview(outcome2): \(String(describing: redirectPath.preview(outcome2)))")
+    print("  redirectPath.preview(outcome1): \(String(describing: redirectPath.preview(outcome1)))  ← nil")
     print()
 
     // MARK: Contrast: 1-hop path stops at SuccessResult

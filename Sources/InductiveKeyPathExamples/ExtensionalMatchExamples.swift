@@ -3,13 +3,14 @@ import KeyPathAlgebra
 
 /// Demonstrates extensional equality (~=) and the extensional partial order (>=~, <=~, >~, <~).
 ///
-/// `AnyInductiveKeyPath` uses extensional equality: two paths are equal iff they
-/// share the same cut-eliminated component sequence, regardless of how they were
-/// constructed.  Identity hops (\.self) vanish; two independently constructed paths
-/// to the same destination via the same real hops always compare as equal.
+/// `#inductive` returns concrete GADT structs. Extensional equality (`~=`) tests
+/// whether two paths represent the same morphism by comparing their cut-eliminated
+/// component sequences, regardless of how they were constructed. Identity hops
+/// (\\.self) vanish; two independently constructed paths to the same destination
+/// via the same real hops always compare as equal under `~=`.
 ///
 /// The extensional partial order (>=~ etc.) applies the same cut-elimination logic
-/// to the prefix relation.  A path with identity hops interspersed orders identically
+/// to the prefix relation. A path with identity hops interspersed orders identically
 /// to the clean equivalent.
 public func runExtensionalMatchExamples() {
     print("=== Extensional Equality (~=) and Partial Order (>=~, <=~, >~, <~) ===")
@@ -19,8 +20,8 @@ public func runExtensionalMatchExamples() {
 
     //
     // All four represent the morphism Blog → String via owner → profile → contact → email.
-    // They differ only in identity (\.self) hops inserted at various positions.
-    // AnyInductiveKeyPath cuts identity hops on construction, so all four are equal.
+    // They differ only in identity (\\.self) hops inserted at various positions.
+    // #inductive cuts identity hops, so all four are extensionally equal.
     //
     //   emailPath  — clean, no identity hops
     //   emailPath2 — identity hops in middle (same morphism)
@@ -37,14 +38,6 @@ public func runExtensionalMatchExamples() {
     print("  emailPath2 : \(emailPath2.componentKeyPaths.count) components (identity hops in middle)")
     print("  emailPath3 : \(emailPath3.componentKeyPaths.count) components (leading identity)")
     print("  emailPath4 : \(emailPath4.componentKeyPaths.count) components (identity throughout)")
-    print()
-
-    // MARK: - AnyInductiveKeyPath equality (==): extensional
-
-    print("AnyInductiveKeyPath equality (==) — extensional (component sequence only):")
-    print("  emailPath  == emailPath2: \(emailPath == emailPath2)") // true — same components
-    print("  emailPath3 == emailPath4: \(emailPath3 == emailPath4)") // true — same components
-    print("  emailPath  == emailPath3: \(emailPath == emailPath3)") // true — identity hops cut
     print()
 
     // MARK: - Extensional equality (~=): only the morphism matters

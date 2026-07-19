@@ -6,6 +6,9 @@ import KeyPathAlgebra
 //
 // All operators below use the macro-generated CompanyDivisionRegionHub GADT value.
 // CompanyDivisionRegionHub is produced by @Lens(keyPath: \Company.division.region.hub).
+//
+// #inductive returns any InductiveKeyPathElement<Root, Value>.
+// Use >=~, <=~, >~, <~ (extensional free functions) when comparing with #inductive results.
 
 public func runOpticsAlgebraExamples() {
     print("=== InductiveKeyPath Value-Level Algebra Examples ===")
@@ -13,27 +16,27 @@ public func runOpticsAlgebraExamples() {
 
     // Build comparison values using #inductive or @Lens .value.
     let full = CompanyDivisionRegionHub.value // 3-hop
-    let div = #inductive(\Company.division) // 1-hop
-    let reg = #inductive(\Company.division.region) // 2-hop
+    let div = #inductive(\Company.division) // 1-hop (any InductiveKeyPathElement)
+    let reg = #inductive(\Company.division.region) // 2-hop (any InductiveKeyPathElement)
 
-    print("Superpath (>=): L's components are a prefix of R's")
-    print("  div >= reg  : \(div >= reg)")
-    print("  div >= full : \(div >= full)")
-    print("  full >= div : \(full >= div)")
-    print("  div >= div  : \(div >= div)")
+    print("Superpath (>=~): L's components are a prefix of R's")
+    print("  div >=~ reg  : \(div >=~ reg)")
+    print("  div >=~ full : \(div >=~ full)")
+    print("  full >=~ div : \(full >=~ div)")
+    print("  div >=~ div  : \(div >=~ div)")
     print()
 
-    print("Subpath (<=): L's components extend R's")
-    print("  reg  <= div  : \(reg <= div)")
-    print("  full <= div  : \(full <= div)")
-    print("  div  <= full : \(div <= full)")
+    print("Subpath (<=~): L's components extend R's")
+    print("  reg  <=~ div  : \(reg <=~ div)")
+    print("  full <=~ div  : \(full <=~ div)")
+    print("  div  <=~ full : \(div <=~ full)")
     print()
 
-    print("Strict ordering (>, <): exclude the reflexive case")
-    print("  div  > reg  : \(div > reg)")
-    print("  div  > div  : \(div > div)")
-    print("  full < div  : \(full < div)")
-    print("  full < full : \(full < full)")
+    print("Strict ordering (>~, <~): exclude the reflexive case")
+    print("  div  >~ reg  : \(div >~ reg)")
+    print("  div  >~ div  : \(div >~ div)")
+    print("  full <~ div  : \(full <~ div)")
+    print("  full <~ full : \(full <~ full)")
     print()
 
     // Extensional equality (~=) requires same Root and Value type.

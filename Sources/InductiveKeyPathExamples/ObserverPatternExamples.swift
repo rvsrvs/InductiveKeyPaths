@@ -8,8 +8,8 @@ import KeyPathAlgebra
 /// path must be notified — it monitors something that encompasses the changed
 /// field.  isSuperpath makes this check exact and type-safe.
 ///
-/// Because AnyInductiveKeyPath is Hashable, paths can be stored directly as
-/// dictionary keys.
+/// Because InductiveKeyPathElement values expose componentKeyPaths, paths can be
+/// stored in dictionaries keyed by their component sequence.
 public func runObserverPatternExamples() {
     print("=== Observer / Invalidation Pattern ===")
     print()
@@ -89,28 +89,27 @@ public func runObserverPatternExamples() {
     //     skip    likes       — sibling, not an ancestor
     //     skip    owner-name  — different branch entirely
 
-    // MARK: Using paths as dictionary keys
+    // MARK: Using component sequences as dictionary keys
 
-    print("Paths as dictionary keys (structural equality via Hashable):")
+    print("Paths as dictionary keys (keyed by component sequence):")
     print()
 
     // Two independently constructed paths representing the same chain.
+    // Store by component sequence — same morphism → same key.
     let keyA = #inductive(\Blog.featured.engagement.views)
-    let keyB = AnyInductiveKeyPath(
-        InductiveKeyPath.Branch(
-            step: \Blog.featured, name: "featured",
-            tail: InductiveKeyPath.Branch(
-                step: \Post.engagement, name: "engagement",
-                tail: InductiveKeyPath.Leaf(step: \Engagement.views, name: "views")
-            )
+    let keyB = InductiveKeyPath.Branch(
+        step: \Blog.featured, name: "featured",
+        tail: InductiveKeyPath.Branch(
+            step: \Post.engagement, name: "engagement",
+            tail: InductiveKeyPath.Leaf(step: \Engagement.views, name: "views")
         )
     )
 
-    var table: [AnyInductiveKeyPath<Blog, Int>: String] = [:]
-    table[keyA] = "registered via #inductive"
+    var table: [[String]: String] = [:]
+    table[keyA.componentKeyPaths] = "registered via #inductive"
 
-    print("  keyA == keyB:          \(keyA == keyB)")
-    print("  table[keyB]:           \(table[keyB] ?? "nil")")
-    print("  (same component sequence → same hash → same bucket)")
+    print("  keyA.componentKeyPaths == keyB.componentKeyPaths: \(keyA.componentKeyPaths == keyB.componentKeyPaths)")
+    print("  table[keyB.componentKeyPaths]: \(table[keyB.componentKeyPaths] ?? "nil")")
+    print("  (same component sequence → same key → same bucket)")
     print()
 }
