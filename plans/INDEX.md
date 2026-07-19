@@ -10,3 +10,4 @@
 | [2.4](Plan2.4.md) | `#inductive` Overloads for CasePath → InductiveCasePath | 0.2.4 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/13) | [0.2.4](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.4) |
 | [2.5](Plan2.5.md) | plan-implement workflow and phase-review skill | 0.2.5 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/20) | [0.2.5](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.5) |
 | [2.7](Plan2.7.md) | GADT Constructor Namespacing and Pattern Matching | 0.2.7 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/24) | [0.2.7](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.7) |
+| [2.8](Plan2.8.md) | GADT Value Promotion: @Lens and @Prism Rework | 0.2.8 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/25) | [0.2.8](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.8) |
