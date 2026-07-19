@@ -640,3 +640,14 @@ Phase 3 checklist all `[x]`.
 ## Open Questions
 
 None.
+
+---
+
+## Implementation History
+
+- `ba4fca5` Plan 2.8 · Phase 1 — @Lens Rework
+- `7b3cd57` Plan 2.8 · Phase 2 — @Prism Rework
+- `71fe720` Plan 2.8 · Phase 3 — Exports, Docs, CHANGELOG
+- `5e82c75` CHANGELOG.md: mark Plan 2.7 complete, add Plan 2.8 row in evolution table
+- `c30fbe6` Plan 2.8 · Phase 4 — Commit & Tag (pre-flight)
+- `784a44e` Plan 2.8 · Phase 4 — Commit & Tag (CHANGELOG entry)
