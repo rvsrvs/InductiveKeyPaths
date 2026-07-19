@@ -384,9 +384,10 @@ DependentTypes<KeyPath<Root, Value>>   ← @Lens generates this; value is a plai
 ```
 
 `@Lens(keyPath:)` is the term former: given a key path literal it generates a
-`DependentTypes`-conforming struct whose `static var value` is the specific `KeyPath`.
-The struct itself has no stored properties; the type IS the path. The generated
-`typealias First` exposes the first intermediate type at the type level.
+`DependentTypes`-conforming struct whose `static let value` is the nested GADT value.
+The struct itself has no stored properties; the type IS the path. All intermediate types
+are preserved in `D`'s type parameters — accessible via `Element.First` on any
+`InductiveKeyPathElement` conformer.
 
 `Functions<A, R>: DependentTypes` lifts the **structural** type constructor `(A) -> R`
 to the type level. `DependentTypes<KeyPath<Root, Value>>` lifts the **nominal** type
@@ -433,40 +434,36 @@ The `#keypath` declaration macro wraps `#inductive` and emits a named `let` or
 
 ### 8.2 `@Lens(keyPath:)` — Type-Level Term Former
 
-The attached macro generates the `DependentTypes, OpticPathTypes, LensTypes` conformance
-that lifts a specific morphism to the type level. The annotated struct becomes a
-contractible type — a zero-stored-property Swift struct whose type identity encodes
-the specific key path:
+The attached macro generates a single `DependentTypes` conformance that lifts a
+specific morphism to the type level. The annotated struct becomes a contractible type —
+a zero-stored-property Swift struct whose type identity encodes the specific key path.
+`D` is the concrete GADT type, preserving all intermediate types in its type parameters:
 
 ```swift
 @Lens(keyPath: \GrandParent.parent1.base1.i)
 public struct GrandParentToInt {}
 // The type GrandParentToInt IS the morphism GrandParent → Parent1 → Base1 → Int.
-// GrandParentToInt.value : KeyPath<GrandParent, Int>
-// GrandParentToInt.First : Parent1 — the first intermediate type (generated typealias)
+// GrandParentToInt.D == InductiveKeyPath.Branch<GrandParent, Parent1,
+//     InductiveKeyPath.Branch<Parent1, Base1, InductiveKeyPath.Leaf<Base1, Int>>>
+// GrandParentToInt.value.keyPath == \GrandParent.parent1.base1.i
+// GrandParentToInt.value.componentKeyPaths == ["parent1", "base1", "i"]
 ```
 
-### 8.3 `@Lens(keyPath:)` — Prefix Lattice Term Former
+A generic form (`@Lens<Root>(keyPath: \.a.b.c)`) is also accepted; see
+`Vision.md` §"What the Macros Generate".
 
-The attached macro generates a **prefix lattice**: a family of
-`DependentTypes`-conforming structs, one per hop, each encoding the `KeyPath` from
-`Root` to the type reached at that hop. This is the most general form: it produces
-an entire co-inductive prefix hierarchy from a single annotation:
+### 8.3 `@Prism(casePath:)` — Case-Level Term Former
+
+The attached macro mirrors `@Lens(keyPath:)` for case paths. The annotated struct
+becomes a `DependentTypes`-conforming type whose `D` is `InductiveCasePath.Leaf` or
+`InductiveCasePath.Branch`:
 
 ```swift
-@Lens(keyPath: \Company.division.region.hub)
-public struct CompanyDivisionRegionHub {}
-// CompanyDivisionRegionHub.Division.value        : KeyPath<Company, Division>  (1-hop)
-// CompanyDivisionRegionHub.Division.Region.value : KeyPath<Company, Region>    (2-hop)
-// CompanyDivisionRegionHub.Division.Region.Hub.value : KeyPath<Company, Hub>   (3-hop)
-// CompanyDivisionRegionHub.value                 : KeyPath<Company, Company>   (identity; root node)
-// CompanyDivisionRegionHub.keyPath               : KeyPath<Company, Hub>       (the full path)
+@Prism(casePath: \OrgUnit.Cases.division)
+public struct OrgUnitDivisionPath {}
+// OrgUnitDivisionPath.D == InductiveCasePath.Leaf<OrgUnit, Division>
+// OrgUnitDivisionPath.value.casePath == \OrgUnit.Cases.division
 ```
-
-The prefix lattice is partially ordered by superpath: `Division ≥ Region ≥ Hub`.
-
-A generic form (`@Lens<Root>(keyPath: \.a.b.c)`) and an explicit-names form
-(`@Lens(keyPath:names:)`) are also provided; see `Vision.md` §"What the Macros Generate".
 
 ---
 
@@ -818,19 +815,20 @@ behavior via `flatMap`.
 | `InductiveCasePath ∘ InductiveKeyPath` | **Kleisli(Maybe)** via `i` | `InductiveAffineTraversal` |
 | `* ∘ InductiveTraversal` | fan-out (not a single-target category) | `InductiveTraversal` |
 
-### 13.4 The Protocol Stack in Category-Theoretic Terms
+### 13.4 The GADT Element Protocols in Category-Theoretic Terms
 
-The protocol hierarchy maps each concrete type to its ambient category:
+The element protocol hierarchy maps each concrete GADT type to its ambient category:
 
 ```
-OpticTypes                     — type with Root and Value; no categorical commitment
-OpticPathTypes                 — adds Predecessor (provenance)
-LensTypes  : OpticPathTypes    — morphism in Swft            (total; KeyPath step)
-PrismTypes : OpticPathTypes    — morphism in Kleisli(Maybe)  (partial; CaseKeyPath step)
-AffineTypes : OpticPathTypes   — morphism in Kleisli(Maybe)  (mixed components sequence)
-TraversalTypes                 — morphism in the fan-out category (0..n targets)
+InductiveKeyPathElement          — morphism in Swft            (total; KeyPath step)
+InductiveCasePathElement         — morphism in Kleisli(Maybe)  (partial; CaseKeyPath step)
+InductiveAffineTraversal         — morphism in Kleisli(Maybe)  (mixed components sequence)
+InductiveTraversal               — morphism in the fan-out category (0..n targets)
 ```
 
-The `components: [String]` array is the shared normal form across all branches —
+`DependentTypes where D: InductiveKeyPathElement` — `@Lens(keyPath:)` promoted type
+`DependentTypes where D: InductiveCasePathElement` — `@Prism(casePath:)` or `@Prism` promoted type
+
+The `componentKeyPaths: [String]` sequence is the shared normal form across all branches —
 the canonicalization that makes the prefix partial order and `>=~`/`<=~` operators
 uniform regardless of which ambient category a given step lives in.

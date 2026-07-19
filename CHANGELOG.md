@@ -4,6 +4,34 @@
 
 ---
 
+## [Plan 2.8 — Phase 3] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.8 (GADT Value Promotion: `@Lens` and `@Prism` Rework).
+**Phase goal:** Update all reference documents and skills to reflect the new `@Lens`/`@Prism` semantics; record the removed protocols in `Evolution.md`; add DocC documentation comments on new and changed public symbols; finalise CHANGELOG entries for all phases.
+
+### Changed
+- `Sources/TypeFamilies/DependentTypes.swift` — doc comment `@Lens` usage example updated from old `KeyPath<Company, Company>` identity value to new GADT promotion showing `InductiveKeyPath.Branch` inferred type
+- `Vision.md` — `@Lens(keyPath:)` and `@Prism` sections rewritten to show new single-conformance output; "Four Protocols" subsection removed; Plan 2 roadmap entry updated to reflect `{CaseName}Path: DependentTypes` Layer 2 output
+- `GeneralizedAlgebraicDataTypes.md` — §5.9 macro system table updated to include `@Lens(keyPath:)` and `@Prism(casePath:)` new forms; stale `LensTypes` integration notes replaced; speculative `componentKeyPaths` comment updated
+- `VisionSupplement.md` — removed protocol references updated; formal properties updated to reflect value-level GADT algebra
+- `Evolution.md` — "Protocol Stack Removal (0.2.8 — Plan 2.8)" section added with full prohibition table for `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes`, `@Lens(keyPath:names:)`, `Prisms` namespace, and `{CaseName}Node` suffix
+- `.claude/skills/inductive-keypath/SKILL.md` — API interface section updated to remove `LensTypes`/`PrismTypes`/`OpticPathTypes` references; `@Lens` and `@Prism` examples rewritten to new single-conformance forms
+- `.claude/skills/vision-consistency-review/SKILL.md` — all checklist items and dispatch prompts updated to reflect Plan 2.8 API (GADT element protocols, `{CaseName}Path` structs, removal of four protocols)
+- `.claude/skills/law-verify/SKILL.md` — target table descriptions updated to remove `LensTypes`/`PrismTypes` references
+- `.claude/skills/law-verify/references/algebra.md` — operator constraint descriptions updated from `LensTypes`/`PrismTypes` to `InductiveKeyPathElement`/`InductiveCasePathElement`
+- `.claude/skills/law-verify/references/lens.md` — "Verifying LensTypes Conformers" section replaced with "Verifying `@Lens`-Promoted GADT Values"
+- `.claude/skills/law-verify/references/prism.md` — `PrismTypes` references removed; examples updated to `OrgUnit.DivisionPath.value`
+
+### Added
+- `GADTImplementationNotes.md` — supplementary implementation notes on the GADT encoding strategy, macro output structure, and embedded Swift path algebra considerations
+
+### Build
+- Clean build ✓ — zero errors, zero warnings; `swiftformat` and `swiftlint` zero violations; `code-review` (low effort) no violations found.
+
+---
+
 ## [Plan 2.8 — Phase 2] — 2026-07-19
 
 ### Context

@@ -18,54 +18,53 @@ Use the Agent tool with this prompt:
 >
 > Execute every section below in order. For each checklist item, verify it directly — do not assume it passes because it was recently modified. Return a verdict per section with PASS/FAIL for each item. Flag failures. Do not propose fixes.
 >
-> **1. Protocol Stack Completeness**
+> **1. GADT Protocol Completeness**
 >
-> Read `Sources/TypeFamilies/` and confirm these protocols exist and are public:
-> - `OpticTypes<Root, Value>: ~Copyable, ~Escapable`
-> - `OpticPathTypes: OpticTypes` with `Predecessor`
-> - `LensTypes: OpticPathTypes` with `step: KeyPath<Predecessor, Value>` and `components: [AnyKeyPath]`
-> - `PrismTypes: OpticPathTypes` with `caseStep: CaseKeyPath<Predecessor, Value>` and `components: [AnyKeyPath]`
-> - `CasePathable` with `AllCasePaths` and `allCasePaths`
-> - `InductiveCasePathElement<Root, Value>` with `isEqual(to:)`, `preview(_:)`, `review(_:)`
+> Read `Sources/InductiveKeyPath/` and `Sources/InductiveCasePath/` and confirm these types exist and are public:
+> - `InductiveKeyPath` namespace with nested `Leaf<Root, Value>` and `Branch<Root, Next, Tail>` structs conforming to `InductiveKeyPathElement`
+> - `InductiveCasePath` namespace with nested `Leaf<Root, Value>` and `Branch<Root, Next, Tail>` structs conforming to `InductiveCasePathElement`
+> - `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` type-erased wrappers
+> - `DependentTypes<D>: ~Copyable, ~Escapable` in `Sources/TypeFamilies/`
+> - `CasePathable` with `AllCasePaths` and `allCasePaths` in `Sources/TypeFamilies/`
 >
-> Cross-check Vision.md §"The Four Protocols" — every item in the protocol stack diagram must have a corresponding `.swift` file.
+> Confirm these types do NOT exist (removed in Plan 2.8):
+> - `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` — all prohibited
 >
 > **2. Macro Output vs. Vision.md Canonical Examples**
 >
-> For `@Inductive`: expand `@Inductive(rootKeyPath: \Company.division.region.hub)` via Xcode and confirm output matches Vision.md §"@Inductive(rootKeyPath:)". Confirm nested struct names follow UpperCamelCase-of-key-path-component rule. Confirm root node has `components == []` and `value == \Root.self`.
+> For `@Lens(keyPath:)`: expand on a test struct and confirm output matches Vision.md §"What the Macros Generate — @Lens(keyPath:)". Confirm the macro emits a single `extension S: DependentTypes` with `static let value = InductiveKeyPath.Branch(...)` or `InductiveKeyPath.Leaf(...)`. Confirm no nested structs, no `LensTypes` conformance.
 >
-> For `@Prism`: expand `@Prism` on a test enum and confirm Layer 1 matches Vision.md §"@Prism — three-layer enum annotation". Confirm Layer 2 uses `Prisms` namespace (NOT `Cases`). Confirm Layer 3 struct names carry the `Node` suffix. Confirm all three case shapes (single-value, multi-value tuple, zero-value Void) produce correct output.
+> For `@Prism` on an enum: expand and confirm Layer 1 matches Vision.md §"@Prism — two-layer enum annotation". Confirm Layer 2 emits `{CaseName}Path: DependentTypes` structs directly on the enum extension (NOT a `Prisms` namespace, NOT `{CaseName}Node` structs). Confirm all three case shapes (single-value, multi-value tuple, zero-value Void) produce correct output.
+>
+> For `@Prism(casePath:)` on a struct: confirm a single `extension S: DependentTypes` with `static let value = InductiveCasePath.Leaf(...)`.
 >
 > **3. `componentKeyPaths` Alignment with P1–P8 / Q1–Q8**
 >
-> For LensTypes (P1–P8): verify P1 (composition: `IKP.keyPath` == `step1 appending step2`), P3 (component count: leaf → 1, branch depth N → N), P4 (extensional `~=`: same component sequence → equal hashValue).
+> For InductiveKeyPath (P1–P8): verify P1 (composition: `branch.keyPath == step.appending(path: tail.keyPath)`), P3 (component count: leaf → 1, N-hop branch → N), P4 (extensional `~=`: same component sequence → equal hashValue).
 >
-> For PrismTypes / InductiveCasePath (Q1–Q8): verify Q2 (component count: leaf → 1, two-hop branch → 2), Q3 (decomposition: leaf → `[ck]`, branch → `[ck] + child.componentKeyPaths`), Q4 (extensional matching: same component sequence ↔ `~=`-equal), Q7 (value coherence: Kleisli-composing components via `flatMap` equals `preview(root)`).
->
-> Reference: `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` (Q1–Q8 group).
+> For InductiveCasePath (Q1–Q8): verify Q2 (component count: leaf → 1, two-hop branch → 2), Q3 (decomposition: leaf → `[name]`, branch → `[name] + tail.componentKeyPaths`), Q4 (extensional matching: same component sequence ↔ `~=`-equal).
 >
 > **4. Operator Naming Conventions**
 >
-> - Pure-lens operators: `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` (no `?` suffix)
-> - Pure-prism operators: same names (resolved via `LensTypes` vs `PrismTypes` constraint)
+> - Pure-lens operators on `InductiveKeyPathElement`: `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` (no `?` suffix)
+> - Pure-prism operators on `InductiveCasePathElement`: same names (resolved via different conformance constraint)
 > - Mixed operators: `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed` (`?` suffix)
-> - `classifyMixed` is a plain function (no `?` in identifier)
-> - No operator named `classify?` (would be a syntax error)
+> - No operator named `classify?` (Swift syntax error)
 >
-> Reference: `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` and `MixedPathAlgebra.swift`.
+> Reference: `Sources/KeyPathAlgebra/OpticPathAlgebra.swift`, `Sources/CasePathAlgebra/PrismPathAlgebra.swift`, `Sources/OpticsAlgebra/`.
 >
 > **5. Vision.md Correctness Spot-Checks**
 >
-> - `Vision.md §"InductiveCasePath — Value-Level Prism Structure"` shows `enum Prisms` (not `enum Cases`) in Layer 2
-> - Plan 2 roadmap entry says "in the `Prisms` namespace" (not `Cases`)
-> - `\OrgUnit.Cases.division` references in static `let` declarations are correct — `OrgUnit.Cases` is the `CasePathable` typealias (`Case<OrgUnit>`), not the `Prisms` enum
-> - The `@Prism` example in `Vision.md §"What the Macros Generate"` shows all three layers
+> - `Vision.md §"InductiveCasePath — Value-Level Prism Structure"` shows `{CaseName}Path: DependentTypes` (not `enum Prisms`) in the Layer 2 code block
+> - Plan 2 roadmap entry says "`{CaseName}Path: DependentTypes` structs directly on the enum extension"
+> - `\OrgUnit.Cases.division` references in `static let value` declarations are correct — `OrgUnit.Cases` is the `CasePathable` typealias, not a `Prisms` enum
+> - Evolution.md contains "Protocol Stack Removal (0.2.8)" section with the full prohibition table
 >
 > **6. DocC Consistency**
 >
-> - `TypeFamiliesProtocolStack.md` Summary table includes `PrismTypes` and `InductiveCasePath`
-> - `TypeFamilies.md` catalog has entries for `CasePathable`, `AnyCasePath`, `Case`, and `InductiveCasePathElement`
-> - No dangling `@@` or `<!-- TODO -->` markers in DocC files
+> - `@Lens(keyPath:)` declaration in `Sources/KeyPathAlgebra/AttachedMacros.swift` has a doc comment describing the GADT output
+> - `@Prism(casePath:)` declaration in `Sources/InductiveCasePath/Macros.swift` has a doc comment
+> - No stale `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` references in doc comments
 
 Report the agent's verdict to the user.
 
@@ -78,83 +77,62 @@ documented in `Vision.md` and `VisionSupplement.md`.
 
 ## Checklist
 
-### 1. Protocol Stack Completeness
+### 1. GADT Protocol Completeness
 
-Read `Sources/TypeFamilies/` and confirm these protocols exist and are public:
-
-- [ ] `OpticTypes<Root, Value>: ~Copyable, ~Escapable`
-- [ ] `OpticPathTypes: OpticTypes` with `Predecessor`
-- [ ] `LensTypes: OpticPathTypes` with `step: KeyPath<Predecessor, Value>` and `components: [AnyKeyPath]`
-- [ ] `PrismTypes: OpticPathTypes` with `caseStep: CaseKeyPath<Predecessor, Value>` and `components: [AnyKeyPath]`
-- [ ] `CasePathable` with `AllCasePaths` and `allCasePaths`
-- [ ] `InductiveCasePathElement<Root, Value>` with `isEqual(to:)`, `preview(_:)`, `review(_:)`
-
-Cross-check: Vision.md §"The Four Protocols" shows the hierarchy; every item in the
-protocol stack diagram must have a corresponding `.swift` file.
+- [ ] `InductiveKeyPath.Leaf<Root, Value>` and `InductiveKeyPath.Branch<Root, Next, Tail>` exist and are public
+- [ ] `InductiveCasePath.Leaf<Root, Value>` and `InductiveCasePath.Branch<Root, Next, Tail>` exist and are public
+- [ ] `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` exist
+- [ ] `DependentTypes<D>: ~Copyable, ~Escapable` in `Sources/TypeFamilies/`
+- [ ] `CasePathable` with `AllCasePaths` and `allCasePaths` in `Sources/TypeFamilies/`
+- [ ] `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` do NOT exist anywhere in `Sources/`
 
 ### 2. Macro Output vs. Vision.md Canonical Examples
 
-For `@Inductive`:
+For `@Lens(keyPath:)`:
 
-- [ ] Expand `@Inductive(rootKeyPath: \Company.division.region.hub)` via Xcode's
-  "Expand Macro" and confirm the output matches Vision.md §"@Inductive(rootKeyPath:)"
-- [ ] Confirm nested struct names follow UpperCamelCase-of-key-path-component rule
-- [ ] Confirm root node has `components == []` and `value == \Root.self`
+- [ ] Expand on a test struct — output is a single `extension S: DependentTypes` with `static let value = InductiveKeyPath.Branch(...)` or `InductiveKeyPath.Leaf(...)`
+- [ ] No nested structs generated
+- [ ] No `LensTypes` or `OpticPathTypes` conformances emitted
 
-For `@Prism`:
+For `@Prism` on an enum:
 
-- [ ] Expand `@Prism` on a test enum and confirm Layer 1 (CasePathable + AllCasePaths)
-  matches the canonical output in Vision.md §"@Prism — three-layer enum annotation"
-- [ ] Confirm Layer 2 uses `Prisms` namespace (NOT `Cases`)
-- [ ] Confirm Layer 3 struct names carry the `Node` suffix
-- [ ] Confirm all three case shapes produce correct output:
-  - Single-value: `Value = TheAssociatedType`
-  - Multi-value: `Value = (T1, T2)` tuple
-  - Zero-value: `Value = Void`
+- [ ] Layer 1 (`CasePathable` + `AllCasePaths`) matches Vision.md §"@Prism — two-layer enum annotation"
+- [ ] Layer 2 emits `{CaseName}Path: DependentTypes` structs directly on enum extension
+- [ ] No `Prisms` namespace generated
+- [ ] No `{CaseName}Node` structs generated
+- [ ] All three case shapes produce correct output (single-value, multi-value tuple, zero-value Void)
+
+For `@Prism(casePath:)` on a struct:
+
+- [ ] Single `extension S: DependentTypes` with `static let value = InductiveCasePath.Leaf(...)`
 
 ### 3. `componentKeyPaths` Alignment with P1–P8 / Q1–Q8
 
-**For LensTypes (P1–P8 invariants from Vision.md §"The Path Algebra"):**
-
-- [ ] `P1` — composition: `IKP.keyPath` == `step1 appending step2`
-- [ ] `P3` — component count: leaf → 1, branch depth N → N
-- [ ] `P4` — extensional `~=`: two independently constructed paths with same
-  component sequence compare `~=`-equal and have equal `hashValue`
-
-**For PrismTypes / InductiveCasePath (Q1–Q8 from Plan 2):**
-
-- [ ] `Q2` — component count: leaf → 1, two-hop branch → 2
-- [ ] `Q3` — decomposition: leaf → `[ck]`, branch → `[ck] + child.componentKeyPaths`
-- [ ] `Q4` — extensional matching: same component sequence ↔ `~=`-equal
-- [ ] `Q7` — value coherence: Kleisli-composing components via `flatMap` equals `preview(root)`
-
-Reference: `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` (Q1–Q8 group)
+- [ ] P1 — composition invariant: `branch.keyPath == step.appending(path: tail.keyPath)`
+- [ ] P3 — component count: leaf → 1, N-hop branch → N
+- [ ] P4 — extensional `~=`: same component sequence → `~=`-equal and equal hashValue
+- [ ] Q2 — case path component count: leaf → 1, two-hop branch → 2
+- [ ] Q3 — decomposition: leaf → `[name]`, branch → `[name] + tail.componentKeyPaths`
+- [ ] Q4 — extensional matching: same component sequence ↔ `~=`-equal
 
 ### 4. Operator Naming Conventions
 
 - [ ] Pure-lens operators: `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` (no `?` suffix)
-- [ ] Pure-prism operators: same names (resolved via `LensTypes` vs `PrismTypes` constraint)
+- [ ] Pure-prism operators: same names on `InductiveCasePathElement` constraint
 - [ ] Mixed operators: `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, `classifyMixed` (`?` suffix)
-- [ ] `classifyMixed` is a plain function (no `?` in identifier — Swift doesn't allow it)
-- [ ] No operator named `classify?` (would be a syntax error)
-
-Reference: `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` and `MixedPathAlgebra.swift`
+- [ ] No operator named `classify?`
 
 ### 5. Vision.md Correctness Spot-Checks
 
-- [ ] `Vision.md §"InductiveCasePath — Value-Level Prism Structure"` shows `enum Prisms`
-  (not `enum Cases`) in the Layer 2 code block
-- [ ] Plan 2 roadmap entry says "in the `Prisms` namespace" (not `Cases`)
-- [ ] `\OrgUnit.Cases.division` references in static `let` declarations are correct —
-  `OrgUnit.Cases` is the `CasePathable` typealias (`Case<OrgUnit>`), not the `Prisms` enum
-- [ ] The `@Prism` example in `Vision.md §"What the Macros Generate"` shows all three layers
+- [ ] Vision.md Layer 2 shows `{CaseName}Path: DependentTypes` (not `Prisms` namespace)
+- [ ] Plan 2 roadmap entry updated for `{CaseName}Path` structs
+- [ ] `Evolution.md` contains "Protocol Stack Removal (0.2.8)" prohibition table
 
 ### 6. DocC Consistency
 
-- [ ] `TypeFamiliesProtocolStack.md` Summary table includes `PrismTypes` and `InductiveCasePath`
-- [ ] `TypeFamilies.md` catalog has entries for `CasePathable`, `AnyCasePath`, `Case`,
-  and `InductiveCasePathElement`
-- [ ] No dangling `@@` or `<!-- TODO -->` markers in DocC files
+- [ ] `@Lens(keyPath:)` doc comment describes GADT `D` type output
+- [ ] `@Prism(casePath:)` doc comment present and accurate
+- [ ] No stale `LensTypes`/`PrismTypes`/`OpticPathTypes`/`OpticTypes` in doc comments
 
 ---
 
@@ -166,21 +144,26 @@ grep -rh "^public protocol\|^public struct\|^public enum\|^public class" \
     Sources/TypeFamilies/ | sort
 ```
 
-**Check for `Cases` namespace (should not appear as a generated enum):**
+**Confirm removed protocols are gone:**
 ```bash
-grep -rn "enum Cases {" Sources/
-# Should return zero results in generated/macro output
+grep -rn "LensTypes\|PrismTypes\|OpticPathTypes\|OpticTypes" Sources/
+# Should return zero results
 ```
 
-**Verify @Prism expands to Prisms namespace:**
+**Confirm no Prisms namespace generated:**
 ```bash
-grep -rn "enum Prisms" Sources/ExampleModels/
-# Should show the generated Prisms enum for OrgUnit and NetworkError
+grep -rn "enum Prisms" Sources/
+# Should return zero results
+```
+
+**Confirm {CaseName}Path pattern is present:**
+```bash
+grep -rn "Path: DependentTypes" Sources/ExampleModels/
 ```
 
 **Check operator names:**
 ```bash
-grep -rn "infix operator\|^public func >=~\|^public func <=~" Sources/KeyPathAlgebra/
+grep -rn "infix operator\|^public func >=~\|^public func <=~" Sources/KeyPathAlgebra/ Sources/CasePathAlgebra/
 ```
 
 ---
@@ -189,5 +172,5 @@ grep -rn "infix operator\|^public func >=~\|^public func <=~" Sources/KeyPathAlg
 
 - `Vision.md` — canonical Swift examples for every API surface
 - `VisionSupplement.md §§10–13` — Kleisli category, InductiveCasePath theory
-- `GeneralizedAlgebraicDataTypes.md` — GADT workaround explanation (context for `Next == Never`)
-- `Plan2.md §Architectural Notes A–G` — design decisions for Plan 2 naming
+- `GeneralizedAlgebraicDataTypes.md` — GADT workaround explanation
+- `Evolution.md` — prohibition table for removed constructs

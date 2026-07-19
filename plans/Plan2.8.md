@@ -576,26 +576,26 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `DependentTypes.swift` doc comment updated to show GADT promotion example
-- [ ] `Vision.md` — `@Lens` and `@Prism` sections rewritten; no `LensTypes`/`OpticPathTypes` references remain
-- [ ] `GeneralizedAlgebraicDataTypes.md` — §5.9 updated; removed protocol references gone
-- [ ] `VisionSupplement.md` — removed protocol references gone
-- [ ] `Evolution.md` — Protocol Stack Removal section added with full table
-- [ ] `inductive-keypath` skill updated
-- [ ] All other skills with removed-protocol references updated
-- [ ] All new/changed public symbols have DocC comments (`@Prism(casePath:)`, updated `@Lens`, updated `@Prism` enum form)
-- [ ] `Sources/` contains no `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` references
-- [ ] All three CLAUDE.md overview table reference documents reflect current API — no stale protocol or namespace names
-- [ ] New skills created (invoked `skill-creator`) if needed; CLAUDE.md updated
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] Prior-phase CHANGELOG entries verified; CHANGELOG entries added for all phases under `[0.2.8]` including "Removed" section
-- [ ] Evolution table updated
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed `.swift` files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `DependentTypes.swift` doc comment updated to show GADT promotion example
+- [x] `Vision.md` — `@Lens` and `@Prism` sections rewritten; no `LensTypes`/`OpticPathTypes` references remain
+- [x] `GeneralizedAlgebraicDataTypes.md` — §5.9 updated; removed protocol references gone
+- [x] `VisionSupplement.md` — removed protocol references gone
+- [x] `Evolution.md` — Protocol Stack Removal section added with full table
+- [x] `inductive-keypath` skill updated
+- [x] All other skills with removed-protocol references updated
+- [x] All new/changed public symbols have DocC comments (`@Prism(casePath:)`, updated `@Lens`, updated `@Prism` enum form)
+- [x] `Sources/` contains no `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` references
+- [x] All three CLAUDE.md overview table reference documents reflect current API — no stale protocol or namespace names
+- [x] New skills created (invoked `skill-creator`) if needed; CLAUDE.md updated
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] Stale skill references removed from CLAUDE.md
+- [x] Prior-phase CHANGELOG entries verified; CHANGELOG entries added for all phases under `[0.2.8]` including "Removed" section
+- [x] Evolution table updated
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed `.swift` files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
