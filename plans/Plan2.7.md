@@ -359,16 +359,16 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `grep -r "InductiveKeyPathLeaf\|InductiveKeyPathBranch\|InductiveCasePathLeaf\|InductiveCasePathBranch" **/*.md` returns zero hits
-- [ ] `Vision.md` `@InductiveEnum` future-plan note present in Implementation Roadmap
-- [ ] `GeneralizedAlgebraicDataTypes.md` updated; Phase A checklist still accurate
-- [ ] `VisionSupplement.md` updated
-- [ ] `Evolution.md` prohibition table updated for all four flat names
-- [ ] `inductive-keypath` skill updated
-- [ ] All other skills with flat-name references updated
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `grep -r "InductiveKeyPathLeaf\|InductiveKeyPathBranch\|InductiveCasePathLeaf\|InductiveCasePathBranch" **/*.md` returns zero hits
+- [x] `Vision.md` `@InductiveEnum` future-plan note present in Implementation Roadmap
+- [x] `GeneralizedAlgebraicDataTypes.md` updated; Phase A checklist still accurate
+- [x] `VisionSupplement.md` updated
+- [x] `Evolution.md` prohibition table updated for all four flat names
+- [x] `inductive-keypath` skill updated
+- [x] All other skills with flat-name references updated
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

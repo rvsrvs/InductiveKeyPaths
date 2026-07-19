@@ -7,11 +7,11 @@ constructing a plan from `Vision.md` should read this document first.
 
 **Terminology note**: This document uses `InductivePath` as the abstract name for
 the concept (a morphism in the free category). In the implementation the concrete
-types are `InductiveKeyPathLeaf<Root, Value>` and `InductiveKeyPathBranch<Root, Next, Tail>`
+types are `InductiveKeyPath.Leaf<Root, Value>` and `InductiveKeyPath.Branch<Root, Next, Tail>`
 (GADT structs, Plan 2.6+), and the base protocol is `InductiveKeyPathElement<Root, Value>`.
 Where the text says "an `InductivePath` type" it means a concrete type conforming to
 `InductiveKeyPathElement`. Where it says "`Tail`" in the mathematical account it
-corresponds to the `First` type parameter and the `tail` field of `InductiveKeyPathBranch`
+corresponds to the `First` type parameter and the `tail` field of `InductiveKeyPath.Branch`
 in the implementation.
 
 ---
@@ -169,8 +169,8 @@ The Swift encoding maps each constructor to a distinct GADT struct (Plan 2.6+):
 
 | GADT constructor | Swift encoding |
 |------------------|----------------|
-| `Leaf a b`   | `InductiveKeyPathLeaf<Root, Value>` — `typealias First = Value`; single `step: KeyPath<Root, Value>` |
-| `Branch a b c` | `InductiveKeyPathBranch<Root, Next, Tail: InductiveKeyPathElement>` — `typealias First = Next`; `tail: Tail` carries the remainder with no existential |
+| `Leaf a b`   | `InductiveKeyPath.Leaf<Root, Value>` — `typealias First = Value`; single `step: KeyPath<Root, Value>` |
+| `Branch a b c` | `InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement>` — `typealias First = Next`; `tail: Tail` carries the remainder with no existential |
 
 The GADT indices `(a, b)` correspond to `(Root, Value)`. `First` corresponds to the
 intermediate type in the `Branch` constructor. The child's own internal intermediate
@@ -180,10 +180,10 @@ type is preserved as a concrete `Tail` type parameter — no existential boxing 
 
 `Never` is the **initial object** of **Swft**: it has a unique (vacuous) morphism
 to every other type, and no element. In the GADT encoding (Plan 2.6+), the leaf case
-is `InductiveKeyPathLeaf<Root, Value>` with `typealias First = Value`. `Never` no
+is `InductiveKeyPath.Leaf<Root, Value>` with `typealias First = Value`. `Never` no
 longer appears as a type parameter — the structural distinction between leaf and branch
-is made explicit at the type level: `InductiveKeyPathLeaf` IS the base case;
-`InductiveKeyPathBranch` IS the recursive case. Selecting leaf vs. branch is done by
+is made explicit at the type level: `InductiveKeyPath.Leaf` IS the base case;
+`InductiveKeyPath.Branch` IS the recursive case. Selecting leaf vs. branch is done by
 constraining the concrete type directly, without any `where First == Value` predicate.
 
 ### 4.4 The GADT Structs as Inductive Recursion
@@ -192,9 +192,9 @@ The GADT struct nesting for a three-hop path is the direct structural unfolding
 of the inductive definition above (Plan 2.6+):
 
 ```
-InductiveKeyPathBranch(GrandParent → Parent1,
-  tail: InductiveKeyPathBranch(Parent1 → Base1,
-    tail: InductiveKeyPathLeaf(Base1 → Int)))
+InductiveKeyPath.Branch(GrandParent → Parent1,
+  tail: InductiveKeyPath.Branch(Parent1 → Base1,
+    tail: InductiveKeyPath.Leaf(Base1 → Int)))
 ```
 
 The `#inductive` macro generates exactly this nested value expression, wrapped in
@@ -204,12 +204,12 @@ The `#inductive` macro generates exactly this nested value expression, wrapped i
 #inductive(\GrandParent.parent1.base1.i)
 // type: AnyInductiveKeyPath<GrandParent, Int>
 // expands to:
-AnyInductiveKeyPath(InductiveKeyPathBranch(step: \GrandParent.parent1, name: "parent1",
-    tail: InductiveKeyPathBranch(step: \Parent1.base1, name: "base1",
-        tail: InductiveKeyPathLeaf(step: \Base1.i, name: "i"))))
+AnyInductiveKeyPath(InductiveKeyPath.Branch(step: \GrandParent.parent1, name: "parent1",
+    tail: InductiveKeyPath.Branch(step: \Parent1.base1, name: "base1",
+        tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i"))))
 ```
 
-The `tail` field in `InductiveKeyPathBranch` is a generic type parameter `Tail`, not an
+The `tail` field in `InductiveKeyPath.Branch` is a generic type parameter `Tail`, not an
 existential — the child's own internal structure is fully preserved at compile time with
 no heap allocation. The `@Lens(keyPath:)` macro generates a complementary **prefix struct
 hierarchy** (not a suffix/tail hierarchy): a family of named `DependentTypes`-conforming
@@ -277,8 +277,8 @@ Consequences:
   every non-empty sequence has the empty sequence as a prefix.
 - Two paths that differ only by the presence or absence of identity hops are
   equal under `AnyHashable` (same component sequence after elimination).
-- The structural distinction between leaf (`InductiveKeyPathLeaf`) and branch
-  (`InductiveKeyPathBranch`) is NOT affected by cut elimination — it reflects the number
+- The structural distinction between leaf (`InductiveKeyPath.Leaf`) and branch
+  (`InductiveKeyPath.Branch`) is NOT affected by cut elimination — it reflects the number
   of syntactic hops before elimination, not the length of `componentKeyPaths`.
 
 ### 5.3 The Prefix Partial Order
@@ -317,19 +317,19 @@ irrelevant.
 
 ### 6.1 GADT Structs as the Initial Algebra
 
-`InductiveKeyPathLeaf` and `InductiveKeyPathBranch` together form the **runtime
+`InductiveKeyPath.Leaf` and `InductiveKeyPath.Branch` together form the **runtime
 elimination form** of the `InductivePath` GADT — the initial algebra of the functor
 `F(X) = KeyPath<Root, Value>  +  (KeyPath<Root, Next> × X)`:
 
 ```swift
 // Base case (Leaf):
-public struct InductiveKeyPathLeaf<Root, Value>: InductiveKeyPathElement {
+public struct InductiveKeyPath.Leaf<Root, Value>: InductiveKeyPathElement {
     public typealias First = Value
     public let step: KeyPath<Root, Value>
 }
 
 // Recursive case (Branch):
-public struct InductiveKeyPathBranch<Root, Next, Tail: InductiveKeyPathElement>: InductiveKeyPathElement
+public struct InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement>: InductiveKeyPathElement
     where Tail.Root == Next
 {
     public typealias Value = Tail.Value
@@ -339,13 +339,13 @@ public struct InductiveKeyPathBranch<Root, Next, Tail: InductiveKeyPathElement>:
 }
 ```
 
-Consuming a path is done by matching the concrete type (`InductiveKeyPathLeaf` vs.
-`InductiveKeyPathBranch`) using protocol dispatch or generic constraints — the GADT
+Consuming a path is done by matching the concrete type (`InductiveKeyPath.Leaf` vs.
+`InductiveKeyPath.Branch`) using protocol dispatch or generic constraints — the GADT
 type itself is the coproduct tag.
 
 ### 6.2 No Type Erasure in the Branch Case
 
-Unlike the previous enum encoding, `InductiveKeyPathBranch` stores the child as a
+Unlike the previous enum encoding, `InductiveKeyPath.Branch` stores the child as a
 concrete `Tail` type parameter, not as `any InductiveKeyPathElement<Next, Value>`.
 The child's own internal intermediate type is fully preserved at compile time. All
 path algebra operations (`componentKeyPaths`, `isSuperpath`, `~=`) dispatch
@@ -413,7 +413,7 @@ the source object without consulting the type checker.
 #inductive(\GrandParent.parent1.base1.i)
 // term of the free category: GrandParent → Parent1 → Base1 → Int
 // type: AnyInductiveKeyPath<GrandParent, Int>
-// backed by nested InductiveKeyPathBranch/InductiveKeyPathLeaf GADT structs
+// backed by nested InductiveKeyPath.Branch/InductiveKeyPath.Leaf GADT structs
 ```
 
 **Free-Kleisli-category morphism** (`AnyInductiveCasePath`) —
@@ -479,7 +479,7 @@ definitions above, not design choices. `p` and `q` denote `InductiveKeyPath` val
 `Value` for cross-type properties).
 
 **P1 — Functoriality (composition invariant)**  
-For every `InductiveKeyPathBranch(step: kp, tail: tail)` value `p`:
+For every `InductiveKeyPath.Branch(step: kp, tail: tail)` value `p`:
 ```
 p.keyPath == kp.appending(path: tail.keyPath)!
 ```
@@ -491,10 +491,10 @@ contribute zero to the count.
 
 **P3 — Component sequence decomposition**  
 ```
-// .branch, non-identity kp:      p.componentKeyPaths == [kp] + tail.componentKeyPaths
-// .branch, identity kp (\.self): p.componentKeyPaths == tail.componentKeyPaths
-// .leaf, non-identity kp:        p.componentKeyPaths == [kp]
-// .leaf, identity kp (\.self):   p.componentKeyPaths == []
+// .Branch, non-identity kp:      p.componentKeyPaths == [kp] + tail.componentKeyPaths
+// .Branch, identity kp (\.self): p.componentKeyPaths == tail.componentKeyPaths
+// .Leaf, non-identity kp:        p.componentKeyPaths == [kp]
+// .Leaf, identity kp (\.self):   p.componentKeyPaths == []
 ```
 
 **P4 — Extensional matching (quotient property)**  
@@ -529,10 +529,10 @@ For any `root: Root`, applying each component key path in sequence yields the
 same result as `root[keyPath: p.keyPath]`.
 
 **P8 — Leaf termination coincides with one syntactic hop**  
-`p` is an `InductiveKeyPathLeaf` (i.e., `First == Value`) if and only if `p` was
+`p` is an `InductiveKeyPath.Leaf` (i.e., `First == Value`) if and only if `p` was
 constructed from a single generating morphism. This is independent of cut elimination:
-the identity leaf (`p.keyPath == \.self`) is an `InductiveKeyPathLeaf` with
-`p.componentKeyPaths.count == 0`; a non-identity leaf is an `InductiveKeyPathLeaf` with
+the identity leaf (`p.keyPath == \.self`) is an `InductiveKeyPath.Leaf` with
+`p.componentKeyPaths.count == 0`; a non-identity leaf is an `InductiveKeyPath.Leaf` with
 `p.componentKeyPaths.count == 1`.
 
 ---
@@ -591,7 +591,7 @@ populate `componentKeyPaths: [String]` arrays.
 
 ### 10.3 The Kleisli Composition Invariant
 
-For a composed path `InductiveCasePathBranch<Root, Next, Tail>` value:
+For a composed path `InductiveCasePath.Branch<Root, Next, Tail>` value:
 
 ```
 preview(root) == caseStep_extract(root).flatMap { child.preview($0) }
@@ -637,7 +637,7 @@ The **free Kleisli category** generated by single-hop case projections has:
 - **Morphisms A → B**: non-empty sequences of composable single-hop case projections from
   `A` to `B`, with Kleisli concatenation as composition
 
-`InductiveCasePathLeaf<Root, Value>` and `InductiveCasePathBranch<Root, Next, Tail>` are
+`InductiveCasePath.Leaf<Root, Value>` and `InductiveCasePath.Branch<Root, Next, Tail>` are
 the Swift encoding of morphisms in this free Kleisli category. Each value carries one such
 morphism, expressed inductively:
 
@@ -649,7 +649,7 @@ casePath  — the first generating morphism (CasePath<Root, Next> on Branch; Cas
 tail      — the remaining morphism (concrete Tail: InductiveCasePathElement on Branch)
 ```
 
-The leaf case (`InductiveCasePathLeaf`) corresponds to a length-one sequence — a single case
+The leaf case (`InductiveCasePath.Leaf`) corresponds to a length-one sequence — a single case
 projection with no remainder.
 
 ### 11.2 The Forgetful Functor
@@ -697,7 +697,7 @@ The GADT encoding for `InductiveCasePath` directly mirrors `InductiveKeyPath`:
 |:--|:--|:--|
 | Free category | **FreeKeyPath** (on **Swft**) | **FreeKleisli** (on **Kleisli(Maybe)**) |
 | Generator | `KeyPath<Root, Next>` | `CaseKeyPath<Root, Next>` |
-| Leaf sentinel | `typealias First = Value` (InductiveKeyPathLeaf) | `typealias First = Value` (InductiveCasePathLeaf) |
+| Leaf sentinel | `typealias First = Value` (InductiveKeyPath.Leaf) | `typealias First = Value` (InductiveCasePath.Leaf) |
 | Forgetful functor | `kp.appending(path: tail.keyPath)` | `ck.extract(root).flatMap { child.preview($0) }` |
 | Composition law | **P1** (functoriality) | **Q1** (Kleisli invariant, §12) |
 | Algebra basis | `componentKeyPaths: [String]` | same |
@@ -710,7 +710,7 @@ The following properties parallel P1–P8 (§9) for the Kleisli setting. `cp` de
 `InductiveCasePath` value; `ck` a `CaseKeyPath`; `review` the inverse embedding function.
 
 **Q1 — Kleisli composition invariant**  
-For every `InductiveCasePathBranch(casePath: ck, tail: tail)` value `cp`:
+For every `InductiveCasePath.Branch(casePath: ck, tail: tail)` value `cp`:
 ```
 cp.preview(root) == ck.extract(root).flatMap { tail.preview($0) }
 ```
@@ -756,9 +756,9 @@ For any `root: Root`, applying each component `CaseKeyPath` in sequence via Klei
 composition yields the same result as `cp.preview(root)`.
 
 **Q8 — Leaf termination coincides with one syntactic hop**  
-`cp` is an `InductiveCasePathLeaf` if and only if it was constructed from a single case
+`cp` is an `InductiveCasePath.Leaf` if and only if it was constructed from a single case
 projection. This is independent of cut elimination: a `Void`-associated-value leaf is an
-`InductiveCasePathLeaf` with `componentKeyPaths.count == 1`.
+`InductiveCasePath.Leaf` with `componentKeyPaths.count == 1`.
 
 ### Prism Laws
 
