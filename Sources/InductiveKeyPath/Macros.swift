@@ -1,5 +1,26 @@
 import TypeFamilies
 
+// MARK: - @BorrowedWitness
+
+/// Generates zero-heap-allocation borrowed-existential infrastructure for a protocol.
+///
+/// Apply to a protocol declaration to generate:
+/// - `<Protocol>VTable<...>` — vtable of `(UnsafeRawPointer) -> ReturnType` closures for non-generic property
+/// requirements
+/// - `Borrowed<Protocol><...>: ~Copyable` — borrowed witness wrapping an `UnsafeRawPointer` and vtable
+/// - `extension <Protocol> { func withBorrowedWitness<R>(...) -> R }` — scoped entry point
+///
+/// Generic requirements (`fold<R>`, `accept<V>`) are excluded from the vtable;
+/// a compile-time note is emitted for each one skipped.
+@attached(peer, names: prefixed(Borrowed), suffixed(VTable))
+@attached(extension, names: named(withBorrowedWitness))
+public macro BorrowedWitness() = #externalMacro(
+    module: "OpticsMacros",
+    type: "BorrowedWitnessMacro"
+)
+
+// MARK: - #inductive
+
 /// Constructs an inductive key path from a composed key path literal.
 ///
 /// Returns the concrete GADT struct: `InductiveKeyPath.Leaf<Root, Value>` for

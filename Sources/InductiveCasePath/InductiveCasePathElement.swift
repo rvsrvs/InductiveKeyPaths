@@ -7,6 +7,7 @@ import TypeFamilies
 /// Both concrete constructors (`InductiveCasePath.Leaf` and `InductiveCasePath.Branch`)
 /// conform to this protocol.
 /// Equality is heterogeneous: `isEqual(to:)` permits cross-constructor comparison.
+@BorrowedWitness
 public protocol InductiveCasePathElement<Root, Value> {
     associatedtype Root
     associatedtype Value

@@ -7,7 +7,7 @@ import KeyPathAlgebra
 // All operators below use the macro-generated CompanyDivisionRegionHub GADT value.
 // CompanyDivisionRegionHub is produced by @Lens(keyPath: \Company.division.region.hub).
 //
-// #inductive returns any InductiveKeyPathElement<Root, Value>.
+// #inductive returns a concrete InductiveKeyPathElement (Leaf or Branch).
 // Use >=~, <=~, >~, <~ (extensional free functions) when comparing with #inductive results.
 
 public func runOpticsAlgebraExamples() {
@@ -16,8 +16,8 @@ public func runOpticsAlgebraExamples() {
 
     // Build comparison values using #inductive or @Lens .value.
     let full = CompanyDivisionRegionHub.value // 3-hop
-    let div = #inductive(\Company.division) // 1-hop (any InductiveKeyPathElement)
-    let reg = #inductive(\Company.division.region) // 2-hop (any InductiveKeyPathElement)
+    let div = #inductive(\Company.division) // 1-hop (Leaf)
+    let reg = #inductive(\Company.division.region) // 2-hop (Branch)
 
     print("Superpath (>=~): L's components are a prefix of R's")
     print("  div >=~ reg  : \(div >=~ reg)")

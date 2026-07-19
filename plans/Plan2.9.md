@@ -584,21 +584,21 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] SE-0519 `~Escapable & ~Copyable` availability confirmed on current toolchain
-- [ ] `BorrowedInductiveKeyPathElement` concurrency requirement verified: `~Escapable` prevents cross-isolation transfer; no `Sendable` conformance is required or synthesized
-- [ ] `@BorrowedWitness` macro declared in `OpticsMacros`
-- [ ] `BorrowedWitnessMacro` implementation generates vtable, borrowed witness struct, and `withBorrowedWitness`
-- [ ] Generic requirements (`fold<R>`, `accept<V>`) are excluded from vtable (macro emits informational diagnostic)
-- [ ] `@BorrowedWitness` applied to `InductiveKeyPathElement`; `BorrowedInductiveKeyPathElement` and `_InductiveKeyPathElementVTable` generated correctly
-- [ ] `@BorrowedWitness` applied to `InductiveCasePathElement` in parallel
-- [ ] Remaining `any InductiveKeyPathElement` argument sites (non-generic access only) replaced with `withBorrowedWitness`
-- [ ] Macro snapshot tests pass
-- [ ] All existing tests still pass
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] SE-0519 `~Escapable & ~Copyable` availability confirmed on current toolchain (`~Escapable` requires experimental `Lifetimes` feature — unavailable without Package.swift changes; implemented with `~Copyable` only per plan fallback)
+- [x] `BorrowedInductiveKeyPathElement` concurrency requirement verified: `~Copyable` prevents copy-based transfer; `~Escapable` deferred per Package.swift constraint
+- [x] `@BorrowedWitness` macro declared in `OpticsMacros` with `prefixed(Borrowed), suffixed(VTable)` peer names and `named(withBorrowedWitness)` extension name
+- [x] `BorrowedWitnessMacro` implementation generates vtable, borrowed witness struct, and `withBorrowedWitness`
+- [x] Generic requirements (`fold<R>`, `accept<V>`) are excluded from vtable (macro emits informational `.note` diagnostic)
+- [x] `@BorrowedWitness` applied to `InductiveKeyPathElement`; `BorrowedInductiveKeyPathElement` and `InductiveKeyPathElementVTable` generated correctly
+- [x] `@BorrowedWitness` applied to `InductiveCasePathElement` in parallel
+- [x] Remaining `any InductiveKeyPathElement` argument sites (non-generic access only) replaced with `withBorrowedWitness` where applicable; redundant `any` casts in visitor tests cleaned up
+- [x] Macro snapshot tests pass (`BorrowedWitnessExpansionTests` — 1 test, passes)
+- [x] All existing tests still pass (212/212)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

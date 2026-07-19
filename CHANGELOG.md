@@ -4,6 +4,43 @@
 
 ---
 
+## [Plan 2.9 — Phase 4] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (@BorrowedWitness Macro).
+**Phase goal:** Implement the general-purpose `@BorrowedWitness` attached macro in `OpticsMacros`, apply it to `InductiveKeyPathElement` and `InductiveCasePathElement`, and clean up remaining `any InductiveKeyPathElement` redundant casts.
+
+### Added
+
+- `Sources/OpticsMacros/BorrowedWitnessMacro.swift` — `BorrowedWitnessMacro: PeerMacro, ExtensionMacro` implementation. Inspects protocol requirements; generates `<Protocol>VTable<...>` vtable struct, `Borrowed<Protocol><...>: ~Copyable` borrowed witness struct, and `extension <Protocol> { func withBorrowedWitness<R>(...) -> R }`. Generic requirements (`fold<R>`, `accept<V>`) are excluded from the vtable; a `.note` diagnostic is emitted for each one skipped.
+- `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests.swift` — MacroTesting snapshot test for `@BorrowedWitness` expansion; verifies vtable struct, borrowed struct, `withBorrowedWitness` extension, and generic-requirement note diagnostic.
+
+### Changed
+
+- `Sources/OpticsMacros/Plugin.swift` — `BorrowedWitnessMacro.self` registered in `providingMacros`.
+- `Sources/InductiveKeyPath/Macros.swift` — `@BorrowedWitness` macro declaration added with `@attached(peer, names: prefixed(Borrowed), suffixed(VTable))` and `@attached(extension, names: named(withBorrowedWitness))` roles.
+- `Sources/InductiveCasePath/Macros.swift` — Identical `@BorrowedWitness` declaration added (InductiveCasePath does not import InductiveKeyPath).
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `@BorrowedWitness` applied to `InductiveKeyPathElement` protocol.
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — `@BorrowedWitness` applied to `InductiveCasePathElement` protocol.
+- `Tests/InductiveKeyPathTests/InductiveKeyPathVisitorTests.swift` — Removed redundant `($0 as any InductiveKeyPathElement<Root, Value>).componentKeyPaths` casts at 4 sites; replaced with direct `$0.componentKeyPaths` (the binding is already `any InductiveKeyPathElement<Root, Value>`).
+- `Tests/InductiveCasePathTests/InductiveCasePathVisitorTests.swift` — Same redundant cast cleanup at 2 sites.
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — Updated stale comment from "returns any InductiveKeyPathElement" to "returns a concrete InductiveKeyPathElement (Leaf or Branch)".
+- `Sources/KeyPathAlgebraExamples/OpticAlgebraExamples.swift` — Updated comments to reflect concrete GADT types (`1-hop (Leaf)`, `2-hop (Branch)`).
+- `Sources/KeyPathAlgebraExamples/KeyPathAlgebraExamples.swift` — Updated comment from "returns any InductiveKeyPathElement" to "returns a concrete InductiveKeyPathElement".
+
+### Notes
+
+- `~Escapable` requires `enableExperimentalFeature("Lifetimes")` in Package.swift (prohibited without explicit user approval). `BorrowedInductiveKeyPathElement` uses `~Copyable` only, per the plan's documented fallback.
+- `@convention(thin)` is not used in vtable entries: Swift 6.4 emits "INTERNAL ERROR: feature not implemented: nontrivial thin function reference" for generic protocol extension contexts. Plain closures `(UnsafeRawPointer) -> ReturnType` are used instead.
+- The peer macro name specifier `arbitrary` is not permitted at global scope for peer macros; `prefixed(Borrowed)` and `suffixed(VTable)` are used. The generated vtable type is `<Protocol>VTable` (no leading underscore).
+
+### Build
+
+- Clean build ✓ — 212/212 tests pass; zero warnings; `swiftformat` and `swiftlint` clean.
+
+---
+
 ## [Plan 2.9 — Phase 3] — 2026-07-19
 
 ### Context

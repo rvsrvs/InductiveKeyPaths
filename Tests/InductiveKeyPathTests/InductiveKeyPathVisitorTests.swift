@@ -102,7 +102,7 @@ struct InductiveKeyPathFoldAcceptEquivalenceTests {
         let fromAccept = leaf.accept(&visitor)
         let fromFold = leaf.fold(
             leaf: { $0.componentKeyPaths },
-            branch: { ($0 as any InductiveKeyPathElement<Parent1, Int>).componentKeyPaths }
+            branch: { $0.componentKeyPaths }
         )
         #expect(fromAccept == fromFold)
         #expect(fromAccept == ["i"])
@@ -118,7 +118,7 @@ struct InductiveKeyPathFoldAcceptEquivalenceTests {
         let fromAccept = branch.accept(&visitor)
         let fromFold = branch.fold(
             leaf: { $0.componentKeyPaths },
-            branch: { ($0 as any InductiveKeyPathElement<Parent1, Int>).componentKeyPaths }
+            branch: { $0.componentKeyPaths }
         )
         #expect(fromAccept == fromFold)
         #expect(fromAccept == ["base1", "i"])
@@ -199,7 +199,7 @@ struct InductiveKeyPathFoldCatamorphismLawTests {
         )
         let fromErgonomic = leaf.fold(
             leaf: { $0.componentKeyPaths },
-            branch: { ($0 as any InductiveKeyPathElement<Base1, String>).componentKeyPaths }
+            branch: { $0.componentKeyPaths }
         )
         #expect(fromStructural == fromErgonomic)
     }
@@ -216,7 +216,7 @@ struct InductiveKeyPathFoldCatamorphismLawTests {
         )
         let fromErgonomic = branch.fold(
             leaf: { $0.componentKeyPaths },
-            branch: { ($0 as any InductiveKeyPathElement<Parent1, String>).componentKeyPaths }
+            branch: { $0.componentKeyPaths }
         )
         #expect(fromStructural == fromErgonomic)
     }

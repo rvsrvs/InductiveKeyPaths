@@ -11,7 +11,7 @@ import KeyPathAlgebra
 // Value-level algebra operators (>=~, <=~, >~, <~, ~=) act on GADT values directly.
 // Use `.keyPath` on any GADT value to obtain the plain Swift KeyPath.
 //
-// #inductive returns any InductiveKeyPathElement<Root, Value>; use the
+// #inductive returns a concrete InductiveKeyPathElement (Leaf or Branch); use the
 // extensional free-function operators (>=~, <=~, >~, <~) when the lhs is
 // an #inductive result. For ~= with an #inductive rhs, compare componentKeyPaths.
 //

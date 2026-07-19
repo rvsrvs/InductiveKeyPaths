@@ -125,7 +125,7 @@ struct InductiveCasePathFoldAcceptEquivalenceTests {
         let fromAccept = branch.accept(&visitor)
         let fromFold = branch.fold(
             leaf: { $0.componentKeyPaths },
-            branch: { ($0 as any InductiveCasePathElement<Zoo, String>).componentKeyPaths }
+            branch: { $0.componentKeyPaths }
         )
         #expect(fromAccept == fromFold)
         #expect(fromAccept == ["exhibit", "cat"])
@@ -213,7 +213,7 @@ struct InductiveCasePathFoldCatamorphismLawTests {
         )
         let fromErgonomic = branch.fold(
             leaf: { $0.componentKeyPaths },
-            branch: { ($0 as any InductiveCasePathElement<Zoo, String>).componentKeyPaths }
+            branch: { $0.componentKeyPaths }
         )
         #expect(fromStructural == fromErgonomic)
     }

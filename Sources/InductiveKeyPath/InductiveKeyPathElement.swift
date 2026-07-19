@@ -2,6 +2,7 @@ import TypeFamilies
 
 // MARK: - InductiveKeyPathElement
 
+@BorrowedWitness
 public protocol InductiveKeyPathElement<
     Root,
     Value

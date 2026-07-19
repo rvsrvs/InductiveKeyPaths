@@ -9,5 +9,6 @@ struct InductiveKeyPathPlugin: CompilerPlugin {
         LensAttachedMacro.self,
         PrismAttachedMacro.self,
         PrismCasePathAttachedMacro.self,
+        BorrowedWitnessMacro.self,
     ]
 }

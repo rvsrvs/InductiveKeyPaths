@@ -8,12 +8,10 @@ import Testing
 // MARK: - Extensional equality (~=) and partial order
 
 //
-// #inductive returns any InductiveKeyPathElement<Root, Value>.
+// #inductive returns a concrete InductiveKeyPathElement (Leaf or Branch).
 // The ~= operator is defined as a static protocol extension method, so it
-// cannot be called with an existential (any P) as the lhs. For comparisons
-// between two #inductive results, use componentKeyPaths == componentKeyPaths.
-// For cross-type comparisons where lhs is a concrete GADT struct and rhs is
-// any P, use concrete ~= any (this works via existential opening for rhs only).
+// can be called directly on the concrete type returned by #inductive. For
+// cross-type comparisons, use componentKeyPaths == componentKeyPaths.
 //
 // Four paths from GrandParent to Int representing the same morphism
 // (["parent1", "base1", "i"]) after cut-eliminating identity (\\.self) hops:
