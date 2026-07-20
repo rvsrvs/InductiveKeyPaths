@@ -44,11 +44,19 @@ Classification:
 
 ## Check 2 — Completeness
 
-Read the phase's Checklist from `plans/PlanN.md`. Every item must be `[x]`.
+First verify the commit under review is actually for this phase:
 
-- **blocking** — any item still `[ ]`
+```bash
+git log --oneline -1   # message must reference "Phase N" for this plan
+```
 
-Spot-check three checklist items: for each, open the file(s) that would satisfy the item and verify the artifact exists.
+- **blocking** — commit message does not reference Phase N (the wrong commit is being reviewed; the phase was likely never committed)
+
+Read the phase's Checklist from `plans/PlanN.md`.
+
+- **warning** — any item still `[ ]` (the commit is ground truth; an unchecked box means the agent forgot to tick it, not that the work is missing — verify with artifact spot-check below)
+
+Spot-check three checklist items that ARE marked `[x]`: for each, open the file(s) that would satisfy the item and verify the artifact exists.
 
 - **blocking** — artifact claimed by a `[x]` item is absent from the code
 

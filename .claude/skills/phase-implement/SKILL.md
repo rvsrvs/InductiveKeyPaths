@@ -51,7 +51,7 @@ The invariant: **a phase starts on a clean tree and ends on a clean tree.**
 Any file created or modified during a phase must be committed as part of that phase's
 commit — nothing may be left over.
 
-### 0a. Consult open bugs
+### 1. Consult open bugs
 
 ```bash
 git bug ls
@@ -59,12 +59,20 @@ git bug ls
 
 Include the open bug list in the pre-flight summary so any relevant deferred issues are visible before implementation begins. Do not fix out-of-scope bugs — note them only.
 
-### 1. Check the ledger
+### 2. Verify plan file is on this branch
+
+```bash
+ls plans/Plan${PLAN}.md 2>/dev/null || echo "MISSING"
+```
+
+If the plan file is absent, stop immediately. The plan file missing means this session is on the wrong branch for the requested plan. Report the mismatch and tell the user to invoke `/phase-implement` from the session whose branch owns `plans/Plan${PLAN}.md`. Do not proceed, create the file, or copy it from another branch.
+
+### 3. Check the ledger
 
 Invoke the `phase-ledger` skill. Any phase recorded there is already in git — skip it.
 Resume at the first phase not in the ledger.
 
-### 2. Dispatch the Phase Scout
+### 4. Dispatch the Phase Scout
 
 Dispatch a Phase Scout agent before reading any documents yourself. The scout reads the full orientation corpus and returns a compact phase brief. The orchestrating agent uses the brief exclusively — do not accumulate the raw reference documents in your own context.
 
@@ -107,17 +115,17 @@ Phase Scout agent prompt:
 
 After the scout returns, use only the brief for all subsequent steps. Do not read CLAUDE.md, Plan[PLAN].md, or any reference document yourself. (This implements the Scout pattern — see the `scout` skill for the canonical template and brief field design rules.)
 
-### 3. Verify prerequisites
+### 5. Verify prerequisites
 
 Read the scout's `PREREQUISITES_MET` field.
 
-- `yes` → proceed to Step 4.
+- `yes` → proceed to Step 6.
 - `no` → **stop and report** the unchecked items listed in the brief. Do not proceed until they are resolved.
 
 If the brief indicates the codebase state conflicts with a checked item (e.g. a file is missing but marked `[x]`):
 **stop and report the discrepancy**. Ask the user how to proceed before making any changes.
 
-### 4. Surface ambiguities
+### 6. Surface ambiguities
 
 Before writing any code, ask the user about anything in Phase N that is:
 - Not specified
@@ -125,6 +133,8 @@ Before writing any code, ask the user about anything in Phase N that is:
 - A genuine design choice the plan leaves open
 
 One targeted question beats proceeding on a wrong assumption.
+
+**Unattended runs (invoked by `plan-implement`):** Skip this step entirely. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous. Note each assumption in the commit message body.
 
 ---
 
@@ -150,10 +160,10 @@ If unexpected state is discovered mid-phase, stop and surface it rather than gue
 ## Post-flight
 
 Work through these steps in order. **Do not pause between steps for user confirmation.**
-Steps 5 → 5b → 5c → 6 → 7 → 8 are a single uninterrupted sequence.
+Steps 7 → 8 → 9 → 10 → 11 → 12 → 13 are a single uninterrupted sequence.
 Only stop if a check fails — fix the failure, then continue where you left off.
 
-### 5. Build check
+### 7. Build check
 
 Run the project's build command (e.g. `BuildProject` in Xcode projects).
 
@@ -162,13 +172,13 @@ Do not mark a phase complete until the build reports a clean result with an empt
 Fix all warnings before proceeding — do not suppress them with attributes unless the plan
 explicitly calls for it and documents why.
 
-### 5b. Code review
+### 8. Code review
 
 Invoke the `code-review` skill at **low effort** against every file changed by this phase.
 Fix all violations before proceeding. When code-review returns "No violations found,"
-continue immediately to Step 5c — do not wait for user acknowledgement.
+continue immediately to Step 10 — do not wait for user acknowledgement.
 
-### 5b.1 File deferred findings
+### 9. File deferred findings
 
 Any out-of-scope findings from the code-review report must be filed as bugs before continuing. For each:
 
@@ -179,18 +189,18 @@ git bug label add <ID_PREFIX> out-of-scope
 
 Also, if any deliberate scope decisions were made during implementation — consciously choosing not to fix something to stay in scope — file each as a `deferred` bug now. Do not carry these forward silently.
 
-### 5c. Format and lint
+### 10. Format and lint
 
 Run the project's format and lint tools using the `FORMAT_LINT_COMMAND` field from the scout brief.
 Both must report zero violations. Stage any auto-reformatted files as part of this phase's
 commit — do not let formatting changes bleed into the next phase.
 
-### 6. Mark the checklist
+### 11. Mark the checklist
 
 In PlanM.md, change every `[ ]` in Phase N's **Checklist** section to `[x]`.
 Do not alter any other phase's checklist.
 
-### 7. Update CHANGELOG.md
+### 12. Update CHANGELOG.md
 
 Prepend a new entry below `## [Unreleased]` using this structure:
 
@@ -218,14 +228,14 @@ Prepend a new entry below `## [Unreleased]` using this structure:
 Omit sections with no entries. Also update any overall-progress table at the bottom
 of CHANGELOG.md to reflect the newly completed phase.
 
-### 8. Commit
+### 13. Commit
 
 Invoke the `git-commit` skill with:
-- the files changed by this phase (plus `PlanM.md` and `CHANGELOG.md` from Steps 6–7)
+- the files changed by this phase (plus `PlanM.md` and `CHANGELOG.md` from Steps 11–12)
 - title: `Plan M · Phase N — <Phase Title>`
 - body: 2–4 sentence summary matching the CHANGELOG entry
 
-**This step must follow Steps 6 and 7 without pausing.** Do not ask the user whether to
+**This step must follow Steps 11 and 12 without pausing.** Do not ask the user whether to
 commit — committing is mandatory at every phase gate.
 
 After committing, verify the working tree is clean:
@@ -241,7 +251,7 @@ to the ledger step until the tree is clean.
 
 Then invoke the `phase-ledger` skill to append a completion record.
 
-### 8a. Land the branch and tag if this is the final phase
+### 14. Land the branch and tag if this is the final phase
 
 Do **not** create a local tag here. Tagging happens after the PR merges on `master`,
 so the tag lands on the master merge commit — not on the worktree branch.
@@ -256,7 +266,7 @@ After recording the phase-ledger entry, run this sequence without pausing:
    If this is the final phase, `gh-pr-merge` detects it from the PR title, creates
    the annotated tag on the master merge commit, and pushes it to origin.
 
-### 9. Stop
+### 15. Stop
 
 Do **not** proceed to Phase N+1. Report completion and wait for the next instruction.
 
