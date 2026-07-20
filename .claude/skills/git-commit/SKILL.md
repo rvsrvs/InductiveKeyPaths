@@ -41,6 +41,19 @@ Run these steps in order. Abort and report on any failure — do not stage or co
 
 **Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
 
+### 0. Worktree session guard
+
+Before staging anything, confirm this commit belongs to the current session's branch:
+
+```bash
+git rev-parse --show-toplevel
+git branch --show-current
+```
+
+The branch name identifies the session. Never commit into another session's branch.
+
+---
+
 ### 1. Build
 
 Run `BuildProject`. Require zero errors and zero warnings.
@@ -80,7 +93,7 @@ Run `swiftlint` from the package root. Require zero violations.
 Trigger this step when the staged set includes any file matching
 `.claude/skills/*/scripts/*.sh`.
 
-**6a. Tests** — For each affected skill that has a `tests/run-tests.sh`:
+**Tests** — For each affected skill that has a `tests/run-tests.sh`:
 
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/skills/<skill>/tests/run-tests.sh"
@@ -90,7 +103,7 @@ Require zero test failures. A failing test suite blocks the commit — fix the s
 the test before proceeding. If no `tests/run-tests.sh` exists, note the gap but do
 not block.
 
-**6b. Script review** — Invoke `/script-review` on all staged `.sh` files. Require
+**Script review** — Invoke `/script-review` on all staged `.sh` files. Require
 zero **Must fix** findings before proceeding. **Should fix** findings are surfaced but
 do not block.
 

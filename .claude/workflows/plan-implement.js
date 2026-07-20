@@ -35,6 +35,16 @@ const PHASES_SCHEMA = {
   required: ['phases'],
 }
 
+const COMMIT_VERIFY_SCHEMA = {
+  type: 'object',
+  properties: {
+    committed: { type: 'boolean' },
+    commitMessage: { type: 'string' },
+    reason: { type: 'string' },
+  },
+  required: ['committed'],
+}
+
 const REVIEW_SCHEMA = {
   type: 'object',
   properties: {
@@ -110,8 +120,12 @@ log(`Running ${remaining.length} phase(s): ${remaining.map(p => p.id).join(', ')
 for (const p of remaining) {
   phase('Implement')
   const impl = await agent(
-    `Read and follow .claude/skills/phase-implement/SKILL.md, with one exception: skip Step 8a entirely.\n` +
-    `Do not push, create a PR, or merge — the orchestrating skill handles that.\n` +
+    `Read and follow .claude/skills/phase-implement/SKILL.md exactly, with these two exceptions:\n` +
+    `- Skip Step 6 (Surface ambiguities): this is an unattended run. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous, and note any such assumption in the commit message body.\n` +
+    `- Skip Step 14 (Land the branch): do not push, create a PR, or merge — the orchestrating workflow handles that.\n` +
+    `\n` +
+    `IMPORTANT: You MUST complete through Step 13 (Commit) before returning. The workflow verifies your commit and ledger entry immediately after you return. Do not return early — if a build or review step fails, fix it and continue. Returning without a commit is always an error.\n` +
+    `\n` +
     `Plan: ${args.plan}  Phase: ${p.id}`,
     { label: `impl:${p.id}` }
   )
@@ -119,7 +133,47 @@ for (const p of remaining) {
     return { status: 'AGENT_ERROR', phase: p.id, stage: 'implement' }
   }
 
+  // Verify commit actually landed before handing off to review.
+  // If the implement agent reported success but forgot to commit, review
+  // would examine the previous phase's diff and block on every check.
   phase('Review')
+  const verify = await agent(
+    `Run these commands and report the raw output:\n` +
+    `1. cat "$(git rev-parse --show-toplevel)/.claude/progress/Plan${args.plan}.md" 2>/dev/null\n` +
+    `2. git log --oneline -1\n` +
+    `3. git status --porcelain\n` +
+    `Return committed=true only when ALL hold:\n` +
+    `- The ledger file contains a line that includes "Phase ${p.id}"\n` +
+    `- The git log line includes "Phase ${p.id}"\n` +
+    `- git status --porcelain produces no output (working tree is clean)\n` +
+    `Return the commit message in commitMessage. If committed=false, explain why in reason. ` +
+    `If git status shows untracked or modified files, include their paths in reason.`,
+    { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
+  )
+  if (!verify || !verify.committed) {
+    // The impl agent left the working tree dirty. Clean it up so that a retry
+    // or the next phase does not fail the clean-tree pre-flight check.
+    // Report untracked files first so the user can inspect them if needed.
+    await agent(
+      `Run the following and report the output:\n` +
+      `1. git status --porcelain\n` +
+      `2. git restore --staged . 2>/dev/null; git restore . 2>/dev/null; git clean -fd 2>/dev/null\n` +
+      `Report what was cleaned up. Do not commit anything.`,
+      { label: `cleanup:${p.id}`, phase: 'Review' }
+    )
+    return {
+      status: 'STOPPED',
+      phase: p.id,
+      findings: [{
+        category: 'completeness',
+        severity: 'blocking',
+        description: `phase-implement agent completed but no commit or ledger entry was found for Phase ${p.id}. The working tree has been restored to clean state. Reason: ${verify?.reason ?? 'ledger/commit check failed'}.`,
+        file: `.claude/progress/Plan${args.plan}.md`,
+        evidence: verify?.reason ?? 'ledger check returned committed=false',
+      }],
+    }
+  }
+
   const review = await agent(
     `Read and follow .claude/skills/phase-review/SKILL.md exactly.\n` +
     `Plan: ${args.plan}  Phase: ${p.id}`,

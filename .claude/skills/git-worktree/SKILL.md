@@ -32,7 +32,7 @@ BRANCH=$(git branch --show-current)
 git rev-parse --show-superproject-working-tree 2>/dev/null
 ```
 
-**If `GIT_DIR != GIT_COMMON` (and not a submodule):** The current directory is already a linked worktree. Skip to Step 2. Do **not** create another worktree.
+**If `GIT_DIR != GIT_COMMON` (and not a submodule):** The current directory is already a linked worktree. Skip to Step 3. Do **not** create another worktree.
 
 Report with branch state:
 - On a branch: "Already in isolated workspace at `<path>` on branch `<name>`."
@@ -42,21 +42,21 @@ Report with branch state:
 
 > "Would you like me to set up an isolated worktree? It protects your current branch from changes."
 
-If the user declines, work in place and skip to Step 2.
+If the user declines, work in place and skip to Step 3.
 
 ---
 
-## Step 1: Create Isolated Workspace
+## Create Isolated Workspace
 
 Try mechanisms in this order.
 
-### 1a. Native Worktree Tools (preferred)
+## Step 1: Native Worktree Tools (preferred)
 
-Check whether `EnterWorktree` is available as a harness tool. If it is, use it — it handles directory placement, branch creation, and cleanup automatically. Skip to Step 2.
+Check whether `EnterWorktree` is available as a harness tool. If it is, use it — it handles directory placement, branch creation, and cleanup automatically. Skip to Step 3.
 
-Only proceed to Step 1b if no native worktree tool is available.
+Only proceed to Step 2 if no native worktree tool is available.
 
-### 1b. Git Worktree Fallback
+## Step 2: Git Worktree Fallback
 
 Use this only when Step 1a does not apply.
 
@@ -93,7 +93,7 @@ cd "$path"
 
 ---
 
-## Step 2: Verify Clean Baseline
+## Step 3: Verify Clean Baseline
 
 This project is a Swift Package with an Xcode MCP toolchain. There is no dependency install step — SPM resolves packages automatically at build time.
 
@@ -127,8 +127,8 @@ Ready to implement <feature-name>
 |---|---|
 | Already in linked worktree | Skip creation (Step 0) |
 | In a submodule | Treat as normal repo (Step 0 guard) |
-| Native `EnterWorktree` available | Use it (Step 1a) |
-| No native tool | Git worktree fallback (Step 1b) |
+| Native `EnterWorktree` available | Use it (Step 1) |
+| No native tool | Git worktree fallback (Step 2) |
 | `.worktrees/` exists | Use it (verify ignored) |
 | `worktrees/` exists | Use it (verify ignored) |
 | Both exist | Use `.worktrees/` |
@@ -158,6 +158,20 @@ Never run `git merge master` in a worktree. Rebase keeps history linear and avoi
 
 ---
 
+## Session Discipline
+
+Each Claude session is assigned to exactly one worktree and branch. That session must never commit to, or modify files intended for, a different session's worktree.
+
+The invariant: one session, one branch, one worktree. All commits, file edits, and skill invocations within a session must target that session's assigned branch only.
+
+**Git's branch-locking is the enforcement mechanism, not a limitation.** Git refuses to let two worktrees share a branch simultaneously. When git blocks a branch checkout because another worktree holds it, that is correct, expected behavior — not an obstacle to route around with rebase, reset, detach, or fast-forward tricks.
+
+If the current branch is not the session's assigned branch, stop immediately. Do not stash-and-switch — switching branches from within a session violates isolation. Report to the user and ask them to run the work from the correct session.
+
+Common violation: running `/phase-implement` or `/git-commit` from a session whose branch does not match the branch where the plan's commits live. Always confirm `git branch --show-current` matches the plan's branch before proceeding.
+
+---
+
 ## Common Mistakes
 
 **Fighting the harness** — using `git worktree add` when `EnterWorktree` is available creates state the harness can't see or manage. Always try Step 1a first.
@@ -177,6 +191,9 @@ Never run `git merge master` in a worktree. Rebase keeps history linear and avoi
 - Use `git worktree add` when `EnterWorktree` is available
 - Skip the `.gitignore` verification for project-local directories
 - Treat a failing baseline build as acceptable — report it and get explicit permission
+- Commit files intended for another session's branch
+- Switch branches within a running session
+- Run `/phase-implement` when the plan file is absent from the current branch
 
 **Always:**
 - Run Step 0 detection first

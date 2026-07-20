@@ -53,6 +53,24 @@ root — never derive paths from the main repo when operating in a worktree. The
 tool tracks reads by exact absolute path; reading the main repo copy and writing the
 worktree copy are different paths and the write will be rejected.
 
+**Session branch discipline:** At the very start of every session, run:
+
+```bash
+git branch --show-current
+```
+
+Verify the result against this worktree map:
+
+| Worktree directory | Branch |
+|---|---|
+| `.worktrees/claude` | `wt/claude` |
+| `.worktrees/wiki` | `wt/wiki` |
+| `.worktrees/docc` | `wt/docc` |
+| `.worktrees/vision` | `wt/vision` |
+| `.worktrees/scratch` | `wt/scratch` |
+
+If the current branch does not match the session's assigned branch: **stop immediately and report the mismatch.** Do not switch branches, rebase, reset, or use any other mechanism to move to the correct branch. Git's refusal to share a branch across worktrees is the enforcement mechanism — not an obstacle to route around. The user must fix the assignment externally.
+
 ---
 
 ## Code conventions
