@@ -1019,3 +1019,17 @@ Until item 4 is resolved (via `Branch` restructuring or a new macro role), `@GAD
 remains suitable only for simple enums without per-case free type variables. For
 `InductiveKeyPath` and `InductiveCasePath`, the `Leaf` struct can be generated
 diff-equivalently by `@GADT`; `Branch` cannot.
+
+---
+
+## Implementation History
+
+- `7451101` Plan 2.10 planning documents: BorrowedWitnessFeatures.md, Plan2.10.md, INDEX.md
+- `d3a7bc8` Plan 2.10 · Phase 1 — @BorrowedWitness Feature Completion
+- `bb612f6` Plan 2.10 · Phase 2 — @GADT Macro
+- `641e2cd` Plan 2.10 · Phase 3 — Apply @GADT to InductiveKeyPath / InductiveCasePath (NO-GO)
+- `222f587` Plan 2.10 · Phase 4 — Exports, Docs, CHANGELOG
+- `ee31066` Plan 2.10 · Phase 5 — Commit & Tag
+- `b7b9045` Plan 2.10 · Phase 3 — Apply @GADT to InductiveKeyPath / InductiveCasePath (retry)
+- `8027d2a` Plan 2.10 · Phase 4 — Exports, Docs, CHANGELOG (re-run)
+- `b58cb6c` Plan 2.10 · Phase 5 — Commit & Tag
