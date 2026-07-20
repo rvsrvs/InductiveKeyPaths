@@ -28,3 +28,39 @@ public extension InductiveKeyPathElement {
         lhs.isSubpath(of: rhs) && !rhs.isSubpath(of: lhs)
     }
 }
+
+// MARK: - Free-function overloads for existential operands
+
+//
+// #inductive declares `-> any InductiveKeyPathElement<Root,Value>`, so macro-produced
+// paths are existentials. Static protocol-extension operators can't dispatch on an
+// existential self; these free functions mirror the >=~/<=~/>/< family pattern and
+// let SE-0352 open each existential to its concrete conforming type.
+
+public func >= <Root>(
+    lhs: some InductiveKeyPathElement<Root, some Any>,
+    rhs: some InductiveKeyPathElement<Root, some Any>
+) -> Bool {
+    lhs.isSuperpath(of: rhs)
+}
+
+public func <= <Root>(
+    lhs: some InductiveKeyPathElement<Root, some Any>,
+    rhs: some InductiveKeyPathElement<Root, some Any>
+) -> Bool {
+    rhs.isSuperpath(of: lhs)
+}
+
+public func > <Root>(
+    lhs: some InductiveKeyPathElement<Root, some Any>,
+    rhs: some InductiveKeyPathElement<Root, some Any>
+) -> Bool {
+    lhs.isSuperpath(of: rhs) && !rhs.isSuperpath(of: lhs)
+}
+
+public func < <Root>(
+    lhs: some InductiveKeyPathElement<Root, some Any>,
+    rhs: some InductiveKeyPathElement<Root, some Any>
+) -> Bool {
+    rhs.isSuperpath(of: lhs) && !lhs.isSuperpath(of: rhs)
+}

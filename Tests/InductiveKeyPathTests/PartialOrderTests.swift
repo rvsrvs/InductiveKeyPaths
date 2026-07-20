@@ -58,11 +58,16 @@ struct InductiveKeyPathPartialOrderTests {
         let p1 = #inductive(\GrandParent.parent1)
         let b1 = #inductive(\GrandParent.parent1.base1)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(gp1 >= gp1)
-        #expect(b3.isSuperpath(of: b3))
-        #expect(p1.isSuperpath(of: p1))
-        #expect(b1.isSuperpath(of: b1))
-        #expect(i.isSuperpath(of: i))
+        let r1 = gp1.isSuperpath(of: gp1)
+        let r2 = b3.isSuperpath(of: b3)
+        let r3 = p1.isSuperpath(of: p1)
+        let r4 = b1.isSuperpath(of: b1)
+        let r5 = i.isSuperpath(of: i)
+        #expect(r1)
+        #expect(r2)
+        #expect(r3)
+        #expect(r4)
+        #expect(r5)
     }
 
     // MARK: gp1 (identity) is superpath of all
@@ -71,28 +76,32 @@ struct InductiveKeyPathPartialOrderTests {
     func identity_isSuperpath_of_b3() {
         let gp1 = #inductive(\GrandParent.self)
         let b3 = #inductive(\GrandParent.base3)
-        #expect(gp1.isSuperpath(of: b3))
+        let result = gp1.isSuperpath(of: b3)
+        #expect(result)
     }
 
     @Test
     func identity_isSuperpath_of_p1() {
         let gp1 = #inductive(\GrandParent.self)
         let p1 = #inductive(\GrandParent.parent1)
-        #expect(gp1.isSuperpath(of: p1))
+        let result = gp1.isSuperpath(of: p1)
+        #expect(result)
     }
 
     @Test
     func identity_isSuperpath_of_b1() {
         let gp1 = #inductive(\GrandParent.self)
         let b1 = #inductive(\GrandParent.parent1.base1)
-        #expect(gp1.isSuperpath(of: b1))
+        let result = gp1.isSuperpath(of: b1)
+        #expect(result)
     }
 
     @Test
     func identity_isSuperpath_of_i() {
         let gp1 = #inductive(\GrandParent.self)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(gp1.isSuperpath(of: i))
+        let result = gp1.isSuperpath(of: i)
+        #expect(result)
     }
 
     // MARK: p1 is superpath of b1 and i, not of b3
@@ -101,21 +110,24 @@ struct InductiveKeyPathPartialOrderTests {
     func p1_isSuperpath_of_b1() {
         let p1 = #inductive(\GrandParent.parent1)
         let b1 = #inductive(\GrandParent.parent1.base1)
-        #expect(p1.isSuperpath(of: b1))
+        let result = p1.isSuperpath(of: b1)
+        #expect(result)
     }
 
     @Test
     func p1_isSuperpath_of_i() {
         let p1 = #inductive(\GrandParent.parent1)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(p1.isSuperpath(of: i))
+        let result = p1.isSuperpath(of: i)
+        #expect(result)
     }
 
     @Test
     func p1_isNotSuperpath_of_b3() {
         let p1 = #inductive(\GrandParent.parent1)
         let b3 = #inductive(\GrandParent.base3)
-        #expect(!p1.isSuperpath(of: b3))
+        let result = p1.isSuperpath(of: b3)
+        #expect(!result)
     }
 
     // MARK: b1 is superpath of i, not of p1 or b3
@@ -124,21 +136,24 @@ struct InductiveKeyPathPartialOrderTests {
     func b1_isSuperpath_of_i() {
         let b1 = #inductive(\GrandParent.parent1.base1)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(b1.isSuperpath(of: i))
+        let result = b1.isSuperpath(of: i)
+        #expect(result)
     }
 
     @Test
     func b1_isNotSuperpath_of_p1() {
         let b1 = #inductive(\GrandParent.parent1.base1)
         let p1 = #inductive(\GrandParent.parent1)
-        #expect(!b1.isSuperpath(of: p1))
+        let result = b1.isSuperpath(of: p1)
+        #expect(!result)
     }
 
     @Test
     func b1_isNotSuperpath_of_b3() {
         let b1 = #inductive(\GrandParent.parent1.base1)
         let b3 = #inductive(\GrandParent.base3)
-        #expect(!b1.isSuperpath(of: b3))
+        let result = b1.isSuperpath(of: b3)
+        #expect(!result)
     }
 
     // MARK: b3 is superpath of nothing except itself
@@ -147,21 +162,24 @@ struct InductiveKeyPathPartialOrderTests {
     func b3_isNotSuperpath_of_p1() {
         let b3 = #inductive(\GrandParent.base3)
         let p1 = #inductive(\GrandParent.parent1)
-        #expect(!b3.isSuperpath(of: p1))
+        let result = b3.isSuperpath(of: p1)
+        #expect(!result)
     }
 
     @Test
     func b3_isNotSuperpath_of_b1() {
         let b3 = #inductive(\GrandParent.base3)
         let b1 = #inductive(\GrandParent.parent1.base1)
-        #expect(!b3.isSuperpath(of: b1))
+        let result = b3.isSuperpath(of: b1)
+        #expect(!result)
     }
 
     @Test
     func b3_isNotSuperpath_of_i() {
         let b3 = #inductive(\GrandParent.base3)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(!b3.isSuperpath(of: i))
+        let result = b3.isSuperpath(of: i)
+        #expect(!result)
     }
 
     // MARK: isSubpath is the inverse relation
@@ -172,10 +190,14 @@ struct InductiveKeyPathPartialOrderTests {
         let p1 = #inductive(\GrandParent.parent1)
         let b1 = #inductive(\GrandParent.parent1.base1)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(i.isSubpath(of: gp1))
-        #expect(i.isSubpath(of: p1))
-        #expect(i.isSubpath(of: b1))
-        #expect(i.isSubpath(of: i)) // reflexive
+        let r1 = i.isSubpath(of: gp1)
+        let r2 = i.isSubpath(of: p1)
+        let r3 = i.isSubpath(of: b1)
+        let r4 = i.isSubpath(of: i)
+        #expect(r1)
+        #expect(r2)
+        #expect(r3)
+        #expect(r4) // reflexive
     }
 
     @Test
@@ -185,11 +207,16 @@ struct InductiveKeyPathPartialOrderTests {
         let p1 = #inductive(\GrandParent.parent1)
         let b1 = #inductive(\GrandParent.parent1.base1)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(b3.isSubpath(of: gp1))
-        #expect(b3.isSubpath(of: b3))
-        #expect(!b3.isSubpath(of: p1))
-        #expect(!b3.isSubpath(of: b1))
-        #expect(!b3.isSubpath(of: i))
+        let r1 = b3.isSubpath(of: gp1)
+        let r2 = b3.isSubpath(of: b3)
+        let r3 = b3.isSubpath(of: p1)
+        let r4 = b3.isSubpath(of: b1)
+        let r5 = b3.isSubpath(of: i)
+        #expect(r1)
+        #expect(r2)
+        #expect(!r3)
+        #expect(!r4)
+        #expect(!r5)
     }
 
     // MARK: Partial order properties
@@ -199,8 +226,10 @@ struct InductiveKeyPathPartialOrderTests {
         let p1 = #inductive(\GrandParent.parent1)
         let b1 = #inductive(\GrandParent.parent1.base1)
         // p1 ≥ b1 but b1 ≱ p1 (they are not equal)
-        #expect(p1.isSuperpath(of: b1))
-        #expect(!b1.isSuperpath(of: p1))
+        let p1SuperOfB1 = p1.isSuperpath(of: b1)
+        let b1SuperOfP1 = b1.isSuperpath(of: p1)
+        #expect(p1SuperOfB1)
+        #expect(!b1SuperOfP1)
     }
 
     @Test
@@ -208,9 +237,12 @@ struct InductiveKeyPathPartialOrderTests {
         let gp1 = #inductive(\GrandParent.self)
         let p1 = #inductive(\GrandParent.parent1)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(gp1.isSuperpath(of: p1))
-        #expect(p1.isSuperpath(of: i))
-        #expect(gp1.isSuperpath(of: i)) // transitivity
+        let gp1SuperOfP1 = gp1.isSuperpath(of: p1)
+        let p1SuperOfI = p1.isSuperpath(of: i)
+        let gp1SuperOfI = gp1.isSuperpath(of: i) // transitivity
+        #expect(gp1SuperOfP1)
+        #expect(p1SuperOfI)
+        #expect(gp1SuperOfI)
     }
 
     @Test
@@ -218,9 +250,12 @@ struct InductiveKeyPathPartialOrderTests {
         let p1 = #inductive(\GrandParent.parent1)
         let b1 = #inductive(\GrandParent.parent1.base1)
         let i = #inductive(\GrandParent.parent1.base1.i)
-        #expect(p1.isSuperpath(of: b1))
-        #expect(b1.isSuperpath(of: i))
-        #expect(p1.isSuperpath(of: i)) // transitivity
+        let p1SuperOfB1 = p1.isSuperpath(of: b1)
+        let b1SuperOfI = b1.isSuperpath(of: i)
+        let p1SuperOfI = p1.isSuperpath(of: i) // transitivity
+        #expect(p1SuperOfB1)
+        #expect(b1SuperOfI)
+        #expect(p1SuperOfI)
     }
 
     // MARK: Operators (>=, <=, >, <)

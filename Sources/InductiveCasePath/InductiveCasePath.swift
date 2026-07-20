@@ -9,14 +9,14 @@ import TypeFamilies
 public enum InductiveCasePath {
     // MARK: - Match
 
-    /// Exhaustive pattern-matching enum for inductive case paths.
+    /// Exhaustive discriminator for inductive case paths.
     ///
     /// `match` on any `InductiveCasePathElement` returns one of two cases:
-    /// - `.leaf` — the path is a single-hop leaf; the associated value carries the full `Leaf<Root,Value>`.
-    /// - `.branch` — the path has at least two hops; `Next` is erased so callers need not name it.
-    public enum Match<Root, Value> {
-        case leaf(Leaf<Root, Value>)
-        case branch(any InductiveCasePathElement<Root, Value>)
+    /// - `.leaf` — the path is a single-hop leaf.
+    /// - `.branch` — the path has at least two hops.
+    public enum Match: Sendable {
+        case leaf
+        case branch
     }
 
     // MARK: - Leaf
@@ -64,9 +64,24 @@ public enum InductiveCasePath {
             Case<Value>(casePath)._embed(value) as! Root
         }
 
-        /// Returns `.leaf(self)`, identifying this element as a single-hop leaf constructor.
-        public var match: InductiveCasePath.Match<Root, Value> {
-            .leaf(self)
+        /// Returns `.leaf`, identifying this element as a single-hop leaf constructor.
+        public var match: InductiveCasePath.Match {
+            .leaf
+        }
+
+        /// Catamorphism over this leaf: calls the `leaf` arm with `self`, ignores `branch`.
+        public func fold<R>(
+            leaf: (InductiveCasePath.Leaf<Root, Value>) -> R,
+            branch _: (Self) -> R
+        ) -> R {
+            leaf(self)
+        }
+
+        /// Dispatches to `visitor.visitLeaf(self)` with static dispatch — no heap allocation.
+        public func accept<V: InductiveCasePathVisitor>(_ visitor: inout V) -> V.Result
+            where V.Root == Root, V.Value == Value
+        {
+            visitor.visitLeaf(self)
         }
     }
 
@@ -127,9 +142,25 @@ public enum InductiveCasePath {
             return Case<Next>(casePath)._embed(next) as! Root
         }
 
-        /// Returns `.branch(self)`, erasing `Next` and identifying this element as a multi-hop branch constructor.
-        public var match: InductiveCasePath.Match<Root, Value> {
-            .branch(self)
+        /// Returns `.branch`, identifying this element as a multi-hop branch constructor.
+        public var match: InductiveCasePath.Match {
+            .branch
+        }
+
+        /// Catamorphism over this branch: calls the `branch` arm with `self`, ignores `leaf`.
+        public func fold<R>(
+            leaf _: (InductiveCasePath.Leaf<Root, Value>) -> R,
+            branch: (Self) -> R
+        ) -> R {
+            branch(self)
+        }
+
+        /// Dispatches to `visitor.visitBranch(self)` with static dispatch — no heap allocation.
+        /// The compiler monomorphizes one copy per `(V, Next, Tail)` triple.
+        public func accept<V: InductiveCasePathVisitor>(_ visitor: inout V) -> V.Result
+            where V.Root == Root, V.Value == Value
+        {
+            visitor.visitBranch(self)
         }
     }
 }

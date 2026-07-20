@@ -22,7 +22,7 @@ This distinction is not optional — it is the reason the full optics algebra is
 
 ---
 
-## 2. Type Erasure and Heap Allocation Are Inseparable
+## 2. Type Erasure and Heap Allocation Are Inseparable _(implemented in 0.2.9: `AnyInductiveKeyPath` removed)_
 
 Changing `Match.branch` from `any InductiveKeyPathElement<Root, Value>` to a concrete wrapper type (`AnyInductiveKeyPathElement`) cannot avoid heap allocation. Two hard barriers:
 
@@ -34,7 +34,7 @@ Changing `Match.branch` from `any InductiveKeyPathElement<Root, Value>` to a con
 
 ---
 
-## 3. `AnyInductiveKeyPath` Is an Accidental Escapable Type
+## 3. `AnyInductiveKeyPath` Is an Accidental Escapable Type _(implemented in 0.2.9: removed)_
 
 `AnyInductiveKeyPath` exists solely to give `Match.branch` a concrete, nameable type instead of `any InductiveKeyPathElement`. Its `Escapable` conformance is purely incidental — Swift structs are `Escapable` by default.
 
@@ -42,7 +42,7 @@ No caller actually needs `AnyInductiveKeyPath` to be `Escapable`. With the redes
 
 ---
 
-## 4. `match` Is a Boolean Discriminator, Not a Value Carrier
+## 4. `match` Is a Boolean Discriminator, Not a Value Carrier _(implemented in 0.2.9: `Match` redesigned as `enum Match { case leaf; case branch }`)_
 
 The current `Match<Root, Value>` enum attempts two things simultaneously: tagging the GADT constructor AND carrying the associated value for callers who want to inspect it. These are separate concerns.
 
@@ -65,7 +65,7 @@ var isLeaf: Bool { get }
 
 ---
 
-## 5. `fold` Is the Optic Algebra's Catamorphism
+## 5. `fold` Is the Optic Algebra's Catamorphism _(implemented in 0.2.9: `fold` is a protocol requirement with non-escaping closures)_
 
 A catamorphism (fold) over an inductive type is the canonical elimination form. Two inductive structures are observationally equivalent — equal in the optic algebra — if and only if they produce the same result under every fold algebra.
 
@@ -99,7 +99,7 @@ The optic algebra operations become default protocol extension implementations o
 
 ---
 
-## 6. The Visitor Protocol Is the Allocation-Free GADT Elimination Form
+## 6. The Visitor Protocol Is the Allocation-Free GADT Elimination Form _(implemented in 0.2.9: `InductiveKeyPathVisitor`/`InductiveCasePathVisitor` + `accept` protocol requirement)_
 
 For Embedded Swift and performance-critical contexts, the visitor protocol provides full static dispatch without any heap allocation:
 
@@ -147,7 +147,7 @@ The allocation happens inside `FoldVisitor` — not in the visitor protocol itse
 
 ---
 
-## 7. Swift 6.4 `Ref`/`MutableRef` and Hand-Rolled Borrowed Existentials
+## 7. Swift 6.4 `Ref`/`MutableRef` and Hand-Rolled Borrowed Existentials _(implemented in 0.2.9: `@BorrowedWitness` macro, `BorrowedInductiveKeyPathElement`/`BorrowedInductiveCasePathElement`, `withBorrowedWitness`; `~Escapable` deferred to Plan 2.10 pending Package.swift approval)_
 
 SE-0519 (Swift 6.4) introduces:
 - `Ref<Value>`: `Copyable & ~Escapable` — shared (read-only) borrow

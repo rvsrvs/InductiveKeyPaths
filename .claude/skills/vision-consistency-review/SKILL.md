@@ -23,12 +23,20 @@ Use the Agent tool with this prompt:
 > Read `Sources/InductiveKeyPath/` and `Sources/InductiveCasePath/` and confirm these types exist and are public:
 > - `InductiveKeyPath` namespace with nested `Leaf<Root, Value>` and `Branch<Root, Next, Tail>` structs conforming to `InductiveKeyPathElement`
 > - `InductiveCasePath` namespace with nested `Leaf<Root, Value>` and `Branch<Root, Next, Tail>` structs conforming to `InductiveCasePathElement`
-> - `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` type-erased wrappers
+> - `InductiveKeyPathVisitor` protocol with `visitLeaf` and `visitBranch` requirements
+> - `InductiveCasePathVisitor` protocol with `visitLeaf` and `visitBranch` requirements
+> - `accept` protocol requirement on `InductiveKeyPathElement` and `InductiveCasePathElement`
+> - `fold` as a protocol requirement (not a default extension) on both element protocols
+> - `enum InductiveKeyPath.Match { case leaf; case branch }` — no type parameters, no associated values
+> - `enum InductiveCasePath.Match { case leaf; case branch }` — same
 > - `DependentTypes<D>: ~Copyable, ~Escapable` in `Sources/TypeFamilies/`
 > - `CasePathable` with `AllCasePaths` and `allCasePaths` in `Sources/TypeFamilies/`
 >
-> Confirm these types do NOT exist (removed in Plan 2.8):
-> - `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` — all prohibited
+> Confirm these types do NOT exist (removed in Plan 2.8 or 2.9):
+> - `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` — prohibited (removed Plan 2.8)
+> - `AnyInductiveKeyPath<Root, Value>` — removed in Plan 2.9
+> - `AnyInductiveCasePath<Root, Value>` — removed in Plan 2.9
+> - `Match<Root, Value>` with associated values — removed in Plan 2.9
 >
 > **2. Macro Output vs. Vision.md Canonical Examples**
 >
@@ -81,10 +89,14 @@ documented in `Vision.md` and `VisionSupplement.md`.
 
 - [ ] `InductiveKeyPath.Leaf<Root, Value>` and `InductiveKeyPath.Branch<Root, Next, Tail>` exist and are public
 - [ ] `InductiveCasePath.Leaf<Root, Value>` and `InductiveCasePath.Branch<Root, Next, Tail>` exist and are public
-- [ ] `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` exist
+- [ ] `InductiveKeyPathVisitor` and `InductiveCasePathVisitor` protocols exist
+- [ ] `accept` is a protocol requirement on `InductiveKeyPathElement` and `InductiveCasePathElement`
+- [ ] `fold` is a protocol requirement (not a default extension) on both element protocols
+- [ ] `InductiveKeyPath.Match` and `InductiveCasePath.Match` are parameter-free enums with `case leaf` and `case branch` only
 - [ ] `DependentTypes<D>: ~Copyable, ~Escapable` in `Sources/TypeFamilies/`
 - [ ] `CasePathable` with `AllCasePaths` and `allCasePaths` in `Sources/TypeFamilies/`
 - [ ] `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` do NOT exist anywhere in `Sources/`
+- [ ] `AnyInductiveKeyPath` and `AnyInductiveCasePath` do NOT exist anywhere in `Sources/`
 
 ### 2. Macro Output vs. Vision.md Canonical Examples
 

@@ -4,6 +4,181 @@
 
 ---
 
+## [Plan 2.9 — Phase 6] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Commit & Tag).
+**Phase goal:** Create the `0.2.9` release commit and annotated tag on the plan-final state.
+
+### Build
+
+- Clean build ✓ — Final phase; no source changes. All 212 tests pass; Plan 2.9 checklist complete.
+
+---
+
+## [Plan 2.9 — Phase 5] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Exports, Docs, CHANGELOG).
+**Phase goal:** Finalise the public API surface, update documentation and reference documents, update skills, and record the CHANGELOG entry for Plan 2.9.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — Added DocC comments on `Leaf.fold`, `Leaf.accept`, `Branch.fold`, and `Branch.accept` implementations.
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — Same DocC additions on `Leaf.fold`, `Leaf.accept`, `Branch.fold`, and `Branch.accept`.
+- `Vision.md` — Removed `AnyInductiveKeyPath`/`AnyInductiveCasePath` references throughout; updated `Match` description to parameter-free enum; updated `InductiveKeyPathElement` protocol signature to include `match`, `fold`, and `accept`; added "GADT elimination: match, fold, and accept" section; updated `#inductive` expansion examples to concrete GADT types; updated module structure table; updated `#keypath` expansion example; updated algebra examples.
+- `GeneralizedAlgebraicDataTypes.md` — Added implementation status header note for 0.2.9; updated Appendix A glossary entry for `AnyInductiveKeyPath` to "(removed in 0.2.9)"; updated Part VIII Summary table Phase A entry.
+- `VisionSupplement.md` — Updated `#inductive` expansion example to concrete GADT types; updated extensional equality operator example; updated §8.1 `#inductive` section.
+- `GADTImplementationNotes.md` — Marked §2–7 as implemented in 0.2.9 with parenthetical notes.
+- `.claude/skills/inductive-keypath/SKILL.md` — Removed `AnyInductiveKeyPath`/`AnyInductiveCasePath` from GADT hierarchy; added `InductiveKeyPathVisitor`, `InductiveCasePathVisitor`, `BorrowedInductiveKeyPathElement`, `BorrowedInductiveCasePathElement`; updated "How to inspect the GADT structure" to show `match`, structural `fold`, visitor, and `withBorrowedWitness`; updated all `#inductive` return type comments; updated algebra example.
+- `.claude/skills/vision-consistency-review/SKILL.md` — Updated agent dispatch prompt and checklist to verify Plan 2.9 API: visitor protocols, `accept` requirement, parameter-free `Match`, removal of `AnyInductiveKeyPath`/`AnyInductiveCasePath`.
+- `memory/current-plan.md` — Updated to reflect Plan 2.9 in progress (phases 1–4 complete).
+
+### Build
+
+- Clean build ✓ — DocC comment additions only; no functional changes.
+
+---
+
+## [Plan 2.9 — Phase 4] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (@BorrowedWitness Macro).
+**Phase goal:** Implement the general-purpose `@BorrowedWitness` attached macro in `OpticsMacros`, apply it to `InductiveKeyPathElement` and `InductiveCasePathElement`, and clean up remaining `any InductiveKeyPathElement` redundant casts.
+
+### Added
+
+- `Sources/OpticsMacros/BorrowedWitnessMacro.swift` — `BorrowedWitnessMacro: PeerMacro, ExtensionMacro` implementation. Inspects protocol requirements; generates `<Protocol>VTable<...>` vtable struct, `Borrowed<Protocol><...>: ~Copyable` borrowed witness struct, and `extension <Protocol> { func withBorrowedWitness<R>(...) -> R }`. Generic requirements (`fold<R>`, `accept<V>`) are excluded from the vtable; a `.note` diagnostic is emitted for each one skipped.
+- `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests.swift` — MacroTesting snapshot test for `@BorrowedWitness` expansion; verifies vtable struct, borrowed struct, `withBorrowedWitness` extension, and generic-requirement note diagnostic.
+
+### Changed
+
+- `Sources/OpticsMacros/Plugin.swift` — `BorrowedWitnessMacro.self` registered in `providingMacros`.
+- `Sources/InductiveKeyPath/Macros.swift` — `@BorrowedWitness` macro declaration added with `@attached(peer, names: prefixed(Borrowed), suffixed(VTable))` and `@attached(extension, names: named(withBorrowedWitness))` roles.
+- `Sources/InductiveCasePath/Macros.swift` — Identical `@BorrowedWitness` declaration added (InductiveCasePath does not import InductiveKeyPath).
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `@BorrowedWitness` applied to `InductiveKeyPathElement` protocol.
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — `@BorrowedWitness` applied to `InductiveCasePathElement` protocol.
+- `Tests/InductiveKeyPathTests/InductiveKeyPathVisitorTests.swift` — Removed redundant `($0 as any InductiveKeyPathElement<Root, Value>).componentKeyPaths` casts at 4 sites; replaced with direct `$0.componentKeyPaths` (the binding is already `any InductiveKeyPathElement<Root, Value>`).
+- `Tests/InductiveCasePathTests/InductiveCasePathVisitorTests.swift` — Same redundant cast cleanup at 2 sites.
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — Updated stale comment from "returns any InductiveKeyPathElement" to "returns a concrete InductiveKeyPathElement (Leaf or Branch)".
+- `Sources/KeyPathAlgebraExamples/OpticAlgebraExamples.swift` — Updated comments to reflect concrete GADT types (`1-hop (Leaf)`, `2-hop (Branch)`).
+- `Sources/KeyPathAlgebraExamples/KeyPathAlgebraExamples.swift` — Updated comment from "returns any InductiveKeyPathElement" to "returns a concrete InductiveKeyPathElement".
+
+### Notes
+
+- `~Escapable` requires `enableExperimentalFeature("Lifetimes")` in Package.swift (prohibited without explicit user approval). `BorrowedInductiveKeyPathElement` uses `~Copyable` only, per the plan's documented fallback.
+- `@convention(thin)` is not used in vtable entries: Swift 6.4 emits "INTERNAL ERROR: feature not implemented: nontrivial thin function reference" for generic protocol extension contexts. Plain closures `(UnsafeRawPointer) -> ReturnType` are used instead.
+- The peer macro name specifier `arbitrary` is not permitted at global scope for peer macros; `prefixed(Borrowed)` and `suffixed(VTable)` are used. The generated vtable type is `<Protocol>VTable` (no leading underscore).
+
+### Build
+
+- Clean build ✓ — 212/212 tests pass; zero warnings; `swiftformat` and `swiftlint` clean.
+
+---
+
+## [Plan 2.9 — Phase 3] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Remove AnyInductiveKeyPath + Update #inductive Macro).
+**Phase goal:** Delete `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>`, and update the `#inductive` macro to expand to concrete GADT struct types rather than the removed type-erasing wrappers.
+
+### Removed
+
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `AnyInductiveKeyPath<Root, Value>` type-erasing wrapper deleted.
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath+CustomStringConvertible.swift` — `CustomStringConvertible` extension on `AnyInductiveKeyPath` deleted.
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `AnyInductiveCasePath<Root, Value>` type-erasing wrapper deleted.
+- `Sources/OpticsMacros/InductiveMacro.swift` — `AnyInductiveKeyPathMacro` struct removed.
+- `Sources/OpticsMacros/InductiveCasePathMacro.swift` — `AnyInductiveCasePathMacro` struct removed.
+- `Sources/OpticsMacros/Plugin.swift` — `AnyInductiveKeyPathMacro.self` and `AnyInductiveCasePathMacro.self` unregistered.
+- `Tests/InductiveMacroTests/CasePathExpansionTests.swift` — `AnyInductiveCasePathExpansionTests` suite removed (tested the now-deleted macro).
+- `Tests/InductiveKeyPathTests/InductiveKeyPathMatchTests.swift` — `AnyInductiveKeyPathMatchTests` suite removed.
+- `Tests/InductiveCasePathTests/InductiveCasePathMatchTests.swift` — `AnyInductiveCasePathMatchTests` suite removed.
+- `Tests/InductiveKeyPathTests/GADTConstructionTests.swift` — AnyInductiveKeyPath erasure round-trip and cross-type `==` tests removed (tested deleted type).
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — Hash-alignment tests removed; concrete GADT structs use synthesized `Hashable` (structural), not extensional (component-based) hashing.
+
+### Changed
+
+- `Sources/InductiveKeyPath/Macros.swift` — `#inductive` macro declaration updated: return type changed from `AnyInductiveKeyPath<Root, Value>` to `any InductiveKeyPathElement<Root, Value>`.
+- `Sources/InductiveCasePath/Macros.swift` — `#inductive` CasePath overload return type changed from `AnyInductiveCasePath<Root, Value>` to `any InductiveCasePathElement<Root, Value>`.
+- `Sources/KeyPathAlgebraExamples/OpticAlgebraExamples.swift` — Updated to use `>=~`, `<=~`, `>~`, `<~` free functions (existential-safe) instead of protocol-extension operators on `#inductive` results.
+- `Sources/KeyPathAlgebraExamples/KeyPathAlgebraExamples.swift` — Same extensional operator migration.
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — Pre-computed all `isSuperpath(of:)` / `isSubpath(of:)` results into `Bool` variables before `#expect` (Swift Testing macro captures existential subexpressions; pre-computation is required).
+- `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — Comparisons between `#inductive` results use `componentKeyPaths ==` instead of `~=` (existential lhs cannot be used with static protocol extension operators).
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — Pre-computed `~=` and `isSuperpath(of:)` results before `#expect`.
+- `Tests/KeyPathAlgebraTests/OpticProtocolTests.swift` — Switched to `>=~`, `<=~`, `>~`, `<~` for tests involving `#inductive` results; pre-computed booleans as required.
+- `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` — Replaced `~=` on existential lhs with `componentKeyPaths ==`; pre-computed `isSuperpath(of:)` booleans.
+- `Tests/InductiveCasePathTests/InductiveCasePathTests.swift` — Removed `anyInductiveCasePath_erasureRoundTrip` test.
+
+### Notes
+
+- Swift prohibits `some Protocol` in freestanding macro declarations. Using `any Protocol` as the return type boxes `#inductive` results as existentials, which requires systematic workarounds at every use site: (1) use `componentKeyPaths ==` instead of `~=` when lhs is existential; (2) pre-compute all booleans before `#expect` (Swift Testing captures all subexpressions for diagnostics); (3) use `>=~`, `<=~`, `>~`, `<~` free functions (not protocol extension methods) when lhs is `any InductiveKeyPathElement`.
+- `#inductive` expansion remains unchanged (concrete GADT struct literals); only the declared macro return type changed from `AnyInductiveKeyPath` to `any InductiveKeyPathElement`.
+
+### Build
+
+- Clean build ✓ — 211/211 tests pass; zero warnings; `swiftformat` and `swiftlint` clean.
+
+---
+
+## [Plan 2.9 — Phase 2] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Visitor Protocol + accept + Ergonomic fold).
+**Phase goal:** Introduce `InductiveKeyPathVisitor` and `InductiveCasePathVisitor` protocols, promote `accept` to a protocol requirement on both element protocols, implement a private `FoldVisitor` adapter, and add the ergonomic `fold(leaf:branch:(any)->R)` default extension.
+
+### Added
+
+- `Sources/InductiveKeyPath/InductiveKeyPathVisitor.swift` — `InductiveKeyPathVisitor` protocol with `visitLeaf` and generic `visitBranch<Next,Tail>` requirements; static dispatch, no heap allocation.
+- `Sources/InductiveCasePath/InductiveCasePathVisitor.swift` — `InductiveCasePathVisitor` protocol in parallel.
+- `Sources/InductiveKeyPath/InductiveKeyPath+ErgonomicFold.swift` — private `FoldVisitor<Root,Value,R>` adapter and public ergonomic `fold(leaf:branch:(any InductiveKeyPathElement)->R)` extension on `InductiveKeyPathElement`.
+- `Sources/InductiveCasePath/InductiveCasePath+ErgonomicFold.swift` — parallel `FoldVisitor` and ergonomic fold for `InductiveCasePathElement`.
+- `Tests/InductiveKeyPathTests/InductiveKeyPathVisitorTests.swift` — visitor dispatch correctness, fold/accept equivalence, and catamorphism law tests for `InductiveKeyPath`.
+- `Tests/InductiveCasePathTests/InductiveCasePathVisitorTests.swift` — parallel visitor and fold/accept tests for `InductiveCasePath`.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `accept<V: InductiveKeyPathVisitor>` added as protocol requirement.
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `accept` implemented on `Leaf` and `Branch`; static dispatch to `visitLeaf`/`visitBranch`.
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `accept` implemented; leaf case delegates to stored `Leaf.accept`; branch case is a documented `preconditionFailure` (type erased; removed in Phase 3).
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — `accept<V: InductiveCasePathVisitor>` added as protocol requirement.
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — `accept` implemented on `Leaf` and `Branch`.
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `accept` implemented with the same placeholder pattern as `AnyInductiveKeyPath`.
+
+### Build
+
+- Clean build ✓ — 228/228 tests pass; zero warnings; `swiftformat` and `swiftlint` clean.
+
+---
+
+## [Plan 2.9 — Phase 1] — 2026-07-19
+
+### Context
+
+**Plan series:** Plan 2.9 (Match Discriminator + Structural fold).
+**Phase goal:** Replace `Match<Root, Value>` with a parameter-free `enum Match { case leaf; case branch }`, promote structural fold to a protocol requirement, and migrate all match and fold call sites.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `Match` enum loses type parameters and associated values; `Leaf.match` and `Branch.match` return the new discriminator; `fold` added as a concrete method on both.
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `match` protocol requirement updated to `Match` (no type params); `fold<R>(leaf:branch:(Self)->R)` promoted from default extension to protocol requirement; old default extension deleted.
+- `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `_match: Match<Root,Value>` replaced with private `_Storage` enum preserving the leaf for fold dispatch; `match` and `fold` implemented on the conformance extension.
+- `Sources/InductiveCasePath/InductiveCasePath.swift` — same `Match` / `fold` changes as InductiveKeyPath.
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — same protocol requirement changes as InductiveKeyPathElement.
+- `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — same `_Storage` pattern as AnyInductiveKeyPath.
+- `Tests/InductiveKeyPathTests/InductiveKeyPathMatchTests.swift` — two tests that pattern-matched on associated values rewritten using `fold`; new dispatch tests added.
+- `Tests/InductiveCasePathTests/InductiveCasePathMatchTests.swift` — same test migration as InductiveKeyPathMatchTests.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; `swiftformat` and `swiftlint` both report clean.
+
+---
+
 ## [Plan 2.8 — Phase 4] — 2026-07-19
 
 ### Context
@@ -1521,7 +1696,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.5 | `0.2.5` | plan-implement workflow + phase-review skill | ✓ Complete |
 | Plan 2.6 | `0.2.6` | GADT KeyPath and CasePath Constructors | ✓ Complete |
 | Plan 2.7 | `0.2.7` | GADT Constructor Namespacing and Pattern Matching | ✓ Complete |
-| Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | In progress |
+| Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | ✓ Complete |
+| Plan 2.9 | `0.2.9` | Catamorphism, Visitor Protocol, and @BorrowedWitness | In progress |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

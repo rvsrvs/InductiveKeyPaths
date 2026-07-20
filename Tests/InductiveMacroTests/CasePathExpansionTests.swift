@@ -69,18 +69,3 @@ struct CasePathExpansionTests {
         }
     }
 }
-
-@Suite(
-    "AnyInductiveCasePathMacro expansion",
-    .macros(["inductive": AnyInductiveCasePathMacro.self], record: RecordingUtilities.recordMode)
-)
-struct AnyInductiveCasePathExpansionTests {
-    @Test
-    func oneHop_wrapsInAnyInductiveCasePath() {
-        assertMacro {
-            "#inductive(\\Root1.Cases.branch)"
-        } expansion: {
-            "AnyInductiveCasePath(InductiveCasePath.Leaf(casePath: \\Root1.Cases.branch, name: \"branch\"))"
-        }
-    }
-}

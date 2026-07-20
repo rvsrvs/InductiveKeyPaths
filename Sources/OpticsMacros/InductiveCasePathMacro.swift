@@ -59,32 +59,3 @@ public struct InductiveCasePathMacro: ExpressionMacro {
         return ExprSyntax(inductiveCasePath: rootType, components: components)
     }
 }
-
-// MARK: - AnyInductiveCasePathMacro
-
-/// Expands `#inductive(\Root.Cases.x)` to `AnyInductiveCasePath(InductiveCasePath(...))`,
-/// erasing `Next` so the caller does not need to annotate it.
-public struct AnyInductiveCasePathMacro: ExpressionMacro {
-    public static func expansion(
-        of node: some FreestandingMacroExpansionSyntax,
-        in context: some MacroExpansionContext
-    ) throws -> ExprSyntax {
-        let inner = try InductiveCasePathMacro.expansion(of: node, in: context)
-        if let call = inner.as(FunctionCallExprSyntax.self),
-           let callee = call.calledExpression.as(DeclReferenceExprSyntax.self),
-           callee.baseName.text == "fatalError"
-        {
-            return inner
-        }
-        return ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(
-                baseName: .identifier("AnyInductiveCasePath")
-            )),
-            leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax([
-                LabeledExprSyntax(expression: inner),
-            ]),
-            rightParen: .rightParenToken()
-        ))
-    }
-}

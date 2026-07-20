@@ -1,5 +1,24 @@
 import TypeFamilies
 
+// MARK: - @BorrowedWitness
+
+/// Generates zero-heap-allocation borrowed-existential infrastructure for a protocol.
+///
+/// Apply to a protocol declaration to generate:
+/// - `<Protocol>VTable<...>` — vtable of `(UnsafeRawPointer) -> ReturnType` closures for non-generic property
+/// requirements
+/// - `Borrowed<Protocol><...>: ~Copyable` — borrowed witness wrapping an `UnsafeRawPointer` and vtable
+/// - `extension <Protocol> { func withBorrowedWitness<R>(...) -> R }` — scoped entry point
+///
+/// Generic requirements (`fold<R>`, `accept<V>`) are excluded from the vtable;
+/// a compile-time note is emitted for each one skipped.
+@attached(peer, names: prefixed(Borrowed), suffixed(VTable))
+@attached(extension, names: named(withBorrowedWitness))
+public macro BorrowedWitness() = #externalMacro(
+    module: "OpticsMacros",
+    type: "BorrowedWitnessMacro"
+)
+
 // MARK: - @Prism (enum annotation)
 
 /// Generates case-path optic layers from an enum annotation:
@@ -47,16 +66,18 @@ public macro Prism<Root, Value>(
 
 /// Constructs an inductive case path from a case path literal.
 ///
-/// The returned `AnyInductiveCasePath<Root, Value>` conforms to `InductiveCasePathElement`
-/// and works with all cross-type algebra operators.
+/// Returns the concrete GADT struct: `InductiveCasePath.Leaf<Root, Value>` for
+/// single-hop paths, `InductiveCasePath.Branch<Root, Next, Tail>` for multi-hop paths.
+/// The returned value conforms to `InductiveCasePathElement` and works with all
+/// cross-type algebra operators.
 ///
-///     let p = #inductive(\Root1.Cases.branch)   // AnyInductiveCasePath<Root1, Branch1>
+///     let p = #inductive(\Root1.Cases.branch)   // InductiveCasePath.Leaf<Root1, Branch1>
 ///
 /// The key path literal must have an explicit root type and every intermediate
 /// enum must be `CasePathable` (annotated with `@Prism` or a manual conformance).
 @freestanding(expression)
 public macro inductive<Root, Value>(
     _ casePath: CasePath<Root, Value>
-) -> AnyInductiveCasePath<Root, Value> = #externalMacro(
-    module: "OpticsMacros", type: "AnyInductiveCasePathMacro"
+) -> any InductiveCasePathElement<Root, Value> = #externalMacro(
+    module: "OpticsMacros", type: "InductiveCasePathMacro"
 )

@@ -24,7 +24,8 @@ struct InductiveMacroRuntimeTests {
     func leaf_equalsManualLeaf() {
         let ikp = #inductive(\Base1.i)
         let expected = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        #expect(expected ~= ikp)
+        let match = expected ~= ikp
+        #expect(match)
     }
 
     @Test
@@ -34,7 +35,8 @@ struct InductiveMacroRuntimeTests {
             step: \Parent1.base1, name: "base1",
             tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
         )
-        #expect(expected ~= ikp)
+        let match = expected ~= ikp
+        #expect(match)
     }
 
     @Test
@@ -47,7 +49,8 @@ struct InductiveMacroRuntimeTests {
                 tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
             )
         )
-        #expect(expected ~= ikp)
+        let match = expected ~= ikp
+        #expect(match)
     }
 
     @Test
@@ -71,7 +74,8 @@ struct InductiveMacroRuntimeTests {
                 )
             )
         )
-        #expect(expected ~= ikp)
+        let match = expected ~= ikp
+        #expect(match)
     }
 }
 
@@ -102,13 +106,14 @@ struct DependentTypeRuntimeTests {
     }
 
     /// Algebra operators act on InductiveKeyPath values via value-level operators.
-    /// `>=` means "is superpath of" (my components are a prefix of rhs's components).
+    /// `isSuperpath` means "my components are a prefix of rhs's components".
     /// A 2-hop path is a superpath of a 3-hop path sharing the same prefix.
     @Test
     func twoHop_isSuperpath_of_threeHop() {
         let threeHop = CompanyDivisionRegionHub.value
         let twoHop = #inductive(\Company.division.region)
-        #expect(twoHop >= threeHop)
+        let result = twoHop.isSuperpath(of: threeHop)
+        #expect(result)
     }
 
     @Test

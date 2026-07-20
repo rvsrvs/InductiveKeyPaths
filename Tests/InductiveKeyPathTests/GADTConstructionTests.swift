@@ -80,66 +80,42 @@ struct GADTConstructionTests {
         #expect(branch.componentKeyPaths == ["parent1", "base1"])
     }
 
-    // MARK: - AnyInductiveKeyPath erasure round-trip
+    // MARK: - Extensional equality (~=) on same-type concrete GADT structs
 
     @Test
-    func anyErasure_fromLeaf_componentKeyPaths() {
+    func sameType_leaf_extensionallyEqual_toItself() {
         let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        let erased = AnyInductiveKeyPath(leaf)
-        #expect(erased.componentKeyPaths == ["i"])
+        #expect(leaf ~= leaf)
     }
 
     @Test
-    func anyErasure_fromLeaf_keyPath() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        let erased = AnyInductiveKeyPath(leaf)
-        #expect(erased.keyPath == \Base1.i)
-    }
-
-    @Test
-    func anyErasure_fromBranch_componentKeyPaths() {
-        let branch = InductiveKeyPath.Branch(
+    func sameType_branch_extensionallyEqual_sameComponents() {
+        let b1 = InductiveKeyPath.Branch(
             step: \Parent1.base1, name: "base1",
             tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
         )
-        let erased = AnyInductiveKeyPath(branch)
-        #expect(erased.componentKeyPaths == ["base1", "i"])
-    }
-
-    // MARK: - Cross-type == (AnyInductiveKeyPath == GADT struct)
-
-    @Test
-    func crossType_anyEqualsLeaf() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        let erased = AnyInductiveKeyPath(leaf)
-        #expect(erased == leaf)
-    }
-
-    @Test
-    func crossType_leafEqualsAny() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        let erased = AnyInductiveKeyPath(leaf)
-        #expect(leaf == erased)
-    }
-
-    @Test
-    func crossType_anyEqualsBranch() {
-        let branch = InductiveKeyPath.Branch(
+        let b2 = InductiveKeyPath.Branch(
             step: \Parent1.base1, name: "base1",
             tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
         )
-        let erased = AnyInductiveKeyPath(branch)
-        #expect(erased == branch)
+        #expect(b1 ~= b2)
     }
 
     @Test
-    func crossType_branchEqualsAny() {
-        let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+    func crossType_withIdentityHop_extensionallyEqual_sameComponents() {
+        let direct = InductiveKeyPath.Branch(
+            step: \GrandParent.parent1, name: "parent1",
+            tail: InductiveKeyPath.Leaf(step: \Parent1.i, name: "i")
         )
-        let erased = AnyInductiveKeyPath(branch)
-        #expect(branch == erased)
+        let withIdentity = InductiveKeyPath.Branch(
+            step: \GrandParent.self, name: "self",
+            tail: InductiveKeyPath.Branch(
+                step: \GrandParent.parent1, name: "parent1",
+                tail: InductiveKeyPath.Leaf(step: \Parent1.i, name: "i")
+            )
+        )
+        #expect(direct ~= withIdentity)
+        #expect(withIdentity ~= direct)
     }
 
     // MARK: - Equatable / Hashable on GADT structs (intensional)

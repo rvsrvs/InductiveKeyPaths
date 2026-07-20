@@ -197,16 +197,16 @@ InductiveKeyPath.Branch(GrandParent → Parent1,
     tail: InductiveKeyPath.Leaf(Base1 → Int)))
 ```
 
-The `#inductive` macro generates exactly this nested value expression, wrapped in
-`AnyInductiveKeyPath<Root, Value>`. In Swift:
+The `#inductive` macro generates exactly this nested value expression. In Swift:
 
 ```swift
 #inductive(\GrandParent.parent1.base1.i)
-// type: AnyInductiveKeyPath<GrandParent, Int>
+// type: any InductiveKeyPathElement<GrandParent, Int>
+// concrete: InductiveKeyPath.Branch<GrandParent, Parent1, InductiveKeyPath.Branch<Parent1, Base1, InductiveKeyPath.Leaf<Base1, Int>>>
 // expands to:
-AnyInductiveKeyPath(InductiveKeyPath.Branch(step: \GrandParent.parent1, name: "parent1",
+InductiveKeyPath.Branch(step: \GrandParent.parent1, name: "parent1",
     tail: InductiveKeyPath.Branch(step: \Parent1.base1, name: "base1",
-        tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i"))))
+        tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")))
 ```
 
 The `tail` field in `InductiveKeyPath.Branch` is a generic type parameter `Tail`, not an
@@ -237,9 +237,9 @@ if and only if they have equal `componentKeyPaths` sequences. This is the
 `~=` and `Hashable`:
 
 ```swift
-// Extensional match on AnyInductiveKeyPath — same components → same morphism
+// Extensional match on InductiveKeyPathElement — same components → same morphism
 // (same Root and Value required; concrete GADT type may differ)
-public static func ==(lhs: AnyInductiveKeyPath<Root, Value>,
+public static func ==(lhs: some InductiveKeyPathElement<Root, Value>,
                       rhs: some InductiveKeyPathElement<Root, Value>) -> Bool {
     lhs.componentKeyPaths == rhs.componentKeyPaths
 }
@@ -250,10 +250,10 @@ public func hash(into hasher: inout Hasher) {
 }
 ```
 
-The `Equatable.==` operator on `AnyInductiveKeyPath` is **extensional**: it tests
-`componentKeyPaths` equality and is the primary cross-type equality relation. `~=`
-on `InductiveKeyPathElement` conformers also tests component equality. The `Hashable`
-contract is satisfied because same `componentKeyPaths` implies same hash.
+The `Equatable.==` operator is **extensional**: it tests `componentKeyPaths` equality
+and is the primary cross-type equality relation. `~=` on `InductiveKeyPathElement`
+conformers also tests component equality. The `Hashable` contract is satisfied because
+same `componentKeyPaths` implies same hash.
 
 `~=` implements the quotient of structural identity by component-sequence equality —
 identifying values that are categorically indistinguishable as morphisms. Two paths
@@ -392,15 +392,14 @@ are preserved in `D`'s type parameters — accessible via `Element.First` on any
 `Functions<A, R>: DependentTypes` lifts the **structural** type constructor `(A) -> R`
 to the type level. `DependentTypes<KeyPath<Root, Value>>` lifts the **nominal** type
 constructor `KeyPath<Root, Value>` to the type level. The `#inductive` macro provides
-the value-level GADT construction (`AnyInductiveKeyPath`) when runtime path inspection
-is needed.
+the value-level GADT construction when runtime path inspection is needed; it returns
+concrete GADT types (`InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`) as of 0.2.9.
 
 ---
 
 ## 8. The Macro System as Term Formers
 
-The macro system provides three levels of entry for constructing free-category
-morphisms.
+The macro system provides three levels of entry for constructing free-category morphisms.
 
 ### 8.1 `#inductive` — Expression Term Former
 
@@ -408,25 +407,28 @@ The expression macro constructs a morphism from a composed path literal. Two ove
 are provided. The path literal must have an explicit root type so the macro can identify
 the source object without consulting the type checker.
 
-**Free-category morphism** (`AnyInductiveKeyPath`) — from a `KeyPath` literal in **Swft**:
+**Free-category morphism** — from a `KeyPath` literal in **Swft**:
 
 ```swift
 #inductive(\GrandParent.parent1.base1.i)
 // term of the free category: GrandParent → Parent1 → Base1 → Int
-// type: AnyInductiveKeyPath<GrandParent, Int>
-// backed by nested InductiveKeyPath.Branch/InductiveKeyPath.Leaf GADT structs
+// type: any InductiveKeyPathElement<GrandParent, Int>
+// concrete: InductiveKeyPath.Branch<GrandParent, Parent1,
+//     InductiveKeyPath.Branch<Parent1, Base1, InductiveKeyPath.Leaf<Base1, Int>>>
 ```
 
-**Free-Kleisli-category morphism** (`AnyInductiveCasePath`) —
+**Free-Kleisli-category morphism** —
 from a `CasePath` literal in **Kleisli(Maybe)**:
 
 ```swift
 let p = #inductive(\Root1.Cases.branch.left)
 // term of the free Kleisli category: Root1 → Branch1 → Leaf1
-// type: AnyInductiveCasePath<Root1, Leaf1>
+// type: any InductiveCasePathElement<Root1, Leaf1>
+// concrete: InductiveCasePath.Branch<Root1, Branch1, InductiveCasePath.Leaf<Branch1, Leaf1>>
 
 let anyP = #inductive(\Root1.Cases.branch)
-// type: AnyInductiveCasePath<Root1, Branch1>
+// type: any InductiveCasePathElement<Root1, Branch1>
+// concrete: InductiveCasePath.Leaf<Root1, Branch1>
 ```
 
 The `#keypath` declaration macro wraps `#inductive` and emits a named `let` or

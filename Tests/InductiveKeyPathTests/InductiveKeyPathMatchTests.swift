@@ -18,13 +18,17 @@ struct InductiveKeyPathMatchTests {
     }
 
     @Test
-    func leaf_match_leafAssociatedValue_isSelf() {
+    func leaf_fold_passesLeafSelfToLeafClosure() {
         let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        if case let .leaf(l) = leaf.match {
-            #expect(l == leaf)
-        } else {
-            Issue.record("Expected .leaf case")
-        }
+        var invoked = false
+        leaf.fold(
+            leaf: { l in
+                #expect(l == leaf)
+                invoked = true
+            },
+            branch: { _ in }
+        )
+        #expect(invoked)
     }
 
     // MARK: Branch.match is .branch
@@ -42,16 +46,16 @@ struct InductiveKeyPathMatchTests {
     }
 
     @Test
-    func branch_match_branchComponentKeyPaths() {
+    func branch_fold_passesBranchSelfWithCorrectComponentKeyPaths() {
         let branch = InductiveKeyPath.Branch(
             step: \Parent1.base1, name: "base1",
             tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
         )
-        if case let .branch(b) = branch.match {
-            #expect(b.componentKeyPaths == ["base1", "i"])
-        } else {
-            Issue.record("Expected .branch case")
-        }
+        let components = branch.fold(
+            leaf: { _ in [String]() },
+            branch: { $0.componentKeyPaths }
+        )
+        #expect(components == ["base1", "i"])
     }
 }
 
@@ -135,50 +139,5 @@ struct InductiveKeyPathMatchExhaustiveTests {
             case .branch: sawBranch = true
         }
         #expect(sawBranch)
-    }
-}
-
-@Suite("AnyInductiveKeyPath — match reflects erased element")
-struct AnyInductiveKeyPathMatchTests {
-    @Test
-    func anyFromLeaf_match_isLeaf() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        let erased = AnyInductiveKeyPath(leaf)
-        switch erased.match {
-            case .leaf: break
-            case .branch: Issue.record("AnyInductiveKeyPath from Leaf should have .leaf match")
-        }
-    }
-
-    @Test
-    func anyFromBranch_match_isBranch() {
-        let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        )
-        let erased = AnyInductiveKeyPath(branch)
-        switch erased.match {
-            case .branch: break
-            case .leaf: Issue.record("AnyInductiveKeyPath from Branch should have .branch match")
-        }
-    }
-
-    @Test
-    func anyFromLeaf_fold_invokesLeafClosure() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        let erased = AnyInductiveKeyPath(leaf)
-        let result = erased.fold(leaf: { _ in true }, branch: { _ in false })
-        #expect(result)
-    }
-
-    @Test
-    func anyFromBranch_fold_invokesBranchClosure() {
-        let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        )
-        let erased = AnyInductiveKeyPath(branch)
-        let result = erased.fold(leaf: { _ in false }, branch: { _ in true })
-        #expect(result)
     }
 }

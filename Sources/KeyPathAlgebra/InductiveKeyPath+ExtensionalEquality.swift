@@ -8,8 +8,6 @@ import InductiveKeyPath
 /// Two overloads cover the two cases:
 ///
 ///   same-type free function: for path1 ~= path2 where both have the same concrete type.
-///     Swift's stdlib ~=<T: Equatable> competes for Equatable types (e.g. AnyInductiveKeyPath).
-///     For AnyInductiveKeyPath, ~= via == is already extensional, so the stdlib overload is fine.
 ///     For GADT struct types (InductiveKeyPath.Leaf, InductiveKeyPath.Branch), they use
 ///     intensional auto-synthesized == but our free function is structurally more specific,
 ///     so it wins for concrete GADT types when Root and Value match.
@@ -28,6 +26,17 @@ public func ~= <Root, Value, E: InductiveKeyPathElement>(
     lhs: E,
     rhs: E
 ) -> Bool where E.Root == Root, E.Value == Value {
+    lhs.componentKeyPaths == rhs.componentKeyPaths
+}
+
+/// Cross-type overload: lhs and rhs are different concrete types with the same Root and Value.
+/// Also handles existential operands via SE-0352 implicit opening — #inductive declares
+/// `-> any InductiveKeyPathElement<Root,Value>`, so macro-produced paths are existentials
+/// that the same-E overload above cannot accept.
+public func ~= <Root, Value>(
+    lhs: some InductiveKeyPathElement<Root, Value>,
+    rhs: some InductiveKeyPathElement<Root, Value>
+) -> Bool {
     lhs.componentKeyPaths == rhs.componentKeyPaths
 }
 

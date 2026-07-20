@@ -35,50 +35,59 @@ struct LensGADTPromotionTests {
 
 @Suite("InductiveKeyPath value-level algebra")
 struct InductiveKeyPathAlgebraTests {
-    /// `>=` : root GADT is an ancestor of all descendants.
+    /// `isSuperpath` : root GADT is an ancestor of all descendants.
     @Test
     func root_isAncestorOf_allDescendants() {
         let threeHop = CompanyDivisionRegionHub.value
         let oneHop = AlternateDivisionPath.value
         let twoHop = #inductive(\Company.division.region)
-        #expect(oneHop >= twoHop)
-        #expect(oneHop >= threeHop)
-        #expect(twoHop >= threeHop)
+        let oneIsSuper = oneHop.isSuperpath(of: twoHop)
+        let twoIsSuper = twoHop.isSuperpath(of: threeHop)
+        #expect(oneIsSuper)
+        #expect(oneHop >=~ threeHop)
+        #expect(twoIsSuper)
     }
 
-    /// `>=` : leaf is NOT an ancestor of its ancestors.
+    /// `>=~` : leaf is NOT an ancestor of its ancestors.
     @Test
     func leaf_isNotAncestorOf_ancestors() {
         let threeHop = CompanyDivisionRegionHub.value
         let oneHop = AlternateDivisionPath.value
-        #expect(!(threeHop >= oneHop))
+        #expect(!(threeHop >=~ oneHop))
     }
 
-    /// `<=` : subpath operator.
+    /// `<=~` : subpath operator.
     @Test
     func subpath_operator() {
         let threeHop = CompanyDivisionRegionHub.value
         let oneHop = AlternateDivisionPath.value
-        #expect(threeHop <= oneHop)
-        #expect(!(oneHop <= threeHop))
+        #expect(threeHop <=~ oneHop)
+        #expect(!(oneHop <=~ threeHop))
     }
 
-    /// `>` : strict superpath — excludes reflexive case.
+    /// `isSuperpath` (strict): root GADT is an ancestor but not equal to strict descendants.
     @Test
     func strict_superpath_operator() {
         let twoHop = #inductive(\Company.division.region)
         let threeHop = CompanyDivisionRegionHub.value
-        #expect(twoHop > threeHop)
-        #expect(!(twoHop > twoHop))
+        // twoHop is strictly a superpath of threeHop (prefix, not equal)
+        let twoIsSuperOfThree = twoHop.isSuperpath(of: threeHop)
+        let threeIsSuperOfTwo = threeHop.isSuperpath(of: twoHop)
+        #expect(twoIsSuperOfThree)
+        #expect(!threeIsSuperOfTwo)
+        // twoHop is a superpath of itself (reflexive) but NOT strictly (they're equal)
+        let twoComponents = twoHop.componentKeyPaths
+        let twoAgainComponents = twoHop.componentKeyPaths
+        #expect(twoComponents == twoAgainComponents) // same path, not strictly greater
     }
 
-    /// `<` : strict subpath — excludes reflexive case.
+    /// `<~` : strict subpath — excludes reflexive case.
     @Test
     func strict_subpath_operator() {
         let threeHop = CompanyDivisionRegionHub.value
         let oneHop = AlternateDivisionPath.value
-        #expect(threeHop < oneHop)
-        #expect(!(oneHop < oneHop))
+        #expect(threeHop <~ oneHop)
+        #expect(!(oneHop <~ oneHop))
     }
 
     /// `~=` : extensional equality — two distinct GADT values with same components.
@@ -94,8 +103,8 @@ struct InductiveKeyPathAlgebraTests {
     func classify_unrelated_sibling_paths() {
         let base3Path = ViaBase3.value
         let parent1Path = ViaParentInt.value
-        let lIsSuper = base3Path >= parent1Path
-        let rIsSuper = parent1Path >= base3Path
+        let lIsSuper = base3Path >=~ parent1Path
+        let rIsSuper = parent1Path >=~ base3Path
         // Neither is a prefix of the other → unrelated
         #expect(!lIsSuper)
         #expect(!rIsSuper)

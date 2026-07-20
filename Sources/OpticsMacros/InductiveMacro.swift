@@ -82,33 +82,3 @@ public struct InductiveMacro: ExpressionMacro {
         return ExprSyntax(inductiveKeyPath: rootType, components: components)
     }
 }
-
-// MARK: - AnyInductiveKeyPathMacro
-
-/// Expands `#inductive(\Root.a.b)` to `AnyInductiveKeyPath(InductiveKeyPath.Branch(step: \Root.a, name: "a", tail:
-/// InductiveKeyPath.Leaf(step: \.b, name: "b")))`,
-/// erasing the intermediate type so the caller doesn't need to annotate it.
-public struct AnyInductiveKeyPathMacro: ExpressionMacro {
-    public static func expansion(
-        of node: some FreestandingMacroExpansionSyntax,
-        in context: some MacroExpansionContext
-    ) throws -> ExprSyntax {
-        let inner = try InductiveMacro.expansion(of: node, in: context)
-        // If InductiveMacro already diagnosed an error it returns fatalError().
-        // Pass that through unchanged — fatalError() satisfies any return type.
-        if let call = inner.as(FunctionCallExprSyntax.self),
-           let callee = call.calledExpression.as(DeclReferenceExprSyntax.self),
-           callee.baseName.text == "fatalError"
-        {
-            return inner
-        }
-        return ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("AnyInductiveKeyPath"))),
-            leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax([
-                LabeledExprSyntax(expression: inner),
-            ]),
-            rightParen: .rightParenToken()
-        ))
-    }
-}
