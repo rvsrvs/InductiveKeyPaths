@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 2.10 — Phase 4 re-run] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.10 (@BorrowedWitness Feature Completion and @GADT Macro).
+**Phase goal:** Sync Exports, Docs, CHANGELOG to reflect Phase 3 retry outcomes (OQ3 items 1–2 resolved).
+
+### Changed
+
+- `GADTImplementationNotes.md` — §10 updated: `@GADT` description changed from "four enhancements required" to "two enhancements remaining" (OQ3 items 1–2 resolved by Phase 3 retry); access-level propagation, extra conformance propagation, and `where`-clause generation from opaque type args documented
+- `.claude/skills/inductive-keypath/SKILL.md` — `@GADT` section updated to document access-modifier propagation, extra-conformance propagation, `some P<A, B>` `where`-clause generation, and current limitation (OQ3 items 3–4 deferred to Plan 2.11)
+- `CHANGELOG.md` — `[0.2.10]` Added entry updated to list the three new `GADTSyntax.swift` public members and 3 additional snapshot tests; Changed entry updated for `GADTMacro.swift` Phase 3 retry parameter additions and `GADTImplementationNotes.md` second update; build count corrected to 228 tests
+
+### Build
+
+- Clean build ✓ — 228/228 tests pass; zero swiftlint violations.
+
+---
+
 ## [Plan 2.10 — Phase 3 retry] — 2026-07-20
 
 ### Context
@@ -70,9 +89,9 @@
 - Protocol `where`-clause translation — `Self`-based requirements translated to struct-level constraints; untranslatable requirements emit a note
 - `InductiveCasePathSyntax/BorrowedWitnessTypes.swift` — public data types extracted from macro plugin per §13 syntax-target rules
 - `InductiveCasePathSyntax/ProtocolDeclSyntax+BorrowedWitness.swift` — protocol traversal extensions
-- `InductiveCasePathSyntax/GADTSyntax.swift` — `GADTCaseInfo`, `GADTParam`, `EnumDeclSyntax` GADT extensions, `String` initializers for peer struct and deprecation extension source text
+- `InductiveCasePathSyntax/GADTSyntax.swift` — `GADTCaseInfo`, `GADTParam`, `EnumDeclSyntax` GADT extensions (`gadtTargetProtocol`, `gadtExtraConformances`, `gadtAccessKeyword`, `gadtGenericParams`, `gadtCases`), `GADTPeerGenerics` helper for generic-param and `where`-clause assembly, `String` initializers for peer struct and deprecation extension source text
 - `OpticsMacros/BorrowedWitnessGeneration.swift` — code-generation extensions split from macro plugin
-- `Tests/InductiveMacroTests/GADTMacroExpansionTests.swift` — 4 snapshot tests for `@GADT` expansion
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests.swift` — 7 snapshot tests for `@GADT` expansion (4 original + 3 added in Phase 3 retry: access-level propagation, extra conformance propagation, `where`-clause from free opaque type args)
 - `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests+ProtocolFeatures.swift` — 6 snapshot tests for new `@BorrowedWitness` features
 
 ### Changed
@@ -81,17 +100,17 @@
 - `Sources/InductiveCasePath/Macros.swift` — `@GADT` macro declaration added; `@BorrowedWitness` DocC updated to describe full feature set including `~Escapable`, `MutableBorrowed<Protocol>`, functions, subscripts, and diagnostics
 - `Sources/InductiveKeyPath/Macros.swift` — same updates
 - `Sources/OpticsMacros/BorrowedWitnessMacro.swift` — reduced from 775 to ~270 lines; data types and traversal extracted to `InductiveCasePathSyntax`; generation moved to `BorrowedWitnessGeneration.swift`
-- `Sources/OpticsMacros/GADTMacro.swift` — rewritten to delegate all traversal and source-text generation to `InductiveCasePathSyntax/GADTSyntax.swift` (coding-standards compliance: no top-level private functions, no SwiftSyntax traversal in macro plugin)
+- `Sources/OpticsMacros/GADTMacro.swift` — rewritten to delegate all traversal and source-text generation to `InductiveCasePathSyntax/GADTSyntax.swift` (coding-standards compliance); updated in Phase 3 retry to pass `extraConformances` and `accessKeyword` to `String.init(gadtPeer:...)`
 - `Sources/OpticsMacros/Plugin.swift` — `GADTMacro.self` registered
 - `BorrowedWitnessFeatures.md` — quick-reference table updated to reflect Plan 2.10 completion; implementation-order table updated
-- `GADTImplementationNotes.md` — §7 and §10 updated to reflect 0.2.10 implementation state
+- `GADTImplementationNotes.md` — §7 and §10 updated to reflect 0.2.10 implementation state; §10 updated again (Phase 4 re-run) to reflect OQ3 items 1–2 resolved and two enhancements remaining
 - `GeneralizedAlgebraicDataTypes.md` — header status updated to 0.2.10
 - `Vision.md` — `@GADT` added to macro surface section and module structure table
-- Skills updated: `inductive-keypath` (new @GADT and MutableBorrowedP sections), `coding-standards` (@GADT/@BorrowedWitness conventions), `vision-consistency-review` (Plan 2.10 API checks)
+- Skills updated: `inductive-keypath` (new @GADT section, Phase 3 retry capabilities), `coding-standards` (@GADT/@BorrowedWitness conventions), `vision-consistency-review` (Plan 2.10 API checks)
 
 ### Build
 
-- Clean build ✓ — 225/225 tests pass; zero swiftlint violations.
+- Clean build ✓ — 228/228 tests pass; zero swiftlint violations.
 
 ---
 

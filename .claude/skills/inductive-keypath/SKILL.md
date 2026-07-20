@@ -399,8 +399,19 @@ The target protocol is the first non-system protocol in the enum's inheritance c
 Each generated struct gets a `#warning` conformance stub — supply the protocol
 implementation on each generated struct. The enum's case constructors are deprecated in favor of the generated structs.
 
-`some P<A, B>` associated-value types produce generic constraints on the struct:
-`tail: some ListElement<Element>` → `Tail: ListElement` generic parameter.
+`some P<A, B>` associated-value types produce generic constraints and `where` clauses:
+`tail: some ListElement<Element>` → `Tail: ListElement` generic parameter; free type
+args (those not in the enum's generic params) become unconstrained params with a
+`where Tail.AssocType == FreeVar` clause.
+
+The enum's access modifier (`public`, `package`) and all extra conformances from its
+inheritance clause (`@unchecked Sendable`, `Equatable`, `Hashable`, etc.) are propagated
+verbatim to every generated peer struct.
+
+Note: `@GADT` generates `Leaf`-equivalent structs for `InductiveKeyPath` and
+`InductiveCasePath` but cannot yet generate `Branch`-equivalent structs — Swift enum
+cases cannot declare per-case free type parameters (`Next`). OQ3 items 3–4 (typealias
+stubs and `Branch` generic redesign) are deferred to Plan 2.11.
 
 ---
 
