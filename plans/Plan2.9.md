@@ -704,3 +704,16 @@ Phase 5 checklist all `[x]`.
 ## Open Questions
 
 None — all architectural decisions resolved in the Plan 2.9 interview. Embedded Swift compatibility (`Components` associated type, `#if !Embedded` guards) is explicitly deferred to Plan 2.10.
+
+---
+
+## Implementation History
+
+- `c20386a` plans/INDEX.md + Plan2.9.md: add Plan 2.9 plan file and index entry
+- `be3a769` Plan 2.9 · Phase 1 — Match Discriminator + Structural fold
+- `1d41715` Plan 2.9 · Phase 2 — Visitor Protocol + accept + Ergonomic fold
+- `b15c788` Plan 2.9 · Phase 3 — Remove AnyInductiveKeyPath + Update #inductive Macro
+- `060acab` Plan 2.9 · Phase 4 — @BorrowedWitness Macro
+- `388390a` Plan 2.9 · Phase 5 — Exports, Docs, CHANGELOG
+- `d200263` Plan 2.9 · Phase 5 fixup — remove remaining AnyInductiveKeyPath reference from Vision.md
+- `ebaafd4` Plan 2.9 · Phase 6 — Commit & Tag
