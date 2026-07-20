@@ -67,6 +67,7 @@ public struct BorrowedWitnessMacro: PeerMacro, ExtensionMacro {
         }
 
         let protoName = proto.name.text
+        let access = accessPrefix(for: proto)
         let assocTypes = collectAssociatedTypes(from: proto)
         let requirements = collectPropertyRequirements(from: proto, emitDiagnostics: true, context: context, node: node)
 
@@ -75,12 +76,14 @@ public struct BorrowedWitnessMacro: PeerMacro, ExtensionMacro {
         let vtableDecl = makeVTableDecl(
             protoName: protoName,
             genericParams: genericParams,
+            access: access,
             requirements: requirements
         )
 
         let borrowedDecl = makeBorrowedDecl(
             protoName: protoName,
             genericParams: genericParams,
+            access: access,
             assocTypes: assocTypes,
             requirements: requirements
         )
@@ -103,6 +106,7 @@ public struct BorrowedWitnessMacro: PeerMacro, ExtensionMacro {
         }
 
         let protoName = proto.name.text
+        let access = accessPrefix(for: proto)
         let assocTypes = collectAssociatedTypes(from: proto)
         let requirements = collectPropertyRequirements(from: proto)
 
@@ -111,6 +115,7 @@ public struct BorrowedWitnessMacro: PeerMacro, ExtensionMacro {
         let extensionSrc = makeWithBorrowedWitnessExtension(
             protoName: protoName,
             genericParams: genericParams,
+            access: access,
             assocTypes: assocTypes,
             requirements: requirements
         )
@@ -127,6 +132,14 @@ extension BorrowedWitnessMacro {
     struct PropertyRequirement {
         let name: String
         let returnType: String
+    }
+
+    static func accessPrefix(for proto: ProtocolDeclSyntax) -> String {
+        let keyword = proto.modifiers.first { mod in
+            let t = mod.name.text
+            return t == "public" || t == "open" || t == "package"
+        }?.name.text
+        return keyword.map { $0 + " " } ?? ""
     }
 
     static func collectAssociatedTypes(from proto: ProtocolDeclSyntax) -> [String] {
@@ -176,14 +189,15 @@ extension BorrowedWitnessMacro {
     static func makeVTableDecl(
         protoName: String,
         genericParams: String,
+        access: String,
         requirements: [PropertyRequirement]
     ) -> String {
         let entries = requirements.map { req in
-            "    let \(req.name): (UnsafeRawPointer) -> \(req.returnType)"
+            "    \(access)let \(req.name): (UnsafeRawPointer) -> \(req.returnType)"
         }.joined(separator: "\n")
 
         return """
-        struct \(protoName)VTable\(genericParams) {
+        \(access)struct \(protoName)VTable\(genericParams) {
         \(entries)
         }
         """
@@ -192,19 +206,20 @@ extension BorrowedWitnessMacro {
     static func makeBorrowedDecl(
         protoName: String,
         genericParams: String,
+        access: String,
         assocTypes _: [String],
         requirements: [PropertyRequirement]
     ) -> String {
         let properties = requirements.map { req in
-            "    var \(req.name): \(req.returnType) { _vtable.\(req.name)(_ptr) }"
+            "    \(access)var \(req.name): \(req.returnType) { _vtable.\(req.name)(_ptr) }"
         }.joined(separator: "\n")
 
         return """
-        struct Borrowed\(protoName)\(genericParams): ~Copyable {
+        \(access)struct Borrowed\(protoName)\(genericParams): ~Copyable {
             private let _ptr: UnsafeRawPointer
             private let _vtable: \(protoName)VTable\(genericParams)
 
-            init(_ptr: UnsafeRawPointer, _vtable: \(protoName)VTable\(genericParams)) {
+            \(access)init(_ptr: UnsafeRawPointer, _vtable: \(protoName)VTable\(genericParams)) {
                 self._ptr = _ptr
                 self._vtable = _vtable
             }
@@ -217,6 +232,7 @@ extension BorrowedWitnessMacro {
     static func makeWithBorrowedWitnessExtension(
         protoName: String,
         genericParams: String,
+        access: String,
         assocTypes _: [String],
         requirements: [PropertyRequirement]
     ) -> String {
@@ -226,7 +242,7 @@ extension BorrowedWitnessMacro {
 
         return """
         extension \(protoName) {
-            func withBorrowedWitness<R>(_ body: (borrowing Borrowed\(protoName)\(genericParams)) -> R) -> R {
+            \(access)func withBorrowedWitness<R>(_ body: (borrowing Borrowed\(protoName)\(genericParams)) -> R) -> R {
                 withUnsafePointer(to: self) { ptr in
                     let vtable = \(protoName)VTable\(genericParams)(
         \(vtableInit)

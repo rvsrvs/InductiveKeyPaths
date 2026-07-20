@@ -29,6 +29,17 @@ public func ~= <Root, Value, E: InductiveKeyPathElement>(
     lhs.componentKeyPaths == rhs.componentKeyPaths
 }
 
+/// Cross-type overload: lhs and rhs are different concrete types with the same Root and Value.
+/// Also handles existential operands via SE-0352 implicit opening — #inductive declares
+/// `-> any InductiveKeyPathElement<Root,Value>`, so macro-produced paths are existentials
+/// that the same-E overload above cannot accept.
+public func ~= <Root, Value>(
+    lhs: some InductiveKeyPathElement<Root, Value>,
+    rhs: some InductiveKeyPathElement<Root, Value>
+) -> Bool {
+    lhs.componentKeyPaths == rhs.componentKeyPaths
+}
+
 // MARK: - Extensional partial order (>=~, <=~, >~, <~)
 
 // Extensional counterparts to the intensional >=, <=, >, < protocol extension methods.
