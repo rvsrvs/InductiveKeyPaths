@@ -1,7 +1,7 @@
 ---
 name: phase-review
 description: This skill should be used when a committed phase needs to be verified against the plan before it is recorded as done.
-allowed-tools: [Read, Bash, mcp__xcode-tools__RunAllTests]
+allowed-tools: [Agent, Read, Bash, mcp__xcode-tools__RunAllTests]
 ---
 
 # Phase Review
@@ -61,6 +61,68 @@ Run `RunAllTests` (all targets). Any test failure is immediately **blocking** wi
 For each test file in the diff, read it and classify:
 - **blocking** — entire file has zero assertions, or all test methods disabled (`#if false`, `.skip()`)
 - **warning** — individual test method has zero assertions, or assertion of the form `XCTAssertTrue(true)` / `XCTAssertEqual(x, x)` (vacuous)
+
+---
+
+## Check 4 — Macro coding standards (conditional)
+
+**Skip this check entirely** if either condition is false:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+
+# Condition 1: project has macro targets
+grep -qE '\.macro\(' "$REPO/Package.swift" && echo "HAS_MACROS=true" || { echo "SKIP"; exit 0; }
+
+# Condition 2: diff touches a file inside a macro implementation target's source directory.
+# Macro implementation targets are executableTargets that list SwiftCompilerPlugin as a dependency.
+# Extract their names, then check whether any diff file lives under Sources/<name>/.
+IMPL_TARGETS=$(grep -B10 'SwiftCompilerPlugin\|CompilerPlugin' "$REPO/Package.swift" \
+  | grep -oE 'name: "[A-Za-z0-9_-]+"' | grep -oE '"[A-Za-z0-9_-]+"' | tr -d '"' | sort -u)
+
+DIFF_FILES=$(git diff HEAD~1 HEAD --name-only | grep '\.swift$')
+
+MACRO_FILES=""
+for target in $IMPL_TARGETS; do
+  MACRO_FILES="$MACRO_FILES $(echo "$DIFF_FILES" | grep "Sources/$target/")"
+done
+MACRO_FILES=$(echo "$MACRO_FILES" | xargs)   # trim whitespace
+
+[ -z "$MACRO_FILES" ] && { echo "SKIP: no macro implementation files in diff"; exit 0; }
+echo "MACRO_FILES=$MACRO_FILES"
+```
+
+If both conditions are true, spawn a single Agent with the following brief and inputs.
+
+### Agent brief
+
+> You are reviewing Swift macro implementation code for coding-standards violations.
+> Your sole output is a JSON array of findings in REVIEW_SCHEMA format (see below).
+> Do not produce any other text.
+>
+> **Step 1 — Load standards.** Read each of these files from
+> `$REPO/.claude/skills/coding-standards/references/`:
+> - `04-MacroDevelopment.md`
+> - `04-MacroDevelopment/01-MacroBasics.md`
+> - `04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md`
+> - `04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.7-StaticBuilderFunctionsAreProhibited.md`
+> - `04-MacroDevelopment/03-FormattingStandards.md`
+> - `04-MacroDevelopment/04-InliningStandards.md`
+> - `09-Testing/02-MacroTesting.md`
+> - `13-SyntaxTargetOrganization.md`
+>
+> **Step 2 — Read each changed file** listed in `$MACRO_FILES`.
+>
+> **Step 3 — Produce findings.**
+> For every `[M]`-tagged rule violation: `severity: "blocking"`, `category: "macro-standards"`.
+> For style preferences not marked as hard violations: `severity: "warning"`, `category: "macro-standards"`.
+> If no violations are found, return an empty array `[]`.
+
+Substitute `$REPO` and `$MACRO_FILES` with their actual values before passing the brief.
+
+### Merge findings
+
+Append every finding the Agent returns into the main `findings` array. The existing verdict rule applies — any `blocking` finding from this check fails the overall review.
 
 ---
 
