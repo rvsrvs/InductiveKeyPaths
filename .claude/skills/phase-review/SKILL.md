@@ -1,7 +1,7 @@
 ---
 name: phase-review
 description: This skill should be used when a committed phase needs to be verified against the plan before it is recorded as done.
-allowed-tools: [Read, Bash, mcp__xcode-tools__RunAllTests]
+allowed-tools: [Agent, Read, Bash, mcp__xcode-tools__RunAllTests]
 ---
 
 # Phase Review
@@ -61,6 +61,20 @@ Run `RunAllTests` (all targets). Any test failure is immediately **blocking** wi
 For each test file in the diff, read it and classify:
 - **blocking** — entire file has zero assertions, or all test methods disabled (`#if false`, `.skip()`)
 - **warning** — individual test method has zero assertions, or assertion of the form `XCTAssertTrue(true)` / `XCTAssertEqual(x, x)` (vacuous)
+
+---
+
+## Check 4 — Macro coding standards (conditional)
+
+```bash
+MACRO_FILES=$(bash .claude/skills/phase-review/scripts/find-macro-impl-files.sh)
+```
+
+If `$MACRO_FILES` is empty, skip. Otherwise spawn a single Agent using the brief at
+`.claude/skills/phase-review/references/macro-review-brief.md`, substituting `$REPO`
+(`git rev-parse --show-toplevel`) and `$MACRO_FILES` for their placeholder values.
+
+Append every finding the Agent returns into the main `findings` array.
 
 ---
 
