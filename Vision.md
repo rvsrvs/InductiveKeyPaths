@@ -381,6 +381,44 @@ public struct OrgUnitDivisionPath {}
 // OrgUnitDivisionPath.value.casePath == \OrgUnit.Cases.division
 ```
 
+### `@GADT` — enum-to-GADT struct lifting
+
+Lifts a typed enum into GADT form. Apply to an enum that inherits from at least one
+non-system protocol. The macro generates:
+
+- One peer `struct` per enum case (in the enclosing scope), named with PascalCase
+  from the case name; each struct has stored properties matching the case's
+  associated-value parameter list
+- A `#warning` conformance stub inside each generated struct (because the macro has
+  no type-checker access to inspect the target protocol's requirements)
+- An `@available(*, deprecated)` extension on the enum discouraging switch-on-enum usage
+
+Associated-value parameters typed `some P<...>` produce generic type parameters with
+the corresponding conformance constraint:
+
+```swift
+@GADT
+enum MyList<Element>: ListElement {
+    case cons(head: Element, tail: some ListElement<Element>)
+    case empty
+}
+// Generates (peers at the same scope as MyList):
+// struct Cons<Element, Tail: ListElement>: ListElement {
+//     public let head: Element
+//     public let tail: Tail
+//     #warning("Implement ListElement conformance on Cons")
+// }
+// struct Empty<Element>: ListElement {
+//     #warning("Implement ListElement conformance on Empty")
+// }
+```
+
+The target protocol is derived syntactically from the first non-system protocol in the
+enum's inheritance clause. If the inheritance clause contains only system protocols or
+is empty, the macro emits an error. Note that `@GADT` currently requires four
+enhancements before it can replace the hand-written `InductiveKeyPath.{Leaf,Branch}`
+structs — see Plan 2.10 OQ3 for details.
+
 ---
 
 ## The Path Algebra
@@ -634,7 +672,7 @@ importable so callers take on only the dependencies they need.
 | `KeyPathAlgebra` | `~=`, `Hashable`, `Comparable` conformances; subpath/superpath ordering | Path algebra operators on lenses |
 | `CasePathAlgebra` | Same operators applied to `InductiveCasePath` | Path algebra operators on prisms |
 | `OpticsAlgebra` | Cross-optic operators (mixed lens/prism composition) | Affine traversals, mixed-step paths |
-| `OpticsMacros` | `#inductive`, `#keypath`, `@Lens`, `@Prism`, `@Prism(casePath:)`, `@BorrowedWitness` | Macro call sites |
+| `OpticsMacros` | `#inductive`, `#keypath`, `@Lens`, `@Prism`, `@Prism(casePath:)`, `@BorrowedWitness`, `@GADT` | Macro call sites |
 
 `TypeFamilies` is a support target (type-level arithmetic used by the macro plugin) and is
 not intended for direct import.

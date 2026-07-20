@@ -1,6 +1,6 @@
 ---
 name: inductive-keypath
-description: This skill should be used when adding optic paths to a Swift struct or enum using the InductiveKeyPath library.
+description: This skill should be used when the user asks how to use the InductiveKeyPath library, navigate struct hierarchies with lenses, embed or extract enum cases with prisms, compose optic paths, or use @BorrowedWitness, @GADT, or algebra operators.
 metadata:
   type: skill
   short-description: Type-safe optic paths for Swift structs and enums.
@@ -11,7 +11,7 @@ metadata:
 ## Goal
 
 Add type-safe, composable optic paths to Swift types using the `InductiveKeyPath`
-library. Use this skill when you want to:
+library to:
 
 - Navigate multi-hop struct hierarchies without string fragility
 - Compare paths structurally (is A an ancestor of B? are they the same path?)
@@ -60,21 +60,23 @@ Macros:
 ## GADT type hierarchy
 
 ```
-InductiveKeyPathElement<Root, Value>     — base protocol, Sendable, Hashable
-├── InductiveKeyPath.Leaf<Root, Value>   — single-hop key path (First == Value)
-└── InductiveKeyPath.Branch<Root, Next, Tail>  — multi-hop (First == Next)
+InductiveKeyPathElement<Root, Value>          — base protocol, Sendable, Hashable
+├── InductiveKeyPath.Leaf<Root, Value>        — single-hop key path (First == Value)
+└── InductiveKeyPath.Branch<Root, Next, Tail> — multi-hop (First == Next)
 
-InductiveKeyPathVisitor                  — allocation-free GADT elimination via static dispatch
-BorrowedInductiveKeyPathElement<Root, Value>  — ~Copyable borrowed witness (macro-generated)
+InductiveKeyPathVisitor                       — allocation-free GADT elimination via static dispatch
+BorrowedInductiveKeyPathElement<Root, Value>  — ~Copyable, ~Escapable borrowed witness (macro-generated)
+MutableBorrowedInductiveKeyPathElement<Root, Value>  — mutable borrowed witness (macro-generated)
 
-InductiveCasePathElement<Root, Value>    — base protocol for case paths
-├── InductiveCasePath.Leaf<Root, Value>  — single-hop case path
-└── InductiveCasePath.Branch<Root, Next, Tail>  — multi-hop case path
+InductiveCasePathElement<Root, Value>         — base protocol for case paths
+├── InductiveCasePath.Leaf<Root, Value>       — single-hop case path
+└── InductiveCasePath.Branch<Root, Next, Tail> — multi-hop case path
 
-InductiveCasePathVisitor                 — allocation-free GADT elimination for case paths
-BorrowedInductiveCasePathElement<Root, Value>  — ~Copyable borrowed witness (macro-generated)
+InductiveCasePathVisitor                      — allocation-free GADT elimination for case paths
+BorrowedInductiveCasePathElement<Root, Value> — ~Copyable, ~Escapable borrowed witness (macro-generated)
+MutableBorrowedInductiveCasePathElement<Root, Value>  — mutable borrowed witness (macro-generated)
 
-DependentTypes<D>                        — type-level value; conformers have no stored properties
+DependentTypes<D>                             — type-level value; conformers have no stored properties
 ```
 
 ---
@@ -336,6 +338,80 @@ branch.fold(
     branch: { b in print(b.componentKeyPaths) }
 )
 ```
+
+---
+
+## BORROWED WITNESS — zero-heap allocation via `@BorrowedWitness`
+
+`@BorrowedWitness` on a protocol generates a static vtable, a `~Copyable, ~Escapable`
+borrowed witness struct, and scoped entry points for allocation-free dynamic dispatch.
+
+```swift
+// Read-only access (any InductiveKeyPathElement conformer):
+ikpValue.withBorrowedWitness { bw in
+    print(bw.componentKeyPaths)  // [String] — forwarded via vtable
+    print(bw.match)              // .branch or .leaf
+    print(bw.keyPath)            // KeyPath<Root, Value>
+}
+
+// Mutable access — protocol must have get-set properties:
+ikpValue.withMutableBorrowedWitness { mbw in
+    mbw.someSettableProperty = newValue  // mutation forwarded via mutable vtable slot
+}
+```
+
+The generated types are `~Escapable` — they cannot outlive the `withBorrowedWitness`
+closure scope. This is compiler-enforced; no escaping is possible.
+
+**What @BorrowedWitness handles:** non-generic instance properties (`get` and `get set`),
+non-generic instance functions (including `throws` variants), get-only and `get set`
+subscripts, associated-type constraints/defaults, protocol-level `where` clauses.
+
+**Diagnostics:** `static` requirements emit a note (excluded); `init` requirements and
+`async` functions emit errors (incompatible with the synchronous vtable pattern); protocol
+inheritance from non-system types emits a note (requirements not collected).
+
+---
+
+## @GADT — enum-to-GADT struct lifting
+
+`@GADT` lifts a typed enum into GADT form by generating one peer struct per case.
+Apply to an enum that inherits from at least one non-system protocol:
+
+```swift
+@GADT
+enum MyList<Element>: ListElement {
+    case cons(head: Element, tail: some ListElement<Element>)
+    case empty
+}
+// Generated peer structs (at the same scope as MyList, not nested):
+// struct Cons<Element, Tail: ListElement>: ListElement {
+//     public let head: Element
+//     public let tail: Tail
+//     #warning("Implement ListElement conformance on Cons")
+// }
+// struct Empty<Element>: ListElement {
+//     #warning("Implement ListElement conformance on Empty")
+// }
+```
+
+The target protocol is the first non-system protocol in the enum's inheritance clause.
+Each generated struct gets a `#warning` conformance stub — supply the protocol
+implementation on each generated struct. The enum's case constructors are deprecated in favor of the generated structs.
+
+`some P<A, B>` associated-value types produce generic constraints and `where` clauses:
+`tail: some ListElement<Element>` → `Tail: ListElement` generic parameter; free type
+args (those not in the enum's generic params) become unconstrained params with a
+`where Tail.AssocType == FreeVar` clause.
+
+The enum's access modifier (`public`, `package`) and all extra conformances from its
+inheritance clause (`@unchecked Sendable`, `Equatable`, `Hashable`, etc.) are propagated
+verbatim to every generated peer struct.
+
+Note: `@GADT` generates `Leaf`-equivalent structs for `InductiveKeyPath` and
+`InductiveCasePath` but cannot yet generate `Branch`-equivalent structs — Swift enum
+cases cannot declare per-case free type parameters (`Next`). OQ3 items 3–4 (typealias
+stubs and `Branch` generic redesign) are deferred to Plan 2.11.
 
 ---
 

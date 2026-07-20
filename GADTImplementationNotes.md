@@ -147,7 +147,7 @@ The allocation happens inside `FoldVisitor` — not in the visitor protocol itse
 
 ---
 
-## 7. Swift 6.4 `Ref`/`MutableRef` and Hand-Rolled Borrowed Existentials _(implemented in 0.2.9: `@BorrowedWitness` macro, `BorrowedInductiveKeyPathElement`/`BorrowedInductiveCasePathElement`, `withBorrowedWitness`; `~Escapable` deferred to Plan 2.10 pending Package.swift approval)_
+## 7. Swift 6.4 `Ref`/`MutableRef` and Hand-Rolled Borrowed Existentials _(implemented in 0.2.9–0.2.10: `@BorrowedWitness` macro, `BorrowedInductiveKeyPathElement`/`BorrowedInductiveCasePathElement`, `withBorrowedWitness`; `~Escapable` and `MutableBorrowedP`/`withMutableBorrowedWitness` added in 0.2.10)_
 
 SE-0519 (Swift 6.4) introduces:
 - `Ref<Value>`: `Copyable & ~Escapable` — shared (read-only) borrow
@@ -276,11 +276,13 @@ Cross-type equality requires matching `Components` types (same structural type =
 
 ## 10. Macro Work Implied
 
-The analysis points toward two macros worth implementing:
+The analysis pointed toward three macros worth implementing:
 
-1. **`@BorrowedWitness`** — attached macro on a protocol. Generates the static vtable struct, the `~Escapable & ~Copyable` borrowed witness struct, and a `withBorrowedWitness` scoped entry point. Replaces heap-allocating `any Protocol` at function argument sites.
+1. **`@BorrowedWitness`** _(implemented 0.2.9–0.2.10)_ — attached macro on a protocol. Generates the static vtable struct, the `~Escapable & ~Copyable` borrowed witness struct (`BorrowedP`), the mutable variant (`MutableBorrowedP`), and `withBorrowedWitness`/`withMutableBorrowedWitness` scoped entry points. Handles non-generic functions, `throws` functions, subscripts, associated-type constraints/defaults, and protocol `where` clauses. Replaces heap-allocating `any Protocol` at function argument sites.
 
-2. **Embedded-compatible `@inductive`** — freestanding expression macro variant that omits `var keyPath` (requires `appending`) and `componentKeyPaths` (requires `Array`/`String`), using `components` for identity instead. Conditioned on `#if Embedded` or a separate macro name.
+2. **`@GADT`** _(implemented 0.2.10)_ — attached macro on a typed enum. Generates one peer struct per enum case (named with PascalCase from the case name), each conforming to the protocol derived from the enum's inheritance clause. Associated-value parameters typed `some P<...>` produce generic type parameters with the corresponding conformance constraint. Access modifier and all extra conformances (`@unchecked Sendable`, `Equatable`, `Hashable`, etc.) are propagated from the enum's inheritance clause to each peer struct. `some P<A, B>` opaque type args generate `where` clauses for free type variables. Enum case constructors are deprecated in favor of the generated structs. Note: two enhancements remain (OQ3 items 3–4) before `@GADT` can replace `InductiveKeyPath.{Leaf,Branch}` and `InductiveCasePath.{Leaf,Branch}` — `typealias` stub generation and `Branch` generic-parameter redesign. See Plan 2.10 OQ3 and Plan 2.11.
+
+3. **Embedded-compatible `@inductive`** _(future)_ — freestanding expression macro variant that omits `var keyPath` (requires `appending`) and `componentKeyPaths` (requires `Array`/`String`), using `components` for identity instead. Conditioned on `#if Embedded` or a separate macro name.
 
 ---
 

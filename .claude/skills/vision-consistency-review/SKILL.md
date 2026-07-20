@@ -28,6 +28,10 @@ Use the Agent tool with this prompt:
 > - `accept` protocol requirement on `InductiveKeyPathElement` and `InductiveCasePathElement`
 > - `fold` as a protocol requirement (not a default extension) on both element protocols
 > - `enum InductiveKeyPath.Match { case leaf; case branch }` — no type parameters, no associated values
+> - `BorrowedInductiveKeyPathElement: ~Copyable, ~Escapable` and `BorrowedInductiveCasePathElement: ~Copyable, ~Escapable` (Plan 2.10 — both must carry ~Escapable)
+> - `MutableBorrowedInductiveKeyPathElement: ~Copyable, ~Escapable` and `MutableBorrowedInductiveCasePathElement: ~Copyable, ~Escapable` (Plan 2.10 — mutable borrowed witnesses)
+> - `withBorrowedWitness` and `withMutableBorrowedWitness` extensions on `InductiveKeyPathElement` and `InductiveCasePathElement` (Plan 2.10)
+> - `@GADT` macro declared in `Sources/InductiveKeyPath/Macros.swift` and `Sources/InductiveCasePath/Macros.swift` (Plan 2.10)
 > - `enum InductiveCasePath.Match { case leaf; case branch }` — same
 > - `DependentTypes<D>: ~Copyable, ~Escapable` in `Sources/TypeFamilies/`
 > - `CasePathable` with `AllCasePaths` and `allCasePaths` in `Sources/TypeFamilies/`
@@ -72,6 +76,8 @@ Use the Agent tool with this prompt:
 >
 > - `@Lens(keyPath:)` declaration in `Sources/KeyPathAlgebra/AttachedMacros.swift` has a doc comment describing the GADT output
 > - `@Prism(casePath:)` declaration in `Sources/InductiveCasePath/Macros.swift` has a doc comment
+> - `@GADT` declaration in both `Sources/InductiveKeyPath/Macros.swift` and `Sources/InductiveCasePath/Macros.swift` has a doc comment (Plan 2.10)
+> - `@BorrowedWitness` doc comment mentions `~Escapable`, `MutableBorrowed<Protocol>`, and `withMutableBorrowedWitness` (Plan 2.10)
 > - No stale `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` references in doc comments
 
 Report the agent's verdict to the user.
@@ -97,6 +103,10 @@ documented in `Vision.md` and `VisionSupplement.md`.
 - [ ] `CasePathable` with `AllCasePaths` and `allCasePaths` in `Sources/TypeFamilies/`
 - [ ] `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` do NOT exist anywhere in `Sources/`
 - [ ] `AnyInductiveKeyPath` and `AnyInductiveCasePath` do NOT exist anywhere in `Sources/`
+- [ ] `BorrowedInductiveKeyPathElement` and `BorrowedInductiveCasePathElement` are `: ~Copyable, ~Escapable` (Plan 2.10)
+- [ ] `MutableBorrowedInductiveKeyPathElement` and `MutableBorrowedInductiveCasePathElement` exist (Plan 2.10)
+- [ ] `withBorrowedWitness` and `withMutableBorrowedWitness` extensions exist on both element protocols (Plan 2.10)
+- [ ] `@GADT` macro declared in `Sources/InductiveKeyPath/Macros.swift` and `Sources/InductiveCasePath/Macros.swift` (Plan 2.10)
 
 ### 2. Macro Output vs. Vision.md Canonical Examples
 
@@ -144,6 +154,8 @@ For `@Prism(casePath:)` on a struct:
 
 - [ ] `@Lens(keyPath:)` doc comment describes GADT `D` type output
 - [ ] `@Prism(casePath:)` doc comment present and accurate
+- [ ] `@GADT` doc comment present in both `InductiveKeyPath/Macros.swift` and `InductiveCasePath/Macros.swift` (Plan 2.10)
+- [ ] `@BorrowedWitness` doc comment mentions `~Escapable`, `MutableBorrowed<Protocol>`, and `withMutableBorrowedWitness` (Plan 2.10)
 - [ ] No stale `LensTypes`/`PrismTypes`/`OpticPathTypes`/`OpticTypes` in doc comments
 
 ---

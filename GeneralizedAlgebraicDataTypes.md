@@ -1,12 +1,18 @@
 # Generalized Algebraic Data Types in Swift — Analysis and Road Map
 
-> **Implementation status (0.2.9):** `Match<Root, Value>` is redesigned as a parameter-free
+> **Implementation status (0.2.10):** `Match<Root, Value>` is redesigned as a parameter-free
 > `enum Match { case leaf; case branch }` discriminator (§4 below now implemented).
 > `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` are removed —
 > `#inductive` returns concrete GADT types (§2.6, §2a.4, §4.4 describe the removed forms
 > for historical context only). `fold` is a protocol requirement with non-escaping closures.
 > `InductiveKeyPathVisitor`/`accept` provide allocation-free GADT elimination.
-> `@BorrowedWitness` macro generates borrowed-existential infrastructure.
+> `@BorrowedWitness` macro generates full borrowed-existential infrastructure including
+> `~Escapable` lifetime scope, `MutableBorrowedP`/`withMutableBorrowedWitness`, non-generic
+> function and subscript vtable slots, and diagnostics for static/init/inheritance/async
+> requirements.
+> `@GADT` macro (0.2.10) lifts a typed enum into GADT form — generates one peer struct per
+> case conforming to the protocol in the enum's inheritance clause. Direct application to
+> `InductiveKeyPath`/`InductiveCasePath` requires Plan 2.11 enhancements (see Plan 2.10 OQ3).
 
 ## How to Read This Document
 
