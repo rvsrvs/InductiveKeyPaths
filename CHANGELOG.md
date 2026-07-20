@@ -4,6 +4,34 @@
 
 ---
 
+## [Plan 2.10 — Phase 3] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.10 (@BorrowedWitness Feature Completion and @GADT Macro).
+**Phase goal:** Annotate `InductiveKeyPath` and `InductiveCasePath` namespace enums with `@GADT`, verify diff-equivalence, and delete hand-written `Leaf`/`Branch` source files.
+
+### Outcome — NO-GO
+
+Phase 3 was halted at the mandatory diff-equivalence check (Phase 3 Step 2 / Decision D5). The `@GADT` macro cannot generate structs structurally equivalent to the hand-written `Leaf` and `Branch` structs. Specific gaps:
+
+- **Access-level propagation** — macro emits internal structs; hand-written are `public`
+- **`@unchecked Sendable` / `Equatable` / `Hashable`** — not derivable from case syntax
+- **`typealias` stubs** — `typealias First`, `typealias Value` not generated
+- **`where Tail.Root == Next`** — `some P<Root, Value>` constraint produces `Tail: P` but not `where Tail.Root == Next`
+
+Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpose macro. Four required macro enhancements recorded as OQ3 in `Plan2.10.md` for Plan 2.11.
+
+### Changed
+
+- `plans/Plan2.10.md` — Phase 3 checklist updated to reflect no-go outcome; diff-equivalence failure table recorded; OQ3 added to Open Questions documenting four required `@GADT` enhancements for Plan 2.11.
+
+### Build
+
+- Clean build ✓ — No source changes; no-go outcome recorded in plan document only.
+
+---
+
 ## [Plan 2.10 — Phase 2] — 2026-07-20
 
 ### Context
