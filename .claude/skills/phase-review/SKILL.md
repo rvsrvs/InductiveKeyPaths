@@ -71,7 +71,7 @@ MACRO_FILES=$(bash .claude/skills/phase-review/scripts/find-macro-impl-files.sh)
 ```
 
 If `$MACRO_FILES` is empty, skip. Otherwise spawn a single Agent using the brief at
-`.claude/skills/phase-review/scripts/macro-review-brief.md`, substituting `$REPO`
+`.claude/skills/phase-review/references/macro-review-brief.md`, substituting `$REPO`
 (`git rev-parse --show-toplevel`) and `$MACRO_FILES` for their placeholder values.
 
 Append every finding the Agent returns into the main `findings` array.
