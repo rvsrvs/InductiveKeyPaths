@@ -848,25 +848,25 @@ Phase 3 checklist all `[x]` (or Phase 2 if Phase 3 was a no-go).
 
 ### Checklist
 
-- [ ] All new public symbols have `public` modifier and DocC comments
-- [ ] `BorrowedWitnessFeatures.md` quick-reference table updated; §0.1–§10 (except `async`) marked complete
-- [ ] `GADTImplementationNotes.md` exists (create if absent) and updated for Plan 2.10 completions
-- [ ] `GeneralizedAlgebraicDataTypes.md` (CLAUDE.md overview table) reviewed; updated if `@GADT` changes the described workaround
-- [ ] `Vision.md` updated for `@GADT` and (if Phase 3 complete) removal of hand-written GADT struct references
-- [ ] `VisionSupplement.md` updated if it referenced manual GADT struct encoding
-- [ ] `inductive-keypath`, `coding-standards`, `vision-consistency-review` skills updated
-- [ ] `skill-creator` run to check whether `@GADT` or `MutableBorrowedP` warrants a new project skill; CLAUDE.md updated if a new skill is added
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] CLAUDE.md overview table confirmed current (no stale type or namespace names)
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] CHANGELOG entries verified for Phases 1–3 of this plan; any missing entries added before the 0.2.10 summary entry
-- [ ] CHANGELOG entry for 0.2.10 complete (Added / Changed / Removed sections)
-- [ ] Evolution table updated
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols have `public` modifier and DocC comments
+- [x] `BorrowedWitnessFeatures.md` quick-reference table updated; §0.1–§10 (except `async`) marked complete
+- [x] `GADTImplementationNotes.md` exists (create if absent) and updated for Plan 2.10 completions
+- [x] `GeneralizedAlgebraicDataTypes.md` (CLAUDE.md overview table) reviewed; updated if `@GADT` changes the described workaround
+- [x] `Vision.md` updated for `@GADT` and (if Phase 3 complete) removal of hand-written GADT struct references
+- [x] `VisionSupplement.md` updated if it referenced manual GADT struct encoding
+- [x] `inductive-keypath`, `coding-standards`, `vision-consistency-review` skills updated
+- [x] `skill-creator` run to check whether `@GADT` or `MutableBorrowedP` warrants a new project skill; CLAUDE.md updated if a new skill is added
+- [x] Stale skill references removed from CLAUDE.md
+- [x] CLAUDE.md overview table confirmed current (no stale type or namespace names)
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] CHANGELOG entries verified for Phases 1–3 of this plan; any missing entries added before the 0.2.10 summary entry
+- [x] CHANGELOG entry for 0.2.10 complete (Added / Changed / Removed sections)
+- [x] Evolution table updated
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

@@ -70,17 +70,9 @@ All production Swift except macro implementation targets (check `Package.swift`)
 
 ### Build requirement
 
-> **ZERO WARNINGS IS MANDATORY.** `Package.swift` passes `-warnings-as-errors`
-> to every target, so a warning IS a build failure. Do not mark a phase complete
-> until `BuildProject` reports a clean build with an empty error list. Do not
-> suppress warnings with `nonisolated(unsafe)` or `@unchecked Sendable` unless
-> the plan explicitly calls for it and documents why.
-
-### Naming and formatting
-
-- PascalCase for types, camelCase for properties and methods
-- 4-space indentation
-- No comments except where the WHY is non-obvious (not the what)
+> **ZERO WARNINGS IS MANDATORY.** `Package.swift` passes `-warnings-as-errors`.
+> A warning is a build failure. Do not suppress with `nonisolated(unsafe)` or
+> `@unchecked Sendable` unless the plan explicitly calls for it.
 
 ### Migration constraints
 

@@ -37,10 +37,29 @@ public macro GADT() = #externalMacro(
 /// Generates zero-heap-allocation borrowed-existential infrastructure for a protocol.
 ///
 /// Apply to a protocol declaration to generate:
-/// - `<Protocol>VTable<...>` — vtable of `(UnsafeRawPointer) -> ReturnType` closures for non-generic property
-/// requirements
-/// - `Borrowed<Protocol><...>: ~Copyable` — borrowed witness wrapping an `UnsafeRawPointer` and vtable
-/// - `extension <Protocol> { func withBorrowedWitness<R>(...) -> R }` — scoped entry point
+/// - `<Protocol>VTable<...>` — vtable closures for non-generic property, function, and subscript
+///   requirements; getter slots use `UnsafeRawPointer`, setter/mutable subscript slots use
+///   `UnsafeMutableRawPointer`
+/// - `Borrowed<Protocol><...>: ~Copyable, ~Escapable` — borrowed witness wrapping an
+///   `UnsafeRawPointer` and the vtable; lifetime-scoped by the compiler to prevent dangling pointers
+/// - `MutableBorrowed<Protocol><...>: ~Copyable, ~Escapable` — mutable variant generated when the
+///   protocol declares `get set` property or `get set` subscript requirements; wraps
+///   `UnsafeMutableRawPointer`
+/// - `extension <Protocol> { func withBorrowedWitness<R>(...) -> R }` — scoped read-only entry point
+/// - `extension <Protocol> { mutating func withMutableBorrowedWitness<R>(...) -> R }` — scoped
+///   mutable entry point (generated alongside `MutableBorrowed<Protocol>`)
+///
+/// **Handled requirements:** non-generic instance properties (`get` and `get set`), non-generic
+/// instance functions (including `throws` variants), get-only and `get set` subscripts,
+/// associated-type constraints and defaults (propagated to generic parameters), protocol-level
+/// `where` clauses.
+///
+/// **Diagnostics emitted:**
+/// - `static` requirements: note — excluded from vtable
+/// - `init` requirements: error — incompatible with vtable pattern
+/// - Protocol inheritance from non-system protocols: note — requirements not collected; apply
+///   `@BorrowedWitness` to the parent protocol separately or redeclare requirements
+/// - `async` function requirements: error — `withBorrowedWitness` is synchronous by design
 ///
 /// Generic requirements (`fold<R>`, `accept<V>`) are excluded from the vtable;
 /// a compile-time note is emitted for each one skipped.

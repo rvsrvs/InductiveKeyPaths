@@ -67,6 +67,16 @@ head -100 "$REPO/README.md"
 | String interpolation for SwiftSyntax | Node constructors | [04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md](references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md) |
 | `.tab` in macro code | `.spaces(n)` | [04-MacroDevelopment/03-FormattingStandards.md](references/04-MacroDevelopment/03-FormattingStandards.md) |
 
+### `@GADT` and `@BorrowedWitness` conventions **[M]**
+
+`@GADT` is an attached macro on an enum. Apply it only when the enum has at least one
+non-system protocol in its inheritance clause. Use `some Protocol<A, B>` for associated-value
+parameters that need generic constraints on the generated struct.
+
+`~Escapable` witness types: `@BorrowedWitness`-generated `BorrowedP` and `MutableBorrowedP`
+are `~Copyable, ~Escapable`. Do not store them in properties, return them from functions, or
+capture them in `@escaping` closures. Use them only within the scoped entry-point closure.
+
 ---
 
 ## Step 3 — Scope

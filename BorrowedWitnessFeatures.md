@@ -1,5 +1,10 @@
 # BorrowedWitness — Feature Coverage & Upgrade Plan
 
+> **Status (0.2.10 — Plan 2.10):** All sections §0.1–§10 except `async` are now fully
+> implemented. The quick-reference table below reflects the post-Plan-2.10 state.
+> `async` function requirements remain deferred by design (see §10 and Non-Goals in
+> Plan 2.10).
+
 This document catalogues every Swift protocol feature and whether `@BorrowedWitness`
 currently handles it, then provides enough detail to plan an upgrade of
 `Sources/OpticsMacros/BorrowedWitnessMacro.swift`.
@@ -142,21 +147,24 @@ designed alongside, Plan 2.10.
 
 ## Quick-reference table
 
-| Protocol feature | Handled? | Current behaviour if present |
+| Protocol feature | Handled? | Behaviour |
 |---|---|---|
 | `associatedtype Foo` (name only) | Yes | Becomes unconstrained generic param |
-| `associatedtype Foo: Constraint` | **No — constraint dropped** | Constraint silently discarded |
-| `associatedtype Foo = Default` | **No — default dropped** | Default silently discarded |
+| `associatedtype Foo: Constraint` | **Yes (Plan 2.10)** | Propagated to `VTable` and `BorrowedP` generic params |
+| `associatedtype Foo = Default` | **Yes (Plan 2.10)** | Emitted as generic parameter default |
 | `var foo: T { get }` (instance) | Yes | Full vtable slot |
-| `var foo: T { get set }` | **Partial — set missing** | getter only; setter silently lost |
-| `static var foo: T { get }` | **Broken** | Included as instance var → compile error |
-| Non-generic `func f(...) -> T` | **No — silent skip** | No vtable slot, no diagnostic |
-| Generic `func f<R>(...)` | **No — noted** | Skipped with compile-time note |
-| `subscript(k: K) -> V` | **No — silent skip** | No vtable slot, no diagnostic |
-| `init(...)` | **No — silent skip** | No vtable slot, no diagnostic |
-| Protocol inheritance (`Q: P`) | **No** | Inherited requirements not collected |
-| Protocol `where` clause | **No** | Silently dropped from generated types |
-| `throws`/`async` property effects | **No — silent skip** | Effects discarded from vtable type |
+| `var foo: T { get set }` | **Yes (Plan 2.10)** | `MutableBorrowedP` + `withMutableBorrowedWitness` |
+| `static var foo: T { get }` | **Diagnostic — note (Plan 2.10)** | Note emitted; excluded from vtable |
+| Non-generic `func f(...) -> T` | **Yes (Plan 2.10)** | Full vtable slot + forwarding method with labels |
+| `func f(...) throws -> T` | **Yes (Plan 2.10)** | `throws` vtable slot + `throws` forwarding method |
+| `func f(...) async -> T` | **Diagnostic — error (Plan 2.10)** | Error: `withBorrowedWitness` is synchronous |
+| Generic `func f<R>(...)` | Compile-time note | Skipped with note |
+| `subscript(k: K) -> V` (get-only) | **Yes (Plan 2.10)** | Full vtable slot |
+| `subscript(k: K) -> V` (get set) | **Yes (Plan 2.10)** | Two vtable slots via `MutableBorrowedP` |
+| `init(...)` | **Diagnostic — error (Plan 2.10)** | Error: incompatible with vtable pattern |
+| Protocol inheritance (`Q: P`) | **Diagnostic — note (Plan 2.10)** | Note: requirements not collected; apply `@BorrowedWitness` separately |
+| Protocol `where` clause | **Yes (Plan 2.10)** | Propagated to generated structs; `Self`-based requirements emit note |
+| `~Escapable` on witness structs | **Yes (Plan 2.10)** | `BorrowedP: ~Copyable, ~Escapable` (was `~Copyable` only in Plan 2.9) |
 | Access level propagation | Yes | `public`/`package`/`open` forwarded |
 
 ---
@@ -559,22 +567,22 @@ the generated vtable entry would have the wrong type.
 
 ## Implementation order
 
-| Priority | Feature | Gate | Why |
-|---|---|---|---|
-| 0a | §0.1–§0.2 — add `~Escapable` to `BorrowedP` | Package.swift approval (Plan 2.10) | Safety; without it the witness can dangle |
-| 0b | §0.3 — `MutableBorrowedP` + `withMutableBorrowedWitness` | After §0a; SE-0519 (Swift 6.4) | Prerequisite for all mutable features |
-| 1 | §4 — static var diagnostic | None | Silently broken today; one-line modifier check |
-| 2 | §3 — init diagnostic | None | Silently broken; one-line kind check |
-| 3 | §6 — associatedtype constraints | None | Soundness; purely syntactic |
-| 4 | §7 — associatedtype defaults | None | Companion to §6; purely syntactic |
-| 5 | §8 — protocol `where` clause | None | Soundness for constrained protocols |
-| 6 | §5 — inheritance diagnostic | None | Guidance; no type-checker access needed |
-| 7 | §1 — non-generic function requirements | §0a | `isEqual`, `preview`, `review` in `InductiveCasePathElement` |
-| 8 | §10 — `throws` on functions | §0a + §1 | Companion to §1 |
-| 9 | §9 — mutable property note | None | Emit note now; full support requires §0b |
-| 10 | §9 — full mutable borrowed witness | §0b | `get set` properties via `MutableBorrowedP` |
-| 11 | §2 — subscript requirements | §0a | Low priority; not used by library protocols |
+> **Plan 2.10 complete:** all items 0a–11 below are implemented except `async`
+> (deferred by design). The table is preserved for historical reference.
 
-**Phase boundary:** items 1–6 can be implemented in the current plan without any
-Package.swift change. Items 7–11 require Plan 2.10 (§0a) or SE-0519 (§0b) and belong
-in a later plan.
+| Priority | Feature | Gate | Status |
+|---|---|---|---|
+| 0a | §0.1–§0.2 — add `~Escapable` to `BorrowedP` | Package.swift approval | **Done (Plan 2.10 Phase 1)** |
+| 0b | §0.3 — `MutableBorrowedP` + `withMutableBorrowedWitness` | After §0a; SE-0519 (Swift 6.4) | **Done (Plan 2.10 Phase 1)** |
+| 1 | §4 — static var diagnostic | None | **Done (Plan 2.10 Phase 1)** |
+| 2 | §3 — init diagnostic | None | **Done (Plan 2.10 Phase 1)** |
+| 3 | §6 — associatedtype constraints | None | **Done (Plan 2.10 Phase 1)** |
+| 4 | §7 — associatedtype defaults | None | **Done (Plan 2.10 Phase 1)** |
+| 5 | §8 — protocol `where` clause | None | **Done (Plan 2.10 Phase 1)** |
+| 6 | §5 — inheritance diagnostic | None | **Done (Plan 2.10 Phase 1)** |
+| 7 | §1 — non-generic function requirements | §0a | **Done (Plan 2.10 Phase 1)** |
+| 8 | §10 — `throws` on functions | §0a + §1 | **Done (Plan 2.10 Phase 1)** |
+| — | §10 — `async` on functions | — | **Deferred by design** — error diagnostic emitted |
+| 9 | §9 — mutable property note | None | **Done (Plan 2.10 Phase 1)** |
+| 10 | §9 — full mutable borrowed witness | §0b | **Done (Plan 2.10 Phase 1)** |
+| 11 | §2 — subscript requirements | §0a | **Done (Plan 2.10 Phase 1)** |
