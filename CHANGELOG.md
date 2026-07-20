@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2.10 — Phase 2] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.10 (@BorrowedWitness Feature Completion and @GADT Macro).
+**Phase goal:** Implement the `@GADT` attached macro in `OpticsMacros`: given a typed Swift enum with associated-value cases, generate a caseless namespace enum plus one concrete typed constructor struct per case, with each struct conforming to the protocol derived from the enum's declared inheritance clause.
+
+### Added
+
+- `Sources/OpticsMacros/GADTMacro.swift` — `@GADT` macro implementation (`GADTMacro: PeerMacro, ExtensionMacro`): reads the enum's inheritance clause to derive the target protocol name; generates one peer struct per enum case with stored properties matching the case's associated-value parameter list; converts `some Protocol` opaque types into generic type parameters; emits a `#warning` conformance stub inside each struct; adds a deprecation extension on the enum discouraging switch-on-enum usage. Includes `GADTDiagnostic` for `mustBeAttachedToEnum` and `noTargetProtocol` error diagnostics.
+- `Sources/InductiveKeyPath/Macros.swift` — `@GADT` macro declaration added (`@attached(peer, names: arbitrary)` + `@attached(extension, names: arbitrary)`).
+- `Sources/InductiveCasePath/Macros.swift` — Same `@GADT` macro declaration added.
+- `Sources/OpticsMacros/Plugin.swift` — `GADTMacro.self` registered in `providingMacros`.
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests.swift` — 4 snapshot tests: two-case enum (cons/empty list), single-case enum, enum with concrete associated values, and no-target-protocol error diagnostic.
+
+### Build
+
+- Clean build ✓ — all targets compile without errors or warnings; 225/225 tests pass.
+
+---
+
 ## [Plan 2.10 — Phase 1] — 2026-07-20
 
 ### Context

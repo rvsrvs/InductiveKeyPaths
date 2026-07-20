@@ -638,20 +638,20 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] OQ1 and OQ2 resolved; D2 subsection updated before coding begins
-- [ ] `@GADT` macro declared in `OpticsMacros`
-- [ ] `GADTMacro` reads inheritance clause and derives target protocol name
-- [ ] `GADTMacro` generates one peer struct per enum case with correct stored properties
-- [ ] Generated structs have correct generic parameters and constraints
-- [ ] Protocol requirement stubs emit `TODO:` diagnostics
-- [ ] Caseless namespace behavior documented (or implemented via `@attached(extension)`)
-- [ ] Two-case test enum validates generation end-to-end
-- [ ] Snapshot tests pass for all scenarios including error diagnostic
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] OQ1 and OQ2 resolved; D2 subsection updated before coding begins
+- [x] `@GADT` macro declared in `OpticsMacros`
+- [x] `GADTMacro` reads inheritance clause and derives target protocol name
+- [x] `GADTMacro` generates one peer struct per enum case with correct stored properties
+- [x] Generated structs have correct generic parameters and constraints
+- [x] Protocol requirement stubs emit `TODO:` diagnostics
+- [x] Caseless namespace behavior documented (or implemented via `@attached(extension)`)
+- [x] Two-case test enum validates generation end-to-end
+- [x] Snapshot tests pass for all scenarios including error diagnostic
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
