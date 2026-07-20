@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 2.10 — Phase 3 retry] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.10 (@BorrowedWitness Feature Completion and @GADT Macro).
+**Phase goal:** Re-attempt Phase 3 with OQ3 macro enhancements; perform updated diff-equivalence check.
+
+### Changed
+
+- `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — enhanced `@GADT` macro with OQ3 items 1–2 (access-level propagation + extra conformance propagation) and partial OQ3 item 4 (where-clause generation from free type args in `some P<A, B>` opaque types); extracted `GADTPeerGenerics` helper to keep `init(gadtPeer:)` within 18 executable lines
+- `Sources/OpticsMacros/GADTMacro.swift` — updated `GADTMacro.expansion(of:providingPeersOf:in:)` to pass new `extraConformances` and `accessKeyword` parameters to `String.init(gadtPeer:...)`
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests.swift` — added 3 new snapshot tests covering access-level propagation, extra conformance propagation, and `where`-clause generation from free opaque type args
+- `plans/Plan2.10.md` — Phase 3 checklist updated; OQ3 updated to mark items 1–2 resolved and document Branch generic-param blocker (per-case free type variables cannot be expressed in Swift enum syntax)
+
+### Build
+
+- Clean build ✓ — 228 tests pass (225 pre-existing + 3 new GADT snapshot tests); zero swiftlint violations.
+
+### Notes
+
+- Diff-equivalence for `InductiveKeyPath.Leaf` and `InductiveCasePath.Leaf` now PASSES with the enhanced macro.
+- Diff-equivalence for `Branch` structs still FAILS: OQ3 item 4 (per-case free type variable `Next`) is a fundamental Swift language constraint. Phase 3 remains a NO-GO for Branch deletion. Hand-written Branch structs are kept per D5.
+
+---
+
 ## [Plan 2.10 — Phase 5] — 2026-07-20
 
 ### Context

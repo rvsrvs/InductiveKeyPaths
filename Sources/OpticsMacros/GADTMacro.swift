@@ -52,8 +52,10 @@ public struct GADTMacro: PeerMacro, ExtensionMacro {
             return []
         }
         let enumGenericParams = enumDecl.gadtGenericParams
+        let extraConformances = enumDecl.gadtExtraConformances
+        let accessKeyword = enumDecl.gadtAccessKeyword
         return enumDecl.gadtCases.map { c in
-            "\(raw: String(gadtPeer: c, targetProtocol: targetProtocol, enumGenericParams: enumGenericParams))"
+            "\(raw: String(gadtPeer: c, targetProtocol: targetProtocol, extraConformances: extraConformances, enumGenericParams: enumGenericParams, accessKeyword: accessKeyword))"
         }
     }
 
