@@ -917,8 +917,8 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
+- [x] Working tree clean
+- [x] Commit created with correct message format
 - [ ] PR merged to `master` via `/gh-pr-merge`
 - [ ] Tag `0.2.10` applied to the master merge commit (not the worktree branch)
 - [ ] `git describe --tags HEAD` == `0.2.10`

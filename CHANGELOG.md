@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 2.10 — Phase 5] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.10 (@BorrowedWitness Feature Completion and @GADT Macro).
+**Phase goal:** Create the `0.2.10` release commit; tag landing on master after PR merge.
+
+### Changed
+
+- `plans/Plan2.10.md` — Phase 5 checklist items for working tree clean and commit created marked `[x]`
+
+### Build
+
+- Clean build ✓ — working tree clean; all 225 tests pass from Phase 4.
+
+---
+
 ## [0.2.10] — 2026-07-20
 
 ### Context
