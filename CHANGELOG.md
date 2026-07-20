@@ -48,7 +48,7 @@
 
 ---
 
-## [Plan 2.10 — Phase 5] — 2026-07-20
+## [Plan 2.10 — Phase 5 re-run] — 2026-07-20
 
 ### Context
 
@@ -57,11 +57,11 @@
 
 ### Changed
 
-- `plans/Plan2.10.md` — Phase 5 checklist items for working tree clean and commit created marked `[x]`
+- `plans/Plan2.10.md` — Phase 5 checklist items for working tree clean and commit created confirmed `[x]`; re-run follows Phase 3 retry and Phase 4 re-run
 
 ### Build
 
-- Clean build ✓ — working tree clean; all 225 tests pass from Phase 4.
+- Clean build ✓ — working tree clean; all 228/228 tests pass.
 
 ---
 
