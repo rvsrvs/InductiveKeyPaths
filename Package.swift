@@ -6,6 +6,7 @@ import PackageDescription
 /// latent issues early — a warning that ships is a bug waiting to happen.
 let strict: [SwiftSetting] = [
     .unsafeFlags(["-warnings-as-errors"]),
+    .enableExperimentalFeature("Lifetimes"),
 ]
 
 let package = Package(

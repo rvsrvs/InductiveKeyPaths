@@ -4,6 +4,34 @@
 
 ---
 
+## [Plan 2.10 — Phase 1] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.10 (@BorrowedWitness Feature Completion and @GADT Macro).
+**Phase goal:** Fully implement every tracked `@BorrowedWitness` feature in `BorrowedWitnessFeatures.md` (excluding `async`): `~Escapable` on all witness structs; non-generic function and `throws`-function vtable slots; `MutableBorrowedP` and `withMutableBorrowedWitness`; subscript support; and diagnostics for static, init, inheritance, associated-type constraints/defaults, protocol `where` clauses, and mutable properties. Also adds coding-standards-compliant SwiftSyntax extraction to `InductiveCasePathSyntax`.
+
+### Added
+
+- `Sources/InductiveCasePathSyntax/BorrowedWitnessTypes.swift` — Public data types (`AssociatedTypeInfo`, `PropertyRequirement`, `FunctionParam`, `FunctionRequirement`, `SubscriptRequirement`, `CollectedRequirements`, `WhereClauseInfo`) extracted from `OpticsMacros` to `InductiveCasePathSyntax`, per `13-SyntaxTargetOrganization.md` rule on SwiftSyntax extension placement. Types now carry diagnostic node references.
+- `Sources/InductiveCasePathSyntax/ProtocolDeclSyntax+BorrowedWitness.swift` — Extensions on `ProtocolDeclSyntax` (`borrowedWitnessRequirements()`, `borrowedWitnessWhereClause()`, `borrowedWitnessAccessPrefix`, `borrowedWitnessAssociatedTypes`, `borrowedWitnessNonSystemParents`) replacing static methods that previously lived in `OpticsMacros`.
+- `Sources/OpticsMacros/BorrowedWitnessGeneration.swift` — Code generation extension on `BorrowedWitnessMacro.GenerationContext` split from `BorrowedWitnessMacro.swift`.
+- `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests+ProtocolFeatures.swift` — 6 new snapshot tests (mutable property, associated-type constraint, where clause, static var, init, inheritance) as an extension on the existing test suite, resolving swiftlint `file_length` and `type_body_length` violations.
+
+### Changed
+
+- `Package.swift` — Added `enableExperimentalFeature("Lifetimes")` to all targets (user-approved); required for `~Escapable` on witness structs.
+- `Sources/InductiveCasePath/Macros.swift` — Updated `@BorrowedWitness` docstring to reflect full feature set (non-generic functions, mutable witnesses, subscripts).
+- `Sources/InductiveKeyPath/Macros.swift` — Same docstring update.
+- `Sources/OpticsMacros/BorrowedWitnessMacro.swift` — Reduced from 775 to ~270 lines: data types and traversal extracted to `InductiveCasePathSyntax`; generation moved to `BorrowedWitnessGeneration.swift`; `GenerationContext.init` now calls `ProtocolDeclSyntax` extensions; `emitAllDiagnostics` drives all diagnostic emission from returned data.
+- `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests.swift` — Updated 2 existing snapshot tests for `~Escapable` and `@_lifetime(borrow _ptr)`; added 4 new snapshot tests (non-generic function, throws function, public access level propagation); split to keep file under swiftlint thresholds.
+
+### Build
+
+- Clean build ✓ — 221/221 tests pass; zero swiftlint violations; swiftformat: 0 files reformatted at commit time.
+
+---
+
 ## [Plan 2.9 — Phase 6] — 2026-07-19
 
 ### Context

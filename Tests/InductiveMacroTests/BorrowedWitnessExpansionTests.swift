@@ -54,10 +54,11 @@ struct BorrowedWitnessExpansionTests {
                 let name: (UnsafeRawPointer) -> String
             }
 
-            struct BorrowedSampleElement<Root, Value>: ~Copyable {
+            struct BorrowedSampleElement<Root, Value>: ~Copyable, ~Escapable {
                 private let _ptr: UnsafeRawPointer
                 private let _vtable: SampleElementVTable<Root, Value>
 
+                @_lifetime(borrow _ptr)
                 init(_ptr: UnsafeRawPointer, _vtable: SampleElementVTable<Root, Value>) {
                     self._ptr = _ptr
                     self._vtable = _vtable
@@ -83,6 +84,136 @@ struct BorrowedWitnessExpansionTests {
                         }
                         )
                         let bw = BorrowedSampleElement(
+                            _ptr: UnsafeRawPointer(ptr),
+                            _vtable: vtable
+                        )
+                        return body(bw)
+                    }
+                }
+            }
+            """
+        }
+    }
+
+    /// Verifies that a non-generic function requirement is included in the vtable and
+    /// generates a forwarding method with the correct parameter labels.
+    @Test
+    func borrowedWitness_nonGenericFunction_includedInVTable() {
+        assertMacro {
+            """
+            @BorrowedWitness
+            protocol HasFunction {
+                func isEqual(to other: Int) -> Bool
+            }
+            """
+        } diagnostics: {
+            """
+            @BorrowedWitness
+            protocol HasFunction {
+                func isEqual(to other: Int) -> Bool
+                ┬──────────────────────────────────
+                ╰─ ℹ️ @BorrowedWitness: 'isEqual' is a non-generic function — included in vtable
+            }
+            """
+        } expansion: {
+            """
+            protocol HasFunction {
+                func isEqual(to other: Int) -> Bool
+            }
+
+            struct HasFunctionVTable {
+                let isEqual: (UnsafeRawPointer, Int) -> Bool
+            }
+
+            struct BorrowedHasFunction: ~Copyable, ~Escapable {
+                private let _ptr: UnsafeRawPointer
+                private let _vtable: HasFunctionVTable
+
+                @_lifetime(borrow _ptr)
+                init(_ptr: UnsafeRawPointer, _vtable: HasFunctionVTable) {
+                    self._ptr = _ptr
+                    self._vtable = _vtable
+                }
+
+                func isEqual(to other: Int) -> Bool {
+                    _vtable.isEqual(_ptr, other)
+                }
+            }
+
+            extension HasFunction {
+                func withBorrowedWitness<R>(_ body: (borrowing BorrowedHasFunction) -> R) -> R {
+                    withUnsafePointer(to: self) { ptr in
+                        let vtable = HasFunctionVTable(
+                        isEqual: { ptr, other in
+                            UnsafePointer<Self>(OpaquePointer(ptr)).pointee.isEqual(to: other)
+                        }
+                        )
+                        let bw = BorrowedHasFunction(
+                            _ptr: UnsafeRawPointer(ptr),
+                            _vtable: vtable
+                        )
+                        return body(bw)
+                    }
+                }
+            }
+            """
+        }
+    }
+
+    /// Verifies that a `throws` function requirement generates a slot typed
+    /// `(UnsafeRawPointer) throws -> Int` and a `try`-prefixed forwarding method.
+    @Test
+    func borrowedWitness_throwsFunction_includedInVTable() {
+        assertMacro {
+            """
+            @BorrowedWitness
+            protocol CanThrow {
+                func risky() throws -> Int
+            }
+            """
+        } diagnostics: {
+            """
+            @BorrowedWitness
+            protocol CanThrow {
+                func risky() throws -> Int
+                ┬─────────────────────────
+                ╰─ ℹ️ @BorrowedWitness: 'risky' is a non-generic function — included in vtable
+            }
+            """
+        } expansion: {
+            """
+            protocol CanThrow {
+                func risky() throws -> Int
+            }
+
+            struct CanThrowVTable {
+                let risky: (UnsafeRawPointer) throws -> Int
+            }
+
+            struct BorrowedCanThrow: ~Copyable, ~Escapable {
+                private let _ptr: UnsafeRawPointer
+                private let _vtable: CanThrowVTable
+
+                @_lifetime(borrow _ptr)
+                init(_ptr: UnsafeRawPointer, _vtable: CanThrowVTable) {
+                    self._ptr = _ptr
+                    self._vtable = _vtable
+                }
+
+                func risky() throws -> Int {
+                    try _vtable.risky(_ptr)
+                }
+            }
+
+            extension CanThrow {
+                func withBorrowedWitness<R>(_ body: (borrowing BorrowedCanThrow) -> R) -> R {
+                    withUnsafePointer(to: self) { ptr in
+                        let vtable = CanThrowVTable(
+                        risky: { ptr in
+                            try UnsafePointer<Self>(OpaquePointer(ptr)).pointee.risky()
+                        }
+                        )
+                        let bw = BorrowedCanThrow(
                             _ptr: UnsafeRawPointer(ptr),
                             _vtable: vtable
                         )
@@ -120,10 +251,11 @@ struct BorrowedWitnessExpansionTests {
                 public let name: (UnsafeRawPointer) -> String
             }
 
-            public struct BorrowedPublicElement<Root, Value>: ~Copyable {
+            public struct BorrowedPublicElement<Root, Value>: ~Copyable, ~Escapable {
                 private let _ptr: UnsafeRawPointer
                 private let _vtable: PublicElementVTable<Root, Value>
 
+                @_lifetime(borrow _ptr)
                 public init(_ptr: UnsafeRawPointer, _vtable: PublicElementVTable<Root, Value>) {
                     self._ptr = _ptr
                     self._vtable = _vtable

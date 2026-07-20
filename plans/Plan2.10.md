@@ -78,7 +78,7 @@ now generates automatically.
 | Risk | Likelihood | Mitigation |
 |---|---|---|
 | `enableExperimentalFeature("Lifetimes")` requires Package.swift edit — user must approve before Phase 1 proceeds | High | Phase 1 Step 1 is a blocking approval gate; all §0a-gated features are held until approval is received |
-| SE-0519 (`Ref`/`MutableRef`) unavailable on current toolchain — `withMutableBorrowedWitness` cannot use the safe API | Medium | Phase 1 checks availability with a minimal compile probe; falls back to `withUnsafeMutablePointer(to:)` if `MutableRef` is absent |
+| SE-0519 (`Ref`/`MutableRef`) available in Swift 6.4 — but vtable type-erasure prevents direct use in slot signatures | Low | **Probe B confirmed available.** `MutableRef<T>` has no API to extract its underlying pointer; `UnsafeRawPointer` slots cannot hold `~Escapable` typed references. `MutableBorrowedP: ~Escapable` provides the equivalent lifetime safety via the compiler. `withUnsafeMutablePointer(to:)` remains correct. |
 | `@GADT` protocol conformance derivation — determining which protocol the generated structs must conform to requires reading the enum's inheritance clause in a macro context where type information is unavailable | High (known SwiftSyntax limitation) | Phase 2 Step 1 resolves OQ1: use the enum's declared conformances (syntactic, not resolved); see Decision Log D2 |
 | `@GADT` recursive associated-value constraint — `Branch.Tail: InductiveKeyPathElement` cannot be expressed as a simple enum case associated value | Medium | Phase 3 resolves via investigation step before any deletion; fallback is keeping hand-written structs and keeping `@GADT` as a separate general-purpose macro |
 | `@BorrowedWitness` non-generic function requirements change vtable size — existing `withBorrowedWitness` call sites that pattern-match vtable layout may break | Low (no public vtable layout exposure) | The vtable struct is module-internal; no external code depends on its field order |
@@ -97,7 +97,7 @@ now generates automatically.
   (`fold<R>`, `accept<V>`) remain excluded from vtables
 - **`~Escapable` requires `enableExperimentalFeature("Lifetimes")` in Package.swift —
   user must approve this change before Phase 1 proceeds past Step 1**
-- SE-0519 (`MutableRef`) requires Swift 6.4 — probe availability before using
+- SE-0519 (`MutableRef`/`Ref`) confirmed available in Swift 6.4. **Cannot be used in vtable slot signatures**: `MutableRef<T>` is fully opaque (no pointer-extraction API); type-erased `UnsafeRawPointer` slots have no path to a `~Escapable` typed reference. `MutableBorrowedP: ~Escapable` is the correct architectural alternative — it provides the compiler-enforced lifetime guarantee via Swift's own checker rather than the `MutableRef` wrapper.
 - **Approved exception — `UnsafeRawPointer` in vtables:** Vtable entries use
   `UnsafeRawPointer` for type erasure; this is architecturally unavoidable and confined
   to macro-generated code (carried forward from Plan 2.9)
@@ -278,11 +278,15 @@ Plan 2.9 Phase 6 (Commit & Tag) complete `[x]`.
    in Step 1. A compile failure here means the flag was not applied correctly.
 
    **Probe B — SE-0519 `MutableRef`/`Ref` availability** (distinct from `~Escapable`):
-   Attempt to reference `Ref` or `MutableRef` from the Swift standard library (SE-0519,
-   Swift 6.4+). If unavailable on the current toolchain, the fallback for Step 12 is
-   `withUnsafeMutablePointer(to:)` and `withUnsafePointer(to:)`. Note: `~Escapable`
-   (Probe A) and SE-0519 (Probe B) are independent — Probe A can succeed even when
-   `Ref`/`MutableRef` are absent.
+   **Confirmed available in Swift 6.4** (user-confirmed; documentation search verified
+   `MutableRef.init(unsafeAddress:mutating:)` and `Ref.init(unsafeAddress:borrowing:)`).
+   However, `MutableRef<T>` is fully opaque — there is no API to extract the underlying
+   pointer from an existing `MutableRef`. This makes `MutableRef` architecturally
+   incompatible with the vtable type-erasure pattern: `UnsafeRawPointer` vtable slots
+   cannot hold or receive `~Escapable` typed references. Conclusion: use `withUnsafeMutablePointer(to:)`
+   as specified in Step 12; `MutableBorrowedP: ~Escapable` delivers the equivalent
+   lifetime safety via the compiler's own lifetime checker. Note: `~Escapable`
+   (Probe A) and SE-0519 (Probe B) are independent features.
 
 3. **§0.1–§0.2 — Add `~Escapable` to all generated witness structs** (requires Step 1
    approval). In `BorrowedWitnessMacro.swift`, update the struct declaration emitter to
@@ -454,31 +458,52 @@ Plan 2.9 Phase 6 (Commit & Tag) complete `[x]`.
     - Static var, init, and inheritance diagnostics (test that the correct diagnostic
       is emitted)
 
+17. **SwiftSyntax extension placement (coding-standards compliance).** Per
+    `13-SyntaxTargetOrganization.md` and `4.4.8-ExtensionPlacementRequirements.md`,
+    SwiftSyntax traversal logic must live in syntax targets as extensions on SwiftSyntax
+    types, not in the macro plugin as static methods on the macro struct. Extract:
+    - Data types (`AssociatedTypeInfo`, `PropertyRequirement`, `FunctionParam`,
+      `FunctionRequirement`, `SubscriptRequirement`, `CollectedRequirements`,
+      `WhereClauseInfo`) → `InductiveCasePathSyntax/BorrowedWitnessTypes.swift`
+    - Protocol traversal (`borrowedWitnessRequirements()`, `borrowedWitnessWhereClause()`,
+      `borrowedWitnessAccessPrefix`, `borrowedWitnessAssociatedTypes`,
+      `borrowedWitnessNonSystemParents`) → `InductiveCasePathSyntax/ProtocolDeclSyntax+BorrowedWitness.swift`
+      as extensions on `ProtocolDeclSyntax`
+    - Code generation methods → `OpticsMacros/BorrowedWitnessGeneration.swift`
+    - Diagnostic emission (driven by `CollectedRequirements` fields) stays in
+      `OpticsMacros/BorrowedWitnessMacro.swift` via `emitAllDiagnostics`
+    This refactoring also resolves the `swiftlint` `file_length` error (775 → ~270 lines)
+    and `cyclomatic_complexity` warning introduced by the swiftformat reformatting.
+    Split the test type across two files (`BorrowedWitnessExpansionTests.swift` +
+    `BorrowedWitnessExpansionTests+ProtocolFeatures.swift`) to resolve the test file's
+    `file_length` and `type_body_length` warnings.
+
 ### Checklist
 
-- [ ] Package.swift approval obtained from user; `enableExperimentalFeature("Lifetimes")` added
-- [ ] SE-0519 availability probed; fallback approach (if absent) documented in commit message
-- [ ] `~Escapable` added to all generated `BorrowedP` structs (`BorrowedInductiveKeyPathElement`, `BorrowedInductiveCasePathElement`)
-- [ ] §4: Static var emits note, excluded from vtable
-- [ ] §3: Init requirement emits error
-- [ ] §5: Protocol inheritance emits note for each non-system inherited protocol
-- [ ] §6: Associated-type constraints propagated to `VTable` and `BorrowedP` generic params
-- [ ] §7: Associated-type defaults emitted on generated structs
-- [ ] §8: Protocol `where` clause translated for structs; note for untranslatable `Self`-based requirements
-- [ ] §1: Non-generic function requirements generate vtable slots + forwarding methods
-- [ ] §10: `throws` functions generate `throws` vtable slots; `async` functions emit error
-- [ ] §0.3: `MutableBorrowedP` and `withMutableBorrowedWitness` generated for protocols with `get set` requirements
-- [ ] §2: Subscript requirements generate vtable slots (get-only and get-set)
-- [ ] §9: `get set` properties emit note when `MutableBorrowedP` is not generated
-- [ ] `BorrowedInductiveCasePathElement` now exposes `isEqual(to:)`, `preview(_:)`, `review(_:)`
-- [ ] All existing snapshot tests updated for `~Escapable`
-- [ ] New snapshot tests covering all §1–§10 features added
-- [ ] All 212+ existing tests pass
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] Package.swift approval obtained from user; `enableExperimentalFeature("Lifetimes")` added
+- [x] SE-0519 availability probed; fallback approach (if absent) documented in commit message
+- [x] `~Escapable` added to all generated `BorrowedP` structs (`BorrowedInductiveKeyPathElement`, `BorrowedInductiveCasePathElement`)
+- [x] §4: Static var emits note, excluded from vtable
+- [x] §3: Init requirement emits error
+- [x] §5: Protocol inheritance emits note for each non-system inherited protocol
+- [x] §6: Associated-type constraints propagated to `VTable` and `BorrowedP` generic params
+- [x] §7: Associated-type defaults emitted on generated structs
+- [x] §8: Protocol `where` clause translated for structs; note for untranslatable `Self`-based requirements
+- [x] §1: Non-generic function requirements generate vtable slots + forwarding methods
+- [x] §10: `throws` functions generate `throws` vtable slots; `async` functions emit error
+- [x] §0.3: `MutableBorrowedP` and `withMutableBorrowedWitness` generated for protocols with `get set` requirements
+- [x] §2: Subscript requirements generate vtable slots (get-only and get-set)
+- [x] §9: `get set` properties emit note when `MutableBorrowedP` is not generated
+- [x] `BorrowedInductiveCasePathElement` now exposes `isEqual(to:)`, `preview(_:)`, `review(_:)`
+- [x] All existing snapshot tests updated for `~Escapable`
+- [x] New snapshot tests covering all §1–§10 features added
+- [x] SwiftSyntax extension placement: data types in `BorrowedWitnessTypes.swift`; traversal in `ProtocolDeclSyntax+BorrowedWitness.swift` (InductiveCasePathSyntax); generation in `BorrowedWitnessGeneration.swift`; all swiftlint violations resolved
+- [x] All 212+ existing tests pass
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

@@ -12,8 +12,8 @@ import TypeFamilies
 ///
 /// Generic requirements (`fold<R>`, `accept<V>`) are excluded from the vtable;
 /// a compile-time note is emitted for each one skipped.
-@attached(peer, names: prefixed(Borrowed), suffixed(VTable))
-@attached(extension, names: named(withBorrowedWitness))
+@attached(peer, names: prefixed(Borrowed), prefixed(MutableBorrowed), suffixed(VTable))
+@attached(extension, names: named(withBorrowedWitness), named(withMutableBorrowedWitness))
 public macro BorrowedWitness() = #externalMacro(
     module: "OpticsMacros",
     type: "BorrowedWitnessMacro"
