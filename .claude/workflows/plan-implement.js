@@ -76,14 +76,16 @@ phase('Discover')
 const [ledger, planData] = await parallel([
   () => agent(
     `Run: cat "$(git rev-parse --show-toplevel)/.claude/progress/Plan${args.plan}.md" 2>/dev/null || echo "[]"\n` +
-    `Parse the output as a list of completed phase IDs (lines beginning with "Phase ").\n` +
-    `If the file is absent or empty, return completedPhases: [].`,
+    `Parse the output as a list of completed phase IDs.\n` +
+    `Each line beginning with "Phase " records a completed phase. Extract just the ordinal after "Phase " and before ":" or any other character — for example "Phase 1: ..." → "1", "Phase 2.1: ..." → "2.1".\n` +
+    `Return those ordinals as completedPhases. If the file is absent or empty, return completedPhases: [].`,
     { schema: LEDGER_SCHEMA, label: 'ledger', phase: 'Discover' }
   ),
   () => agent(
     `Read Plan${args.plan}.md at the repo root.\n` +
     `Return the ordered list of ALL phases (including Exports and Commit & Tag).\n` +
-    `For each phase, provide its id (Dewey-decimal string), title, and isFinal: true only for the last phase (Commit & Tag).`,
+    `For each phase, provide its id, title, and isFinal: true only for the last phase (Commit & Tag).\n` +
+    `The id must be exactly the ordinal from the "## Phase N:" header — for example "## Phase 1:" → id "1", "## Phase 2.1:" → id "2.1". Never prepend the plan number or use "/" separators.`,
     { schema: PHASES_SCHEMA, label: 'parse-plan', phase: 'Discover' }
   ),
 ])
