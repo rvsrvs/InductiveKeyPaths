@@ -5,8 +5,8 @@
 # State rules:
 #   MISSING    — plans/Plan<N>.md does not exist
 #   UNREVIEWED — plan file exists; no checklist item has [x]
-#   IN_PROGRESS — at least one [x] but at least one [ ] or [~]
-#   COMPLETE   — every checklist item is [x] (no [ ] or [~])
+#   IN_PROGRESS — at least one [x] but at least one [ ] or [~] or [!]
+#   COMPLETE   — every checklist item is [x] (no [ ], [~], or [!])
 
 set -euo pipefail
 
@@ -24,9 +24,9 @@ if [[ ! -f "$PLAN_FILE" ]]; then
     exit 0
 fi
 
-# Count checked items [x] and unchecked/in-progress items [ ] / [~]
-CHECKED=$(grep -c '\- \[x\]' "$PLAN_FILE" 2>/dev/null || true)
-UNCHECKED=$(grep -c '\- \[ \]\|\- \[~\]' "$PLAN_FILE" 2>/dev/null || true)
+# Count checked items [x] and unchecked/in-progress/blocked items [ ] / [~] / [!]
+CHECKED=$(grep -cE '^\- \[x\]' "$PLAN_FILE" 2>/dev/null || true)
+UNCHECKED=$(grep -cE '^\- \[ \]|^\- \[~\]|^\- \[!\]' "$PLAN_FILE" 2>/dev/null || true)
 
 if [[ "$CHECKED" -eq 0 ]]; then
     echo "UNREVIEWED"

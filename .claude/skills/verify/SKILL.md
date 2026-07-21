@@ -32,11 +32,16 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
 
    ```bash
    REPO=$(git rev-parse --show-toplevel)
+   PHASE_ARG="${PHASE_ARG:-}"
    # Get files to review (exits 1 with error message if context is insufficient):
    FILES=$(bash "$REPO/.claude/skills/verify/scripts/get-verify-files.sh" ${PHASE_ARG:+--phase "$PHASE_ARG"})
    # If --phase supplied, verify plan exists:
    if [[ -n "$PHASE_ARG" ]]; then
-     bash "$REPO/.claude/skills/verify/scripts/check-plan-exists.sh" "$PHASE_ARG"
+     PLAN_STATUS=$(bash "$REPO/.claude/skills/verify/scripts/check-plan-exists.sh" "$PHASE_ARG")
+     if [[ "$PLAN_STATUS" == "MISSING" ]]; then
+       echo "Plan file plans/Plan<N>.md not found. Check the --phase argument."
+       exit 1
+     fi
    fi
    ```
 

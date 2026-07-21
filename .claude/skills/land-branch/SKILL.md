@@ -67,7 +67,8 @@ Invoke `/gh-pr-create`.
 If `PR_TITLE` is non-empty, pass the title to `/gh-pr-create`.
 If `PR_BODY` is non-empty, pass the body to `/gh-pr-create`.
 
-If `/gh-pr-create` fails or reports that a PR already exists, stop and report the outcome.
+If `/gh-pr-create` reports that a PR already exists, capture the existing PR URL and continue.
+If `/gh-pr-create` fails for any other reason, stop and report the outcome.
 Do not proceed unless a PR URL is confirmed.
 
 ---
@@ -80,7 +81,7 @@ Invoke `/gh-pr-review`.
 
 `/gh-pr-review` calls `/verify --effort low` internally. If the verdict is NO-GO, stop:
 
-> PR review returned NO-GO. Fix the Must-fix findings, push the fixes, and re-invoke `/land-branch --resume-after-push`.
+> PR review returned NO-GO. Fix the Must-fix findings, run `/git-push` to push the fixes, then re-invoke `/land-branch --resume-after-push`. (Step 2 will detect the existing PR and continue without creating a duplicate.)
 
 If `PAUSE_BEFORE_MERGE` is true: stop and report:
 
