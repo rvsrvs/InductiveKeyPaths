@@ -38,7 +38,9 @@ A distilled summary of its 14 principles lives permanently at:
 
 Implementers should read that file at the start of each phase for orientation.
 
-### Skill deliverables vs. deferred
+### Delivered vs. deferred
+
+> This plan delivers only `.claude/` skills — no Swift source changes. Domain-layer types (Lenses, Prisms, Traversals) are unchanged.
 
 | Skill | Plan 2.12 end state |
 |---|---|
@@ -84,7 +86,7 @@ Implementers should read that file at the start of each phase for orientation.
 
 ## Global Constraints
 
-- No Swift changes — every phase checklist omits Swift build/format/lint steps.
+- No Swift changes — every phase checklist omits Swift build steps (XcodeRefreshCodeIssuesInFile, BuildProject) but retains format, lint, and code-review gates.
 - Script files must pass `shellcheck --severity=style` with zero errors or warnings.
 - Skill `description:` fields: third-person, WHEN-only, ≤ 500 characters, no nuance clauses.
 - Step numbering in all skill bodies: sequential integers only (0, 1, 2, …).
@@ -102,8 +104,10 @@ Implementers should read that file at the start of each phase for orientation.
 | 4 | land-branch skill | `/land-branch` push/PR/merge pipeline |
 | 5 | Update callers | `phase-implement` delegates to `land-branch`; `gh-pr-review` uses `verify` |
 | 6 | Principle embedding | Repeatable-process rule in `CLAUDE.md` and `skill-creator` standards |
-| 7 | Skill graph + Index | Regenerate `figures/skill-graph.*`; register Plan 2.12 in `plans/INDEX.md` |
+| 7 | Exports, Docs, CHANGELOG | `skill-creator` for all new skills; CHANGELOG; skill graph; INDEX.md |
 | 8 | Commit & Tag | `0.2.12` annotated tag |
+
+> **Phase 0 — Housekeeping:** omitted — Plans 2.10 and 2.11 were skills-only with no trailing uncommitted changes; the `0.2.9` tag is correctly placed.
 
 ---
 
@@ -117,6 +121,8 @@ Implementers should read that file at the start of each phase for orientation.
 | D4 | `land-branch` covers all `phase-implement` edge cases before delegation | `phase-implement` inline path is kept until Phase 5 confirms parity | Immediate switch vs. parallel path | Parallel path during Phase 4; inline path removed in Phase 5 |
 | D5 | Tiered verdict: Must-fix blocks; Should-fix fixes immediately; Informational files git-bug | Nothing silently dropped | Flat verdict vs. tiered | Three tiers; Informational always files a `git-bug` |
 | D6 | Article embedded as principle summary, not verbatim text | Verbatim text is too large; principles are what matter | Full text vs. summary | 14-idea summary in `references/graph-engineering-with-claude.md` |
+
+> **Note:** This plan delivers no Swift source changes. Decision Log subsections omit code example blocks; all decisions concern skill structure and process, not Swift API design.
 
 ### D1 — Repeatable processes are always scripted
 
@@ -158,10 +164,11 @@ No finding from any dimension may be silently discarded.
 
 ### D6 — Article reference as 14-idea summary
 
-The graph-engineering article is long-form. The reference file captures the essence of
-each of the 14 ideas in one sentence. Implementers who need the full argument use
-`/x-reader` to fetch the live article; the summary provides orientation without a
-network round-trip.
+The graph-engineering article (`https://x.com/0xCodez/status/2079165300625330317`) is
+long-form. The reference file captures the essence of each of the 14 ideas in one sentence.
+Implementers who need the full argument use `/x-reader` to fetch the live article; the
+summary provides orientation without a network round-trip. The original URL is embedded
+in the summary file so the source is always traceable.
 
 ---
 
@@ -198,7 +205,7 @@ Plan 2.9 Phase N (Commit & Tag) complete `[x]`.
 2. Write the article principle summary to `.claude/skills/x-reader/references/graph-engineering-with-claude.md`.
 
    The file must:
-   - Name the article title and author handle
+   - Name the article title, author handle, and original URL: `https://x.com/0xCodez/status/2079165300625330317`
    - List all 14 ideas, each with a one-sentence essence (no more)
    - Highlight which ideas directly motivated this plan: ideas 7 (diamond), 8 (router), 14 (skill graph)
 
@@ -215,10 +222,13 @@ Plan 2.9 Phase N (Commit & Tag) complete `[x]`.
 - [ ] URL → post ID extraction handled; error on invalid URL
 - [ ] Article fetch uses `post.fields: article`; falls back to post text when no article field
 - [ ] `references/graph-engineering-with-claude.md` exists and names all 14 ideas
+- [ ] Article title, author handle, and original URL (`https://x.com/0xCodez/status/2079165300625330317`) present in the summary file
 - [ ] Ideas 7, 8, and 14 are explicitly called out as motivating this plan
 - [ ] `x-reader` added to `categories.md` under `util`
 - [ ] `/skill-review x-reader` — zero Must-fix findings
 - [ ] `/script-review` on all `.sh` files — zero Must-fix findings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run on all new files; violations fixed
 
 ---
@@ -266,7 +276,7 @@ Phase 1 checklist all `[x]`.
 
    Collect findings from all dimensions. For each finding:
    - **Must-fix** — add to the blocking list; `verify` returns NO-GO after synthesis
-   - **Should-fix** — fix inline immediately; re-run the affected dimension to confirm; then continue
+   - **Should-fix** — fix inline immediately; re-invoke the affected standalone skill (e.g., `/code-review` or `/vision-consistency-review`) on the changed files to confirm the fix resolves the finding; then continue
    - **Informational** — surface in the report AND file a `git-bug` via `/log-bug`
 
    After all Should-fix items are resolved: return the final verdict (GO / NO-GO).
@@ -285,6 +295,8 @@ Phase 1 checklist all `[x]`.
 - [ ] Must-fix → NO-GO; Should-fix → fixed inline before verdict; Informational → git-bug filed
 - [ ] Dedup across dimensions
 - [ ] `/skill-review verify` — zero Must-fix findings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run on all new files; violations fixed
 
 ---
@@ -298,7 +310,7 @@ as `missing | unreviewed | in-progress | complete` and routes to the appropriate
 
 ### Interfaces
 
-- **Consumes:** `plan-review`, `plan-implement`, `phase-implement` skills; `plans/PlanN.md` files
+- **Consumes:** `plan-review`, `plan-implement` skills; `plans/PlanN.md` files
 - **Produces:** `.claude/skills/plan-lifecycle/skill.md`, `scripts/detect-plan-state.sh`
 
 ### Prerequisites
@@ -347,6 +359,8 @@ Phase 2 checklist all `[x]`.
 - [ ] Routing to sub-skills is explicit (not ambiguous prose)
 - [ ] `/script-review detect-plan-state.sh` — zero Must-fix findings
 - [ ] `/skill-review plan-lifecycle` — zero Must-fix findings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run on all new files; violations fixed
 
 ---
@@ -376,8 +390,10 @@ Phase 3 checklist all `[x]`.
 
    The skill must accept all flags that `phase-implement` currently passes to the constituent skills:
    - `--pause-before-pr` — pause after push, before creating PR
+   - `--resume-after-push` — resume a previously paused run starting from the PR-create step
    - `--pause-before-merge` — pause after PR review, before merge
-   - `--dry-run` — log each step without executing (if `phase-implement` supports this)
+   - `--resume-after-review` — resume a previously paused run starting from the merge step
+   - `--dry-run` — log each step without executing (Phase 4 Step 0 scout must confirm whether `phase-implement` currently uses this flag; implement if present, explicitly omit if absent)
    - `--pr-title TEXT` and `--pr-body TEXT` — forwarded to `gh-pr-create`
 
    Sequence:
@@ -388,7 +404,12 @@ Phase 3 checklist all `[x]`.
    5. If `--pause-before-merge`: stop and report; caller must re-invoke with `--resume-after-review`
    6. `/gh-pr-merge`
 
-2. Run `/skill-review land-branch`. Fix all Must-fix findings.
+2. Register `land-branch` in `.claude/skills/skill-graph/references/categories.md` under
+   the `gitpr` category. Registration is required here — Phase 5 invokes `/land-branch`
+   as a slash command, which requires the skill to be registered and resolvable before
+   Phase 5 begins.
+
+3. Run `/skill-review land-branch`. Fix all Must-fix findings.
 
 ### Checklist
 
@@ -397,7 +418,10 @@ Phase 3 checklist all `[x]`.
 - [ ] All flags from `phase-implement`'s inline path are covered
 - [ ] `--pause-before-pr` and `--pause-before-merge` implemented as explicit stops
 - [ ] Sequence is: push → create → review (via verify) → merge
+- [ ] `land-branch` added to `categories.md` under `gitpr` (required before Phase 5 invokes it)
 - [ ] `/skill-review land-branch` — zero Must-fix findings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run on all new files; violations fixed
 
 ---
@@ -429,8 +453,17 @@ Phase 4 checklist all `[x]`.
    ```
    /land-branch [flags derived from phase-implement arguments]
    ```
-   Keep the inline path commented out (not deleted) until `/verify` confirms parity.
-   After confirming parity: delete the inline path.
+   Sequence within this step:
+   a. Comment out (do not delete) the inline path.
+   b. For each flag combination `phase-implement` could pass, verify parity:
+      - If `--dry-run` was confirmed present by the Phase 4 scout: run
+        `/land-branch --dry-run [flags]` and confirm the logged step sequence
+        matches the inline path's steps in the same order.
+      - If `--dry-run` was confirmed absent: read `land-branch/skill.md` directly
+        and compare the sequence of sub-skill calls against the inline path for each
+        flag combination.
+      Parity means: same steps, same order, all pause/resume flag behaviors reproduced.
+   c. Once all flag combinations confirm parity, delete the commented-out inline path.
 
 2. Update `gh-pr-review/skill.md`.
 
@@ -452,10 +485,13 @@ Phase 4 checklist all `[x]`.
 ### Checklist
 
 - [ ] `phase-implement` delegates final-phase path to `land-branch`
-- [ ] `phase-implement`'s inline path is confirmed deleted (not just commented out)
+- [ ] Parity confirmed for all flag combinations — `land-branch` reproduces inline path behavior for each
+- [ ] `phase-implement`'s inline path deleted after parity confirmed
 - [ ] `gh-pr-review` uses `/verify --effort low`
 - [ ] Other caller evaluation documented
 - [ ] `/skill-review` run on all modified skills — zero Must-fix findings
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run on all changed files; violations fixed
 
 ---
@@ -501,21 +537,23 @@ Phase 5 checklist all `[x]`.
 - [ ] `skill-creator` references `CLAUDE.md` for the principle (no duplication)
 - [ ] `/skill-review skill-creator` — zero Must-fix findings
 - [ ] `/context-review` — zero Must-fix items
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run on all changed files; violations fixed
 
 ---
 
-## Phase 7 — Skill graph and Index
+## Phase 7 — Exports, Docs, CHANGELOG
 
 ### Goal
 
-Regenerate the skill invocation graph to include the four new skills, and register
-Plan 2.12 in `plans/INDEX.md`.
+Finalise skill registrations via `skill-creator`, update CLAUDE.md and CHANGELOG,
+regenerate the skill invocation graph, and register Plan 2.12 in `plans/INDEX.md`.
 
 ### Interfaces
 
-- **Consumes:** All skill directories; `skill-graph` skill; `plan-archive/scripts/plan-index.sh`
-- **Produces:** Updated `figures/skill-graph.*`, updated `categories.md`, updated `plans/INDEX.md`
+- **Consumes:** All skill directories; `skill-graph` skill; `plan-archive/scripts/plan-index.sh` (existing); `skill-creator` skill
+- **Produces:** Skill files audited and updated via `/skill-creator`; updated `figures/skill-graph.*`; updated `categories.md`; updated `plans/INDEX.md`; CHANGELOG entries for Phases 1–6; updated CLAUDE.md
 
 ### Prerequisites
 
@@ -523,34 +561,73 @@ Phase 6 checklist all `[x]`.
 
 ### Steps
 
-1. Update `.claude/skills/skill-graph/references/categories.md`.
+0. Run `/skill-creator` for each new and modified skill in SDO-compliance audit mode
+   (skill files were written in Phases 1–4 and modified in Phase 5; this step confirms
+   they meet all `skill-creator` standards and fixes any Must-fix findings before final
+   export):
 
-   - Add `x-reader` to `util`
+   ```
+   /skill-creator x-reader
+   /skill-creator verify
+   /skill-creator plan-lifecycle
+   /skill-creator land-branch
+   /skill-creator gh-pr-review
+   /skill-creator phase-implement
+   ```
+
+1. Audit CLAUDE.md skill listings: verify all four new skills (and the two updated skills)
+   appear with correct `description:` fields (third-person, WHEN-only, ≤ 500 chars, no
+   nuance clauses). Add any missing entries.
+
+2. Verify CLAUDE.md reference table — confirm no stale type or namespace names
+   introduced by this plan remain in the Key reference documents table.
+
+3. Remove any stale skill references from CLAUDE.md.
+
+4. Run `/context-review`; resolve all Must-fix items before proceeding.
+
+5. Add CHANGELOG entries for each of Phases 1–6. Verify all entries are accurate
+   and none are missing.
+
+6. Update `.claude/skills/skill-graph/references/categories.md`.
+
    - Add `verify` to `review`
    - Add `plan-lifecycle` to `plan`
-   - Add `land-branch` to `gitpr`
 
-2. Run `/skill-graph` (full graph, no `--focus`). This regenerates `figures/skill-graph.*`.
+   (`x-reader` registered under `util` in Phase 1 Step 3; `land-branch` registered
+   under `gitpr` in Phase 4 Step 2.)
 
-3. Register Plan 2.12 in `plans/INDEX.md`:
+7. Run `/skill-graph` (full graph, no `--focus`). This regenerates `figures/skill-graph.*`.
+
+8. Register Plan 2.12 in `plans/INDEX.md`:
 
    ```bash
-   REPO=$(git rev-parse --show-toplevel)
-   bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
+   repo=$(git rev-parse --show-toplevel)
+   bash "$repo/.claude/skills/plan-archive/scripts/plan-index.sh" \
        add 2.12 "Meta-skills: Graph-Driven Skill Orchestration" 0.2.12
    ```
 
-4. Verify the rendered graph visually: all four new skills appear; new invocation edges are correct.
+9. Verify the rendered graph visually: all four new skills appear; new invocation edges are correct.
 
 ### Checklist
 
-- [ ] `categories.md` updated with all four new skills
+- [ ] `/skill-creator` run for all four new skills (x-reader, verify, plan-lifecycle, land-branch)
+- [ ] `/skill-creator` run for both modified skills (gh-pr-review, phase-implement)
+- [ ] All new and modified skills have complete YAML frontmatter with third-person, WHEN-only `description:` field ≤ 500 chars
+- [ ] CLAUDE.md updated to list all four new skills; no stale entries
+- [ ] Stale skill references removed from CLAUDE.md
+- [ ] `/context-review` — zero Must-fix items
+- [ ] CHANGELOG entries added for all phases (1–6)
+- [ ] Any overall-progress tables in CHANGELOG.md updated
+- [ ] `categories.md` updated with `verify` and `plan-lifecycle` (`x-reader` registered in Phase 1; `land-branch` registered in Phase 4)
 - [ ] `/skill-graph` completes without error; `figures/skill-graph.png` renders cleanly
 - [ ] All four new skills visible in the rendered graph
 - [ ] `verify` shown invoking `code-review`, `vision-consistency-review`, and `phase-review`
 - [ ] `land-branch` shown invoking `git-push`, `gh-pr-create`, `gh-pr-review`, `gh-pr-merge`
 - [ ] `plan-lifecycle` shown invoking `plan-review` and `plan-implement`
 - [ ] Plan 2.12 registered in `plans/INDEX.md`
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run on all changed files; violations fixed
 
 ---
@@ -561,15 +638,20 @@ Phase 6 checklist all `[x]`.
 
 Create the `0.2.12` release commit and annotated tag.
 
+### Interfaces
+
+- **Consumes:** Phase 7 Produces (updated skill files, CHANGELOG, CLAUDE.md, figures, INDEX.md)
+- **Produces:** `0.2.12` annotated git tag
+
 ### Prerequisites
 
 Phase 7 checklist all `[x]`.
 
 ### Steps
 
-1. `git status` — confirm working tree is clean.
-2. Stage any files not yet committed.
-3. Commit with message:
+0. `git status` — confirm working tree is clean.
+1. Stage any files not yet committed.
+2. Commit with message:
 
    ```
    Plan 2.12 · Phase 8 — Commit & Tag
@@ -582,7 +664,7 @@ Phase 7 checklist all `[x]`.
    Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
    ```
 
-4. Tag:
+3. Tag:
 
    ```bash
    git tag -a 0.2.12 -m "Plan 2.12 complete — meta-skills: verify, plan-lifecycle, land-branch, x-reader"
@@ -595,9 +677,7 @@ Phase 7 checklist all `[x]`.
 - [ ] Commit created with correct message format
 - [ ] Tag `0.2.12` on HEAD
 - [ ] `git describe --tags HEAD` == `0.2.12`
+- [ ] `swiftformat .` run; reformatted files staged
+- [ ] `swiftlint` reports zero violations
+- [ ] `code-review` skill (low effort) run on all changed files; violations fixed
 
----
-
-## Open Questions
-
-None. All questions from the interview were resolved.
