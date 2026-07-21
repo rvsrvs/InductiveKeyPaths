@@ -63,25 +63,40 @@ including it.
 
 ---
 
-## Step 3: Apply category groupings
+## Step 3: Filter to focus subgraph (when --focus is given)
+
+Skip this step for a full graph. When `--focus SKILL` was specified:
+
+1. Start with `reachable = {SKILL}` and `queue = [SKILL]`.
+2. While the queue is non-empty: pop the front item, find all edges where it is the
+   source, add each target to `reachable` (and the queue if not already seen).
+3. Repeat until the queue is empty.
+4. Discard every edge where the source is not in `reachable`.
+5. Discard every skill not in `reachable` from the node list.
+
+The resulting edge set is the transitive closure of invocations reachable from SKILL.
+
+---
+
+## Step 4: Apply category groupings and generate Mermaid code
 
 Read `references/categories.md` for the canonical category → skill mapping.
 
 Skills added since the reference was written should be assigned to the closest existing
 category based on their description frontmatter. Do not create new categories.
 
----
+**Full graph** — produce a `flowchart LR` with one `subgraph` block per category.
 
-## Step 4: Generate Mermaid code
+**Focused graph** (--focus given) — produce a `flowchart LR` with **no subgraphs**.
+Flat layout is cleaner for small node sets. The focal skill node gets a thick border
+to make it visually prominent: add `stroke-width:3px` to its inline style.
 
-Produce a `flowchart LR` diagram. Structure:
+Both layouts:
 
-1. One `subgraph` block per category, using the category labels from `references/categories.md`
-2. Node IDs use the exact skill directory name (kebab-case)
-3. Node labels: same as ID but with spaces, title-cased (e.g. `plan-implement` → `Plan Implement`)
-4. Invocation edges use solid arrows (`-->`) with no label
-5. "reads-from" relationships (one skill reads another's reference files without invoking it
-   as a user-facing skill) use dashed arrows (`-.->`) labelled `reads`
+- Node IDs: exact skill directory name (kebab-case)
+- Node labels: title-cased with spaces (e.g. `plan-implement` → `Plan Implement`)
+- Invocation edges: solid arrows (`-->`) with no label
+- "reads-from" edges: dashed arrows (`-.->`) labelled `reads`
 
 Apply `classDef` styles to distinguish categories visually:
 
@@ -104,6 +119,9 @@ Determine the output path:
 
 - If `--output` was given, use that path.
 - Otherwise, `figures/skill-graph.md` relative to the repo root.
+
+When invoked from `skill-review` for a local skill graph, `--output` will be
+`.claude/skills/SKILL/graph.md`. Derive `.mmd` and `.png` from that stem.
 
 Derive the `.mmd` path by replacing the `.md` extension with `.mmd`.
 
@@ -151,9 +169,10 @@ If rendering fails (syntax error): fix the `.mmd` and `.md` files and retry. Rep
 3 times. Report any unfixed errors.
 
 If rendering succeeds: read the PNG and verify:
-- Every skill appears exactly once (no duplicates, no missing skills)
+- Every skill in the node set appears exactly once (no duplicates, no omissions)
 - Arrows point in the correct direction (caller → callee)
-- Subgraph labels match the category names from `references/categories.md`
+- Full graph: subgraph labels match the category names from `references/categories.md`
+- Focused graph: focal skill node is visually prominent (thick border)
 
 Score on a 10-point scale (10 = perfect, 9 = excellent, ≤ 6 = arrow failures). Accept only ≥ 9. If lower, fix
 and re-render.

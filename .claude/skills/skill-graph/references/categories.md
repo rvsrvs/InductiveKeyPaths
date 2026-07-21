@@ -3,6 +3,13 @@
 Canonical groupings for the skill-graph diagram. Each skill belongs to exactly one category.
 When a new skill is added, assign it to the closest existing category — do not add new categories.
 
+## Local skill graphs
+
+`skill-review` saves a focused graph for each reviewed skill at
+`.claude/skills/SKILL/graph.{mmd,md,png}`. Staleness is checked by
+`scripts/graph-stale.sh SKILL` before every review; a stale or missing graph
+is regenerated automatically.
+
 ## plan — Plan Lifecycle
 
 Skills that operate on an entire PlanN.md document.
