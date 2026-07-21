@@ -54,6 +54,7 @@ Skills that analyse code, documentation, or design for correctness.
 | Skill | Notes |
 |---|---|
 | code-review | Dispatch multi-dimension code review to a fresh agent |
+| verify | Fan-out verification diamond: code-review, vision-consistency-review, phase-review |
 | law-verify | Verify optic laws (lens, prism, algebra) |
 | vision-consistency-review | Check implementation against Vision.md |
 | package-standards-review | Audit Package.swift for project standards |

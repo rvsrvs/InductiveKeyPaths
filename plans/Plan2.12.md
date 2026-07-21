@@ -611,24 +611,24 @@ Phase 6 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `/skill-creator` run for all four new skills (x-reader, verify, plan-lifecycle, land-branch)
-- [ ] `/skill-creator` run for both modified skills (gh-pr-review, phase-implement)
-- [ ] All new and modified skills have complete YAML frontmatter with third-person, WHEN-only `description:` field ≤ 500 chars
-- [ ] CLAUDE.md updated to list all four new skills; no stale entries
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] `/context-review` — zero Must-fix items
-- [ ] CHANGELOG entries added for all phases (1–6)
-- [ ] Any overall-progress tables in CHANGELOG.md updated
-- [ ] `categories.md` updated with `verify` and `plan-lifecycle` (`x-reader` registered in Phase 1; `land-branch` registered in Phase 4)
-- [ ] `/skill-graph` completes without error; `figures/skill-graph.png` renders cleanly
-- [ ] All four new skills visible in the rendered graph
-- [ ] `verify` shown invoking `code-review`, `vision-consistency-review`, and `phase-review`
-- [ ] `land-branch` shown invoking `git-push`, `gh-pr-create`, `gh-pr-review`, `gh-pr-merge`
-- [ ] `plan-lifecycle` shown invoking `plan-review` and `plan-implement`
-- [ ] Plan 2.12 registered in `plans/INDEX.md`
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run on all changed files; violations fixed
+- [x] `/skill-creator` run for all four new skills (x-reader, verify, plan-lifecycle, land-branch)
+- [x] `/skill-creator` run for both modified skills (gh-pr-review, phase-implement)
+- [x] All new and modified skills have complete YAML frontmatter with third-person, WHEN-only `description:` field ≤ 500 chars
+- [x] CLAUDE.md updated to list all four new skills; no stale entries
+- [x] Stale skill references removed from CLAUDE.md
+- [x] `/context-review` — zero Must-fix items
+- [x] CHANGELOG entries added for all phases (1–6)
+- [x] Any overall-progress tables in CHANGELOG.md updated
+- [x] `categories.md` updated with `verify` and `plan-lifecycle` (`x-reader` registered in Phase 1; `land-branch` registered in Phase 4)
+- [x] `/skill-graph` completes without error; `figures/skill-graph.png` renders cleanly
+- [x] All four new skills visible in the rendered graph
+- [x] `verify` shown invoking `code-review`, `vision-consistency-review`, and `phase-review`
+- [x] `land-branch` shown invoking `git-push`, `gh-pr-create`, `gh-pr-review`, `gh-pr-merge`
+- [x] `plan-lifecycle` shown invoking `plan-review` and `plan-implement`
+- [x] Plan 2.12 registered in `plans/INDEX.md`
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run on all changed files; violations fixed
 
 ---
 

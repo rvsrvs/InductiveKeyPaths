@@ -1,6 +1,6 @@
 ---
 name: obsidian-markdown
-description: This skill should be used when creating or editing Obsidian Flavored Markdown files.
+description: This skill should be used when the user is creating or editing Obsidian Flavored Markdown files.
 source: https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-markdown
 allowed-tools: Read, Write, Edit
 ---

@@ -218,6 +218,31 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 
 ---
 
+## [Plan 2.12 — Phase 7] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Finalise skill registrations via `skill-creator`, update CLAUDE.md and CHANGELOG, regenerate the skill invocation graph, and register Plan 2.12 in `plans/INDEX.md`.
+
+### Added
+
+- `figures/skill-graph.md` / `figures/skill-graph.mmd` / `figures/skill-graph.png` — Regenerated full skill invocation graph (38 nodes, 52 edges); adds the four new Plan 2.12 skills and all new invocation edges.
+
+### Changed
+
+- `CLAUDE.md` — Condensed session branch discipline to one-line directive; removed duplicated coding-standards content (kept two critical one-liners); result is ~40% shorter.
+- `.claude/skills/inductive-keypath/SKILL.md` — Fixed SDO description: added user-intent framing.
+- `.claude/skills/obsidian-markdown/SKILL.md` — Fixed SDO description: added user-intent framing.
+- `.claude/skills/skill-graph/references/categories.md` — Added `verify` to `review` category.
+- `memory/current-plan.md` — Updated from stale Plan 2.10 state to Plan 2.12 Phase 7 in progress.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
 ## [Plan 2.12 — Phase 6] — 2026-07-21
 
 ### Context

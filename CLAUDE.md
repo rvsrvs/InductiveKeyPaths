@@ -53,13 +53,7 @@ root — never derive paths from the main repo when operating in a worktree. The
 tool tracks reads by exact absolute path; reading the main repo copy and writing the
 worktree copy are different paths and the write will be rejected.
 
-**Session branch discipline:** At the very start of every session, run:
-
-```bash
-git branch --show-current
-```
-
-Verify the result against this worktree map:
+**Session branch discipline:** Run `git branch --show-current` and verify it matches the assigned branch below. On mismatch: stop and report — never switch branches to fix it.
 
 | Worktree directory | Branch |
 |---|---|
@@ -69,32 +63,14 @@ Verify the result against this worktree map:
 | `.worktrees/vision` | `wt/vision` |
 | `.worktrees/scratch` | `wt/scratch` |
 
-If the current branch does not match the session's assigned branch: **stop immediately and report the mismatch.** Do not switch branches, rebase, reset, or use any other mechanism to move to the correct branch. Git's refusal to share a branch across worktrees is the enforcement mechanism — not an obstacle to route around. The user must fix the assignment externally.
-
 ---
 
 ## Code conventions
 
 Run `/coding-standards` for all rules, rationale, and the exception process.
 
-### Scope
-
-All production Swift except macro implementation targets (check `Package.swift`). Generated macro call-site code is also subject.
-
-### Package.swift
-
-> **Changes to `Package.swift` dependencies require explicit user approval before any edit.**
-> Never add, remove, or version-bump a dependency without asking first.
-
-### Build requirement
-
-> **ZERO WARNINGS IS MANDATORY.** `Package.swift` passes `-warnings-as-errors`.
-> A warning is a build failure. Do not suppress with `nonisolated(unsafe)` or
-> `@unchecked Sendable` unless the plan explicitly calls for it.
-
-### Migration constraints
-
-Read `Evolution.md` for current constraints; all listed constructs are hard errors.
+> **ZERO WARNINGS IS MANDATORY** — `Package.swift` treats warnings as errors; fix all before marking a phase complete.
+> **Package.swift dependency changes require explicit user approval** before any edit.
 
 ---
 
