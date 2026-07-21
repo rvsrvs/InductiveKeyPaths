@@ -45,6 +45,7 @@ Skills that interact with git or GitHub.
 | gh-pr-create | Open a pull request |
 | gh-pr-review | Check CI status and code quality before merge |
 | gh-pr-merge | Squash-merge a PR and tag if plan-final |
+| land-branch | Push, create PR, review, and merge in a single pipeline |
 
 ## review — Verification
 

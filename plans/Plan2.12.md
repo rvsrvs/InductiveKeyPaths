@@ -413,16 +413,16 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/skills/land-branch/skill.md` exists with valid YAML frontmatter
-- [ ] `name: land-branch` matches directory name
-- [ ] All flags from `phase-implement`'s inline path are covered
-- [ ] `--pause-before-pr` and `--pause-before-merge` implemented as explicit stops
-- [ ] Sequence is: push → create → review (via verify) → merge
-- [ ] `land-branch` added to `categories.md` under `gitpr` (required before Phase 5 invokes it)
-- [ ] `/skill-review land-branch` — zero Must-fix findings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run on all new files; violations fixed
+- [x] `.claude/skills/land-branch/skill.md` exists with valid YAML frontmatter
+- [x] `name: land-branch` matches directory name
+- [x] All flags from `phase-implement`'s inline path are covered
+- [x] `--pause-before-pr` and `--pause-before-merge` implemented as explicit stops
+- [x] Sequence is: push → create → review (via verify) → merge
+- [x] `land-branch` added to `categories.md` under `gitpr` (required before Phase 5 invokes it)
+- [x] `/skill-review land-branch` — zero Must-fix findings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run on all new files; violations fixed
 
 ---
 
