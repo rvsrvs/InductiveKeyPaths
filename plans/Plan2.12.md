@@ -484,15 +484,15 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `phase-implement` delegates final-phase path to `land-branch`
-- [ ] Parity confirmed for all flag combinations — `land-branch` reproduces inline path behavior for each
-- [ ] `phase-implement`'s inline path deleted after parity confirmed
-- [ ] `gh-pr-review` uses `/verify --effort low`
-- [ ] Other caller evaluation documented
-- [ ] `/skill-review` run on all modified skills — zero Must-fix findings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run on all changed files; violations fixed
+- [x] `phase-implement` delegates final-phase path to `land-branch`
+- [x] Parity confirmed for all flag combinations — `land-branch` reproduces inline path behavior for each
+- [x] `phase-implement`'s inline path deleted after parity confirmed
+- [x] `gh-pr-review` uses `/verify --effort low`
+- [x] Other caller evaluation documented
+- [x] `/skill-review` run on all modified skills — zero Must-fix findings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run on all changed files; violations fixed
 
 ---
 

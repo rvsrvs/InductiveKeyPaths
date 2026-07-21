@@ -256,15 +256,20 @@ Then invoke the `phase-ledger` skill to append a completion record.
 Do **not** create a local tag here. Tagging happens after the PR merges on `master`,
 so the tag lands on the master merge commit — not on the worktree branch.
 
-After recording the phase-ledger entry, run this sequence without pausing:
+After recording the phase-ledger entry, invoke `/land-branch`:
 
-1. Invoke `/git-push` to push the branch to origin.
-2. Invoke `/gh-pr-create` to open a pull request against `master`.
-3. Invoke `/gh-pr-review` to verify CI is green and there are no Must-fix violations.
-4. Fix any Must-fix violations (re-push, then re-run `/gh-pr-review`).
-5. Invoke `/gh-pr-merge` to land the branch.
-   If this is the final phase, `gh-pr-merge` detects it from the PR title, creates
-   the annotated tag on the master merge commit, and pushes it to origin.
+```
+/land-branch [flags]
+```
+
+Pass flags derived from the arguments supplied to this phase-implement invocation:
+- `--pause-before-pr` — if the user requested a pause before PR creation
+- `--pause-before-merge` — if the user requested a pause before merge
+- `--pr-title TEXT` — if a custom PR title was requested
+- `--pr-body TEXT` — if a custom PR body was requested
+
+`/land-branch` handles the full pipeline: git-push → gh-pr-create → gh-pr-review → gh-pr-merge.
+If this is the final phase, `gh-pr-merge` creates the annotated tag on the master merge commit.
 
 ### 15. Stop
 
@@ -277,6 +282,7 @@ Do **not** proceed to Phase N+1. Report completion and wait for the next instruc
 This skill depends only on:
 - `phase-ledger` skill — progress bookkeeping
 - `code-review` skill — post-implementation review
+- `land-branch` skill — final-phase branch landing pipeline
 - `git-commit` skill — pre-flight checks and commit
 - A `PlanM.md` that follows the `plan-create` template (Prerequisites, Goal, Steps, Checklist sections)
 - `CHANGELOG.md` at the repo root
