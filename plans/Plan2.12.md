@@ -673,11 +673,11 @@ Phase 7 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Tag `0.2.12` on HEAD
-- [ ] `git describe --tags HEAD` == `0.2.12`
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run on all changed files; violations fixed
+- [x] Working tree clean
+- [x] Commit created with correct message format
+- [x] Tag `0.2.12` on HEAD
+- [x] `git describe --tags HEAD` == `0.2.12`
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run on all changed files; violations fixed
 

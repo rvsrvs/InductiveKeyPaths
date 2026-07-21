@@ -218,6 +218,19 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 
 ---
 
+## [Plan 2.12 — Phase 8] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `0.2.12` release commit and annotated tag.
+
+### Build
+
+- Clean build ✓ — No Swift source changes. Tag `0.2.12` created on master merge commit via `gh-pr-merge`.
+
+---
+
 ## [Plan 2.12 — Phase 7] — 2026-07-21
 
 ### Context
