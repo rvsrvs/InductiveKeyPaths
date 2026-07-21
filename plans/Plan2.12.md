@@ -286,18 +286,18 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/skills/verify/skill.md` exists with valid YAML frontmatter
-- [ ] `name: verify` matches directory name
-- [ ] Hard-stop on missing context (no files, no phase, no diff) — message is descriptive
-- [ ] Hard-stop when `--phase` file does not exist
-- [ ] Fan-out covers code-review, vision-consistency-review, and (conditional) phase-review
-- [ ] Absent `--phase` is surfaced explicitly in report (not silently skipped)
-- [ ] Must-fix → NO-GO; Should-fix → fixed inline before verdict; Informational → git-bug filed
-- [ ] Dedup across dimensions
-- [ ] `/skill-review verify` — zero Must-fix findings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run on all new files; violations fixed
+- [x] `.claude/skills/verify/skill.md` exists with valid YAML frontmatter
+- [x] `name: verify` matches directory name
+- [x] Hard-stop on missing context (no files, no phase, no diff) — message is descriptive
+- [x] Hard-stop when `--phase` file does not exist
+- [x] Fan-out covers code-review, vision-consistency-review, and (conditional) phase-review
+- [x] Absent `--phase` is surfaced explicitly in report (not silently skipped)
+- [x] Must-fix → NO-GO; Should-fix → fixed inline before verdict; Informational → git-bug filed
+- [x] Dedup across dimensions
+- [x] `/skill-review verify` — zero Must-fix findings
+- [x] `swiftformat .` run; reformatted files staged (no Swift files changed)
+- [x] `swiftlint` reports zero violations (no Swift files changed)
+- [x] `code-review` skill (low effort) run on all new files; violations fixed
 
 ---
 

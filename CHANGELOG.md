@@ -218,6 +218,25 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 
 ---
 
+## [Plan 2.12 — Phase 2] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `verify` skill implementing the diamond pattern: fan out `code-review`, `vision-consistency-review`, and optionally `phase-review` in parallel; synthesize a tiered verdict; file git-bugs for Informational findings; hard-stop on missing context.
+
+### Added
+
+- `.claude/skills/verify/SKILL.md` — New diamond-orchestrator skill accepting `--effort low|full` and optional `--phase PLAN-PHASE`; fans three review dimensions in parallel; tiered verdict (Must-fix → NO-GO, Should-fix → fixed inline, Informational → git-bug filed); deduplicates cross-dimension findings; hard-stops when context is insufficient.
+- `.claude/skills/verify/scripts/get-verify-files.sh` — Determines files to review: uses `git diff HEAD~1 HEAD` when `--phase` is supplied, staged files otherwise; exits 1 with descriptive error when no context is available.
+- `.claude/skills/verify/scripts/check-plan-exists.sh` — Validates that the plan file referenced by `--phase` exists before any dimension runs.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
 ## [Plan 2.12 — Phase 1] — 2026-07-21
 
 ### Context
