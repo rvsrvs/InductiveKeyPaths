@@ -218,6 +218,28 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 
 ---
 
+## [Plan 2.12 — Phase 3] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `plan-lifecycle` skill — a scripted plan-state detector that classifies a plan as `missing | unreviewed | in-progress | complete` and routes to the appropriate sub-skill.
+
+### Added
+
+- `.claude/skills/plan-lifecycle/skill.md` — New skill that classifies plan state via `detect-plan-state.sh` and routes to `plan-review` (UNREVIEWED), `plan-implement` (IN_PROGRESS), or reports completion (COMPLETE). Hard-stops on MISSING. All branching logic is in the script — no AI involvement in routing decisions.
+- `.claude/skills/plan-lifecycle/scripts/detect-plan-state.sh` — Deterministic grep-based state detector covering all four states (MISSING, UNREVIEWED, IN_PROGRESS, COMPLETE); passes `shellcheck --severity=style` with zero findings.
+
+### Changed
+
+- `.claude/skills/skill-graph/references/categories.md` — Registered `plan-lifecycle` under the `plan` category.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
 ## [Plan 2.12 — Phase 2] — 2026-07-21
 
 ### Context

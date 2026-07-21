@@ -20,6 +20,7 @@ Skills that operate on an entire PlanN.md document.
 | plan-create | Draft a new plan document |
 | plan-review | Evaluate a plan before implementation |
 | plan-implement | Run all remaining phases of a plan unattended |
+| plan-lifecycle | Detect plan state and route to the appropriate sub-skill |
 | plan-archive | Archive a completed plan |
 
 ## phase — Phase Lifecycle

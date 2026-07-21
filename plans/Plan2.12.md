@@ -351,17 +351,17 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `scripts/detect-plan-state.sh` exists and is `shellcheck` clean
-- [ ] Script covers all four states: MISSING, UNREVIEWED, IN_PROGRESS, COMPLETE
-- [ ] State detection uses grep/awk on checklist markers — no AI involvement
-- [ ] `.claude/skills/plan-lifecycle/skill.md` exists with valid YAML frontmatter
-- [ ] `name: plan-lifecycle` matches directory name
-- [ ] Routing to sub-skills is explicit (not ambiguous prose)
-- [ ] `/script-review detect-plan-state.sh` — zero Must-fix findings
-- [ ] `/skill-review plan-lifecycle` — zero Must-fix findings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run on all new files; violations fixed
+- [x] `scripts/detect-plan-state.sh` exists and is `shellcheck` clean
+- [x] Script covers all four states: MISSING, UNREVIEWED, IN_PROGRESS, COMPLETE
+- [x] State detection uses grep/awk on checklist markers — no AI involvement
+- [x] `.claude/skills/plan-lifecycle/skill.md` exists with valid YAML frontmatter
+- [x] `name: plan-lifecycle` matches directory name
+- [x] Routing to sub-skills is explicit (not ambiguous prose)
+- [x] `/script-review detect-plan-state.sh` — zero Must-fix findings
+- [x] `/skill-review plan-lifecycle` — zero Must-fix findings
+- [x] `swiftformat .` run; reformatted files staged (no Swift files changed)
+- [x] `swiftlint` reports zero violations (no Swift files changed)
+- [x] `code-review` skill (low effort) run on all new files; violations fixed
 
 ---
 
