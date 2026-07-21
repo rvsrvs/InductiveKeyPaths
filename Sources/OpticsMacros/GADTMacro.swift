@@ -64,7 +64,7 @@ public struct GADTMacro: PeerMacro, ExtensionMacro {
     public static func expansion(
         of node: AttributeSyntax,
         attachedTo declaration: some DeclGroupSyntax,
-        providingExtensionsOf _: some TypeSyntaxProtocol,
+        providingExtensionsOf type: some TypeSyntaxProtocol,
         conformingTo _: [TypeSyntax],
         in context: some MacroExpansionContext
     ) throws -> [ExtensionDeclSyntax] {
@@ -75,9 +75,11 @@ public struct GADTMacro: PeerMacro, ExtensionMacro {
         guard enumDecl.gadtTargetProtocol != nil else {
             return []
         }
+        // Use the compiler-supplied qualified type rather than the bare enum name so
+        // that the generated extension resolves correctly when the enum is nested.
         let src = String(
             gadtDeprecationExtension: enumDecl.gadtCases,
-            enumName: enumDecl.name.text,
+            enumName: type.trimmedDescription,
             accessKeyword: enumDecl.gadtAccessKeyword
         )
         let extSrc: DeclSyntax = "\(raw: src)"
