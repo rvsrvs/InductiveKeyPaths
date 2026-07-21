@@ -94,8 +94,15 @@ if (!ledger || !planData) {
   return { status: 'DISCOVER_ERROR', plan: args.plan }
 }
 
-let remaining = planData.phases
-  .filter(p => !ledger.completedPhases.includes(p.id))
+// Agents sometimes return plan-qualified IDs like "2.12/1" instead of bare
+// ordinals like "1". Strip any "plan/" prefix so ledger and plan IDs compare
+// on equal footing, regardless of how the agent chose to format them.
+const normalizeId = id => (id && id.includes('/')) ? id.split('/').pop() : (id || '')
+const completedSet = new Set(ledger.completedPhases.map(normalizeId))
+const phases = planData.phases.map(p => ({ ...p, id: normalizeId(p.id) }))
+
+let remaining = phases
+  .filter(p => !completedSet.has(p.id))
 
 if (args.endPhase) {
   // Numeric-aware Dewey-decimal comparison to handle IDs like "1.10" vs "1.2".
