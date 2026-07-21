@@ -218,6 +218,63 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 
 ---
 
+## [Plan 2.12 — Phase 6] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Embed the repeatable-process principle (D1) in `CLAUDE.md` and in `skill-creator`'s standards so every future skill starts from the correct mental model.
+
+### Changed
+
+- `CLAUDE.md` — Added **Repeatable-process principle** section under Working guidelines: any step that must execute identically on every invocation belongs in a script or CLI tool, never in skill prose; decision order is brew-installable CLI first, then `scripts/`.
+- `.claude/skills/skill-creator/SKILL.md` — Added **Repeatable-process** checklist row to the Step 5 body-quality validation checklist, cross-referencing `CLAUDE.md` for the canonical statement (no duplication).
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
+## [Plan 2.12 — Phase 5] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Update `phase-implement` to delegate its final-phase branch landing to `land-branch`, and update `gh-pr-review` to replace its direct `code-review` call with `/verify --effort low`.
+
+### Changed
+
+- `.claude/skills/phase-implement/SKILL.md` — Replaced inline push/PR/merge sequence in Step 14 with delegation to `/land-branch [flags]`; inline path removed after parity confirmed for all flag combinations.
+- `.claude/skills/gh-pr-review/SKILL.md` — Replaced direct `/code-review` invocation with `/verify --effort low`; effort override forwarded from caller.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
+## [Plan 2.12 — Phase 4] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `land-branch` skill encapsulating the full branch-landing pipeline: `git-push → gh-pr-create → gh-pr-review → gh-pr-merge`.
+
+### Added
+
+- `.claude/skills/land-branch/skill.md` — New skill encapsulating the branch-landing pipeline. Accepts `--pause-before-pr`, `--pause-before-merge`, `--resume-after-push`, `--resume-after-review`, `--pr-title`, and `--pr-body` flags. Pause flags produce explicit stops with re-invocation instructions. Sequence: push → create → review (via verify) → merge.
+
+### Changed
+
+- `.claude/skills/skill-graph/references/categories.md` — Registered `land-branch` under the `gitpr` category.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
 ## [Plan 2.12 — Phase 3] — 2026-07-21
 
 ### Context

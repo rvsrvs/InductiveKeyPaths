@@ -112,3 +112,10 @@ Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and
 - Minimum code for the task. No speculative features, abstractions, or error handling.
 - Touch only what the task requires. Don't clean up unrelated code.
 - Transform tasks into verifiable goals. Define "done" before starting.
+
+### Repeatable-process principle
+
+> Any step that must execute identically on every invocation belongs in a script or a CLI tool —
+> never in skill prose. AI handles judgment and ambiguity; scripts handle repetition. Decision
+> order: (1) use an existing brew-installable CLI if available; (2) otherwise write a script in
+> `scripts/`.

@@ -533,13 +533,13 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Repeatable-process principle added to `CLAUDE.md` under Working guidelines
-- [ ] `skill-creator` references `CLAUDE.md` for the principle (no duplication)
-- [ ] `/skill-review skill-creator` — zero Must-fix findings
-- [ ] `/context-review` — zero Must-fix items
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run on all changed files; violations fixed
+- [x] Repeatable-process principle added to `CLAUDE.md` under Working guidelines
+- [x] `skill-creator` references `CLAUDE.md` for the principle (no duplication)
+- [x] `/skill-review skill-creator` — zero Must-fix findings
+- [x] `/context-review` — zero Must-fix items
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run on all changed files; violations fixed
 
 ---
 
