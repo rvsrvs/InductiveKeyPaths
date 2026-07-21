@@ -154,9 +154,9 @@ for (const p of remaining) {
     `Return committed=true only when ALL hold:\n` +
     `- The ledger file contains a line that includes "Phase ${p.id}"\n` +
     `- The git log line includes "Phase ${p.id}"\n` +
-    `- git status --porcelain produces no output (working tree is clean)\n` +
+    `- git status --porcelain shows no untracked or modified files, EXCEPT a modification to ".claude/progress/Plan${args.plan}.md" is acceptable (phase-ledger writes it after the commit; it is committed separately)\n` +
     `Return the commit message in commitMessage. If committed=false, explain why in reason. ` +
-    `If git status shows untracked or modified files, include their paths in reason.`,
+    `If git status shows unexpected untracked or modified files (other than the ledger), include their paths in reason.`,
     { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
   )
   if (!verify || !verify.committed) {
