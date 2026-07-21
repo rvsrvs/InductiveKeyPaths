@@ -217,19 +217,19 @@ Plan 2.9 Phase N (Commit & Tag) complete `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/skills/x-reader/skill.md` exists with valid YAML frontmatter
-- [ ] `name: x-reader` matches directory name
-- [ ] URL → post ID extraction handled; error on invalid URL
-- [ ] Article fetch uses `post.fields: article`; falls back to post text when no article field
-- [ ] `references/graph-engineering-with-claude.md` exists and names all 14 ideas
-- [ ] Article title, author handle, and original URL (`https://x.com/0xCodez/status/2079165300625330317`) present in the summary file
-- [ ] Ideas 7, 8, and 14 are explicitly called out as motivating this plan
-- [ ] `x-reader` added to `categories.md` under `util`
-- [ ] `/skill-review x-reader` — zero Must-fix findings
-- [ ] `/script-review` on all `.sh` files — zero Must-fix findings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run on all new files; violations fixed
+- [x] `.claude/skills/x-reader/skill.md` exists with valid YAML frontmatter
+- [x] `name: x-reader` matches directory name
+- [x] URL → post ID extraction handled; error on invalid URL
+- [x] Article fetch uses `post.fields: article`; falls back to post text when no article field
+- [x] `references/graph-engineering-with-claude.md` exists and names all 14 ideas
+- [x] Article title, author handle, and original URL (`https://x.com/0xCodez/status/2079165300625330317`) present in the summary file
+- [x] Ideas 7, 8, and 14 are explicitly called out as motivating this plan
+- [x] `x-reader` added to `categories.md` under `util`
+- [x] `/skill-review x-reader` — zero Must-fix findings
+- [x] `/script-review` on all `.sh` files — zero Must-fix findings (no .sh files added)
+- [x] `swiftformat .` run; reformatted files staged (no Swift files changed)
+- [x] `swiftlint` reports zero violations (no Swift files changed)
+- [x] `code-review` skill (low effort) run on all new files; violations fixed
 
 ---
 

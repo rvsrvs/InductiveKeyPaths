@@ -218,6 +218,29 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 
 ---
 
+## [Plan 2.12 — Phase 1] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `x-reader` skill that wraps `mcp__xapi__` for fetching X posts and articles, and ship a 14-idea summary of the graph-engineering article as a permanent skill reference.
+
+### Added
+
+- `.claude/skills/x-reader/SKILL.md` — New skill that extracts post IDs from X URLs, fetches via `mcp__xapi__get_posts_by_id` with `post.fields: article`, returns article text when available and post text as fallback, and hard-stops on errors.
+- `.claude/skills/x-reader/references/graph-engineering-with-claude.md` — Permanent principle summary of the graph-engineering article (@0xCodez, 2026-07-20): all 14 ideas with one-sentence essences; ideas 7 (diamond), 8 (router), and 14 (skill graph) called out as Plan 2.12 motivators.
+- `.claude/skills/x-reader/graph.md` / `graph.mmd` / `graph.png` — Local invocation graph (single node; x-reader invokes only an MCP tool, not other skills).
+
+### Changed
+
+- `.claude/skills/skill-graph/references/categories.md` — Registered `x-reader` under the `util` category.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
 ## [Plan 2.9 — Phase 6] — 2026-07-19
 
 ### Context

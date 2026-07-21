@@ -85,3 +85,4 @@ Stand-alone helper skills not tied to the plan/phase lifecycle.
 | obsidian-defuddle | Extract clean content from Obsidian markdown |
 | obsidian-markdown | Convert content to Obsidian-flavoured markdown |
 | swift-testing-pro | Swift Testing framework patterns and best practices |
+| x-reader | Fetch and return the content of an X post or article |
