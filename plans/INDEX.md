@@ -9,8 +9,10 @@
 | [2.3](Plan2.3.md) | Separate InductiveCasePath/Prism into Parallel Target Hierarchy | 0.2.3 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/11) | [0.2.3](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.3) |
 | [2.4](Plan2.4.md) | `#inductive` Overloads for CasePath → InductiveCasePath | 0.2.4 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/13) | [0.2.4](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.4) |
 | [2.5](Plan2.5.md) | plan-implement workflow and phase-review skill | 0.2.5 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/20) | [0.2.5](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.5) |
+| [2.6](Plan2.6.md) | GADT KeyPath and CasePath Constructors | 0.2.6 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/22) | [0.2.6](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.6) |
 | [2.7](Plan2.7.md) | GADT Constructor Namespacing and Pattern Matching | 0.2.7 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/24) | [0.2.7](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.7) |
 | [2.8](Plan2.8.md) | GADT Value Promotion: @Lens and @Prism Rework | 0.2.8 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/25) | [0.2.8](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.8) |
 | [2.9](Plan2.9.md) | Catamorphism, Visitor Protocol, and @BorrowedWitness | 0.2.9 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/26) | [0.2.9](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.9) |
 | [2.10](Plan2.10.md) | @BorrowedWitness Feature Completion and @GADT Macro | 0.2.10 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/29) | [0.2.10](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.10) |
-| [2.12](Plan2.12.md) | Meta-skills: Graph-Driven Skill Orchestration | 0.2.12 | in-progress | — | — |
+| [2.11](Plan2.11.md) | Standalone GitHub Wiki Repo | 0.2.11 | complete | — | [0.2.11](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.11) |
+| [2.12](Plan2.12.md) | Meta-skills: Graph-Driven Skill Orchestration | 0.2.12 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/30) | [0.2.12](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.12) |
