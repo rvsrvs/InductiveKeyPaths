@@ -22,7 +22,10 @@
       "mcp__xcode-tools__BuildProject",
       "Bash(swiftlint lint *)",
       "Bash(shellcheck *)",
-      "Bash(git rev-list *)"
+      "Bash(git rev-list *)",
+      "Bash(bash .claude/skills/plan-implement/scripts/parse-args.sh *)",
+      "Bash(cd * && bash .claude/skills/plan-implement/scripts/parse-args.sh *)",
+      "Workflow(plan-implement)"
     ]
   },
   "hooks": {

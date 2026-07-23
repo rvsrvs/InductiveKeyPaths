@@ -218,6 +218,261 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 
 ---
 
+## [Plan 2.11 — Phase 5] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.11 (Standalone GitHub Wiki Repo).
+**Phase goal:** Provide `push-wiki.sh` for one-command publishing, document the workflow in `wiki/README.md`, create `wiki-standards` skill, and update `CHANGELOG.md`.
+
+### Added
+
+- `wiki/push-wiki.sh` — one-command publish script; stages, commits, and pushes to GitHub wiki
+- `wiki/README.md` — documents setup and push workflow; notes `memory_path` slug is checkout-specific
+- `wiki/.claude/skills/wiki-standards` — wiki page conventions skill (naming, frontmatter, links, tags)
+
+### Changed
+
+- `wiki/Home.md` — frontmatter added (`tags`, `created`) and H1 header per wiki-standards
+
+### Build
+
+- Clean build ✓ — no Swift source files modified; standalone wiki repo pushed to GitHub
+
+---
+
+## [Plan 2.11 — Phase 4] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.11 (Standalone GitHub Wiki Repo).
+**Phase goal:** Wire the standalone repo to the GitHub wiki remote, add Home.md as the GitHub landing page, push successfully, and confirm the GitHub Wiki tab shows content.
+
+### Added
+
+- `wiki/Home.md` — GitHub wiki landing page; single-sentence pointer to `[[index]]` per Decision D2
+
+### Changed
+
+- `wiki/.git/config` — `origin` remote set to `git@github.com:rvsrvs/InductiveKeyPaths.wiki.git`
+
+### Build
+
+- Clean build ✓ — no Swift files modified; standalone wiki repo pushed to GitHub; GitHub Wiki tab shows full content
+
+---
+
+## [Plan 2.11 — Phase 3] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.11 (Standalone GitHub Wiki Repo).
+**Phase goal:** Remove `wiki/` from the parent repo's git index; add it to the parent `.gitignore`; initialize a new standalone git repo inside `wiki/` with an initial commit of all existing content.
+
+### Added
+- `wiki/.git/` — standalone git repository initialized inside `wiki/`
+- `wiki/.gitignore` — ignores `.obsidian/workspace.json` to suppress noisy pane/scroll state commits
+
+### Changed
+- `.gitignore` (parent `wt/wiki` branch) — added `/wiki/` entry to prevent re-tracking
+- parent git index — `wiki/` subtree removed via `git rm --cached -r wiki/`; files remain on disk
+
+### Build
+- Clean build ✓ — no Swift source files changed; phase modifies git index and config files only
+
+---
+
+## [Plan 2.11 — Phase 2] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.11 (Standalone GitHub Wiki Repo).
+**Phase goal:** Replace absolute filesystem paths in `llm-wiki.yml` with relative equivalents, then seed `wiki/` with the plan file, skill tree, and a wiki-specific `CLAUDE.md`.
+
+### Added
+- `wiki/Plan2.11.md` — plan file copied into wiki directory so it survives the repo split and is present in the GitHub wiki clone
+- `wiki/.claude/` — skill tree rsync'd from parent `.claude/`, excluding six Swift-only skills irrelevant to wiki maintenance
+- `wiki/CLAUDE.md` — wiki-specific Claude Code configuration prohibiting Xcode/Swift tools and documenting the standalone wiki context
+
+### Changed
+- `wiki/llm-wiki.yml` — `wiki_path` relativized from absolute to `.`; `memory_path` changed from `/Users/rvs/…` to `~/…` prefix
+
+### Build
+- Clean build ✓ — no Swift source files changed; phase modifies YAML, markdown, and copies skill files only
+
+---
+
+## [Plan 2.11 — Phase 1] — 2026-07-20
+
+### Context
+
+**Plan series:** Plan 2.11 (Standalone GitHub Wiki Repo).
+**Phase goal:** Confirm that the GitHub project wiki repo (`*.wiki.git`) has been initialized and is accessible via SSH.
+
+### Build
+- Clean build ✓ — no Swift source files changed; Phase 1 is a verification-only gate
+
+---
+
+## [Plan 2.12 — Phase 8] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `0.2.12` release commit and annotated tag.
+
+### Build
+
+- Clean build ✓ — No Swift source changes. Tag `0.2.12` created on master merge commit via `gh-pr-merge`.
+
+---
+
+## [Plan 2.12 — Phase 7] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Finalise skill registrations via `skill-creator`, update CLAUDE.md and CHANGELOG, regenerate the skill invocation graph, and register Plan 2.12 in `plans/INDEX.md`.
+
+### Added
+
+- `figures/skill-graph.md` / `figures/skill-graph.mmd` / `figures/skill-graph.png` — Regenerated full skill invocation graph (38 nodes, 52 edges); adds the four new Plan 2.12 skills and all new invocation edges.
+
+### Changed
+
+- `CLAUDE.md` — Condensed session branch discipline to one-line directive; removed duplicated coding-standards content (kept two critical one-liners); result is ~40% shorter.
+- `.claude/skills/inductive-keypath/SKILL.md` — Fixed SDO description: added user-intent framing.
+- `.claude/skills/obsidian-markdown/SKILL.md` — Fixed SDO description: added user-intent framing.
+- `.claude/skills/skill-graph/references/categories.md` — Added `verify` to `review` category.
+- `memory/current-plan.md` — Updated from stale Plan 2.10 state to Plan 2.12 Phase 7 in progress.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
+## [Plan 2.12 — Phase 6] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Embed the repeatable-process principle (D1) in `CLAUDE.md` and in `skill-creator`'s standards so every future skill starts from the correct mental model.
+
+### Changed
+
+- `CLAUDE.md` — Added **Repeatable-process principle** section under Working guidelines: any step that must execute identically on every invocation belongs in a script or CLI tool, never in skill prose; decision order is brew-installable CLI first, then `scripts/`.
+- `.claude/skills/skill-creator/SKILL.md` — Added **Repeatable-process** checklist row to the Step 5 body-quality validation checklist, cross-referencing `CLAUDE.md` for the canonical statement (no duplication).
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
+## [Plan 2.12 — Phase 5] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Update `phase-implement` to delegate its final-phase branch landing to `land-branch`, and update `gh-pr-review` to replace its direct `code-review` call with `/verify --effort low`.
+
+### Changed
+
+- `.claude/skills/phase-implement/SKILL.md` — Replaced inline push/PR/merge sequence in Step 14 with delegation to `/land-branch [flags]`; inline path removed after parity confirmed for all flag combinations.
+- `.claude/skills/gh-pr-review/SKILL.md` — Replaced direct `/code-review` invocation with `/verify --effort low`; effort override forwarded from caller.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
+## [Plan 2.12 — Phase 4] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `land-branch` skill encapsulating the full branch-landing pipeline: `git-push → gh-pr-create → gh-pr-review → gh-pr-merge`.
+
+### Added
+
+- `.claude/skills/land-branch/skill.md` — New skill encapsulating the branch-landing pipeline. Accepts `--pause-before-pr`, `--pause-before-merge`, `--resume-after-push`, `--resume-after-review`, `--pr-title`, and `--pr-body` flags. Pause flags produce explicit stops with re-invocation instructions. Sequence: push → create → review (via verify) → merge.
+
+### Changed
+
+- `.claude/skills/skill-graph/references/categories.md` — Registered `land-branch` under the `gitpr` category.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
+## [Plan 2.12 — Phase 3] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `plan-lifecycle` skill — a scripted plan-state detector that classifies a plan as `missing | unreviewed | in-progress | complete` and routes to the appropriate sub-skill.
+
+### Added
+
+- `.claude/skills/plan-lifecycle/skill.md` — New skill that classifies plan state via `detect-plan-state.sh` and routes to `plan-review` (UNREVIEWED), `plan-implement` (IN_PROGRESS), or reports completion (COMPLETE). Hard-stops on MISSING. All branching logic is in the script — no AI involvement in routing decisions.
+- `.claude/skills/plan-lifecycle/scripts/detect-plan-state.sh` — Deterministic grep-based state detector covering all four states (MISSING, UNREVIEWED, IN_PROGRESS, COMPLETE); passes `shellcheck --severity=style` with zero findings.
+
+### Changed
+
+- `.claude/skills/skill-graph/references/categories.md` — Registered `plan-lifecycle` under the `plan` category.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
+## [Plan 2.12 — Phase 2] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `verify` skill implementing the diamond pattern: fan out `code-review`, `vision-consistency-review`, and optionally `phase-review` in parallel; synthesize a tiered verdict; file git-bugs for Informational findings; hard-stop on missing context.
+
+### Added
+
+- `.claude/skills/verify/SKILL.md` — New diamond-orchestrator skill accepting `--effort low|full` and optional `--phase PLAN-PHASE`; fans three review dimensions in parallel; tiered verdict (Must-fix → NO-GO, Should-fix → fixed inline, Informational → git-bug filed); deduplicates cross-dimension findings; hard-stops when context is insufficient.
+- `.claude/skills/verify/scripts/get-verify-files.sh` — Determines files to review: uses `git diff HEAD~1 HEAD` when `--phase` is supplied, staged files otherwise; exits 1 with descriptive error when no context is available.
+- `.claude/skills/verify/scripts/check-plan-exists.sh` — Validates that the plan file referenced by `--phase` exists before any dimension runs.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
+## [Plan 2.12 — Phase 1] — 2026-07-21
+
+### Context
+
+**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
+**Phase goal:** Create the `x-reader` skill that wraps `mcp__xapi__` for fetching X posts and articles, and ship a 14-idea summary of the graph-engineering article as a permanent skill reference.
+
+### Added
+
+- `.claude/skills/x-reader/SKILL.md` — New skill that extracts post IDs from X URLs, fetches via `mcp__xapi__get_posts_by_id` with `post.fields: article`, returns article text when available and post text as fallback, and hard-stops on errors.
+- `.claude/skills/x-reader/references/graph-engineering-with-claude.md` — Permanent principle summary of the graph-engineering article (@0xCodez, 2026-07-20): all 14 ideas with one-sentence essences; ideas 7 (diamond), 8 (router), and 14 (skill graph) called out as Plan 2.12 motivators.
+- `.claude/skills/x-reader/graph.md` / `graph.mmd` / `graph.png` — Local invocation graph (single node; x-reader invokes only an MCP tool, not other skills).
+
+### Changed
+
+- `.claude/skills/skill-graph/references/categories.md` — Registered `x-reader` under the `util` category.
+
+### Build
+
+- Clean build ✓ — No Swift source changes; skills-only phase.
+
+---
+
 ## [Plan 2.9 — Phase 6] — 2026-07-19
 
 ### Context
