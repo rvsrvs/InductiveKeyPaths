@@ -133,6 +133,7 @@ Checklist before finalising:
 - [ ] Under 2,000 words (3,000 max)
 - [ ] Detailed content in `references/`, not SKILL.md
 - [ ] Every bundled resource is referenced in SKILL.md
+- [ ] Repeatable-process: any step that must run identically every invocation is in a script or CLI call, not prose (see **Repeatable-process principle** in `CLAUDE.md` for the canonical statement)
 
 ### Step 6 — Iterate
 

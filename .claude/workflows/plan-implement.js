@@ -76,14 +76,16 @@ phase('Discover')
 const [ledger, planData] = await parallel([
   () => agent(
     `Run: cat "$(git rev-parse --show-toplevel)/.claude/progress/Plan${args.plan}.md" 2>/dev/null || echo "[]"\n` +
-    `Parse the output as a list of completed phase IDs (lines beginning with "Phase ").\n` +
-    `If the file is absent or empty, return completedPhases: [].`,
+    `Parse the output as a list of completed phase IDs.\n` +
+    `Each line beginning with "Phase " records a completed phase. Extract just the ordinal after "Phase " and before ":" or any other character — for example "Phase 1: ..." → "1", "Phase 2.1: ..." → "2.1".\n` +
+    `Return those ordinals as completedPhases. If the file is absent or empty, return completedPhases: [].`,
     { schema: LEDGER_SCHEMA, label: 'ledger', phase: 'Discover' }
   ),
   () => agent(
     `Read Plan${args.plan}.md at the repo root.\n` +
     `Return the ordered list of ALL phases (including Exports and Commit & Tag).\n` +
-    `For each phase, provide its id (Dewey-decimal string), title, and isFinal: true only for the last phase (Commit & Tag).`,
+    `For each phase, provide its id, title, and isFinal: true only for the last phase (Commit & Tag).\n` +
+    `The id must be exactly the ordinal from the "## Phase N:" header — for example "## Phase 1:" → id "1", "## Phase 2.1:" → id "2.1". Never prepend the plan number or use "/" separators.`,
     { schema: PHASES_SCHEMA, label: 'parse-plan', phase: 'Discover' }
   ),
 ])
@@ -92,8 +94,15 @@ if (!ledger || !planData) {
   return { status: 'DISCOVER_ERROR', plan: args.plan }
 }
 
-let remaining = planData.phases
-  .filter(p => !ledger.completedPhases.includes(p.id))
+// Agents sometimes return plan-qualified IDs like "2.12/1" instead of bare
+// ordinals like "1". Strip any "plan/" prefix so ledger and plan IDs compare
+// on equal footing, regardless of how the agent chose to format them.
+const normalizeId = id => (id && id.includes('/')) ? id.split('/').pop() : (id || '')
+const completedSet = new Set(ledger.completedPhases.map(normalizeId))
+const phases = planData.phases.map(p => ({ ...p, id: normalizeId(p.id) }))
+
+let remaining = phases
+  .filter(p => !completedSet.has(p.id))
 
 if (args.endPhase) {
   // Numeric-aware Dewey-decimal comparison to handle IDs like "1.10" vs "1.2".
@@ -145,9 +154,9 @@ for (const p of remaining) {
     `Return committed=true only when ALL hold:\n` +
     `- The ledger file contains a line that includes "Phase ${p.id}"\n` +
     `- The git log line includes "Phase ${p.id}"\n` +
-    `- git status --porcelain produces no output (working tree is clean)\n` +
+    `- git status --porcelain shows no untracked or modified files, EXCEPT a modification to ".claude/progress/Plan${args.plan}.md" is acceptable (phase-ledger writes it after the commit; it is committed separately)\n` +
     `Return the commit message in commitMessage. If committed=false, explain why in reason. ` +
-    `If git status shows untracked or modified files, include their paths in reason.`,
+    `If git status shows unexpected untracked or modified files (other than the ledger), include their paths in reason.`,
     { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
   )
   if (!verify || !verify.committed) {

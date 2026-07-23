@@ -1,0 +1,8 @@
+Phase 1: complete — x-reader skill (3e23ee1..6f47985, build clean)
+Phase 2: complete — verify skill (a560a28..f3c041a, build clean)
+Phase 3: complete — plan-lifecycle skill (fa92541..ebf8a14, build clean)
+Phase 4: complete — land-branch skill (ebf8a14..3863bb5, build clean)
+Phase 5: complete — update callers (3863bb5..96801a3, build clean)
+Phase 6: complete — Principle embedding (cd8eba7..23ee161, build clean)
+Phase 7: complete — Exports, Docs, CHANGELOG (5032119..27d6866, build clean)
+Phase 8: complete — Commit and Tag (1610c1a..5990534, build clean)

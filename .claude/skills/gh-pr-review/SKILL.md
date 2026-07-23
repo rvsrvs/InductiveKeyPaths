@@ -46,25 +46,13 @@ Report each check by name and status.
 
 ---
 
-## Step 4 — Code review
+## Step 4 — Verification
 
-Fetch the list of files changed by the PR:
+Invoke `/verify --effort low`.
 
-```bash
-gh pr diff --name-only
-```
+Forward any effort override the caller supplied (e.g. if the caller passed `--effort medium`, invoke `/verify --effort medium`).
 
-Invoke the `code-review` skill at **low effort** against the changed files.
-
-Example invocation:
-```
-/code-review --low <file1.swift> <file2.swift>
-```
-Pass only the Swift files changed in this PR.
-
-Report all violations found. If any are **Must fix**, stop: "Code review found Must-fix violations — fix them before merging."
-
-If there are no Swift files in the diff (docs-only, skill-only, etc.), skip the `code-review` invocation and note the omission.
+If `/verify` returns NO-GO, stop: "Verification returned NO-GO — fix the Must-fix findings before merging."
 
 ---
 
@@ -75,7 +63,7 @@ Report a summary table:
 | Check | Status |
 |---|---|
 | CI | Green / Failing / Pending |
-| Code review | Clean / N violations |
+| Verification | GO / NO-GO |
 | Ready to merge | Yes / No |
 
 If ready, advise: "Run `/gh-pr-merge` to land this PR."

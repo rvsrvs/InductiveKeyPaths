@@ -1,6 +1,6 @@
 ---
 name: inductive-keypath
-description: This skill should be used when the user asks how to use the InductiveKeyPath library, navigate struct hierarchies with lenses, embed or extract enum cases with prisms, compose optic paths, or use @BorrowedWitness, @GADT, or algebra operators.
+description: This skill should be used when the user asks to add optic paths to a Swift struct or enum using the InductiveKeyPath library.
 metadata:
   type: skill
   short-description: Type-safe optic paths for Swift structs and enums.
@@ -11,7 +11,7 @@ metadata:
 ## Goal
 
 Add type-safe, composable optic paths to Swift types using the `InductiveKeyPath`
-library to:
+library. Use this skill when you want to:
 
 - Navigate multi-hop struct hierarchies without string fragility
 - Compare paths structurally (is A an ancestor of B? are they the same path?)
