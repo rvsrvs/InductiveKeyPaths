@@ -31,10 +31,13 @@ Use the Agent tool with this prompt:
 > - `BorrowedInductiveKeyPathElement: ~Copyable, ~Escapable` and `BorrowedInductiveCasePathElement: ~Copyable, ~Escapable` (Plan 2.10 — both must carry ~Escapable)
 > - `MutableBorrowedInductiveKeyPathElement: ~Copyable, ~Escapable` and `MutableBorrowedInductiveCasePathElement: ~Copyable, ~Escapable` (Plan 2.10 — mutable borrowed witnesses)
 > - `withBorrowedWitness` and `withMutableBorrowedWitness` extensions on `InductiveKeyPathElement` and `InductiveCasePathElement` (Plan 2.10)
-> - `@GADT` macro declared in `Sources/InductiveKeyPath/Macros.swift` and `Sources/InductiveCasePath/Macros.swift` (Plan 2.10)
+> - `@GADT(namespace:)` macro declared in `Sources/InductiveKeyPath/Macros.swift` and `Sources/InductiveCasePath/Macros.swift` with a required `namespace:` argument (Plan 2.13 redesign; the DocC must not describe the retired 0.2.10 deprecation-extension behavior)
+> - `public protocol InductiveElement {}` and `public struct Inductive<each Index>` (carrying `any InductiveElement`) in `Sources/TypeFamilies/InductiveMarker.swift` (Plan 2.13)
 > - `enum InductiveCasePath.Match { case leaf; case branch }` — same
 > - `DependentTypes<D>: ~Copyable, ~Escapable` in `Sources/TypeFamilies/`
 > - `CasePathable` with `AllCasePaths` and `allCasePaths` in `Sources/TypeFamilies/`
+>
+> Note (Plan 2.13): `@GADT` was **not** dogfooded onto the hand-written `Leaf`/`Branch` (Phase 3 NO-GO — `@BorrowedWitness` on the element protocols cannot be regenerated on a `@GADT`-emitted peer). The hand-written `InductiveKeyPath`/`InductiveCasePath` structs and element protocols above remain authoritative; the macro's generation is validated only by the `Chain`/`Tree` fixtures in `Sources/GADTExamples/`.
 >
 > Confirm these types do NOT exist (removed in Plan 2.8 or 2.9):
 > - `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` — prohibited (removed Plan 2.8)
@@ -106,7 +109,8 @@ documented in `Vision.md` and `VisionSupplement.md`.
 - [ ] `BorrowedInductiveKeyPathElement` and `BorrowedInductiveCasePathElement` are `: ~Copyable, ~Escapable` (Plan 2.10)
 - [ ] `MutableBorrowedInductiveKeyPathElement` and `MutableBorrowedInductiveCasePathElement` exist (Plan 2.10)
 - [ ] `withBorrowedWitness` and `withMutableBorrowedWitness` extensions exist on both element protocols (Plan 2.10)
-- [ ] `@GADT` macro declared in `Sources/InductiveKeyPath/Macros.swift` and `Sources/InductiveCasePath/Macros.swift` (Plan 2.10)
+- [ ] `@GADT(namespace:)` macro declared with a required `namespace:` argument in both `Macros.swift` files (Plan 2.13 redesign)
+- [ ] `InductiveElement` protocol and `Inductive<each Index>` carrier exist in `Sources/TypeFamilies/InductiveMarker.swift` (Plan 2.13)
 
 ### 2. Macro Output vs. Vision.md Canonical Examples
 
@@ -154,7 +158,7 @@ For `@Prism(casePath:)` on a struct:
 
 - [ ] `@Lens(keyPath:)` doc comment describes GADT `D` type output
 - [ ] `@Prism(casePath:)` doc comment present and accurate
-- [ ] `@GADT` doc comment present in both `InductiveKeyPath/Macros.swift` and `InductiveCasePath/Macros.swift` (Plan 2.10)
+- [ ] `@GADT` doc comment present in both `InductiveKeyPath/Macros.swift` and `InductiveCasePath/Macros.swift`, describing the 0.2.13 scaffolding generation (Induction/Match/Visitor/structs) and the three-role naming (`Inductive`/`Induction`/namespace) — not the retired 0.2.10 behavior
 - [ ] `@BorrowedWitness` doc comment mentions `~Escapable`, `MutableBorrowed<Protocol>`, and `withMutableBorrowedWitness` (Plan 2.10)
 - [ ] No stale `LensTypes`/`PrismTypes`/`OpticPathTypes`/`OpticTypes` in doc comments
 

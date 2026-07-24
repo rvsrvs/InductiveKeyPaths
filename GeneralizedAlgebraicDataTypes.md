@@ -10,9 +10,20 @@
 > `~Escapable` lifetime scope, `MutableBorrowedP`/`withMutableBorrowedWitness`, non-generic
 > function and subscript vtable slots, and diagnostics for static/init/inheritance/async
 > requirements.
-> `@GADT` macro (0.2.10) lifts a typed enum into GADT form — generates one peer struct per
-> case conforming to the protocol in the enum's inheritance clause. Direct application to
-> `InductiveKeyPath`/`InductiveCasePath` requires Plan 2.11 enhancements (see Plan 2.10 OQ3).
+> `@GADT` macro **(redesigned 0.2.13, Plan 2.13)** generates the full mechanical induction
+> scaffolding from a readable ADT `Signature` enum: the family-bound `Induction` protocol
+> (refining the user's domain protocol and `InductiveElement`), the parameter-free `Match`
+> discriminator, the `Visitor` protocol, one struct per case with each recursive slot marked
+> `Inductive<…>` lifted to a constrained generic tail (the fold = catamorphism / visitor =
+> F-algebra framing), and `match`/`fold`/`accept` wiring — the user writes only the domain
+> semantics. This resolves the Plan 2.10 `Branch` generic-parameter (OQ3) blocker via the
+> `Inductive` marker's index pack. The redesign requires `@GADT(namespace:)`, drops the 0.2.10
+> deprecation extension, and replaces `any P` recursive slots with generic tails (breaking; see
+> `Evolution.md`). Generation is validated by the `Chain`/`Tree` fixtures in `GADTExamples`;
+> dogfooding onto `InductiveKeyPath`/`InductiveCasePath` was **not** performed — that migration
+> (Plan 2.13 Phase 3) halted at its go/no-go gate because the `@BorrowedWitness` surface on the
+> element protocols cannot be regenerated on a `@GADT`-emitted peer, so the hand-written
+> `Leaf`/`Branch` structs remain authoritative.
 
 ## How to Read This Document
 

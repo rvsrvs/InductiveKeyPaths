@@ -69,9 +69,20 @@ head -100 "$REPO/README.md"
 
 ### `@GADT` and `@BorrowedWitness` conventions **[M]**
 
-`@GADT` is an attached macro on an enum. Apply it only when the enum has at least one
-non-system protocol in its inheritance clause. Use `some Protocol<A, B>` for associated-value
-parameters that need generic constraints on the generated struct.
+`@GADT` (redesigned 0.2.13) is an attached peer macro on a readable ADT `Signature` enum. Apply
+it only when the enum has at least one non-system protocol (the *domain* protocol) in its
+inheritance clause, and always pass the required `@GADT(namespace: <NamespaceEnum>)` argument — a
+peer macro cannot read its enclosing type's name. Mark recursive slots with the library
+`Inductive<each Index>` carrier (never `any P`); the macro lifts each to a constrained generic
+tail. An `Inductive` in a function-argument (negative) position is a strict-positivity error.
+Keep the three roles distinct: `Inductive` (the slot *marker*), `Induction` (the generated
+*family-bound* protocol), and the *namespace* enum the peers are emitted into.
+
+**Confined-existential exception (approved, Plan 2.13 D1).** The `Inductive` carrier stores its
+child as `any InductiveElement` so a `Signature` value is a runtime-walkable erased tree. This is
+a deliberate, documented exception to the Embedded-compatibility preference: the existential is
+confined to the ADT/marker erased-view path and must **not** appear in the generated case structs,
+which stay stack-allocated and existential-free.
 
 `~Escapable` witness types: `@BorrowedWitness`-generated `BorrowedP` and `MutableBorrowedP`
 are `~Copyable, ~Escapable`. Do not store them in properties, return them from functions, or

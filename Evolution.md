@@ -64,3 +64,30 @@ unnecessary — all intermediate types are preserved in `D`'s type parameters.
 **Do not** access case paths via `{EnumType}.Prisms.{caseName}` — use `{EnumType}.{CaseName}Path.value`.
 
 ---
+
+## @GADT Redesign (0.2.13 — Plan 2.13)
+
+`@GADT` was rebuilt to generate the full induction scaffolding — the `Induction` protocol,
+the `Match` discriminator, the `Visitor` protocol, one struct per case with recursive slots
+lifted to constrained generic tails, and `match`/`fold`/`accept` wiring — from a readable ADT
+`Signature` enum. Its 0.2.10 contract is broken; the following are now build errors.
+
+| Construct (valid in 0.2.10) | Prohibited since | Use instead |
+|---|---|---|
+| `@GADT` with no arguments | 0.2.13 | `@GADT(namespace: <NamespaceEnum>.self)` — the argument is **required** |
+| `@GADT`-generated deprecation extension on the enum's case constructors | 0.2.13 | Removed — the ADT enum is kept, not deprecated; construct via the generated case structs |
+| Recursive associated values written as `any P` (erased, heap) | 0.2.13 | The library ``Inductive`` marker in the slot; the macro lifts it to a constrained generic tail |
+
+**Do not** apply `@GADT` without a `namespace:` argument — the macro emits a
+`missingNamespaceArgument` error, because a peer macro cannot read its enclosing type's name.
+**Do not** expect a deprecation extension on the annotated enum — the redesign keeps the ADT as
+idiomatic documentation and the erased-view path; the extension role was removed.
+**Do not** write a recursive slot as `any P` — mark it with `Inductive<…>`; an `Inductive` in a
+function-argument (negative) position is a `recurInNegativePosition` error (strict positivity).
+
+The 0.2.13 `@GADT` was **not** dogfooded onto the shipping `InductiveKeyPath`/`InductiveCasePath`
+`Leaf`/`Branch` structs (Plan 2.13 Phase 3 halted at its go/no-go gate — the `@BorrowedWitness`
+surface on the element protocols cannot be regenerated on a `@GADT`-emitted peer). Those
+hand-written structs and their element protocols are unchanged.
+
+---

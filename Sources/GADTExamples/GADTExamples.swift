@@ -1,281 +1,140 @@
 import Foundation
 import InductiveKeyPath
+import TypeFamilies
 
-// MARK: - @GADT Constraints
-
-//
-// Two Swift restrictions shape how @GADT can be used in real code:
-//
-// 1. @attached(peer, names: arbitrary) macros cannot introduce names at global
-//    scope. The decorated enum must be nested inside a type. Examples below use
-//    a caseless namespace enum as the container — the generated structs become
-//    members of that namespace.
-//
-// 2. Swift 6 does not allow `some P` in enum case associated-value positions
-//    (only properties, subscripts, and functions). The @GADT macro can parse
-//    `some P` via SwiftSyntax and would generate a generic constraint, but the
-//    enum declaration itself won't compile. Use `any P` for existential
-//    associated values instead — the generated struct stores the existential.
-//
-// 3. The namespace enum itself also declares the protocol conformance (it is
-//    part of the inheritance clause that @GADT reads). You must add a stub
-//    implementation on the enum so the compiler is satisfied. The struct
-//    extensions provide the real implementations.
-//
-// This target omits -warnings-as-errors so @GADT's #warning stubs appear as
-// warnings rather than build errors, making the macro's behaviour observable.
-
-// MARK: - Example 1: Concrete-type shape discriminant
+// MARK: - @GADT redesign in progress (Plan 2.13)
 
 //
-// @GADT generates one peer struct per case, PascalCase-named.
-// Named associated-value parameters become stored `let` properties.
-// A zero-payload case generates a struct with no stored properties.
+// The Plan 2.10 `@GADT` — which generated cosmetic PascalCase peer structs that only *declared*
+// conformance, forced recursive slots to `any P`, and emitted a deprecation extension — has been
+// retired. As of Plan 2.13 the macro generates the full induction scaffolding (the `Induction`
+// protocol, `Match`, `Visitor`, per-case structs with `Inductive` slots lifted to constrained
+// generic tails, and `match`/`fold`/`accept` wiring) from a readable ADT `Signature` enum written
+// against a required `@GADT(namespace:)` argument.
 //
-// Generated (struct body abbreviated):
-//   struct Circle: ShapeKind { let radius: Double;         #warning("Implement ShapeKind conformance on Circle") }
-//   struct Rect:   ShapeKind { let width, height: Double;  #warning("Implement ShapeKind conformance on Rect") }
-//   struct Point:  ShapeKind {                             #warning("Implement ShapeKind conformance on Point") }
-//   extension ShapeData {
-//       @available(*, deprecated, ...) static func circle(...) -> Never { ... }
-//       ...
-//   }
+// Phase 2 validates that generation *type-checks* against a self-contained single-recursive shape
+// and the multi-recursive `Tree` shape below (a compile-only fixture — the fully worked examples,
+// dogfooded onto `InductiveKeyPath`/`InductiveCasePath`, land in Phase 3).
 //
 
-protocol ShapeKind: Sendable {
-    var area: Double { get }
-    var summary: String { get }
+// MARK: - Multi-recursive Tree fixture (compile-only, Phase 2)
+
+/// Domain protocol the generated `Tree.Induction` refines. Declaring `leafCount` as a requirement
+/// lets a recursive `Node` compose it through its generic tails (`left.leafCount`), since each tail
+/// is a `Tree.Induction` and `Induction` refines this protocol.
+public protocol TreeReducible {
+    /// Number of leaves reachable from this node.
+    var leafCount: Int { get }
 }
 
-enum ShapeExample {
-    @GADT
-    enum ShapeData: ShapeKind {
-        case circle(radius: Double)
-        case rect(width: Double, height: Double)
-        case point
+/// Caseless namespace enum holding the generated `Tree` induction scaffolding.
+public enum Tree {
+    /// The ADT spec: a leaf value or an internal node with two independent recursive subtrees.
+    /// `@GADT` lifts each `Inductive<Value>` slot to a constrained generic tail (`Left`, `Right`).
+    @GADT(namespace: Tree.self)
+    public enum Signature<Value>: TreeReducible {
+        case leaf(Value)
+        case node(left: Inductive<Value>, right: Inductive<Value>)
     }
 }
 
-/// The namespace enum must also satisfy ShapeKind — @GADT does not implement it.
-extension ShapeExample.ShapeData {
-    var area: Double {
+/// The spec enum's own domain conformance is a compile-time formality: the macro requires it to name
+/// the domain protocol, but the spec value is never used as a domain witness (the generated structs
+/// are). The real semantics live on `Tree.Leaf`/`Tree.Node` below.
+public extension Tree.Signature {
+    var leafCount: Int {
         0
     }
+}
 
-    var summary: String {
-        "<ShapeData — use struct constructors: Circle, Rect, Point>"
+/// Number of leaves reachable from a `Tree` node — the domain semantics, supplied on the generated
+/// structs. `@GADT` generates the structs and their `match`/`fold`/`accept`; the user writes only
+/// these extensions.
+public extension Tree.Leaf {
+    var leafCount: Int {
+        1
     }
 }
 
-/// Implement the requirements on each generated struct.
-/// The #warning inside each struct still fires — implementing the conformance
-/// does NOT suppress a #warning directive; it is unconditional.
-extension ShapeExample.Circle {
-    var area: Double {
-        .pi * radius * radius
-    }
-
-    var summary: String {
-        "circle(r:\(radius))"
+public extension Tree.Node {
+    var leafCount: Int {
+        left.leafCount + right.leafCount
     }
 }
 
-extension ShapeExample.Rect {
-    var area: Double {
-        width * height
-    }
+// MARK: - Single-recursive fixture (compile-only, Phase 2)
 
-    var summary: String {
-        "rect(\(width)×\(height))"
+/// Domain protocol for a single-recursive chain, refined by `Chain.Induction`. Declaring `depth`
+/// as a requirement lets a recursive `Branch` compose it through its generic tail (`tail.depth`).
+///
+/// The chain shape mirrors the key-path GADT that Phase 3 dogfoods onto `InductiveKeyPath`: a leaf
+/// fixing the `Root`/`Value` endpoints, and a branch carrying an intermediate index `Next` before
+/// its `Inductive<Next, Value>` tail. `depth` stands in for the domain operation so the fixture is
+/// self-contained (no key-path composition, which is Phase 3's dogfooding concern).
+public protocol ChainReducible<Root, Value> {
+    associatedtype Root
+    associatedtype Value
+    /// Number of branch hops from this node to the base case.
+    var depth: Int { get }
+}
+
+/// Caseless namespace enum holding the generated single-recursive scaffolding.
+public enum Chain {
+    /// A leaf fixing the `Root`/`Value` endpoints, or a branch carrying an intermediate index
+    /// `Next` before the recursive tail. `@GADT` lifts the `Inductive<Next, Value>` slot to a
+    /// constrained generic tail (`Branch<Root, Next, Tail> where Tail.Root == Next`,
+    /// `Value = Tail.Value`).
+    @GADT(namespace: Chain.self)
+    public enum Signature<Root, Next, Value>: ChainReducible {
+        case leaf(root: Root, value: Value)
+        case branch(head: Root, tail: Inductive<Next, Value>)
     }
 }
 
-extension ShapeExample.Point {
-    var area: Double {
+/// The spec enum's own domain conformance is a compile-time formality (see the `Tree` note); the
+/// real semantics live on the generated `Chain.Leaf`/`Chain.Branch` structs below.
+public extension Chain.Signature {
+    var depth: Int {
         0
     }
+}
 
-    var summary: String {
-        "point"
+public extension Chain.Leaf {
+    var depth: Int {
+        0
     }
 }
 
-// MARK: - Example 2: Existential associated values
-
-//
-// `some P` in enum case associated-value position is not valid Swift 6.
-// Use `any P` instead. @GADT then generates a struct with a stored property
-// of type `any P` (an existential) rather than a generic parameter.
-//
-// With `any ExprNode`:
-//   @GADT generates:
-//     struct Lit:    ExprNode { let value: Int;              #warning(...) }
-//     struct Add:    ExprNode { let lhs, rhs: any ExprNode;  #warning(...) }
-//     struct Negate: ExprNode { let operand: any ExprNode;   #warning(...) }
-//
-// There are no generic parameters on Add or Negate — because `any P` carries
-// no type information for the macro to extract. This is the existential trade-off:
-// heap allocation, but simpler types. For the generic/stack-allocated version,
-// you would need to write the structs by hand (without @GADT).
-//
-
-protocol ExprNode: Sendable {
-    func eval() -> Int
-}
-
-enum ExprExample {
-    @GADT
-    enum ExprData: ExprNode {
-        case lit(value: Int)
-        case add(lhs: any ExprNode, rhs: any ExprNode)
-        case negate(operand: any ExprNode)
+public extension Chain.Branch {
+    var depth: Int {
+        1 + tail.depth
     }
 }
 
-extension ExprExample.ExprData {
-    func eval() -> Int {
-        fatalError("Use struct constructors instead of enum cases")
-    }
-}
-
-extension ExprExample.Lit {
-    func eval() -> Int {
-        value
-    }
-}
-
-extension ExprExample.Add {
-    func eval() -> Int {
-        lhs.eval() + rhs.eval()
-    }
-}
-
-extension ExprExample.Negate {
-    func eval() -> Int {
-        -operand.eval()
-    }
-}
-
-// MARK: - Example 3: Access modifier and extra-conformance propagation
-
-//
-// @GADT propagates:
-//   • The enum's access modifier to each struct and each stored property.
-//   • All entries in the inheritance clause (including @unchecked Sendable, etc.)
-//     to every generated struct.
-//
-// @GADT generates:
-//   public struct Keyword:    @unchecked Sendable, TokenElement { public let text: String; #warning(...) }
-//   public struct IntLiteral: @unchecked Sendable, TokenElement { public let digits: String; public let radix: Int;
-//   #warning(...) }
-//   public struct EndOfFile:  @unchecked Sendable, TokenElement { #warning(...) }
-//
-
-public protocol TokenElement: Sendable {
-    var tokenText: String { get }
-}
-
-public enum TokenExample {
-    @GADT
-    public enum TokenKind: @unchecked Sendable, TokenElement {
-        case keyword(text: String)
-        case intLiteral(digits: String, radix: Int)
-        case endOfFile
-    }
-}
-
-public extension TokenExample.TokenKind {
-    var tokenText: String {
-        "<TokenKind — use struct constructors>"
-    }
-}
-
-public extension TokenExample.Keyword {
-    var tokenText: String {
-        text
-    }
-}
-
-public extension TokenExample.IntLiteral {
-    var tokenText: String {
-        radix == 16 ? "0x\(digits)" : digits
-    }
-}
-
-public extension TokenExample.EndOfFile {
-    var tokenText: String {
-        "<eof>"
-    }
-}
-
-// MARK: - Runnable example
-
+/// Runs the Phase 2 compile-only `@GADT` fixtures, exercising the generated `match`/`fold`/`accept`
+/// wiring and the user-supplied domain operations.
+///
+/// The fully worked, dogfooded examples land in Phase 3; this Phase 2 driver proves the generated
+/// scaffolding type-checks and runs for both the single-recursive and multi-recursive shapes.
 public func runGADTExamples() {
-    print("=== @GADT — Live Macro Examples ===")
-    print()
-    print("Build warnings above (in Xcode's Issue Navigator) are the #warning stubs")
-    print("that @GADT generates inside each struct body. They fire unconditionally —")
-    print("implementing the protocol conformance does not suppress them.")
+    print("=== @GADT — Live Macro Examples (Phase 2 fixtures) ===")
     print()
 
-    // MARK: 1. Shape discriminant
-
-    let shapes: [any ShapeKind] = [
-        ShapeExample.Circle(radius: 3), // struct Circle:   let radius: Double
-        ShapeExample.Rect(width: 4, height: 5), // struct Rect:     let width, height: Double
-        ShapeExample.Point(), // struct Point:    no stored properties
-    ]
-    print("1. Shape discriminant — case → PascalCase struct, stored properties:")
-    for s in shapes {
-        print("   \(s.summary)   area ≈ \(String(format: "%.2f", s.area))")
-    }
-    print()
-
-    // MARK: 2. Expression evaluator — `any P` associated values
-
-    // Add and Negate have `any ExprNode` stored properties (existential, heap-allocated).
-    // The types are not generic — @GADT only generates generic params from `some P`.
-    let expr = ExprExample.Add(
-        lhs: ExprExample.Negate(operand: ExprExample.Lit(value: 5)),
-        rhs: ExprExample.Lit(value: 3)
+    // Multi-recursive Tree: node(leaf, node(leaf, leaf)) → 3 leaves.
+    let tree = Tree.Node(
+        left: Tree.Leaf(value: 1),
+        right: Tree.Node(left: Tree.Leaf(value: 2), right: Tree.Leaf(value: 3))
     )
-    print("2. Expression evaluator — `any ExprNode` (existential stored properties):")
-    print("   Type:   ExprExample.Add   (no generic params — use `some` for generics)")
-    print("   (-5 + 3) = \(expr.eval())")
-    print()
+    print("Tree leafCount: \(tree.leafCount)")
+    print("Tree root match: \(tree.match)")
 
-    // MARK: 3. Access modifier + @unchecked Sendable propagation
-
-    let tokens: [any TokenElement] = [
-        TokenExample.Keyword(text: "func"),
-        TokenExample.IntLiteral(digits: "FF", radix: 16),
-        TokenExample.EndOfFile(),
-    ]
-    print("3. Token type — public access + @unchecked Sendable propagated to structs:")
-    for t in tokens {
-        print("   \(t.tokenText)")
-    }
-    print()
-
-    // MARK: Summary
-
-    print("@GADT GENERATES:")
-    print("  ✓ One struct per case — case name → PascalCase struct name")
-    print("  ✓ Stored `let` properties from named associated-value parameters")
-    print("  ✓ Access modifier propagated to structs and stored properties")
-    print("  ✓ All inheritance-clause entries (@unchecked Sendable, etc.) propagated")
-    print("  ✓ Enum case constructors deprecated in favour of struct APIs")
-    print("  ✓ #warning stub inside each struct (unconditional, visible until conformances filled in)")
-    print()
-    print("@GADT CANNOT:")
-    print("  ✗ Implement protocol requirements — only #warning stubs (you fill these in)")
-    print("  ✗ Apply at global scope — enum must be nested inside a type")
-    print("  ✗ Apply to structs or classes — enum only")
-    print("  ✗ Work without ≥1 non-system protocol in the inheritance clause")
-    print("  ✗ Implement the namespace enum's own protocol conformance — you must add it")
-    print("  ✗ Use `some P` in case associated-value positions (not valid Swift 6);")
-    print("    use `any P` for existential stored properties, or write structs by hand")
-    print("    for the generic/stack-allocated version")
-    print("  ✗ Suppress its own #warning — the directive is unconditional")
+    // Single-recursive Chain: branch -> branch -> leaf, depth 2. The intermediate index `Next` is
+    // lifted per branch; `Value` flows from the leaf through each tail.
+    let chain = Chain.Branch(
+        head: "root",
+        tail: Chain.Branch(head: 0, tail: Chain.Leaf(root: 1.5, value: true))
+    )
+    print("Chain depth: \(chain.depth)")
+    print("Chain root match: \(chain.match)")
     print()
 }

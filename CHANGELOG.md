@@ -4,6 +4,144 @@
 
 ---
 
+## [Plan 2.13 — Phase 5] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.13 (@GADT Macro Redesign: Induction Scaffolding Generation).
+**Phase goal:** Create the `0.2.13` release commit and land the annotated tag on the master merge commit.
+
+### Changed
+
+- `plans/Plan2.13.md` — checked the Phase 5 "Working tree clean" and "Commit created" items; the PR-merge / tag / `git describe` items remain unchecked because they land on the `master` merge commit during the branch-landing pipeline, which runs after this commit.
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; no Swift source changed this phase (release-commit bookkeeping only); the Phase 2 end state (236 tests) is retained.
+
+---
+
+## [Plan 2.13 — Phase 4] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.13 (@GADT Macro Redesign: Induction Scaffolding Generation).
+**Phase goal:** Finalise the public API surface, document every new symbol, record the breaking changes in `Evolution.md`, sync the reference documents and skills, close bug `fe8d4eb`, and write the CHANGELOG entry for `0.2.13`.
+
+### Added
+
+- `Evolution.md` — new "@GADT Redesign (0.2.13 — Plan 2.13)" prohibition table listing the broken 0.2.10 `@GADT` contract as migration build errors: `@GADT` without arguments (now `@GADT(namespace:)`, required), the generated deprecation extension (removed), and `any P` recursive slots (now the `Inductive<…>` marker lifted to generic tails). Records that dogfooding onto the hand-written `Leaf`/`Branch` was not performed (Phase 3 NO-GO).
+
+### Changed
+
+- `Sources/InductiveKeyPath/Macros.swift`, `Sources/InductiveCasePath/Macros.swift` — rewrote the `@GADT` DocC from "redesign in progress / emits only diagnostics (Phase 1)" to the shipped scaffolding-generation behavior; added a three-role naming note (`Inductive` marker / generated `Induction` protocol / namespace container) and a note that dogfooding was not performed (Phase 3 NO-GO).
+- `docs/specs/2026-07-24-gadt-macro-design.md` — status changed to **Implemented in 0.2.13**; records that generation shipped and is validated by the `Chain`/`Tree` fixtures, the Phase 3 dogfooding was halted at its go/no-go gate, and the §11.1 one-level-correlation limit ships as a documented constraint.
+- `Vision.md` — rewrote the `@GADT` section from the retired 0.2.10 struct-shell/deprecation behavior to the 0.2.13 induction-scaffolding generation (`Induction`/`Match`/`Visitor`/generic-tail structs), with the three-role naming and the not-dogfooded note.
+- `GeneralizedAlgebraicDataTypes.md`, `GADTImplementationNotes.md` — synced the `@GADT` status blocks to the 0.2.13 redesign (fold = catamorphism / visitor = F-algebra framing; `Inductive` marker resolves the Plan 2.10 `Branch` OQ3 blocker; breaking-change list; Phase 3 NO-GO).
+- `.claude/skills/inductive-keypath/SKILL.md` — replaced the `@GADT` "enum-to-GADT struct lifting" section with the 0.2.13 usage (`Signature` spec enum, `@GADT(namespace:)`, `Inductive` slots) and a three-role naming table.
+- `.claude/skills/coding-standards/SKILL.md` — updated the `@GADT` [M] convention to the redesign (required `namespace:`, `Inductive` marker, strict positivity) and recorded the approved confined-existential exception (D1).
+- `.claude/skills/vision-consistency-review/SKILL.md` — updated the GADT-completeness and DocC checks to the `@GADT(namespace:)` redesign; added checks for `InductiveElement`/`Inductive` and a Phase 3 NO-GO note that the hand-written structs remain authoritative.
+
+### Removed
+
+- Bug `fe8d4eb` ("@GADT deprecation extension decorates only first case") — closed as **moot**: the redesign (D4) removed the deprecation `ExtensionMacro` role entirely, so the mis-placement bug no longer exists.
+
+### Build
+
+- Clean build ✓ — Swift changes are DocC-only (two `Macros.swift` files); no code behavior changed. `-warnings-as-errors` clean; the Phase 2 end state (236 tests) is retained.
+
+---
+
+## Release [0.2.13] — Plan 2.13 (@GADT Macro Redesign: Induction Scaffolding Generation)
+
+### Added
+
+- **`@GADT` induction-scaffolding generation** — from a readable ADT `Signature` enum the macro generates, as peers into a required `@GADT(namespace:)` namespace: the family-bound `Induction` protocol (refining the user's domain protocol and `InductiveElement`), the parameter-free `Match` discriminator, the `Visitor` protocol, one struct per case, and `match`/`fold`/`accept` wiring — the user writes only the domain semantics.
+- **`Inductive<each Index>` marker** and **`InductiveElement` base** (`Sources/TypeFamilies/InductiveMarker.swift`) — the library slot marker written in a spec enum's recursive positions; the macro lifts each slot to a constrained generic tail. The carrier stores an erased `any InductiveElement` child (confined-existential exception, D1).
+- **`@GADT(namespace:)` required argument** and the **strict-positivity diagnostic** (`recurInNegativePosition`) plus `missingNamespaceArgument`.
+- Multi-recursive-per-constructor support (multiple independent `Tail_i`), validated by the `Tree` fixture.
+
+### Changed
+
+- Recursive slots are lifted from `any P` (erased, heap) to constrained generic tails (stack, no `any`), resolving the Plan 2.10 `Branch` generic-parameter blocker (OQ3) via the `Inductive` marker's index pack.
+
+### Removed
+
+- The `@GADT` deprecation `ExtensionMacro` role (the ADT enum is kept as documentation and the erased-view path). Closes bug `fe8d4eb` as moot.
+
+### Not delivered (Phase 3 go/no-go NO-GO)
+
+- Dogfooding `@GADT` onto the shipping `InductiveKeyPath`/`InductiveCasePath` `Leaf`/`Branch` structs was **not** performed. Regeneration is structurally feasible, but the protocol split is blocked: the `@BorrowedWitness` API on the element protocols is load-bearing (consumed by `BorrowedWitnessExamples`) and cannot be regenerated on a `@GADT`-emitted `Induction` peer. The hand-written structs remain authoritative; the macro's generation is validated by the `Chain`/`Tree` fixtures in `GADTExamples`. Deferred as bug `1eee138`.
+
+---
+
+## [Plan 2.13 — Phase 3] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.13 (@GADT Macro Redesign: Induction Scaffolding Generation).
+**Phase goal:** Prove the redesign by regenerating `InductiveKeyPath`/`InductiveCasePath` from `@GADT` — split the element protocols into domain + generated `Induction`, pass the diff-equivalence gate, drop the deprecation extension, delete the hand-written `Leaf`/`Branch`, and rewrite the examples/tests.
+
+### Changed
+
+- `plans/Plan2.13.md` — recorded the **Phase 3 go/no-go verdict: NO-GO** in a new Implementation History section, and updated the Phase 3 checklist to reflect the gated halt. The protocol-split mapping is documented; the diff-equivalence gate would structurally PASS, but the split is blocked by an unbounded downstream ripple.
+
+### Build
+
+- Clean build ✓ — no Swift source changed; the Phase 2 end state (236 tests, `-warnings-as-errors` clean) is retained unchanged. This is the plan-sanctioned no-go outcome (Phase 3 Step 3; OQ2; Risk table row 3): the hand-written `Leaf`/`Branch`, the element protocols, and the `@GADT` deprecation extension are kept; nothing was deleted.
+
+### Deferred
+
+- Bug `1eee138` (`deferred`) — the `@GADT` protocol split cannot delete `InductiveKeyPathElement`/`InductiveCasePathElement`: their `@BorrowedWitness`-generated `withBorrowedWitness` API is consumed by the shipping `BorrowedWitnessExamples` target and cannot be regenerated on the `@GADT`-emitted `Induction` peer (a second attached-peer macro cannot decorate a macro-generated peer). Resolving the split needs an out-of-scope design decision; Phase 4 proceeds from the Phase-2 end state per its prerequisite note.
+
+## [Plan 2.13 — Phase 2] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.13 (@GADT Macro Redesign: Induction Scaffolding Generation).
+**Phase goal:** Make `@GADT` generate the full induction scaffolding — the `Induction` protocol, `Match`, `Visitor`, one struct per case with recursive slots lifted to constrained generic tails, and each struct's `match`/`fold`/`accept` wiring — validated against the single-recursive key-path shape and the multi-recursive `Tree` shape.
+
+### Added
+
+- `Sources/InductiveCasePathSyntax/GADTGeneration.swift` — the `GADTGeneration` context and its four peer-declaration builders (`inductionProtocol`, `matchEnum`, `visitorProtocol`, `structDeclaration(for:)`), plus `GADTStructShape` (per-case generic-tail lifting, `where`-clause / `typealias` derivation, property assembly) and `GADTGeneration.tailParamName(for:slotIndex:)` (slot label → tail name, e.g. `left`→`Left`). Family associated types are derived as the spec generics appearing in a leaf case; intermediate indices (e.g. `Next`) are lifted to per-case generic tails.
+- `Sources/GADTExamples/GADTExamples.swift` — compile-only Phase 2 fixtures validating that the generated scaffolding type-checks: a multi-recursive `Tree` (`node(left:right:)` → `Node<Value, Left, Right>`) and a single-recursive `Chain` (intermediate index `Next` → `Branch<Root, Next, Tail> where Tail.Root == Next`, `Value = Tail.Value`), each with a domain operation composed through the generic tails.
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests.swift` — snapshot tests for the generated scaffolding: single-recursive key-path, multi-recursive `Tree`, all-leaf enum, and access/extra-conformance propagation.
+
+### Changed
+
+- `Sources/OpticsMacros/GADTMacro.swift` — `GADTMacro.expansion` now returns the generated peers (via `GADTGeneration.peerDeclarations`) on a well-formed spec; still emits no peers and an error on a strict-positivity violation. The `missingNamespaceArgument` message now shows the compilable `namespace: InductiveKeyPath.self` metatype spelling.
+- `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — `AttributeSyntax.gadtNamespaceArgument` peels a trailing `.self` from the metatype argument so the macro reads the bare namespace name (`Namespace.self` is the compilable spelling; the bare form is not a valid metatype expression).
+
+### Build
+
+- Clean build ✓ — 236 tests pass; zero swiftformat/swiftlint violations; `-warnings-as-errors` clean (the two `.docc` unhandled-file manifest warnings are pre-existing SwiftPM notices). The generated scaffolding compiles and runs for both the single-recursive and multi-recursive fixtures.
+
+## [Plan 2.13 — Phase 1] — 2026-07-24
+
+### Context
+
+**Plan series:** Plan 2.13 (@GADT Macro Redesign: Induction Scaffolding Generation).
+**Phase goal:** Ship the `Inductive` carrier marker and `InductiveElement` base, redeclare `@GADT` to take a required `namespace:` argument, and extend spec-enum parsing to detect `Inductive` slots, classify cases, and emit the strict-positivity error — the macro emitting only diagnostics this phase.
+
+### Added
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — `InductiveElement` base protocol and the library-provided `Inductive<each Index>` slot marker (phantom index pack, `any InductiveElement` carried child); the D1 confined-existential carrier finalized and build-verified under `-warnings-as-errors`.
+- `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — `GADTCaseKind` (leaf / inductive / multi-recursive); `TypeSyntax.gadtInductiveIndices` (slot detection + index extraction); `GADTParam.inductiveIndices` / `typeIdentifierTokens`; `GADTCaseInfo.inductiveSlots` / `kind` / `usedGenericParams(_:)`; `EnumDeclSyntax.gadtNegativePositionInductiveTypes` (strict-positivity walk, recursive-descent — no `class`/`SyntaxVisitor` in the non-macro target).
+- `Sources/OpticsMacros/GADTMacro.swift` — `GADTDiagnostic.missingNamespaceArgument` and `.recurInNegativePosition` errors; `AttributeSyntax.gadtNamespaceArgument` parsing.
+- `Tests/InductiveMacroTests/GADTSpecParsingTests.swift` — unit tests for slot detection, index extraction, case classification, used-generics tracking, and strict-positivity.
+
+### Changed
+
+- `Sources/InductiveKeyPath/Macros.swift`, `Sources/InductiveCasePath/Macros.swift` — `@GADT` redeclared as `@attached(peer, names: arbitrary)` with a required `namespace:` metatype argument; deprecation `@attached(extension)` role removed from the declaration.
+- `Sources/OpticsMacros/GADTMacro.swift` — `GADTMacro` reduced to `PeerMacro`-only, emitting only diagnostics (attachment, missing namespace, strict positivity); the `ExtensionMacro` role and struct generation removed pending Phase 2.
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests.swift` — rewritten to the Phase 1 diagnostics-only contract; snapshot tests for the two new diagnostics added.
+- `Sources/GADTExamples/GADTExamples.swift` — old worked examples (which referenced the removed generated structs) replaced with a Phase-1 status placeholder; full worked examples return in Phase 3.
+- `Package.swift` — `InductiveMacroTests` gains an internal `InductiveCasePathSyntax` dependency so the spec-parsing helpers can be unit-tested (no external-package change).
+
+### Build
+
+- Clean build ✓ — 233 tests pass; zero swiftformat/swiftlint violations; `-warnings-as-errors` clean (the two `.docc` unhandled-file manifest warnings are pre-existing SwiftPM notices, not compiler warnings).
+
 ## [Plan 2.10 — Phase 4 re-run] — 2026-07-20
 
 ### Context
@@ -2327,6 +2465,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | ✓ Complete |
 | Plan 2.9 | `0.2.9` | Catamorphism, Visitor Protocol, and @BorrowedWitness | ✓ Complete |
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
+| Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | In progress (Phase 4 complete; Phase 3 dogfooding NO-GO — hand-written structs kept) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

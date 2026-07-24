@@ -5,154 +5,350 @@ import Testing
 
 // MARK: - GADTMacroExpansionTests
 
+/// Phase 2 (Plan 2.13) contract: `@GADT` generates the full induction scaffolding — the
+/// family-bound `Induction` protocol, the `Match` discriminator, the `Visitor` protocol, and one
+/// struct per case with `Inductive` slots lifted to constrained generic tails and `match`/`fold`/
+/// `accept` wired. These snapshot tests pin the generated output for the single-recursive key-path
+/// shape, the multi-recursive `Tree` shape, an all-leaf enum, and access/extra-conformance
+/// propagation, alongside the retained error diagnostics.
 @Suite(
     "GADTMacro expansion",
     .macros(["GADT": GADTMacro.self], record: RecordingUtilities.recordMode)
 )
 struct GADTMacroExpansionTests {
-    /// Verifies that @GADT applied to a two-case enum generates peer structs for each case.
-    /// cons produces Cons<Element, Tail: TestListElement>; empty produces Empty<Element>.
-    /// Both structs carry a #warning stub for protocol conformance.
+    /// The single-recursive key-path shape: `leaf` becomes a leaf struct, `branch` lifts its
+    /// `Inductive<Next, Value>` slot to a constrained generic tail (`Value = Tail.Value`).
     @Test
-    func gadt_twoCaseEnum_generatesPeerStructs() {
+    func gadt_singleRecursiveKeyPathShape_generatesScaffolding() {
         assertMacro {
             """
-            @GADT
-            enum TestList<Element>: TestListElement {
-                case cons(head: Element, tail: some TestListElement<Element>)
-                case empty
+            @GADT(namespace: InductiveKeyPath.self)
+            enum Signature<Root, Next, Value>: KeyPathAccessing {
+                case leaf(step: KeyPath<Root, Value>)
+                case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
             }
             """
         } expansion: {
             """
-            enum TestList<Element>: TestListElement {
-                case cons(head: Element, tail: some TestListElement<Element>)
-                case empty
+            enum Signature<Root, Next, Value>: KeyPathAccessing {
+                case leaf(step: KeyPath<Root, Value>)
+                case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
             }
 
-            struct Cons<Element, Tail: TestListElement>: TestListElement {
+            protocol Induction<Root, Value>: KeyPathAccessing, InductiveElement {
+                associatedtype Root
+                associatedtype Value
 
-                let head: Element
+                var match: InductiveKeyPath.Match {
+                    get
+                }
+                func fold<R>(
+                    leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+                    branch: (Self) -> R
+                ) -> R
+                func accept<V: InductiveKeyPath.Visitor>(_ visitor: inout V) -> V.Result
+                    where V.Root == Root, V.Value == Value
+            }
+
+            enum Match: Sendable {
+                case leaf
+                case branch
+            }
+
+            protocol Visitor {
+                associatedtype Root
+                associatedtype Value
+                associatedtype Result
+                mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Root, Value>) -> Result
+                mutating func visitBranch<Next, Tail: InductiveKeyPath.Induction>(_ branch: InductiveKeyPath.Branch<Root, Next, Tail>) -> Result where Tail.Root == Next, Tail.Value == Value
+            }
+
+            struct Leaf<Root, Value>: Induction {
+                let step: KeyPath<Root, Value>
+                var match: InductiveKeyPath.Match {
+                    .leaf
+                }
+                func fold<R>(
+                    leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+                    branch: (Self) -> R
+                ) -> R {
+                    leaf(self)
+                }
+                func accept<V: InductiveKeyPath.Visitor>(_ visitor: inout V) -> V.Result where V.Root == Root, V.Value == Value {
+                    visitor.visitLeaf(self)
+                }
+            }
+
+            struct Branch<Root, Next, Tail: InductiveKeyPath.Induction>: Induction where Tail.Root == Next {
+                typealias Value = Tail.Value
+                let step: KeyPath<Root, Next>
                 let tail: Tail
-
-                #warning("Implement TestListElement conformance on Cons")
-            }
-
-            struct Empty<Element>: TestListElement {
-                #warning("Implement TestListElement conformance on Empty")
-            }
-
-            extension TestList {
-                // @GADT: the case constructors below are deprecated in favour of the generated peer structs.
-                // Use the struct constructors (e.g. Cons(...), Empty(...)) rather than switch-on-enum.
-                @available(*, deprecated, message: "Use the struct constructors instead of enum cases")
-                static func cons(_ value: (Element, some TestListElement<Element>)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
+                var match: InductiveKeyPath.Match {
+                    .branch
                 }
-                static func empty() -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
+                func fold<R>(
+                    leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+                    branch: (Self) -> R
+                ) -> R {
+                    branch(self)
+                }
+                func accept<V: InductiveKeyPath.Visitor>(_ visitor: inout V) -> V.Result where V.Root == Root, V.Value == Value {
+                    visitor.visitBranch(self)
                 }
             }
             """
         }
     }
 
-    /// Verifies that @GADT applied to a single-case enum generates one peer struct.
+    /// The multi-recursive `Tree` shape: `node` has two independent `Inductive<Value>` slots, each
+    /// lifted to its own constrained generic tail (`Left`, `Right`) with `.Value == Value`.
     @Test
-    func gadt_singleCaseEnum_generatesOneStruct() {
+    func gadt_multiRecursiveTreeShape_generatesScaffolding() {
         assertMacro {
             """
-            @GADT
-            enum Singleton<T>: SingletonProtocol {
-                case value(item: T)
+            @GADT(namespace: Tree.self)
+            enum Signature<Value>: TreeReducible {
+                case leaf(Value)
+                case node(left: Inductive<Value>, right: Inductive<Value>)
             }
             """
         } expansion: {
             """
-            enum Singleton<T>: SingletonProtocol {
-                case value(item: T)
+            enum Signature<Value>: TreeReducible {
+                case leaf(Value)
+                case node(left: Inductive<Value>, right: Inductive<Value>)
             }
 
-            struct Value<T>: SingletonProtocol {
+            protocol Induction<Value>: TreeReducible, InductiveElement {
+                associatedtype Value
 
-                let item: T
-
-                #warning("Implement SingletonProtocol conformance on Value")
+                var match: Tree.Match {
+                    get
+                }
+                func fold<R>(
+                    leaf: (Tree.Leaf<Value>) -> R,
+                    node: (Self) -> R
+                ) -> R
+                func accept<V: Tree.Visitor>(_ visitor: inout V) -> V.Result
+                    where V.Value == Value
             }
 
-            extension Singleton {
-                // @GADT: the case constructors below are deprecated in favour of the generated peer structs.
-                // Use the struct constructors (e.g. Cons(...), Empty(...)) rather than switch-on-enum.
-                @available(*, deprecated, message: "Use the struct constructors instead of enum cases")
-                static func value(_ value: (T)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
+            enum Match: Sendable {
+                case leaf
+                case node
+            }
+
+            protocol Visitor {
+                associatedtype Value
+                associatedtype Result
+                mutating func visitLeaf(_ leaf: Tree.Leaf<Value>) -> Result
+                mutating func visitNode<Left: Tree.Induction, Right: Tree.Induction>(_ node: Tree.Node<Value, Left, Right>) -> Result where Left.Value == Value, Right.Value == Value
+            }
+
+            struct Leaf<Value>: Induction {
+                let value: Value
+                var match: Tree.Match {
+                    .leaf
+                }
+                func fold<R>(
+                    leaf: (Tree.Leaf<Value>) -> R,
+                    node: (Self) -> R
+                ) -> R {
+                    leaf(self)
+                }
+                func accept<V: Tree.Visitor>(_ visitor: inout V) -> V.Result where V.Value == Value {
+                    visitor.visitLeaf(self)
+                }
+            }
+
+            struct Node<Value, Left: Tree.Induction, Right: Tree.Induction>: Induction where Left.Value == Value, Right.Value == Value {
+                let left: Left
+                let right: Right
+                var match: Tree.Match {
+                    .node
+                }
+                func fold<R>(
+                    leaf: (Tree.Leaf<Value>) -> R,
+                    node: (Self) -> R
+                ) -> R {
+                    node(self)
+                }
+                func accept<V: Tree.Visitor>(_ visitor: inout V) -> V.Result where V.Value == Value {
+                    visitor.visitNode(self)
                 }
             }
             """
         }
     }
 
-    /// Verifies that @GADT applied to an enum with a plain (non-opaque) associated-value
-    /// constraint generates a struct with a stored property of that concrete type.
+    /// An all-leaf enum (no `Inductive` slot) generates a `Match`/`Visitor`/`Induction` scaffold
+    /// with only leaf structs and no lifted tails.
     @Test
-    func gadt_enumWithConcreteAssociatedValue_generatesStoredProperty() {
+    func gadt_allLeafEnum_generatesScaffolding() {
         assertMacro {
             """
-            @GADT
-            enum Counter: CounterProtocol {
+            @GADT(namespace: Counter.self)
+            enum Signature: CounterProtocol {
                 case step(count: Int, label: String)
                 case reset
             }
             """
         } expansion: {
             """
-            enum Counter: CounterProtocol {
+            enum Signature: CounterProtocol {
                 case step(count: Int, label: String)
                 case reset
             }
 
-            struct Step: CounterProtocol {
+            protocol Induction: CounterProtocol, InductiveElement {
+                var match: Counter.Match {
+                    get
+                }
+                func fold<R>(
+                    step: (Counter.Step) -> R,
+                    reset: (Counter.Reset) -> R
+                ) -> R
+                func accept<V: Counter.Visitor>(_ visitor: inout V) -> V.Result
+            }
 
+            enum Match: Sendable {
+                case step
+                case reset
+            }
+
+            protocol Visitor {
+                associatedtype Result
+                mutating func visitStep(_ step: Counter.Step) -> Result
+                mutating func visitReset(_ reset: Counter.Reset) -> Result
+            }
+
+            struct Step: Induction {
                 let count: Int
                 let label: String
-
-                #warning("Implement CounterProtocol conformance on Step")
-            }
-
-            struct Reset: CounterProtocol {
-                #warning("Implement CounterProtocol conformance on Reset")
-            }
-
-            extension Counter {
-                // @GADT: the case constructors below are deprecated in favour of the generated peer structs.
-                // Use the struct constructors (e.g. Cons(...), Empty(...)) rather than switch-on-enum.
-                @available(*, deprecated, message: "Use the struct constructors instead of enum cases")
-                static func step(_ value: (Int, String)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
+                var match: Counter.Match {
+                    .step
                 }
-                static func reset() -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
+                func fold<R>(
+                    step: (Counter.Step) -> R,
+                    reset: (Counter.Reset) -> R
+                ) -> R {
+                    step(self)
+                }
+                func accept<V: Counter.Visitor>(_ visitor: inout V) -> V.Result {
+                    visitor.visitStep(self)
+                }
+            }
+
+            struct Reset: Induction {
+                var match: Counter.Match {
+                    .reset
+                }
+                func fold<R>(
+                    step: (Counter.Step) -> R,
+                    reset: (Counter.Reset) -> R
+                ) -> R {
+                    reset(self)
+                }
+                func accept<V: Counter.Visitor>(_ visitor: inout V) -> V.Result {
+                    visitor.visitReset(self)
                 }
             }
             """
         }
     }
 
-    /// Verifies that @GADT on an enum with no non-system protocol in its inheritance clause
-    /// emits an error diagnostic.
+    /// Access modifier and extra conformances (`@unchecked Sendable`, `Equatable`) propagate from
+    /// the spec enum onto each generated struct.
+    @Test
+    func gadt_propagatesAccessAndExtraConformances() {
+        assertMacro {
+            """
+            @GADT(namespace: NS.self)
+            public enum Signature<Value>: @unchecked Sendable, Equatable, DomainProtocol {
+                case only(Value)
+            }
+            """
+        } expansion: {
+            """
+            public enum Signature<Value>: @unchecked Sendable, Equatable, DomainProtocol {
+                case only(Value)
+            }
+
+            public protocol Induction<Value>: DomainProtocol, InductiveElement {
+                associatedtype Value
+
+                var match: NS.Match {
+                    get
+                }
+                func fold<R>(
+                    only: (NS.Only<Value>) -> R
+                ) -> R
+                func accept<V: NS.Visitor>(_ visitor: inout V) -> V.Result
+                    where V.Value == Value
+            }
+
+            public enum Match: Sendable {
+                case only
+            }
+
+            public protocol Visitor {
+                associatedtype Value
+                associatedtype Result
+                mutating func visitOnly(_ only: NS.Only<Value>) -> Result
+            }
+
+            public struct Only<Value>: @unchecked Sendable, Equatable, Induction {
+                public let value: Value
+                public var match: NS.Match {
+                    .only
+                }
+                public func fold<R>(
+                    only: (NS.Only<Value>) -> R
+                ) -> R {
+                    only(self)
+                }
+                public func accept<V: NS.Visitor>(_ visitor: inout V) -> V.Result where V.Value == Value {
+                    visitor.visitOnly(self)
+                }
+            }
+            """
+        }
+    }
+
+    /// @GADT on a non-enum declaration emits an error.
+    @Test
+    func gadt_notAnEnum_emitsError() {
+        assertMacro {
+            """
+            @GADT(namespace: NS)
+            struct NotAnEnum: SomeProtocol {
+            }
+            """
+        } diagnostics: {
+            """
+            @GADT(namespace: NS)
+            ┬───────────────────
+            ╰─ 🛑 @GADT can only be applied to an enum
+            struct NotAnEnum: SomeProtocol {
+            }
+            """
+        }
+    }
+
+    /// @GADT on an enum with no non-system protocol in its inheritance clause emits an error.
     @Test
     func gadt_noTargetProtocol_emitsError() {
         assertMacro {
             """
-            @GADT
+            @GADT(namespace: NS)
             enum Bare: Hashable {
                 case one
             }
             """
         } diagnostics: {
             """
-            @GADT
-            ┬────
+            @GADT(namespace: NS)
+            ┬───────────────────
             ╰─ 🛑 @GADT: the enum's inheritance clause must contain at least one non-system protocol
             enum Bare: Hashable {
                 case one
@@ -161,153 +357,47 @@ struct GADTMacroExpansionTests {
         }
     }
 
-    /// Verifies that @GADT propagates the enum's `public` access modifier to each generated struct
-    /// and to stored properties inside each struct.
+    /// @GADT without a `namespace:` argument emits an error — a peer macro cannot read the
+    /// enclosing type's name, so the argument is required.
     @Test
-    func gadt_publicEnum_propagatesAccessToStructs() {
+    func gadt_missingNamespaceArgument_emitsError() {
         assertMacro {
             """
             @GADT
-            public enum ShapeKind<Param>: ShapeProtocol {
-                case circle(radius: Param)
-                case rect(width: Param, height: Param)
+            enum Signature<Root, Value>: KeyPathAccessing {
+                case leaf(KeyPath<Root, Value>)
             }
             """
-        } expansion: {
+        } diagnostics: {
             """
-            public enum ShapeKind<Param>: ShapeProtocol {
-                case circle(radius: Param)
-                case rect(width: Param, height: Param)
-            }
-
-            public struct Circle<Param>: ShapeProtocol {
-
-                public let radius: Param
-
-                #warning("Implement ShapeProtocol conformance on Circle")
-            }
-
-            public struct Rect<Param>: ShapeProtocol {
-
-                public let width: Param
-                public let height: Param
-
-                #warning("Implement ShapeProtocol conformance on Rect")
-            }
-
-            extension ShapeKind {
-                // @GADT: the case constructors below are deprecated in favour of the generated peer structs.
-                // Use the struct constructors (e.g. Cons(...), Empty(...)) rather than switch-on-enum.
-                @available(*, deprecated, message: "Use the struct constructors instead of enum cases")
-                public static func circle(_ value: (Param)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
-                }
-                public static func rect(_ value: (Param, Param)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
-                }
+            @GADT
+            ┬────
+            ╰─ 🛑 @GADT requires a 'namespace:' argument naming the enclosing namespace, e.g. @GADT(namespace: InductiveKeyPath.self)
+            enum Signature<Root, Value>: KeyPathAccessing {
+                case leaf(KeyPath<Root, Value>)
             }
             """
         }
     }
 
-    /// Verifies that @GADT propagates extra conformances from the enum's inheritance clause
-    /// (e.g. `@unchecked Sendable`) to each generated struct.
+    /// @GADT with an `Inductive` marker in a function-argument (negative) position emits the
+    /// strict-positivity error against the offending case-parameter type (D6) and no peers.
     @Test
-    func gadt_extraConformances_propagatedToStructs() {
+    func gadt_inductiveInNegativePosition_emitsError() {
         assertMacro {
             """
-            @GADT
-            public enum NodeKind<Root, Value>: @unchecked Sendable, NodeProtocol {
-                case leaf(value: Value)
-                case branch(left: Value, right: Value)
+            @GADT(namespace: NS)
+            enum Signature<Value>: DomainProtocol {
+                case bad(handler: (Inductive<Value>) -> Void)
             }
             """
-        } expansion: {
+        } diagnostics: {
             """
-            public enum NodeKind<Root, Value>: @unchecked Sendable, NodeProtocol {
-                case leaf(value: Value)
-                case branch(left: Value, right: Value)
-            }
-
-            public struct Leaf<Root, Value>: @unchecked Sendable, NodeProtocol {
-
-                public let value: Value
-
-                #warning("Implement NodeProtocol conformance on Leaf")
-            }
-
-            public struct Branch<Root, Value>: @unchecked Sendable, NodeProtocol {
-
-                public let left: Value
-                public let right: Value
-
-                #warning("Implement NodeProtocol conformance on Branch")
-            }
-
-            extension NodeKind {
-                // @GADT: the case constructors below are deprecated in favour of the generated peer structs.
-                // Use the struct constructors (e.g. Cons(...), Empty(...)) rather than switch-on-enum.
-                @available(*, deprecated, message: "Use the struct constructors instead of enum cases")
-                public static func leaf(_ value: (Value)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
-                }
-                public static func branch(_ value: (Value, Value)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
-                }
-            }
-            """
-        }
-    }
-
-    /// Verifies that @GADT generates `where` clauses for `some P<A>` opaque type args
-    /// where the arg is NOT a bound enum generic parameter (i.e. a "free" type var).
-    ///
-    /// For `case branch(tail: some ListElement<Next>)` where `Next` is not in `<Element>`
-    /// the macro emits `where Tail.Element == Next` (positional assoc-type mapping) and
-    /// also adds `Next` as an unconstrained generic parameter so the where clause compiles.
-    @Test
-    func gadt_opaqueParamWithFreeTypeArg_emitsWhereClause() {
-        assertMacro {
-            """
-            @GADT
-            public enum MyList<Element>: @unchecked Sendable, ListElement {
-                case leaf(item: Element)
-                case branch(item: Element, tail: some ListElement<Next>)
-            }
-            """
-        } expansion: {
-            """
-            public enum MyList<Element>: @unchecked Sendable, ListElement {
-                case leaf(item: Element)
-                case branch(item: Element, tail: some ListElement<Next>)
-            }
-
-            public struct Leaf<Element>: @unchecked Sendable, ListElement {
-
-                public let item: Element
-
-                #warning("Implement ListElement conformance on Leaf")
-            }
-
-            public struct Branch<Element, Tail: ListElement, Next>: @unchecked Sendable, ListElement
-                where Tail.Element == Next {
-
-                public let item: Element
-                public let tail: Tail
-
-                #warning("Implement ListElement conformance on Branch")
-            }
-
-            extension MyList {
-                // @GADT: the case constructors below are deprecated in favour of the generated peer structs.
-                // Use the struct constructors (e.g. Cons(...), Empty(...)) rather than switch-on-enum.
-                @available(*, deprecated, message: "Use the struct constructors instead of enum cases")
-                public static func leaf(_ value: (Element)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
-                }
-                public static func branch(_ value: (Element, some ListElement<Next>)) -> Never {
-                    fatalError("Use struct constructors instead of enum cases")
-                }
+            @GADT(namespace: NS)
+            enum Signature<Value>: DomainProtocol {
+                case bad(handler: (Inductive<Value>) -> Void)
+                                  ┬─────────────────────────
+                                  ╰─ 🛑 @GADT: 'Inductive' may not appear in a function-argument (negative) position; inductive positions must be strictly positive.
             }
             """
         }
