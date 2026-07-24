@@ -63,8 +63,7 @@ result in the Documentation Viewer. The landing page and articles from
 ## Directory Structure
 
     InductiveKeyPath/
-    +-- DocC/
-    |   +-- BUILDING-DOCS.md                  # this file
+    +-- BUILDING-DOCS.md                       # this file
     +-- Sources/
     |   +-- InductiveKeyPath/
     |       +-- InductiveKeyPath.docc/         # catalog: landing page + articles

@@ -1,34 +1,194 @@
-# AGENTS.md — Agent and Subagent Map
+# AGENTS.md — Agent Guide for InductiveKeyPath
 
-This file is a map, not a manual. It orients agents to what skills and patterns exist and
-when to reach for each one. Details live in the referenced skills.
+Vendor-neutral guide for any agentic coding tool working in this repository. It mirrors the
+project law in `CLAUDE.md` in tool-agnostic terms and maps the full set of skills and commands
+under `.claude/`. Claude Code reads `CLAUDE.md`; other tools should read this file.
+
+This is a map plus the hard constraints — not a manual. Procedural detail lives in the skills
+referenced below (`.claude/skills/<name>/SKILL.md`), which every tool can read and follow.
 
 ---
 
-## Skills
+## Project overview
 
+**InductiveKeyPath** is a Swift library providing Optics (Lens, Prism, Traversal) built on Swift's
+native `KeyPath` infrastructure. The library evolves plan-to-plan.
+
+Reference documents (read at the start of a session when the task needs them):
+
+| File | Purpose |
+|---|---|
+| `Vision.md` | Foundational analysis expressed in Swift code for Swift programmers |
+| `VisionSupplement.md` | The "theoretical" version of the Vision |
+| `GeneralizedAlgebraicDataTypes.md` | A feature Swift is missing that the design works around |
+| `Evolution.md` | Migration hard errors — constructs that must not be used |
+| `plans/INDEX.md` | Index of all plans with status, PR, and version-tag links |
+
+---
+
+## Hard constraints
+
+- **ZERO WARNINGS IS MANDATORY** — `Package.swift` treats warnings as errors. Fix all before
+  marking a phase complete.
+- **`Package.swift` dependency changes require explicit user approval** before any edit.
+- **Session branch discipline** — verify the current branch matches the worktree's assigned
+  branch (below). On mismatch: stop and report. Never switch, rebase, reset, or detach to fix it;
+  git's refusal to share a branch across worktrees *is* the isolation mechanism.
+- **Worktree path discipline** — resolve the working-tree root with `git rev-parse --show-toplevel`
+  and read/write `.claude/` files using that root. The main repo and each worktree have separate
+  copies; never derive a path from the main repo while operating in a worktree.
+
+| Worktree directory | Branch |
+|---|---|
+| `.worktrees/claude` | `wt/claude` |
+| `.worktrees/wiki` | `wt/wiki` |
+| `.worktrees/docc` | `wt/docc` |
+| `.worktrees/vision` | `wt/vision` |
+| `.worktrees/scratch` | `wt/scratch` |
+
+---
+
+## Working guidelines
+
+- State assumptions explicitly. Surface tradeoffs. Ask rather than guess on architectural decisions.
+- Minimum code for the task. No speculative features, abstractions, or error handling.
+- Touch only what the task requires. Don't clean up unrelated code.
+- Transform tasks into verifiable goals. Define "done" before starting.
+
+**Repeatable-process principle:** any step that must execute identically on every invocation
+belongs in a script or CLI tool — never in skill prose. AI handles judgment and ambiguity; scripts
+handle repetition. Decision order: (1) use an existing brew-installable CLI if available;
+(2) otherwise write a script in `scripts/`.
+
+---
+
+## Plan and phase numbering
+
+Plans numbered 1–6 (with 4a/4b); phases start at 1. Checklist markers: `[ ]` not started ·
+`[x]` complete · `[~]` in progress · `[!]` blocked. Plan files live in `plans/PlanN.md`.
+
+Use `plan-implement` (all phases) or `phase-implement` (single phase). Run `plan-review` before
+starting a new `PlanN.md`.
+
+---
+
+## First-time setup
+
+After cloning, run once:
+
+```bash
+brew install lefthook git-bug
+lefthook install
+git bug user new
+```
+
+This installs git hooks that keep bug refs in sync with every push and pull.
+
+---
+
+## Invoking skills and commands
+
+Skills live in `.claude/skills/<name>/SKILL.md`; commands in `.claude/commands/<name>.md`. Both are
+project-local — never use `~/.claude/`.
+
+- **Claude Code:** invoke a skill or command with `/<name>`.
+- **Other tools:** read `.claude/skills/<name>/SKILL.md` (or `.claude/commands/<name>.md`) and
+  follow it end-to-end. Run skill scripts with bash from the repo root, e.g.
+  `bash .claude/skills/phase-implement/scripts/parse-args.sh 2.3-1`.
+
+**Tool preference order:** skills first, then MCP/editor tools, then `Bash` (reserve `Bash` for git
+and files outside the source tree, e.g. `CHANGELOG.md`, `CLAUDE.md`, `AGENTS.md`, `Evolution.md`).
+
+**Tool-name neutrality:** skills may name Claude-specific tools. Map them to your equivalent and do
+not skip the gate:
+
+| Skill text | Neutral equivalent |
+|---|---|
+| `BuildProject` | `swift build` (clean build = zero warnings) |
+| `XcodeRefreshCodeIssuesInFile` | targeted `swift build --target …` or full `swift build` |
+| `AskUserQuestion` | ask the user in chat |
+| `Task` / scout subagent | your tool's subagent mechanism |
+
+---
+
+## Skill map
+
+Skills grouped by category (canonical groupings in
+`.claude/skills/skill-graph/references/categories.md`).
+
+### plan — Plan Lifecycle
 | Skill | When to invoke |
 |---|---|
-| `/phase-implement` | Full phase workflow: orient → implement → build → review → commit → (final phase) PR |
-| `/code-review` | After modifying Swift files, before marking a phase complete, or before a PR |
-| `/coding-standards` | All code convention rules, rationale, and the exception process |
-| `/git-commit` | Prepare and create a commit after code-review passes |
-| `/git-push` | Push commits to the remote |
-| `/gh-pr-create` | Create a pull request |
-| `/gh-pr-review` | Gate CI and code-review before merge |
-| `/gh-pr-merge` | Merge a reviewed PR; tags land on the master merge commit |
-| `/plan-create` | Draft a new PlanN.md |
-| `/plan-review` | Validate a PlanN.md before starting it |
-| `/parallel-agents` | Fan out N independent subagents simultaneously |
-| `/for-each` | Process items sequentially with fail-fast or resume support |
-| `/phase-ledger` | Track phase progress at plan start and after each commit |
+| `plan-brainstorm` | Ideation before drafting a plan; new type/protocol/approach not yet specified |
+| `plan-create` | Draft a new `PlanN.md` |
+| `plan-review` | Evaluate a plan before implementation begins |
+| `plan-implement` | Run all remaining phases of a plan end-to-end |
+| `plan-lifecycle` | Detect plan state and route to the right sub-skill |
+| `plan-archive` | Mark a plan complete after its final PR merges |
+
+### phase — Phase Lifecycle
+| Skill | When to invoke |
+|---|---|
+| `phase-implement` | Implement one phase end-to-end: orient → implement → build → review → commit → (final) PR |
+| `phase-review` | Verify a committed phase against the plan |
+| `phase-ledger` | Read/write the phase completion ledger; orient at plan start, record after commit |
+
+### gitpr — Git / GitHub
+| Skill | When to invoke |
+|---|---|
+| `git-commit` | Pre-flight and create a commit (after code-review passes) |
+| `git-push` | Push commits to origin with divergence check |
+| `git-worktree` | Create/manage isolated worktrees for parallel work |
+| `gh-pr-create` | Open a pull request |
+| `gh-pr-review` | Gate CI status and code quality before merge |
+| `gh-pr-merge` | Merge a reviewed PR; tags land on the master merge commit |
+| `land-branch` | Push → PR → review → merge in one pipeline (final-phase landing) |
+
+### review — Verification
+| Skill | When to invoke |
+|---|---|
+| `code-review` | After modifying Swift files, before marking a phase complete, or before a PR |
+| `verify` | Multi-dimensional verdict after a commit: fans out code-review, vision-consistency, phase-review |
+| `law-verify` | Verify optic laws (lens, prism, algebra) against the implementation |
+| `vision-consistency-review` | Check types/conformances against the canonical design in `Vision.md` |
+| `package-standards-review` | Audit `Package.swift` before a release tag / full-package style audit |
+| `script-review` | Review shell scripts under `.claude/skills/*/scripts/` |
+| `coding-standards` | Swift style rules, naming, comment policy, and the exception process |
+
+### orch — Orchestration
+| Skill | When to invoke |
+|---|---|
+| `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
+| `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
+| `for-each` | Process a list one item at a time with fail-fast/resume |
+| `skill-creator` | Create, update, or audit a skill; improve a skill description |
+| `skill-review` | Review a skill for SDO compliance and quality |
+| `skill-graph` | Visualize/render the skill invocation graph |
+
+### util — Utilities
+| Skill | When to invoke |
+|---|---|
+| `inductive-keypath` | Add optic paths to a Swift struct/enum using this library |
+| `swift-testing-pro` | Write, review, or migrate Swift Testing code |
+| `mermaid-diagram` | Generate/render a Mermaid diagram to embed in markdown |
+| `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
+| `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
+| `wiki` | Create/query/link/prune project wiki pages |
+| `obsidian-markdown` | Create/edit Obsidian-flavoured markdown |
+| `obsidian-cli` | Interact with an Obsidian vault from the CLI |
+| `obsidian-defuddle` | Fetch/read/summarise a web page from a URL |
+| `x-reader` | Fetch and summarise an X (Twitter) post or article |
+
+### Commands
+| Command | When to invoke |
+|---|---|
+| `wiki` (`.claude/commands/wiki.md`) | Any project-wiki file operation |
 
 ---
 
 ## Subagent dispatch patterns
 
-Used by `/code-review` and other skills that fan out work. Full dispatch rules live in
-the `code-review` skill.
+Used by `code-review` and other fan-out skills. Full dispatch rules live in the `code-review` skill.
 
 | Pattern | When |
 |---|---|
@@ -38,23 +198,9 @@ the `code-review` skill.
 
 ---
 
-## Code-review dimension index
+## Code review
 
-Read by `/code-review` at full effort. Reference paths are relative to
-`.claude/skills/coding-standards/references/`.
-
-| Dimension | Scope | Reference |
-|---|---|---|
-| `type-restrictions` | non-macro production | `03-EmbeddedSwift/01-TypeRestrictions.md` |
-| `runtime-restrictions` | non-macro production | `03-EmbeddedSwift/02-RuntimeRestrictions.md` |
-| `type-system` | non-macro production | `03-EmbeddedSwift/03-TypeSystemRestrictions.md` + `06-TypeSafety.md` |
-| `concurrency` | non-macro production | `03-EmbeddedSwift/04-AdvancedRestrictions.md` |
-| `code-organization` | non-macro production | `02-CodeOrganization.md` |
-| `memory-management` | non-macro production | `07-MemoryManagement.md` |
-| `error-handling` | non-macro production | `08-ErrorHandling.md` |
-| `macro-codegen` | macro targets only | `04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md` + `03-FormattingStandards.md` + `04-InliningStandards.md` |
-| `migration` | all targets | `Evolution.md` (repo root) |
-| `testing` | test targets only | `09-Testing.md` + `10-Recording.md` |
-
-Per-dimension key constructs are in the referenced files. Scope tag meanings, violation
-report format, and dispatch detail are in the `code-review` skill.
+All code-review knowledge — the 10 review dimensions, scope tags, dispatch strategy, and the
+violation-report format — lives in the `code-review` skill. See
+`.claude/skills/code-review/SKILL.md` and its `references/dimensions.md`. Do not duplicate the
+dimension index here.
