@@ -24,6 +24,10 @@ drop from oversized standing context. The three biggest offenders are:
 3. **Stale memory**: phase-completion memories that load on every turn but contain
    only historical state that is now in git.
 
+The `.claude/learnings.md` staging file is audited too: it feeds the compounding
+loop (captured by `learning-capture`, read at session start), so it must stay
+small. Recurring lessons belong escalated into CLAUDE.md as hard rules, then pruned.
+
 ---
 
 ## Step 1 — Establish the project root
@@ -77,6 +81,19 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 >
 > **Informational** if:
 > - CLAUDE.md does not include a worktree path discipline note (risk: context confusion between main repo and worktree `.claude/` paths).
+>
+> Then read `<root>/.claude/learnings.md` if it exists (it feeds the compounding
+> loop and is read at session start, so it counts as standing context). Apply:
+>
+> **Must fix** if it contains historical phase state, PR URLs, activity logs, or
+> fix recipes (those belong in git), or a lesson duplicated verbatim by an
+> existing CLAUDE.md rule (it should have been pruned after escalation).
+>
+> **Should fix** if it exceeds 40 lines / ~30 lessons — it is a staging area, not
+> an archive; escalate recurring lessons to CLAUDE.md hard rules and prune.
+>
+> **Informational** if two entries are semantically the same lesson (a recurrence
+> that was never escalated to a CLAUDE.md hard rule).
 >
 > Return findings as: `Priority | Check | Item | Location`
 

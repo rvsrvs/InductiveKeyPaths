@@ -173,3 +173,10 @@ git bug label add <ID_PREFIX> out-of-scope
 ```
 
 Or invoke `/log-bug` for each finding. Do not silently drop them.
+
+## Capture recurring corrections
+
+If a violation found here repeats one already corrected in an earlier review or
+session, capture the underlying rule with `/learning-capture` so it stops
+recurring — a repeated violation is a missing standing rule, not just a bug.
+One-off violations need no capture: fix them and move on.

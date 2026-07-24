@@ -189,6 +189,8 @@ git bug label add <ID_PREFIX> out-of-scope
 
 Also, if any deliberate scope decisions were made during implementation — consciously choosing not to fix something to stay in scope — file each as a `deferred` bug now. Do not carry these forward silently.
 
+If a correction recurred during this phase — a mistake you also hit in an earlier phase, or a repeat of user feedback — capture the underlying rule with `/learning-capture "<lesson>" [tag]` so the next phase starts sharper. Capture the rule, not one-off facts or historical state.
+
 ### 10. Format and lint
 
 Run the project's format and lint tools using the `FORMAT_LINT_COMMAND` field from the scout brief.
