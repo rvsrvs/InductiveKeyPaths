@@ -43,21 +43,37 @@ independent copy tracked separately by the Write tool.
 
 After Step 1 returns `<root>`, substitute that path into the agent prompts below and dispatch all five agents in parallel — this implements the `parallel-agents` pattern applied to multi-dimensional configuration review. Each agent prompt embeds the criteria for its assigned steps directly — agents do not need to read this SKILL.md. Do not run any step inline.
 
-### Agent A — CLAUDE.md bloat (Step 2)
+### Agent A — CLAUDE.md bloat + AGENTS.md sync (Step 2)
 
 > You are an independent Claude configuration auditor. Do not edit any files.
 >
-> Read `<root>/CLAUDE.md`. Count its lines. Apply the following criteria:
+> Read `<root>/CLAUDE.md` and `<root>/AGENTS.md`. Count CLAUDE.md's lines. Apply the following criteria:
 >
-> **Must fix** if any section:
+> **Must fix** if any section of CLAUDE.md:
 > - Restates a procedure already defined in a skill body verbatim (should be a one-line pointer: "Use `/skill-name`").
 > - Contains a full tool-by-tool reference table (should be a one-line principle).
 > - Contains prohibited/allowed construct tables that belong in `coding-standards`.
 > - Contains step-by-step workflows for phase implementation (belongs in `phase-implement`).
 >
+> **AGENTS.md ⇆ CLAUDE.md synchronization** (AGENTS.md is the vendor-neutral mirror that other
+> agentic tools read; it intentionally restates CLAUDE.md's project law in tool-agnostic terms, so
+> the two must not drift):
+>
+> **Must fix** if:
+> - A hard constraint stated in one file is absent from or contradicts the other. Shared law:
+>   zero-warnings mandate, `Package.swift`-dependency-approval rule, session-branch discipline +
+>   the worktree→branch table, worktree path discipline, plan/phase numbering + checklist markers,
+>   and the repeatable-process principle.
+> - AGENTS.md duplicates code-review knowledge (the dimension index, scope tags, or violation-report
+>   format) instead of pointing to the `code-review` skill — that knowledge lives only in
+>   `.claude/skills/code-review/`.
+> - AGENTS.md's skill map omits a skill present in `<root>/.claude/skills/` or a command present in
+>   `<root>/.claude/commands/`, or lists one that no longer exists.
+>
 > **Should fix** if:
-> - Line count exceeds 100 (target ≤ 80 for frequently-loaded config files).
-> - Any code block spans more than 10 lines (likely a reference that belongs in a skill).
+> - CLAUDE.md line count exceeds 100 (target ≤ 80 for frequently-loaded config files).
+> - Any CLAUDE.md code block spans more than 10 lines (likely a reference that belongs in a skill).
+> - A worktree→branch row or reference-document row differs between the two files.
 >
 > **Informational** if:
 > - CLAUDE.md does not include a worktree path discipline note (risk: context confusion between main repo and worktree `.claude/` paths).

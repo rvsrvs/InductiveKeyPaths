@@ -6,7 +6,7 @@ These files are **Grok-specific deltas**. Shared project law lives elsewhere; do
 
 | File | Role |
 |---|---|
-| `AGENTS.md` | Skill map and code-review dimension index |
+| `AGENTS.md` | Vendor-neutral agent guide: project law, full skill/command map, subagent dispatch patterns |
 | `CLAUDE.md` | Session bootstrap, hard constraints, plan workflow |
 | `Evolution.md` | Migration hard errors (do not use listed constructs) |
 | `.claude/skills/*/SKILL.md` | Full procedures for phases, review, git, plans |

@@ -418,7 +418,7 @@ Phase 1 checklist all `[x]`.
 - [x] `InductiveKeyPathVisitor` protocol defined with `visitLeaf` and `visitBranch<Next,Tail>` requirements
 - [x] `InductiveCasePathVisitor` protocol defined in parallel
 - [x] `accept<V>` protocol requirement added to `InductiveKeyPathElement` and `InductiveCasePathElement`
-- [x] `accept` implemented on all four concrete types (IKP.Leaf, IKP.Branch, ICP.Leaf, ICP.Branch)
+- [x] `accept` implemented on all four concrete types (InductiveKeyPath.Leaf, InductiveKeyPath.Branch, InductiveCasePath.Leaf, InductiveCasePath.Branch)
 - [x] `FoldVisitor` adapter implemented (private)
 - [x] Ergonomic `fold(leaf:branch:(any)->R)` default extension added
 - [x] Visitor dispatch correctness tests pass

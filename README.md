@@ -12,4 +12,4 @@ Pre-built DocC documentation is in `docs/`. To regenerate:
 swift package generate-documentation
 ```
 
-See `DocC/BUILDING-DOCS.md` for full instructions.
+See `BUILDING-DOCS.md` for full instructions.

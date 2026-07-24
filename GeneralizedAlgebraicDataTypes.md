@@ -657,7 +657,7 @@ The two concrete forms serve different purposes and coexist:
 graph TD
     P["Protocol Layer (shared)<br/>InductiveKeyPathElement&lt;Root, Value&gt;<br/>+ First, keyPath, _firstComponent, _dropFirstThen, isSuperpath ..."]
     G["GADT Constructors<br/>InductiveKeyPath.Leaf<br/>InductiveKeyPath.Branch<br/>No any, no heap<br/>Unique type per path"]
-    TE["Type-Erased Form<br/>AnyInductiveKeyPath&lt;R,V&gt;<br/>Wraps any IKPElement<br/>Heap at erasure site<br/>Heterogeneous storage"]
+    TE["Type-Erased Form<br/>AnyInductiveKeyPath&lt;R,V&gt;<br/>Wraps any InductiveKeyPathElement<br/>Heap at erasure site<br/>Heterogeneous storage"]
     P --> G
     P --> TE
 ```

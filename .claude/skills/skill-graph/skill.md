@@ -23,7 +23,7 @@ generates and renders a Mermaid flowchart of the complete skill dependency graph
 Extract from `$ARGUMENTS`:
 
 - `--focus SKILL` — if provided, only include SKILL and all skills it transitively invokes
-- `--output PATH` — output path (default: `figures/skill-graph.md`)
+- `--output PATH` — output path (default: `.claude/skills/skill-graph/references/skill-graph.md`)
 
 ---
 
@@ -118,7 +118,7 @@ Assign each node its class with `:::classname` syntax.
 Determine the output path:
 
 - If `--output` was given, use that path.
-- Otherwise, `figures/skill-graph.md` relative to the repo root.
+- Otherwise, `.claude/skills/skill-graph/references/skill-graph.md` relative to the repo root.
 
 When invoked from `skill-review` for a local skill graph, `--output` will be
 `.claude/skills/SKILL/graph.md`. Derive `.mmd` and `.png` from that stem.

@@ -54,7 +54,7 @@ Use the Agent tool with this prompt:
 >
 > 4. **No speculative abstractions** — no features, flexibility, configurability, or error handling for impossible scenarios beyond what the phase requires.
 >
-> **For full effort:** also read `AGENTS.md` at the repo root for the 10 review dimensions and dispatch one agent per applicable dimension (scoped to the file lists you received).
+> **For full effort:** also read `references/dimensions.md` for the 10 review dimensions and dispatch one agent per applicable dimension (scoped to the file lists you received).
 >
 > **Report format** — for each violation:
 > ```
@@ -122,7 +122,7 @@ Run as a single sequential pass. No parallel dispatch needed.
 
 **Full effort** (for PRs or when explicitly requested):
 
-Read `AGENTS.md` at the repo root. It defines 10 review dimensions, each scoped to
+Read `references/dimensions.md`. It defines 10 review dimensions, each scoped to
 a target type (non-macro production, macro targets, test targets, all).
 
 Dispatch strategy depends on the size of the changed-file set:
@@ -135,8 +135,8 @@ Dispatch strategy depends on the size of the changed-file set:
 
 For each dimension agent, supply:
 1. The changed files that fall within the dimension's scope
-2. The reference file paths listed in `AGENTS.md` for that dimension
-3. The violation report format from `AGENTS.md`
+2. The reference file paths listed in `references/dimensions.md` for that dimension
+3. The violation report format from the "Report format" section below
 
 After all agents return, deduplicate findings across dimensions (the same line may be flagged
 by more than one dimension), then produce a consolidated report grouped by file.
