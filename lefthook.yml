@@ -1,7 +1,7 @@
 post-checkout:
   commands:
     enforce-worktree-branch:
-      run: bash {root}/.claude/scripts/enforce-worktree-branch.sh {1} {2} {3}
+      run: bash .claude/scripts/enforce-worktree-branch.sh {1} {2} {3}
 
 post-merge:
   commands:
