@@ -17,6 +17,7 @@ Dispatch four agents in parallel — this implements the `parallel-agents` patte
 > You are an independent plan reviewer. Assume nothing about conformance until verified. Do not edit any files.
 >
 > Read:
+>
 > 1. `.claude/skills/plan-create/SKILL.md` — note project-specific naming rules and conventions
 > 2. `.claude/skills/plan-create/references/plan-template.md` — exact required section structure
 > 3. `[PLAN_FILE]`
@@ -46,11 +47,13 @@ Dispatch four agents in parallel — this implements the `parallel-agents` patte
 > You are an independent plan reviewer. Assume nothing about conformance until verified. Do not edit any files.
 >
 > Read:
+>
 > 1. `.claude/skills/plan-create/references/phase-gate.md` — project-specific tool names for each gate category
 > 2. `[PLAN_FILE]`
 >
 > Apply Step 3 criteria: for every code-writing phase, verify the checklist has one item from each of the five gate categories (fast diagnostics, full build, format, lint, code-review). Phases touching only docs omit categories 1–2.
 > Apply Step 4 criteria: verify the Exports/Docs/CHANGELOG phase checklist includes ALL of the following:
+>
 > - All new public symbols have documentation comments
 > - Key reference documents listed in CLAUDE.md's overview table updated to reflect current API
 > - New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
@@ -67,6 +70,7 @@ Dispatch four agents in parallel — this implements the `parallel-agents` patte
 > You are an independent plan reviewer. Assume nothing about code quality until verified. Do not edit any files.
 >
 > Read:
+>
 > 1. `.claude/skills/coding-standards/SKILL.md` — prohibited patterns and naming rules
 > 2. `[PLAN_FILE]`
 >
@@ -79,6 +83,7 @@ Dispatch four agents in parallel — this implements the `parallel-agents` patte
 > You are an independent plan reviewer. Assume nothing about completeness until verified. Do not edit any files.
 >
 > Read:
+>
 > 1. `[PLAN_FILE]`
 >
 > Apply Step 6 criteria:
@@ -196,6 +201,7 @@ patterns. Flag any code example that contains them.
 ## Step 6 — Placeholder scan and interface consistency
 
 **Placeholder scan:** Flag any step that contains:
+
 - "TBD", "TODO", "implement later", or "fill in details"
 - "Add appropriate error handling" / "add validation" / "handle edge cases" without showing code
 - "Write tests for the above" without actual test code
@@ -203,6 +209,7 @@ patterns. Flag any code example that contains them.
 - A reference to a type, protocol, function, or operator not defined in any phase of this plan
 
 **Interface consistency:** For every phase that has an `Interfaces` block:
+
 - Verify each "Consumes" entry names a type/protocol/operator actually produced by an earlier phase's "Produces"
 - Verify each "Produces" entry is created in that phase's Steps (not left to a future phase)
 - Flag any name mismatch between what one phase produces and what a later phase claims to consume
@@ -222,6 +229,7 @@ Always end with:
 ### Verdict
 
 One of:
+
 - **Ready to implement** — no Must-fix items found
 - **Needs fixes before implementation** — N Must-fix items (list them)
 - **Needs revision** — structural problems that require plan-level redesign
@@ -237,6 +245,7 @@ Always include this table even if empty:
 | **Informational** | _description_ | Section |
 
 Priority definitions:
+
 - **Must fix** — required by template, phase-gate, or CLAUDE.md; will cause
   implementation to deviate from project standards
 - **Should fix** — best practice or template recommendation; plan works without it

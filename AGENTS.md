@@ -117,6 +117,7 @@ Skills grouped by category (canonical groupings in
 `.claude/skills/skill-graph/references/categories.md`).
 
 ### plan — Plan Lifecycle
+
 | Skill | When to invoke |
 |---|---|
 | `plan-brainstorm` | Ideation before drafting a plan; new type/protocol/approach not yet specified |
@@ -127,6 +128,7 @@ Skills grouped by category (canonical groupings in
 | `plan-archive` | Mark a plan complete after its final PR merges |
 
 ### phase — Phase Lifecycle
+
 | Skill | When to invoke |
 |---|---|
 | `phase-implement` | Implement one phase end-to-end: orient → implement → build → review → commit → (final) PR |
@@ -134,6 +136,7 @@ Skills grouped by category (canonical groupings in
 | `phase-ledger` | Read/write the phase completion ledger; orient at plan start, record after commit |
 
 ### gitpr — Git / GitHub
+
 | Skill | When to invoke |
 |---|---|
 | `git-commit` | Pre-flight and create a commit (after code-review passes) |
@@ -145,6 +148,7 @@ Skills grouped by category (canonical groupings in
 | `land-branch` | Push → PR → review → merge in one pipeline (final-phase landing) |
 
 ### review — Verification
+
 | Skill | When to invoke |
 |---|---|
 | `code-review` | After modifying Swift files, before marking a phase complete, or before a PR |
@@ -156,6 +160,7 @@ Skills grouped by category (canonical groupings in
 | `coding-standards` | Swift style rules, naming, comment policy, and the exception process |
 
 ### orch — Orchestration
+
 | Skill | When to invoke |
 |---|---|
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
@@ -166,6 +171,7 @@ Skills grouped by category (canonical groupings in
 | `skill-graph` | Visualize/render the skill invocation graph |
 
 ### util — Utilities
+
 | Skill | When to invoke |
 |---|---|
 | `inductive-keypath` | Add optic paths to a Swift struct/enum using this library |
@@ -180,6 +186,7 @@ Skills grouped by category (canonical groupings in
 | `x-reader` | Fetch and summarise an X (Twitter) post or article |
 
 ### Commands
+
 | Command | When to invoke |
 |---|---|
 | `wiki` (`.claude/commands/wiki.md`) | Any project-wiki file operation |

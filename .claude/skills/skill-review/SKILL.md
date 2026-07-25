@@ -17,6 +17,7 @@ Use the Agent tool with this prompt:
 > Run `git rev-parse --show-toplevel` to establish `ROOT`. Use absolute paths for all file reads below, prefixing each path with `ROOT`.
 >
 > First, load references (Step 1):
+>
 > 1. Read `<ROOT>/.claude/skills/skill-creator/SKILL.md` — canonical SDO rules, body style, structure, and word budget.
 > 2. Read `<ROOT>/.claude/skills/skill-creator/references/sdo-and-failure-matching.md` — full SDO examples and failure-type/guidance-form table.
 > 3. Read the target `SKILL.md` file (path below).

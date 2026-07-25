@@ -71,6 +71,7 @@ interning the subscript argument (`\.timeout` on `AllCasePaths`) as part of the 
 identity.
 
 **Phase 1, Step 1e** validates this with `RunCodeSnippet`. If equality fails:
+
 - **Fallback A** — store prism steps as `(caseName: String, caseKeyPath: AnyKeyPath)` pairs;
   compare by `caseName` string. Slightly weaker (name collisions possible) but always correct.
 - **Fallback B** — adopt the GADT doc's closure-based `InductiveCasePath` for prisms and
@@ -420,6 +421,7 @@ Document the result in this plan as a note under Architectural Note B.
 **Goal**: Add `PrismTypes` to `TypeFamilies` as a sibling to `LensTypes`.
 
 **Prerequisites**:
+
 - Phase 2 checklist complete.
 - Phase 2 Step 2f (CaseKeyPath equality gate) passed. If it failed, resolve the
   fallback design (Architectural Note B) before this phase.
@@ -535,6 +537,7 @@ case shapes needed for testing and examples.
 **4a. Add enums to `Sources/ExampleModels/Models.swift`**
 
 Add enums that cover three case shapes:
+
 - Single-value cases (most common)
 - Zero-value cases (`Void` / no associated value)
 - Multi-value cases (tuple — synthesised by Swift as a labeled tuple)
@@ -841,6 +844,7 @@ if not already in the target's dependencies — update `Package.swift` if needed
 **Group 1 — `AnyCasePath` round-trip laws**
 
 These are the fundamental prism laws. For each case:
+
 - **Law 1** (embed-extract): `casePath.extract(from: casePath.embed(value)) == value`
 - **Law 2** (extract-embed on match): When `casePath.extract(from: root) = value`, then `casePath.embed(value) == root`
 
@@ -983,6 +987,7 @@ The `@_exported import TypeFamilies` already re-exports everything public from
 
 Add a new section "PrismTypes — sum-type optics" parallel to the existing
 "LensTypes — algebra-ready fragments" section. Cover:
+
 - The `caseStep: CaseKeyPath<Predecessor, Value>` requirement
 - The `Case<>` wrapper and `CaseKeyPath` typealias trick
 - The `components` array and its role in the algebra
@@ -998,6 +1003,7 @@ Add the new Case Paths topic group (from Phase 3 Step 3c).
 **8d. Update `Vision.md` — Protocol Stack section**
 
 In the "The Protocol Stack: OpticTypes, OpticPathTypes, LensTypes" section, update:
+
 - The three-protocol table to show four protocols (`LensTypes` + `PrismTypes`)
 - The hierarchy diagram to show both branches
 - The "Two-Tier Algebra" section to describe the prism algebra in `PrismPathAlgebra.swift`
@@ -1125,6 +1131,7 @@ in the `.claude/skills/` directory (or via the `skill-creator` tool).
 
 **When to use**: After writing any `CasePathable` conformance (hand-written or
 macro-generated). Verifies the two prism laws using `RunCodeSnippet`:
+
 - Embed-extract: `path.extract(from: path.embed(v)) == v` for all cases
 - Extract-embed: When `path.extract(from: root) != nil`, `path.embed(path.extract(from: root)!) == root`
 

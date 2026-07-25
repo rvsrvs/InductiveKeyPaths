@@ -129,4 +129,3 @@ Note: DocC does not render Mermaid. Use `/mermaid-diagram` skill for wiki `.md` 
 - [EMBEDS.md](references/EMBEDS.md) — audio, video, search embeds, external images
 - [PROPERTIES.md](references/PROPERTIES.md) — all property types and tag syntax
 - [Obsidian Flavored Markdown](https://help.obsidian.md/obsidian-flavored-markdown)
-

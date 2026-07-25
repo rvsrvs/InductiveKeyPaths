@@ -12,13 +12,12 @@ Write and review Swift Testing code for correctness, modern API usage, and adher
 Review process:
 
 1. Ensure tests follow core Swift Testing conventions using `references/core-rules.md`.
-1. Validate test structure, assertions, dependency injection, and other best practices using `references/writing-better-tests.md`.
-1. Check async tests, confirmations, time limits, actor isolation, and networking mocks using `references/async-tests.md`.
-1. Ensure new features like raw identifiers, test scopes, exit tests, and attachments are used correctly using `references/new-features.md`.
-1. If migrating from XCTest, follow the conversion guidance in `references/migrating-from-xctest.md`.
+2. Validate test structure, assertions, dependency injection, and other best practices using `references/writing-better-tests.md`.
+3. Check async tests, confirmations, time limits, actor isolation, and networking mocks using `references/async-tests.md`.
+4. Ensure new features like raw identifiers, test scopes, exit tests, and attachments are used correctly using `references/new-features.md`.
+5. If migrating from XCTest, follow the conversion guidance in `references/migrating-from-xctest.md`.
 
 If doing partial work, load only the relevant reference files.
-
 
 ## Core Instructions
 
@@ -30,7 +29,6 @@ If doing partial work, load only the relevant reference files.
 Swift Testing evolves with each Swift release — expect three to four releases per year, each introducing new features, which means training data will naturally be outdated or missing key features.
 
 Treat the user's installed toolchain as authoritative. Apple's documentation may lag behind the toolchain; prefer observed toolchain behavior over documentation when they conflict.
-
 
 ## Output Format
 
@@ -86,7 +84,6 @@ let first = try #require(users.first)
 3. **Assertions (medium):** Force-unwrap on line 30 should use `#require` to unwrap safely and stop the test early on failure.
 
 End of example.
-
 
 ## References
 

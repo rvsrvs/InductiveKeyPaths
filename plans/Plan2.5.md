@@ -164,12 +164,14 @@ Plan 2.4 Phase 7 (Commit & Tag) checklist all `[x]`.
 
    - Frontmatter: `name: plan-implement`, WHEN-only `description:` ≤ 500 chars
    - **Invocation** section: syntax and four usage examples:
+
      ```
      /plan-implement 2.5                           # all remaining phases
      /plan-implement 2.5 --end-phase 3             # stop after Phase 3 committed
      /plan-implement 2.5 --pause-before-pr         # stop before push/PR
      /plan-implement 2.5 --resume wf_abc123        # resume from workflow journal
      ```
+
    - **Parse args** step: `bash .claude/skills/plan-implement/scripts/parse-args.sh <args>`
    - Placeholder sections:
      - `## Invoke the Workflow` — `<!-- Phase 2 fills this in -->`
@@ -178,6 +180,7 @@ Plan 2.4 Phase 7 (Commit & Tag) checklist all `[x]`.
    - **Resume** stub: one-line note pointing to the cross-session and in-session paths (Phase 4 fills in detail)
 
 3. Make `parse-args.sh` executable:
+
    ```bash
    chmod +x .claude/skills/plan-implement/scripts/parse-args.sh
    ```
@@ -416,6 +419,7 @@ Phase 2 checklist all `[x]`.
 1. Create `.claude/skills/phase-review/SKILL.md`. The skill documents:
 
    **Invocation:**
+
    ```
    /phase-review PLAN-PHASE
    # e.g. /phase-review 2.5-3
@@ -455,6 +459,7 @@ Phase 2 checklist all `[x]`.
    Warnings are included in `findings` but do not affect the verdict.
 
    **Output (REVIEW_SCHEMA):**
+
    ```json
    {
      "verdict": "PASS",

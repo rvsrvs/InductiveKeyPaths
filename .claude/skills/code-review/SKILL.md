@@ -15,6 +15,7 @@ receives only the files that apply to it. False positives drop sharply when a ma
 never sees test files, or a testing agent never sees production sources.
 
 Steps:
+
 1. Read `Package.swift` and identify:
    - **macro targets** — targets whose names end in `Macros` or `MacroImpl`, or that depend on `swift-syntax` as a product (not just a transitive dep). Confirm by checking `targets[].name` and `targets[].dependencies`.
    - **test targets** — targets of type `.testTarget(...)`.
@@ -57,12 +58,14 @@ Use the Agent tool with this prompt:
 > **For full effort:** also read `references/dimensions.md` for the 10 review dimensions and dispatch one agent per applicable dimension (scoped to the file lists you received).
 >
 > **Report format** — for each violation:
+>
 > ```
 > FILE: Sources/Foo.swift:42
 > RULE: @escaping closure prohibited outside macro targets
 > CODE: func register(handler: @escaping () -> Void)
 > FIX:  func register() async -> Void
 > ```
+>
 > If no violations: "No violations found."
 > For findings in files NOT in the changed-file list, include them in an `OUT-OF-SCOPE:` section at the end.
 >
@@ -86,6 +89,7 @@ For each changed file:
 
 Invoke the `coding-standards` skill and check every changed file against its quick-reference table.
 Pay particular attention to:
+
 - `@escaping` closures (use `async` or `borrowing`)
 - Untyped `throws` (must be `throws(ErrorType)`)
 - `Any` / `AnyObject` as type (use generics)
@@ -114,6 +118,7 @@ No error handling for impossible scenarios.
 ## Effort levels
 
 **Low effort** (default for phase gates):
+
 - Migration constraints
 - Top violations from `coding-standards` quick reference
 - Surgical-changes check
@@ -134,6 +139,7 @@ Dispatch strategy depends on the size of the changed-file set:
 | > 10 files + max coverage | Hybrid — `parallel-agents` for dimensions; each dimension agent uses `for-each` over files |
 
 For each dimension agent, supply:
+
 1. The changed files that fall within the dimension's scope
 2. The reference file paths listed in `references/dimensions.md` for that dimension
 3. The violation report format from the "Report format" section below

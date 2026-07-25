@@ -67,6 +67,7 @@ git rebase origin/$(git rev-parse --abbrev-ref HEAD)
 **If rebase succeeds (exit 0):** the working tree is clean. Continue to Step 6.
 
 **If rebase reports conflicts (exit non-zero):**
+
 1. Run `git rebase --abort` to restore the pre-rebase state.
 2. Report the conflicting files (from `git status`).
 3. **Stop.** Do not attempt to resolve conflicts automatically. Wait for the user to
@@ -91,10 +92,12 @@ independently modified the same function). Run the full pre-flight sequence from
 2. **Tests** — `RunAllTests`. Zero failures required.
 3. **Examples** — run both example executables from the package root; require exit 0.
 4. **Format** — `swiftformat .`. If any files are reformatted, commit them before pushing:
+
    ```bash
    git add <reformatted-files>
    git commit -m "swiftformat after rebase"
    ```
+
 5. **Lint** — `swiftlint`. Zero violations required.
 
 Abort and report on any failure. Do not push a broken state.

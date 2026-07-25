@@ -145,6 +145,7 @@ If `git push origin <version>` fails, report the exact error and provide the com
 ## Step 6.5 — Archive the plan (plan-final only)
 
 If Step 3 identified this as a plan-final merge, run `/plan-archive` with:
+
 - **Plan ID:** the plan number M from Step 3
 - **PR URL:** `$PR_URL` (captured in Step 3 before branch deletion)
 - **Tag URL:** `https://github.com/<owner>/<repo>/releases/tag/<version>`

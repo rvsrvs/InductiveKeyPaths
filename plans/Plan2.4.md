@@ -676,6 +676,7 @@ Phase 3 checklist all `[x]`.
    Cover all cases:
 
    **1-hop leaf (single-value case):**
+
    ```swift
    // input:
    #inductive(\Root1.Cases.direct)
@@ -684,6 +685,7 @@ Phase 3 checklist all `[x]`.
    ```
 
    **1-hop leaf (void case):**
+
    ```swift
    #inductive(\Root1.Cases.unit)
    // expanded:
@@ -691,6 +693,7 @@ Phase 3 checklist all `[x]`.
    ```
 
    **2-hop path:**
+
    ```swift
    let _: InductiveCasePath<Root1, Branch1, Leaf1> = #inductive(\Root1.Cases.branch.left)
    // expanded:
@@ -698,6 +701,7 @@ Phase 3 checklist all `[x]`.
    ```
 
    **3-hop path:**
+
    ```swift
    let _: InductiveCasePath<Root1, Branch1, Int> = #inductive(\Root1.Cases.branch.left.x)
    // expanded:
@@ -706,6 +710,7 @@ Phase 3 checklist all `[x]`.
    ```
 
    **AnyInductiveCasePath (1-hop):**
+
    ```swift
    #inductive(\Root1.Cases.branch)
    // expanded (AnyInductiveCasePathMacro):
@@ -713,12 +718,14 @@ Phase 3 checklist all `[x]`.
    ```
 
    **Error — missing root type:**
+
    ```swift
    #inductive(\.Cases.direct)
    // diagnostic: #inductive requires an explicit root type
    ```
 
    **Error — missing key path literal:**
+
    ```swift
    #inductive(42)
    // diagnostic: #inductive requires a key path literal

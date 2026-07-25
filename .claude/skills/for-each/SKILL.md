@@ -21,12 +21,15 @@ That's the entire mechanic. This skill is about when to apply it and how to stru
 ## When to use
 
 **Per-file review** — applying the same check to each file in a target:
+
 - Checking every `.swift` file in a target against `coding-standards`, one file per subagent
 
 **Per-item processing where order matters** — when a later item's handling may depend on what an earlier subagent revealed:
+
 - Reviewing migration steps in sequence where step N affects what to look for in step N+1
 
 **Fail-fast iteration** — when a finding from one subagent should prompt a decision before dispatching the next:
+
 - Stop and report after the first violation, leaving the checkpoint in place for resumption
 
 **Lists too long for a single context** — when fanning out all items in parallel would hit concurrency limits or make aggregation unwieldy
@@ -50,6 +53,7 @@ Loops longer than ~5 items must use a checkpoint file. If the orchestrating agen
 `.claude/checkpoints/<loop-name>.md`
 
 Name the file after the loop's purpose, e.g.:
+
 - `.claude/checkpoints/package-review-<project>.md`
 - `.claude/checkpoints/migration-sweep-Plan3.md`
 
@@ -82,6 +86,7 @@ Before dispatching the first subagent, check whether `.claude/checkpoints/<loop-
 ### After each subagent returns — update the checkpoint
 
 After the subagent for item N returns, before dispatching the subagent for item N+1:
+
 - Mark item N as `[x]` in the checkpoint with a one-line finding summary.
 
 Writing the checkpoint **before** the next dispatch means an interruption at any point leaves the loop resumable.
@@ -106,6 +111,7 @@ Before the first dispatch, classify every item in the list. Send each subagent o
 **For Swift source files (coding-standards use case):**
 
 Read `Package.swift` once before the loop — never inside the per-item dispatch. Build a classification map:
+
 - **macro targets** — names ending in `Macros` or `MacroImpl`, or depending on `swift-syntax`
 - **test targets** — `.testTarget(...)` entries
 - **production targets** — all remaining `.target(...)` entries

@@ -35,6 +35,7 @@ git rev-parse --show-superproject-working-tree 2>/dev/null
 **If `GIT_DIR != GIT_COMMON` (and not a submodule):** The current directory is already a linked worktree. Skip to Step 3. Do **not** create another worktree.
 
 Report with branch state:
+
 - On a branch: "Already in isolated workspace at `<path>` on branch `<name>`."
 - Detached HEAD: "Already in isolated workspace at `<path>` (detached HEAD). Branch creation needed at finish time."
 
@@ -66,10 +67,12 @@ Follow this priority:
 
 1. **Explicit user preference** — if the user specified a directory, use it.
 2. **Existing project-local directory:**
+
    ```bash
    ls -d .worktrees 2>/dev/null
    ls -d worktrees 2>/dev/null
    ```
+
    If found, use it (`.worktrees` wins if both exist).
 3. **Default** — `.worktrees/` at the project root.
 
@@ -148,10 +151,12 @@ This project uses named worktrees for parallel streams of work.
 **Directory:** `.worktrees/<purpose>/` (already gitignored at the repo root).
 
 **Sync — rebase, never merge:**
+
 ```bash
 cd .worktrees/<name>
 git rebase master
 ```
+
 Never run `git merge master` in a worktree. Rebase keeps history linear and avoids merge commits on worktree branches.
 
 **Contribute back:** When work on a worktree branch is ready, push and open a PR to `master` via `/gh-pr-create`. Do not merge directly.
@@ -193,6 +198,7 @@ A non-zero exit means the tree is detached, on the wrong branch, or the rebase o
 ## Red Flags
 
 **Never:**
+
 - Create a worktree when Step 0 detects existing isolation
 - Use `git worktree add` when `EnterWorktree` is available
 - Skip the `.gitignore` verification for project-local directories
@@ -202,6 +208,7 @@ A non-zero exit means the tree is detached, on the wrong branch, or the rebase o
 - Run `/phase-implement` when the plan file is absent from the current branch
 
 **Always:**
+
 - Run Step 0 detection first
 - Prefer native `EnterWorktree` over manual git commands
 - Verify baseline with `BuildProject` (zero errors, zero warnings)

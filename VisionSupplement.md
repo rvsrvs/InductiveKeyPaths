@@ -37,6 +37,7 @@ flowchart LR
     Base1 -->|"\.i"| Int["Int"]
     GrandParent -.->|"\.parent1.base1.i<br/>(composed via appending)"| Int
 ```
+
 *Solid arrows: single-hop `KeyPath` generators. Dashed arrow: composed morphism `KeyPath<GrandParent, Int>`.*
 
 ---
@@ -66,6 +67,7 @@ flowchart TB
     end
     free -->|"Q (quotient):<br/>compose & erase Parent1, Base1"| swft
 ```
+
 *The quotient map `Q` sends every factorization of `GrandParent → Int` to the single `KeyPath<GrandParent, Int>` that records only the endpoints.*
 
 ---
@@ -118,6 +120,7 @@ flowchart LR
     b1 -->|"leaf: KeyPath&lt;Base1, Int&gt;"| int
     gp -.->|"U(P) = P.value<br/>KeyPath&lt;GrandParent, Int&gt;"| int
 ```
+
 *Solid arrows: the generating morphisms retained by `InductivePath`. Dashed arrow: their image under the forgetful functor `U` — the single composed `KeyPath` that **Swft** records.*
 
 ### 3.3 The Composition Invariant as Functoriality
@@ -294,6 +297,7 @@ fixed source:
   `Q.componentKeyPaths == P.componentKeyPaths ++ R.componentKeyPaths`
 
 This partial order has the following properties:
+
 - **Reflexivity**: every path is a prefix of itself
 - **Antisymmetry**: two paths are mutual prefixes iff they are equal (same
   component sequence)
@@ -479,6 +483,7 @@ definitions above, not design choices. `p` and `q` denote `InductiveKeyPath` val
 
 **P1 — Functoriality (composition invariant)**  
 For every `InductiveKeyPath.Branch(step: kp, tail: tail)` value `p`:
+
 ```
 p.keyPath == kp.appending(path: tail.keyPath)!
 ```
@@ -489,6 +494,7 @@ not the identity morphism `\.self`. Identity hops are cut-eliminated and
 contribute zero to the count.
 
 **P3 — Component sequence decomposition**  
+
 ```
 // .Branch, non-identity kp:      p.componentKeyPaths == [kp] + tail.componentKeyPaths
 // .Branch, identity kp (\.self): p.componentKeyPaths == tail.componentKeyPaths
@@ -499,16 +505,19 @@ contribute zero to the count.
 **P4 — Extensional matching (quotient property)**  
 If `p.componentKeyPaths == q.componentKeyPaths` for any two `InductiveKeyPath`
 values `p` and `q` (possibly different `Next` types):
+
 ```
 p ~= q                       // extensional match
 p.hashValue == q.hashValue   // equal hashes (Hashable aligned with ~=)
 ```
+
 Note: `p == q` requires the same concrete type and tests structural equality, not
 component-sequence equality. Cross-type extensional equality is accessed through `~=`.
 `AnyHashable(p) == AnyHashable(q)` is NOT guaranteed for values of different types —
 `AnyHashable` uses `==` which is intensional (same-type only).
 
 **P5 — Partial order reflexivity**  
+
 ```
 p.isSuperpath(of: p)  // true
 p.isSubpath(of: p)    // true
@@ -516,6 +525,7 @@ p.isSubpath(of: p)    // true
 
 **P6 — Partial order: proper prefix implies strict superpath**  
 If `p.componentKeyPaths` is a proper prefix of `q.componentKeyPaths`:
+
 ```
 p.isSuperpath(of: q)  // true
 q.isSubpath(of: p)    // true
@@ -568,6 +578,7 @@ flowchart LR
     Division -->|"g: (Division) → Team?"| Team
     OrgUnit -.->|"f &gt;=&gt; g: (OrgUnit) → Team?<br/>= f($0).flatMap(g)"| Team
 ```
+
 *Solid arrows: single-hop partial functions (morphisms in **Kleisli(Maybe)**). Dashed arrow: their Kleisli composition — the failure of either hop propagates as `nil`.*
 
 ### 10.2 Case Paths as Morphisms in Kleisli(Maybe)
@@ -622,6 +633,7 @@ flowchart TB
     end
     swft_cat -->|"i: f ↦ Optional(f(·))<br/>(inclusion functor)"| kleisli_cat
 ```
+
 *Every `KeyPath` (total) embeds into **Kleisli(Maybe)** as an always-succeeding partial function. A mixed path becomes a Kleisli morphism as soon as any one of its steps is a case path.*
 
 ---
@@ -710,6 +722,7 @@ The following properties parallel P1–P8 (§9) for the Kleisli setting. `cp` de
 
 **Q1 — Kleisli composition invariant**  
 For every `InductiveCasePath.Branch(casePath: ck, tail: tail)` value `cp`:
+
 ```
 cp.preview(root) == ck.extract(root).flatMap { tail.preview($0) }
 ```
@@ -719,23 +732,28 @@ cp.preview(root) == ck.extract(root).flatMap { tail.preview($0) }
 is not the identity morphism. Identity hops are cut-eliminated.
 
 **Q3 — Component sequence decomposition**  
+
 ```
 // Branch:  cp.componentKeyPaths == [name] + tail.componentKeyPaths
 // Leaf:    cp.componentKeyPaths == [name]  (where name is the case name string)
 ```
+
 Each element is the case name extracted from Swift syntax at macro expansion time.
 
 **Q4 — Extensional matching (quotient property)**  
 If `cp1.componentKeyPaths == cp2.componentKeyPaths` for any two `InductiveCasePath`
 values `cp1` and `cp2` (possibly different `Next` types):
+
 ```
 cp1 ~= cp2                        // extensional match
 cp1.hashValue == cp2.hashValue    // equal hashes
 ```
+
 Two paths that traverse the same sequence of case projections represent the same morphism
 in the free Kleisli category.
 
 **Q5 — Partial order reflexivity**  
+
 ```
 cp.isSuperpath(of: cp)    // true
 cp.isSubpath(of: cp)      // true
@@ -743,6 +761,7 @@ cp.isSubpath(of: cp)      // true
 
 **Q6 — Proper prefix implies strict superprism**  
 If `cp1.componentKeyPaths` is a proper prefix of `cp2.componentKeyPaths`:
+
 ```
 cp1.isSuperpath(of: cp2)    // true
 cp2.isSubpath(of: cp1)      // true

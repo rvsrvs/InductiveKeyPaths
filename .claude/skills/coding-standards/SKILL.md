@@ -93,6 +93,7 @@ capture them in `@escaping` closures. Use them only within the scoped entry-poin
 ## Step 3 — Scope
 
 **Always applies:**
+
 - All production Swift code
 - Code organization rules (§2)
 - Type safety and memory management (§6, §7)
@@ -100,6 +101,7 @@ capture them in `@escaping` closures. Use them only within the scoped entry-poin
 - General testing (§9-General)
 
 **Conditionally applies:**
+
 - **Embedded Swift restrictions (§3):** mandatory when Package.swift or README.md declares Embedded Swift; preferred practice otherwise
 - **Macro standards (§4, §9-Macro):** only when Package.swift has macro targets or README.md declares macro development
 
@@ -159,6 +161,7 @@ Read `Evolution.md` (if present) for the current plan-to-plan migration constrai
 ## Exception process
 
 If a standard must be violated, follow [12-ExceptionProcess.md](references/12-ExceptionProcess.md):
+
 1. **Request permission** — do not simply make the exception
 2. Document the reason in a code comment at the violation site
 3. Reference the exception in the phase CHANGELOG entry
@@ -168,6 +171,7 @@ If a standard must be violated, follow [12-ExceptionProcess.md](references/12-Ex
 ## Additional References
 
 ### Swift Syntax Code Generation (subsections of §4.4)
+
 - `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.1-SingleArgumentFunctionConversion.md`
 - `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.2-MultiArgumentFunctionConversion.md`
 - `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.3-ZeroArgumentFunctionConversion.md`
@@ -177,11 +181,13 @@ If a standard must be violated, follow [12-ExceptionProcess.md](references/12-Ex
 - `references/04-MacroDevelopment/02-SwiftSyntaxCodeGeneration/4.4.8-ExtensionPlacementRequirements.md`
 
 ### Additional Macro Development References
+
 - `references/04-MacroDevelopment/02b-SwiftSyntaxBestPractices.md`
 - `references/04-MacroDevelopment/05-MacroLimitations.md`
 - `references/04-MacroDevelopment/06-FunctionParameterFormatting.md`
 
 ### Appendices
+
 - `references/14-References.md`
 - `references/15-Appendices.md`
 - `references/16-RevisionHistory.md`

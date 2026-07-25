@@ -132,6 +132,7 @@ repetition poorly. When a process is mechanical enough to specify completely in 
 it is mechanical enough to specify as code.
 
 Decision order when extracting a repeatable step:
+
 1. Check whether a brew-installable CLI already does the job (`gh`, `jq`, `git-bug`, etc.) — call it directly.
 2. If no suitable tool exists, write a script in `scripts/` and invoke it.
 3. Never leave repeatable mechanics as prose steps.
@@ -450,9 +451,11 @@ Phase 4 checklist all `[x]`.
 1. Update `phase-implement/skill.md`.
 
    In the final-phase section, replace the inline push/PR/merge sequence with:
+
    ```
    /land-branch [flags derived from phase-implement arguments]
    ```
+
    Sequence within this step:
    a. Comment out (do not delete) the inline path.
    b. For each flag combination `phase-implement` could pass, verify parity:
@@ -468,9 +471,11 @@ Phase 4 checklist all `[x]`.
 2. Update `gh-pr-review/skill.md`.
 
    Replace the direct `/code-review` invocation with:
+
    ```
    /verify --effort low
    ```
+
    Forward any effort override the caller supplied.
 
 3. Evaluate other callers.
@@ -680,4 +685,3 @@ Phase 7 checklist all `[x]`.
 - [x] `swiftformat .` run; reformatted files staged
 - [x] `swiftlint` reports zero violations
 - [x] `code-review` skill (low effort) run on all changed files; violations fixed
-

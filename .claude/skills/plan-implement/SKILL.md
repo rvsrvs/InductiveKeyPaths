@@ -181,4 +181,3 @@ the plan's final "Commit & Tag" phase:
   (`gh-pr-merge` creates the annotated version tag on the master merge commit.)
 
   After merging, run `git bug ls` and include the open bug count in the completion summary so the user can decide whether to address any before starting the next plan.
-

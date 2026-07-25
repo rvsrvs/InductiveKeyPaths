@@ -158,12 +158,14 @@ Use the template path from `.claude/PROJECT.md` (Skill Configuration → `plan-c
 Write the plan to `plans/Plan<N>.md` (the `FILE` variable from `parse-args.sh` already includes the `plans/` prefix).
 
 Fill every placeholder from the interview answers — **no `<!-- placeholder -->`-style comments may remain**. All four sections must be populated:
+
 - **Non-Goals** — scope exclusions
 - **Unchanged Behaviors** — regression contract
 - **Risks & Mitigations** — top risks with recovery paths
 - **Decision Log** — at minimum D1, with the table row AND a prose subsection
 
 Every phase must include:
+
 - **Goal** — one sentence
 - **Interfaces** — Consumes / Produces (exact type/protocol/operator names)
 - **Prerequisites** — prior phase checklist all `[x]`

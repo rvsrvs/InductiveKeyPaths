@@ -169,6 +169,7 @@ If rendering fails (syntax error): fix the `.mmd` and `.md` files and retry. Rep
 3 times. Report any unfixed errors.
 
 If rendering succeeds: read the PNG and verify:
+
 - Every skill in the node set appears exactly once (no duplicates, no omissions)
 - Arrows point in the correct direction (caller → callee)
 - Full graph: subgraph labels match the category names from `references/categories.md`

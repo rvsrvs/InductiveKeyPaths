@@ -485,12 +485,14 @@ Phase 1 checklist all `[x]`.
 3. In `InductiveMacro.swift`, `InductiveMacro.expansion(of:in:)`:
    - Replace every `ExprSyntax(stringLiteral: "fatalError()")` with `.fatalErrorPlaceholder`
    - Replace `return ExprSyntax(stringLiteral: generate(root: rootType, components: components))` with:
+
      ```swift
      return ExprSyntax(inductiveKeyPath: rootType, components: components)
      ```
 
 4. In `InductiveMacro.swift`, `InductiveDeclMacro.expansion(of:in:)`:
    - Replace the call to `InductiveMacro.generate(...)` and the raw `DeclSyntax` injection at line 251 with:
+
      ```swift
      let decl = VariableDeclSyntax(
          inductiveDecl: name, root: rootType, components: components,
@@ -499,6 +501,7 @@ Phase 1 checklist all `[x]`.
      )
      return [DeclSyntax(decl)]
      ```
+
    - Remove `let bindingKeyword` — no longer needed.
 
 5. Remove the `// MARK: - Code generation` extension block (the `static func generate(...)` method)
@@ -580,7 +583,7 @@ Phase 2 checklist all `[x]`.
 
 3. Create `Sources/InductiveKeyPathSyntax/ExtensionDeclSyntax+CasePathable.swift`.
 
-   The `ExtensionDeclSyntax("""extension \(type.trimmed): CasePathable { \(raw: allCasePathsBody) }""")` 
+   The `ExtensionDeclSyntax("""extension \(type.trimmed): CasePathable { \(raw: allCasePathsBody) }""")`
    block in `PrismAttachedMacro` injects a raw String for the `AllCasePaths` body.
    Replace with:
 
@@ -601,18 +604,22 @@ Phase 2 checklist all `[x]`.
 4. In `PrismAttachedMacro.swift`, `ExtensionMacro.expansion(...)`:
    - Replace the `allCasePathsBody` string-building and `ExtensionDeclSyntax("""...\(raw:)...""")`
      block with:
+
      ```swift
      return try [ExtensionDeclSyntax(casePathable: cases, conformingTo: type)]
      ```
+
    - Remove `generateAllCasePathsProperty(typeName:caseInfo:)`.
    - Remove `collectAllCasePathsBody(cases:typeName:)` if present.
 
 5. In `PrismAttachedMacro.swift`, `MemberMacro.expansion(...)`:
    - Replace the `generatePrismsEnum(...)` call and `DeclSyntax("\(raw: prismsSource)")` with:
+
      ```swift
      let prismsDecl = try DeclSyntax(EnumDeclSyntax(prisms: cases, for: typeName))
      return [prismsDecl]
      ```
+
    - Remove `generatePrismsEnum(typeName:cases:)`.
 
 ### Checklist
@@ -680,6 +687,7 @@ Phase 3 checklist all `[x]`.
 
 2. In `InductiveAttachedMacro.swift`, `MemberMacro.expansion(...)`:
    - Replace `let aliasDecl: DeclSyntax = "public typealias Root = \(raw: rootType)"` with:
+
      ```swift
      let aliasDecl = DeclSyntax(TypeAliasDeclSyntax(publicTypeAlias: "Root", to: rootType))
      ```
@@ -724,6 +732,7 @@ Phase 3 checklist all `[x]`.
 
 4. In `InductiveAttachedMacro.swift`, `MemberMacro.expansion(...)`:
    - Replace the `generateNestedStructs(...)` call and `DeclSyntax("\(raw: structSource)")` with:
+
      ```swift
      let structDecl = try DeclSyntax(StructDeclSyntax(
          inductiveNode: structNames,
@@ -735,6 +744,7 @@ Phase 3 checklist all `[x]`.
      ))
      return [aliasDecl, structDecl]
      ```
+
    - Remove `generateNestedStructs(...)` from the file.
    - Remove the `// swiftlint:disable:next function_parameter_count` comment — the static
      builder being silenced is gone.

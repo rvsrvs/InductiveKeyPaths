@@ -6,13 +6,15 @@ Load this file for Step 3 when generating architecture diagrams or diagrams for 
 
 When generating `architecture-beta` diagrams, use `junction` nodes as invisible anchor points on a virtual grid to control component placement precisely. Direct edges between services often produce unexpected positioning.
 
-### Without junctions (unpredictable layout):
+### Without junctions (unpredictable layout)
+
 ```
 lb:R --> L:scim
 lb:R --> L:webapi
 ```
 
-### With junctions (controlled vertical/horizontal placement):
+### With junctions (controlled vertical/horizontal placement)
+
 ```
 junction j_lb_r
 lb:R -- L:j_lb_r
@@ -26,9 +28,10 @@ j_webapi_l:R --> L:webapi
 
 Place junctions on all four sides of components to anchor them on the grid.
 
-### Floating components (no logical connection to others):
+### Floating components (no logical connection to others)
 
 Use a junction with the `{group}` modifier to position without implying a relationship:
+
 ```
 junction j_acd_t
 j_algolia_proc_b{group}:B -- T:j_acd_t
@@ -40,6 +43,7 @@ j_acd_t:B -- T:acd
 Apply when generating diagrams for documentation, papers, or technical writeups.
 
 ### Visual Standards
+
 - **White background** — no decorative patterns or gradients
 - **Sans-serif fonts** — Arial or Helvetica; minimum 14pt equivalent
 - **Restrained color palette** — 3-5 coordinated colors, not rainbow
@@ -47,12 +51,14 @@ Apply when generating diagrams for documentation, papers, or technical writeups.
 - **Thin solid borders** — 2-3px, professional colors
 
 ### Layout Standards
+
 - **Horizontal flow** — left-to-right is standard for pipelines
 - **Clear grouping** — use subtle background boxes for related modules
 - **Consistent sizing** — similar components get similar sizes
 - **Balanced whitespace** — not cramped, not sparse
 
 ### Arrow Standards (CRITICAL)
+
 - **Thick strokes** — 4-6px minimum (thin arrows disappear when printed/zoomed out)
 - **Clear arrowheads** — large, filled triangular heads
 - **Dark colors** — black or dark gray (#333333); avoid colored arrows
@@ -72,6 +78,7 @@ Apply when generating diagrams for documentation, papers, or technical writeups.
 | Background | White (#FFFFFF) |
 
 ### What to Avoid
+
 - Rainbow color schemes
 - Hairline arrows
 - Heavy drop shadows or glow effects

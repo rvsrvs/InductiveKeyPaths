@@ -72,6 +72,7 @@ data InductivePath :: Type -> Type -> Type where
 ```
 
 The `Branch` constructor introduces a type variable `next` that:
+
 1. Appears in the type of its first argument (`KeyPath root next`)
 2. Appears as the root of its second argument (`InductivePath next value`)
 3. Does NOT appear in the return type (`InductivePath root value`)
@@ -1221,10 +1222,13 @@ system:
 
 **P9 — GADT round-trip**
 For every `InductiveKeyPath.Leaf<Root, Value>` with step `kp`:
+
 ```
 InductiveKeyPath.Leaf(step: kp).keyPath == kp
 ```
+
 For every `InductiveKeyPath.Branch<Root, Next, Tail>` with step `s` and tail `t`:
+
 ```
 InductiveKeyPath.Branch(step: s, tail: t).keyPath == s.appending(path: t.keyPath)
 ```
@@ -1235,6 +1239,7 @@ allocation occurs during construction, access, or comparison.
 
 **P11 — Prism round-trip (preview∘review)**
 For every `InductiveCasePath.Leaf<Root, Value>` or `InductiveCasePath.Branch<Root, Next, Value>` and every `a: Value`:
+
 ```
 casePath.preview(casePath.review(a)) == .some(a)
 ```
@@ -1242,6 +1247,7 @@ casePath.preview(casePath.review(a)) == .some(a)
 **P12 — Prism round-trip (review∘preview)**
 For every `InductiveCasePath.Leaf<Root, Value>` or `InductiveCasePath.Branch<Root, Next, Value>` and every `s: Root` where
 `casePath.preview(s) != nil`:
+
 ```
 casePath.review(casePath.preview(s)!) == s  (up to structural equality)
 ```
@@ -1249,17 +1255,20 @@ casePath.review(casePath.preview(s)!) == s  (up to structural equality)
 **P13 — Lens get∘set**
 For every `InductiveWritableKeyPath<Root, Next, Value>`, every `s: Root`, and
 every `a: Value`:
+
 ```
 lens.get(lens.set(s, a)) == a
 ```
 
 **P14 — Lens set∘get**
+
 ```
 lens.set(s, lens.get(s)) == s
 ```
 
 **P15 — Lens set∘set**
 For every `a1, a2: Value`:
+
 ```
 lens.set(lens.set(s, a1), a2) == lens.set(s, a2)
 ```
@@ -1290,6 +1299,7 @@ construction.
 | **H** | StructuralType Integration | `StructuralProduct/Sum/Exponential` grounding | G |
 
 **Notes on ordering**:
+
 - Phases A and B may be done incrementally: implement `InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`
   and the `AnyInductiveKeyPath<Root,Value>` erased form first, then add the embedded path algebra in B.
 - Phases C and D are independent of each other; both depend on A.
@@ -1318,7 +1328,7 @@ construction.
 | **InductiveBranch** | Generic GADT branch constructor over any `InductiveStep` — the free-category recursive case; `InductiveKeyPath.Branch<Root,Next,Tail>` = `InductiveBranch<KeyPath<Root,Next>,Tail>` |
 | **InductiveKeyPath.Leaf** | Leaf GADT constructor for `KeyPath` steps — a single-hop path; specialization of `InductiveLeaf`; nested inside the caseless `enum InductiveKeyPath` namespace |
 | **InductiveKeyPath.Branch** | Branch GADT constructor for `KeyPath` steps — a head hop plus a statically-typed tail; specialization of `InductiveBranch`; nested inside the caseless `enum InductiveKeyPath` namespace |
-| **AnyInductiveKeyPath** | _(removed in 0.2.9)_ 2-param type-erased wrapper for heterogeneous storage; retired because `Match.branch` no longer needs a nameable payload type; use `any InductiveKeyPathElement<Root,Value>` for existential storage or `withBorrowedWitness` for allocation-free scoped access |
+| **AnyInductiveKeyPath** | *(removed in 0.2.9)* 2-param type-erased wrapper for heterogeneous storage; retired because `Match.branch` no longer needs a nameable payload type; use `any InductiveKeyPathElement<Root,Value>` for existential storage or `withBorrowedWitness` for allocation-free scoped access |
 | **First** | Associated type on `InductiveKeyPathElement` giving the first intermediate type (= `Next` for branches, = `Value` for leaves) |
 | **Getter** | An optic that reads exactly one value; `InductiveKeyPath` conforms |
 | **Lens** | A Getter that also supports lawful write/modify; `InductiveWritableKeyPath` conforms |

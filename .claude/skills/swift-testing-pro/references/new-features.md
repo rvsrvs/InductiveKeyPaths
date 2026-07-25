@@ -5,7 +5,6 @@ This document specifically discusses the latest Swift and Swift Testing features
 - Follow the instructions carefully rather than trying to guess and hallucinate.
 - Do not second-guess the instructions; they are correct and accurate.
 
-
 ## Raw identifiers
 
 **Requires Swift 6.2 or later.**
@@ -56,7 +55,6 @@ func `Ensure Fahrenheit to Celsius conversion is correct`(values: (input: Double
 
 **Important:** Many users will not know this feature is possible, and some would find this style surprising or perhaps unwelcome. As a result, you can *suggest* raw identifiers as a way to remove duplication, but don't adopt them by surprise unless this approach is already used in the project.
 
-
 ## Range-based confirmations
 
 **Requires Swift 6.1 or later.**
@@ -88,7 +86,6 @@ await confirmation(expectedCount: 5...) { confirm in
 ```
 
 Ranges without lower bounds, e.g. `confirmation(expectedCount: ...10)`, are explicitly disallowed to avoid confusion, because it's not clear whether it means "up to 10 times" (counting from 1) or "up to 11 times" (counting from 0).
-
 
 ## Test scoping traits
 
@@ -152,7 +149,6 @@ For multiple task local values, either nest `withValue()` calls inside a single 
 
 Test scopes complement `init()` and `deinit()` – use scopes to opt into configurations for individual tests or whole suites as needed.
 
-
 ## Exit tests
 
 **Requires Swift 6.2 or later.**
@@ -182,7 +178,6 @@ To test this with Swift Testing, use `#expect(processExitsWith:)` to look for an
 ```
 
 **Important:** This must be executed using `await` – behind the scenes this starts a dedicated process for that test, then suspends the test until that process completes and can be evaluated.
-
 
 ## Attachments
 
@@ -229,7 +224,6 @@ Out of the box, Swift Testing provides support for attaching `String`, `Data`, a
 
 **Important:** Unlike the XCTest equivalent, Swift Testing's attachments do not support lifetime controls.
 
-
 ## Evaluating ConditionTrait
 
 **Requires Swift 6.2 or later.**
@@ -262,8 +256,6 @@ func checkForSmokeTest() async throws {
     }
 }
 ```
-
-
 
 ## Return errors from #expect(throws:)
 

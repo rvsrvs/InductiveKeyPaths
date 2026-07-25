@@ -150,6 +150,7 @@ needs recovering.
 > types resolved at each expansion site.
 
 Before (3-hop path):
+
 ```swift
 extension CompanyToHub: DependentTypes, OpticPathTypes, LensTypes {
     public typealias D = KeyPath<Company, Company>
@@ -165,6 +166,7 @@ extension CompanyToHub: DependentTypes, OpticPathTypes, LensTypes {
 ```
 
 After (3-hop path):
+
 ```swift
 extension CompanyToHub: DependentTypes {
     public static let value = InductiveKeyPath.Branch(
@@ -181,6 +183,7 @@ extension CompanyToHub: DependentTypes {
 ### D3 — No `Prisms` namespace
 
 Current `@Prism` on enum `OrgUnit` (Layer 2 + 3):
+
 ```swift
 extension OrgUnit {
     public enum Prisms {
@@ -191,6 +194,7 @@ extension OrgUnit {
 ```
 
 After:
+
 ```swift
 extension OrgUnit {
     public struct DivisionPath: DependentTypes {
@@ -266,11 +270,13 @@ Plan 2.7 Phase 5 (Commit & Tag) complete. Tag `0.2.7` on HEAD.
      nested GADT call chain.
 
      1-hop (Leaf):
+
      ```swift
      InductiveKeyPath.Leaf(step: \Root.prop, name: "prop")
      ```
 
      N-hop (Branch wrapping Leaf or Branch):
+
      ```swift
      InductiveKeyPath.Branch(
          step: \Root.first,
@@ -291,6 +297,7 @@ Plan 2.7 Phase 5 (Commit & Tag) complete. Tag `0.2.7` on HEAD.
      no `typealias Root`.
 
    - **`@attached` declaration** — update to:
+
      ```swift
      @attached(extension, conformances: DependentTypes, names: named(value))
      public macro Lens<Root, Value>(keyPath: KeyPath<Root, Value>)
@@ -300,6 +307,7 @@ Plan 2.7 Phase 5 (Commit & Tag) complete. Tag `0.2.7` on HEAD.
      public macro Lens<Root>(keyPath: PartialKeyPath<Root>)
          = #externalMacro(module: "OpticsMacros", type: "LensAttachedMacro")
      ```
+
      Remove all four `names:` overloads.
 
 4. Remove `LensTypes`, `OpticPathTypes`, `OpticTypes` protocol declarations from `Sources/`.
@@ -395,6 +403,7 @@ Phase 1 checklist all `[x]`.
 
    - The `casePath:` argument's `KeyPathExprSyntax` has a leading `Cases` component
      (`\Root.Cases.caseName`). Skip the first component when extracting case names:
+
      ```swift
      let components = keyPathExpr.components
          .compactMap { $0.component.as(KeyPathPropertyComponentSyntax.self) }
@@ -418,6 +427,7 @@ Phase 1 checklist all `[x]`.
      on the enum extension.
 
      For `case division(Division)`:
+
      ```swift
      public struct DivisionPath: DependentTypes {
          public static let value = InductiveCasePath.Leaf(
@@ -428,6 +438,7 @@ Phase 1 checklist all `[x]`.
      ```
 
      For `case inactive` (no associated value — `Void`):
+
      ```swift
      public struct InactivePath: DependentTypes {
          public static let value = InductiveCasePath.Leaf(

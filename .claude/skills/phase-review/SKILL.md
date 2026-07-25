@@ -32,11 +32,13 @@ Read Phase N's **Steps** and **Checklist** sections from `plans/PlanN.md`.
 For each file in `--name-only` output, determine whether it can be traced to the phase's Steps text.
 
 **Always exempt** (post-flight artifacts automatically updated by `phase-implement`):
+
 - `plans/PlanN.md`
 - `CHANGELOG.md`
 - `.claude/progress/PlanN.md`
 
 Classification:
+
 - **blocking** — changed file has no traceable justification anywhere in Steps
 - **warning** — file is tangentially related but not explicitly named in Steps
 
@@ -67,6 +69,7 @@ Spot-check three checklist items that ARE marked `[x]`: for each, open the file(
 Run `RunAllTests` (all targets). Any test failure is immediately **blocking** with `category: "test-failure"`.
 
 For each test file in the diff, read it and classify:
+
 - **blocking** — entire file has zero assertions, or all test methods disabled (`#if false`, `.skip()`)
 - **warning** — individual test method has zero assertions, or assertion of the form `XCTAssertTrue(true)` / `XCTAssertEqual(x, x)` (vacuous)
 

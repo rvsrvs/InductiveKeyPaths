@@ -181,6 +181,7 @@ enum InductiveKeyPath<Root, Value>: InductiveKeyPathElement {
 ### D3 — `@GADT` generates caseless peer enum + N constructor structs
 
 The `@GADT` macro uses two attached roles:
+
 - `@attached(peer, names: arbitrary)` — generates N struct declarations (one per case)
   as peers of the enum in the same scope (at the enclosing scope, not nested inside the
   enum)
@@ -964,6 +965,7 @@ an explicit argument? Decision deferred to Phase 2 Step 1.
 For `InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement>`, the `Tail`
 parameter has a protocol constraint. How is this constraint written as an enum case
 associated value? The options are:
+
 - `case branch(step: ..., tail: some InductiveKeyPathElement<Root, Value>)` — opaque type;
   macro extracts the protocol name
 - `case branch(step: ..., tail: Tail)` with a trailing `where Tail: InductiveKeyPathElement`

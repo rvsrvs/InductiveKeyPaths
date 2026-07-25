@@ -23,7 +23,6 @@ To do that, you must bring in Apple's Swift Numerics library and use its `isAppr
 
 **Important:** Unless it is already imported into the project, do *not* add Swift Numerics as a library without first requesting permission from the user.
 
-
 ## Converting from XCTest to Swift Testing
 
 If you are tasked with converting XCTest code to Swift Testing, you should:

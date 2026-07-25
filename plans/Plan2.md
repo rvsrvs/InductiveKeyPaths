@@ -157,6 +157,7 @@ extension OrgUnit {
 ```
 
 The macro handles three case shapes:
+
 - **Single-value** (`case division(Division)`) → `Value = Division`
 - **Multi-value** (`case serverError(Int, String)`) → `Value = (Int, String)` (tuple)
 - **Zero-value** (`case inactive`) → `Value = Void`
@@ -165,6 +166,7 @@ The macro handles three case shapes:
 
 `InductiveCasePath.swift` is added to `Sources/InductiveKeyPath/`, alongside
 `InductiveKeyPath.swift`. This mirrors the existing module structure:
+
 - `TypeFamilies` — protocol families (`CaseKeyPath`, `CasePathable`, `PrismTypes`)
 - `InductiveKeyPath` — concrete inductive types (`InductiveKeyPath`, `InductiveCasePath`)
 - `KeyPathAlgebra` — algebra operators (lens, prism, mixed)
@@ -244,6 +246,7 @@ are logically Plan 1 work and belong under the `0.1.0` milestone.
    in the git status section of CLAUDE.md for this session.
 
 2. Stage all changes. Do **not** use `git add -A`; stage by file group:
+
    ```bash
    # Documentation
    git add Vision.md VisionSupplement.md GeneralizedAlgebraicDataTypes.md
@@ -255,6 +258,7 @@ are logically Plan 1 work and belong under the `0.1.0` milestone.
    ```
 
 3. Commit:
+
    ```
    Plan 1 · Documentation groundwork (retrospective)
 
@@ -271,12 +275,14 @@ are logically Plan 1 work and belong under the `0.1.0` milestone.
    ```
 
 4. Move the `0.1.0` tag to the new HEAD commit:
+
    ```bash
    git tag -d 0.1.0
    git tag -a 0.1.0 HEAD -m "Plan 1 complete — Prism Protocol Layer (including documentation groundwork)"
    ```
 
 5. Verify:
+
    ```bash
    git log --oneline -3          # new commit should be HEAD
    git describe --tags HEAD      # should output: 0.1.0
@@ -721,12 +727,14 @@ conformances from Plan 1 and the Phase 4 validation stubs.
    The macro must:
 
    **a. Parse enum cases** from the attached declaration using:
+
    ```swift
    // Collect all EnumCaseDeclSyntax → EnumCaseElementSyntax pairs
    // Extract: caseName (identifier), associatedValue type (or Void if absent)
    ```
 
    **b. Generate Layer 1 (`ExtensionMacro`)** — `CasePathable` conformance extension:
+
    ```swift
    // extension {TypeName}: CasePathable {
    //     public struct AllCasePaths {
@@ -739,6 +747,7 @@ conformances from Plan 1 and the Phase 4 validation stubs.
    ```
 
    **c. Generate Layer 2 + 3 (`MemberMacro`)** — `Prisms` enum as a member:
+
    ```swift
    // public enum Prisms {
    //     // Layer 2 — one static let per case
@@ -1078,6 +1087,7 @@ entries. Run `BuildProject` to confirm no missing-symbol warnings.
 Open `Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md` and add
 an "InductiveCasePath — Free Kleisli Morphism" section, parallel to the existing
 `InductiveKeyPath` section. Cover:
+
 - The Kleisli(Maybe) ambient category
 - `InductiveCasePath` enum structure (`.leaf` / `.branch`)
 - `componentKeyPaths` and extensional equality (`~=`)

@@ -249,15 +249,18 @@ Phase 1 checklist all `[x]`.
    ```
 
    Expected output:
+
    ```
    wiki_path: .
    memory_path: ~/.claude/projects/-Users-rvs-tmp-Typesafety-InductiveKeyPath/memory
    ```
 
    If `obsidian-cli` is installed, also verify the vault resolves:
+
    ```bash
    obsidian-cli list --config wiki/llm-wiki.yml
    ```
+
    Expected: vault page list prints without error. If using Obsidian.app instead,
    open it and confirm the vault at the same filesystem path loads cleanly.
 

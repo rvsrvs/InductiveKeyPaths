@@ -23,6 +23,7 @@ This guide provides core rules you must always follow to ensure you're making na
         }
     }
     ```
+
 - All test suites must have an initializer that expects no parameters, so they can be called by tests inside that suite. If any properties are added to a test suite, they must either have default values, or you must add a custom initializer that sets values for them.
 - Test suite initializers can be marked `async` and/or `throws`, as can all tests.
 - With Swift Testing there is never a need to use `XCTestCase` or any form of `XCTAssert` in any unit or integration test.
