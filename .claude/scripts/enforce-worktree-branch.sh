@@ -18,16 +18,31 @@
 #   In the primary clone the gate does not apply (reports N/A, exits 0), because the
 #   primary clone may legitimately sit on a feature branch for normal PR work.
 #
+#   Add --rebase to ALSO rebase the worktree branch onto origin/master as part of the
+#   start-of-work preflight (start-of-work entry points only — NEVER at commit time,
+#   where the tree is intentionally dirty):
+#       enforce-worktree-branch.sh --preflight --rebase
+#   Requires a clean tree. On a dirty tree, a failed `git fetch`, or a rebase conflict it
+#   aborts the rebase (restoring the tree) and halts with exit 1 — stop and await
+#   instructions. This guarantees every work session starts from the latest master.
+#
 # In BOTH modes, when a linked worktree has drifted off its assigned branch: auto-revert
 # if the tree is clean, or halt without mutating if there are uncommitted changes.
 # Exit status: 0 = on the assigned branch (safe to proceed); non-zero = drifted (the
 # caller must HALT and report, then re-run until it reports clean).
 
 MODE="hook"
-if [[ "${1:-}" == "--preflight" || $# -eq 0 ]]; then
-    MODE="preflight"
-else
-    # Hook mode: only branch checkouts matter; ignore file checkouts.
+REBASE=0
+for arg in "$@"; do
+    case "$arg" in
+        --preflight) MODE="preflight" ;;
+        --rebase)    MODE="preflight"; REBASE=1 ;;   # --rebase implies preflight
+    esac
+done
+[[ $# -eq 0 ]] && MODE="preflight"
+
+if [[ "$MODE" == "hook" ]]; then
+    # Hook mode: git/lefthook passes <prev> <new> <1|0>. Only branch checkouts matter.
     [[ "${3:-}" != "1" ]] && exit 0
 fi
 
@@ -72,19 +87,40 @@ else
 fi
 
 CURRENT=$(git branch --show-current)
-if [[ "$CURRENT" == "$EXPECTED" ]]; then
-    [[ "$MODE" == "preflight" ]] && echo "✅ $NAME is on its assigned branch '$EXPECTED'. Safe to proceed."
-    exit 0
-fi
-
-# Drifted off the assigned branch. Only auto-revert when the tree is clean; otherwise
-# warn and stop without mutating, so uncommitted work is never clobbered.
-if [[ -n "$(git status --porcelain)" ]]; then
-    echo "❌ $NAME is locked to '$EXPECTED' but is on '${CURRENT:-DETACHED HEAD}' with uncommitted changes." >&2
-    echo "   Refusing to auto-revert. Commit or stash, then: git checkout $EXPECTED" >&2
+if [[ "$CURRENT" != "$EXPECTED" ]]; then
+    # Drifted off the assigned branch. Only auto-revert when the tree is clean; otherwise
+    # warn and stop without mutating, so uncommitted work is never clobbered.
+    if [[ -n "$(git status --porcelain)" ]]; then
+        echo "❌ $NAME is locked to '$EXPECTED' but is on '${CURRENT:-DETACHED HEAD}' with uncommitted changes." >&2
+        echo "   Refusing to auto-revert. Commit or stash, then: git checkout $EXPECTED" >&2
+        exit 1
+    fi
+    echo "❌ $NAME is locked to '$EXPECTED' — reverting checkout." >&2
+    git checkout "$EXPECTED" 2>/dev/null
     exit 1
 fi
 
-echo "❌ $NAME is locked to '$EXPECTED' — reverting checkout." >&2
-git checkout "$EXPECTED" 2>/dev/null
-exit 1
+# On the assigned branch. Optionally rebase onto latest master before work begins.
+if [[ "$MODE" == "preflight" && "$REBASE" == "1" ]]; then
+    if [[ -n "$(git status --porcelain)" ]]; then
+        echo "❌ HALT: $NAME has uncommitted changes — cannot rebase onto master." >&2
+        echo "   Commit or stash, then re-run. Stop and await instructions." >&2
+        exit 1
+    fi
+    if ! git fetch origin --quiet; then
+        echo "❌ HALT: 'git fetch origin' failed — cannot rebase $NAME onto master." >&2
+        echo "   Stop and await instructions." >&2
+        exit 1
+    fi
+    if git rebase origin/master; then
+        echo "✅ $NAME verified on '$EXPECTED' and rebased onto origin/master. Safe to proceed."
+        exit 0
+    fi
+    git rebase --abort 2>/dev/null || true
+    echo "❌ HALT: rebasing $NAME onto origin/master hit conflicts (aborted; tree restored)." >&2
+    echo "   Stop and await instructions." >&2
+    exit 1
+fi
+
+[[ "$MODE" == "preflight" ]] && echo "✅ $NAME is on its assigned branch '$EXPECTED'. Safe to proceed."
+exit 0

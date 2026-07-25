@@ -55,20 +55,23 @@ worktree copy are different paths and the write will be rejected.
 
 **Worktree branch discipline (MANDATORY PRE-FLIGHT).** Before beginning ANY work in a
 `.worktrees/*` tree — a plan, a phase, or ad-hoc changes — run the gate as the very first
-action, before reading, editing, building, or committing:
+action, before reading, editing, building, or committing. `--rebase` also rebases the
+worktree branch onto the latest `origin/master` so work never starts from a stale base:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
 ```
 
-If it exits non-zero, **HALT immediately**: do not read, edit, build, or commit; report to
-the user, then re-run and only proceed once it prints `✅`. A non-zero exit means the tree
-was detached or on the wrong branch (a clean tree is auto-corrected onto its assigned
-branch; a dirty one stops without changes). Never switch branches yourself to "fix" it.
-This does **not** apply in the primary clone — there the gate reports N/A and exits 0.
-The same script also runs as a `post-checkout` hook (reactive); the pre-flight is the
-proactive counterpart that catches a tree left off-branch by a previous session. Assigned
-branches:
+If it exits non-zero, **HALT immediately and await instructions**: do not read, edit, build,
+or commit; report to the user. A non-zero exit means the tree was detached or on the wrong
+branch (a clean drift is auto-corrected onto its assigned branch; a dirty one stops without
+changes), or the rebase onto master failed — a dirty tree, a failed fetch, or conflicts, in
+which case the rebase is aborted and the tree restored. Never switch branches or resolve
+conflicts yourself to "fix" it. This does **not** apply in the primary clone — there the gate
+reports N/A and exits 0. The same script also runs as a `post-checkout` hook (reactive); the
+pre-flight is the proactive counterpart that catches a tree left off-branch by a previous
+session. (At commit time `git-commit` runs the plain `--preflight` without `--rebase`, since
+the tree is intentionally dirty then.) Assigned branches:
 
 | Worktree directory | Branch |
 |---|---|

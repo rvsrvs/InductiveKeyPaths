@@ -30,16 +30,19 @@ If M and N are not provided, infer them from the user's most recent message or a
 
 ### 0. Verify the worktree branch
 
-Before anything else, run the branch-discipline pre-flight gate:
+Before anything else, run the branch-discipline pre-flight gate. `--rebase` also rebases the
+worktree branch onto the latest `origin/master` so work never starts from a stale base:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
 ```
 
-If it exits non-zero, **HALT immediately** — do not read, edit, build, or commit. Report to
-the user and re-run until it prints `✅`. This guarantees the session is on the branch that
-owns the requested plan's commits before any work begins. (In the primary clone the gate
-reports N/A and passes.)
+If it exits non-zero, **HALT immediately and await instructions** — do not read, edit, build,
+or commit. A non-zero exit means the tree is detached/on the wrong branch, or the rebase onto
+master failed (dirty tree, fetch failure, or conflicts — the rebase is aborted and the tree
+restored). Do not attempt to resolve it yourself. This guarantees the session is on the branch
+that owns the requested plan's commits, current with master, before any work begins. (In the
+primary clone the gate reports N/A and passes.)
 
 ### 0b. Assert clean working tree
 

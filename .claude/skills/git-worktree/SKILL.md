@@ -168,13 +168,13 @@ The invariant: one session, one branch, one worktree. All commits, file edits, a
 
 If the current branch is not the session's assigned branch, stop immediately. Do not stash-and-switch — switching branches from within a session violates isolation. Report to the user and ask them to run the work from the correct session.
 
-Common violation: running `/phase-implement` or `/git-commit` from a session whose branch does not match the branch where the plan's commits live. As the first action of ANY work in a worktree, run the branch-discipline pre-flight gate and proceed only when it prints `✅`:
+Common violation: running `/phase-implement` or `/git-commit` from a session whose branch does not match the branch where the plan's commits live. As the first action of ANY work in a worktree, run the branch-discipline pre-flight gate (with `--rebase` to also rebase onto the latest `origin/master`) and proceed only when it prints `✅`:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
 ```
 
-A non-zero exit means the tree is detached or on the wrong branch — HALT and report; never switch branches yourself to route around it.
+A non-zero exit means the tree is detached, on the wrong branch, or the rebase onto master failed (dirty tree, fetch failure, or conflicts — aborted and restored). HALT and await instructions; never switch branches or resolve conflicts yourself to route around it.
 
 ---
 
