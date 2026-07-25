@@ -7,20 +7,20 @@ import SwiftSyntaxMacros
 
 enum GADTDiagnostic: DiagnosticMessage {
     case mustBeAttachedToEnum
-    case noTargetProtocol
     case missingNamespaceArgument
     case recurInNegativePosition
+    case copyableWitnessNotYetImplemented
 
     var message: String {
         switch self {
             case .mustBeAttachedToEnum:
                 "@GADT can only be applied to an enum"
-            case .noTargetProtocol:
-                "@GADT: the enum's inheritance clause must contain at least one non-system protocol"
             case .missingNamespaceArgument:
                 "@GADT requires a 'namespace:' argument naming the enclosing namespace, e.g. @GADT(namespace: InductiveKeyPath.self)"
             case .recurInNegativePosition:
                 "@GADT: 'Inductive' may not appear in a function-argument (negative) position; inductive positions must be strictly positive."
+            case .copyableWitnessNotYetImplemented:
+                "@GADT(witness: .copyable) is not yet implemented; use witness: .borrowed or omit the argument (witness: .none)"
         }
     }
 
@@ -28,12 +28,12 @@ enum GADTDiagnostic: DiagnosticMessage {
         switch self {
             case .mustBeAttachedToEnum:
                 MessageID(domain: "GADTMacro", id: "mustBeAttachedToEnum")
-            case .noTargetProtocol:
-                MessageID(domain: "GADTMacro", id: "noTargetProtocol")
             case .missingNamespaceArgument:
                 MessageID(domain: "GADTMacro", id: "missingNamespaceArgument")
             case .recurInNegativePosition:
                 MessageID(domain: "GADTMacro", id: "recurInNegativePosition")
+            case .copyableWitnessNotYetImplemented:
+                MessageID(domain: "GADTMacro", id: "copyableWitnessNotYetImplemented")
         }
     }
 
@@ -64,10 +64,6 @@ public struct GADTMacro: PeerMacro {
             context.diagnose(Diagnostic(node: node, message: GADTDiagnostic.mustBeAttachedToEnum))
             return []
         }
-        guard enumDecl.gadtTargetProtocol != nil else {
-            context.diagnose(Diagnostic(node: node, message: GADTDiagnostic.noTargetProtocol))
-            return []
-        }
         // The `namespace:` argument is a metatype value (`namespace: InductiveKeyPath`); we read
         // the written identifier from the attribute syntax and never evaluate the metatype. A
         // peer macro cannot see the enclosing type's name, so this argument supplies it.
@@ -84,9 +80,75 @@ public struct GADTMacro: PeerMacro {
         }
         guard offenders.isEmpty else { return [] }
 
+        // The optional `operations:` argument names the protocol the generated `Induction` refines
+        // (in place of the retired inheritance-clause domain protocol). The bare spec enum carries
+        // only its cases; the observable family requirements — and any `@BorrowedWitness` witness —
+        // live on this operations protocol, which `Induction` and each case struct inherit.
+        let operations = node.gadtOperationsArgument
+
         // Generation follows the established codebase pattern (see @BorrowedWitness): assemble
         // source text with the syntax-target string builders, then re-parse into DeclSyntax here.
-        let generation = GADTGeneration(namespace: namespace, enumDecl: enumDecl)
-        return generation.peerDeclarations.map { "\(raw: $0)" }
+        let generation = GADTGeneration(namespace: namespace, operations: operations, enumDecl: enumDecl)
+
+        switch node.gadtWitnessArgument {
+            case .none:
+                return generation.peerDeclarations.map { "\(raw: $0)" }
+            case .copyable:
+                // The `.copyable` mode is reserved: signpost it and emit no peers (Plan 2.14 D2).
+                context.diagnose(
+                    Diagnostic(node: node, message: GADTDiagnostic.copyableWitnessNotYetImplemented)
+                )
+                return []
+            case .borrowed:
+                return borrowedPeerDeclarations(for: generation)
+        }
+    }
+
+    /// The peer declarations for `witness: .borrowed`: the plain scaffolding with the `Induction`
+    /// protocol and each case struct augmented to carry `BorrowedWitnessProviding`, plus the
+    /// reused `InductionVTable`/`BorrowedInduction` witness peers (Plan 2.14 D1).
+    ///
+    /// This path emits no diagnostics (the generic `fold`/`accept` exclusions are expected — see the
+    /// comment below), so it takes neither the attribute node nor the expansion context.
+    private static func borrowedPeerDeclarations(for generation: GADTGeneration) -> [DeclSyntax] {
+        // Parse the generated `Induction` protocol so the borrowed-witness generator can reuse its
+        // `make*` output; this keeps the cross-module GenerationContext/make* calls inside
+        // OpticsMacros (GADTGeneration cannot reach them without a dependency cycle).
+        let inductionSource = generation.inductionProtocol
+        guard let inductionDecl = DeclSyntax("\(raw: inductionSource)").as(ProtocolDeclSyntax.self) else {
+            return generation.peerDeclarations.map { "\(raw: $0)" }
+        }
+        // The GenerationContext is built from the *generated* `Induction` protocol, whose only
+        // non-generic requirement is `match`; `fold`/`accept` are generic by construction and are
+        // always excluded from the vtable — that exclusion is expected, so (unlike the user-facing
+        // `@BorrowedWitness` path) no note is emitted for them. The `@GADT`-driven witness path
+        // therefore never surfaces the async/inout/mustBeProtocol witness diagnostics: those apply
+        // to a user-written protocol, and here the user writes a spec enum. Re-homing under the
+        // `GADTMacro` domain (D3) is realised by keeping witness-generation diagnostics silent on
+        // this path (`emitDiagnostics: false`) so no `@BorrowedWitness`-domain message leaks; the
+        // async/inout/mustBeProtocol coverage the bug tracks stays on the `@BorrowedWitness` macro
+        // itself (see BorrowedWitnessExpansionTests, extended in this phase to close b9ca46b).
+        let genCtx = BorrowedWitnessMacro.GenerationContext(
+            from: inductionDecl, emitDiagnostics: false, context: nil, node: nil
+        )
+
+        let assembly = GADTWitnessAssembly(
+            namespace: generation.namespace,
+            access: generation.access,
+            familyAssoc: generation.familyAssoc,
+            context: genCtx
+        )
+        let inheritedClause = generation.domainProtocol.isEmpty
+            ? "InductiveElement"
+            : "\(generation.domainProtocol), InductiveElement"
+
+        var decls: [String] = [
+            assembly.augmentInduction(inductionSource, inheritedClause: inheritedClause),
+            generation.matchEnum,
+            generation.visitorProtocol,
+        ]
+        decls.append(contentsOf: generation.cases.map { assembly.augmentStruct(generation.structDeclaration(for: $0)) })
+        decls.append(contentsOf: assembly.witnessPeerDecls)
+        return decls.map { "\(raw: $0)" }
     }
 }

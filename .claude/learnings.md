@@ -12,3 +12,5 @@ Format: `- YYYY-MM-DD [tag] lesson`
 - 2026-07-25 [tooling] Always give OPENING code fences a language (MD040): use text for ASCII diagrams, decision trees, and plain console output; bash/swift for code.
 - 2026-07-25 [tooling] In-page TOC anchors for numbered headings need the number prefix: "## 5.2. Title" slugifies to #52-title, not #title; prefer splitting large docs into file-linked sections over fragile in-page anchor TOCs.
 - 2026-07-25 [tooling] Author markdown with blank lines around lists (MD032), headings (MD022), and fenced blocks (MD031), plus 2-space nested-list indentation (MD007), to avoid mass lint churn.
+- 2026-07-25 [design] A @GADT recursive slot needs at least one index (Inductive<Value>); Inductive<> is unspellable, so a monomorphic recursive ADT cannot be written — the family must be generic. See GADTImplementationNotes.md §11.1
+- 2026-07-25 [design] A @GADT base case must carry the family's type parameters; a nullary case (e.g. case empty in Signature<Element>) generates a non-generic struct that cannot conform to the generated Induction. See GADTImplementationNotes.md §11.2

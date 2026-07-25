@@ -1,41 +1,36 @@
 import TypeFamilies
 
-// MARK: - InductiveKeyPathElement
+// MARK: - KeyPathOperations
 
+/// The observable operations of the inductive key-path family: the composed `keyPath`, the
+/// cut-eliminated `componentKeyPaths`, and the `match` discriminator.
+///
+/// This is the `operations:` protocol the generated ``InductiveKeyPath/Induction`` refines (see the
+/// ``GADT(namespace:operations:witness:)`` macro). The bare `Signature` spec enum carries only its
+/// cases; these family-wide requirements live here, so every generated case struct inherits them and
+/// any `some InductiveKeyPathElement` reads them generically. ``BorrowedWitness`` gives the whole
+/// family a zero-heap `withBorrowedWitness` entry point over exactly these requirements — the shape
+/// the `BorrowedWitnessExamples` call sites invoke.
 @BorrowedWitness
-public protocol InductiveKeyPathElement<
-    Root,
-    Value
->: Sendable, Hashable, Equatable {
+public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
-    associatedtype First
 
+    /// The fully composed key path from `Root` to `Value`.
     var keyPath: KeyPath<Root, Value> { get }
-    /// Property names extracted from Swift syntax at macro expansion time,
-    /// in root-to-value order. Identity hops (`\.self`) are cut-eliminated.
+    /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
     var componentKeyPaths: [String] { get }
-
-    /// Returns an exhaustive match discriminator representing this path's GADT constructor.
-    ///
-    /// Use `switch element.match { case .leaf: … case .branch: … }` for exhaustive
-    /// pattern matching without a `default` clause.
+    /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveKeyPath.Match { get }
-
-    /// Catamorphism (fold) over the two GADT constructors.
-    ///
-    /// Dispatches to `leaf` when this element is a `Leaf`, or to `branch` when it is a
-    /// `Branch`. The branch arm receives the concrete `Self`.
-    func fold<R>(
-        leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
-        branch: (Self) -> R
-    ) -> R
-
-    /// Accepts a visitor, dispatching to `visitLeaf` or `visitBranch` with static dispatch.
-    ///
-    /// The compiler monomorphizes one copy per `(V, concrete Self)` pair — no heap allocation,
-    /// no existential box. Implement this as a protocol requirement (not a default extension)
-    /// to preserve the static-dispatch guarantee.
-    func accept<V: InductiveKeyPathVisitor>(_ visitor: inout V) -> V.Result
-        where V.Root == Root, V.Value == Value
 }
+
+// MARK: - InductiveKeyPathElement
+
+/// The element protocol of the inductive key-path family — the generated
+/// ``InductiveKeyPath/Induction`` family bound.
+///
+/// `@GADT(operations: KeyPathOperations.self)` generates `InductiveKeyPath.Induction`, which refines
+/// ``KeyPathOperations`` (the observable operations) and ``TypeFamilies/InductiveElement`` and adds
+/// the `match`/`fold`/`accept` induction scaffolding. This typealias preserves the historical
+/// `InductiveKeyPathElement` spelling used across the algebra, visitor, and macro surface.
+public typealias InductiveKeyPathElement = InductiveKeyPath.Induction

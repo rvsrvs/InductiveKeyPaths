@@ -22,15 +22,15 @@ struct GADTMacroExpansionTests {
     func gadt_singleRecursiveKeyPathShape_generatesScaffolding() {
         assertMacro {
             """
-            @GADT(namespace: InductiveKeyPath.self)
-            enum Signature<Root, Next, Value>: KeyPathAccessing {
+            @GADT(namespace: InductiveKeyPath.self, operations: KeyPathAccessing.self)
+            enum Signature<Root, Next, Value> {
                 case leaf(step: KeyPath<Root, Value>)
                 case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
             }
             """
         } expansion: {
             """
-            enum Signature<Root, Next, Value>: KeyPathAccessing {
+            enum Signature<Root, Next, Value> {
                 case leaf(step: KeyPath<Root, Value>)
                 case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
             }
@@ -65,6 +65,9 @@ struct GADTMacroExpansionTests {
 
             struct Leaf<Root, Value>: Induction {
                 let step: KeyPath<Root, Value>
+                init(step: KeyPath<Root, Value>) {
+                    self.step = step
+                }
                 var match: InductiveKeyPath.Match {
                     .leaf
                 }
@@ -83,6 +86,10 @@ struct GADTMacroExpansionTests {
                 typealias Value = Tail.Value
                 let step: KeyPath<Root, Next>
                 let tail: Tail
+                init(step: KeyPath<Root, Next>, tail: Tail) {
+                    self.step = step
+                    self.tail = tail
+                }
                 var match: InductiveKeyPath.Match {
                     .branch
                 }
@@ -106,15 +113,15 @@ struct GADTMacroExpansionTests {
     func gadt_multiRecursiveTreeShape_generatesScaffolding() {
         assertMacro {
             """
-            @GADT(namespace: Tree.self)
-            enum Signature<Value>: TreeReducible {
+            @GADT(namespace: Tree.self, operations: TreeReducible.self)
+            enum Signature<Value> {
                 case leaf(Value)
                 case node(left: Inductive<Value>, right: Inductive<Value>)
             }
             """
         } expansion: {
             """
-            enum Signature<Value>: TreeReducible {
+            enum Signature<Value> {
                 case leaf(Value)
                 case node(left: Inductive<Value>, right: Inductive<Value>)
             }
@@ -147,6 +154,9 @@ struct GADTMacroExpansionTests {
 
             struct Leaf<Value>: Induction {
                 let value: Value
+                init(value: Value) {
+                    self.value = value
+                }
                 var match: Tree.Match {
                     .leaf
                 }
@@ -164,6 +174,10 @@ struct GADTMacroExpansionTests {
             struct Node<Value, Left: Tree.Induction, Right: Tree.Induction>: Induction where Left.Value == Value, Right.Value == Value {
                 let left: Left
                 let right: Right
+                init(left: Left, right: Right) {
+                    self.left = left
+                    self.right = right
+                }
                 var match: Tree.Match {
                     .node
                 }
@@ -187,15 +201,15 @@ struct GADTMacroExpansionTests {
     func gadt_allLeafEnum_generatesScaffolding() {
         assertMacro {
             """
-            @GADT(namespace: Counter.self)
-            enum Signature: CounterProtocol {
+            @GADT(namespace: Counter.self, operations: CounterProtocol.self)
+            enum Signature {
                 case step(count: Int, label: String)
                 case reset
             }
             """
         } expansion: {
             """
-            enum Signature: CounterProtocol {
+            enum Signature {
                 case step(count: Int, label: String)
                 case reset
             }
@@ -225,6 +239,10 @@ struct GADTMacroExpansionTests {
             struct Step: Induction {
                 let count: Int
                 let label: String
+                init(count: Int, label: String) {
+                    self.count = count
+                    self.label = label
+                }
                 var match: Counter.Match {
                     .step
                 }
@@ -240,6 +258,8 @@ struct GADTMacroExpansionTests {
             }
 
             struct Reset: Induction {
+                init() {
+                }
                 var match: Counter.Match {
                     .reset
                 }
@@ -263,14 +283,14 @@ struct GADTMacroExpansionTests {
     func gadt_propagatesAccessAndExtraConformances() {
         assertMacro {
             """
-            @GADT(namespace: NS.self)
-            public enum Signature<Value>: @unchecked Sendable, Equatable, DomainProtocol {
+            @GADT(namespace: NS.self, operations: DomainProtocol.self)
+            public enum Signature<Value>: @unchecked Sendable, Equatable {
                 case only(Value)
             }
             """
         } expansion: {
             """
-            public enum Signature<Value>: @unchecked Sendable, Equatable, DomainProtocol {
+            public enum Signature<Value>: @unchecked Sendable, Equatable {
                 case only(Value)
             }
 
@@ -299,6 +319,9 @@ struct GADTMacroExpansionTests {
 
             public struct Only<Value>: @unchecked Sendable, Equatable, Induction {
                 public let value: Value
+                public init(value: Value) {
+                    self.value = value
+                }
                 public var match: NS.Match {
                     .only
                 }
@@ -335,23 +358,57 @@ struct GADTMacroExpansionTests {
         }
     }
 
-    /// @GADT on an enum with no non-system protocol in its inheritance clause emits an error.
+    /// A bare `Signature` enum with no `operations:` argument and no inheritance clause is legal:
+    /// the generated `Induction` refines only `InductiveElement`. The spec enum is a pure case list
+    /// and needs no protocol of its own.
     @Test
-    func gadt_noTargetProtocol_emitsError() {
+    func gadt_bareEnumNoOperations_refinesOnlyInductiveElement() {
         assertMacro {
             """
-            @GADT(namespace: NS)
-            enum Bare: Hashable {
+            @GADT(namespace: NS.self)
+            enum Signature {
                 case one
             }
             """
-        } diagnostics: {
+        } expansion: {
             """
-            @GADT(namespace: NS)
-            ┬───────────────────
-            ╰─ 🛑 @GADT: the enum's inheritance clause must contain at least one non-system protocol
-            enum Bare: Hashable {
+            enum Signature {
                 case one
+            }
+
+            protocol Induction: InductiveElement {
+                var match: NS.Match {
+                    get
+                }
+                func fold<R>(
+                    one: (NS.One) -> R
+                ) -> R
+                func accept<V: NS.Visitor>(_ visitor: inout V) -> V.Result
+            }
+
+            enum Match: Sendable {
+                case one
+            }
+
+            protocol Visitor {
+                associatedtype Result
+                mutating func visitOne(_ one: NS.One) -> Result
+            }
+
+            struct One: Induction {
+                init() {
+                }
+                var match: NS.Match {
+                    .one
+                }
+                func fold<R>(
+                    one: (NS.One) -> R
+                ) -> R {
+                    one(self)
+                }
+                func accept<V: NS.Visitor>(_ visitor: inout V) -> V.Result {
+                    visitor.visitOne(self)
+                }
             }
             """
         }

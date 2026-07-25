@@ -5,4 +5,7 @@ print("║         @GADT Live Macro Examples             ║")
 print("╚══════════════════════════════════════════════╝")
 print()
 
+runLabelledTreeExample()
+runKeyPathRouteExample()
 runGADTExamples()
+runBorrowedGADTExample()

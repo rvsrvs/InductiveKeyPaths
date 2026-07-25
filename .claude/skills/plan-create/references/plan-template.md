@@ -213,7 +213,7 @@ Phase N-1 checklist all `[x]`.
 
    <2–4 sentence summary of what Plan N delivered>
 
-   Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
+   Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
    ```
 
 4. Tag:

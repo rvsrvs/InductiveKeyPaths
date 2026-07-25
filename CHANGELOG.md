@@ -4,6 +4,120 @@
 
 ---
 
+## [Plan 2.14 — Phase 3] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.14 (Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro).
+**Phase goal:** Regenerate both optic families from `@GADT`, delete the hand-written structs, drop `First`, and repoint every consumer — closing the dogfooding gate (`1eee138`).
+
+**Design supersession (agreed with the user during implementation):** the marker-protocol + `@GADT(witness: .borrowed)` dogfooding path from Phases 1–2 proved insufficient — the generated `Induction` declares only `match`, so its reused borrowed witness carried only `match`, but the five call sites read `bw.keyPath`/`bw.componentKeyPaths`/`bw.match`. Resolved by making the spec enum a bare case list, naming the observable operations via a new `@GADT(operations:)` argument, and delivering the borrowed witness with `@BorrowedWitness` applied to that operations protocol.
+
+### Added
+
+- `@GADT(operations:)` — a new (optional) macro argument naming the protocol the generated `Induction` refines. The `Signature` enum needs no protocol of its own; the `noTargetProtocol` requirement is removed, so a bare enum is legal. `@GADT` now also emits a **public memberwise `init`** on each generated case struct (for cross-module construction).
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `KeyPathOperations` operations protocol (`keyPath`/`componentKeyPaths`/`match`) decorated with `@BorrowedWitness`; `InductiveKeyPathElement` is now a typealias to the generated `InductiveKeyPath.Induction`.
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — `CasePathOperations` operations protocol (`componentKeyPaths`/`match`/`isEqual`/`preview`/`review`) with `@BorrowedWitness`; `InductiveCasePathElement` typealiased to `InductiveCasePath.Induction`.
+- `Sources/InductiveKeyPath/InductiveKeyPath+Conformances.swift`, `Sources/InductiveCasePath/InductiveCasePath+Conformances.swift` — domain-operation and value-semantics witnesses on the generated `Leaf`/`Branch` structs.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift`, `Sources/InductiveCasePath/InductiveCasePath.swift` — the hand-written `Leaf`/`Branch`/`Match` are replaced by a bare `@GADT` `Signature` enum; the families are now generated.
+- `Sources/InductiveKeyPath/InductiveKeyPathVisitor.swift`, `Sources/InductiveCasePath/InductiveCasePathVisitor.swift` — now typealiases to the generated `Visitor`.
+- `Sources/GADTExamples/GADTExamples.swift` — `Tree`/`Chain` converted to bare enums using `operations:`; dummy `Signature` conformance extensions deleted.
+- `Sources/OpticsMacros/GADTMacro.swift`, `Sources/InductiveCasePathSyntax/GADTGeneration.swift`, `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — `operations:` parsing, `Induction` refinement sourced from it, public `init` emission, `noTargetProtocol` removed, `gadtExtraConformances` sources all inheritance-clause types.
+
+### Removed
+
+- Hand-written `InductiveKeyPath.{Leaf,Branch,Match}` / `InductiveCasePath.{Leaf,Branch,Match}` structs and the vestigial `First` associated type.
+
+### Fixed
+
+- `1eee138` — Plan 2.13 Phase 3 NO-GO (`@GADT` protocol split blocked by the `@BorrowedWitness` ripple) resolved via the `operations:`-protocol witness delivery.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; full suite green (242 tests); `swiftformat`/`swiftlint` clean; `code-review` (low) reports no violations. Borrowed-witness runtime output verified identical via `swift run InductiveKeyPathExamples`.
+
+---
+
+## [Plan 2.14 — Phase 2] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.14 (Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro).
+**Phase goal:** Ship the `witness:` parameter and the refactored split borrowed-witness generation as production code, with re-homed diagnostics and locked fixtures.
+
+### Added
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — public `GADTWitness` mode enum (`.none`/`.borrowed`/`.copyable`) and the hand-written `BorrowedWitnessProviding` base protocol (final D1/OQ1 spelling: a `Copyable` base whose `withBorrowedWitness` default pins `self` and forwards through a parameterised `_makeBorrowedWitness(_:)` primitive, so no coding-standards §2.3 exception is needed).
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — `GADTWitnessAssembly`: reuses the `@BorrowedWitness` `GenerationContext`/`make*` output on the *generated* `Induction` protocol to emit the `InductionVTable`/`BorrowedInduction` witness peers and a `_BorrowedWitnessFactory` helper, and augments the generated `Induction`/case-struct source so the protocol refines `BorrowedWitnessProviding` and each struct supplies `_makeBorrowedWitness(_:)`.
+- `Sources/GADTExamples/BorrowedGADTExample.swift` — compile-only `.borrowed` fixture (linear `BorrowedChain` + multi-recursive `BorrowedTree`) proving the real macro expansion type-checks and runs through the base-default `withBorrowedWitness` entry point. Replaces the Phase 1 hand-transcribed spike.
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests+Witness.swift` — snapshot coverage for `.borrowed` (linear + `Tree`) and the `.copyable` `notYetImplemented` diagnostic.
+- `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests+ProtocolFeatures.swift` — async/inout/non-protocol diagnostic tests for `@BorrowedWitness` (closes `b9ca46b`).
+
+### Changed
+
+- `Sources/InductiveKeyPath/Macros.swift`, `Sources/InductiveCasePath/Macros.swift` — `@GADT` gains a `witness: GADTWitness = .none` parameter (mirror kept in sync; the single `GADTWitness` type lives in `TypeFamilies`, imported by both, so the mirror cannot drift).
+- `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — metatype-free `gadtWitnessArgument` parsing (mirrors the `namespace:` handling).
+- `Sources/OpticsMacros/GADTMacro.swift` — dispatches on the witness mode: `.none` unchanged, `.copyable` emits a `notYetImplemented` error and no peers, `.borrowed` emits the augmented scaffolding plus witness peers. The generated `Induction`'s generic `fold`/`accept` are excluded silently (expected), so no `@BorrowedWitness`-domain note leaks on the `@GADT` path.
+- `Sources/InductiveCasePathSyntax/GADTGeneration.swift` — refactored `GADTStructShape.init` under the 20-line method limit via `analyzeSlots`/`genericParams` helpers (closes `9e3c4e9`); `structFamilyBinding(for:assoc:)` now uses its case parameter (an invariant precondition) and the `accept` where-clause only binds family assocs the case actually uses (closes `9b082fc`).
+- `Sources/GADTExamples/main.swift` — drives the new `.borrowed` fixture.
+
+### Removed
+
+- `Sources/GADTExamples/BorrowedWitnessSpike.swift` — the Phase 1 hand-transcribed spike; its wiring is now emitted by `@GADT(witness: .borrowed)` itself.
+
+### Fixed
+
+- `b9ca46b` — `@BorrowedWitness` async/inout/mustBeProtocol diagnostic test coverage added.
+- `9e3c4e9` — `GADTStructShape.init` refactored under the method-length limit.
+- `9b082fc` — `structFamilyBinding` no longer ignores its first parameter.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; full test suite green (242 tests, up from 236); `swiftformat`/`swiftlint` report zero violations. `.borrowed` runtime behaviour verified via `swift run GADTExamples`.
+
+---
+
+## [Plan 2.14 — Phase 1] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.14 (Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro).
+**Phase goal:** Prove — before deleting any hand-written code — that a `@GADT(witness: .borrowed)` split can deliver `withBorrowedWitness` satisfying the five existing call sites, for both the linear and multi-recursive shapes (blocking go/no-go gate).
+
+### Added
+
+- `Sources/GADTExamples/BorrowedWitnessSpike.swift` — compile-only feasibility spike (removed or promoted in Phase 2). Hand-transcribes the exact `makeVTableDecl()`/`makeBorrowedDecl()` peer output for the three-`get`-property element family, refines a provisional `SpikeBorrowedWitnessProviding` base into a `SpikeInduction` family bound, and points the five `BorrowedWitnessExamples` call patterns at the spike family for the linear (`SpikeLeaf`/`SpikeBranch`) and multi-recursive (`SpikeTreeNode`) shapes.
+
+### Changed
+
+- `plans/Plan2.14.md` — recorded the Phase 1 go/no-go verdict (**PASS**) and checked all Phase 1 checklist items. The verdict pins OQ1 for Phase 2: the witness primitive must be a parameterised `func _makeBorrowedWitness(_:)` (not a no-parameter computed property — so no §2.3 exception is needed), and the base must not be `~Copyable`.
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; runtime output verified equivalent via `swift run GADTExamples`. No hand-written production code was touched; the Plan 2.13 end state (236 tests) is retained.
+
+---
+
+## [Plan 2.14 — Phase 0] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.14 (Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro).
+**Phase goal:** Confirm a clean, correctly-tagged base and prepare the spike scratch location before any implementation.
+
+### Changed
+
+- `plans/Plan2.14.md` — checked all five Phase 0 checklist items and recorded the Phase 0 result note: pre-flight gate exited 0 (`wt/vision` rebased onto `origin/master`), working tree clean, `0.2.13` confirmed reachable on `origin/master` (not re-tagged), bugs `1eee138`/`b9ca46b` confirmed open, and the Phase 1 spike scratch home chosen (`Sources/GADTExamples/BorrowedWitnessSpike.swift`, compile-only).
+
+### Build
+
+- Clean build ✓ — housekeeping/bookkeeping only; no Swift source changed this phase, so the Plan 2.13 end state (236 tests) is retained.
+
+---
+
 ## [Plan 2.13 — Phase 5] — 2026-07-25
 
 ### Context
@@ -2457,7 +2571,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | ✓ Complete |
 | Plan 2.9 | `0.2.9` | Catamorphism, Visitor Protocol, and @BorrowedWitness | ✓ Complete |
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
-| Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | In progress (Phase 4 complete; Phase 3 dogfooding NO-GO — hand-written structs kept) |
+| Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
+| Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
