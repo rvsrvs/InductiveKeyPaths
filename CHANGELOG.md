@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2.14 — Phase 1] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.14 (Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro).
+**Phase goal:** Prove — before deleting any hand-written code — that a `@GADT(witness: .borrowed)` split can deliver `withBorrowedWitness` satisfying the five existing call sites, for both the linear and multi-recursive shapes (blocking go/no-go gate).
+
+### Added
+
+- `Sources/GADTExamples/BorrowedWitnessSpike.swift` — compile-only feasibility spike (removed or promoted in Phase 2). Hand-transcribes the exact `makeVTableDecl()`/`makeBorrowedDecl()` peer output for the three-`get`-property element family, refines a provisional `SpikeBorrowedWitnessProviding` base into a `SpikeInduction` family bound, and points the five `BorrowedWitnessExamples` call patterns at the spike family for the linear (`SpikeLeaf`/`SpikeBranch`) and multi-recursive (`SpikeTreeNode`) shapes.
+
+### Changed
+
+- `plans/Plan2.14.md` — recorded the Phase 1 go/no-go verdict (**PASS**) and checked all Phase 1 checklist items. The verdict pins OQ1 for Phase 2: the witness primitive must be a parameterised `func _makeBorrowedWitness(_:)` (not a no-parameter computed property — so no §2.3 exception is needed), and the base must not be `~Copyable`.
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; runtime output verified equivalent via `swift run GADTExamples`. No hand-written production code was touched; the Plan 2.13 end state (236 tests) is retained.
+
+---
+
 ## [Plan 2.14 — Phase 0] — 2026-07-25
 
 ### Context

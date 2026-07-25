@@ -209,18 +209,51 @@ Phase 0 checklist all `[x]`.
 
 5. **Record the verdict** in the plan's Implementation History: PASS → Phases 2–3 proceed as written. FAIL → HALT, write the failure mode, and surface the option-1b (`withBorrowedWitness` API-removal) decision to the user; do not proceed to Phase 2.
 
+> **Phase 1 result (2026-07-25) — GO / PASS.** Verdict: the D1 split delivers `withBorrowedWitness`
+> satisfying the five existing call sites for both the linear (`Leaf`/`Branch`) and multi-recursive
+> (`Tree`) shapes. Proven in the compile-only scratch file
+> `Sources/GADTExamples/BorrowedWitnessSpike.swift`, which hand-transcribes the exact
+> `makeVTableDecl()`/`makeBorrowedDecl()` peer output for a three-`get`-property family
+> (`keyPath`/`componentKeyPaths`/`match`), refines a hand-written witness-provider base into a
+> `SpikeInduction` family bound, and points the five `BorrowedWitnessExamples` call patterns at the
+> spike family. Clean `BuildProject` (zero warnings); runtime output verified equivalent via
+> `swift run GADTExamples` (leaf/branch/node `componentKeyPaths`, `match`, and `root[keyPath:]`
+> reads plus generic `some SpikeInduction` dispatch all match the production behaviour).
+>
+> **Two findings that pin OQ1 for Phase 2 (final `BorrowedWitnessProviding` spelling):**
+>
+> 1. **The primitive cannot be a no-parameter computed property.** The initial D1 sketch
+>    (`var _borrowedWitness: BorrowedWitness { borrowing get }`) does not compile: building the
+>    `~Escapable` witness requires `withUnsafePointer(to: self)`, whose result must be `Escapable`,
+>    so the witness cannot be returned *out of* that scope. The working split moves the
+>    `withUnsafePointer` scoping into the **default** (its result is the escapable `R`) and gives the
+>    provider a **parameterised** primitive `func _makeBorrowedWitness(_ ptr: UnsafeRawPointer)
+>    -> BorrowedWitness` annotated `@_lifetime(borrow ptr)` that binds the already-pinned pointer.
+>    Because it takes a parameter it is a legal `func` and coding-standards §2.3 (no-parameter
+>    accessors must be computed properties) **does not apply** — **no §2.3 exception is required.**
+> 2. **The base must not be `~Copyable`.** The read-only entry point pins `self` with
+>    `withUnsafePointer(to: self)` exactly as the shipping `@BorrowedWitness` extension does; on a
+>    `~Copyable` borrowed `self` that pin cannot copy ("'self' is borrowed and cannot be consumed").
+>    The dogfooded families are `Copyable` (`@unchecked Sendable, Hashable, Equatable`), so a plain
+>    (copyable) base is both sufficient and necessary. OQ2 (mutable witness) is not exercised by the
+>    five read-only call sites — the read-only provider suffices.
+>
+> Phase 2 adopts this spelling for the authoritative `BorrowedWitnessProviding` (OQ1 resolved). No
+> hand-written production code was touched; the spike file is compile-only and is removed or promoted
+> in Phase 2.
+
 ### Checklist
 
-- [ ] Provisional base protocol pins a `withBorrowedWitness` signature that compiles with a `~Escapable` witness returned through the default
-- [ ] `@GADT` scratch expansion emits borrowed-witness peers via the reused generator (linear shape)
-- [ ] Multi-recursive (`Tree`) shape expands and compiles with the borrowed-witness peers
-- [ ] The five call-site patterns compile against the generated family and produce equivalent output
-- [ ] Go/no-go verdict recorded in Implementation History (PASS gates Phase 2; FAIL halts and escalates to user)
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] Provisional base protocol pins a `withBorrowedWitness` signature that compiles with a `~Escapable` witness returned through the default
+- [x] `@GADT` scratch expansion emits borrowed-witness peers via the reused generator (linear shape)
+- [x] Multi-recursive (`Tree`) shape expands and compiles with the borrowed-witness peers
+- [x] The five call-site patterns compile against the generated family and produce equivalent output
+- [x] Go/no-go verdict recorded in Implementation History (PASS gates Phase 2; FAIL halts and escalates to user)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
