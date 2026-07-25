@@ -7,3 +7,8 @@ rule in CLAUDE.md and pruned from here — this file stays small on purpose.
 Format: `- YYYY-MM-DD [tag] lesson`
 
 ## Lessons
+
+- 2026-07-25 [tooling] Markdown closing code fences must be bare with NO info string; a closing fence labeled like text is parsed as a new OPENING fence and swallows the following headings, breaking their in-page anchors (root cause of MD051 failures).
+- 2026-07-25 [tooling] Always give OPENING code fences a language (MD040): use text for ASCII diagrams, decision trees, and plain console output; bash/swift for code.
+- 2026-07-25 [tooling] In-page TOC anchors for numbered headings need the number prefix: "## 5.2. Title" slugifies to #52-title, not #title; prefer splitting large docs into file-linked sections over fragile in-page anchor TOCs.
+- 2026-07-25 [tooling] Author markdown with blank lines around lists (MD032), headings (MD022), and fenced blocks (MD031), plus 2-space nested-list indentation (MD007), to avoid mass lint churn.
