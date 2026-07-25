@@ -5,13 +5,14 @@ description: This skill should be used when markdown files (plans, skills, wiki 
 
 # Markdown Review
 
-Reviews markdown files for style, link integrity, and prose quality. Analogous to
-`/code-review` for Swift and `/script-review` for bash — automated linter first,
-then a focused LLM pass.
+Reviews markdown files for style, terminology, link integrity, and prose quality.
+Analogous to `/code-review` for Swift and `/script-review` for bash — two
+deterministic linters (structure, then prose), then a focused LLM pass.
 
-The deterministic linter (`markdownlint-cli2`) also runs automatically in the
-`git-commit` pre-flight, so nothing commits with style violations. Invoke this
-skill for the deeper link/prose pass: after writing docs, and before a PR.
+The structural linter (`markdownlint-cli2`) also runs automatically in the
+`git-commit` pre-flight, so nothing commits with style violations. The prose
+linter (`vale`) is not yet in the commit gate — run it here. Invoke this skill
+for the deeper terminology/link/prose pass: after writing docs, and before a PR.
 
 ## Invocation
 
@@ -19,43 +20,56 @@ skill for the deeper link/prose pass: after writing docs, and before a PR.
 /markdown-review [<path> ...]
 ```
 
-If no paths are provided, review all staged `.md` files:
-
-```bash
-git diff --cached --name-only --diff-filter=ACM | grep '\.md$'
-```
+With no paths, the deterministic linters (Step 1) default to the staged `.md`
+set; the link and prose passes (Steps 3–4) apply to the same files.
 
 ---
 
-## Step 1 — markdownlint-cli2
+## Step 1 — Deterministic linters
 
-Run the linter on each file. Rule config lives in `.markdownlint.json`; runner
-ignores live in `.markdownlint-cli2.jsonc`.
-
-```bash
-markdownlint-cli2 <file.md> ...
-```
-
-**Severity:**
-
-- Any reported violation — **Must fix**. Blocks commit (the same gate runs in `git-commit`).
-
-Many style rules auto-fix in place:
+Run both deterministic linters — markdownlint (structure) and vale (prose) —
+through the runner. With no arguments it lints the staged `.md` set; otherwise
+it lints the files passed:
 
 ```bash
-markdownlint-cli2 --fix <file.md> ...
+.claude/skills/markdown-review/scripts/run-linters.sh [<file.md> ...]
 ```
 
-Run `--fix`, re-stage rewritten files, then re-run without `--fix` to confirm zero
-remaining violations. Non-fixable violations (e.g. a missing heading, a broken
-structure) must be fixed by hand.
+The runner applies `markdownlint-cli2 --fix` in place, re-verifies, then runs
+vale. It exits non-zero on remaining markdownlint violations or any vale
+error-level finding; vale warnings and suggestions print but do not fail the
+run. Config: markdownlint in `.markdownlint.json` / `.markdownlint-cli2.jsonc`;
+vale in `.vale.ini` with styles under `.vale/styles/InductiveKeyPath/`.
 
-If `markdownlint-cli2` is not installed, report **Should fix: markdownlint-cli2
-not installed** (`brew install markdownlint-cli2`) and continue to Step 2.
+Re-stage any files the `--fix` pass rewrote. Non-fixable markdownlint violations
+(a missing heading, a broken structure) must be fixed by hand.
+
+If a linter is not installed, the runner notes it and continues; report the gap
+as **Should fix** (`brew install markdownlint-cli2 vale`). The runner's contract
+is covered by `tests/run-linters.bats`; run `tests/run-tests.sh` after changing it.
 
 ---
 
-## Step 2 — Link and reference integrity
+## Step 2 — Interpreting vale output
+
+vale scope is tiered by path: canonical terminology is enforced on every `.md`;
+plans add ambiguity/density checks; skill docs get the full strict set (also
+imperative mood and lead-ins).
+
+**Severity mapping:**
+
+| vale level | Report as | Rationale |
+|---|---|---|
+| `error` (Terminology, AmbiguousRefs) | **Must fix** | Wrong optic/tool name or a reference an AI cannot resolve |
+| `warning` (Filler, LeadIns, Wordiness) | **Should fix** | Low-density prose; correct but wasteful of context |
+| `suggestion` (Imperative) | **Info** | Style preference for direct commands |
+
+`Terminology` and `Wordiness` are substitution rules — the message names the
+exact replacement. Apply substitutions directly; there is no `--fix`.
+
+---
+
+## Step 3 — Link and reference integrity
 
 For each file, verify (the LLM pass — not covered by markdownlint):
 
@@ -70,7 +84,7 @@ Resolve link paths against the document's own directory, not the repo root.
 
 ---
 
-## Step 3 — LLM prose pass
+## Step 4 — LLM prose pass
 
 Read each file and evaluate. Report findings as **Must fix**, **Should fix**, or **Info**.
 
@@ -101,13 +115,15 @@ Read each file and evaluate. Report findings as **Must fix**, **Should fix**, or
 ```text
 File: plans/Plan3.md
 markdownlint-cli2: PASS (0 violations)
+vale: 1 error, 1 warning
 Links: PASS
 Prose: 1 Should fix
 
 Must fix:
-  (none)
+  - [vale] line 40: Ambiguous reference "this script" — name the exact script.
 
 Should fix:
+  - [vale] line 62: Remove lead-in "the following" — start with the action.
   - [links] line 88: TOC lists "## Rationale" but the section is titled
     "## Design rationale" — anchor #rationale will not resolve.
 
@@ -132,5 +148,6 @@ capture the underlying rule with `/learning-capture` so it stops recurring.
 
 ## Portability
 
-If `markdownlint-cli2` is unavailable, Steps 2–3 still run — the link and prose
-checks are tool-independent. Note the missing linter in the report.
+Each check degrades independently. The Step 1 runner skips whichever linter is
+missing and continues; the link (Step 3) and LLM (Step 4) passes are
+tool-independent and always run. Note any missing linter in the report.

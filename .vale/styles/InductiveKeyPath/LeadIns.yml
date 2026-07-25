@@ -1,0 +1,33 @@
+# LeadIns.yml — flag lead-in phrases that delay the actual content.
+# Purpose: front-load information for AI parsing efficiency.
+#
+# Bad:  "The following command runs the tests"
+# Good: "Run tests: `swift test`"
+
+extends: existence
+message: "Remove lead-in '%s' — start with the action or information"
+level: warning
+ignorecase: true
+tokens:
+  - 'the following'
+  - 'in order to'
+  - 'in this section'
+  - 'this section describes'
+  - 'this section explains'
+  - 'this document describes'
+  - 'this document explains'
+  - 'below you will find'
+  - 'here is a'
+  - 'here are the'
+  - 'here is the'
+  - 'there is a'
+  - 'there are'
+  - 'what follows is'
+  - 'we will now'
+  - 'let us now'
+  - 'we can now'
+  - 'now we will'
+  - 'first we need to'
+  - 'before we begin'
+  - 'to begin with'
+  - 'to start with'

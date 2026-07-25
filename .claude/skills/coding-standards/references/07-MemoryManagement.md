@@ -43,4 +43,14 @@ struct FileHandle: ~Copyable {
 }
 ```
 
+### 7.3 Semantics Companion — `swift-ownership-expert`
+
+The rules above are **enforced** here. For the *why* and the authoritative
+citations — `~Escapable`, `@lifetime` / lifetime dependencies, the `Span` family,
+and how `~Copyable` / `~Escapable` map to affine / linear / region types — consult
+the `swift-ownership-expert` skill. Invoke it when generating or reviewing
+`~Escapable` or `@lifetime`-annotated code; it carries the SE-proposal index, the
+`@lifetime` syntax cheat-sheet, and a diagnostic→resolution table. It explains and
+cites; it does not override these rules.
+
 ---

@@ -39,7 +39,7 @@ For ad-hoc commits, use a clear imperative title with no prefix:
 
 Run these steps in order. Abort and report on any failure — do not stage or commit.
 
-**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged; run step 8 if any `.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
+**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged; run steps 8–9 if any `.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
 
 ### 0. Worktree branch gate
 
@@ -151,6 +151,33 @@ the commit. For a deeper link/prose pass, invoke `/markdown-review`.
 If `markdownlint-cli2` is not installed, report **Should fix** (`brew install
 markdownlint-cli2`) and continue without blocking.
 
+### 9. Vale prose lint — errors only (when markdown files are in the staged set)
+
+Trigger this step when the staged set includes any `.md` file. It complements
+step 8 (structure) with prose. Config lives in `.vale.ini`; styles under
+`.vale/styles/InductiveKeyPath/`. Only **error**-level findings (Terminology,
+AmbiguousRefs) block the commit; warnings and suggestions are advisory —
+surface them but do not fail.
+
+```bash
+md_files=$(git diff --cached --name-only --diff-filter=ACM | grep '\.md$' || true)
+if [[ -n "$md_files" ]] && command -v vale >/dev/null 2>&1; then
+    # shellcheck disable=SC2086
+    json=$(vale --output=JSON $md_files 2>/dev/null || true)   # capture — vale exits non-zero on errors
+    errors=$(printf '%s' "$json" | jq '[.[][] | select(.Severity == "error")] | length' 2>/dev/null || echo 0)
+    if [[ "${errors:-0}" -gt 0 ]]; then
+        # shellcheck disable=SC2086
+        vale $md_files                                          # print findings for the report
+        echo "vale: $errors error-level finding(s) block the commit" >&2
+        exit 1
+    fi
+fi
+```
+
+If `vale` (or `jq`) is not installed, report **Should fix** (`brew install vale
+jq`) and continue without blocking. For the full tiered prose review, invoke
+`/markdown-review`.
+
 ---
 
 ## Staging and commit
@@ -161,7 +188,7 @@ Before staging, run `git status` to see both staged and unstaged changes:
 git status
 ```
 
-If files are already staged that were not in the caller's supplied list, add them to the explicit staging set (they likely belong to the current phase from prior work). If any already-staged file clearly does not belong to this phase, unstage it with `git restore --staged <file>` and surface a warning.
+If files are already staged that were not in the caller's supplied list, add them to the explicit staging set (they likely belong to the current phase from prior work). If any already-staged file does not belong to this phase, unstage it with `git restore --staged <file>` and surface a warning.
 
 Stage only the files explicitly supplied by the caller plus any already-staged files and any files reformatted by swiftformat in Step 4. Never use `git add -A` or `git add .`.
 

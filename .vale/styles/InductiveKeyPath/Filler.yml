@@ -1,0 +1,36 @@
+# Filler.yml — flag phrases that add no information.
+# Purpose: increase information density for AI context efficiency.
+#
+# Bad:  "It is important to note that the gate blocks on warnings"
+# Good: "The gate blocks on warnings"
+
+extends: existence
+message: "Remove filler phrase '%s' — it adds no information"
+level: warning
+ignorecase: true
+tokens:
+  - 'it is important to note that'
+  - 'it should be noted that'
+  - 'please note that'
+  - 'note that'
+  - 'keep in mind that'
+  - 'it is worth mentioning'
+  - 'it is worth noting'
+  - 'as you can see'
+  - 'as we can see'
+  - 'basically'
+  - 'actually'
+  - 'in general'
+  - 'for the most part'
+  - 'needless to say'
+  - 'it goes without saying'
+  - 'obviously'
+  - 'of course'
+  - 'certainly'
+  - 'clearly'
+  - 'simply put'
+  - 'to be honest'
+  - 'in fact'
+  - 'as a matter of fact'
+  - 'essentially'
+  - 'fundamentally'

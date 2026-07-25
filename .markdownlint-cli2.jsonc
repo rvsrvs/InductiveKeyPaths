@@ -2,10 +2,19 @@
   // markdownlint-cli2 runner options. Rule config lives in .markdownlint.json.
   // Keeps generated DocC output and build artifacts out of full-tree runs;
   // per-commit runs in git-commit already scope to the staged set.
+  //
+  // Only the generated DocC tree under docs/ is ignored — NOT docs/specs/,
+  // which holds hand-authored design docs that must be linted. (DocC emits
+  // .html/.json, never .md, so this is really only about not hiding the specs.)
   "ignores": [
     ".build/**",
     "**/.build/**",
-    "docs/**",
+    "docs/documentation/**",
+    "docs/data/**",
+    "docs/css/**",
+    "docs/js/**",
+    "docs/img/**",
+    "docs/index/**",
     "DerivedData/**",
     ".worktrees/**",
     "**/node_modules/**"

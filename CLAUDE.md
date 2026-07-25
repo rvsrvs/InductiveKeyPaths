@@ -31,16 +31,18 @@ After cloning, run once:
 
 ```bash
 brew install lefthook git-bug
-brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2
+brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2 vale
 lefthook install
 git bug user new
 ```
 
 The first line installs git hooks that keep bug refs in sync with every push and pull.
-The second installs the linters and formatters the commit gate depends on: `swiftlint`
-and `swiftformat` for Swift, `shellcheck` and `shfmt` for bash scripts, and
-`markdownlint-cli2` for markdown. The `git-commit` pre-flight and the `/code-review`,
+The second installs the linters and formatters the process depends on: `swiftlint`
+and `swiftformat` for Swift, `shellcheck` and `shfmt` for bash scripts,
+`markdownlint-cli2` for markdown structure, and `vale` for markdown prose. The
+`git-commit` pre-flight enforces every one except `vale`; the `/code-review`,
 `/script-review`, and `/markdown-review` skills all assume these are on `PATH`.
+`vale` needs no `vale sync` — its styles are vendored under `.vale/styles/`.
 
 ---
 

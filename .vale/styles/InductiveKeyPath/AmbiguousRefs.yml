@@ -1,0 +1,38 @@
+# AmbiguousRefs.yml — flag references an AI agent cannot reliably resolve.
+# Purpose: an AI cannot recover context from "earlier in the document"; name the target.
+#
+# Bad:  "Run this script to verify"
+# Good: "Run law-verify to verify"
+#
+# Bad:  "See the section above for details"
+# Good: "See [Reporting format](#reporting-format) for details"
+
+extends: existence
+message: "Ambiguous reference '%s' — name the exact file, skill, script, or section"
+level: error
+ignorecase: true
+tokens:
+  - 'this script'
+  - 'that script'
+  - 'this file'
+  - 'that file'
+  - 'this document'
+  - 'that document'
+  - 'this tool'
+  - 'that tool'
+  - 'the above'
+  - 'see above'
+  - 'mentioned above'
+  - 'described above'
+  - 'as mentioned'
+  - 'as described'
+  - 'as noted'
+  - 'as stated'
+  - 'as explained'
+  - 'as described earlier'
+  - 'as mentioned earlier'
+  - 'as noted earlier'
+  - 'the appropriate'
+  - 'the relevant'
+  - 'the corresponding'
+  - 'the associated'
