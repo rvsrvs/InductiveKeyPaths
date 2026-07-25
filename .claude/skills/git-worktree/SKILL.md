@@ -168,7 +168,13 @@ The invariant: one session, one branch, one worktree. All commits, file edits, a
 
 If the current branch is not the session's assigned branch, stop immediately. Do not stash-and-switch — switching branches from within a session violates isolation. Report to the user and ask them to run the work from the correct session.
 
-Common violation: running `/phase-implement` or `/git-commit` from a session whose branch does not match the branch where the plan's commits live. Always confirm `git branch --show-current` matches the plan's branch before proceeding.
+Common violation: running `/phase-implement` or `/git-commit` from a session whose branch does not match the branch where the plan's commits live. As the first action of ANY work in a worktree, run the branch-discipline pre-flight gate and proceed only when it prints `✅`:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+```
+
+A non-zero exit means the tree is detached or on the wrong branch — HALT and report; never switch branches yourself to route around it.
 
 ---
 

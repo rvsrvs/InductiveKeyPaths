@@ -53,7 +53,22 @@ root — never derive paths from the main repo when operating in a worktree. The
 tool tracks reads by exact absolute path; reading the main repo copy and writing the
 worktree copy are different paths and the write will be rejected.
 
-**Session branch discipline:** Run `git branch --show-current` and verify it matches the assigned branch below. On mismatch: stop and report — never switch branches to fix it.
+**Worktree branch discipline (MANDATORY PRE-FLIGHT).** Before beginning ANY work in a
+`.worktrees/*` tree — a plan, a phase, or ad-hoc changes — run the gate as the very first
+action, before reading, editing, building, or committing:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+```
+
+If it exits non-zero, **HALT immediately**: do not read, edit, build, or commit; report to
+the user, then re-run and only proceed once it prints `✅`. A non-zero exit means the tree
+was detached or on the wrong branch (a clean tree is auto-corrected onto its assigned
+branch; a dirty one stops without changes). Never switch branches yourself to "fix" it.
+This does **not** apply in the primary clone — there the gate reports N/A and exits 0.
+The same script also runs as a `post-checkout` hook (reactive); the pre-flight is the
+proactive counterpart that catches a tree left off-branch by a previous session. Assigned
+branches:
 
 | Worktree directory | Branch |
 |---|---|

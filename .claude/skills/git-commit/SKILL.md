@@ -41,16 +41,19 @@ Run these steps in order. Abort and report on any failure — do not stage or co
 
 **Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
 
-### 0. Worktree session guard
+### 0. Worktree branch gate
 
-Before staging anything, confirm this commit belongs to the current session's branch:
+Before staging anything, run the branch-discipline pre-flight gate to confirm this commit
+lands on the current worktree's assigned branch:
 
 ```bash
-git rev-parse --show-toplevel
-git branch --show-current
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
 ```
 
-The branch name identifies the session. Never commit into another session's branch.
+If it exits non-zero, **HALT immediately** — do not stage or commit. Report to the user and
+re-run until it prints `✅`. This is the backstop that prevents committing into the wrong
+branch from a drifted or detached worktree. (In the primary clone the gate reports N/A and
+passes; there the branch is not pinned.)
 
 ---
 

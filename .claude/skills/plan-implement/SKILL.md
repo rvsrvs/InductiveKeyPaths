@@ -20,6 +20,19 @@ Examples:
 /plan-implement 2.5 --resume wf_abc123        # resume from workflow journal
 ```
 
+## Pre-flight — verify the worktree branch
+
+Before parsing args or launching the workflow, run the branch-discipline gate:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+```
+
+If it exits non-zero, **HALT immediately** and report to the user — do not parse args,
+dispatch the workflow, or touch any file until it prints `✅`. This ensures the plan's
+phases run on the branch that owns them. (In the primary clone the gate reports N/A and
+passes.)
+
 ## Parse args
 
 Inspect the parsed values:

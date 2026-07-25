@@ -28,7 +28,20 @@ If M and N are not provided, infer them from the user's most recent message or a
 
 ## Pre-flight
 
-### 0. Assert clean working tree
+### 0. Verify the worktree branch
+
+Before anything else, run the branch-discipline pre-flight gate:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+```
+
+If it exits non-zero, **HALT immediately** — do not read, edit, build, or commit. Report to
+the user and re-run until it prints `✅`. This guarantees the session is on the branch that
+owns the requested plan's commits before any work begins. (In the primary clone the gate
+reports N/A and passes.)
+
+### 0b. Assert clean working tree
 
 Before doing anything else, run:
 
