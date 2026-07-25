@@ -42,9 +42,14 @@ Use the Agent tool with this prompt, substituting `<LAWS_FILE>` with the selecte
 > 1. Read the source and test files listed in the "Locating the Relevant Tests" section.
 > 2. Use RunCodeSnippet in the context of a test file importing KeyPathAlgebra to run each
 >    verification snippet. Substitute actual project types for any example types.
-> 3. Report PASS or FAIL for each law or property with specific evidence.
+> 3. Report PASS or FAIL for each law or property.
 >
-> Return a verdict table (one row per law/property). Flag failures with the likely cause from
-> the failure modes table. Do not propose fixes.
+> Return a verdict table with one row per law/property and these columns:
+> `Law/Property | Verdict | Expected | Actual | Likely cause`.
+> For each FAIL, fill: Expected (what a correct implementation yields), Actual (the observed
+> value from RunCodeSnippet), and Likely cause (from the failure modes table in the laws file).
+> For PASS rows leave Expected/Actual/Likely cause as `—`.
+> Do not propose fixes — report the Expected-vs-Actual evidence only; fixing is the implementer's
+> job during the phase's reflect-before-fix step.
 
 Report the agent's verdict to the user.
