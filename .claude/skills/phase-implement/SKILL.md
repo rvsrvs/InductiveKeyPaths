@@ -100,6 +100,7 @@ Phase Scout agent prompt:
 > 2. Every file listed in CLAUDE.md's overview table — read each fully
 > 3. `Plan[PLAN].md` — extract Phase [PHASE]: title, goal, steps section verbatim, and checklist verbatim. Also extract Phase [PHASE−1]'s checklist to verify prerequisites. (If Phase [PHASE] is Phase 1 with no prior phase, mark PREREQUISITES_MET: yes.)
 > 4. `CHANGELOG.md` — last 60 lines — note which phases are already recorded as complete
+> 5. `.claude/learnings.md` — note any captured lesson relevant to the types, macros, or constructs appearing in Phase [PHASE]'s steps
 >
 > Return this structured brief and nothing else:
 >
@@ -118,6 +119,9 @@ Phase Scout agent prompt:
 >
 > RELEVANT_CONSTRAINTS:
 > <bullet list — constraints from Evolution.md or any reference doc that apply to types, patterns, or constructs appearing in Phase N's steps. Write "none" if no constraints apply.>
+>
+> RELEVANT_LESSONS:
+> <bullet list — captured lessons from .claude/learnings.md that apply to Phase N's types, macros, or constructs. Treat these as constraints on the implementation, not just background. Write "none" if none apply.>
 >
 > STEPS:
 > <verbatim copy of Phase N's Steps section>
@@ -185,11 +189,26 @@ Do not mark a phase complete until the build reports a clean result with an empt
 Fix all warnings before proceeding — do not suppress them with attributes unless the plan
 explicitly calls for it and documents why.
 
+**On any failure — reflect before fixing.** The build is the most expensive step in this
+loop; mine each run for maximum signal instead of patching one line at a time:
+
+1. **Collect** the complete diagnostic set from this run — every error AND warning, plus any
+   Expected-vs-Actual evidence from a failed `law-verify` or `vision-consistency-review` run —
+   not just the first failure.
+2. **Diagnose** the root-cause class in one pass (API hallucination / coding-standards
+   violation / warning-as-error / law-or-property failure / logic bug); group symptoms that
+   share a cause.
+3. **Fix all instances** of each diagnosed cause together, then re-run the build once.
+
+Fixing the first error and immediately rebuilding spends a full rollout per error.
+
 ### 8. Code review
 
 Invoke the `code-review` skill at **low effort** against every file changed by this phase.
-Fix all violations before proceeding. When code-review returns "No violations found,"
-continue immediately to Step 10 — do not wait for user acknowledgement.
+Fix all violations before proceeding — apply the reflect-before-fix rule from Step 7:
+diagnose the shared cause across the findings, then fix them together. When code-review
+returns "No violations found," continue immediately to Step 10 — do not wait for user
+acknowledgement.
 
 ### 9. File deferred findings
 

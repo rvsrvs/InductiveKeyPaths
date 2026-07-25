@@ -16,7 +16,7 @@ Use the Agent tool with this prompt:
 
 > You are an independent verifier. Assume nothing is correct until verified.
 >
-> Execute every section below in order. For each checklist item, verify it directly — do not assume it passes because it was recently modified. Return a verdict per section with PASS/FAIL for each item. Flag failures. Do not propose fixes.
+> Execute every section below in order. For each checklist item, verify it directly — do not assume it passes because it was recently modified. Return a verdict per section with one row per item: `Item | Verdict | Expected | Actual | Likely cause`. For each FAIL, fill Expected (the canonical requirement from Vision.md / VisionSupplement.md / Evolution.md), Actual (what the code or DocC currently shows), and Likely cause. For PASS rows leave Expected/Actual/Likely cause as `—`. Do not propose fixes — report the Expected-vs-Actual evidence only.
 >
 > **1. GADT Protocol Completeness**
 >
