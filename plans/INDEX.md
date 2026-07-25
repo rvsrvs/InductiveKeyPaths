@@ -16,4 +16,4 @@
 | [2.10](Plan2.10.md) | @BorrowedWitness Feature Completion and @GADT Macro | 0.2.10 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/29) | [0.2.10](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.10) |
 | [2.11](Plan2.11.md) | Standalone GitHub Wiki Repo | 0.2.11 | complete | — | [0.2.11](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.11) |
 | [2.12](Plan2.12.md) | Meta-skills: Graph-Driven Skill Orchestration | 0.2.12 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/30) | [0.2.12](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.12) |
-| [2.13](Plan2.13.md) | @GADT Macro Redesign: Induction Scaffolding Generation | 0.2.13 | in-progress | — | — |
+| [2.13](Plan2.13.md) | @GADT Macro Redesign: Induction Scaffolding Generation | 0.2.13 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/39) | [0.2.13](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.13) |
