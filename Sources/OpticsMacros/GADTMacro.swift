@@ -7,7 +7,6 @@ import SwiftSyntaxMacros
 
 enum GADTDiagnostic: DiagnosticMessage {
     case mustBeAttachedToEnum
-    case noTargetProtocol
     case missingNamespaceArgument
     case recurInNegativePosition
     case copyableWitnessNotYetImplemented
@@ -16,8 +15,6 @@ enum GADTDiagnostic: DiagnosticMessage {
         switch self {
             case .mustBeAttachedToEnum:
                 "@GADT can only be applied to an enum"
-            case .noTargetProtocol:
-                "@GADT: the enum's inheritance clause must contain at least one non-system protocol"
             case .missingNamespaceArgument:
                 "@GADT requires a 'namespace:' argument naming the enclosing namespace, e.g. @GADT(namespace: InductiveKeyPath.self)"
             case .recurInNegativePosition:
@@ -31,8 +28,6 @@ enum GADTDiagnostic: DiagnosticMessage {
         switch self {
             case .mustBeAttachedToEnum:
                 MessageID(domain: "GADTMacro", id: "mustBeAttachedToEnum")
-            case .noTargetProtocol:
-                MessageID(domain: "GADTMacro", id: "noTargetProtocol")
             case .missingNamespaceArgument:
                 MessageID(domain: "GADTMacro", id: "missingNamespaceArgument")
             case .recurInNegativePosition:
@@ -69,10 +64,6 @@ public struct GADTMacro: PeerMacro {
             context.diagnose(Diagnostic(node: node, message: GADTDiagnostic.mustBeAttachedToEnum))
             return []
         }
-        guard enumDecl.gadtTargetProtocol != nil else {
-            context.diagnose(Diagnostic(node: node, message: GADTDiagnostic.noTargetProtocol))
-            return []
-        }
         // The `namespace:` argument is a metatype value (`namespace: InductiveKeyPath`); we read
         // the written identifier from the attribute syntax and never evaluate the metatype. A
         // peer macro cannot see the enclosing type's name, so this argument supplies it.
@@ -89,9 +80,15 @@ public struct GADTMacro: PeerMacro {
         }
         guard offenders.isEmpty else { return [] }
 
+        // The optional `operations:` argument names the protocol the generated `Induction` refines
+        // (in place of the retired inheritance-clause domain protocol). The bare spec enum carries
+        // only its cases; the observable family requirements — and any `@BorrowedWitness` witness —
+        // live on this operations protocol, which `Induction` and each case struct inherit.
+        let operations = node.gadtOperationsArgument
+
         // Generation follows the established codebase pattern (see @BorrowedWitness): assemble
         // source text with the syntax-target string builders, then re-parse into DeclSyntax here.
-        let generation = GADTGeneration(namespace: namespace, enumDecl: enumDecl)
+        let generation = GADTGeneration(namespace: namespace, operations: operations, enumDecl: enumDecl)
 
         switch node.gadtWitnessArgument {
             case .none:

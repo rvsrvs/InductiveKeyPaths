@@ -4,6 +4,43 @@
 
 ---
 
+## [Plan 2.14 — Phase 3] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.14 (Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro).
+**Phase goal:** Regenerate both optic families from `@GADT`, delete the hand-written structs, drop `First`, and repoint every consumer — closing the dogfooding gate (`1eee138`).
+
+**Design supersession (agreed with the user during implementation):** the marker-protocol + `@GADT(witness: .borrowed)` dogfooding path from Phases 1–2 proved insufficient — the generated `Induction` declares only `match`, so its reused borrowed witness carried only `match`, but the five call sites read `bw.keyPath`/`bw.componentKeyPaths`/`bw.match`. Resolved by making the spec enum a bare case list, naming the observable operations via a new `@GADT(operations:)` argument, and delivering the borrowed witness with `@BorrowedWitness` applied to that operations protocol.
+
+### Added
+
+- `@GADT(operations:)` — a new (optional) macro argument naming the protocol the generated `Induction` refines. The `Signature` enum needs no protocol of its own; the `noTargetProtocol` requirement is removed, so a bare enum is legal. `@GADT` now also emits a **public memberwise `init`** on each generated case struct (for cross-module construction).
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `KeyPathOperations` operations protocol (`keyPath`/`componentKeyPaths`/`match`) decorated with `@BorrowedWitness`; `InductiveKeyPathElement` is now a typealias to the generated `InductiveKeyPath.Induction`.
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — `CasePathOperations` operations protocol (`componentKeyPaths`/`match`/`isEqual`/`preview`/`review`) with `@BorrowedWitness`; `InductiveCasePathElement` typealiased to `InductiveCasePath.Induction`.
+- `Sources/InductiveKeyPath/InductiveKeyPath+Conformances.swift`, `Sources/InductiveCasePath/InductiveCasePath+Conformances.swift` — domain-operation and value-semantics witnesses on the generated `Leaf`/`Branch` structs.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift`, `Sources/InductiveCasePath/InductiveCasePath.swift` — the hand-written `Leaf`/`Branch`/`Match` are replaced by a bare `@GADT` `Signature` enum; the families are now generated.
+- `Sources/InductiveKeyPath/InductiveKeyPathVisitor.swift`, `Sources/InductiveCasePath/InductiveCasePathVisitor.swift` — now typealiases to the generated `Visitor`.
+- `Sources/GADTExamples/GADTExamples.swift` — `Tree`/`Chain` converted to bare enums using `operations:`; dummy `Signature` conformance extensions deleted.
+- `Sources/OpticsMacros/GADTMacro.swift`, `Sources/InductiveCasePathSyntax/GADTGeneration.swift`, `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — `operations:` parsing, `Induction` refinement sourced from it, public `init` emission, `noTargetProtocol` removed, `gadtExtraConformances` sources all inheritance-clause types.
+
+### Removed
+
+- Hand-written `InductiveKeyPath.{Leaf,Branch,Match}` / `InductiveCasePath.{Leaf,Branch,Match}` structs and the vestigial `First` associated type.
+
+### Fixed
+
+- `1eee138` — Plan 2.13 Phase 3 NO-GO (`@GADT` protocol split blocked by the `@BorrowedWitness` ripple) resolved via the `operations:`-protocol witness delivery.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; full suite green (242 tests); `swiftformat`/`swiftlint` clean; `code-review` (low) reports no violations. Borrowed-witness runtime output verified identical via `swift run InductiveKeyPathExamples`.
+
+---
+
 ## [Plan 2.14 — Phase 2] — 2026-07-25
 
 ### Context

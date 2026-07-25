@@ -1,46 +1,47 @@
 import TypeFamilies
 
-// MARK: - InductiveCasePathElement
+// MARK: - CasePathOperations
 
-/// Base protocol for GADT-style case-path constructors.
+/// The observable operations of the inductive case-path family: the cut-eliminated
+/// `componentKeyPaths`, the `match` discriminator, heterogeneous `isEqual(to:)`, and the optic's
+/// `preview`/`review` pair.
 ///
-/// Both concrete constructors (`InductiveCasePath.Leaf` and `InductiveCasePath.Branch`)
-/// conform to this protocol.
-/// Equality is heterogeneous: `isEqual(to:)` permits cross-constructor comparison.
+/// This is the `operations:` protocol the generated ``InductiveCasePath/Induction`` refines (see the
+/// ``GADT(namespace:operations:witness:)`` macro). The bare `Signature` spec enum carries only its
+/// cases; these family-wide requirements live here, so every generated case struct inherits them and
+/// any `some InductiveCasePathElement` reads them generically. ``BorrowedWitness`` gives the family a
+/// zero-heap `withBorrowedWitness` entry point over exactly these requirements.
+///
+/// Equality is heterogeneous: `isEqual(to:)` permits cross-constructor comparison (the concrete
+/// structs are also `Equatable`/`Hashable`, but the protocol is not, so existentials compare via
+/// `isEqual`).
 @BorrowedWitness
-public protocol InductiveCasePathElement<Root, Value> {
+public protocol CasePathOperations<Root, Value> {
     associatedtype Root
     associatedtype Value
-    associatedtype First
 
     var componentKeyPaths: [String] { get }
 
-    /// Returns an exhaustive match discriminator representing this path's GADT constructor.
-    ///
-    /// Use `switch element.match { case .leaf: … case .branch: … }` for exhaustive
-    /// pattern matching without a `default` clause.
+    /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveCasePath.Match { get }
 
-    /// Catamorphism (fold) over the two GADT constructors.
-    ///
-    /// Dispatches to `leaf` when this element is a `Leaf`, or to `branch` when it is a
-    /// `Branch`. The branch arm receives the concrete `Self`.
-    func fold<R>(
-        leaf: (InductiveCasePath.Leaf<Root, Value>) -> R,
-        branch: (Self) -> R
-    ) -> R
-
-    /// Accepts a visitor, dispatching to `visitLeaf` or `visitBranch` with static dispatch.
-    ///
-    /// The compiler monomorphizes one copy per `(V, concrete Self)` pair — no heap allocation,
-    /// no existential box. Implement this as a protocol requirement (not a default extension)
-    /// to preserve the static-dispatch guarantee.
-    func accept<V: InductiveCasePathVisitor>(_ visitor: inout V) -> V.Result
-        where V.Root == Root, V.Value == Value
-
+    /// Heterogeneous structural equality across constructors of the same `Root`/`Value`.
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool
 
+    /// Attempts to extract a `Value` from `root` along this case path (the optic's `preview`).
     func preview(_ root: Root) -> Value?
 
+    /// Embeds a `Value` back into a `Root` along this case path (the optic's `review`).
     func review(_ value: Value) -> Root
 }
+
+// MARK: - InductiveCasePathElement
+
+/// The element protocol of the inductive case-path family — the generated
+/// ``InductiveCasePath/Induction`` family bound.
+///
+/// `@GADT(operations: CasePathOperations.self)` generates `InductiveCasePath.Induction`, which refines
+/// ``CasePathOperations`` (the observable operations) and ``TypeFamilies/InductiveElement`` and adds
+/// the `match`/`fold`/`accept` induction scaffolding. This typealias preserves the historical
+/// `InductiveCasePathElement` spelling used across the algebra, visitor, and macro surface.
+public typealias InductiveCasePathElement = InductiveCasePath.Induction

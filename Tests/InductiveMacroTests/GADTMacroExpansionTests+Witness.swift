@@ -18,15 +18,15 @@ extension GADTMacroExpansionTests {
     func gadt_borrowedWitness_generatesWitnessPeers() {
         assertMacro {
             """
-            @GADT(namespace: InductiveKeyPath.self, witness: .borrowed)
-            enum Signature<Root, Next, Value>: KeyPathAccessing {
+            @GADT(namespace: InductiveKeyPath.self, operations: KeyPathAccessing.self, witness: .borrowed)
+            enum Signature<Root, Next, Value> {
                 case leaf(step: KeyPath<Root, Value>)
                 case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
             }
             """
         } expansion: {
             """
-            enum Signature<Root, Next, Value>: KeyPathAccessing {
+            enum Signature<Root, Next, Value> {
                 case leaf(step: KeyPath<Root, Value>)
                 case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
             }
@@ -61,6 +61,9 @@ extension GADTMacroExpansionTests {
 
             struct Leaf<Root, Value>: Induction {
                 let step: KeyPath<Root, Value>
+                init(step: KeyPath<Root, Value>) {
+                    self.step = step
+                }
                 var match: InductiveKeyPath.Match {
                     .leaf
                 }
@@ -83,6 +86,10 @@ extension GADTMacroExpansionTests {
                 typealias Value = Tail.Value
                 let step: KeyPath<Root, Next>
                 let tail: Tail
+                init(step: KeyPath<Root, Next>, tail: Tail) {
+                    self.step = step
+                    self.tail = tail
+                }
                 var match: InductiveKeyPath.Match {
                     .branch
                 }
@@ -144,15 +151,15 @@ extension GADTMacroExpansionTests {
     func gadt_borrowedWitness_multiRecursiveTreeShape() {
         assertMacro {
             """
-            @GADT(namespace: Tree.self, witness: .borrowed)
-            enum Signature<Value>: TreeReducible {
+            @GADT(namespace: Tree.self, operations: TreeReducible.self, witness: .borrowed)
+            enum Signature<Value> {
                 case leaf(Value)
                 case node(left: Inductive<Value>, right: Inductive<Value>)
             }
             """
         } expansion: {
             """
-            enum Signature<Value>: TreeReducible {
+            enum Signature<Value> {
                 case leaf(Value)
                 case node(left: Inductive<Value>, right: Inductive<Value>)
             }
@@ -185,6 +192,9 @@ extension GADTMacroExpansionTests {
 
             struct Leaf<Value>: Induction {
                 let value: Value
+                init(value: Value) {
+                    self.value = value
+                }
                 var match: Tree.Match {
                     .leaf
                 }
@@ -206,6 +216,10 @@ extension GADTMacroExpansionTests {
             struct Node<Value, Left: Tree.Induction, Right: Tree.Induction>: Induction where Left.Value == Value, Right.Value == Value {
                 let left: Left
                 let right: Right
+                init(left: Left, right: Right) {
+                    self.left = left
+                    self.right = right
+                }
                 var match: Tree.Match {
                     .node
                 }

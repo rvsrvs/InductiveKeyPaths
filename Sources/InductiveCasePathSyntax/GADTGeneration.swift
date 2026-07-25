@@ -19,7 +19,9 @@ import SwiftSyntax
 public struct GADTGeneration {
     /// The namespace the peers are emitted into (the `@GADT(namespace:)` argument).
     public let namespace: String
-    /// The user's domain protocol (first non-system inheritance-clause entry).
+    /// The operations protocol the generated `Induction` refines (the `@GADT(operations:)`
+    /// argument), or `""` when none is given. The bare spec enum carries only its cases; the
+    /// observable family requirements (and any `@BorrowedWitness` witness) live on this protocol.
     public let domainProtocol: String
     /// Extra conformances propagated verbatim onto each generated struct.
     public let extraConformances: [String]
@@ -34,10 +36,11 @@ public struct GADTGeneration {
 
     public init(
         namespace: String,
+        operations: String?,
         enumDecl: EnumDeclSyntax
     ) {
         self.namespace = namespace
-        domainProtocol = enumDecl.gadtTargetProtocol?.gadtBaseName ?? ""
+        domainProtocol = operations?.gadtBaseName ?? ""
         extraConformances = enumDecl.gadtExtraConformances
         let keyword = enumDecl.gadtAccessKeyword
         access = keyword.isEmpty ? "" : keyword + " "
@@ -61,6 +64,20 @@ public struct GADTGeneration {
             return label.upperCamelCased
         }
         return slotIndex == 0 ? "Tail" : "Tail\(slotIndex + 1)"
+    }
+
+    /// The public (access-respecting) memberwise `init` source line(s) for a generated case struct.
+    ///
+    /// A generated struct otherwise gets only Swift's synthesized *internal* memberwise init, which
+    /// cannot be called across modules — but `#keypath`/`#casePath` and library consumers construct
+    /// the case structs by name (`InductiveKeyPath.Leaf(step:name:)`). Emitting the memberwise init
+    /// at the struct's own access makes that construction legal from any module. Trailing newline so
+    /// it splices between the stored properties and `match`.
+    static func gadtInitBlock(pairs: [(name: String, type: String)], access: String) -> String {
+        let params = pairs.map { "\($0.name): \($0.type)" }.joined(separator: ", ")
+        let assigns = pairs.map { "        self.\($0.name) = \($0.name)" }.joined(separator: "\n")
+        let body = pairs.isEmpty ? "" : "\n\(assigns)\n    "
+        return "    \(access)init(\(params)) {\(body)}\n"
     }
 }
 
@@ -164,18 +181,19 @@ struct GADTStructShape {
 
 // MARK: - Stored-property lines
 
-private extension [String] {
-    /// The stored-property source lines for a generated case struct, in written order.
+extension GADTCaseInfo {
+    /// The stored-property (name, written type) pairs for this case's generated struct, in written
+    /// order.
     ///
     /// A labelled parameter keeps its label as the property name; an unlabelled parameter becomes
     /// `value` (single) or `value0`, `value1`, … (multiple). An `Inductive` slot's property is
     /// typed as its lifted tail parameter (`tailNames` in slot order); every other parameter keeps
-    /// its written type.
-    init(gadtStoredProperties caseInfo: GADTCaseInfo, access: String, tailNames: [String]) {
+    /// its written type. Shared by the stored-property lines and the generated memberwise `init`.
+    func gadtPropertyNameTypes(tailNames: [String]) -> [(name: String, type: String)] {
         var slotCursor = 0
         var unlabeledCursor = 0
-        let unlabeledCount = caseInfo.params.filter { $0.label == nil }.count
-        self = caseInfo.params.map { param in
+        let unlabeledCount = params.filter { $0.label == nil }.count
+        return params.map { param in
             let propName: String
             if let label = param.label {
                 propName = label
@@ -192,8 +210,16 @@ private extension [String] {
             } else {
                 propType = param.type
             }
-            return "    \(access)let \(propName): \(propType)"
+            return (propName, propType)
         }
+    }
+}
+
+private extension [String] {
+    /// The stored-property source lines for a generated case struct, in written order.
+    init(gadtStoredProperties caseInfo: GADTCaseInfo, access: String, tailNames: [String]) {
+        self = caseInfo.gadtPropertyNameTypes(tailNames: tailNames)
+            .map { "    \(access)let \($0.name): \($0.type)" }
     }
 }
 
@@ -271,6 +297,9 @@ public extension GADTGeneration {
             : extraConformances.joined(separator: ", ") + ", Induction"
         let typealiasBlock = shape.typealiases.isEmpty ? "" : shape.typealiases.joined(separator: "\n") + "\n"
         let propsBlock = shape.properties.isEmpty ? "" : shape.properties.joined(separator: "\n") + "\n"
+        let initBlock = Self.gadtInitBlock(
+            pairs: caseInfo.gadtPropertyNameTypes(tailNames: shape.tailParamNames), access: access
+        )
         let matchValue = caseInfo.name
         // Leaf arms take the concrete leaf struct; recursive arms take `Self` — matching the
         // `Induction` requirement so each struct's witness unifies without inference ambiguity.
@@ -287,7 +316,7 @@ public extension GADTGeneration {
         let visitCall = "visitor.\(visitMethodName(for: caseInfo))(self)"
         return """
         \(access)struct \(shape.structName)\(shape.genericParamDecl): \(conformanceList)\(shape.whereClause) {
-        \(typealiasBlock)\(propsBlock)    \(access)var match: \(namespace).Match { .\(matchValue) }
+        \(typealiasBlock)\(propsBlock)\(initBlock)    \(access)var match: \(namespace).Match { .\(matchValue) }
             \(access)func fold<R>(
         \(foldArms)
             ) -> R {

@@ -29,21 +29,13 @@ public protocol TreeReducible {
 
 /// Caseless namespace enum holding the generated `Tree` induction scaffolding.
 public enum Tree {
-    /// The ADT spec: a leaf value or an internal node with two independent recursive subtrees.
-    /// `@GADT` lifts each `Inductive<Value>` slot to a constrained generic tail (`Left`, `Right`).
-    @GADT(namespace: Tree.self)
-    public enum Signature<Value>: TreeReducible {
+    /// The ADT spec: a bare case list — a leaf value or an internal node with two independent
+    /// recursive subtrees. `@GADT` lifts each `Inductive<Value>` slot to a constrained generic tail
+    /// (`Left`, `Right`); `operations:` names the protocol the generated `Induction` refines.
+    @GADT(namespace: Tree.self, operations: TreeReducible.self)
+    public enum Signature<Value> {
         case leaf(Value)
         case node(left: Inductive<Value>, right: Inductive<Value>)
-    }
-}
-
-/// The spec enum's own domain conformance is a compile-time formality: the macro requires it to name
-/// the domain protocol, but the spec value is never used as a domain witness (the generated structs
-/// are). The real semantics live on `Tree.Leaf`/`Tree.Node` below.
-public extension Tree.Signature {
-    var leafCount: Int {
-        0
     }
 }
 
@@ -80,22 +72,14 @@ public protocol ChainReducible<Root, Value> {
 
 /// Caseless namespace enum holding the generated single-recursive scaffolding.
 public enum Chain {
-    /// A leaf fixing the `Root`/`Value` endpoints, or a branch carrying an intermediate index
-    /// `Next` before the recursive tail. `@GADT` lifts the `Inductive<Next, Value>` slot to a
-    /// constrained generic tail (`Branch<Root, Next, Tail> where Tail.Root == Next`,
-    /// `Value = Tail.Value`).
-    @GADT(namespace: Chain.self)
-    public enum Signature<Root, Next, Value>: ChainReducible {
+    /// A bare case list: a leaf fixing the `Root`/`Value` endpoints, or a branch carrying an
+    /// intermediate index `Next` before the recursive tail. `@GADT` lifts the `Inductive<Next, Value>`
+    /// slot to a constrained generic tail (`Branch<Root, Next, Tail> where Tail.Root == Next`,
+    /// `Value = Tail.Value`); `operations:` names the protocol the generated `Induction` refines.
+    @GADT(namespace: Chain.self, operations: ChainReducible.self)
+    public enum Signature<Root, Next, Value> {
         case leaf(root: Root, value: Value)
         case branch(head: Root, tail: Inductive<Next, Value>)
-    }
-}
-
-/// The spec enum's own domain conformance is a compile-time formality (see the `Tree` note); the
-/// real semantics live on the generated `Chain.Leaf`/`Chain.Branch` structs below.
-public extension Chain.Signature {
-    var depth: Int {
-        0
     }
 }
 

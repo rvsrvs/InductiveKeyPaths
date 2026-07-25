@@ -97,30 +97,10 @@ public enum GADTCaseKind: Sendable, Equatable {
 
 // MARK: - String + GADT
 
-private let gadtSystemProtocols: Set = [
-    "Sendable", "Hashable", "Equatable", "Comparable",
-    "Codable", "Encodable", "Decodable",
-    "CustomStringConvertible", "AnyObject", "Error",
-]
-
 public extension String {
     /// Strips generic parameters from a type string: `"Foo<A>"` → `"Foo"`.
     var gadtBaseName: String {
         String(prefix(while: { $0 != "<" && !$0.isWhitespace }).drop(while: \.isWhitespace))
-    }
-
-    /// Strips leading `@attribute` tokens and whitespace from a type string.
-    ///
-    /// `"@unchecked Sendable"` → `"Sendable"`.
-    /// Used before system-protocol checks so attributed conformances are not
-    /// mistakenly treated as target protocols.
-    var gadtStrippingAttributes: String {
-        var s = self
-        while s.hasPrefix("@") {
-            // drop @word, then whitespace
-            s = String(s.drop(while: { $0 != " " && $0 != "\t" }).drop(while: \.isWhitespace))
-        }
-        return s
     }
 }
 
@@ -167,36 +147,16 @@ public extension TypeSyntax {
 // MARK: - EnumDeclSyntax + GADT
 
 public extension EnumDeclSyntax {
-    /// First non-system protocol from the inheritance clause, nil if none.
+    /// All conformances from the spec enum's inheritance clause, emitted verbatim on each generated
+    /// case struct.
     ///
-    /// Attributed conformances (e.g. `@unchecked Sendable`) are recognised as
-    /// system entries and skipped; only the bare protocol name is checked.
-    var gadtTargetProtocol: String? {
-        guard let clause = inheritanceClause else { return nil }
-        return clause.inheritedTypes
-            .map(\.type.trimmedDescription)
-            .first {
-                let bare = $0.gadtStrippingAttributes.gadtBaseName
-                return !gadtSystemProtocols.contains(bare)
-            }
-    }
-
-    /// All conformances from the inheritance clause except the target protocol.
-    ///
-    /// These are emitted verbatim on each generated peer struct so that
-    /// `@unchecked Sendable`, `Equatable`, `Hashable`, etc. propagate from
-    /// the enum declaration to every struct it produces.
+    /// The bare `Signature` enum needs no protocol of its own; when a user *does* add conformances to
+    /// its inheritance clause (e.g. `@unchecked Sendable`, `Equatable`, `Hashable`), they propagate to
+    /// every generated struct. The protocol the generated `Induction` refines comes from the separate
+    /// `operations:` argument, not the inheritance clause, so nothing here is excluded as a "domain".
     var gadtExtraConformances: [String] {
-        guard let clause = inheritanceClause,
-              let target = gadtTargetProtocol else { return [] }
-        let targetBase = target.gadtBaseName
-        return clause.inheritedTypes
-            .map(\.type.trimmedDescription)
-            .filter { entry in
-                let bare = entry.gadtStrippingAttributes.gadtBaseName
-                // keep everything that is NOT the target protocol
-                return bare != targetBase
-            }
+        guard let clause = inheritanceClause else { return [] }
+        return clause.inheritedTypes.map(\.type.trimmedDescription)
     }
 
     /// Access keyword (`"public"`, `"package"`, etc.) or empty string.
@@ -276,12 +236,28 @@ public extension AttributeSyntax {
     /// bare type name (`"InductiveKeyPath"`) — a trailing `.self` is stripped — without evaluating
     /// the metatype.
     var gadtNamespaceArgument: String? {
+        gadtMetatypeArgument(label: "namespace")
+    }
+
+    /// The operations-protocol name from the `@GADT(operations:)` argument, or nil if absent.
+    ///
+    /// The argument is a metatype value (`operations: KeyPathOperations.self`); this returns the
+    /// bare protocol name (`"KeyPathOperations"`) — a trailing `.self` is stripped — without
+    /// evaluating the metatype. It names the protocol the generated `Induction` refines (in place of
+    /// the retired inheritance-clause domain protocol): the bare spec enum carries only its cases,
+    /// and the observable family requirements live on this operations protocol.
+    var gadtOperationsArgument: String? {
+        gadtMetatypeArgument(label: "operations")
+    }
+
+    /// Reads a metatype-valued `@GADT` argument (`label: Type.self`) as the bare type name, without
+    /// evaluating the metatype. A trailing `.self` member access is peeled; a bare identifier is
+    /// returned as-is. Returns nil when the labelled argument is absent.
+    private func gadtMetatypeArgument(label: String) -> String? {
         guard let arguments = arguments?.as(LabeledExprListSyntax.self) else { return nil }
         guard let expression = arguments
-            .first(where: { $0.label?.text == "namespace" })?
+            .first(where: { $0.label?.text == label })?
             .expression else { return nil }
-        // A metatype argument is written `Namespace.self`; peel the `.self` member access to the
-        // base type name. A bare identifier is returned as-is.
         if let member = expression.as(MemberAccessExprSyntax.self),
            member.declName.baseName.text == "self",
            let base = member.base

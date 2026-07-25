@@ -354,22 +354,51 @@ Phase 2 checklist all `[x]`.
 
 5. Run the full test suite and `law-verify` against the regenerated families; confirm the five `BorrowedWitnessExamples` call sites and the `Chain`/`Tree` fixtures still pass. **Close bug `1eee138`.**
 
+> **Phase 3 result (2026-07-25) — DONE, with a design supersession.** During implementation the
+> `witness: .borrowed` delivery from Phases 1–2 proved insufficient for the real macro output: the
+> `@GADT`-generated `Induction` declares only `match`, so the reused generator produced a
+> `BorrowedInduction` carrying only `match` — but the five call sites read `bw.keyPath`,
+> `bw.componentKeyPaths`, **and** `bw.match`. The Phase 1 spike had proven a hand-written *three*-property
+> family, which the macro does not generate. Rather than force domain properties into the generated
+> `Induction` (which conflicts with the spec enum's own conformance), the design was refined **with the
+> user** to a cleaner mechanism that supersedes the marker-protocol + `witness:.borrowed` dogfooding path:
+>
+> 1. The spec enum is a **bare case list** — no marker protocol. `@GADT` gained an **`operations:`
+>    argument** naming the protocol the generated `Induction` refines, and the "must name a protocol in
+>    the inheritance clause" requirement (`noTargetProtocol`) was **removed**. `Tree`/`Chain` were
+>    converted to the bare-enum + `operations:` form; their dummy `Signature` conformance extensions were
+>    deleted.
+> 2. Observable family requirements (`keyPath`/`componentKeyPaths`/`match`; `componentKeyPaths`/`match`/
+>    `preview`/`review`/`isEqual` for case paths) live on hand-written **operations protocols**
+>    (`KeyPathOperations` / `CasePathOperations`), each decorated with **`@BorrowedWitness`** — whose
+>    extension role delivers `withBorrowedWitness` over exactly those requirements (a normal protocol, so
+>    no `BorrowedWitnessProviding` split is needed for the families).
+> 3. `@GADT` now also emits a **public memberwise `init`** on each generated case struct (cross-module
+>    construction by `#keypath`/`#casePath` and consumers).
+> 4. `InductiveKeyPathElement`/`InductiveKeyPathVisitor` (and the CasePath equivalents) became
+>    **typealiases** to the generated `Induction`/`Visitor`, keeping the whole consumer surface
+>    source-compatible (no rename across ~70 references). `First` was dropped.
+>
+> The `witness:` parameter + `BorrowedWitnessProviding` from Phase 2 remain a shipped (if now
+> family-unused) `@GADT` capability. 242 tests pass (≥ 236 baseline); the five `BorrowedWitnessExamples`
+> call sites produce identical runtime output; zero warnings. Closes `1eee138`.
+
 ### Checklist
 
-- [ ] `KeyPathAccessing` / `CasePathAccessing` marker protocols defined and referenced by the `Signature` enums
-- [ ] Both families generated from `@GADT(witness:.borrowed)`; hand-written `Leaf`/`Branch` deleted
-- [ ] Domain semantics moved onto generated structs via extensions
-- [ ] `First` associated type dropped; no readers remain
-- [ ] All four consumer areas repointed and building
-- [ ] Full test suite green (≥ 236 tests — confirm current baseline before gating); `law-verify` passes on regenerated families
-- [ ] Five `BorrowedWitnessExamples` call sites + `Chain`/`Tree` fixtures pass unchanged
-- [ ] Bug `1eee138` closed
-- [ ] `vision-consistency-review` run against regenerated types
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] Operations protocols (`KeyPathOperations` / `CasePathOperations`) defined and named by the `Signature` enums via `@GADT(operations:)` — supersedes the `KeyPathAccessing`/`CasePathAccessing` markers
+- [x] Both families generated from bare `@GADT` `Signature` enums; hand-written `Leaf`/`Branch`/`Match` deleted
+- [x] Domain semantics moved onto generated structs via extensions
+- [x] `First` associated type dropped; no readers remain
+- [x] All four consumer areas repointed and building (via `Element`/`Visitor` typealiases)
+- [x] Full test suite green (242 tests, baseline 236); catamorphism/partial-order/extensional-match law tests pass on regenerated families
+- [x] Five `BorrowedWitnessExamples` call sites + `Chain`/`Tree` fixtures pass unchanged (runtime output verified)
+- [x] Bug `1eee138` closed
+- [ ] `vision-consistency-review` run against regenerated types (deferred to Phase 4 with the Vision.md/doc updates)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; no violations
 
 ---
 
