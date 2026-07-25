@@ -6,12 +6,12 @@ description: This skill should be used when bash scripts in .claude/skills/*/scr
 # Script Review
 
 Reviews bash scripts in skill `scripts/` directories for correctness, safety, and
-maintainability. Analogous to `/code-review` for Swift — automated linters first,
-then a focused LLM pass.
+maintainability. Analogous to `/code-review` for Swift — automated linters
+(`shellcheck` for correctness, `shfmt` for formatting) first, then a focused LLM pass.
 
 ## Invocation
 
-```
+```text
 /script-review [<path> ...]
 ```
 
@@ -32,12 +32,26 @@ shellcheck --severity=style <script.sh>
 ```
 
 **Severity levels:**
+
 - `error` — Must fix. Blocks commit.
 - `warning` — Must fix. Blocks commit.
 - `info` / `style` — Should fix. Surfaced but does not block.
 
 If `shellcheck` is not installed, report **Should fix: shellcheck not installed**
 (`brew install shellcheck` to install) and continue to Step 2 without shellcheck results.
+
+### shfmt (formatting)
+
+Check formatting against the project's 4-space bash style:
+
+```bash
+shfmt -d -i 4 -ci <script.sh>
+```
+
+Any diff output is a **Should fix** (formatting) — surfaced but non-blocking, so existing
+scripts are not force-reformatted. Apply the fix with `shfmt -w -i 4 -ci <script.sh>` when
+adopting. If `shfmt` is not installed, report **Should fix** (`brew install shfmt`) and
+continue.
 
 ---
 
@@ -113,7 +127,7 @@ Read each script in full and evaluate these categories. Report findings as
 
 ## Reporting format
 
-```
+```text
 Script: .claude/skills/plan-archive/scripts/plan-index.sh
 shellcheck: PASS (0 errors, 2 style notes — see below)
 Structural: PASS
