@@ -381,43 +381,52 @@ public struct OrgUnitDivisionPath {}
 // OrgUnitDivisionPath.value.casePath == \OrgUnit.Cases.division
 ```
 
-### `@GADT` — enum-to-GADT struct lifting
+### `@GADT` — induction-scaffolding generation
 
-Lifts a typed enum into GADT form. Apply to an enum that inherits from at least one
-non-system protocol. The macro generates:
+Generates the full mechanical **induction scaffolding** from a readable ADT `Signature`
+enum, while the user writes only the domain semantics (redesigned in 0.2.13, Plan 2.13).
+Apply to an enum that inherits from at least one non-system protocol (the user's *domain*
+protocol) and pass the enclosing namespace explicitly — a peer macro cannot read its
+enclosing type's name. Recursive positions are marked with the library-provided
+`Inductive<each Index>` carrier. The macro emits, as peers into the namespace:
 
-- One peer `struct` per enum case (in the enclosing scope), named with PascalCase
-  from the case name; each struct has stored properties matching the case's
-  associated-value parameter list
-- A `#warning` conformance stub inside each generated struct (because the macro has
-  no type-checker access to inspect the target protocol's requirements)
-- An `@available(*, deprecated)` extension on the enum discouraging switch-on-enum usage
-
-Associated-value parameters typed `some P<...>` produce generic type parameters with
-the corresponding conformance constraint:
+- The family-bound `Induction` protocol, refining the domain protocol and `InductiveElement`
+- The parameter-free `Match` discriminator (`enum Match { case leaf; case branch }`)
+- The `Visitor` protocol (one visit method per case; inductive visits generic over the
+  lifted tails)
+- One `struct` per case, each `Inductive<…>` slot lifted to a constrained generic tail
+- `match` / `fold` / `accept` wired on each struct (non-escaping closures; static dispatch)
 
 ```swift
-@GADT
-enum MyList<Element>: ListElement {
-    case cons(head: Element, tail: some ListElement<Element>)
-    case empty
+enum InductiveKeyPath {                                    // caseless namespace enum
+    @GADT(namespace: InductiveKeyPath)
+    enum Signature<Root, Next, Value>: KeyPathAccessing {  // spec + user's DOMAIN protocol
+        case leaf(KeyPath<Root, Value>)
+        case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
+    }
 }
-// Generates (peers at the same scope as MyList):
-// struct Cons<Element, Tail: ListElement>: ListElement {
-//     public let head: Element
-//     public let tail: Tail
-//     #warning("Implement ListElement conformance on Cons")
-// }
-// struct Empty<Element>: ListElement {
-//     #warning("Implement ListElement conformance on Empty")
-// }
+// Generates (peers of Signature, inside InductiveKeyPath):
+//   protocol Induction<Root, Value>: KeyPathAccessing, InductiveElement { … }
+//   enum Match: Sendable { case leaf; case branch }
+//   protocol Visitor { … visitLeaf … visitBranch … }
+//   struct Leaf<Root, Value>: Induction { … }
+//   struct Branch<Root, Next, Tail: Induction>: Induction where Tail.Root == Next { … }
 ```
 
+The `Inductive` marker's index pack lifts the intermediate index `Next` to a generic tail,
+resolving the Plan 2.10 `Branch` blocker (OQ3) that a plain enum case could not express.
 The target protocol is derived syntactically from the first non-system protocol in the
-enum's inheritance clause. If the inheritance clause contains only system protocols or
-is empty, the macro emits an error. Note that `@GADT` currently requires four
-enhancements before it can replace the hand-written `InductiveKeyPath.{Leaf,Branch}`
-structs — see Plan 2.10 OQ3 for details.
+enum's inheritance clause; if the clause is empty or all-system, or the `namespace:`
+argument is absent, or an `Inductive` sits in a function-argument (negative) position, the
+macro emits an error.
+
+**Breaking vs. 0.2.10:** the deprecation extension is dropped (the ADT enum is kept as
+documentation and the erased-view path), recursive `any P` slots become generic tails, and
+`namespace:` is required (see `Evolution.md`). Generation is validated by the `Chain`/`Tree`
+fixtures in `GADTExamples`; dogfooding onto the shipping `InductiveKeyPath`/`InductiveCasePath`
+`Leaf`/`Branch` was **not** performed (Plan 2.13 Phase 3 halted at its go/no-go gate — the
+`@BorrowedWitness` surface on the element protocols cannot be regenerated on a `@GADT`-emitted
+peer), so the hand-written structs remain authoritative.
 
 ---
 

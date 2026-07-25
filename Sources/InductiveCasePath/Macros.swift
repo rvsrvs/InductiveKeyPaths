@@ -2,32 +2,46 @@ import TypeFamilies
 
 // MARK: - @GADT
 
-/// Lifts a typed Swift enum into GADT form.
+/// Generates the full induction scaffolding from a readable ADT `Signature` enum (Plan 2.13).
 ///
-/// Apply to an enum that has at least one non-system protocol in its inheritance clause.
-/// The macro generates:
-/// - One peer `struct` per enum case (in the enclosing scope), named with PascalCase from the case name.
-///   Each struct has stored properties matching the case's associated-value parameter list.
-/// - A `#warning` stub inside each generated struct for protocol conformance requirements.
-/// - An extension that deprecates the enum's case constructors, directing users to the generated structs.
+/// From the spec enum `@GADT` emits, as peers into the `namespace:` namespace: the family-bound
+/// `Induction` protocol (refining the user's domain protocol and ``TypeFamilies/InductiveElement``),
+/// the `Match` discriminator, the `Visitor` protocol, and one struct per case with each
+/// ``TypeFamilies/Inductive`` slot lifted to a constrained generic tail and its
+/// `match`/`fold`/`accept` wired. The user writes only the domain semantics.
 ///
-/// The target protocol is derived syntactically from the first non-system protocol in the enum's
-/// inheritance clause. If the inheritance clause contains only system protocols or is empty, the
-/// macro emits an error.
+/// Apply to an enum that has at least one non-system protocol in its inheritance clause (the
+/// user's *domain* protocol) and pass the enclosing namespace explicitly:
 ///
-/// Associated-value parameters typed `some P<...>` produce generic type parameters with the
-/// corresponding conformance constraint.
-///
-///     @GADT
-///     enum MyList<Element>: ListElement {
-///         case cons(head: Element, tail: some ListElement<Element>)
-///         case empty
+///     enum InductiveCasePath {
+///         @GADT(namespace: InductiveCasePath.self)
+///         enum Signature<Root, Next, Value>: CasePathAccessing {
+///             case leaf(AnyCasePath<Root, Value>)
+///             case branch(step: AnyCasePath<Root, Next>, tail: Inductive<Next, Value>)
+///         }
 ///     }
-///     // Generates: struct Cons<Element, Tail: ListElement>: ListElement { ... }
-///     //            struct Empty<Element>: ListElement { ... }
+///
+/// The `namespace:` argument is **required**: a peer macro cannot read the enclosing type's name,
+/// but the generated peers (`Induction`, `Match`, `Visitor`, one struct per case) must
+/// cross-reference each other by qualified name. The argument is a metatype value
+/// (`namespace: InductiveCasePath.self`); the macro reads the written identifier from its attribute
+/// syntax — it never evaluates the metatype.
+///
+/// Recursive slots are written with the library-provided ``TypeFamilies/Inductive`` marker; the
+/// macro lifts each slot to a constrained generic tail on the generated case struct.
+///
+/// - Note: Three similarly named roles collaborate here. ``TypeFamilies/Inductive`` is the *marker*
+///   written in a slot of a `@GADT` spec enum; the generated `Induction` protocol is the per-namespace
+///   *family bound* every generated case struct conforms to; `InductiveCasePath` (the namespace enum)
+///   is the caseless *container* the peers are emitted into.
+///
+/// - Note: `@GADT` was not dogfooded onto the shipping `InductiveKeyPath`/`InductiveCasePath`
+///   `Leaf`/`Branch` structs — that migration (Plan 2.13 Phase 3) was halted at its go/no-go gate
+///   because the `@BorrowedWitness` surface on the element protocols cannot be regenerated on a
+///   `@GADT`-emitted peer. The hand-written structs remain authoritative; the macro's generation is
+///   validated by the `Chain`/`Tree` fixtures in `GADTExamples`.
 @attached(peer, names: arbitrary)
-@attached(extension, names: arbitrary)
-public macro GADT() = #externalMacro(
+public macro GADT<Namespace>(namespace: Namespace.Type) = #externalMacro(
     module: "OpticsMacros",
     type: "GADTMacro"
 )

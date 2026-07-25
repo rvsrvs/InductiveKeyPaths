@@ -373,45 +373,53 @@ inheritance from non-system types emits a note (requirements not collected).
 
 ---
 
-## @GADT — enum-to-GADT struct lifting
+## @GADT — induction-scaffolding generation (0.2.13, Plan 2.13)
 
-`@GADT` lifts a typed enum into GADT form by generating one peer struct per case.
-Apply to an enum that inherits from at least one non-system protocol:
+`@GADT` generates the full mechanical **induction scaffolding** from a readable ADT
+`Signature` enum; the user writes only the domain semantics. Apply it to an enum that
+inherits from at least one non-system protocol (the user's *domain* protocol) and pass the
+enclosing namespace explicitly. Recursive positions are marked with the library-provided
+`Inductive<each Index>` carrier.
 
 ```swift
-@GADT
-enum MyList<Element>: ListElement {
-    case cons(head: Element, tail: some ListElement<Element>)
-    case empty
+enum InductiveKeyPath {                                    // caseless namespace enum
+    @GADT(namespace: InductiveKeyPath)
+    enum Signature<Root, Next, Value>: KeyPathAccessing {  // spec + user's DOMAIN protocol
+        case leaf(KeyPath<Root, Value>)
+        case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
+    }
 }
-// Generated peer structs (at the same scope as MyList, not nested):
-// struct Cons<Element, Tail: ListElement>: ListElement {
-//     public let head: Element
-//     public let tail: Tail
-//     #warning("Implement ListElement conformance on Cons")
-// }
-// struct Empty<Element>: ListElement {
-//     #warning("Implement ListElement conformance on Empty")
-// }
+// Generated peers, nested inside the namespace:
+//   protocol Induction<Root, Value>: KeyPathAccessing, InductiveElement { … }
+//   enum Match: Sendable { case leaf; case branch }
+//   protocol Visitor { … visitLeaf … visitBranch … }
+//   struct Leaf<Root, Value>: Induction { … }
+//   struct Branch<Root, Next, Tail: Induction>: Induction where Tail.Root == Next { … }
+// plus match / fold / accept wired on each struct.
 ```
 
-The target protocol is the first non-system protocol in the enum's inheritance clause.
-Each generated struct gets a `#warning` conformance stub — supply the protocol
-implementation on each generated struct. The enum's case constructors are deprecated in favor of the generated structs.
+**Three roles, three names — keep them distinct:**
 
-`some P<A, B>` associated-value types produce generic constraints and `where` clauses:
-`tail: some ListElement<Element>` → `Tail: ListElement` generic parameter; free type
-args (those not in the enum's generic params) become unconstrained params with a
-`where Tail.AssocType == FreeVar` clause.
+| Name | Role |
+|---|---|
+| `Inductive<each Index>` | the *marker* written in a recursive slot of a spec enum (library-provided) |
+| `Induction` | the generated per-namespace *family bound* protocol every case struct conforms to |
+| `InductiveKeyPath` / `InductiveCasePath` | the caseless *namespace container* the peers are emitted into |
 
-The enum's access modifier (`public`, `package`) and all extra conformances from its
-inheritance clause (`@unchecked Sendable`, `Equatable`, `Hashable`, etc.) are propagated
-verbatim to every generated peer struct.
+The target domain protocol is the first non-system protocol in the enum's inheritance
+clause. The `namespace:` argument is **required** — a peer macro cannot read its enclosing
+type's name. Each `Inductive<…>` slot is lifted to a constrained generic tail (`Tail: Induction`
+with `where` requirements from its index pack), resolving the Plan 2.10 `Branch` blocker
+(a Swift enum case cannot declare a per-case free type parameter like `Next`). The enum's
+access modifier and extra conformances (`@unchecked Sendable`, `Equatable`, `Hashable`) are
+propagated to every generated struct. An `Inductive` in a function-argument (negative)
+position is a strict-positivity error.
 
-Note: `@GADT` generates `Leaf`-equivalent structs for `InductiveKeyPath` and
-`InductiveCasePath` but cannot yet generate `Branch`-equivalent structs — Swift enum
-cases cannot declare per-case free type parameters (`Next`). OQ3 items 3–4 (typealias
-stubs and `Branch` generic redesign) are deferred to Plan 2.11.
+Note: `@GADT` was **not** dogfooded onto the shipping `InductiveKeyPath`/`InductiveCasePath`
+`Leaf`/`Branch` structs — Plan 2.13 Phase 3 halted at its go/no-go gate because the
+`@BorrowedWitness` surface on the element protocols cannot be regenerated on a `@GADT`-emitted
+`Induction` peer. The hand-written structs remain authoritative; the macro's generation is
+validated by the `Chain`/`Tree` fixtures in `GADTExamples`.
 
 ---
 
