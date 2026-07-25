@@ -148,21 +148,25 @@ Plan 2.13 Phase (Commit & Tag) complete `[x]`; worktree `wt/vision` rebased onto
 ### Steps
 
 1. Run the worktree pre-flight gate:
+
    ```bash
    bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
    ```
+
 2. `git status` — confirm working tree clean (the approved design doc is already committed).
 3. Verify `git describe --tags` reflects `0.2.13` reachable on master; do not re-tag.
 4. Confirm bugs `1eee138` and `b9ca46b` are open via `git bug bug`; note their IDs for closure in Phases 3 and 2.
 5. Decide the Phase 1 spike scratch home: a throwaway target/file under `Sources/GADTExamples/` (kept compile-only, removed or promoted in Phase 2).
 
+> **Phase 0 result (2026-07-25).** Pre-flight gate exited 0 (`wt/vision` rebased onto `origin/master`); working tree clean; `0.2.13` confirmed reachable on `origin/master` (`git describe` → `0.2.13-5-g07a2741`), not re-tagged; bugs `1eee138` and `b9ca46b` both confirmed open. **Spike scratch home:** a new compile-only file `Sources/GADTExamples/BorrowedWitnessSpike.swift` in the existing `GADTExamples` target (target confirmed present) — kept compile-only through Phase 1, removed or promoted in Phase 2.
+
 ### Checklist
 
-- [ ] Pre-flight gate exits 0
-- [ ] Working tree clean
-- [ ] `0.2.13` tag confirmed on master; not re-tagged
-- [ ] Bugs `1eee138`, `b9ca46b` confirmed open
-- [ ] Spike scratch location chosen and noted
+- [x] Pre-flight gate exits 0
+- [x] Working tree clean
+- [x] `0.2.13` tag confirmed on master; not re-tagged
+- [x] Bugs `1eee138`, `b9ca46b` confirmed open
+- [x] Spike scratch location chosen and noted
 
 ---
 
@@ -387,7 +391,7 @@ Phase 4 checklist all `[x]`; branch landed on master via the PR pipeline (`gh-pr
 2. Stage any files not yet committed.
 3. Commit with message:
 
-   ```
+   ```text
    Plan 2.14 · Phase 5 — Commit & Tag
 
    Full @GADT dogfooding: the InductiveKeyPath/InductiveCasePath Leaf/Branch families are now

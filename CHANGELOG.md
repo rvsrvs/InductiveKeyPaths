@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 2.14 — Phase 0] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.14 (Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro).
+**Phase goal:** Confirm a clean, correctly-tagged base and prepare the spike scratch location before any implementation.
+
+### Changed
+
+- `plans/Plan2.14.md` — checked all five Phase 0 checklist items and recorded the Phase 0 result note: pre-flight gate exited 0 (`wt/vision` rebased onto `origin/master`), working tree clean, `0.2.13` confirmed reachable on `origin/master` (not re-tagged), bugs `1eee138`/`b9ca46b` confirmed open, and the Phase 1 spike scratch home chosen (`Sources/GADTExamples/BorrowedWitnessSpike.swift`, compile-only).
+
+### Build
+
+- Clean build ✓ — housekeeping/bookkeeping only; no Swift source changed this phase, so the Plan 2.13 end state (236 tests) is retained.
+
+---
+
 ## [Plan 2.13 — Phase 5] — 2026-07-25
 
 ### Context
