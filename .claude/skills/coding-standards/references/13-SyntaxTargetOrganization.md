@@ -8,11 +8,11 @@ growth.
 
 ## Table of Contents
 
-1. [Target Structure Rules](#target-structure-rules)
-2. [File Naming Conventions](#file-naming-conventions)
-3. [Extension Placement Decisions](#extension-placement-decisions)
-4. [Code Reuse Requirements](#code-reuse-requirements)
-5. [Migration Guidelines](#migration-guidelines)
+1. [Target Structure Rules](#13-target-structure-rules)
+2. [File Naming Conventions](#132-file-naming-conventions)
+3. [Extension Placement Decisions](#133-extension-placement-decisions)
+4. [Code Reuse Requirements](#134-code-reuse-requirements)
+5. [Migration Guidelines](#135-migration-guidelines)
 
 ---
 
@@ -65,7 +65,7 @@ growth.
 extension FunctionDeclSyntax {
     func someHelper() -> FunctionDeclSyntax { ... }
 }
-```text
+```
 
 ✅ **REQUIRED:**
 
@@ -108,7 +108,7 @@ FunctionDeclSyntax+DependentZip.swift
 FunctionDeclSyntax+DependentInoutZip.swift
 FunctionDeclSyntax+DependentMutableSpanZip.swift
 // These are just split by functionality but not forming a coherent feature
-```text
+```
 
 ✅ **ACCEPTABLE:**
 
@@ -117,7 +117,7 @@ FunctionDeclSyntax+DependentMutableSpanZip.swift
 ExtensionDeclSyntax+Array.swift       // Coherent feature: array operations
 FunctionDeclSyntax+MultiLine.swift    // Coherent feature: multi-line formatting
 GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware formatting
-```text
+```
 
 **Decision Criteria for `+` Pattern:**
 
@@ -177,7 +177,7 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
    What type does this extend?
    ↓
    Add to {TypeName}.swift in the target
-```text
+```
 
 ### 13.3.2 Shared vs. Macro-Specific Criteria
 
@@ -246,7 +246,7 @@ extension FunctionDeclSyntax {
 extension FunctionDeclSyntax {
     var multiLineParameters: FunctionParameterListSyntax { ... }
 }
-```text
+```
 
 ✅ **REQUIRED - Reuse shared extension:**
 
@@ -257,7 +257,7 @@ extension FunctionDeclSyntax {
 }
 
 // Both macros use the shared extension
-```text
+```
 
 ### 13.4.2 Shared Utility Extraction
 
@@ -311,7 +311,7 @@ ClosureExprSyntax+StructuralZip.swift
 
 // After: Single file
 ClosureExprSyntax.swift
-```text
+```
 
 ---
 
@@ -358,7 +358,7 @@ ClosureExprSyntax.swift
 extension FunctionDeclSyntax {
     init(dependentZipFunction ...) { ... }
 }
-```text
+```
 
 ### Example 2: Shared Extension
 
@@ -377,7 +377,7 @@ extension FunctionDeclSyntax {
 extension FunctionParameterListSyntax {
     var multiLineFormatted: FunctionParameterListSyntax { ... }
 }
-```text
+```
 
 ### Example 3: Review Before Create
 
@@ -394,7 +394,7 @@ extension FunctionParameterListSyntax {
 ```swift
 // Reuse existing in CainsSyntax
 let type = genericArgClause.extractedType()  // Existing method
-```text
+```
 
 ---
 
