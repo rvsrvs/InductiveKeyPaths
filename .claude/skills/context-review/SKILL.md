@@ -33,6 +33,7 @@ small. Recurring lessons belong escalated into CLAUDE.md as hard rules, then pru
 ## Step 1 — Establish the project root
 
 Run:
+
 ```bash
 git rev-parse --show-toplevel
 ```
@@ -54,6 +55,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > Read `<root>/CLAUDE.md` and `<root>/AGENTS.md`. Count CLAUDE.md's lines. Apply the following criteria:
 >
 > **Must fix** if any section of CLAUDE.md:
+>
 > - Restates a procedure already defined in a skill body verbatim (should be a one-line pointer: "Use `/skill-name`").
 > - Contains a full tool-by-tool reference table (should be a one-line principle).
 > - Contains prohibited/allowed construct tables that belong in `coding-standards`.
@@ -64,6 +66,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > the two must not drift):
 >
 > **Must fix** if:
+>
 > - A hard constraint stated in one file is absent from or contradicts the other. Shared law:
 >   zero-warnings mandate, `Package.swift`-dependency-approval rule, session-branch discipline +
 >   the worktree→branch table, worktree path discipline, plan/phase numbering + checklist markers,
@@ -75,11 +78,13 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 >   `<root>/.claude/commands/`, or lists one that no longer exists.
 >
 > **Should fix** if:
+>
 > - CLAUDE.md line count exceeds 100 (target ≤ 80 for frequently-loaded config files).
 > - Any CLAUDE.md code block spans more than 10 lines (likely a reference that belongs in a skill).
 > - A worktree→branch row or reference-document row differs between the two files.
 >
 > **Informational** if:
+>
 > - CLAUDE.md does not include a worktree path discipline note (risk: context confusion between main repo and worktree `.claude/` paths).
 >
 > Then read `<root>/.claude/learnings.md` if it exists (it feeds the compounding
@@ -106,6 +111,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > **The SDO test**: Does this description tell me *when* to trigger the skill, or *what* it does? If it tells you what it does, agents skip the skill body and run a degraded version.
 >
 > **Must fix** if the description:
+>
 > - Does not begin with "This skill should be used when" (must be third-person trigger form)
 > - Contains workflow steps, output format claims, tool names used internally
 > - Contains capability lists: "supports X, Y, Z"; "reads, creates, searches, manages"
@@ -113,11 +119,13 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > - Exceeds 500 characters
 >
 > **Should fix** if:
+>
 > - Nuance clauses dilute the trigger: "unless X", "except when Y", "or for Z"
 > - Description is vague enough that any task could match it (too broad to be selective)
 > - First-person or imperative form: "Use when…", "Invoke to…"
 >
 > **Informational** if:
+>
 > - Description is valid but could be tightened to an observable predicate (a state the user can see, not an action they intend to take)
 >
 > Return findings as: `Priority | Check | Item | Location`
@@ -131,6 +139,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > **Step 4 — Verifier independence audit** (for skills whose name contains `verifier`, `checker`, `review`, or `audit`):
 >
 > **Must fix** if:
+>
 > - Frontmatter does not include `allowed-tools: [Agent]`
 > - No `## Dispatch` section instructs the main agent to spawn a fresh Agent context
 > - The skill body runs verification inline (e.g., calls `RunCodeSnippet` directly without a dispatch instruction)
@@ -138,14 +147,17 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > **Step 4b — Dispatch context audit (Scout pattern)** (for any skill with a `## Dispatch` section):
 >
 > **Must fix** if:
+>
 > - The orchestrating agent reads ≥ 3 large reference documents inline before dispatch, and those documents drive what to implement or check. Apply the Scout pattern: a scout subagent reads them and returns a compact brief; the orchestrator uses the brief, not the raw documents.
 > - A dispatched subagent's prompt says "read [SKILL].md for the full checklist/criteria" with no embedded criteria at all — the subagent loads an entire skill body when targeted excerpts would suffice. (Telling an agent to read one specific *step* from a skill is acceptable.)
 >
 > **Should fix** if:
+>
 > - A `for-each` or parallel dispatch loop reads a shared classification file inside each per-item iteration rather than once before the loop.
 > - A dispatched subagent is given ≥ 5 reference files covering distinct topics when the check only requires one or two.
 >
 > **Informational** if:
+>
 > - A skill dispatches a single subagent that reads one moderately large file — the overhead is acceptable.
 >
 > **Scout pattern applies when ALL of the following are true:** (1) orchestrator reads ≥ 3 large reference docs before dispatch, (2) content drives implementation or check behavior, (3) a compact brief gives the orchestrator everything it needs.
@@ -161,10 +173,12 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > **Step 5 — Hooks configuration audit:**
 >
 > **Must fix** if:
+>
 > - No `PostToolUse` hook block exists at all.
 > - A `swiftlint` command appears in `PostToolUse` — swiftlint is project-wide, flags semantic violations requiring code changes, and creates noise after every edit. It belongs as an explicit manual phase-gate step, not a hook.
 >
 > **Should fix** if:
+>
 > - The swiftformat hook does not use `|| true` (will fail the hook on parse errors in mid-edit files).
 > - The hook does not filter to `.swift` files (runs on markdown, JSON, etc.).
 > - The hook does not use `--quiet` (emits per-file output on every save).
@@ -186,14 +200,17 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > **Step 7 — Memory hygiene audit:**
 >
 > **Must fix** if any memory file:
+>
 > - Describes phase-by-phase completion for a plan already tagged and merged (ephemeral — once in git, they add context cost with zero benefit).
 > - Contains: in-progress work lists, current implementation state, PR URLs, activity summaries, or fix recipes. These belong in git history and commit messages.
 >
 > **Should fix** if:
+>
 > - Two or more memory files describe the same feedback rule (consolidate).
 > - A memory's one-line entry in MEMORY.md doesn't match its actual content.
 >
 > **Informational** if:
+>
 > - Total memory file count exceeds 10 (every file loads on every turn; prefer consolidation).
 >
 > **Legitimate memory types** (keep): current plan pointer, project theory/direction, feedback rules (what to avoid/repeat with why), external reference pointers.
@@ -219,6 +236,7 @@ Performed by the orchestrating agent after all parallel agents return. Merge the
 ### Verdict
 
 One of:
+
 - **No drift detected** — all checks pass
 - **Minor drift** — Should-fix items only
 - **Significant drift** — one or more Must-fix items

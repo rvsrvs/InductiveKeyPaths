@@ -155,6 +155,7 @@ expectDifference(model.path) {
 ```
 
 Rules:
+
 - **DO NOT** use the legacy `XCTAssertNoDifference`/`XCTAssertDifference` forms.
 - **ONLY** use `expectDifference` with value types.
 - **ALWAYS** mutate the minimal fields — not entire structs or array elements.

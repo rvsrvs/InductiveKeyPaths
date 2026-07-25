@@ -1,0 +1,13 @@
+{
+  // markdownlint-cli2 runner options. Rule config lives in .markdownlint.json.
+  // Keeps generated DocC output and build artifacts out of full-tree runs;
+  // per-commit runs in git-commit already scope to the staged set.
+  "ignores": [
+    ".build/**",
+    "**/.build/**",
+    "docs/**",
+    "DerivedData/**",
+    ".worktrees/**",
+    "**/node_modules/**"
+  ]
+}

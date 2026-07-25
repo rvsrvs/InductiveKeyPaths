@@ -77,4 +77,3 @@ obsidian dev:errors
 obsidian dev:screenshot path=screenshot.png
 obsidian dev:console level=error
 ```
-

@@ -408,14 +408,17 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Remove `wiki/` from the parent repo's git index; add it to the parent `.gitignore`; initialize a new standalone git repo inside `wiki/` with an initial commit of all existing content.
 
 ### Added
+
 - `wiki/.git/` — standalone git repository initialized inside `wiki/`
 - `wiki/.gitignore` — ignores `.obsidian/workspace.json` to suppress noisy pane/scroll state commits
 
 ### Changed
+
 - `.gitignore` (parent `wt/wiki` branch) — added `/wiki/` entry to prevent re-tracking
 - parent git index — `wiki/` subtree removed via `git rm --cached -r wiki/`; files remain on disk
 
 ### Build
+
 - Clean build ✓ — no Swift source files changed; phase modifies git index and config files only
 
 ---
@@ -428,14 +431,17 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Replace absolute filesystem paths in `llm-wiki.yml` with relative equivalents, then seed `wiki/` with the plan file, skill tree, and a wiki-specific `CLAUDE.md`.
 
 ### Added
+
 - `wiki/Plan2.11.md` — plan file copied into wiki directory so it survives the repo split and is present in the GitHub wiki clone
 - `wiki/.claude/` — skill tree rsync'd from parent `.claude/`, excluding six Swift-only skills irrelevant to wiki maintenance
 - `wiki/CLAUDE.md` — wiki-specific Claude Code configuration prohibiting Xcode/Swift tools and documenting the standalone wiki context
 
 ### Changed
+
 - `wiki/llm-wiki.yml` — `wiki_path` relativized from absolute to `.`; `memory_path` changed from `/Users/rvs/…` to `~/…` prefix
 
 ### Build
+
 - Clean build ✓ — no Swift source files changed; phase modifies YAML, markdown, and copies skill files only
 
 ---
@@ -448,166 +454,8 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Confirm that the GitHub project wiki repo (`*.wiki.git`) has been initialized and is accessible via SSH.
 
 ### Build
+
 - Clean build ✓ — no Swift source files changed; Phase 1 is a verification-only gate
-
----
-
-## [Plan 2.12 — Phase 8] — 2026-07-21
-
-### Context
-
-**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
-**Phase goal:** Create the `0.2.12` release commit and annotated tag.
-
-### Build
-
-- Clean build ✓ — No Swift source changes. Tag `0.2.12` created on master merge commit via `gh-pr-merge`.
-
----
-
-## [Plan 2.12 — Phase 7] — 2026-07-21
-
-### Context
-
-**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
-**Phase goal:** Finalise skill registrations via `skill-creator`, update CLAUDE.md and CHANGELOG, regenerate the skill invocation graph, and register Plan 2.12 in `plans/INDEX.md`.
-
-### Added
-
-- `figures/skill-graph.md` / `figures/skill-graph.mmd` / `figures/skill-graph.png` — Regenerated full skill invocation graph (38 nodes, 52 edges); adds the four new Plan 2.12 skills and all new invocation edges.
-
-### Changed
-
-- `CLAUDE.md` — Condensed session branch discipline to one-line directive; removed duplicated coding-standards content (kept two critical one-liners); result is ~40% shorter.
-- `.claude/skills/inductive-keypath/SKILL.md` — Fixed SDO description: added user-intent framing.
-- `.claude/skills/obsidian-markdown/SKILL.md` — Fixed SDO description: added user-intent framing.
-- `.claude/skills/skill-graph/references/categories.md` — Added `verify` to `review` category.
-- `memory/current-plan.md` — Updated from stale Plan 2.10 state to Plan 2.12 Phase 7 in progress.
-
-### Build
-
-- Clean build ✓ — No Swift source changes; skills-only phase.
-
----
-
-## [Plan 2.12 — Phase 6] — 2026-07-21
-
-### Context
-
-**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
-**Phase goal:** Embed the repeatable-process principle (D1) in `CLAUDE.md` and in `skill-creator`'s standards so every future skill starts from the correct mental model.
-
-### Changed
-
-- `CLAUDE.md` — Added **Repeatable-process principle** section under Working guidelines: any step that must execute identically on every invocation belongs in a script or CLI tool, never in skill prose; decision order is brew-installable CLI first, then `scripts/`.
-- `.claude/skills/skill-creator/SKILL.md` — Added **Repeatable-process** checklist row to the Step 5 body-quality validation checklist, cross-referencing `CLAUDE.md` for the canonical statement (no duplication).
-
-### Build
-
-- Clean build ✓ — No Swift source changes; skills-only phase.
-
----
-
-## [Plan 2.12 — Phase 5] — 2026-07-21
-
-### Context
-
-**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
-**Phase goal:** Update `phase-implement` to delegate its final-phase branch landing to `land-branch`, and update `gh-pr-review` to replace its direct `code-review` call with `/verify --effort low`.
-
-### Changed
-
-- `.claude/skills/phase-implement/SKILL.md` — Replaced inline push/PR/merge sequence in Step 14 with delegation to `/land-branch [flags]`; inline path removed after parity confirmed for all flag combinations.
-- `.claude/skills/gh-pr-review/SKILL.md` — Replaced direct `/code-review` invocation with `/verify --effort low`; effort override forwarded from caller.
-
-### Build
-
-- Clean build ✓ — No Swift source changes; skills-only phase.
-
----
-
-## [Plan 2.12 — Phase 4] — 2026-07-21
-
-### Context
-
-**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
-**Phase goal:** Create the `land-branch` skill encapsulating the full branch-landing pipeline: `git-push → gh-pr-create → gh-pr-review → gh-pr-merge`.
-
-### Added
-
-- `.claude/skills/land-branch/skill.md` — New skill encapsulating the branch-landing pipeline. Accepts `--pause-before-pr`, `--pause-before-merge`, `--resume-after-push`, `--resume-after-review`, `--pr-title`, and `--pr-body` flags. Pause flags produce explicit stops with re-invocation instructions. Sequence: push → create → review (via verify) → merge.
-
-### Changed
-
-- `.claude/skills/skill-graph/references/categories.md` — Registered `land-branch` under the `gitpr` category.
-
-### Build
-
-- Clean build ✓ — No Swift source changes; skills-only phase.
-
----
-
-## [Plan 2.12 — Phase 3] — 2026-07-21
-
-### Context
-
-**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
-**Phase goal:** Create the `plan-lifecycle` skill — a scripted plan-state detector that classifies a plan as `missing | unreviewed | in-progress | complete` and routes to the appropriate sub-skill.
-
-### Added
-
-- `.claude/skills/plan-lifecycle/skill.md` — New skill that classifies plan state via `detect-plan-state.sh` and routes to `plan-review` (UNREVIEWED), `plan-implement` (IN_PROGRESS), or reports completion (COMPLETE). Hard-stops on MISSING. All branching logic is in the script — no AI involvement in routing decisions.
-- `.claude/skills/plan-lifecycle/scripts/detect-plan-state.sh` — Deterministic grep-based state detector covering all four states (MISSING, UNREVIEWED, IN_PROGRESS, COMPLETE); passes `shellcheck --severity=style` with zero findings.
-
-### Changed
-
-- `.claude/skills/skill-graph/references/categories.md` — Registered `plan-lifecycle` under the `plan` category.
-
-### Build
-
-- Clean build ✓ — No Swift source changes; skills-only phase.
-
----
-
-## [Plan 2.12 — Phase 2] — 2026-07-21
-
-### Context
-
-**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
-**Phase goal:** Create the `verify` skill implementing the diamond pattern: fan out `code-review`, `vision-consistency-review`, and optionally `phase-review` in parallel; synthesize a tiered verdict; file git-bugs for Informational findings; hard-stop on missing context.
-
-### Added
-
-- `.claude/skills/verify/SKILL.md` — New diamond-orchestrator skill accepting `--effort low|full` and optional `--phase PLAN-PHASE`; fans three review dimensions in parallel; tiered verdict (Must-fix → NO-GO, Should-fix → fixed inline, Informational → git-bug filed); deduplicates cross-dimension findings; hard-stops when context is insufficient.
-- `.claude/skills/verify/scripts/get-verify-files.sh` — Determines files to review: uses `git diff HEAD~1 HEAD` when `--phase` is supplied, staged files otherwise; exits 1 with descriptive error when no context is available.
-- `.claude/skills/verify/scripts/check-plan-exists.sh` — Validates that the plan file referenced by `--phase` exists before any dimension runs.
-
-### Build
-
-- Clean build ✓ — No Swift source changes; skills-only phase.
-
----
-
-## [Plan 2.12 — Phase 1] — 2026-07-21
-
-### Context
-
-**Plan series:** Plan 2.12 (Meta-skills: Graph-Driven Skill Orchestration).
-**Phase goal:** Create the `x-reader` skill that wraps `mcp__xapi__` for fetching X posts and articles, and ship a 14-idea summary of the graph-engineering article as a permanent skill reference.
-
-### Added
-
-- `.claude/skills/x-reader/SKILL.md` — New skill that extracts post IDs from X URLs, fetches via `mcp__xapi__get_posts_by_id` with `post.fields: article`, returns article text when available and post text as fallback, and hard-stops on errors.
-- `.claude/skills/x-reader/references/graph-engineering-with-claude.md` — Permanent principle summary of the graph-engineering article (@0xCodez, 2026-07-20): all 14 ideas with one-sentence essences; ideas 7 (diamond), 8 (router), and 14 (skill graph) called out as Plan 2.12 motivators.
-- `.claude/skills/x-reader/graph.md` / `graph.mmd` / `graph.png` — Local invocation graph (single node; x-reader invokes only an MCP tool, not other skills).
-
-### Changed
-
-- `.claude/skills/skill-graph/references/categories.md` — Registered `x-reader` under the `util` category.
-
-### Build
-
-- Clean build ✓ — No Swift source changes; skills-only phase.
 
 ---
 
@@ -953,6 +801,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Commit all Plan 2.8 work and tag `0.2.8` on the master merge commit.
 
 ### Build
+
 - Clean build ✓ — working tree clean; pre-flight commit created; push, PR, CI review, merge, and `0.2.8` tag handled by orchestrating skill.
 
 ---
@@ -965,6 +814,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Update all reference documents and skills to reflect the new `@Lens`/`@Prism` semantics; record the removed protocols in `Evolution.md`; add DocC documentation comments on new and changed public symbols; finalise CHANGELOG entries for all phases.
 
 ### Changed
+
 - `Sources/TypeFamilies/DependentTypes.swift` — doc comment `@Lens` usage example updated from old `KeyPath<Company, Company>` identity value to new GADT promotion showing `InductiveKeyPath.Branch` inferred type
 - `Vision.md` — `@Lens(keyPath:)` and `@Prism` sections rewritten to show new single-conformance output; "Four Protocols" subsection removed; Plan 2 roadmap entry updated to reflect `{CaseName}Path: DependentTypes` Layer 2 output
 - `GeneralizedAlgebraicDataTypes.md` — §5.9 macro system table updated to include `@Lens(keyPath:)` and `@Prism(casePath:)` new forms; stale `LensTypes` integration notes replaced; speculative `componentKeyPaths` comment updated
@@ -978,9 +828,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `.claude/skills/law-verify/references/prism.md` — `PrismTypes` references removed; examples updated to `OrgUnit.DivisionPath.value`
 
 ### Added
+
 - `GADTImplementationNotes.md` — supplementary implementation notes on the GADT encoding strategy, macro output structure, and embedded Swift path algebra considerations
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; `swiftformat` and `swiftlint` zero violations; `code-review` (low effort) no violations found.
 
 ---
@@ -993,11 +845,13 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add `@Prism(casePath:)` macro form on empty structs; update the `@Prism` enum annotation to emit `{CaseName}Path: DependentTypes` directly on the enum extension; remove the `Prisms` namespace and `PrismTypes`; migrate all affected tests and examples.
 
 ### Added
+
 - `Sources/OpticsMacros/PrismCasePathAttachedMacro.swift` — new `PrismCasePathAttachedMacro: ExtensionMacro` implementing `@Prism(casePath:)`; parses `\Root.Cases.caseName` key path, strips the `Cases` accessor, and emits `extension S: DependentTypes { public static let value = InductiveCasePath.Leaf(...) }`
 - `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` — two new helpers: `init(casePathKeyPath:caseName:)` builds `\Root.Cases.caseName` key path syntax; `init(inductiveCasePathStruct:caseName:)` composes a `Leaf` expression with the correct case-path anchor
 - `Sources/OpticsMacros/Plugin.swift` — `PrismCasePathAttachedMacro.self` registered in `providingMacros`
 
 ### Changed
+
 - `Sources/InductiveKeyPath/AttachedMacros.swift` (InductiveCasePath module) — `@Prism` enum form updated: `@attached(member, names: arbitrary)` replaces `names: named(Prisms)`; `@Prism(casePath:)` macro declaration added
 - `Sources/OpticsMacros/PrismAttachedMacro.swift` — `MemberMacro` expansion now emits `{CaseName}Path: DependentTypes` structs directly on the enum; no longer generates `enum Prisms` namespace
 - `Sources/InductiveCasePathSyntax/EnumDeclSyntax+Prisms.swift` — renamed and rewritten: `StructDeclSyntax(casePathStruct:typeName:)` replaces old `prisms:for:` enum builder
@@ -1008,10 +862,12 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Sources/TypeFamilies/CasePathable.swift` — `SeeAlso` updated from `PrismTypes` to `DependentTypes`
 
 ### Removed
+
 - `Sources/TypeFamilies/PrismTypes.swift` — protocol and associated types removed; hard break
 - `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — `PrismTypes`-typed algebra operators removed
 
 ### Build
+
 - Clean build ✓ — 210/210 tests pass; zero warnings.
 
 ---
@@ -1024,11 +880,13 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Rewrite `LensAttachedMacro.swift` to emit a single `DependentTypes<GADT>` conformance; remove `LensTypes`, `OpticPathTypes`, and `OpticTypes`; update all `@Lens` usages in tests and examples; confirm all tests green with zero warnings.
 
 ### Changed
+
 - `Sources/OpticsMacros/LensAttachedMacro.swift` — `ExtensionMacro` now emits a single `extension S: DependentTypes` with `static let value = InductiveKeyPath.Leaf/Branch(...)`; `MemberMacro` returns `[]`; `wrongNamesCount` diagnostic case removed
 - `Sources/KeyPathAlgebra/AttachedMacros.swift` — reduced to two `@Lens` overloads (`KeyPath` and `PartialKeyPath` forms); `names:` overloads and old `@attached` attribute lists removed; DocC updated
 - `Sources/TypeFamilies/PrismTypes.swift` — decoupled from `OpticPathTypes` (which was removed); now a standalone protocol with its own `Root`, `Value`, `Predecessor` associated types; retained as a transitional protocol pending Phase 2
 
 ### Removed
+
 - `Sources/TypeFamilies/LensTypes.swift` — protocol and `extension KeyPath: OpticTypes {}` retroactive conformance removed; hard break
 - `Sources/TypeFamilies/OpticPathTypes.swift` — protocol removed; hard break
 - `Sources/TypeFamilies/OpticTypes.swift` — protocol removed; hard break
@@ -1037,9 +895,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Tests/CasePathAlgebraTests/MixedPathAlgebraTests.swift` — deleted; tests used `LensTypes` nested struct metatypes and `PrismTypes` node metatypes
 
 ### Added
+
 - `Sources/OpticsAlgebra/OpticsAlgebra.swift` — placeholder file retaining the `OpticsAlgebra` product target while the module body is empty post-removal
 
 ### Build
+
 - Clean build ✓ — 211/211 tests pass; zero warnings; `swiftformat` reformatted 2 example files (staged); `swiftlint` zero violations; code-review (low effort) no violations found.
 
 ---
@@ -1052,6 +912,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Commit all Plan 2.7 work and tag `0.2.7` on the master merge commit.
 
 ### Build
+
 - Clean build ✓ — 231/231 tests pass; push, PR, CI review, and tag delegated to orchestrating skill.
 
 ---
@@ -1064,6 +925,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Finalise the public API surface, update DocC documentation comments, and record CHANGELOG entries for all phases.
 
 ### Changed
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — DocC comments added on `InductiveKeyPath.Leaf.match` and `InductiveKeyPath.Branch.match` computed properties
 - `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — DocC comments added on `match` protocol requirement and `fold` protocol extension
 - `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — DocC comment added on `AnyInductiveKeyPath.match`
@@ -1073,6 +935,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `.claude/settings.local.json` — allow list expanded: `bash .claude/skills/*/scripts/*.sh*` (Must-fix from context-review), 7 Xcode MCP tools, `git rev-parse*`, `git bug*`, `git tag*`
 
 ### Build
+
 - Clean build ✓ — no Swift source logic changed; 231/231 tests continue to pass.
 
 ---
@@ -1085,6 +948,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Update all reference documents and skills to reflect namespaced type names; add `@InductiveEnum` future-plan note to `Vision.md`; add the flat-name prohibition to `Evolution.md`.
 
 ### Changed
+
 - `Vision.md` — all code examples updated to `InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`/`InductiveCasePath.Leaf`/`InductiveCasePath.Branch`; `@InductiveEnum` future-plan note added to Implementation Roadmap; GADT constructor struct declarations updated to show namespace enum wrapper
 - `VisionSupplement.md` — all flat-name references replaced with namespaced forms throughout
 - `GeneralizedAlgebraicDataTypes.md` — all flat-name references replaced; Phase A checklist updated; type-erased form references corrected to `AnyInductiveKeyPath`/`AnyInductiveCasePath`
@@ -1094,6 +958,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `CHANGELOG.md` — historical flat-name references updated to namespaced forms
 
 ### Build
+
 - Clean build ✓ — no Swift files changed; doc-only phase; 231/231 tests continue to pass.
 
 ---
@@ -1106,6 +971,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add `InductiveKeyPath.Match<Root,Value>` and `InductiveCasePath.Match<Root,Value>` enums; add `match` as a required computed property on each element protocol; implement it on each GADT struct; add `fold` as a protocol extension default; update `AnyInductiveKeyPath` and `AnyInductiveCasePath` to capture `match` at erasure time; add new test files.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPath.Match<Root,Value>` enum with `.leaf` and `.branch` cases; `match` computed property on `Leaf` and `Branch`
 - `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `match` protocol requirement; `fold` protocol extension default
 - `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `_match` stored property captured at init; `match` conformance
@@ -1116,6 +982,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Tests/InductiveCasePathTests/InductiveCasePathMatchTests.swift` — 16 new tests covering `match`, `fold`, exhaustive `switch`, and `AnyInductiveCasePath.match`
 
 ### Build
+
 - Clean build ✓ — 231/231 tests pass (203 existing + 28 new), zero warnings, zero swiftlint violations.
 
 ---
@@ -1128,21 +995,25 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Introduce `enum InductiveKeyPath` and `enum InductiveCasePath` as caseless namespace containers; move `Leaf` and `Branch` structs inside each; update every reference site (protocols, extensions, macros, macro expansion tests, production tests) to the namespaced names.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — caseless namespace enum containing `Leaf<Root,Value>` and `Branch<Root,Next,Tail>` structs
 - `Sources/InductiveCasePath/InductiveCasePath.swift` — caseless namespace enum containing `Leaf<Root,Value>` and `Branch<Root,Next,Tail>` structs
 
 ### Removed
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.Leaf.swift` — content merged into `InductiveKeyPath.swift`
 - `Sources/InductiveKeyPath/InductiveKeyPath.Branch.swift` — content merged into `InductiveKeyPath.swift`
 - `Sources/InductiveCasePath/InductiveCasePath.Leaf.swift` — content merged into `InductiveCasePath.swift`
 - `Sources/InductiveCasePath/InductiveCasePath.Branch.swift` — content merged into `InductiveCasePath.swift`
 
 ### Changed
+
 - Macro syntax helpers (`ExprSyntax+InductiveKeyPath.swift`, `ExprSyntax+InductiveCasePath.swift`, `EnumDeclSyntax+Prisms.swift`) — emit `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveCasePath.Leaf`, `InductiveCasePath.Branch` via `MemberAccessExprSyntax` / `MemberTypeSyntax`
 - All example files and test files — flat constructor calls updated to namespaced forms (`InductiveKeyPath.Leaf(...)`, `InductiveKeyPath.Branch(...)`, `InductiveCasePath.Leaf(...)`, `InductiveCasePath.Branch(...)`)
 - Macro expansion test strings in `MacroExpansionTests.swift`, `CasePathExpansionTests.swift`, `PrismMacroExpansionTests.swift` — expected output updated to namespaced names
 
 ### Build
+
 - Clean build ✓ — 203/203 tests pass, zero warnings, zero swiftlint violations.
 
 ---
@@ -1155,15 +1026,18 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Confirm module exports correct for all new types, add DocC comments to new public symbols, run context-review, write the `0.2.6` CHANGELOG section, and verify build/tests.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.Leaf.swift` — DocC documentation comment added
 - `Sources/InductiveKeyPath/InductiveKeyPath.Branch.swift` — DocC documentation comment added
 - `CHANGELOG.md` — `0.2.6` versioned section written; Plan 2.6 added to overall-progress table
 
 ### Changed
+
 - `.claude/skills/obsidian-defuddle/SKILL.md` — description SDO fix: removed trailing capability-list clause
 - `.claude/skills/obsidian-markdown/SKILL.md` — description SDO fix: replaced capability enumeration with clean trigger statement
 
 ### Build
+
 - Clean build ✓ — 203/203 tests pass, zero warnings, zero swiftlint violations.
 
 ---
@@ -1171,6 +1045,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 ## [0.2.6] — GADT KeyPath and CasePath Constructors — 2026-07-18
 
 ### Added
+
 - `InductiveKeyPath.Leaf<Root, Value>` — single-hop GADT struct; stack-allocated; `@unchecked Sendable`
 - `InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement>` — multi-hop GADT struct; no existential in storage; `@unchecked Sendable`
 - `InductiveCasePath.Leaf<Root, Value>` — single-hop GADT case-path struct
@@ -1178,17 +1053,20 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `associatedtype First` on `InductiveKeyPathElement` and `InductiveCasePathElement`
 
 ### Removed
+
 - `InductiveKeyPath<Root, Next, Value>` enum — replaced by `InductiveKeyPath.Leaf` + `InductiveKeyPath.Branch`; use `AnyInductiveKeyPath<Root, Value>` for type-erased storage
 - `InductiveCasePath<Root, Next, Value>` enum — replaced by `InductiveCasePath.Leaf` + `InductiveCasePath.Branch`; use `AnyInductiveCasePath<Root, Value>` for type-erased storage
 - `InductiveTypes` protocol — retired; `First` on `InductiveKeyPathElement` / `InductiveCasePathElement` covers the same role
 
 ### Changed
+
 - `#inductive` macro return type is `AnyInductiveKeyPath<Root, Value>` / `AnyInductiveCasePath<Root, Value>`; expansion emits nested `InductiveKeyPath.Branch`/`InductiveKeyPath.Leaf` struct construction
 - `@Lens(keyPath:)` generated conformances use `InductiveKeyPathElement.First` instead of `InductiveTypes.Next`
 - `AnyInductiveKeyPath` and `AnyInductiveCasePath` cross-type `==` operators now accept `some InductiveKeyPathElement` / `some InductiveCasePathElement` rather than the removed 3-param enum
 - `@Inductive` macro renamed to `@Lens`
 
 ### Notes
+
 - `@unchecked Sendable` is retained on `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `AnyInductiveKeyPath`, and their CasePath counterparts because `KeyPath<Root,Value>` is not unconditionally `Sendable` with unconstrained Root and Value under strict concurrency.
 - `[String]`-based path algebra is unchanged. A future plan will migrate to Embedded-Swift-compatible structural recursion (`_firstComponent`, `_dropFirstThen`, `_checkPrefix`).
 
@@ -1202,11 +1080,13 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Update the three primary reference documents to reflect Plan 2.6 changes; mark Phase A checklist items `[x]` in `GeneralizedAlgebraicDataTypes.md`.
 
 ### Changed
+
 - `Vision.md` — replaced all 3-param enum descriptions with GADT struct descriptions; `InductiveTypes` removed from protocol hierarchy table; `@Inductive` → `@Lens` throughout; `#inductive` return type updated to `AnyInductiveKeyPath`/`AnyInductiveCasePath`; superpath/subpath signatures updated to use `some InductiveKeyPathElement`; `classify` → `KeyPathRelationship.init(_:_:)`
 - `VisionSupplement.md` — corrected all references to the 3-param enum form; `@Inductive` → `@Lens`; GADT struct descriptions replace enum case descriptions throughout; `DependentTypes` section updated to remove `InductiveTypes`
 - `GeneralizedAlgebraicDataTypes.md` — Phase A checklist marked `[x]`; `@Inductive` → `@Lens` throughout; stale `IKPLeaf`/`IKPBranch` references verified absent
 
 ### Build
+
 - No Swift source changes — build state unchanged from Phase 4 (203/203 tests pass, zero warnings).
 
 ---
@@ -1219,6 +1099,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Update `#inductive` macro expansion to emit GADT struct construction and update `@Lens(keyPath:)` generated conformances to use `typealias First` in place of `typealias Next`. Remove `InductiveTypes` from all generated conformance lists and stale doc comments.
 
 ### Changed
+
 - `Sources/OpticsMacros/LensAttachedMacro.swift` — generated extension now emits `typealias First` instead of `typealias Next`; removed stale `InductiveTypes` from doc comment; renamed `nextTypeName` → `firstTypeName`
 - `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — nested struct emission changed from `typealias Next` to `typealias First`; renamed `nextType` → `firstType`
 - `Sources/KeyPathAlgebra/AttachedMacros.swift` — all four `@Lens` macro overloads: `named(Next)` replaced with `named(First)` in `@attached(extension, ...)` attribute lists
@@ -1229,9 +1110,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — all snapshot expansion strings updated from `typealias Next` to `typealias First`
 
 ### Notes
+
 - Swift macro declarations do not permit `some` opaque return types (`some InductiveKeyPathElement<Root, Value>`); `#inductive` macro declarations retain `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` as the declared return types. The expansion emitted by `InductiveMacro`/`InductiveCasePathMacro` uses GADT struct construction (implemented in Phase 2/3); `AnyInductiveKeyPathMacro`/`AnyInductiveCasePathMacro` wrap those expansions for the declared type to type-check.
 
 ### Build
+
 - Clean build ✓ — 203/203 tests pass, zero warnings, zero swiftlint violations.
 
 ---
@@ -1244,12 +1127,14 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Replace `InductiveCasePath<Root, Next, Value>` enum with `InductiveCasePath.Leaf<Root, Value>` and `InductiveCasePath.Branch<Root, Next, Tail>` GADT structs. Delete the old enum and its extension files. Retire and delete `InductiveTypes` protocol. Update `AnyInductiveCasePath` cross-type operators, `@Prism` macro output, `#inductive` macro expansion syntax, all call sites, and snapshot tests. Add `InductiveCasePathElement` standalone protocol file. Add Embedded Swift migration note to `OpticPathAlgebra.swift`.
 
 ### Added
+
 - `Sources/InductiveCasePath/InductiveCasePathElement.swift` — standalone `InductiveCasePathElement<Root, Value>` base protocol; replaces inline definition in deleted enum file; declares `Root`, `Value`, `First` associated types, `componentKeyPaths`, `preview`, `review`, `isEqual(to:)`
 - `Sources/InductiveCasePath/InductiveCasePath.Leaf.swift` — new `InductiveCasePath.Leaf<Root, Value>` GADT struct; single-hop case-path; stack-allocated; `@unchecked Sendable`; `Equatable`/`Hashable` via `componentKeyPaths`; conforms to `InductiveCasePathElement`
 - `Sources/InductiveCasePath/InductiveCasePath.Branch.swift` — new `InductiveCasePath.Branch<Root, Next, Tail: InductiveCasePathElement>` GADT struct where `Tail.Root == Next`; multi-hop case-path; no existential; conforms to `InductiveCasePathElement`; `==` delegates to `tail.isEqual(to:)`
 - `Sources/InductiveCasePath/InductiveCasePathElement+Components.swift` — `isSuperpath(of:)`, `isSubpath(of:)`, `~=` as protocol extension on `InductiveCasePathElement`; includes Embedded Swift migration note
 
 ### Removed
+
 - `Sources/InductiveCasePath/InductiveCasePath.swift` — deleted 3-param enum `InductiveCasePath<Root, Next, Value>`
 - `Sources/InductiveCasePath/InductiveCasePath+Equatable.swift` — deleted (enum-specific conformance)
 - `Sources/InductiveCasePath/InductiveCasePath+Hashable.swift` — deleted (enum-specific conformance)
@@ -1257,6 +1142,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Sources/TypeFamilies/InductiveTypes.swift` — deleted; `InductiveTypes` protocol had no remaining conformers after GADT migration; no callers remain in Swift source
 
 ### Changed
+
 - `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — removed 3-param-enum `==` operators; added free-function `==` overloads accepting `some InductiveCasePathElement<Root, Value>`; conforms `AnyInductiveCasePath` to `InductiveCasePathElement`
 - `Sources/InductiveCasePath/Macros.swift` — deleted 3-param `#inductive<Root, Next, Value>` overload; retained 2-param overload; updated doc comment
 - `Sources/InductiveCasePathSyntax/EnumDeclSyntax+Prisms.swift` — `@Prism` Layer 2 now emits `InductiveCasePath.Leaf<Root, Value>` statics instead of 3-param `InductiveCasePath`
@@ -1289,12 +1175,14 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Replace `InductiveKeyPath<Root, Next, Value>` enum with `InductiveKeyPath.Leaf<Root, Value>` and `InductiveKeyPath.Branch<Root, Next, Tail>` GADT structs. Delete the old enum and its enum-specific extension files. Update `AnyInductiveKeyPath` cross-type `==` operators. Migrate all internal call sites. Update algebra files. Delete 3-param `#inductive` macro overload. Update macro code generator to emit GADT struct syntax. Add new GADT construction tests.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.Leaf.swift` — new `InductiveKeyPath.Leaf<Root, Value>` GADT struct; single-hop path; stack-allocated; `@unchecked Sendable`; auto-synthesized `Equatable`/`Hashable`; `CustomStringConvertible` via `_inductiveDescription`
 - `Sources/InductiveKeyPath/InductiveKeyPath.Branch.swift` — new `InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement> where Tail.Root == Next` GADT struct; multi-hop path; no existential in storage; `@unchecked Sendable`; auto-synthesized `Equatable`/`Hashable`; `CustomStringConvertible` via `_inductiveDescription`
 - `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — protocol extracted from deleted `InductiveKeyPath.swift` into its own file
 - `Tests/InductiveKeyPathTests/GADTConstructionTests.swift` — new test suite: leaf/branch `componentKeyPaths`, `keyPath`, `AnyInductiveKeyPath` erasure round-trip, cross-type `==`, `Equatable`/`Hashable` on GADT structs
 
 ### Changed
+
 - `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — cross-type `==` operators updated from `InductiveKeyPath<Root, some Any, Value>` to `some InductiveKeyPathElement<Root, Value>`
 - `Sources/InductiveKeyPath/InductiveKeyPath+CustomStringConvertible.swift` — removed `extension InductiveKeyPath: CustomStringConvertible`; added `CustomStringConvertible` conformances to `InductiveKeyPath.Leaf` and `InductiveKeyPath.Branch`
 - `Sources/InductiveKeyPath/Macros.swift` — 3-param `#inductive<Root, Next, Value>` overload deleted; 2-param overload retained
@@ -1315,12 +1203,14 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Sources/KeyPathAlgebraExamples/KeyPathAlgebraExamples.swift` — 3-param `InductiveKeyPath` annotations removed
 
 ### Removed
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — old `InductiveKeyPath<Root, Next, Value>` enum deleted; protocol extracted to `InductiveKeyPathElement.swift`
 - `Sources/InductiveKeyPath/InductiveKeyPath+Equatable.swift` — enum-specific; GADT structs use auto-synthesis
 - `Sources/InductiveKeyPath/InductiveKeyPath+Hashable.swift` — enum-specific; GADT structs use auto-synthesis
 - `Sources/KeyPathAlgebra/AnyInductiveKeyPath+Comparable.swift` — redundant; covered by `extension InductiveKeyPathElement` in `InductiveKeyPath+Comparable.swift`
 
 ### Build
+
 - Clean build ✓ — zero warnings; 199/199 tests pass
 
 ---
@@ -1333,12 +1223,14 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add `associatedtype First` to `InductiveKeyPathElement` and `InductiveCasePathElement`; provide transitional `typealias First` on all existing conformers so the build stays clean.
 
 ### Changed
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `associatedtype First` added to `InductiveKeyPathElement` protocol; `typealias First = Next` added to `extension InductiveKeyPath: InductiveKeyPathElement`
 - `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `typealias First = Value` added to `extension AnyInductiveKeyPath: InductiveKeyPathElement`
 - `Sources/InductiveCasePath/InductiveCasePath.swift` — `associatedtype First` added to `InductiveCasePathElement` protocol; `typealias First = Next` added to `extension InductiveCasePath: InductiveCasePathElement`
 - `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `typealias First = Value` added to `extension AnyInductiveCasePath: InductiveCasePathElement`
 
 ### Build
+
 - Clean build ✓ — all four conformers satisfy the new `First` requirement; zero warnings
 
 ---
@@ -1351,9 +1243,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Confirm clean working tree; mark final checklist; land PR on master with `0.2.5` annotated tag created by `gh-pr-merge`.
 
 ### Changed
+
 - `Plan2.5.md` — Phase 7 checklist marked `[x]`
 
 ### Build
+
 - Clean build ✓ — no Swift source files changed; build trivially clean
 
 ---
@@ -1367,6 +1261,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Smoke test:** PlanSmoke Phases 1–2 committed artifacts to `.claude/test-plans/` and confirmed: Phase 1 PASS, Phase 2 STOPPED on planted scope violation, `AskUserQuestion` recovery options shown correctly.
 
 ### Changed
+
 - `CLAUDE.md` — collapsed verbose "Implementing a plan" section to a single-line pointer (`/plan-implement` + `/phase-implement`); eliminates inline workflow restatement
 - `.claude/PROJECT.md` — added `plan-implement` and `phase-review` to the Skill Configuration table
 - `.claude/skills/phase-implement/SKILL.md` — added single-phase-only note near the top pointing to `/plan-implement` for multi-phase runs
@@ -1376,9 +1271,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `.claude/skills/vision-consistency-review/SKILL.md` — fixed SDO description from HOW/WHAT verb to observable predicate
 
 ### Removed
+
 - `PlanSmoke.md` — temporary smoke test plan; deleted after successful verification run
 
 ### Build
+
 - Clean build ✓ — no Swift source files changed; build trivially clean
 
 ---
@@ -1391,12 +1288,15 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Edit the smoke output file to replace "hello" with "world" and plant an out-of-scope artifact for phase-review scope detection.
 
 ### Changed
+
 - `.claude/test-plans/smoke-output.txt` — content replaced from "hello" to "world"; demonstrates phase-implement edit flow
 
 ### Added
+
 - `.claude/test-plans/planted-violation.txt` — planted out-of-scope artifact with content "planted violation"; used by phase-review to verify scope detection
 
 ### Build
+
 - Clean build ✓ — no Swift source changed; build trivially clean
 
 ---
@@ -1409,9 +1309,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Create a single test file to verify the phase creation and commit flow.
 
 ### Added
+
 - `.claude/test-plans/smoke-output.txt` — new file with content "hello"; verifies phase-implement can create files and commit them
 
 ### Build
+
 - Clean build ✓ — no Swift source changed; build trivially clean
 
 ---
@@ -1424,9 +1326,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Complete `plan-implement` SKILL.md with the final-phase sequence (push → PR → review → merge) and the `--pause-before-pr` / `--pause-before-merge` flags.
 
 ### Changed
+
 - `.claude/skills/plan-implement/SKILL.md` — filled in `## Final-phase push/PR/merge` with `isFinalPhase: false` early-stop path, `--pause-before-pr` and `--pause-before-merge` checkpoint stops, and the full-auto push → PR → review-loop → merge sequence
 
 ### Build
+
 - Clean build ✓ — no Swift source changed; swiftformat and swiftlint trivially clean
 
 ---
@@ -1439,9 +1343,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Complete `plan-implement` SKILL.md with post-workflow failure handling: DISCOVER_ERROR, AGENT_ERROR, STOPPED, and COMPLETE cases, plus a Resume section.
 
 ### Changed
+
 - `.claude/skills/plan-implement/SKILL.md` — filled in `## On Workflow Completion` with all four status-code handlers; added `## Resume` with cross-session (ledger) and same-session (run ID) paths
 
 ### Build
+
 - Clean build ✓ — no Swift source changed; swiftformat and swiftlint trivially clean
 
 ---
@@ -1454,9 +1360,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Write the standalone `phase-review` SKILL.md so any agent can verify that a single committed phase delivered exactly what was planned.
 
 ### Added
+
 - `.claude/skills/phase-review/SKILL.md` — standalone skill with invocation contract, three checks (scope, completeness, test validity), REVIEW_SCHEMA, verdict rule, and extensibility note
 
 ### Build
+
 - Clean build ✓ — no Swift files changed; existing build remains clean
 
 ---
@@ -1469,12 +1377,15 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Write `plan-implement.js` — the complete workflow loop that discovers remaining phases from the ledger and plan file, runs a serial implement/review loop for each phase, and returns structured results.
 
 ### Added
+
 - `.claude/workflows/plan-implement.js` — workflow script with `meta`, three JSON schemas (LEDGER, PHASES, REVIEW), parallel discovery via barrier, serial per-phase implement→review loop, and structured status returns (`COMPLETE`, `STOPPED`, `AGENT_ERROR`, `DISCOVER_ERROR`)
 
 ### Changed
+
 - `.claude/skills/plan-implement/SKILL.md` — filled in `## Invoke the Workflow` section with parse-args invocation and both resume/non-resume `Workflow()` call forms
 
 ### Build
+
 - Clean build ✓ — no Swift files changed; existing build remains clean
 
 ---
@@ -1487,10 +1398,12 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Create `parse-args.sh` and the `plan-implement` SKILL.md skeleton that establish the invocation contract and arg shape before any implementation logic is added.
 
 ### Added
+
 - `.claude/skills/plan-implement/scripts/parse-args.sh` — self-contained arg parser outputting seven shell-quoted variables (`PLAN`, `PLAN_FILE`, `VERSION`, `END_PHASE`, `PAUSE_BEFORE_PR`, `PAUSE_BEFORE_MERGE`, `RESUME_RUN_ID`)
 - `.claude/skills/plan-implement/SKILL.md` — skill skeleton with WHEN-only frontmatter, invocation syntax with four usage examples, and three placeholder sections for Phases 2, 4, and 5
 
 ### Build
+
 - Clean build ✓ — no Swift files changed; existing build remains clean
 
 ---
@@ -1503,6 +1416,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Create the `0.2.4` release commit and annotated tag on the current HEAD.
 
 ### Build
+
 - Clean build ✓ — working tree clean; tag `0.2.4` created on master merge commit via `gh-pr-merge`.
 
 ---
@@ -1510,6 +1424,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 ## [0.2.4] — 2026-07-17
 
 ### Added
+
 - `AnyInductiveCasePath<Root, Value>` — `Next`-erased prism-side wrapper (parallel to `AnyInductiveKeyPath`)
 - `#inductive(CasePath<Root,Value>) -> InductiveCasePath<Root,Next,Value>` macro overload
 - `#inductive(CasePath<Root,Value>) -> AnyInductiveCasePath<Root,Value>` macro overload
@@ -1530,11 +1445,13 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Rewrite `InductiveCasePathExamples` to use `#inductive`-constructed paths throughout, mirroring the `InductiveKeyPathExamples` structure.
 
 ### Changed
+
 - `Sources/InductiveCasePathExamples/DeepPathExamples.swift` — replaced both manual `InductiveCasePath(...)` constructions with `#inductive(\HttpOutcome.Cases.success.data)`; updated comments to explain type-annotation-driven overload selection.
 - `Sources/InductiveCasePathExamples/PartialOrderExamples.swift` — replaced `InductiveCasePath(...)` calls for `dataPath` and `redirectPath` with `#inductive(\HttpOutcome.Cases.success.data)` and `#inductive(\HttpOutcome.Cases.success.redirect)`.
 - `Sources/InductiveCasePathExamples/BasicExamples.swift` — added `AnyInductiveCasePath` demonstration section showing `#inductive(\HttpOutcome.Cases.clientError)` without a type annotation selects the Next-erased overload.
 
 ### Build
+
 - Clean build ✓ — zero warnings; `swiftformat` reformatted one file (double-space → single-space in inline comment); zero swiftlint violations; no new code-review violations in phase delta.
 
 ---
@@ -1547,13 +1464,16 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add clean-room `@Prism` enum fixtures to `TestFixtures` and runtime + prism-law tests exercising `#inductive`-constructed paths through all invariant scenarios.
 
 ### Added
+
 - `Tests/TestFixtures/CasePathFixtures.swift` — four `@Prism` enums (`Leaf1`, `Leaf2`, `Branch1`, `Root1`) with `Sendable` and `Equatable` conformance, clean-room fixtures for `#inductive` macro runtime tests.
 - `Tests/InductiveCasePathTests/InductiveCasePathMacroTests.swift` — 10 tests covering leaf construction, void construction, 2-hop, 3-hop, `AnyInductiveCasePath` round-trip, prism laws 1 and 2, partial order, equality, and cross-type equality.
 
 ### Changed
+
 - `Package.swift` — added `InductiveCasePath` to `TestFixtures` target dependencies (required for `@Prism` macro in `CasePathFixtures.swift`); updated target comment to reflect all test targets use it.
 
 ### Build
+
 - Clean build ✓ — 182/182 tests pass (10 new + 172 existing); zero swiftformat/swiftlint violations; zero code-review findings.
 
 ---
@@ -1566,9 +1486,11 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add snapshot expansion tests covering 1-hop, 2-hop, 3-hop, and error cases for `#inductive(CasePath)` overloads.
 
 ### Added
+
 - `Tests/InductiveMacroTests/CasePathExpansionTests.swift` — `CasePathExpansionTests` suite (6 tests: 1-hop value, 1-hop void, 2-hop, 3-hop, missing-root diagnostic, missing-literal diagnostic) and `AnyInductiveCasePathExpansionTests` suite (1 test: 1-hop wrapper).
 
 ### Build
+
 - Clean build ✓ — 27/27 InductiveMacroTests pass (7 new + 20 existing); zero swiftformat/swiftlint violations; zero code-review findings.
 
 ---
@@ -1581,13 +1503,16 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add `InductiveCasePathMacro` and `AnyInductiveCasePathMacro` to `OpticsMacros`, register both in `Plugin.swift`, and declare two new `#inductive` overloads in `InductiveCasePath/Macros.swift`.
 
 ### Added
+
 - `Sources/OpticsMacros/InductiveCasePathMacro.swift` — `InductiveCasePathMacro` (expands `#inductive(CasePath)` → `InductiveCasePath(...)`) and `AnyInductiveCasePathMacro` (wraps the inner result in `AnyInductiveCasePath(...)`), both conforming to `ExpressionMacro`.
 
 ### Changed
+
 - `Sources/OpticsMacros/Plugin.swift` — registered `InductiveCasePathMacro.self` and `AnyInductiveCasePathMacro.self` in the `providingMacros` array.
 - `Sources/InductiveCasePath/Macros.swift` — added two `@freestanding(expression)` `#inductive` overloads: one returning `InductiveCasePath<Root, Next, Value>` and one returning `AnyInductiveCasePath<Root, Value>`, both dispatching to `OpticsMacros`.
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; zero swiftlint violations; no overload ambiguity.
 
 ---
@@ -1600,12 +1525,15 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add SwiftSyntax construction helpers for leaf, two-hop, and branch `InductiveCasePath` initializer calls, parallel to `ExprSyntax+InductiveKeyPath.swift`.
 
 ### Added
+
 - `Sources/InductiveCasePathSyntax/ExprSyntax+InductiveCasePath.swift` — public `init(inductiveCasePath:components:)` entry point plus three internal AST-building inits (`inductiveCasePathLeaf`, `inductiveCasePathTwoHops`, `inductiveCasePathBranch`) and two private helpers (`drainUppercasePrefix`, `inductiveCasePathBody`) to keep the main init under 20 executable lines.
 
 ### Changed
+
 - `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — promoted `init(absoluteKeyPath:component:)` and `init(relativeKeyPath:)` from internal to `public` so `InductiveCasePathSyntax` (a separate module) can import them.
 
 ### Build
+
 - Clean build ✓ — full `InductiveKeyPath-Package` scheme, zero errors and zero warnings.
 
 ---
@@ -1635,6 +1563,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Create the `0.2.3` release commit and annotated tag.
 
 ### Build
+
 - Clean build ✓ — zero warnings; zero swiftlint violations; working tree clean before commit; tag `0.2.3` on `master` merge commit
 
 ---
@@ -1642,6 +1571,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 ## [0.2.3] — Structural: Parallel Target Hierarchy
 
 ### Added
+
 - `InductiveCasePathSyntax` target: prism-specific SwiftSyntax helpers
 - `InductiveCasePath` target and library product: `InductiveCasePath`, `InductiveCasePathElement`
 - `CasePathAlgebra` target and library product: `PrismPathAlgebra` operators
@@ -1652,24 +1582,28 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - DocC comments on `InductiveCasePathElement`, `InductiveCasePath`, and `MixedPathAlgebra` operators
 
 ### Changed
+
 - `InductiveKeyPathMacros` renamed to `OpticsMacros`; hosts both `@Inductive` and `@Prism`
 - `InductiveKeyPath` target now contains only lens-side types
 - `KeyPathAlgebra` target now contains only lens-side algebra
 - `InductiveKeyPathSyntax` target now contains only lens-side syntax helpers
 
 ### Removed
+
 - `InductiveKeyPathMacros` target (replaced by `OpticsMacros`)
 - Prism types from `InductiveKeyPath` (moved to `InductiveCasePath`)
 - Prism algebra from `KeyPathAlgebra` (moved to `CasePathAlgebra`)
 - Mixed-path algebra from `KeyPathAlgebra` (moved to `OpticsAlgebra`)
 
 ### Breaking
+
 - Callers that `import InductiveKeyPath` for `InductiveCasePath` types must now `import InductiveCasePath`
 - Callers that `import KeyPathAlgebra` for prism operators must now `import CasePathAlgebra`
 - Callers that `import KeyPathAlgebra` for mixed-path operators must now `import OpticsAlgebra`
 - `import InductiveKeyPathMacros` must be replaced with `import OpticsMacros`
 
 ### Build
+
 - Clean build ✓ — all 177 tests pass; zero warnings across all targets
 
 ---
@@ -1825,11 +1759,13 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Update all test assertions that compare `componentKeyPaths` or `components` against arrays to use `[String]` arrays of property/case names, and confirm all 177 tests pass.
 
 ### Changed
+
 - `Tests/InductiveKeyPathTests/ExtensionalMatchTests.swift` — removed stale "provisional" phase markers; updated header comment to show `["parent1", "base1", "i"]` notation instead of `[\\Root.prop]`
 - `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — updated header comment fixture table to use `["base3"]`/`["parent1"]` string notation; all assertions already used `[String]` literals
 - `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — removed stale "provisional: returns [] until Phase N" section comments; all assertions already used `[String]` literals
 
 ### Build
+
 - Clean build ✓ — 177/177 tests pass, zero failures; test assertions were already in `[String]` form from prior phases; only stale comments updated; zero errors, zero warnings; swiftformat and swiftlint report zero violations
 
 ---
@@ -1842,6 +1778,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Confirm and finalize `components` generation in `StructDeclSyntax+InductiveNode.swift` and `InductiveAttachedMacro.swift`, and verify all hand-written conformances are free of `[AnyKeyPath]`.
 
 ### Build
+
 - Clean build ✓ — verification-only phase; no source changes; `XcodeGrep` confirms zero `components: [AnyKeyPath]` or `componentKeyPaths: [AnyKeyPath]` in any Swift source; macro expansion snapshot tests confirm correct accumulated string arrays; zero errors, zero warnings; swiftformat and swiftlint report zero violations
 
 ---
@@ -1854,6 +1791,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add `name: String` to `InductiveCasePath` enum cases, update the `@Prism` macro to pass case names to leaf constructors, and replace the provisional `componentKeyPaths` with the correct name-carrying implementation.
 
 ### Changed
+
 - `Sources/InductiveKeyPath/InductiveCasePath.swift` — `branch` and `leaf` cases now carry `name: String`; three new `init` forms mirror the `InductiveKeyPath` API; `preview` and `review` updated with `name: _` wildcards
 - `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `componentKeyPaths` replaced with real name-based implementation returning `[name]` / `[name] + child.componentKeyPaths`
 - `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — pattern matches updated with `name: _` wildcards for new case shape
@@ -1862,6 +1800,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — expansion snapshots updated to `InductiveCasePath(casePath:name:)` form
 
 ### Build
+
 - Clean build ✓ — 177/177 tests passed, 0 expected failures; zero errors, zero warnings; swiftformat and swiftlint report zero violations
 
 ---
@@ -1874,6 +1813,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add `name: String` to both `InductiveKeyPath` enum cases, update all constructors and the `#inductive` macro helpers to pass extracted property names, move cut-elimination to macro expansion time, and simplify `_inductiveDescription`.
 
 ### Changed
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `branch` and `leaf` cases now carry `name: String`; three new `init` forms accept `name:` at each hop; `componentKeyPaths` filters `name == "self"` to cut-eliminate identity hops; result is `[]` for `.self` leaves and name-only arrays for real hops
 - `Sources/InductiveKeyPath/InductiveKeyPath+CustomStringConvertible.swift` — `_inductiveDescription` simplified to use `componentKeyPaths.joined(separator: ".")`
 - `Sources/InductiveKeyPath/InductiveKeyPath+Equatable.swift` — pattern matches updated with `name: _` wildcard for new case shape
@@ -1887,6 +1827,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — manual constructions updated to match `name:` API
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; `swiftformat` and `swiftlint` report zero violations
 
 ---
@@ -1899,6 +1840,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Change all five `[AnyKeyPath]` protocol requirements to `[String]`, update every implementing type to return `[]` as a provisional implementation, and update macro generators to emit the `[String]` type — leaving the build clean while semantics are temporarily broken.
 
 ### Changed
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPathElement.componentKeyPaths` protocol requirement changed from `[AnyKeyPath]` to `[String]`; default impl removed; concrete impl replaced with provisional `[]`
 - `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePathElement.componentKeyPaths` protocol requirement and default changed to `[String]`
 - `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `componentKeyPaths` implementation changed to provisional `[String] { [] }`; isSuperpath/isSubpath/~= operators unchanged (work with `[String]`)
@@ -1915,6 +1857,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 - `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — componentKeyPaths structural assertions updated to provisional `[]`
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; swiftformat 2 files; swiftlint 0 violations
 
 ---
@@ -1927,6 +1870,7 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Create the `0.2.1` release commit and annotated tag marking Plan 2.1 complete.
 
 ### Build
+
 - Clean build ✓ — all prior phases clean; tag `0.2.1` applied to HEAD.
 
 ---
@@ -1939,11 +1883,13 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Add DocC comments to all new public symbols in `InductiveKeyPathSyntax`, confirm Vision.md requires no corrections, and add CHANGELOG entries for all phases.
 
 ### Changed
+
 - `Sources/InductiveKeyPathSyntax/CaseInfo.swift` — added DocC comments on struct, properties, and init
 - `Sources/InductiveKeyPathSyntax/StringUtilities.swift` — added DocC comments on `upperCamelCased` and `tupleVar(at:)`
 - `Sources/InductiveKeyPathSyntax/TypeSyntax+DottedName.swift` — added DocC comment on `init(dottedName:)`
 
 ### Build
+
 - Clean build ✓ — zero errors and zero warnings; `swiftformat` and `swiftlint` report 0 violations.
 
 ---
@@ -1955,15 +1901,18 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Plan goal:** Remediate all `\(raw:)` string injection and `→ String` builder violations (§4.2.1 and §4.4.7) in the three macro implementation files by introducing the `InductiveKeyPathSyntax` helper target and migrating all SwiftSyntax construction into `init`-on-return-type extensions. Generated output is byte-for-byte identical; all existing snapshot tests pass unchanged.
 
 ### Added
+
 - `Sources/InductiveKeyPathSyntax/` — new library target with 10 files: `CaseInfo`, `StringUtilities`, `TypeSyntax+DottedName`, `ExprSyntax+InductiveKeyPath`, `VariableDeclSyntax+InductiveDecl`, `VariableDeclSyntax+CasePath`, `EnumDeclSyntax+Prisms`, `ExtensionDeclSyntax+CasePathable`, `TypeAliasDeclSyntax+InductiveTypes`, `StructDeclSyntax+InductiveNode`
 
 ### Changed
+
 - `Package.swift` — added `InductiveKeyPathSyntax` target; added it as a dependency of `InductiveKeyPathMacros`
 - `Sources/InductiveKeyPathMacros/InductiveMacro.swift` — fully remediated: zero `\(raw:)` injection, zero `→ String` builders
 - `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — fully remediated: zero `\(raw:)` injection, zero `→ String` builders
 - `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — fully remediated: zero `\(raw:)` injection in both `MemberMacro` and `[ExtensionDeclSyntax].init(dependentTypesConformance:...)`
 
 ### Build
+
 - Clean build ✓ — 177/177 tests pass; 0 failures; swiftformat and swiftlint 0 violations.
 
 ---
@@ -1976,15 +1925,18 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Replace all remaining `\(raw:)` string injections in `InductiveAttachedMacro.swift` with SwiftSyntax node constructors in the `InductiveKeyPathSyntax` helper target.
 
 ### Added
+
 - `Sources/InductiveKeyPathSyntax/TypeAliasDeclSyntax+InductiveTypes.swift` — `init(publicTypeAlias:to:)` for AST-constructed `public typealias Name = Type` declarations
 - `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — recursive `init(inductiveNode:depth:root:allComponents:parentNavStructName:accumulatedStepExprs:)` replacing the string-based `generateNestedStructs` builder
 
 ### Changed
+
 - `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — added public `init(absoluteKeyPath:components:)` and `init(identityKeyPath:)` for cross-module access from `InductiveKeyPathMacros`
 - `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — removed `generateNestedStructs` string builder and all `\(raw:)` injections; MemberMacro and `[ExtensionDeclSyntax].init(dependentTypesConformance:...)` now use AST node constructors exclusively
 - `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — updated 7 snapshot strings to match `BasicFormat` inline array literal format for `components`
 
 ### Build
+
 - Clean build ✓ — zero errors and zero warnings across all targets; 177/177 tests pass
 
 ---
@@ -1997,15 +1949,18 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Replace all string-based code generation in `PrismAttachedMacro.swift` with SwiftSyntax node constructors in the `InductiveKeyPathSyntax` helper target, removing every `\(raw:)` injection from the prism macro.
 
 ### Added
+
 - `Sources/InductiveKeyPathSyntax/VariableDeclSyntax+CasePath.swift` — `VariableDeclSyntax(casePathProperty:typeName:)` building `public var caseName: AnyCasePath<TypeName, ValueType> { AnyCasePath(embed:extract:) }`; private `ClosureExprSyntax(embedding:)` and `ClosureExprSyntax(extracting:)` extension inits covering zero-, single-, and multi-value cases
 - `Sources/InductiveKeyPathSyntax/EnumDeclSyntax+Prisms.swift` — `EnumDeclSyntax(prisms:for:)` building `public enum Prisms` with Layer 2 `static let` leaves and Layer 3 `PrismTypes`-conforming node structs; private `StructDeclSyntax(prismNode:typeName:)` extension init
 - `Sources/InductiveKeyPathSyntax/ExtensionDeclSyntax+CasePathable.swift` — `ExtensionDeclSyntax(casePathable:conformingTo:)` building `extension TypeName: CasePathable { public struct AllCasePaths { ... }; public static var allCasePaths }` entirely as SwiftSyntax nodes
 
 ### Changed
+
 - `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — removed `generateAllCasePathsProperty(typeName:caseInfo:)` and `generatePrismsEnum(typeName:cases:)` string generators; replaced all `\(raw:)` injection with `ExtensionDeclSyntax(casePathable:conformingTo:)` and `EnumDeclSyntax(prisms:for:)` calls; zero string injection remains in the file
 - `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — updated inline `assertMacro` snapshots to match AST-derived formatting (semantically identical; `BasicFormat` normalizes differently than the old string generator)
 
 ### Build
+
 - Clean build ✓ — all targets build with zero errors and zero warnings; 177/177 tests pass; swiftformat and swiftlint report 0 violations.
 
 ---
@@ -2018,13 +1973,16 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Replace all string-based code generation in `InductiveMacro.swift` with SwiftSyntax node constructors in `InductiveKeyPathSyntax`, keeping all existing snapshot tests passing byte-for-byte.
 
 ### Added
+
 - `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — `ExprSyntax(inductiveKeyPath:components:)` public entry point mirroring the old `generate(root:components:)` algorithm; `ExprSyntax.fatalErrorPlaceholder` static property; internal helpers `inductiveKeyPathLeaf`, `inductiveKeyPathBranch`, `absoluteKeyPath`, `relativeKeyPath`, `identityKeyPath`
 - `Sources/InductiveKeyPathSyntax/VariableDeclSyntax+InductiveDecl.swift` — `VariableDeclSyntax(inductiveDecl:root:components:access:isStatic:)` building the full `[access] [static] let name = InductiveKeyPath(...)` declaration as a SwiftSyntax node
 
 ### Changed
+
 - `Sources/InductiveKeyPathMacros/InductiveMacro.swift` — removed entire `static func generate(root:components:)` code-generation extension; replaced all `ExprSyntax(stringLiteral:)` and `DeclSyntax("\(raw:...)")` calls with `ExprSyntax(inductiveKeyPath:components:)` and `VariableDeclSyntax(inductiveDecl:...)`; removed Foundation-based `accessPrefix` string; no `\(raw:)` string injection remains in the file
 
 ### Build
+
 - Clean build ✓ — all targets build with zero errors and zero warnings; 177/177 tests pass; swiftlint reports 0 violations.
 
 ---
@@ -2037,17 +1995,20 @@ Per Decision D5: hand-written structs are kept; `@GADT` remains a general-purpos
 **Phase goal:** Scaffold the `InductiveKeyPathSyntax` library target and migrate pure-Swift utility code out of the macro implementation files.
 
 ### Added
+
 - `Sources/InductiveKeyPathSyntax/StringUtilities.swift` — canonical `String.upperCamelCased` and `String.tupleVar(at:)`, previously scattered across macro files
 - `Sources/InductiveKeyPathSyntax/CaseInfo.swift` — public `CaseInfo` struct replacing the private `PrismCaseInfo` in `PrismAttachedMacro.swift`
 - `Sources/InductiveKeyPathSyntax/TypeSyntax+DottedName.swift` — `TypeSyntax(dottedName:)` init for building multi-segment type names as SwiftSyntax nodes
 
 ### Changed
+
 - `Package.swift` — added `InductiveKeyPathSyntax` library target (SwiftSyntax + SwiftSyntaxBuilder deps); added it as a dependency of `InductiveKeyPathMacros`
 - `Sources/InductiveKeyPathMacros/InductiveMacro.swift` — removed `extension String { var upperCamelCased }` block (now in `InductiveKeyPathSyntax`)
 - `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — added `import InductiveKeyPathSyntax`; replaced `PrismCaseInfo` with `CaseInfo`; replaced private `tupleVar(_:)` calls with `String.tupleVar(at:)`; removed private `tupleVar` helper
 - `Sources/InductiveKeyPathMacros/InductiveAttachedMacro.swift` — added `import InductiveKeyPathSyntax` so `upperCamelCased` resolves from the new target
 
 ### Build
+
 - Clean build ✓ — all targets build with zero errors and zero warnings; swiftlint reports 0 violations.
 
 ---
@@ -2061,6 +2022,7 @@ the `@Prism` macro (three-layer code generation from a single enum annotation), 
 mixed-path algebra operators for any two `OpticPathTypes` conformers.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePathElement` protocol + `InductiveCasePath<Root, Next, Value>` enum; the free Kleisli(Maybe) morphism
 - `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — type-erasure-aware equality
 - `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift` — canonical-form hash over `componentKeyPaths`
@@ -2074,6 +2036,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 - `.claude/commands/vision-consistency-review.md` — Vision document consistency review skill
 
 ### Changed
+
 - `Sources/InductiveKeyPath/Macros.swift` — added `@Prism()` macro declaration
 - `Sources/ExampleModels/Models.swift` — applied `@Prism` to `NetworkError` and `OrgUnit`
 - `Sources/ExampleModels/PrismConformances.swift` — removed all hand-written Plan 1 conformances replaced by `@Prism`
@@ -2087,6 +2050,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 - `.claude/commands/inductive-keypath.md` — updated for Plan 2 additions (InductiveCasePath, @Prism, mixed algebra)
 
 ### Build
+
 - Clean build ✓ — 177/177 tests pass; 0 failures, 0 regressions.
 
 ---
@@ -2099,6 +2063,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Stage remaining Plan 2 changes, create final commit, and tag `0.2.0`.
 
 ### Changed
+
 - `VisionSupplement.md` — added Mermaid diagrams for §1 (Swft category), §2 (quotient map), §3 (free category forgetful functor), §10 (Kleisli(Maybe)), and §11 (Swft→Kleisli inclusion) to make the theory visually accessible
 - `.claude/commands/inductive-keypath.md` — description refined to trigger-oriented phrasing
 - `.claude/commands/lens-law-verifier.md` — description refined to trigger-oriented phrasing
@@ -2108,6 +2073,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 - `CHANGELOG.md` — Plan 2 Phase 9 entry and Plan 2 overall summary added
 
 ### Build
+
 - Clean build ✓ — 177/177 tests pass; 0 failures, 0 regressions.
 
 ---
@@ -2120,11 +2086,13 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Finalize public API surface, correct Vision.md namespace to Prisms, update DocC, create three skills, and clean up CLAUDE.md.
 
 ### Added
+
 - `.claude/commands/prism-law-verifier.md` — skill for verifying prism round-trip laws (Law 1 and Law 2) for any `PrismTypes` conformer or `InductiveCasePath` value
 - `.claude/commands/optic-algebra-checker.md` — skill for verifying algebra operator results against the composition table and catching Hashable misalignment
 - `.claude/commands/vision-consistency-review.md` — structured checklist for comparing the codebase against Vision.md and VisionSupplement.md design invariants
 
 ### Changed
+
 - `Vision.md` — corrected `enum Cases` → `enum Prisms` in the `@Prism` Layer 2 example; corrected Plan 2 roadmap entry; added `@Prism` three-layer breakdown to "What the Macros Generate" section
 - `CLAUDE.md` — removed stale `macro-dev-standards` and `udf-patterns` skill references from Step 4
 - `.claude/commands/inductive-keypath.md` — updated Quick Start to reference `@Prism`; added `MixedPathAlgebra.swift` and `InductiveCasePath` source files to API interface table; updated PRISMS section to show `@Prism` macro usage
@@ -2133,6 +2101,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 - `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — fixed pre-existing snapshot arrow-width mismatch in `wrongNamesCount_emitsDiagnostic` (66 → 67 dashes)
 
 ### Build
+
 - Clean build ✓ — 177/177 tests pass; 0 failures, 0 regressions.
 
 ---
@@ -2145,12 +2114,14 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Add comprehensive tests for `InductiveCasePath` (Q1–Q8 formal properties, Prism Laws 1+2), `@Prism` macro expansion, and mixed-path algebra; update `PrismProtocolTests.swift` to use macro-generated names.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveCasePath.swift` — added `preview` and `review` methods to `InductiveCasePathElement` protocol and `InductiveCasePath: InductiveCasePathElement` conformance; implements Kleisli evaluation and prism embed/extract via `Case<T>._extract`/`_embed`.
 - `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift` — Q1–Q8 invariant tests (Kleisli composition, componentKeyPaths count and decomposition, extensional matching, reflexivity, proper prefix, value coherence, leaf termination) and Prism Law 1 + 2 tests using file-local `@Prism` enums `Color` and `Pixel`.
 - `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — `@Prism` macro expansion tests covering single-value, zero-value, multi-value, and mixed case shapes; snapshots recorded on first run via `swift-macro-testing` `.missing` mode.
 - `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift` — `classifyMixed` reflexivity for both lens and prism families; same-family unrelated and superpath cases; verification that `>=~?` / `~=?` agree with the corresponding pure operators.
 
 ### Build
+
 - Clean build ✓ — 177 tests: 175 passed, 2 pre-existing snapshot-format failures in `KeyPathExpansionTests` (unrelated to Phase 7).
 
 ---
@@ -2163,13 +2134,16 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Add `>=~?`, `<=~?`, `>~?`, `<~?`, `~=?`, and `classifyMixed` for any two `OpticPathTypes` conformers regardless of family.
 
 ### Added
+
 - `Sources/KeyPathAlgebra/MixedPathAlgebra.swift` — five mixed-path comparison operators and `classifyMixed` coordinator, all constrained to `OpticPathTypes` with matching `Root`. Operator declarations (`infix operator >=~?` etc.) included in the same file.
 
 ### Changed
+
 - `Sources/TypeFamilies/OpticPathTypes.swift` — added `components: [AnyKeyPath]` to the protocol, lifting what was independently declared by `LensTypes` and `PrismTypes` to the common base. Required for the mixed operators to access components without per-family constraints.
 - `Sources/KeyPathAlgebra/PrismPathAlgebra.swift` — removed the deferred-to-Plan-2 comment block (Plan 2 mixed algebra is now implemented).
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; all existing tests pass.
 
 ---
@@ -2182,15 +2156,18 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Implement the `@Prism` attached macro that generates all three layers from an enum annotation, replacing hand-written conformances.
 
 ### Added
+
 - `Sources/InductiveKeyPathMacros/PrismAttachedMacro.swift` — `PrismAttachedMacro: ExtensionMacro, MemberMacro` generating Layer 1 (`CasePathable` + `AllCasePaths`), Layer 2 (`Prisms` enum with `InductiveCasePath` statics), and Layer 3 (`{CaseName}Node: PrismTypes` structs). Handles zero-value, single-value, and multi-value case shapes.
 
 ### Changed
+
 - `Sources/InductiveKeyPath/Macros.swift` — added `@Prism()` macro declaration with `@attached(member, names: named(Prisms))` and `@attached(extension, conformances: CasePathable, names: named(AllCasePaths), named(allCasePaths))`.
 - `Sources/ExampleModels/Models.swift` — annotated `NetworkError` and `OrgUnit` with `@Prism`.
 - `Sources/ExampleModels/PrismConformances.swift` — all hand-written conformances removed; now contains only a comment noting generation is via `@Prism`.
 - `.swiftlint.yml` — raised nesting warning to 10 / error to 20 to accommodate deeply nested keypath struct hierarchies.
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; all existing tests pass.
 
 ---
@@ -2203,9 +2180,11 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Validate the `Prisms` namespace design by extending `PrismConformances.swift` with hand-written `OrgUnit.Prisms` and `NetworkError.Prisms` structures.
 
 ### Changed
+
 - `Sources/ExampleModels/PrismConformances.swift` — added `OrgUnit.Prisms` and `NetworkError.Prisms` enum extensions; each contains Layer 2 `InductiveCasePath` statics (`.leaf(...)`) and Layer 3 `PrismTypes`-conforming node structs (`DivisionNode`, `ContractorNode`, `InactiveNode`, `TimeoutNode`, `NotFoundNode`, `ServerErrorNode`). Note: `NetworkError.notFound` uses `URL` (matching the model) rather than `Void` as written in the plan draft.
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; all existing tests pass.
 
 ---
@@ -2218,12 +2197,15 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Implement `componentKeyPaths` on `InductiveCasePath` via `_InductiveKeyPathComponents`, add `isSuperpath`/`isSubpath` predicates, extensional `~=` operators, and update `Hashable` to hash from the canonical component sequence.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveCasePath+Components.swift` — `_InductiveKeyPathComponents` conformance (`.leaf` → `[ck]`, `.branch` → `[ck] + child.componentKeyPaths` via SPI cast); `isSuperpath`/`isSubpath` prefix-comparison predicates; same-Next free-function `~=` (SPI-gated) and cross-Next static-member `~=` (public).
 
 ### Changed
+
 - `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift` — replaced structural placeholder hash with canonical `componentKeyPaths`-based hash, aligning `Hashable` with extensional equality.
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; all existing tests pass.
 
 ---
@@ -2236,13 +2218,16 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Add `Equatable` and `Hashable` conformances to `InductiveCasePath`, mirroring the lens counterparts.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveCasePath+Equatable.swift` — `Equatable` conformance using `CaseKeyPath` equality for `.leaf` and `isEqual(to:)` for the existential `.branch` child.
 - `Sources/InductiveKeyPath/InductiveCasePath+Hashable.swift` — structural placeholder `Hashable` conformance (case discriminant + first `CaseKeyPath`); replaced by `componentKeyPaths`-based hash in Phase 3.
 
 ### Changed
+
 - `Sources/InductiveKeyPath/InductiveCasePath.swift` — `isEqual(to:)` stub updated to delegate to `==` now that `Equatable` is defined.
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; all existing tests pass.
 
 ---
@@ -2255,9 +2240,11 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Create `InductiveCasePath.swift` with `InductiveCasePathElement` protocol and `InductiveCasePath` enum that parallel `InductiveKeyPath.swift`.
 
 ### Added
+
 - `Sources/InductiveKeyPath/InductiveCasePath.swift` — `InductiveCasePathElement<Root, Value>` protocol and `InductiveCasePath<Root, Next, Value>` enum with `.leaf`/`.branch` cases, leaf initializer, `InductiveTypes` conformance, and `InductiveCasePathElement` stub.
 
 ### Build
+
 - Clean build ✓ — zero errors, zero warnings; all existing tests pass.
 
 ---
@@ -2270,11 +2257,13 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 **Phase goal:** Expose all new public types from `KeyPathAlgebra`, update DocC with a PrismTypes protocol-stack section, update `Vision.md` to show `LensTypes` and `PrismTypes` as parallel branches, and record the Plan 1 summary in `CHANGELOG.md`.
 
 ### Changed
+
 - `Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md` — added "PrismTypes — sum-type optics" section (Case<> wrapper, CaseKeyPath typealias, CasePathable + AllCasePaths explanation, hand-written NetworkErrorTimeout example); added `PrismTypes` row to the Summary table
 - `Vision.md` — renamed "The Protocol Stack: OpticTypes, OpticPathTypes, LensTypes" section to "LensTypes and PrismTypes"; updated "The Three Protocols" to "The Four Protocols" with PrismTypes code and description; added prism algebra example to "Two-Tier Algebra" section
 - `CHANGELOG.md` — added Plan 1 summary entry
 
 ### Build
+
 - Clean build ✓ — 148/148 tests pass; 0 failures, 0 regressions.
 
 ---
@@ -2287,6 +2276,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 `CaseKeyPath = KeyPath<Case<Root>, Case<Value>>` design mined from swift-case-paths.
 
 ### Added
+
 - `Sources/TypeFamilies/AnyCasePath.swift` — embed + extract pair for enum case runtime access
 - `Sources/TypeFamilies/CasePathTypes.swift` — `Case<Value>` wrapper, `CaseKeyPath`, `PartialCaseKeyPath`
 - `Sources/TypeFamilies/CasePathable.swift` — `CasePathable` + `CasePathIterable` protocols, subscript API
@@ -2296,12 +2286,14 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 - `Tests/KeyPathAlgebraTests/PrismProtocolTests.swift` — prism law and algebra tests
 
 ### Changed
+
 - `Sources/ExampleModels/Models.swift` — added `NetworkError` and `OrgUnit` enums
 - `Sources/TypeFamilies/TypeFamilies.docc/TypeFamilies.md` — added Case Paths topic group
 - `Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md` — added PrismTypes section
 - `Vision.md` — updated Protocol Stack section to show `LensTypes` and `PrismTypes` as parallel branches
 
 ### Build
+
 - Clean build ✓ — all targets compile; 0 test failures (148/148).
 
 ---

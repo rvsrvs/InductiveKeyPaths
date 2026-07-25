@@ -21,6 +21,7 @@ Use the Agent tool with this prompt:
 > **1. GADT Protocol Completeness**
 >
 > Read `Sources/InductiveKeyPath/` and `Sources/InductiveCasePath/` and confirm these types exist and are public:
+>
 > - `InductiveKeyPath` namespace with nested `Leaf<Root, Value>` and `Branch<Root, Next, Tail>` structs conforming to `InductiveKeyPathElement`
 > - `InductiveCasePath` namespace with nested `Leaf<Root, Value>` and `Branch<Root, Next, Tail>` structs conforming to `InductiveCasePathElement`
 > - `InductiveKeyPathVisitor` protocol with `visitLeaf` and `visitBranch` requirements
@@ -40,6 +41,7 @@ Use the Agent tool with this prompt:
 > Note (Plan 2.13): `@GADT` was **not** dogfooded onto the hand-written `Leaf`/`Branch` (Phase 3 NO-GO — `@BorrowedWitness` on the element protocols cannot be regenerated on a `@GADT`-emitted peer). The hand-written `InductiveKeyPath`/`InductiveCasePath` structs and element protocols above remain authoritative; the macro's generation is validated only by the `Chain`/`Tree` fixtures in `Sources/GADTExamples/`.
 >
 > Confirm these types do NOT exist (removed in Plan 2.8 or 2.9):
+>
 > - `LensTypes`, `PrismTypes`, `OpticPathTypes`, `OpticTypes` — prohibited (removed Plan 2.8)
 > - `AnyInductiveKeyPath<Root, Value>` — removed in Plan 2.9
 > - `AnyInductiveCasePath<Root, Value>` — removed in Plan 2.9
@@ -167,29 +169,34 @@ For `@Prism(casePath:)` on a struct:
 ## Quick Commands
 
 **List all public types in TypeFamilies:**
+
 ```bash
 grep -rh "^public protocol\|^public struct\|^public enum\|^public class" \
     Sources/TypeFamilies/ | sort
 ```
 
 **Confirm removed protocols are gone:**
+
 ```bash
 grep -rn "LensTypes\|PrismTypes\|OpticPathTypes\|OpticTypes" Sources/
 # Should return zero results
 ```
 
 **Confirm no Prisms namespace generated:**
+
 ```bash
 grep -rn "enum Prisms" Sources/
 # Should return zero results
 ```
 
 **Confirm {CaseName}Path pattern is present:**
+
 ```bash
 grep -rn "Path: DependentTypes" Sources/ExampleModels/
 ```
 
 **Check operator names:**
+
 ```bash
 grep -rn "infix operator\|^public func >=~\|^public func <=~" Sources/KeyPathAlgebra/ Sources/CasePathAlgebra/
 ```

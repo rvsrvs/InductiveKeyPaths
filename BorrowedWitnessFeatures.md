@@ -294,7 +294,7 @@ Recommended approach: emit an **error** diagnostic when an `init` requirement is
 encountered, explaining that initializer requirements are out of scope for `@BorrowedWitness`.
 This converts a silent skip into a clear compiler message.
 
-```
+```text
 @BorrowedWitness: 'init(...)' is an initializer requirement and cannot be represented
 in the vtable — remove @BorrowedWitness or remove the initializer requirement.
 ```
@@ -368,7 +368,7 @@ Inspect `proto.inheritanceClause`. For each inherited type that is not a known s
 protocol (e.g., not `Sendable`, `Hashable`, `Equatable`, `Comparable`, `Codable`,
 `CustomStringConvertible`, `AnyObject`), emit a note:
 
-```
+```text
 @BorrowedWitness: 'Q' inherits from 'P' — requirements from 'P' are not included
 in the vtable; apply @BorrowedWitness to 'P' separately or redeclare requirements
 in 'Q'.

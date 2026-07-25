@@ -2,7 +2,6 @@
 
 This contains suggestions to help you write better tests. This is mostly not about specific Swift Testing APIs, but instead how to structure your tests for maximum flexibility and effectiveness.
 
-
 ## Encourage unit test hygiene
 
 Good unit tests should fit the acronym FIRST:
@@ -15,7 +14,6 @@ Good unit tests should fit the acronym FIRST:
 
 It might be too late for the "timely" part unless you're reading this skill while you work, but the others should be firm goals.
 
-
 ## Test generation heuristics
 
 For a given function, aim to generate the following tests:
@@ -26,7 +24,6 @@ For a given function, aim to generate the following tests:
 
 And, if appropriate, concurrency tests.
 
-
 ## Testing SwiftUI views
 
 Never test views directly – they use `@State` and are likely to behave unpredictably.
@@ -34,7 +31,6 @@ Never test views directly – they use `@State` and are likely to behave unpredi
 Instead, test view models or similar. This might mean encouraging the user to extract business logic into a more testable mechanism, but this should be a *suggestion* from you rather than something you apply immediately.
 
 If the project uses `@Observable` view models, these are directly testable without needing a protocol wrapper – just create an instance and test its properties and methods. For more help with SwiftUI, suggest the [SwiftUI Pro agent skill](https://github.com/twostraws/swiftui-agent-skill).
-
 
 ## Structuring tests
 
@@ -48,7 +44,6 @@ Prefer to organize test types in a pattern that matches the production code. For
 - Add user-facing messages to `#expect` and `#require` when they provide value. This is not *always* the case, but it usually is.
 - Recommend converting repetitive tests into parameterized tests where it makes sense.
 - It is generally preferred to test only one behavior in each unit test, but multiple `#expect` lines may be used if needed.
-
 
 ## Expose hidden dependencies
 
@@ -114,7 +109,6 @@ That creates a local `UserDefaults` instance in the test and ensures it's delete
 
 This same concept applies to other things: aim to control time, randomness, and more, so that meaningful tests can be written.
 
-
 ## Expect vs require
 
 Both `#expect` and `#require` evaluate a condition and fail the test if it's false. The difference is that `#require` throws on failure, stopping the rest of the test from executing.
@@ -140,7 +134,6 @@ If the `#require` fails, the test stops immediately rather than producing confus
 let value = try #require(someOptional)
 ```
 
-
 ## Tracking bug fixes
 
 If you are writing tests related to a specific bug, it is a good idea to use the `.bug` trait to store the bug ID or URL, if there is one. This extra data helps to provide extra context if the bug resurfaces in the future.
@@ -156,7 +149,6 @@ Or if there is a specific URL:
 ```swift
 @Test("Headings should always be italic", .bug("https://github.com/you/repo/issues/182"))
 ```
-
 
 ## Use Issue.record() for throw-testing
 
@@ -201,14 +193,13 @@ To assert that a function does *not* throw, use `Never.self`:
 }
 ```
 
-
 ## Making test results easier to read
 
 In test targets, you can add `CustomTestStringConvertible` conformances to custom types to make them easier to read in test results.
 
 For example, without this conformance a test that catches a `parentalControlsDisallowed` error might result in output like this:
 
-```
+```text
 Test patchMatchThrows() recorded an issue at ThrowingTests.swift:61:6: Caught error: parentalControlsDisallowed
 ```
 
@@ -232,7 +223,6 @@ extension GameError: @retroactive CustomTestStringConvertible {
 Now Swift Testing will use the friendlier string wherever the enum cases appear.
 
 **Important:** This conformance should not be added in production code.
-
 
 ## Writing good verification methods
 

@@ -8,13 +8,14 @@ codebase.
 
 ## Table of Contents
 
-5.1. [Script Organization Principles](#script-organization-principles) 5.2.
-[Script Categorization](#script-categorization) 5.3.
-[Function Precedence Over New Scripts](#function-precedence-over-new-scripts) 5.4.
-[One-Time Use Script Removal](#one-time-use-script-removal) 5.5.
-[Script Consolidation Guidelines](#script-consolidation-guidelines) 5.6.
-[Documentation Requirements](#documentation-requirements) 5.7. [Testing Requirements](#testing-requirements) 5.8.
-[PR Preparation Requirements](#pr-preparation-requirements)
+- 5.1. [Script Organization Principles](#51-script-organization-principles)
+- 5.2. [Script Categorization](#52-script-categorization)
+- 5.3. [Function Precedence Over New Scripts](#53-function-precedence-over-new-scripts)
+- 5.4. [One-Time Use Script Removal](#54-one-time-use-script-removal)
+- 5.5. [Script Consolidation Guidelines](#55-script-consolidation-guidelines)
+- 5.6. [Documentation Requirements](#56-documentation-requirements)
+- 5.7. [Testing Requirements](#57-testing-requirements)
+- 5.8. [PR Preparation Requirements](#58-pr-preparation-requirements)
 
 ---
 
@@ -41,7 +42,7 @@ Each script MUST have a single, well-defined purpose. Scripts should not combine
 # Script builds and runs all tests with coverage
 source "$(dirname "$0")/error-handling-utils.sh"
 # ... test execution logic ...
-```text
+```
 
 ❌ **PROHIBITED:**
 
@@ -49,7 +50,7 @@ source "$(dirname "$0")/error-handling-utils.sh"
 #!/bin/bash
 # Script builds, tests, generates docs, and deploys (too many responsibilities)
 # ... multiple unrelated operations ...
-```text
+```
 
 ### 5.1.3 Clear Boundaries
 
@@ -121,7 +122,7 @@ Can it be added as a function in an existing script?
            │
            └─ NO → Still add to existing script as function
                     ⚠️ Do NOT create a new script
-```text
+```
 
 ### 5.3.3 Function Naming Standards
 
@@ -140,7 +141,7 @@ update_readme_badge() {
     # Updates coverage badge in README.md
     # ...
 }
-```text
+```
 
 ❌ **PROHIBITED:**
 
@@ -153,7 +154,7 @@ do_stuff() {
 helper() {
     # ...
 }
-```text
+```
 
 ### 5.3.4 Function Placement
 
@@ -294,7 +295,7 @@ source "$(dirname "$0")/error-handling-utils.sh"
 generate_coverage_json() {
     # ...
 }
-```text
+```
 
 ### 5.6.2 README Documentation
 
@@ -359,7 +360,7 @@ When consolidating scripts into functions:
 - [x] Test 6d: Verify exit codes
 - [x] Test 6e: Verify error handling
 - [x] Test 6f: Verify no warnings in output
-```text
+```
 
 ### 5.7.3 Integration Testing
 
@@ -424,7 +425,7 @@ git status scripts/
 # - Modified scripts (expected)
 # - No untracked temporary scripts
 # - No deleted scripts that should have been staged
-```text
+```
 
 ---
 

@@ -15,7 +15,7 @@ reads prior lessons, and every repeated mistake sharpens the standing rules.
 
 ## Invocation
 
-```
+```text
 /learning-capture "<lesson>" [tag]
 ```
 

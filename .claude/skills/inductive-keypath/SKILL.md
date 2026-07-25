@@ -37,29 +37,33 @@ hash-keyed path tables.
 ## API interface
 
 Core protocols:
+
 - `Sources/TypeFamilies/DependentTypes.swift` — `DependentTypes<D>` (type-level value)
 - `Sources/TypeFamilies/CasePathable.swift` — `CasePathable`, `CasePathIterable`
 - `Sources/TypeFamilies/AnyCasePath.swift` — `AnyCasePath<Root, Value>`
 - `Sources/TypeFamilies/CasePathTypes.swift` — `Case<Value>`, `CaseKeyPath` typealias
 
 GADT element protocols:
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPath` namespace with `Leaf` and `Branch` GADT structs
 - `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `InductiveKeyPathElement` protocol
 - `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePath` namespace with `Leaf` and `Branch` GADT structs
 
 Algebra operators:
+
 - `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` — lens algebra
 - `Sources/CasePathAlgebra/PrismPathAlgebra.swift` — prism algebra
 - `Sources/OpticsAlgebra/MixedPathAlgebra.swift` — mixed operators (`>=~?`, `<=~?`, `classifyMixed`)
 
 Macros:
+
 - `Sources/KeyPathAlgebra/AttachedMacros.swift` — `@Lens(keyPath:)` forms
 - `Sources/InductiveCasePath/Macros.swift` — `@Prism`, `@Prism(casePath:)`, `#inductive` (case path overload)
 - `Sources/InductiveKeyPath/Macros.swift` — `#inductive` (key path overload)
 
 ## GADT type hierarchy
 
-```
+```text
 InductiveKeyPathElement<Root, Value>          — base protocol, Sendable, Hashable
 ├── InductiveKeyPath.Leaf<Root, Value>        — single-hop key path (First == Value)
 └── InductiveKeyPath.Branch<Root, Next, Tail> — multi-hop (First == Next)
@@ -203,6 +207,7 @@ public enum NetworkError: Error, Sendable {
 ```
 
 This generates:
+
 - **Layer 1** — `CasePathable` conformance with `AllCasePaths` (enables `\NetworkError.Cases.timeout` syntax)
 - **Layer 2** — `{CaseName}Path: DependentTypes` structs directly on the enum extension
 

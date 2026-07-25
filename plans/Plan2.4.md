@@ -166,7 +166,7 @@ side. When the first component is `Cases` (or any uppercase-leading component), 
 the effective root. The resulting anchor key path is expressed as an absolute key path to
 `Root.Cases`:
 
-```
+```text
 #inductive(\Root1.Cases.branch.left)
   → root = "Root1", components = ["Cases", "branch", "left"]
   → drain "Cases" → effectiveRoot = "Root1.Cases", remaining = ["branch", "left"]
@@ -676,6 +676,7 @@ Phase 3 checklist all `[x]`.
    Cover all cases:
 
    **1-hop leaf (single-value case):**
+
    ```swift
    // input:
    #inductive(\Root1.Cases.direct)
@@ -684,6 +685,7 @@ Phase 3 checklist all `[x]`.
    ```
 
    **1-hop leaf (void case):**
+
    ```swift
    #inductive(\Root1.Cases.unit)
    // expanded:
@@ -691,6 +693,7 @@ Phase 3 checklist all `[x]`.
    ```
 
    **2-hop path:**
+
    ```swift
    let _: InductiveCasePath<Root1, Branch1, Leaf1> = #inductive(\Root1.Cases.branch.left)
    // expanded:
@@ -698,6 +701,7 @@ Phase 3 checklist all `[x]`.
    ```
 
    **3-hop path:**
+
    ```swift
    let _: InductiveCasePath<Root1, Branch1, Int> = #inductive(\Root1.Cases.branch.left.x)
    // expanded:
@@ -706,6 +710,7 @@ Phase 3 checklist all `[x]`.
    ```
 
    **AnyInductiveCasePath (1-hop):**
+
    ```swift
    #inductive(\Root1.Cases.branch)
    // expanded (AnyInductiveCasePathMacro):
@@ -713,12 +718,14 @@ Phase 3 checklist all `[x]`.
    ```
 
    **Error — missing root type:**
+
    ```swift
    #inductive(\.Cases.direct)
    // diagnostic: #inductive requires an explicit root type
    ```
 
    **Error — missing key path literal:**
+
    ```swift
    #inductive(42)
    // diagnostic: #inductive requires a key path literal
@@ -989,7 +996,7 @@ Phase 6 checklist all `[x]`.
 6. Run `/context-review`; resolve all Must-fix items.
 7. Add CHANGELOG entry:
 
-   ```
+   ```text
    ## [0.2.4] — 2026-07-17
 
    ### Added
@@ -1040,7 +1047,7 @@ Phase 7 checklist all `[x]`.
 2. Stage any files not yet committed.
 3. Commit with message:
 
-   ```
+   ```text
    Plan 2.4 · Phase 8 — Commit & Tag
 
    Adds #inductive macro overloads for CasePath → InductiveCasePath and

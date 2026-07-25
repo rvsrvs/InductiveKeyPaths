@@ -26,12 +26,14 @@ Use the Agent tool with this prompt:
 >
 > **Step 3 — Dispatch parallel review agents**
 > Spawn one agent per target. Each agent receives its target's file list, effort level, and target name. Each agent iterates over its files using the for-each pattern, checking against coding-standards rules:
+>
 > - Low effort: top violations (untyped throws, no-arg funcs >20 lines, free functions) + migration constraints
 > - Full effort: all rules including ownership defaults, `~Copyable`, `async` defaults, and test rules
 >
 > **Step 4 — Aggregate and report**
 > Format output as:
-> ```
+>
+> ```text
 > ## Package Standards Review — <effort>
 > ### Summary
 > - Targets reviewed: N / exempt: M / files: K / violations: V
@@ -41,6 +43,7 @@ Use the Agent tool with this prompt:
 > ### Exempt targets
 > - <MacroTargetName> — macro implementation
 > ```
+>
 > If clean: "All N files across M targets: no violations found."
 >
 > Execute all four steps, including dispatching parallel agents per target. Return the full audit report.
@@ -55,7 +58,7 @@ Review every Swift source file in the package against the project's `coding-stan
 
 ## Invocation
 
-```
+```text
 /package-standards-review --low
 /package-standards-review --full
 ```
@@ -71,6 +74,7 @@ If no effort flag is provided, ask before proceeding:
 Read `Package.swift` to enumerate all targets. Identify which targets are **macro implementation targets** — these are exempt from `coding-standards` (macro code necessarily uses constructs prohibited in production Swift).
 
 Heuristics for identifying a macro implementation target:
+
 - Target name ends in `Macro`, `MacroImpl`, or `MacroPlugin`
 - Target depends on `SwiftSyntax`, `SwiftSyntaxMacros`, or `SwiftCompilerPlugin`
 - Target type is `.macro(...)` in `Package.swift`
@@ -78,6 +82,7 @@ Heuristics for identifying a macro implementation target:
 If the classification is ambiguous, ask the user before excluding a target.
 
 Record two lists:
+
 - **Reviewable targets** — all targets not identified as macro implementations
 - **Exempt targets** — macro implementation targets (skip entirely)
 
@@ -90,6 +95,7 @@ For each reviewable target, use `XcodeGlob` to list all `.swift` files under tha
 Group files by target. This grouping matters for the report and for dispatching parallel agents in Step 3.
 
 If `XcodeGlob` is unavailable, fall back to:
+
 ```bash
 find Sources Tests -name "*.swift" | sort
 ```
@@ -99,16 +105,19 @@ find Sources Tests -name "*.swift" | sort
 ## Step 3 — Dispatch parallel review agents, each iterating its files
 
 Spawn one review agent per target using the `parallel-agents` skill. Each agent receives:
+
 - The list of `.swift` files for that target
 - The effort level (`--low` or `--full`)
 - The target name (for labelling violations in the report)
 
 Each agent uses the `for-each` skill to iterate over its files one at a time, accumulating violations across the loop:
+
 1. For each file: read it with `XcodeRead`, apply `coding-standards` rules at the specified effort level
 2. Record any violations found before moving to the next file
 3. After all files: return a structured list of all violations (or "No violations" if clean)
 
 Effort level reference for each agent:
+
 - **Low effort:** top violations from the quick-reference table + migration constraints (no `deinit`, no `weak self` in stored closures, no inheritance)
 - **Full effort:** all rules in `coding-standards`, including ownership defaults (`borrowing`/`consuming`/`inout`), `~Copyable` defaults, `async` defaults, and all test rules
 
@@ -118,7 +127,7 @@ Effort level reference for each agent:
 
 Collect all agent results. Format the final report as follows:
 
-```
+```text
 ## Package Standards Review — <effort level>
 
 ### Summary
@@ -143,7 +152,7 @@ FIX:  func register() async -> Void
 
 If no violations are found across all targets:
 
-```
+```text
 ## Package Standards Review — <effort level>
 All N files across M targets: no violations found.
 ```

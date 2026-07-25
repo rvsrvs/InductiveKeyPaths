@@ -14,7 +14,7 @@ Fetch and return the content of an X post or article from a URL or post ID.
 
    The post ID is the numeric segment after the last `/` in the URL path:
 
-   ```
+   ```text
    https://x.com/USER/status/POST_ID  →  POST_ID
    ```
 
@@ -27,7 +27,7 @@ Fetch and return the content of an X post or article from a URL or post ID.
    body up front** — the `article.media_entities` expansion is what unlocks
    `data.article.plain_text`. Without it the API returns only the article `title`.
 
-   ```
+   ```text
    id: <POST_ID>
    post.fields: article,text,note_tweet,entities
    expansions: article.media_entities
@@ -54,7 +54,7 @@ Fetch and return the content of an X post or article from a URL or post ID.
 
 Pass an X post URL or bare post ID:
 
-```
+```text
 /x-reader https://x.com/0xCodez/status/2079165300625330317
 /x-reader 2079165300625330317
 ```

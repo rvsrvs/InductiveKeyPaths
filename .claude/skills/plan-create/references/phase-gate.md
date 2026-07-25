@@ -14,6 +14,7 @@ Phases that only touch markdown/docs omit the first two items but keep the rest.
 ## Notes
 
 **`XcodeRefreshCodeIssuesInFile` + `BuildProject`** are both required:
+
 - `XcodeRefreshCodeIssuesInFile` is fast but incomplete (type errors, missing imports)
 - `BuildProject` is slow but authoritative (linking, warnings-as-errors, all targets)
 

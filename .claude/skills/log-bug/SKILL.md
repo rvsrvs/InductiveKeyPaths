@@ -10,7 +10,7 @@ File a deferred issue in git-bug. Use this whenever an agent notices something w
 
 ## Invocation
 
-```
+```text
 /log-bug "title" "body" label
 ```
 

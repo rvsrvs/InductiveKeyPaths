@@ -4,7 +4,7 @@ Use this template when running a for-each loop over Swift source files to check
 coding-standards compliance. The orchestrator fills in `<file.swift>`,
 `<production | macro | test>`, and `[low | full]` before dispatching.
 
-```
+```text
 Read <file.swift> using XcodeRead.
 
 Target type: <production | macro | test>   ← determined by the orchestrator before dispatch

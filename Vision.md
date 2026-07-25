@@ -607,12 +607,14 @@ The structural parallel with the key-path GADT constructors is exact:
 ### The components Array
 
 For a single case hop (leaf):
+
 ```swift
 // InductiveCasePath.Leaf<OrgUnit, Division>.componentKeyPaths:
 ["division"]   // case name extracted at macro expansion time
 ```
 
 For a composed path (prism then lens — an affine traversal):
+
 ```swift
 // First hop is an enum case; second hop is a struct field:
 ["division",   // OrgUnit case name
@@ -628,7 +630,7 @@ operators.
 
 `CasePathable` is to enum cases what the Swift compiler is to struct fields:
 
-```
+```text
 Struct fields  → Swift compiler  → KeyPath<Root, Value>    (generators of the free lens category)
 Enum cases     → CasePathable    → CaseKeyPath<Root, Value> (generators of the free Kleisli category)
 ```
@@ -784,7 +786,7 @@ classify(div, full)         // .superpath
 `DependentTypes<D>` is the general abstraction "a type that IS a specific value of
 type `D`." `@Lens` and `@Prism` specialise this to GADT path types:
 
-```
+```text
 DependentTypes where D: InductiveKeyPathElement  ← used by @Lens; D is a GADT struct
 DependentTypes where D: InductiveCasePathElement ← used by @Prism; D is a GADT struct
 ```
@@ -847,13 +849,14 @@ hierarchy. Every plan follows the same **two-tier pattern** established for `Ind
 **Goal**: Introduce the prism (sum-type optic) — Layer 1 only. The value-level
 `InductiveCasePath` and `@Prism` macro are deferred to Plan 2.
 
-**Layer 1 — CasePathable + PrismTypes** _(obsolete: PrismTypes removed in Plan 2.8)_**:**
+**Layer 1 — CasePathable + PrismTypes** *(obsolete: PrismTypes removed in Plan 2.8)***:**
+
 - `AnyCasePath<Root, Value>` — runtime embed/extract closure pair
 - `Case<Value>` phantom wrapper + `CaseKeyPath<Root, Value>` typealias =
   `KeyPath<Case<Root>, Case<Value>>`
 - `CasePathable` + `AllCasePaths` — normalizes enum cases into `CaseKeyPath` values
   whose names populate `[String]` components arrays
-- `PrismTypes: OpticPathTypes` — type-level algebra with `caseStep` and `components` _(removed in Plan 2.8)_
+- `PrismTypes: OpticPathTypes` — type-level algebra with `caseStep` and `components` *(removed in Plan 2.8)*
 - `PrismPathAlgebra` — `>=~`, `<=~`, `>~`, `<~`, `~=`, `classify` for pure-prism paths
 
 **Hand-written conformances** for `NetworkError` and `OrgUnit` serve as templates for
@@ -867,6 +870,7 @@ what `@Prism` will generate. 148/148 tests pass.
 key-path GADT constructors, and the `@Prism` macro that generates both layers.
 
 **Layer 2 — GADT Case-Path Constructors:**
+
 - `InductiveCasePath.Leaf<Root, Value>` / `InductiveCasePath.Branch<Root, Next, Tail>` —
   GADT structs parallel to the key-path constructors (Plan 2.6 upgrade from original enum)
 - `InductiveCasePathElement<Root, Value>` — base protocol parallel to `InductiveKeyPathElement`
@@ -877,6 +881,7 @@ key-path GADT constructors, and the `@Prism` macro that generates both layers.
   struct property and enum case name strings
 
 **@Prism macro** — generates both layers:
+
 - `CasePathable` conformance with `AllCasePaths` (Layer 1 normalization, unchanged from Plan 1)
 - `{CaseName}Path: DependentTypes` structs directly on the enum extension (Layer 2, Plan 2.8+)
 - Handles single-value, multi-value (tuple), and zero-value (`Void`) case shapes
@@ -898,10 +903,12 @@ the free Kleisli morphism, formal properties Q1–Q8, mixed-path algebra.
 **Following the two-layer pattern:**
 
 **Layer 1 — WritableLensTypes protocol:**
+
 - Adds `writePath: WritableKeyPath<Predecessor, Value>` requirement alongside `step`
 - Mutation operators parallel to the read-only `>=~` family
 
 **Layer 2 — InductiveWritableKeyPath:**
+
 - `InductiveWritableKeyPath<Root, Next, Value>` wraps a read `InductiveKeyPath` and a
   `WritableKeyPath<Root, Value>` for mutation
 - `get(_:)`, `set(_:to:)`, `modify(_:_:)` operations
@@ -918,10 +925,12 @@ the focused type is a collection.
 **Following the two-layer pattern:**
 
 **Layer 1 — TraversalTypes protocol:**
+
 - `TraversalTypes: OpticPathTypes` — type-level algebra for collection-focused paths
 - `collectionStep: KeyPath<Predecessor, Collection>` and element-type requirements
 
 **Layer 2 — InductiveTraversal:**
+
 - `InductiveTraversal<Root, Collection, Element>` — value-level structure combining a
   path to the collection and traversal operations
 - `getAll(_:)`, `setAll(_:_:)`, `over(_:_:)` operations
@@ -938,11 +947,13 @@ traversal — and the `then(_:)` composition operators that build it.
 **Following the two-layer pattern:**
 
 **Layer 1 — AffineTypes protocol:**
+
 - `AffineTypes: OpticPathTypes` — type-level algebra for paths that cross struct fields
   and enum cases; `components` arrays are heterogeneous (`KeyPath` and `CaseKeyPath` steps)
 - Extended operators handling mixed `components` sequences
 
 **Layer 2 — InductiveAffineTraversal:**
+
 - `InductiveAffineTraversal<Root, Next, Value>` — value-level structure holding a
   mixed sequence of steps; collapses to a partial function `Root → Value?`
 - `then(_:)` on `InductiveKeyPath` and `InductiveCasePath` returning

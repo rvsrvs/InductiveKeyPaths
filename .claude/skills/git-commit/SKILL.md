@@ -19,7 +19,7 @@ The caller must supply:
 
 For phase commits, use the format from CLAUDE.md:
 
-```
+```text
 Plan M · Phase N — <Phase Title>
 
 <2–4 sentence summary>
@@ -27,7 +27,7 @@ Plan M · Phase N — <Phase Title>
 
 For ad-hoc commits, use a clear imperative title with no prefix:
 
-```
+```text
 <Imperative summary of what changed>
 
 <Optional body>
@@ -39,7 +39,7 @@ For ad-hoc commits, use a clear imperative title with no prefix:
 
 Run these steps in order. Abort and report on any failure — do not stage or commit.
 
-**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
+**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged; run step 8 if any `.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
 
 ### 0. Worktree branch gate
 
@@ -113,6 +113,7 @@ do not block.
 ### 7. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
 
 Trigger this step when the staged set includes any of:
+
 - `.claude/skills/*/SKILL.md` — review that skill directly
 - `.claude/skills/*/references/*` — review the owning skill (the `SKILL.md` one level up)
 - `CLAUDE.md` or `AGENTS.md` — review every skill named in the changed file's Tools
@@ -124,6 +125,31 @@ findings before proceeding.
 
 **Should fix** findings must be surfaced to the user but do not block the commit — note
 them in the completion report so they can be addressed in a follow-up.
+
+### 8. Markdown lint (when markdown files are in the staged set)
+
+Trigger this step when the staged set includes any `.md` file. This is the deterministic
+gate — it runs on both the Swift and non-Swift paths. Rule config lives in
+`.markdownlint.json`; runner ignores live in `.markdownlint-cli2.jsonc`.
+
+```bash
+md_files=$(git diff --cached --name-only --diff-filter=ACM | grep '\.md$' || true)
+if [[ -n "$md_files" ]]; then
+    # shellcheck disable=SC2086
+    markdownlint-cli2 --fix $md_files    # auto-repairs style issues in place
+    # shellcheck disable=SC2086
+    git add $md_files                    # re-stage anything --fix rewrote
+    # shellcheck disable=SC2086
+    markdownlint-cli2 $md_files          # must exit 0 — remaining violations block
+fi
+```
+
+`--fix` repairs whitespace, heading style, and list markers automatically; re-stage the
+rewritten files. The final run must report zero violations — non-fixable violations block
+the commit. For a deeper link/prose pass, invoke `/markdown-review`.
+
+If `markdownlint-cli2` is not installed, report **Should fix** (`brew install
+markdownlint-cli2`) and continue without blocking.
 
 ---
 
@@ -168,3 +194,4 @@ file is out-of-scope work that must be committed under its correct phase or dele
 
 For projects without `swiftformat` or `swiftlint`, skip those steps and note the omission.
 For projects without Swift Package Manager example executables, skip Step 3 and note the omission.
+For projects without `markdownlint-cli2`, skip Step 8 and note the omission.

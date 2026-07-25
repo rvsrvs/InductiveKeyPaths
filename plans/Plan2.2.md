@@ -845,7 +845,7 @@ Phase 6 checklist all `[x]`.
 
 3. Commit with message:
 
-   ```
+   ```text
    Plan 2.2 · Phase 7 — Commit & Tag
 
    Replace all [AnyKeyPath] component arrays with [String] throughout the library.

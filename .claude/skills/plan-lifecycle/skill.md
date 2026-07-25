@@ -11,13 +11,13 @@ is performed by `scripts/detect-plan-state.sh` — no AI involvement in branchin
 
 ## Invocation
 
-```
+```text
 /plan-lifecycle <PLAN_NUMBER>
 ```
 
 Example:
 
-```
+```text
 /plan-lifecycle 2.12
 ```
 

@@ -13,6 +13,7 @@ Can also be invoked directly to repair a missed INDEX.md update.
 ## Arguments
 
 The caller supplies:
+
 - `<plan-id>` — Dewey-decimal plan ID (e.g. `2.5`)
 - `<pr-url>` — GitHub PR URL (e.g. `https://github.com/rvsrvs/InductiveKeyPaths/pull/20`)
 - `<tag-url>` — GitHub tag URL (e.g. `https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.5`)
@@ -61,6 +62,7 @@ bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
 ## Step 4 — Commit the INDEX.md update
 
 Use `/git-commit` with:
+
 - **Files:** `plans/INDEX.md`
 - **Title:** `plans/INDEX.md: mark Plan <N> complete`
 - **Skip build/test:** this is a Markdown-only commit; git-commit skips all pre-flight
@@ -81,6 +83,7 @@ git push origin master
 ## Step 6 — Report
 
 Confirm:
+
 - Row updated in `plans/INDEX.md`
 - Commit SHA and short log line
 - `master` HEAD after push

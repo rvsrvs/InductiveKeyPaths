@@ -42,7 +42,8 @@ Parse: **$ARGUMENTS**
 Save two files using a kebab-case name derived from the request:
 
 **`<output-dir>/<name>.mmd`** — raw Mermaid source only (no markdown fences):
-```
+
+```mermaid
 flowchart TD
     A[Start] --> B{Decision}
     B -->|Yes| C[Done]
@@ -50,6 +51,7 @@ flowchart TD
 ```
 
 **`<output-dir>/<name>.md`** — same code wrapped in a fenced block for preview:
+
 ```markdown
 # Diagram Title
 
@@ -90,6 +92,7 @@ Read the rendered PNG and score strictly:
 **Completeness:** All requirements present, layout clean and readable, data flow traceable in 5 seconds.
 
 **Score scale:**
+
 - 10: Perfect, publication-ready
 - 9: Excellent, minor cosmetic issues only
 - 8: Good but noticeable layout/styling issues
@@ -100,7 +103,7 @@ Read the rendered PNG and score strictly:
 
 ### Step 5: Output Summary
 
-```
+```text
 ✅ Mermaid diagram generated
 
 Files:

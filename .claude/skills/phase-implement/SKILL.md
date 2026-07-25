@@ -9,6 +9,7 @@ description: This skill should be used when the user asks to implement a single 
 
 Invoke as `/phase-implement PLAN-PHASE` where PLAN and PHASE are both Dewey-decimal numbers separated by a hyphen.
 Examples:
+
 - `/phase-implement 2-1` → Phase 1 of Plan 2
 - `/phase-implement 2.1-1` → Phase 1 of Plan 2.1
 - `/phase-implement 2.1-1.2` → Phase 1.2 of Plan 2.1
@@ -57,6 +58,7 @@ unstaged modifications to tracked files, or untracked files anywhere in `Sources
 `Tests/` — **stop immediately and report**. Do not proceed until the tree is clean.
 
 Acceptable resolution paths:
+
 - Stray tracked-file modifications → commit them under the phase that owns them, or
   discard if they are not intentional.
 - Untracked files → commit them under the phase that owns them, or delete if they are
@@ -99,6 +101,7 @@ Phase Scout agent prompt:
 > Plan: [PLAN]  Phase: [PHASE]  Plan file: Plan[PLAN].md
 >
 > Read in order:
+>
 > 1. `CLAUDE.md` — extract: (a) every file listed in its overview table, (b) the build command, (c) the format/lint command
 > 2. Every file listed in CLAUDE.md's overview table — read each fully
 > 3. `Plan[PLAN].md` — extract Phase [PHASE]: title, goal, steps section verbatim, and checklist verbatim. Also extract Phase [PHASE−1]'s checklist to verify prerequisites. (If Phase [PHASE] is Phase 1 with no prior phase, mark PREREQUISITES_MET: yes.)
@@ -107,7 +110,7 @@ Phase Scout agent prompt:
 >
 > Return this structured brief and nothing else:
 >
-> ```
+> ```text
 > PLAN: [M]  PHASE: [N]
 > PHASE_TITLE: <title>
 > PHASE_GOAL: <one sentence>
@@ -148,6 +151,7 @@ If the brief indicates the codebase state conflicts with a checked item (e.g. a 
 ### 6. Surface ambiguities
 
 Before writing any code, ask the user about anything in Phase N that is:
+
 - Not specified
 - Contradictory
 - A genuine design choice the plan leaves open
@@ -268,6 +272,7 @@ of CHANGELOG.md to reflect the newly completed phase.
 ### 13. Commit
 
 Invoke the `git-commit` skill with:
+
 - the files changed by this phase (plus `PlanM.md` and `CHANGELOG.md` from Steps 11–12)
 - title: `Plan M · Phase N — <Phase Title>`
 - body: 2–4 sentence summary matching the CHANGELOG entry
@@ -295,11 +300,12 @@ so the tag lands on the master merge commit — not on the worktree branch.
 
 After recording the phase-ledger entry, invoke `/land-branch`:
 
-```
+```text
 /land-branch [flags]
 ```
 
 Pass flags derived from the arguments supplied to this phase-implement invocation:
+
 - `--pause-before-pr` — if the user requested a pause before PR creation
 - `--pause-before-merge` — if the user requested a pause before merge
 - `--pr-title TEXT` — if a custom PR title was requested
@@ -317,6 +323,7 @@ Do **not** proceed to Phase N+1. Report completion and wait for the next instruc
 ## Portability notes
 
 This skill depends only on:
+
 - `phase-ledger` skill — progress bookkeeping
 - `code-review` skill — post-implementation review
 - `land-branch` skill — final-phase branch landing pipeline

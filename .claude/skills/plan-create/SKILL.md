@@ -7,7 +7,7 @@ description: This skill should be used when the user asks to create or draft a n
 
 ## Invocation
 
-```
+```text
 /plan-create <N> "<one-line description>"
 ```
 
@@ -44,7 +44,7 @@ Project Scout agent prompt:
 >
 > Run `git bug ls` and note any open issues. Read each reference document fully. Return this structured summary and nothing else:
 >
-> ```
+> ```text
 > PROJECT_PURPOSE: <one paragraph from the purpose statement>
 >
 > REFERENCE_DOCS:
@@ -158,12 +158,14 @@ Use the template path from `.claude/PROJECT.md` (Skill Configuration → `plan-c
 Write the plan to `plans/Plan<N>.md` (the `FILE` variable from `parse-args.sh` already includes the `plans/` prefix).
 
 Fill every placeholder from the interview answers — **no `<!-- placeholder -->`-style comments may remain**. All four sections must be populated:
+
 - **Non-Goals** — scope exclusions
 - **Unchanged Behaviors** — regression contract
 - **Risks & Mitigations** — top risks with recovery paths
 - **Decision Log** — at minimum D1, with the table row AND a prose subsection
 
 Every phase must include:
+
 - **Goal** — one sentence
 - **Interfaces** — Consumes / Produces (exact type/protocol/operator names)
 - **Prerequisites** — prior phase checklist all `[x]`

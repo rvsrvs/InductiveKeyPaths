@@ -164,12 +164,14 @@ Plan 2.4 Phase 7 (Commit & Tag) checklist all `[x]`.
 
    - Frontmatter: `name: plan-implement`, WHEN-only `description:` ≤ 500 chars
    - **Invocation** section: syntax and four usage examples:
-     ```
+
+     ```bash
      /plan-implement 2.5                           # all remaining phases
      /plan-implement 2.5 --end-phase 3             # stop after Phase 3 committed
      /plan-implement 2.5 --pause-before-pr         # stop before push/PR
      /plan-implement 2.5 --resume wf_abc123        # resume from workflow journal
      ```
+
    - **Parse args** step: `bash .claude/skills/plan-implement/scripts/parse-args.sh <args>`
    - Placeholder sections:
      - `## Invoke the Workflow` — `<!-- Phase 2 fills this in -->`
@@ -178,6 +180,7 @@ Plan 2.4 Phase 7 (Commit & Tag) checklist all `[x]`.
    - **Resume** stub: one-line note pointing to the cross-session and in-session paths (Phase 4 fills in detail)
 
 3. Make `parse-args.sh` executable:
+
    ```bash
    chmod +x .claude/skills/plan-implement/scripts/parse-args.sh
    ```
@@ -361,7 +364,7 @@ Phase 1 checklist all `[x]`.
 
 4. Update `## Invoke the Workflow` in `plan-implement` SKILL.md:
 
-   ```
+   ```text
    Parse args:
      eval "$(bash .claude/skills/plan-implement/scripts/parse-args.sh <args>)"
 
@@ -416,7 +419,8 @@ Phase 2 checklist all `[x]`.
 1. Create `.claude/skills/phase-review/SKILL.md`. The skill documents:
 
    **Invocation:**
-   ```
+
+   ```bash
    /phase-review PLAN-PHASE
    # e.g. /phase-review 2.5-3
    # Parse with: bash .claude/skills/phase-implement/scripts/parse-args.sh <args>
@@ -455,6 +459,7 @@ Phase 2 checklist all `[x]`.
    Warnings are included in `findings` but do not affect the verdict.
 
    **Output (REVIEW_SCHEMA):**
+
    ```json
    {
      "verdict": "PASS",
@@ -575,7 +580,7 @@ Phase 4 checklist all `[x]`.
 
 1. Fill in `## Final-phase push/PR/merge` in `plan-implement` SKILL.md. This section runs only when `status: 'COMPLETE'`.
 
-   ```
+   ```text
    If isFinalPhase is false (--end-phase was set or Commit & Tag not yet reached):
      Report the completed phase IDs. Stop — do not push or create a PR.
      Tell the user to re-run /plan-implement to continue.
@@ -687,7 +692,7 @@ Phase 6 checklist all `[x]`.
 1. `git status` — confirm working tree is clean. If any files remain uncommitted, stage and commit them now.
 2. If a commit is needed, use this message:
 
-   ```
+   ```text
    Plan 2.5 · Phase 7 — Commit & Tag
 
    Delivers plan-implement (Workflow loop over all plan phases with per-phase

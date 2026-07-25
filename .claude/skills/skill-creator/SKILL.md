@@ -12,7 +12,7 @@ Skills are modular packages that extend Claude's capabilities by providing speci
 
 ## Anatomy of a Skill
 
-```
+```text
 skill-name/
 ├── SKILL.md (required)
 │   ├── YAML frontmatter  — name, description, sources (optional)
@@ -24,6 +24,7 @@ skill-name/
 ```
 
 **Frontmatter fields:**
+
 - `name:` (required) — the skill's identifier, matching its directory name
 - `description:` (required) — triggering conditions only (see SDO Rule below)
 - `allowed-tools:` (optional) — list of tools the skill is permitted to invoke
@@ -62,6 +63,7 @@ description: This skill should be used when the user says "create a hook", "add 
 ```
 
 Additional SDO constraints:
+
 - **Third person**: Use "This skill should be used when…" not "Use when…"
 - **No nuance clauses**: "Do NOT use when X" reopens negotiation. Express real exceptions as conditionals keyed to observable predicates, or just remove them.
 - **Character budget**: Keep descriptions under 500 characters. Only metadata loads into every conversation.
@@ -75,6 +77,7 @@ See `references/sdo-and-failure-matching.md` for the full SDO examples and the f
 ### Step 1 — Understand with Examples
 
 Gather concrete examples of how the skill will be used:
+
 - "What functionality should this skill support?"
 - "What would a user say to trigger this skill?"
 
@@ -83,6 +86,7 @@ Skip only when usage patterns are already fully clear.
 ### Step 2 — Plan Reusable Contents
 
 For each example, identify what scripts, references, and assets would help:
+
 - Code rewritten repeatedly → `scripts/`
 - Documentation Claude needs to reference → `references/`
 - Templates/files used in output → `assets/`
@@ -119,16 +123,19 @@ You must validate settings.
 Checklist before finalising:
 
 **Structure:**
+
 - [ ] `SKILL.md` exists with valid YAML frontmatter (`name`, `description`)
 - [ ] All referenced files exist
 
 **Description quality (SDO):**
+
 - [ ] Third person ("This skill should be used when…")
 - [ ] Triggering conditions only — no workflow summary, no capability list
 - [ ] No nuance clauses ("Do NOT use when…")
 - [ ] Under 500 characters
 
 **Body quality:**
+
 - [ ] Imperative/infinitive form throughout
 - [ ] Under 2,000 words (3,000 max)
 - [ ] Detailed content in `references/`, not SKILL.md
@@ -138,6 +145,7 @@ Checklist before finalising:
 ### Step 6 — Iterate
 
 Use the skill on real tasks, notice struggles, improve. Common fixes:
+
 - Strengthen trigger phrases in description
 - Move long sections from SKILL.md to `references/`
 - Remove nuance clauses; restructure as conditionals instead

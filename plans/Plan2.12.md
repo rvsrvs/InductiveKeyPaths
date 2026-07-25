@@ -20,19 +20,19 @@ No Swift source files are modified. All deliverables are `.claude/` skills, scri
 
 The ideas in this plan derive from the graph-engineering article published at:
 
-```
+```text
 https://x.com/0xCodez/status/2079165300625330317
 ```
 
 Fetch and read this article using the `/x-reader` skill created in Phase 1:
 
-```
+```text
 /x-reader https://x.com/0xCodez/status/2079165300625330317
 ```
 
 A distilled summary of its 14 principles lives permanently at:
 
-```
+```text
 .claude/skills/x-reader/references/graph-engineering-with-claude.md
 ```
 
@@ -132,6 +132,7 @@ repetition poorly. When a process is mechanical enough to specify completely in 
 it is mechanical enough to specify as code.
 
 Decision order when extracting a repeatable step:
+
 1. Check whether a brew-installable CLI already does the job (`gh`, `jq`, `git-bug`, etc.) — call it directly.
 2. If no suitable tool exists, write a script in `scripts/` and invoke it.
 3. Never leave repeatable mechanics as prose steps.
@@ -450,9 +451,11 @@ Phase 4 checklist all `[x]`.
 1. Update `phase-implement/skill.md`.
 
    In the final-phase section, replace the inline push/PR/merge sequence with:
-   ```
+
+   ```text
    /land-branch [flags derived from phase-implement arguments]
    ```
+
    Sequence within this step:
    a. Comment out (do not delete) the inline path.
    b. For each flag combination `phase-implement` could pass, verify parity:
@@ -468,9 +471,11 @@ Phase 4 checklist all `[x]`.
 2. Update `gh-pr-review/skill.md`.
 
    Replace the direct `/code-review` invocation with:
-   ```
+
+   ```text
    /verify --effort low
    ```
+
    Forward any effort override the caller supplied.
 
 3. Evaluate other callers.
@@ -566,7 +571,7 @@ Phase 6 checklist all `[x]`.
    they meet all `skill-creator` standards and fixes any Must-fix findings before final
    export):
 
-   ```
+   ```text
    /skill-creator x-reader
    /skill-creator verify
    /skill-creator plan-lifecycle
@@ -653,7 +658,7 @@ Phase 7 checklist all `[x]`.
 1. Stage any files not yet committed.
 2. Commit with message:
 
-   ```
+   ```text
    Plan 2.12 · Phase 8 — Commit & Tag
 
    Delivers four meta-skills (x-reader, verify, plan-lifecycle, land-branch)
@@ -680,4 +685,3 @@ Phase 7 checklist all `[x]`.
 - [x] `swiftformat .` run; reformatted files staged
 - [x] `swiftlint` reports zero violations
 - [x] `code-review` skill (low effort) run on all changed files; violations fixed
-

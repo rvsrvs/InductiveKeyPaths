@@ -101,6 +101,7 @@ Plan 2.6 replaces the existential-bearing 3-parameter enums `InductiveKeyPath<Ro
 `InductiveKeyPathElement` gains `associatedtype First` as of Phase 1. Semantics: `First` is the type immediately after `Root` in the path — `Next` for a branch, `Value` for a leaf (or the erased form). This replaces the role `InductiveTypes.Next` played for the old enums.
 
 Transitional conformances in Phase 1:
+
 - `InductiveKeyPath<Root, Next, Value>`: `typealias First = Next` — deleted when the enum is deleted in Phase 2
 - `InductiveCasePath<Root, Next, Value>`: `typealias First = Next` — deleted when the enum is deleted in Phase 3
 - `AnyInductiveKeyPath<Root, Value>`: `typealias First = Value` — permanent (see D6)
@@ -139,12 +140,14 @@ Add `associatedtype First` to `InductiveKeyPathElement` and `InductiveCasePathEl
 ### Interfaces
 
 **Consumes:**
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — `InductiveKeyPathElement` protocol; `InductiveKeyPath` enum conformance
 - `Sources/InductiveKeyPath/AnyInductiveKeyPath.swift` — `AnyInductiveKeyPath` conformance
 - `Sources/InductiveCasePath/InductiveCasePath.swift` — `InductiveCasePathElement` protocol; `InductiveCasePath` enum conformance
 - `Sources/InductiveCasePath/AnyInductiveCasePath.swift` — `AnyInductiveCasePath` conformance
 
 **Produces:**
+
 - `InductiveKeyPathElement` protocol gains `associatedtype First`
 - `InductiveCasePathElement` protocol gains `associatedtype First`
 - `InductiveKeyPath<Root, Next, Value>` extension provides `typealias First = Next` (transitional)
@@ -203,6 +206,7 @@ Replace `InductiveKeyPath<Root, Next, Value>` (enum) with two concrete GADT stru
 ### Interfaces
 
 **Consumes:**
+
 - `Sources/InductiveKeyPath/InductiveKeyPath.swift` — deleted
 - `Sources/InductiveKeyPath/InductiveKeyPath+Equatable.swift` — deleted (enum-specific; GADT structs inherit `Equatable` from `InductiveKeyPathElement`)
 - `Sources/InductiveKeyPath/InductiveKeyPath+Hashable.swift` — deleted (enum-specific; GADT structs inherit `Hashable` from `InductiveKeyPathElement`)
@@ -374,16 +378,17 @@ public func == <Root, Value>(
 10. Grep `Sources/InductiveKeyPathExamples/` and `Sources/KeyPathAlgebraExamples/` for `InductiveKeyPath<`. Migrate all `InductiveKeyPath<R, N, V>` type annotations to the appropriate `InductiveKeyPath.Leaf` / `InductiveKeyPath.Branch` types or to `some InductiveKeyPathElement<R, V>`.
 
 11. Add new test cases — at minimum:
-   - Single-hop leaf: `InductiveKeyPath.Leaf(step: \Company.name, name: "name").componentKeyPaths == ["name"]`
-   - Single-hop leaf keyPath: `InductiveKeyPath.Leaf(step: \Company.name, name: "name").keyPath == \Company.name`
-   - Multi-hop branch componentKeyPaths: `InductiveKeyPath.Branch(step: \Company.division, name: "division", tail: InductiveKeyPath.Leaf(step: \Division.name, name: "name")).componentKeyPaths == ["division", "name"]`
-   - Multi-hop branch keyPath composition: `.keyPath == \Company.division.name` (or equivalent via `appending`)
-   - `AnyInductiveKeyPath` erasure round-trip: `AnyInductiveKeyPath(InductiveKeyPath.Leaf(step: \Company.name, name: "name")).componentKeyPaths == ["name"]`
-   - Cross-type `==`: `AnyInductiveKeyPath(leaf) == leaf` and `leaf == AnyInductiveKeyPath(leaf)`
 
-12. Run `BuildProject`. Zero warnings required.
+- Single-hop leaf: `InductiveKeyPath.Leaf(step: \Company.name, name: "name").componentKeyPaths == ["name"]`
+- Single-hop leaf keyPath: `InductiveKeyPath.Leaf(step: \Company.name, name: "name").keyPath == \Company.name`
+- Multi-hop branch componentKeyPaths: `InductiveKeyPath.Branch(step: \Company.division, name: "division", tail: InductiveKeyPath.Leaf(step: \Division.name, name: "name")).componentKeyPaths == ["division", "name"]`
+- Multi-hop branch keyPath composition: `.keyPath == \Company.division.name` (or equivalent via `appending`)
+- `AnyInductiveKeyPath` erasure round-trip: `AnyInductiveKeyPath(InductiveKeyPath.Leaf(step: \Company.name, name: "name")).componentKeyPaths == ["name"]`
+- Cross-type `==`: `AnyInductiveKeyPath(leaf) == leaf` and `leaf == AnyInductiveKeyPath(leaf)`
 
-13. Run `RunAllTests`. All existing and new tests pass.
+ 1. Run `BuildProject`. Zero warnings required.
+
+ 2. Run `RunAllTests`. All existing and new tests pass.
 
 ### Checklist
 
@@ -417,6 +422,7 @@ Replace `InductiveCasePath<Root, Next, Value>` (enum) with `InductiveCasePath.Le
 ### Interfaces
 
 **Consumes:**
+
 - `Sources/InductiveCasePath/InductiveCasePath.swift` — deleted
 - `Sources/InductiveCasePath/InductiveCasePath+Equatable.swift` — deleted (replaced by inline conformance on new structs)
 - `Sources/InductiveCasePath/InductiveCasePath+Hashable.swift` — deleted (replaced by inline conformance on new structs)
@@ -515,6 +521,7 @@ public struct InductiveCasePath.Branch<Root, Next, Tail: InductiveCasePathElemen
 ```
 
 Deleted:
+
 - `Sources/InductiveCasePath/InductiveCasePath.swift`
 - `Sources/InductiveCasePath/InductiveCasePath+Equatable.swift`
 - `Sources/InductiveCasePath/InductiveCasePath+Hashable.swift`
@@ -570,15 +577,16 @@ extension InductiveCasePathElement {
 10. Add a one-line comment to `Sources/KeyPathAlgebra/OpticPathAlgebra.swift` near the `componentKeyPaths`-based comparison noting that a future plan will replace `[String]`-based algebra with Embedded-Swift-compatible structural recursion.
 
 11. Add new test cases — at minimum:
-   - Single-hop leaf `componentKeyPaths`
-   - Single-hop leaf `preview`/`review` round-trip
-   - Multi-hop branch `componentKeyPaths`
-   - Multi-hop branch `preview`/`review` round-trip
-   - `AnyInductiveCasePath` erasure round-trip
 
-12. Run `BuildProject`. Zero warnings required.
+- Single-hop leaf `componentKeyPaths`
+- Single-hop leaf `preview`/`review` round-trip
+- Multi-hop branch `componentKeyPaths`
+- Multi-hop branch `preview`/`review` round-trip
+- `AnyInductiveCasePath` erasure round-trip
 
-13. Run `RunAllTests`. All existing and new tests pass.
+ 1. Run `BuildProject`. Zero warnings required.
+
+ 2. Run `RunAllTests`. All existing and new tests pass.
 
 ### Checklist
 
@@ -611,6 +619,7 @@ Update `#inductive` to emit GADT struct construction syntax (`InductiveKeyPath.B
 ### Interfaces
 
 **Consumes:**
+
 - `Sources/OpticsMacros/` — `#inductive` implementation files
 - `Sources/KeyPathAlgebra/AttachedMacros.swift` — `@Lens(keyPath:)` macro declarations; `InductiveTypes` removed from `@attached(extension, conformances:...)`
 - `Sources/InductiveKeyPathSyntax/StructDeclSyntax+InductiveNode.swift` — `"InductiveTypes"` removed from the synthesised conformance strings array
@@ -621,6 +630,7 @@ Update `#inductive` to emit GADT struct construction syntax (`InductiveKeyPath.B
 **Produces:**
 
 After this phase, `#inductive(\Company.division.name)` expands to:
+
 ```swift
 InductiveKeyPath.Branch(
     step: \Company.division,
@@ -628,9 +638,11 @@ InductiveKeyPath.Branch(
     tail: InductiveKeyPath.Leaf(step: \Division.name, name: "name")
 )
 ```
+
 wrapped as `AnyInductiveKeyPath(InductiveKeyPath.Branch(...))` — the `AnyInductiveKeyPathMacro` layer retains the `AnyInductiveKeyPath<Company, String>` declared return type.
 
 A single-hop `#inductive(\Company.name)` expands to:
+
 ```swift
 InductiveKeyPath.Leaf(step: \Company.name, name: "name")
 ```
@@ -691,6 +703,7 @@ Update the three primary reference documents to reflect the Plan 2.6 changes. Ma
 ### Interfaces
 
 **Consumes:**
+
 - `Vision.md`
 - `VisionSupplement.md`
 - `GeneralizedAlgebraicDataTypes.md`
@@ -734,6 +747,7 @@ Confirm module exports are correct for all new types, verify public API document
 ### Interfaces
 
 **Consumes:**
+
 - `CHANGELOG.md`
 - Any explicit export declarations in `Sources/`
 
@@ -741,7 +755,7 @@ Confirm module exports are correct for all new types, verify public API document
 
 `CHANGELOG.md` gains a `0.2.6` section:
 
-```
+```text
 ## [0.2.6] — GADT KeyPath and CasePath Constructors
 
 ### Added

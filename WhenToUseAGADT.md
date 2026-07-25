@@ -13,6 +13,7 @@ than a plain existential or protocol-typed value?
 A first attempt at a rule:
 
 > Use the GADT tools whenever you find yourself creating:
+>
 > 1. An inductive (self-referential) type, **and**
 > 2. An enum where the associated value of at least one case is an existential type.
 

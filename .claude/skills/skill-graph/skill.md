@@ -12,7 +12,7 @@ generates and renders a Mermaid flowchart of the complete skill dependency graph
 
 ## Invocation
 
-```
+```text
 /skill-graph                              # full graph
 /skill-graph --focus plan-implement       # subgraph reachable from one skill
 /skill-graph --output path/to/output.md  # override default output path
@@ -100,7 +100,7 @@ Both layouts:
 
 Apply `classDef` styles to distinguish categories visually:
 
-```
+```mermaid
 classDef plan    fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
 classDef phase   fill:#dcfce7,stroke:#22c55e,color:#14532d
 classDef gitpr   fill:#fef9c3,stroke:#eab308,color:#713f12
@@ -135,7 +135,7 @@ Write two files:
 
 **`<name>.mmd`** — raw Mermaid source only (no fences):
 
-```
+```mermaid
 flowchart LR
     ...
 ```
@@ -169,6 +169,7 @@ If rendering fails (syntax error): fix the `.mmd` and `.md` files and retry. Rep
 3 times. Report any unfixed errors.
 
 If rendering succeeds: read the PNG and verify:
+
 - Every skill in the node set appears exactly once (no duplicates, no omissions)
 - Arrows point in the correct direction (caller → callee)
 - Full graph: subgraph labels match the category names from `references/categories.md`
@@ -181,7 +182,7 @@ and re-render.
 
 ## Step 7: Report
 
-```
+```text
 ✅ Skill graph generated
 
 Skills:   <N> nodes

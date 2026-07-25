@@ -84,7 +84,7 @@ both type-safe and reusable across all collections.
 The moment a protocol used `associatedtype` or referred to `Self`, Swift refused to let
 you use it as a plain type:
 
-```
+```text
 Protocol 'Collection' can only be used as a generic constraint
 because it has Self or associated type requirements
 ```

@@ -15,14 +15,17 @@ That's the entire mechanic. This skill is about when to apply it and how to writ
 ## When to use
 
 **Research / exploration** — answering independent questions about the codebase or theory:
+
 - "What does reference document A say about topic X?" alongside "What does reference document B say about X?"
 - "What does PlanN.md say about a given interface?" alongside "How does the existing implementation handle it?"
 
 **Review / audit** — checking multiple files against the same criteria:
+
 - Running the project's fast-diagnostics tool on three recently modified source files simultaneously
 - Checking five files for `code-review` violations simultaneously
 
 **Design alternatives** — exploring two competing approaches before committing:
+
 - Prototype A in one agent, Prototype B in another; synthesize after both return
 
 ## When to use parallel-agents vs. alternatives
@@ -36,7 +39,7 @@ That's the entire mechanic. This skill is about when to apply it and how to writ
 
 ## Decision guide
 
-```
+```text
 Is this 2+ independent questions / files / topics?
   No  → Single agent or direct tool call
   Yes → Would fixing one likely fix the others?
@@ -57,7 +60,7 @@ Each agent prompt must be self-contained — it has no memory of the current con
 
 ### Template
 
-```
+```text
 Read [FILE or SYMBOL] using XcodeRead / XcodeGrep.
 
 Question: [specific, answerable question]
@@ -69,7 +72,7 @@ Do NOT edit any files.
 
 ### Example — parallel theory check
 
-```
+```text
 Agent 1:
 Read <project reference document A> (path: <path from CLAUDE.md overview table>).
 Find every statement about <topic X>.
@@ -87,7 +90,7 @@ Dispatch both in one response. When they return, compare the excerpts yourself.
 
 ### Example — parallel diagnostics
 
-```
+```text
 Agent 1:
 Run the project's fast-diagnostics tool on <source file A>.
 Return: all diagnostics, or "no issues".

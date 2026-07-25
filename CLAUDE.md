@@ -31,11 +31,16 @@ After cloning, run once:
 
 ```bash
 brew install lefthook git-bug
+brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2
 lefthook install
 git bug user new
 ```
 
-This installs git hooks that keep bug refs in sync with every push and pull.
+The first line installs git hooks that keep bug refs in sync with every push and pull.
+The second installs the linters and formatters the commit gate depends on: `swiftlint`
+and `swiftformat` for Swift, `shellcheck` and `shfmt` for bash scripts, and
+`markdownlint-cli2` for markdown. The `git-commit` pre-flight and the `/code-review`,
+`/script-review`, and `/markdown-review` skills all assume these are on `PATH`.
 
 ---
 
