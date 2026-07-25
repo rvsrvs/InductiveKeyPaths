@@ -1,0 +1,48 @@
+# Wordiness.yml — replace verbose phrases with concise alternatives.
+# Purpose: reduce token count while preserving meaning.
+#
+# Bad:  "In order to run tests, execute the command"
+# Good: "To run tests, execute the command"
+
+extends: substitution
+message: "Use '%s' instead of '%s'"
+level: warning
+ignorecase: true
+swap:
+  'in order to': 'to'
+  'due to the fact that': 'because'
+  'owing to the fact that': 'because'
+  'at this point in time': 'now'
+  'at the present time': 'now'
+  'at this time': 'now'
+  'in the event that': 'if'
+  'in the case that': 'if'
+  'prior to': 'before'
+  'previous to': 'before'
+  'subsequent to': 'after'
+  'in accordance with': 'per'
+  'with regard to': 'about'
+  'with respect to': 'about'
+  'in regard to': 'about'
+  'pertaining to': 'about'
+  'a number of': 'several'
+  'a variety of': 'various'
+  'the majority of': 'most'
+  'a large number of': 'many'
+  'for the purpose of': 'to'
+  'for the purposes of': 'to'
+  'on a regular basis': 'regularly'
+  'at all times': 'always'
+  'in all cases': 'always'
+  'has the ability to': 'can'
+  'is able to': 'can'
+  'has the capability to': 'can'
+  'is capable of': 'can'
+  'make use of': 'use'
+  'utilize': 'use'
+  'utilization': 'use'
+  'in the near future': 'soon'
+  'at a later date': 'later'
+  'in close proximity': 'near'
+  'a sufficient amount of': 'enough'
+  'whether or not': 'whether'

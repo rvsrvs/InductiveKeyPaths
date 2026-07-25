@@ -73,7 +73,7 @@ judgment.
 
 One `@GADT`-annotated ADT enum yields **two coexisting representations**:
 
-```
+```text
 ADT enum  (you write)                    GADT layer (macro generates into the namespace)
 ─────────────────────────               ───────────────────────────────────────────────
 readable · idiomatic                     unerased · stack-allocated · type-refining

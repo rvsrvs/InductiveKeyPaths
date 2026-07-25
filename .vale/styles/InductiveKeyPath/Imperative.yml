@@ -1,0 +1,27 @@
+# Imperative.yml — prefer imperative mood for instructions.
+# Purpose: direct commands are clearer for AI execution.
+#
+# Bad:  "You should run the law-verify skill"
+# Good: "Run the law-verify skill"
+
+extends: existence
+message: "Use imperative mood instead of '%s' — give a direct command"
+level: suggestion
+ignorecase: true
+tokens:
+  - 'you should'
+  - 'you must'
+  - 'you need to'
+  - 'you will need to'
+  - 'you have to'
+  - 'you can then'
+  - 'you may then'
+  - 'the user should'
+  - 'the user must'
+  - 'the user needs to'
+  - 'one should'
+  - 'one must'
+  - 'one needs to'
+  - 'we should'
+  - 'we need to'
+  - 'we must'

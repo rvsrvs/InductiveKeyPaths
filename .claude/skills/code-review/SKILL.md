@@ -55,6 +55,8 @@ Use the Agent tool with this prompt:
 >
 > 4. **No speculative abstractions** — no features, flexibility, configurability, or error handling for impossible scenarios beyond what the phase requires.
 >
+> 5. **Lifetime-dependency correctness** — apply ONLY to files that use `~Escapable`, `@lifetime`, `Span`/`MutableSpan`/`OutputSpan`, or `borrowing`/`consuming`. Invoke the `swift-ownership-expert` skill and check each such site against its diagnostic→resolution table: every returned borrow has a declared source (`@lifetime(...)`), no `~Escapable` value is stored/returned/captured past its scope, and affine (`~Copyable`) values are consumed at most once. Skip this item entirely when no such construct appears in the changed files.
+>
 > **For full effort:** also read `references/dimensions.md` for the 10 review dimensions and dispatch one agent per applicable dimension (scoped to the file lists you received).
 >
 > **Report format** — for each violation:

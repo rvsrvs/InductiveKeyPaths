@@ -1,0 +1,45 @@
+# Terminology.yml — enforce canonical optic type names and tool names.
+# Purpose: consistent terminology aids AI pattern recognition and matches Vision.md.
+#
+# Bad:  "an inductive key path composes with a case path"
+# Good: "an InductiveKeyPath composes with a CasePath"
+#
+# Vale skips inline code and fenced blocks, so `swiftlint` in a command is safe.
+
+extends: substitution
+message: "Use '%s' instead of '%s' for consistent terminology"
+level: error
+ignorecase: false
+swap:
+  # Library optic types (enforce PascalCase, no interior spaces)
+  'Inductive KeyPath': 'InductiveKeyPath'
+  'Inductive Key Path': 'InductiveKeyPath'
+  'inductive key path': 'InductiveKeyPath'
+  'inductive keypath': 'InductiveKeyPath'
+  'InductiveKeypath': 'InductiveKeyPath'
+  'Inductive CasePath': 'InductiveCasePath'
+  'Inductive Case Path': 'InductiveCasePath'
+  'inductive case path': 'InductiveCasePath'
+  'inductive casepath': 'InductiveCasePath'
+  'InductiveCasepath': 'InductiveCasePath'
+  'InductiveKeypathElement': 'InductiveKeyPathElement'
+  'InductiveCasepathElement': 'InductiveCasePathElement'
+  'Inductive Affine Traversal': 'InductiveAffineTraversal'
+  'Affine Traversal': 'AffineTraversal'
+
+  # Tool and platform names.
+  # Only the miscapitalized 'Github' is mapped — bare lowercase 'github' is left
+  # alone because it overwhelmingly appears in URLs/handles (github.io,
+  # github.com), where rewriting it would corrupt the link.
+  'Github': 'GitHub'
+  'swiftLint': 'SwiftLint'
+  'Swiftlint': 'SwiftLint'
+  'swift lint': 'SwiftLint'
+  'Swift Lint': 'SwiftLint'
+  'swiftFormat': 'SwiftFormat'
+  'Swiftformat': 'SwiftFormat'
+  'swift format': 'SwiftFormat'
+  'Swift Format': 'SwiftFormat'
+  'XCode': 'Xcode'
+  'MacOS': 'macOS'
+  'Mac OS': 'macOS'

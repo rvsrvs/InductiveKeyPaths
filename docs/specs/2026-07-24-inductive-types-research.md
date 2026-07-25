@@ -128,10 +128,10 @@ Sub-questions:
 
 ## Part C — Deep-research report
 
-_Produced by the `deep-research` harness, 2026-07-24 (run `wf_d87b1265-09b`). 108 agents · 26 sources
+*Produced by the `deep-research` harness, 2026-07-24 (run `wf_d87b1265-09b`). 108 agents · 26 sources
 fetched · 124 claims extracted · 25 adversarially verified (3-vote) · 24 confirmed / 1 killed · 10
 findings after synthesis. Sources are uniformly peer-reviewed (TCS/JFP/Fundamenta Informaticae) or
-originating-author primary pages; no blog-quality source survived verification._
+originating-author primary pages; no blog-quality source survived verification.*
 
 ### C.0 Executive summary
 
@@ -242,6 +242,7 @@ session types** (C.4(1)) to the top of the follow-up research queue, since this 
 ### C.6 Source list
 
 **Primary (peer-reviewed / originating authors):**
+
 - Abbott, Altenkirch, Ghani — *Containers: Constructing Strictly Positive Types* (TCS 2005) — https://people.cs.nott.ac.uk/psztxa/publ/cont-tcs.pdf
 - Altenkirch, Ghani, Hancock, McBride, Morris — *Indexed Containers* (JFP 2015) — https://people.cs.nott.ac.uk/psztxa/publ/jcont.pdf
 - Abbott, Altenkirch, Ghani, McBride — *∂ for Data (Differentiating Data Structures)* (Fund. Inf. 2005) — https://people.cs.nott.ac.uk/psztxa/publ/jpartial.pdf
