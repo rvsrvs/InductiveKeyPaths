@@ -2571,7 +2571,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.8 | `0.2.8` | GADT Value Promotion: @Lens and @Prism Rework | ✓ Complete |
 | Plan 2.9 | `0.2.9` | Catamorphism, Visitor Protocol, and @BorrowedWitness | ✓ Complete |
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
-| Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | In progress (Phase 4 complete; Phase 3 dogfooding NO-GO — hand-written structs kept) |
+| Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
+| Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

@@ -74,9 +74,10 @@ lifted to constrained generic tails, and `match`/`fold`/`accept` wiring — from
 
 | Construct (valid in 0.2.10) | Prohibited since | Use instead |
 |---|---|---|
-| `@GADT` with no arguments | 0.2.13 | `@GADT(namespace: <NamespaceEnum>.self)` — the argument is **required** |
-| `@GADT`-generated deprecation extension on the enum's case constructors | 0.2.13 | Removed — the ADT enum is kept, not deprecated; construct via the generated case structs |
+| `@GADT` with no arguments | 0.2.13 | `@GADT(namespace: <NamespaceEnum>.self)` — `namespace:` is **required** (add `operations: <OpsProtocol>.self` to name the protocol the generated `Induction` refines) |
+| `@GADT`-generated deprecation extension on the enum's case constructors | 0.2.13 | Removed — the ADT enum is kept, not deprecated; construct via the generated case structs (each now has a public memberwise `init`, 0.2.14) |
 | Recursive associated values written as `any P` (erased, heap) | 0.2.13 | The library ``Inductive`` marker in the slot; the macro lifts it to a constrained generic tail |
+| A non-system marker/domain protocol **required** in the `Signature` enum's inheritance clause | 0.2.14 | The spec enum is a **bare case list**; name the protocol `Induction` refines via `@GADT(operations:)` (the `noTargetProtocol` requirement was removed) |
 
 **Do not** apply `@GADT` without a `namespace:` argument — the macro emits a
 `missingNamespaceArgument` error, because a peer macro cannot read its enclosing type's name.
@@ -85,9 +86,13 @@ idiomatic documentation and the erased-view path; the extension role was removed
 **Do not** write a recursive slot as `any P` — mark it with `Inductive<…>`; an `Inductive` in a
 function-argument (negative) position is a `recurInNegativePosition` error (strict positivity).
 
-The 0.2.13 `@GADT` was **not** dogfooded onto the shipping `InductiveKeyPath`/`InductiveCasePath`
-`Leaf`/`Branch` structs (Plan 2.13 Phase 3 halted at its go/no-go gate — the `@BorrowedWitness`
-surface on the element protocols cannot be regenerated on a `@GADT`-emitted peer). Those
-hand-written structs and their element protocols are unchanged.
+As of 0.2.14 (Plan 2.14) `@GADT` **is** dogfooded onto the shipping
+`InductiveKeyPath`/`InductiveCasePath` `Leaf`/`Branch`/`Match` families — they are now generated
+from bare `@GADT` `Signature` enums, and the hand-written structs and the vestigial `First`
+associated type are **removed**. The Plan 2.13 `@BorrowedWitness` blocker was resolved by naming a
+hand-written operations protocol (`KeyPathOperations` / `CasePathOperations`) via `@GADT(operations:)`
+and applying `@BorrowedWitness` to that protocol (its extension role delivers `withBorrowedWitness`
+normally); the generated `Induction` refines it, and `InductiveKeyPathElement` / `InductiveCasePathElement`
+(and the `*Visitor` protocols) are now typealiases to the generated `Induction` / `Visitor`.
 
 ---

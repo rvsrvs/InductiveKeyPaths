@@ -64,15 +64,15 @@ Macros:
 ## GADT type hierarchy
 
 ```text
-InductiveKeyPathElement<Root, Value>          — base protocol, Sendable, Hashable
-├── InductiveKeyPath.Leaf<Root, Value>        — single-hop key path (First == Value)
-└── InductiveKeyPath.Branch<Root, Next, Tail> — multi-hop (First == Next)
+InductiveKeyPathElement<Root, Value>          — typealias for the @GADT-generated InductiveKeyPath.Induction
+├── InductiveKeyPath.Leaf<Root, Value>        — single-hop key path (match == .leaf)
+└── InductiveKeyPath.Branch<Root, Next, Tail> — multi-hop (match == .branch)
 
-InductiveKeyPathVisitor                       — allocation-free GADT elimination via static dispatch
-BorrowedInductiveKeyPathElement<Root, Value>  — ~Copyable, ~Escapable borrowed witness (macro-generated)
-MutableBorrowedInductiveKeyPathElement<Root, Value>  — mutable borrowed witness (macro-generated)
+InductiveKeyPathVisitor                       — typealias for the generated InductiveKeyPath.Visitor; allocation-free elimination
+BorrowedKeyPathOperations<Root, Value>        — ~Copyable, ~Escapable borrowed witness (@BorrowedWitness on KeyPathOperations)
+MutableBorrowedKeyPathOperations<Root, Value> — mutable borrowed witness (if KeyPathOperations gains get/set requirements)
 
-InductiveCasePathElement<Root, Value>         — base protocol for case paths
+InductiveCasePathElement<Root, Value>         — typealias for the @GADT-generated InductiveCasePath.Induction
 ├── InductiveCasePath.Leaf<Root, Value>       — single-hop case path
 └── InductiveCasePath.Branch<Root, Next, Tail> — multi-hop case path
 
@@ -378,29 +378,29 @@ inheritance from non-system types emits a note (requirements not collected).
 
 ---
 
-## @GADT — induction-scaffolding generation (0.2.13, Plan 2.13)
+## @GADT — induction-scaffolding generation (0.2.13, Plan 2.13; extended 0.2.14, Plan 2.14)
 
-`@GADT` generates the full mechanical **induction scaffolding** from a readable ADT
-`Signature` enum; the user writes only the domain semantics. Apply it to an enum that
-inherits from at least one non-system protocol (the user's *domain* protocol) and pass the
-enclosing namespace explicitly. Recursive positions are marked with the library-provided
-`Inductive<each Index>` carrier.
+`@GADT` generates the full mechanical **induction scaffolding** from a **bare** ADT
+`Signature` enum — a pure case list; the user writes only the domain semantics. The spec enum
+needs no protocol of its own. Pass the enclosing namespace explicitly, and (optionally) name the
+protocol the generated `Induction` refines via `operations:`. Recursive positions are marked with
+the library-provided `Inductive<each Index>` carrier.
 
 ```swift
 enum InductiveKeyPath {                                    // caseless namespace enum
-    @GADT(namespace: InductiveKeyPath)
-    enum Signature<Root, Next, Value>: KeyPathAccessing {  // spec + user's DOMAIN protocol
-        case leaf(KeyPath<Root, Value>)
-        case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
+    @GADT(namespace: InductiveKeyPath.self, operations: KeyPathOperations.self)
+    enum Signature<Root, Next, Value> {                    // bare case list — no marker protocol
+        case leaf(step: KeyPath<Root, Value>, name: String)
+        case branch(step: KeyPath<Root, Next>, name: String, tail: Inductive<Next, Value>)
     }
 }
 // Generated peers, nested inside the namespace:
-//   protocol Induction<Root, Value>: KeyPathAccessing, InductiveElement { … }
+//   protocol Induction<Root, Value>: KeyPathOperations, InductiveElement { … }
 //   enum Match: Sendable { case leaf; case branch }
 //   protocol Visitor { … visitLeaf … visitBranch … }
-//   struct Leaf<Root, Value>: Induction { … }
+//   struct Leaf<Root, Value>: Induction { … public init(…) … }
 //   struct Branch<Root, Next, Tail: Induction>: Induction where Tail.Root == Next { … }
-// plus match / fold / accept wired on each struct.
+// plus match / fold / accept and a public memberwise init wired on each struct.
 ```
 
 **Three roles, three names — keep them distinct:**
@@ -411,20 +411,22 @@ enum InductiveKeyPath {                                    // caseless namespace
 | `Induction` | the generated per-namespace *family bound* protocol every case struct conforms to |
 | `InductiveKeyPath` / `InductiveCasePath` | the caseless *namespace container* the peers are emitted into |
 
-The target domain protocol is the first non-system protocol in the enum's inheritance
-clause. The `namespace:` argument is **required** — a peer macro cannot read its enclosing
-type's name. Each `Inductive<…>` slot is lifted to a constrained generic tail (`Tail: Induction`
-with `where` requirements from its index pack), resolving the Plan 2.10 `Branch` blocker
-(a Swift enum case cannot declare a per-case free type parameter like `Next`). The enum's
-access modifier and extra conformances (`@unchecked Sendable`, `Equatable`, `Hashable`) are
-propagated to every generated struct. An `Inductive` in a function-argument (negative)
+The `namespace:` argument is **required** — a peer macro cannot read its enclosing type's name.
+`operations:` is **optional**: it names the protocol `Induction` refines (in place of the retired
+inheritance-clause domain protocol); omit it for a family whose `Induction` refines only
+`InductiveElement`. Each `Inductive<…>` slot is lifted to a constrained generic tail
+(`Tail: Induction` with `where` requirements from its index pack), resolving the Plan 2.10 `Branch`
+blocker (a Swift enum case cannot declare a per-case free type parameter like `Next`). Any
+conformances written on the spec enum's inheritance clause (`@unchecked Sendable`, `Equatable`,
+`Hashable`) propagate to every generated struct. An `Inductive` in a function-argument (negative)
 position is a strict-positivity error.
 
-Note: `@GADT` was **not** dogfooded onto the shipping `InductiveKeyPath`/`InductiveCasePath`
-`Leaf`/`Branch` structs — Plan 2.13 Phase 3 halted at its go/no-go gate because the
-`@BorrowedWitness` surface on the element protocols cannot be regenerated on a `@GADT`-emitted
-`Induction` peer. The hand-written structs remain authoritative; the macro's generation is
-validated by the `Chain`/`Tree` fixtures in `GADTExamples`.
+As of 0.2.14 `@GADT` **is** dogfooded onto the shipping `InductiveKeyPath`/`InductiveCasePath`
+`Leaf`/`Branch`/`Match` families — they are now generated from bare `@GADT` `Signature` enums, and
+`InductiveKeyPathElement`/`InductiveCasePathElement` (and the `*Visitor` protocols) are typealiases
+to the generated `Induction`/`Visitor`. Observable requirements live on the operations protocols
+(`KeyPathOperations`/`CasePathOperations`), each decorated with `@BorrowedWitness` to deliver
+`withBorrowedWitness`. The vestigial `First` associated type was removed.
 
 ---
 

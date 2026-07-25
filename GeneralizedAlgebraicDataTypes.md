@@ -10,20 +10,28 @@
 > `~Escapable` lifetime scope, `MutableBorrowedP`/`withMutableBorrowedWitness`, non-generic
 > function and subscript vtable slots, and diagnostics for static/init/inheritance/async
 > requirements.
-> `@GADT` macro **(redesigned 0.2.13, Plan 2.13)** generates the full mechanical induction
-> scaffolding from a readable ADT `Signature` enum: the family-bound `Induction` protocol
-> (refining the user's domain protocol and `InductiveElement`), the parameter-free `Match`
-> discriminator, the `Visitor` protocol, one struct per case with each recursive slot marked
-> `Inductive<…>` lifted to a constrained generic tail (the fold = catamorphism / visitor =
-> F-algebra framing), and `match`/`fold`/`accept` wiring — the user writes only the domain
-> semantics. This resolves the Plan 2.10 `Branch` generic-parameter (OQ3) blocker via the
-> `Inductive` marker's index pack. The redesign requires `@GADT(namespace:)`, drops the 0.2.10
-> deprecation extension, and replaces `any P` recursive slots with generic tails (breaking; see
-> `Evolution.md`). Generation is validated by the `Chain`/`Tree` fixtures in `GADTExamples`;
-> dogfooding onto `InductiveKeyPath`/`InductiveCasePath` was **not** performed — that migration
-> (Plan 2.13 Phase 3) halted at its go/no-go gate because the `@BorrowedWitness` surface on the
-> element protocols cannot be regenerated on a `@GADT`-emitted peer, so the hand-written
-> `Leaf`/`Branch` structs remain authoritative.
+> `@GADT` macro **(redesigned 0.2.13, Plan 2.13; dogfooded 0.2.14, Plan 2.14)** generates the
+> full mechanical induction scaffolding from a bare ADT `Signature` enum — a pure case list: the
+> family-bound `Induction` protocol (refining an optional `operations:` protocol and
+> `InductiveElement`), the parameter-free `Match` discriminator, the `Visitor` protocol, one struct
+> per case with each recursive slot marked `Inductive<…>` lifted to a constrained generic tail (the
+> fold = catamorphism / visitor = F-algebra framing), and `match`/`fold`/`accept` wiring — the user
+> writes only the domain semantics. This resolves the Plan 2.10 `Branch` generic-parameter (OQ3)
+> blocker via the `Inductive` marker's index pack. The redesign requires `@GADT(namespace:)`, drops
+> the 0.2.10 deprecation extension, and replaces `any P` recursive slots with generic tails
+> (breaking; see `Evolution.md`).
+>
+> **Dogfooding is now complete (Plan 2.14 Phase 3).** The `InductiveKeyPath` and `InductiveCasePath`
+> families ARE `@GADT`-generated — the hand-written `Leaf`/`Branch` structs are gone; the `Signature`
+> spec enum in each module is the sole authoritative source. The Plan 2.13 `@BorrowedWitness` blocker
+> — that the borrowed-existential surface could not be regenerated on a `@GADT`-emitted peer — was
+> resolved by the new `@GADT(operations:)` argument: a hand-written operations protocol
+> (`KeyPathOperations` / `CasePathOperations`) names the family's observable requirements (the
+> composed `keyPath`, cut-eliminated `componentKeyPaths`, `match`, and for case paths `preview` /
+> `review` / `isEqual`), and `@BorrowedWitness` is applied to THAT protocol — where its `extension`
+> role (`withBorrowedWitness`) works normally. The generated `Induction` refines the operations
+> protocol, so the whole family inherits both the observable operations and the zero-heap borrowed
+> witness. Generation is also validated by the `Chain`/`Tree` fixtures in `GADTExamples`.
 
 ## How to Read This Document
 
@@ -258,15 +266,19 @@ than an enum case. The existential type variable of each constructor becomes a
 concrete type parameter of that struct, determined at the call site (macro
 expansion time) rather than at runtime:
 
+These two structs are now emitted by `@GADT` from the `Signature` spec enum (see the status note
+above and §2.2); the sketch below shows the shape the macro produces. Leaf-vs-branch is
+discriminated at runtime by `match: Match`, not by any associated type:
+
 ```swift
 public enum InductiveKeyPath {
     // Leaf constructor — KeyPath<Root, Value> → InductivePath root value
     public struct Leaf<Root, Value>: InductiveKeyPathElement {
         public typealias Root  = Root
         public typealias Value = Value
-        public typealias First = Value    // leaf: no intermediate; First == Value
         public let step: KeyPath<Root, Value>
         public var keyPath: KeyPath<Root, Value> { step }
+        public var match: Match { .leaf }
     }
 
     // Branch constructor — introduces Next concretely via the type parameter;
@@ -276,12 +288,12 @@ public enum InductiveKeyPath {
     {
         public typealias Root  = Root
         public typealias Value = Tail.Value   // Value flows up from the tail
-        public typealias First = Next         // first intermediate type, statically known
         public let step: KeyPath<Root, Next>
         public let tail: Tail
         public var keyPath: KeyPath<Root, Value> {
             step.appending(path: tail.keyPath)
         }
+        public var match: Match { .branch }
     }
 }
 ```
@@ -323,57 +335,74 @@ type IS the proof.
 | `Branch a next b` | `InductivePath a b` | `InductiveKeyPath.Branch<A, Next, Tail>` where `Tail: InductiveKeyPathElement, Tail.Root == Next, Tail.Value == B` |
 | Existential `next` in `Branch` | universally quantified in return type | concrete type param in `InductiveKeyPath.Branch<Root, Next, Tail>`, resolved at macro expansion |
 
-### 2.4 The `First` Associated Type
+### 2.4 Leaf-vs-Branch Discrimination (`Match`, not `First`)
 
 The current `InductiveKeyPath<Root, Next, Value>` exposes `Next` at the top
 level because the enum carries it. With the GADT structs, `Next` lives inside
-`InductiveKeyPath.Branch` as its second type parameter. To preserve the `DependentTypes` /
-`InductiveTypes` machinery that currently uses `D.Next`, the protocol gains a
-`First` associated type:
+`InductiveKeyPath.Branch` as its second type parameter — invisible at the
+`(Root, Value)` protocol surface, and that is intentional.
+
+An earlier design (0.2.10) added a `First` associated type (`== Next` for
+branches, `== Value` for leaves) to expose the first hop at the protocol level.
+**`First` has since been dropped entirely** (Plan 2.14). The element protocol no
+longer declares it, and neither `DependentTypes` nor any surviving machinery
+references it. Leaf-vs-branch is instead discriminated at runtime by the
+parameter-free `match: Match` discriminator (§4), a plain
+`enum Match { case leaf; case branch }`:
 
 ```swift
 public protocol InductiveKeyPathElement<Root, Value> {
     associatedtype Root
     associatedtype Value
-    associatedtype First    // == Next for branches, == Value for leaves
     var keyPath: KeyPath<Root, Value> { get }
+    var match: InductiveKeyPath.Match { get }   // .leaf or .branch
 }
 
-// InductiveKeyPath.Leaf.First = Value  (terminal; no intermediate)
-// InductiveKeyPath.Branch.First = Next (the first hop's target type)
+// InductiveKeyPath.Leaf.match   == .leaf
+// InductiveKeyPath.Branch.match == .branch
 ```
 
-`DependentTypes` and `InductiveTypes` are updated to use `.First` in place of
-`.Next`:
-
-```swift
-public extension DependentTypes where D: InductiveKeyPathElement {
-    static var first: D.First.Type { D.First.self }  // was: next
-}
-```
+`DependentTypes` is a bare type-indexed family (`associatedtype D; static var value: D`)
+and never referred to the element's first hop, so nothing there changed when
+`First` was removed.
 
 ### 2.5 Protocol Surface Summary
 
+The family is now `@GADT`-generated (see the status note). The observable requirements live on a
+hand-written `operations:` protocol; `@GADT` generates `Induction` (aliased as
+`InductiveKeyPathElement`) refining it and `InductiveElement`:
+
 ```swift
-// Unchanged name; updated associated types:
-public protocol InductiveKeyPathElement<Root, Value>: Sendable, ~Copyable, ~Escapable {
-    associatedtype Root:  ~Copyable & ~Escapable
-    associatedtype Value: ~Copyable & ~Escapable
-    associatedtype First: ~Copyable & ~Escapable  // NEW: replaces Next at top level
+// Hand-written operations protocol — the observable family requirements.
+// @BorrowedWitness is applied HERE, so the family gets a zero-heap withBorrowedWitness.
+@BorrowedWitness
+public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
+    associatedtype Root
+    associatedtype Value
     var keyPath: KeyPath<Root, Value> { get }
     /// Property names in root-to-value order; identity hops cut-eliminated.
     var componentKeyPaths: [String] { get }
+    /// The GADT constructor discriminator (.leaf / .branch).
+    var match: InductiveKeyPath.Match { get }
 }
 
-// Two concrete GADT constructors — stack-allocated, zero heap:
+// Generated by @GADT(operations: KeyPathOperations.self); refines KeyPathOperations
+// and InductiveElement, and adds the match/fold/accept induction scaffolding.
+// The historical spelling is preserved via a typealias:
+public typealias InductiveKeyPathElement = InductiveKeyPath.Induction
+
+// Two @GADT-generated concrete constructors — stack-allocated, zero heap:
 // InductiveKeyPath.Leaf<Root, Value>: InductiveKeyPathElement
 // InductiveKeyPath.Branch<Root, Next, Tail: InductiveKeyPathElement>: InductiveKeyPathElement
 //     where Tail.Root == Next
-
-// Type-erased form for heterogeneous storage (Next fully erased; 2 params):
-public struct AnyInductiveKeyPath<Root, Value>: InductiveKeyPathElement { ... }
-// Wraps any InductiveKeyPathElement<Root, Value>; heap-allocates at the erasure site.
 ```
+
+> **Historical:** an earlier draft added a `First` associated type
+> (`~Copyable & ~Escapable`, "replaces Next at top level") to the element
+> protocol. `First` was dropped in Plan 2.14 — see §2.4. There is no
+> `AnyInductiveKeyPath` type-erased struct either (removed in 0.2.9); use
+> `any InductiveKeyPathElement<Root, Value>` for existential storage or
+> `withBorrowedWitness` for allocation-free scoped access.
 
 ### 2.6 Phase A Checklist — GADT Encoding  *(Plan 6)*
 
@@ -386,11 +415,11 @@ constructed path carries no heap allocation.
 
 - [x] Define `InductiveKeyPath.Leaf<Root, Value>` conforming to `InductiveKeyPathElement`
 - [x] Define `InductiveKeyPath.Branch<Root, Next, Tail>` conforming to `InductiveKeyPathElement`
-- [x] Add `First` associated type to `InductiveKeyPathElement` protocol
-- [x] Update `InductiveKeyPath.Leaf.First = Value`; `InductiveKeyPath.Branch.First = Next`
-- [x] Define `AnyInductiveKeyPath<Root, Value>` as type-erased wrapper; retire the 3-param enum
-- [x] Update `DependentTypes` extension to use `First` instead of `Next`
-- [x] Retire `InductiveTypes` protocol in favour of `First`
+- [x] ~~Add `First` associated type to `InductiveKeyPathElement` protocol~~ *(superseded — `First` dropped in Plan 2.14; discriminate via `match: Match`)*
+- [x] ~~Update `InductiveKeyPath.Leaf.First = Value`; `InductiveKeyPath.Branch.First = Next`~~ *(superseded — see §2.4)*
+- [x] ~~Define `AnyInductiveKeyPath<Root, Value>` as type-erased wrapper~~; retire the 3-param enum *(erased struct later removed in 0.2.9)*
+- [x] ~~Update `DependentTypes` extension to use `First` instead of `Next`~~ *(superseded — `DependentTypes` never referenced the first hop)*
+- [x] Retire `InductiveTypes` protocol
 - [x] Update `#inductive` macro to always emit
       `InductiveKeyPath.Branch(step:, tail: InductiveKeyPath.Branch(step:, tail: InductiveKeyPath.Leaf(step:)))`
 - [x] Return type of `#inductive` is `AnyInductiveKeyPath<Root, Value>`
@@ -426,7 +455,6 @@ The generic GADT constructors are then:
 public struct InductiveLeaf<S: InductiveStep>: InductiveElement {
     public typealias Root  = S.Root
     public typealias Value = S.Value
-    public typealias First = S.Value    // leaf: no intermediate; First == Value
     public let step: S
 }
 
@@ -435,7 +463,6 @@ public struct InductiveBranch<S: InductiveStep, Tail: InductiveElement>: Inducti
 {
     public typealias Root  = S.Root
     public typealias Value = Tail.Value
-    public typealias First = S.Value    // first intermediate type, statically known
     public let step: S
     public let tail: Tail
 }
@@ -462,7 +489,7 @@ structs are shared — no per-plan re-implementation of the inductive spine.
 ### 2a.3 Semantic Operations Are Step-Specific
 
 The generic `InductiveLeaf`/`InductiveBranch` structs carry only structural information
-(`step`, `tail`, `First`). Semantic operations are added via conditional conformances
+(`step`, `tail`). Semantic operations are added via conditional conformances
 or protocols specific to each step type:
 
 - `KeyPath<Root, Value>` steps → `var keyPath: KeyPath<Root, Value>` via `appending(path:)`
@@ -625,7 +652,6 @@ The protocol gains a `Components` associated type:
 public protocol InductiveKeyPathElement<Root, Value>: ... {
     associatedtype Root
     associatedtype Value
-    associatedtype First
     associatedtype Components   // NEW: statically-typed product of names
     var keyPath: KeyPath<Root, Value> { get }
     var componentKeyPaths: [String] { get }  // erasure; kept for cross-type algebra operators
@@ -667,7 +693,7 @@ The two concrete forms serve different purposes and coexist:
 
 ```mermaid
 graph TD
-    P["Protocol Layer (shared)<br/>InductiveKeyPathElement&lt;Root, Value&gt;<br/>+ First, keyPath, _firstComponent, _dropFirstThen, isSuperpath ..."]
+    P["Protocol Layer (shared)<br/>InductiveKeyPathElement&lt;Root, Value&gt;<br/>+ match, keyPath, _firstComponent, _dropFirstThen, isSuperpath ..."]
     G["GADT Constructors<br/>InductiveKeyPath.Leaf<br/>InductiveKeyPath.Branch<br/>No any, no heap<br/>Unique type per path"]
     TE["Type-Erased Form<br/>AnyInductiveKeyPath&lt;R,V&gt;<br/>Wraps any InductiveKeyPathElement<br/>Heap at erasure site<br/>Heterogeneous storage"]
     P --> G
@@ -1329,7 +1355,8 @@ construction.
 | **InductiveKeyPath.Leaf** | Leaf GADT constructor for `KeyPath` steps — a single-hop path; specialization of `InductiveLeaf`; nested inside the caseless `enum InductiveKeyPath` namespace |
 | **InductiveKeyPath.Branch** | Branch GADT constructor for `KeyPath` steps — a head hop plus a statically-typed tail; specialization of `InductiveBranch`; nested inside the caseless `enum InductiveKeyPath` namespace |
 | **AnyInductiveKeyPath** | *(removed in 0.2.9)* 2-param type-erased wrapper for heterogeneous storage; retired because `Match.branch` no longer needs a nameable payload type; use `any InductiveKeyPathElement<Root,Value>` for existential storage or `withBorrowedWitness` for allocation-free scoped access |
-| **First** | Associated type on `InductiveKeyPathElement` giving the first intermediate type (= `Next` for branches, = `Value` for leaves) |
+| **First** | *(removed in Plan 2.14)* An associated type once proposed on `InductiveKeyPathElement` to give the first intermediate type (= `Next` for branches, = `Value` for leaves); dropped — leaf-vs-branch is discriminated by `match: Match` (§2.4) |
+| **operations: protocol** | Hand-written protocol (`KeyPathOperations` / `CasePathOperations`) naming a family's observable requirements; passed to `@GADT(operations:)` so the generated `Induction` refines it. `@BorrowedWitness` is applied to it, giving the family a zero-heap `withBorrowedWitness` (its extension role works normally on a hand-written protocol) |
 | **Getter** | An optic that reads exactly one value; `InductiveKeyPath` conforms |
 | **Lens** | A Getter that also supports lawful write/modify; `InductiveWritableKeyPath` conforms |
 | **Prism** | An optic for sum types — `preview` (may fail) + `review` (always succeeds); `InductiveCasePath` conforms |
