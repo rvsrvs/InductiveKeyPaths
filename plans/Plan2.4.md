@@ -166,7 +166,7 @@ side. When the first component is `Cases` (or any uppercase-leading component), 
 the effective root. The resulting anchor key path is expressed as an absolute key path to
 `Root.Cases`:
 
-```
+```text
 #inductive(\Root1.Cases.branch.left)
   → root = "Root1", components = ["Cases", "branch", "left"]
   → drain "Cases" → effectiveRoot = "Root1.Cases", remaining = ["branch", "left"]
@@ -996,7 +996,7 @@ Phase 6 checklist all `[x]`.
 6. Run `/context-review`; resolve all Must-fix items.
 7. Add CHANGELOG entry:
 
-   ```
+   ```text
    ## [0.2.4] — 2026-07-17
 
    ### Added
@@ -1047,7 +1047,7 @@ Phase 7 checklist all `[x]`.
 2. Stage any files not yet committed.
 3. Commit with message:
 
-   ```
+   ```text
    Plan 2.4 · Phase 8 — Commit & Tag
 
    Adds #inductive macro overloads for CasePath → InductiveCasePath and

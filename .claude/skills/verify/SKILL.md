@@ -10,7 +10,7 @@ Diamond orchestrator — fans out three review dimensions in parallel, synthesis
 
 ## Arguments
 
-```
+```text
 /verify [--effort low|full] [--phase PLAN-PHASE]
 ```
 
@@ -103,7 +103,7 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
 
    Report format:
 
-   ```
+   ```text
    VERDICT: GO | NO-GO
 
    DIMENSIONS RUN: code-review, vision-consistency-review[, phase-review]

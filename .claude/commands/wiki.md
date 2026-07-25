@@ -24,7 +24,7 @@ Persistent knowledge management powered by Claude Code. Maintains a structured w
 
 ## Arguments
 
-```
+```text
 /wiki ingest <source>        Process source, create/update wiki pages
 /wiki query <question>       Search wiki (two-stage via hub index), synthesize answer
 /wiki prune [--months N]     LRU-Demote: evict cold pages from the live index (default 6 months)
@@ -330,7 +330,7 @@ A routing line is `[[link]] -- description #tags`, one per child page.
 
 Logseq (outliner):
 
-```
+```text
 - ## Tech
   - ### Index
     - [[Tech/Strapi]] -- Strapi 5 CMS, ports, deploy + migration gotchas #strapi #deploy
@@ -341,7 +341,7 @@ Logseq (outliner):
 
 Obsidian (flat markdown):
 
-```
+```markdown
 ## Tech
 
 ### Index
@@ -366,7 +366,7 @@ Page: `Reference/Access-Log` (`Wiki___Reference___Access-Log.md` / `Reference/Ac
 
 Logseq:
 
-```
+```text
 - access-log:: true
 - type:: reference
 - ## Log (append-only, newest at bottom)
@@ -376,7 +376,7 @@ Logseq:
 
 Obsidian:
 
-```
+```markdown
 ---
 access-log: true
 type: reference

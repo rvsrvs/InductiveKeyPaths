@@ -63,7 +63,7 @@ Macros:
 
 ## GADT type hierarchy
 
-```
+```text
 InductiveKeyPathElement<Root, Value>          — base protocol, Sendable, Hashable
 ├── InductiveKeyPath.Leaf<Root, Value>        — single-hop key path (First == Value)
 └── InductiveKeyPath.Branch<Root, Next, Tail> — multi-hop (First == Next)

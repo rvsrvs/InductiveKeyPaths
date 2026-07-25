@@ -33,7 +33,7 @@ Use the Agent tool with this prompt:
 > **Step 4 — Aggregate and report**
 > Format output as:
 >
-> ```
+> ```text
 > ## Package Standards Review — <effort>
 > ### Summary
 > - Targets reviewed: N / exempt: M / files: K / violations: V
@@ -58,7 +58,7 @@ Review every Swift source file in the package against the project's `coding-stan
 
 ## Invocation
 
-```
+```text
 /package-standards-review --low
 /package-standards-review --full
 ```
@@ -127,7 +127,7 @@ Effort level reference for each agent:
 
 Collect all agent results. Format the final report as follows:
 
-```
+```text
 ## Package Standards Review — <effort level>
 
 ### Summary
@@ -152,7 +152,7 @@ FIX:  func register() async -> Void
 
 If no violations are found across all targets:
 
-```
+```text
 ## Package Standards Review — <effort level>
 All N files across M targets: no violations found.
 ```

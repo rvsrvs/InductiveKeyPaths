@@ -634,7 +634,7 @@ Phase 5 checklist all `[x]`.
 2. Stage any files not yet committed.
 3. Commit with message:
 
-   ```
+   ```text
    Plan 2.3 · Phase 6 — Commit & Tag
 
    Separates all InductiveCasePath and @Prism work into a parallel target

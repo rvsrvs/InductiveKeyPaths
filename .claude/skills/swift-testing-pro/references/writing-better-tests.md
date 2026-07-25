@@ -199,7 +199,7 @@ In test targets, you can add `CustomTestStringConvertible` conformances to custo
 
 For example, without this conformance a test that catches a `parentalControlsDisallowed` error might result in output like this:
 
-```
+```text
 Test patchMatchThrows() recorded an issue at ThrowingTests.swift:61:6: Caught error: parentalControlsDisallowed
 ```
 

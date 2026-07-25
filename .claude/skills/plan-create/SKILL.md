@@ -7,7 +7,7 @@ description: This skill should be used when the user asks to create or draft a n
 
 ## Invocation
 
-```
+```text
 /plan-create <N> "<one-line description>"
 ```
 
@@ -44,7 +44,7 @@ Project Scout agent prompt:
 >
 > Run `git bug ls` and note any open issues. Read each reference document fully. Return this structured summary and nothing else:
 >
-> ```
+> ```text
 > PROJECT_PURPOSE: <one paragraph from the purpose statement>
 >
 > REFERENCE_DOCS:

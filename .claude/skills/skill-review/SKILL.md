@@ -118,7 +118,7 @@ If the output is `MISSING` or starts with `STALE`:
 
 Invoke the `skill-graph` skill with arguments:
 
-```
+```text
 --focus <SKILL_NAME> --output .claude/skills/<SKILL_NAME>/graph.md
 ```
 

@@ -12,7 +12,7 @@ Skills are modular packages that extend Claude's capabilities by providing speci
 
 ## Anatomy of a Skill
 
-```
+```text
 skill-name/
 ├── SKILL.md (required)
 │   ├── YAML frontmatter  — name, description, sources (optional)

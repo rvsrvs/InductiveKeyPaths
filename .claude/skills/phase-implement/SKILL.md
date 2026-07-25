@@ -110,7 +110,7 @@ Phase Scout agent prompt:
 >
 > Return this structured brief and nothing else:
 >
-> ```
+> ```text
 > PLAN: [M]  PHASE: [N]
 > PHASE_TITLE: <title>
 > PHASE_GOAL: <one sentence>
@@ -300,7 +300,7 @@ so the tag lands on the master merge commit — not on the worktree branch.
 
 After recording the phase-ledger entry, invoke `/land-branch`:
 
-```
+```text
 /land-branch [flags]
 ```
 

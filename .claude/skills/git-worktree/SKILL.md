@@ -115,7 +115,7 @@ git bug pull
 
 This syncs deferred issues filed in other worktrees or sessions. A failure here is non-blocking — report it but continue.
 
-```
+```text
 Worktree ready at <full-path>
 Build: clean (0 errors, 0 warnings)
 Open bugs: N (run `git bug ls` to review)

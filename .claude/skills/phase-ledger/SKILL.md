@@ -13,7 +13,7 @@ Maintains a durable scratch record of completed phases so multi-phase runs can s
 
 Add this path to `.gitignore`:
 
-```
+```text
 .claude/progress/
 ```
 

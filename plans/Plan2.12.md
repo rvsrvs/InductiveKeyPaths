@@ -20,19 +20,19 @@ No Swift source files are modified. All deliverables are `.claude/` skills, scri
 
 The ideas in this plan derive from the graph-engineering article published at:
 
-```
+```text
 https://x.com/0xCodez/status/2079165300625330317
 ```
 
 Fetch and read this article using the `/x-reader` skill created in Phase 1:
 
-```
+```text
 /x-reader https://x.com/0xCodez/status/2079165300625330317
 ```
 
 A distilled summary of its 14 principles lives permanently at:
 
-```
+```text
 .claude/skills/x-reader/references/graph-engineering-with-claude.md
 ```
 
@@ -452,7 +452,7 @@ Phase 4 checklist all `[x]`.
 
    In the final-phase section, replace the inline push/PR/merge sequence with:
 
-   ```
+   ```text
    /land-branch [flags derived from phase-implement arguments]
    ```
 
@@ -472,7 +472,7 @@ Phase 4 checklist all `[x]`.
 
    Replace the direct `/code-review` invocation with:
 
-   ```
+   ```text
    /verify --effort low
    ```
 
@@ -571,7 +571,7 @@ Phase 6 checklist all `[x]`.
    they meet all `skill-creator` standards and fixes any Must-fix findings before final
    export):
 
-   ```
+   ```text
    /skill-creator x-reader
    /skill-creator verify
    /skill-creator plan-lifecycle
@@ -658,7 +658,7 @@ Phase 7 checklist all `[x]`.
 1. Stage any files not yet committed.
 2. Commit with message:
 
-   ```
+   ```text
    Plan 2.12 · Phase 8 — Commit & Tag
 
    Delivers four meta-skills (x-reader, verify, plan-lifecycle, land-branch)

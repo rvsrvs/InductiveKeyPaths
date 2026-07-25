@@ -755,7 +755,7 @@ Confirm module exports are correct for all new types, verify public API document
 
 `CHANGELOG.md` gains a `0.2.6` section:
 
-```
+```text
 ## [0.2.6] — GADT KeyPath and CasePath Constructors
 
 ### Added

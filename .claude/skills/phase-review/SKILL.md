@@ -10,7 +10,7 @@ Verifies that a single committed phase delivered exactly what was planned.
 
 ## Invocation
 
-```
+```bash
 /phase-review PLAN-PHASE
 # e.g. /phase-review 2.5-3
 # Parse with: bash .claude/skills/phase-implement/scripts/parse-args.sh <args>

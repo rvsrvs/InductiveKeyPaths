@@ -1002,7 +1002,7 @@ structure that enables the path algebra.
 Each macro generates both the Layer 1 protocol normalization and the Layer 2 value-level
 inductive structure:
 
-```
+```text
 @Lens              on a struct property  → (Plan 3) Layer 1: WritableLensTypes conformance
                                                     Layer 2: InductiveWritableKeyPath statics
 
@@ -1128,7 +1128,7 @@ law-abiding nature is guaranteed by macro generation from the structural type.
 
 The Store comonad formulation makes the connection precise:
 
-```
+```text
 Store<A, S> = A × (A → S)
            = StructuralProduct<A, StructuralExponential<A, S>>
 
@@ -1223,13 +1223,13 @@ system:
 **P9 — GADT round-trip**
 For every `InductiveKeyPath.Leaf<Root, Value>` with step `kp`:
 
-```
+```swift
 InductiveKeyPath.Leaf(step: kp).keyPath == kp
 ```
 
 For every `InductiveKeyPath.Branch<Root, Next, Tail>` with step `s` and tail `t`:
 
-```
+```swift
 InductiveKeyPath.Branch(step: s, tail: t).keyPath == s.appending(path: t.keyPath)
 ```
 
@@ -1240,7 +1240,7 @@ allocation occurs during construction, access, or comparison.
 **P11 — Prism round-trip (preview∘review)**
 For every `InductiveCasePath.Leaf<Root, Value>` or `InductiveCasePath.Branch<Root, Next, Value>` and every `a: Value`:
 
-```
+```swift
 casePath.preview(casePath.review(a)) == .some(a)
 ```
 
@@ -1248,7 +1248,7 @@ casePath.preview(casePath.review(a)) == .some(a)
 For every `InductiveCasePath.Leaf<Root, Value>` or `InductiveCasePath.Branch<Root, Next, Value>` and every `s: Root` where
 `casePath.preview(s) != nil`:
 
-```
+```swift
 casePath.review(casePath.preview(s)!) == s  (up to structural equality)
 ```
 
@@ -1256,20 +1256,20 @@ casePath.review(casePath.preview(s)!) == s  (up to structural equality)
 For every `InductiveWritableKeyPath<Root, Next, Value>`, every `s: Root`, and
 every `a: Value`:
 
-```
+```swift
 lens.get(lens.set(s, a)) == a
 ```
 
 **P14 — Lens set∘get**
 
-```
+```swift
 lens.set(s, lens.get(s)) == s
 ```
 
 **P15 — Lens set∘set**
 For every `a1, a2: Value`:
 
-```
+```swift
 lens.set(lens.set(s, a1), a2) == lens.set(s, a2)
 ```
 

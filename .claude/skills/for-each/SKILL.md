@@ -36,7 +36,7 @@ That's the entire mechanic. This skill is about when to apply it and how to stru
 
 ## Decision guide
 
-```
+```text
 If N == 1, dispatch a single subagent directly.
 If items are independent, use parallel-agents instead (all items at once, faster).
 If item N+1 depends on item N's result, use for-each (this skill — sequential subagents).
@@ -128,7 +128,7 @@ Apply the same principle: determine a category from available metadata (file ext
 
 ## Loop structure
 
-```
+```text
 Checkpoint: .claude/checkpoints/<loop-name>.md  (new | resuming from item N)
 Items: [item1, item2, item3, ...]  (N total)
 Findings so far: []
@@ -165,7 +165,7 @@ Each subagent prompt must be self-contained — it has no memory of the current 
 
 ### Template — per-file review subagent
 
-```
+```text
 Read <file> using the appropriate read tool.
 
 Item category: <category>   ← determined by the orchestrator before dispatch
@@ -195,7 +195,7 @@ For Swift projects, see `references/swift-coding-standards-template.md` for a co
 
 Decide at the start whether to continue after a violation or stop:
 
-```
+```text
 — Dispatching subagent 1 of N: file1.swift —
 ← subagent returns: violation found
 [checkpoint updated: file1.swift ✓]

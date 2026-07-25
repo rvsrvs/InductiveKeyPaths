@@ -7,13 +7,13 @@ description: This skill should be used when a PlanN.md plan has remaining phases
 
 ## Invocation
 
-```
+```text
 /plan-implement <PLAN> [--end-phase N] [--pause-before-pr] [--pause-before-merge] [--resume wf_ID]
 ```
 
 Examples:
 
-```
+```text
 /plan-implement 2.5                           # all remaining phases
 /plan-implement 2.5 --end-phase 3             # stop after Phase 3 committed
 /plan-implement 2.5 --pause-before-pr         # stop before push/PR
@@ -68,7 +68,7 @@ eval "$(bash "$REPO/.claude/skills/plan-implement/scripts/parse-args.sh" <args>)
 
 Invoke using the `Workflow` tool (a built-in Claude Code primitive that runs `.claude/workflows/*.js` scripts). See Claude Code's built-in `Workflow` and `AskUserQuestion` tool schemas for parameter details. Both are available as native tools in any Claude Code session.
 
-```
+```text
 If RESUME_RUN_ID is non-empty:
   Workflow({name: 'plan-implement', args: {plan: PLAN, endPhase: END_PHASE,
            pauseBeforePR: PAUSE_BEFORE_PR, pauseBeforeMerge: PAUSE_BEFORE_MERGE},

@@ -250,7 +250,7 @@ Phase 1 checklist all `[x]`.
 
    Expected output:
 
-   ```
+   ```text
    wiki_path: .
    memory_path: ~/.claude/projects/-Users-rvs-tmp-Typesafety-InductiveKeyPath/memory
    ```
@@ -441,7 +441,7 @@ Phase 2 checklist all `[x]`.
 
    Append to `/Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/wiki/.gitignore`:
 
-   ```
+   ```text
    /wiki/
    ```
 

@@ -9,13 +9,13 @@ For any case path `cp` with `Root` and `Value`:
 
 **Law 1 — preview-after-review (embed then extract is identity):**
 
-```
+```swift
 cp.preview(cp.review(value)) == value   for all value: Value
 ```
 
 **Law 2 — review-after-preview (extract then embed is identity on matched cases):**
 
-```
+```swift
 if let v = cp.preview(root) { cp.review(v) == root }   for all root: Root
 ```
 

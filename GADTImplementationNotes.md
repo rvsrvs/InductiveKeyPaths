@@ -296,7 +296,7 @@ The analysis pointed toward three macros worth implementing:
 
 The design space reduces to this hierarchy:
 
-```
+```text
 Free category (InductiveKeyPath)
   ↕ fold / catamorphism
 Optic algebra (Lens, Prism, Traversal)

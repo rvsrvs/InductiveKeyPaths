@@ -630,7 +630,7 @@ operators.
 
 `CasePathable` is to enum cases what the Swift compiler is to struct fields:
 
-```
+```text
 Struct fields  → Swift compiler  → KeyPath<Root, Value>    (generators of the free lens category)
 Enum cases     → CasePathable    → CaseKeyPath<Root, Value> (generators of the free Kleisli category)
 ```
@@ -786,7 +786,7 @@ classify(div, full)         // .superpath
 `DependentTypes<D>` is the general abstraction "a type that IS a specific value of
 type `D`." `@Lens` and `@Prism` specialise this to GADT path types:
 
-```
+```text
 DependentTypes where D: InductiveKeyPathElement  ← used by @Lens; D is a GADT struct
 DependentTypes where D: InductiveCasePathElement ← used by @Prism; D is a GADT struct
 ```

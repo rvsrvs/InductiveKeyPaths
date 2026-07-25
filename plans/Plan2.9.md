@@ -672,7 +672,7 @@ Phase 5 checklist all `[x]`.
 2. Stage any files not yet committed.
 3. Commit with message:
 
-   ```
+   ```text
    Plan 2.9 · Phase 6 — Commit & Tag
 
    Delivers: Match discriminator redesign (no type params or associated values),

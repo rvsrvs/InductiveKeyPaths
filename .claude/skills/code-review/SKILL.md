@@ -59,7 +59,7 @@ Use the Agent tool with this prompt:
 >
 > **Report format** — for each violation:
 >
-> ```
+> ```text
 > FILE: Sources/Foo.swift:42
 > RULE: @escaping closure prohibited outside macro targets
 > CODE: func register(handler: @escaping () -> Void)
@@ -151,7 +151,7 @@ by more than one dimension), then produce a consolidated report grouped by file.
 
 For each violation found:
 
-```
+```text
 FILE: Sources/Foo.swift:42
 RULE: @escaping closure prohibited outside macro targets
 CODE: func register(handler: @escaping () -> Void)
@@ -164,7 +164,7 @@ If no violations: "No violations found."
 
 If the review agent notices issues in files **not** in the changed-file list, it should include them in a separate `OUT-OF-SCOPE` section at the end of its report:
 
-```
+```text
 OUT-OF-SCOPE:
 FILE: Sources/Foo.swift:42
 ISSUE: <description>

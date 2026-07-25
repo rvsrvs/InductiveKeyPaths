@@ -298,7 +298,7 @@ Plan 2.9 Phase 6 (Commit & Tag) complete `[x]`.
    `VariableDeclSyntax` for a `.static` or `.class` modifier token. Emit a note
    (consistent with existing generic-function notes):
 
-   ```
+   ```text
    @BorrowedWitness: '<name>' is static — excluded from vtable; redeclare as an
    instance computed property or use a separate StaticVTable companion.
    ```
@@ -307,7 +307,7 @@ Plan 2.9 Phase 6 (Commit & Tag) complete `[x]`.
 
 5. **§3 — Init diagnostic.** Enumerate `InitializerDeclSyntax` members. Emit an error:
 
-   ```
+   ```text
    @BorrowedWitness: 'init(...)' is an initializer requirement and cannot be
    represented in the vtable — remove @BorrowedWitness or remove the initializer
    requirement.
@@ -317,7 +317,7 @@ Plan 2.9 Phase 6 (Commit & Tag) complete `[x]`.
    type not in the system-protocol exclusion list (`Sendable`, `Hashable`, `Equatable`,
    `Comparable`, `Codable`, `CustomStringConvertible`, `AnyObject`), emit a note:
 
-   ```
+   ```text
    @BorrowedWitness: '<Proto>' inherits from '<Parent>' — requirements declared in
    '<Parent>' are not collected; apply @BorrowedWitness to '<Parent>' separately
    or redeclare needed requirements in '<Proto>'.
@@ -379,7 +379,7 @@ Plan 2.9 Phase 6 (Commit & Tag) complete `[x]`.
     from `effectSpecifiers.throwsSpecifier != nil`. Generate `throws` closure slots and
     `throws` forwarding methods as specified in D4. Flag `async` with an error diagnostic:
 
-    ```
+    ```text
     @BorrowedWitness: '<func>' is async — async requirements cannot be represented in
     a synchronous vtable; remove @BorrowedWitness or convert the requirement.
     ```
@@ -438,7 +438,7 @@ Plan 2.9 Phase 6 (Commit & Tag) complete `[x]`.
     the protocol does not trigger Step 12's `MutableBorrowedP` generation (because the
     user has not opted in), emit a note:
 
-    ```
+    ```text
     @BorrowedWitness: '<name>' has a setter — only the getter is represented in
     BorrowedP; use withMutableBorrowedWitness for mutable access.
     ```
@@ -916,7 +916,7 @@ Phase 4 checklist all `[x]`.
 2. Stage any files not yet committed.
 3. Commit with message:
 
-   ```
+   ```text
    Plan 2.10 · Phase 5 — Commit & Tag
 
    Delivers: ~Escapable lifetime scope on all BorrowedWitness structs,

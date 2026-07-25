@@ -67,7 +67,7 @@ conformance methods. This plan creates `InductiveKeyPathSyntax` in the same role
 
 The dependency graph after Phase 1:
 
-```
+```text
 InductiveKeyPathMacros  (.macro target)
   ├── InductiveKeyPathSyntax   (new .target — SwiftSyntax helpers)
   ├── SwiftSyntax

@@ -81,7 +81,7 @@ If Phase 1e fails, pause at that step, document the failure, and resolve before 
 
 ### C. Protocol Hierarchy After Plan 1
 
-```
+```text
 OpticTypes<Root, Value>: ~Copyable, ~Escapable
 └── OpticPathTypes<Root, Value, Predecessor>
     ├── LensTypes    (step: KeyPath<Predecessor, Value>)         ← product types / structs
@@ -1068,7 +1068,7 @@ tag marking Plan 1 complete. Phases 1–7 are already individually committed.
 
 **9a. Stage only the files changed by Phase 8:**
 
-```
+```text
 Sources/KeyPathAlgebra/Exports.swift
 Sources/TypeFamilies/TypeFamilies.docc/TypeFamilies.md
 Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md
@@ -1079,7 +1079,7 @@ Plan1.md
 
 **9b. Commit message:**
 
-```
+```text
 Plan 1 · Phase 8 — Exports, Docs, CHANGELOG
 
 Verify type exports via KeyPathAlgebra, update TypeFamilies DocC with the
@@ -1091,7 +1091,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
 
 **9c. Tag `0.1.0` on HEAD:**
 
-```
+```bash
 git tag -a 0.1.0 -m "Plan 1 complete — Prism Protocol Layer"
 git log --oneline -1
 ```

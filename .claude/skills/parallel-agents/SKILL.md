@@ -39,7 +39,7 @@ That's the entire mechanic. This skill is about when to apply it and how to writ
 
 ## Decision guide
 
-```
+```text
 Is this 2+ independent questions / files / topics?
   No  → Single agent or direct tool call
   Yes → Would fixing one likely fix the others?
@@ -60,7 +60,7 @@ Each agent prompt must be self-contained — it has no memory of the current con
 
 ### Template
 
-```
+```text
 Read [FILE or SYMBOL] using XcodeRead / XcodeGrep.
 
 Question: [specific, answerable question]
@@ -72,7 +72,7 @@ Do NOT edit any files.
 
 ### Example — parallel theory check
 
-```
+```text
 Agent 1:
 Read <project reference document A> (path: <path from CLAUDE.md overview table>).
 Find every statement about <topic X>.
@@ -90,7 +90,7 @@ Dispatch both in one response. When they return, compare the excerpts yourself.
 
 ### Example — parallel diagnostics
 
-```
+```text
 Agent 1:
 Run the project's fast-diagnostics tool on <source file A>.
 Return: all diagnostics, or "no issues".

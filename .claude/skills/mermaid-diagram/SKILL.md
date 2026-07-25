@@ -43,7 +43,7 @@ Save two files using a kebab-case name derived from the request:
 
 **`<output-dir>/<name>.mmd`** — raw Mermaid source only (no markdown fences):
 
-```
+```mermaid
 flowchart TD
     A[Start] --> B{Decision}
     B -->|Yes| C[Done]
@@ -103,7 +103,7 @@ Read the rendered PNG and score strictly:
 
 ### Step 5: Output Summary
 
-```
+```text
 ✅ Mermaid diagram generated
 
 Files:

@@ -27,7 +27,7 @@ All three conditions must be true:
 
 A scout is a single subagent dispatched before the main work begins. It reads a defined set of files and returns a compact structured brief. The orchestrator uses the brief exclusively — it does not read the source documents itself.
 
-```
+```text
 Orchestrator
   │
   ├─ dispatch Scout ──► reads [file1, file2, file3, ...]

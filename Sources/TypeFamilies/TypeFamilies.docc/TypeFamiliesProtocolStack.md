@@ -90,7 +90,7 @@ to their metatype.
 
 In a full dependent-type system you would write something akin to:
 
-```
+```text
 Pi (path : KeyPath<Root, Value>), TypeIndexedBy(path)
 ```
 
@@ -327,7 +327,7 @@ types at the same position.
 
 For any `.branch(caseKeyPath: ck, child: tail)`:
 
-```
+```swift
 cp.preview(root) == ck.extract(root).flatMap { tail.preview($0) }
 ```
 

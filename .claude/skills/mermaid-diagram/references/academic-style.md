@@ -8,14 +8,14 @@ When generating `architecture-beta` diagrams, use `junction` nodes as invisible 
 
 ### Without junctions (unpredictable layout)
 
-```
+```mermaid
 lb:R --> L:scim
 lb:R --> L:webapi
 ```
 
 ### With junctions (controlled vertical/horizontal placement)
 
-```
+```mermaid
 junction j_lb_r
 lb:R -- L:j_lb_r
 junction j_scim_l
@@ -32,7 +32,7 @@ Place junctions on all four sides of components to anchor them on the grid.
 
 Use a junction with the `{group}` modifier to position without implying a relationship:
 
-```
+```mermaid
 junction j_acd_t
 j_algolia_proc_b{group}:B -- T:j_acd_t
 j_acd_t:B -- T:acd

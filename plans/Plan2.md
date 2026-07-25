@@ -259,7 +259,7 @@ are logically Plan 1 work and belong under the `0.1.0` milestone.
 
 3. Commit:
 
-   ```
+   ```text
    Plan 1 · Documentation groundwork (retrospective)
 
    Commit 38 modified and 2 deleted files produced during Plan 1 sessions
@@ -1246,7 +1246,7 @@ Stage all Plan 2 changes, create a single commit, and tag `0.2.0`.
 
 3. Commit:
 
-   ```
+   ```text
    Plan 2 · InductiveCasePath + @Prism
 
    Introduces InductiveCasePath<Root, Next, Value> as the value-level parallel

@@ -685,7 +685,7 @@ Phase 4 checklist all `[x]`.
 2. Stage any files not yet committed.
 3. Commit with message:
 
-   ```
+   ```text
    Plan 2.13 · Phase 5 — Commit & Tag
 
    Redesigns @GADT to generate the full induction scaffolding — Induction

@@ -8,7 +8,7 @@ A Swift library providing type-safe optics — Lens, Prism, and Traversal — bu
 
 Pre-built DocC documentation is in `docs/`. To regenerate:
 
-```
+```bash
 swift package generate-documentation
 ```
 

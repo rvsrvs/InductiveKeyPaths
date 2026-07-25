@@ -208,7 +208,7 @@ Phase N-1 checklist all `[x]`.
 2. Stage any files not yet committed.
 3. Commit with message:
 
-   ```
+   ```text
    Plan N · Phase N — Commit & Tag
 
    <2–4 sentence summary of what Plan N delivered>

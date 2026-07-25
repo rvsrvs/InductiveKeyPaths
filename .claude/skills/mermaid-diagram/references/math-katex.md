@@ -14,25 +14,25 @@ Mermaid supports KaTeX (v10.9.0+) for math rendering in flowcharts and sequence 
 
 1. **Wrap math in `$$` delimiters** inside quoted strings:
 
-   ```
+   ```mermaid
    A["$$x^2$$"] -->|"$$\sqrt{x+3}$$"| B("$$\frac{1}{2}$$")
    ```
 
 2. **Node labels with math MUST be quoted**:
 
-   ```
+   ```mermaid
    scaledDot["$$\text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$"]
    ```
 
 3. **Mix text and math** by placing `$$` only around the math portion:
 
-   ```
+   ```mermaid
    layer1["Linear Layer $$W_1 x + b_1$$"]
    ```
 
 4. **Use `\text{}`** for non-math text inside a `$$` block:
 
-   ```
+   ```mermaid
    node["$$\text{Attention}(Q, K, V)$$"]
    ```
 
@@ -53,7 +53,7 @@ Mermaid supports KaTeX (v10.9.0+) for math rendering in flowcharts and sequence 
 
 ## Example: Attention Mechanism
 
-```
+```mermaid
 flowchart TD
     Q["$$Q \in \mathbb{R}^{n \times d_k}$$"]
     K["$$K \in \mathbb{R}^{n \times d_k}$$"]
