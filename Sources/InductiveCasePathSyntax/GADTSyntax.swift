@@ -292,6 +292,37 @@ public extension AttributeSyntax {
     }
 }
 
+// MARK: - AttributeSyntax + witness
+
+/// The three witness-generation modes `@GADT(witness:)` accepts, parsed metatype-free from the
+/// written case name.
+public enum GADTWitnessMode: String, Sendable {
+    case none
+    case borrowed
+    case copyable
+}
+
+public extension AttributeSyntax {
+    /// The witness mode from the `@GADT(witness:)` argument; ``GADTWitnessMode/none`` when absent.
+    ///
+    /// The argument is written `witness: .borrowed`; this reads the trailing member name from the
+    /// attribute syntax without evaluating the enum value. An unrecognised spelling falls back to
+    /// ``GADTWitnessMode/none``.
+    var gadtWitnessArgument: GADTWitnessMode {
+        guard let arguments = arguments?.as(LabeledExprListSyntax.self),
+              let expression = arguments
+              .first(where: { $0.label?.text == "witness" })?
+              .expression else { return .none }
+        // A `.borrowed` argument is a member-access with an implicit base; read the member name.
+        if let member = expression.as(MemberAccessExprSyntax.self),
+           let mode = GADTWitnessMode(rawValue: member.declName.baseName.text)
+        {
+            return mode
+        }
+        return .none
+    }
+}
+
 // MARK: - TypeSyntax + strict positivity
 
 private extension TypeSyntax {

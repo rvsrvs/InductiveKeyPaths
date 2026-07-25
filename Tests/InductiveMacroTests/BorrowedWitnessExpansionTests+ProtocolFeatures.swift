@@ -375,4 +375,76 @@ extension BorrowedWitnessExpansionTests {
             """
         }
     }
+
+    // MARK: - b9ca46b coverage — async / inout / mustBeProtocol
+
+    /// An `async` function requirement emits an error — `withBorrowedWitness` is synchronous, so an
+    /// async requirement cannot be represented in the vtable (closes b9ca46b).
+    @Test
+    func borrowedWitness_asyncFunction_emitsError() {
+        assertMacro {
+            """
+            @BorrowedWitness
+            protocol HasAsync {
+                func load() async -> Int
+            }
+            """
+        } diagnostics: {
+            """
+            @BorrowedWitness
+            protocol HasAsync {
+                func load() async -> Int
+                ┬───────────────────────
+                ╰─ 🛑 @BorrowedWitness: 'load' is async — async requirements cannot be represented in a synchronous vtable; remove @BorrowedWitness or convert the requirement
+            }
+            """
+        }
+    }
+
+    /// An `inout`-parameter function requirement emits an error — an `inout` parameter cannot be
+    /// carried through a type-erased vtable slot (closes b9ca46b).
+    @Test
+    func borrowedWitness_inoutParameter_emitsError() {
+        assertMacro {
+            """
+            @BorrowedWitness
+            protocol HasInout {
+                func mutate(_ value: inout Int)
+            }
+            """
+        } diagnostics: {
+            """
+            @BorrowedWitness
+            protocol HasInout {
+                func mutate(_ value: inout Int)
+                ┬──────────────────────────────
+                ╰─ 🛑 @BorrowedWitness: 'mutate' has inout parameters — inout requirements cannot be represented in the vtable
+            }
+            """
+        }
+    }
+
+    /// `@BorrowedWitness` on a non-protocol declaration emits an error — the macro applies only to a
+    /// protocol (closes b9ca46b).
+    @Test
+    func borrowedWitness_nonProtocol_emitsError() {
+        assertMacro {
+            """
+            @BorrowedWitness
+            struct NotAProtocol {
+                var value: Int
+            }
+            """
+        } diagnostics: {
+            """
+            @BorrowedWitness
+            ┬───────────────
+            ├─ 🛑 @BorrowedWitness can only be applied to a protocol
+            ╰─ 🛑 @BorrowedWitness can only be applied to a protocol
+            struct NotAProtocol {
+                var value: Int
+            }
+            """
+        }
+    }
 }

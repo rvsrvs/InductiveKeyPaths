@@ -293,17 +293,17 @@ Phase 1 checklist all `[x]` **and the go/no-go verdict is PASS**.
 
 ### Checklist
 
-- [ ] `@GADT(namespace:witness:)` compiles; `GADTWitness` enum public; default `.none`
-- [ ] `BorrowedWitnessProviding` base protocol lives in the runtime module
-- [ ] `.borrowed` emits borrowed-witness peers; `.none` emits none; `.copyable` emits `notYetImplemented`
-- [ ] Witness diagnostics re-homed under `GADTMacro`; b9ca46b coverage added and bug closed
-- [ ] Bugs `9e3c4e9` and `9b082fc` fixed and closed
-- [ ] Snapshot + compile-only + diagnostic fixtures added and green
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `@GADT(namespace:witness:)` compiles; `GADTWitness` enum public; default `.none`
+- [x] `BorrowedWitnessProviding` base protocol lives in the runtime module
+- [x] `.borrowed` emits borrowed-witness peers; `.none` emits none; `.copyable` emits `notYetImplemented`
+- [x] Witness diagnostics re-homed under `GADTMacro`; b9ca46b coverage added and bug closed
+- [x] Bugs `9e3c4e9` and `9b082fc` fixed and closed
+- [x] Snapshot + compile-only + diagnostic fixtures added and green
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

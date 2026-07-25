@@ -1,0 +1,285 @@
+import MacroTesting
+import MacroTestUtils
+import OpticsMacros
+import Testing
+
+// MARK: - GADTMacro witness-mode expansion (Plan 2.14 Phase 2)
+
+/// Snapshot + diagnostic coverage for the `@GADT(witness:)` parameter: the `.borrowed` split
+/// generation (reused `InductionVTable`/`BorrowedInduction` peers + `BorrowedWitnessProviding`
+/// refinement + per-struct `_makeBorrowedWitness`), for both the linear and multi-recursive shapes,
+/// and the reserved `.copyable` `notYetImplemented` diagnostic.
+extension GADTMacroExpansionTests {
+    /// `witness: .borrowed` additionally emits the reused `InductionVTable`/`BorrowedInduction`
+    /// peers and a `_BorrowedWitnessFactory` helper, refines the generated `Induction` on
+    /// `BorrowedWitnessProviding` (binding `BorrowedWitness` to `BorrowedInduction`), and gives each
+    /// case struct a `_makeBorrowedWitness(_:)` primitive (Plan 2.14 D1).
+    @Test
+    func gadt_borrowedWitness_generatesWitnessPeers() {
+        assertMacro {
+            """
+            @GADT(namespace: InductiveKeyPath.self, witness: .borrowed)
+            enum Signature<Root, Next, Value>: KeyPathAccessing {
+                case leaf(step: KeyPath<Root, Value>)
+                case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
+            }
+            """
+        } expansion: {
+            """
+            enum Signature<Root, Next, Value>: KeyPathAccessing {
+                case leaf(step: KeyPath<Root, Value>)
+                case branch(step: KeyPath<Root, Next>, tail: Inductive<Next, Value>)
+            }
+
+            protocol Induction<Root, Value>: KeyPathAccessing, InductiveElement, BorrowedWitnessProviding where BorrowedWitness == InductiveKeyPath.BorrowedInduction<Root, Value> {
+                associatedtype Root
+                associatedtype Value
+
+                var match: InductiveKeyPath.Match {
+                    get
+                }
+                func fold<R>(
+                    leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+                    branch: (Self) -> R
+                ) -> R
+                func accept<V: InductiveKeyPath.Visitor>(_ visitor: inout V) -> V.Result
+                    where V.Root == Root, V.Value == Value
+            }
+
+            enum Match: Sendable {
+                case leaf
+                case branch
+            }
+
+            protocol Visitor {
+                associatedtype Root
+                associatedtype Value
+                associatedtype Result
+                mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Root, Value>) -> Result
+                mutating func visitBranch<Next, Tail: InductiveKeyPath.Induction>(_ branch: InductiveKeyPath.Branch<Root, Next, Tail>) -> Result where Tail.Root == Next, Tail.Value == Value
+            }
+
+            struct Leaf<Root, Value>: Induction {
+                let step: KeyPath<Root, Value>
+                var match: InductiveKeyPath.Match {
+                    .leaf
+                }
+                func fold<R>(
+                    leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+                    branch: (Self) -> R
+                ) -> R {
+                    leaf(self)
+                }
+                func accept<V: InductiveKeyPath.Visitor>(_ visitor: inout V) -> V.Result where V.Root == Root, V.Value == Value {
+                    visitor.visitLeaf(self)
+                }
+                @_lifetime(borrow ptr)
+                func _makeBorrowedWitness(_ ptr: UnsafeRawPointer) -> InductiveKeyPath.BorrowedInduction<Root, Value> {
+                    InductiveKeyPath._BorrowedWitnessFactory._makeBorrowedInduction(Self.self, at: ptr)
+                }
+            }
+
+            struct Branch<Root, Next, Tail: InductiveKeyPath.Induction>: Induction where Tail.Root == Next {
+                typealias Value = Tail.Value
+                let step: KeyPath<Root, Next>
+                let tail: Tail
+                var match: InductiveKeyPath.Match {
+                    .branch
+                }
+                func fold<R>(
+                    leaf: (InductiveKeyPath.Leaf<Root, Value>) -> R,
+                    branch: (Self) -> R
+                ) -> R {
+                    branch(self)
+                }
+                func accept<V: InductiveKeyPath.Visitor>(_ visitor: inout V) -> V.Result where V.Root == Root, V.Value == Value {
+                    visitor.visitBranch(self)
+                }
+                @_lifetime(borrow ptr)
+                func _makeBorrowedWitness(_ ptr: UnsafeRawPointer) -> InductiveKeyPath.BorrowedInduction<Root, Value> {
+                    InductiveKeyPath._BorrowedWitnessFactory._makeBorrowedInduction(Self.self, at: ptr)
+                }
+            }
+
+            struct InductionVTable<Root, Value> {
+                let match: (UnsafeRawPointer) -> InductiveKeyPath.Match
+            }
+
+            struct BorrowedInduction<Root, Value>: ~Copyable, ~Escapable {
+                private let _ptr: UnsafeRawPointer
+                private let _vtable: InductionVTable<Root, Value>
+
+                @_lifetime(borrow _ptr)
+                init(_ptr: UnsafeRawPointer, _vtable: InductionVTable<Root, Value>) {
+                    self._ptr = _ptr
+                    self._vtable = _vtable
+                }
+
+                var match: InductiveKeyPath.Match {
+                    _vtable.match(_ptr)
+                }
+            }
+
+            enum _BorrowedWitnessFactory {
+                @_lifetime(borrow ptr)
+                static func _makeBorrowedInduction<E: InductiveKeyPath.Induction>(
+                    _: E.Type,
+                    at ptr: UnsafeRawPointer
+                ) -> InductiveKeyPath.BorrowedInduction<E.Root, E.Value> {
+                    let vtable = InductiveKeyPath.InductionVTable<E.Root, E.Value>(
+                    match: {
+                        UnsafePointer<E>(OpaquePointer($0)).pointee.match
+                    }
+                )
+                    return InductiveKeyPath.BorrowedInduction(_ptr: ptr, _vtable: vtable)
+                }
+            }
+            """
+        }
+    }
+
+    /// The multi-recursive `Tree` shape under `witness: .borrowed` delivers the witness peers on two
+    /// independent constrained tails.
+    @Test
+    func gadt_borrowedWitness_multiRecursiveTreeShape() {
+        assertMacro {
+            """
+            @GADT(namespace: Tree.self, witness: .borrowed)
+            enum Signature<Value>: TreeReducible {
+                case leaf(Value)
+                case node(left: Inductive<Value>, right: Inductive<Value>)
+            }
+            """
+        } expansion: {
+            """
+            enum Signature<Value>: TreeReducible {
+                case leaf(Value)
+                case node(left: Inductive<Value>, right: Inductive<Value>)
+            }
+
+            protocol Induction<Value>: TreeReducible, InductiveElement, BorrowedWitnessProviding where BorrowedWitness == Tree.BorrowedInduction<Value> {
+                associatedtype Value
+
+                var match: Tree.Match {
+                    get
+                }
+                func fold<R>(
+                    leaf: (Tree.Leaf<Value>) -> R,
+                    node: (Self) -> R
+                ) -> R
+                func accept<V: Tree.Visitor>(_ visitor: inout V) -> V.Result
+                    where V.Value == Value
+            }
+
+            enum Match: Sendable {
+                case leaf
+                case node
+            }
+
+            protocol Visitor {
+                associatedtype Value
+                associatedtype Result
+                mutating func visitLeaf(_ leaf: Tree.Leaf<Value>) -> Result
+                mutating func visitNode<Left: Tree.Induction, Right: Tree.Induction>(_ node: Tree.Node<Value, Left, Right>) -> Result where Left.Value == Value, Right.Value == Value
+            }
+
+            struct Leaf<Value>: Induction {
+                let value: Value
+                var match: Tree.Match {
+                    .leaf
+                }
+                func fold<R>(
+                    leaf: (Tree.Leaf<Value>) -> R,
+                    node: (Self) -> R
+                ) -> R {
+                    leaf(self)
+                }
+                func accept<V: Tree.Visitor>(_ visitor: inout V) -> V.Result where V.Value == Value {
+                    visitor.visitLeaf(self)
+                }
+                @_lifetime(borrow ptr)
+                func _makeBorrowedWitness(_ ptr: UnsafeRawPointer) -> Tree.BorrowedInduction<Value> {
+                    Tree._BorrowedWitnessFactory._makeBorrowedInduction(Self.self, at: ptr)
+                }
+            }
+
+            struct Node<Value, Left: Tree.Induction, Right: Tree.Induction>: Induction where Left.Value == Value, Right.Value == Value {
+                let left: Left
+                let right: Right
+                var match: Tree.Match {
+                    .node
+                }
+                func fold<R>(
+                    leaf: (Tree.Leaf<Value>) -> R,
+                    node: (Self) -> R
+                ) -> R {
+                    node(self)
+                }
+                func accept<V: Tree.Visitor>(_ visitor: inout V) -> V.Result where V.Value == Value {
+                    visitor.visitNode(self)
+                }
+                @_lifetime(borrow ptr)
+                func _makeBorrowedWitness(_ ptr: UnsafeRawPointer) -> Tree.BorrowedInduction<Value> {
+                    Tree._BorrowedWitnessFactory._makeBorrowedInduction(Self.self, at: ptr)
+                }
+            }
+
+            struct InductionVTable<Value> {
+                let match: (UnsafeRawPointer) -> Tree.Match
+            }
+
+            struct BorrowedInduction<Value>: ~Copyable, ~Escapable {
+                private let _ptr: UnsafeRawPointer
+                private let _vtable: InductionVTable<Value>
+
+                @_lifetime(borrow _ptr)
+                init(_ptr: UnsafeRawPointer, _vtable: InductionVTable<Value>) {
+                    self._ptr = _ptr
+                    self._vtable = _vtable
+                }
+
+                var match: Tree.Match {
+                    _vtable.match(_ptr)
+                }
+            }
+
+            enum _BorrowedWitnessFactory {
+                @_lifetime(borrow ptr)
+                static func _makeBorrowedInduction<E: Tree.Induction>(
+                    _: E.Type,
+                    at ptr: UnsafeRawPointer
+                ) -> Tree.BorrowedInduction<E.Value> {
+                    let vtable = Tree.InductionVTable<E.Value>(
+                    match: {
+                        UnsafePointer<E>(OpaquePointer($0)).pointee.match
+                    }
+                )
+                    return Tree.BorrowedInduction(_ptr: ptr, _vtable: vtable)
+                }
+            }
+            """
+        }
+    }
+
+    /// `witness: .copyable` is reserved: it emits a `notYetImplemented` error and no peers (D2).
+    @Test
+    func gadt_copyableWitness_emitsNotYetImplemented() {
+        assertMacro {
+            """
+            @GADT(namespace: NS.self, witness: .copyable)
+            enum Signature<Value>: DomainProtocol {
+                case only(Value)
+            }
+            """
+        } diagnostics: {
+            """
+            @GADT(namespace: NS.self, witness: .copyable)
+            ┬────────────────────────────────────────────
+            ╰─ 🛑 @GADT(witness: .copyable) is not yet implemented; use witness: .borrowed or omit the argument (witness: .none)
+            enum Signature<Value>: DomainProtocol {
+                case only(Value)
+            }
+            """
+        }
+    }
+}

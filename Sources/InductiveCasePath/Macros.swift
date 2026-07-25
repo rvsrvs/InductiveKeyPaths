@@ -40,8 +40,12 @@ import TypeFamilies
 ///   because the `@BorrowedWitness` surface on the element protocols cannot be regenerated on a
 ///   `@GADT`-emitted peer. The hand-written structs remain authoritative; the macro's generation is
 ///   validated by the `Chain`/`Tree` fixtures in `GADTExamples`.
+/// The `witness:` argument selects borrowed-witness generation (default ``TypeFamilies/GADTWitness/none``).
+/// Pass `witness: .borrowed` to also emit zero-heap `*VTable`/`Borrowed*` peers and have the generated
+/// `Induction` refine ``TypeFamilies/BorrowedWitnessProviding`` (Plan 2.14). `.copyable` is reserved
+/// and currently emits a `notYetImplemented` diagnostic.
 @attached(peer, names: arbitrary)
-public macro GADT<Namespace>(namespace: Namespace.Type) = #externalMacro(
+public macro GADT<Namespace>(namespace: Namespace.Type, witness: GADTWitness = .none) = #externalMacro(
     module: "OpticsMacros",
     type: "GADTMacro"
 )

@@ -4,6 +4,45 @@
 
 ---
 
+## [Plan 2.14 — Phase 2] — 2026-07-25
+
+### Context
+
+**Plan series:** Plan 2.14 (Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro).
+**Phase goal:** Ship the `witness:` parameter and the refactored split borrowed-witness generation as production code, with re-homed diagnostics and locked fixtures.
+
+### Added
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — public `GADTWitness` mode enum (`.none`/`.borrowed`/`.copyable`) and the hand-written `BorrowedWitnessProviding` base protocol (final D1/OQ1 spelling: a `Copyable` base whose `withBorrowedWitness` default pins `self` and forwards through a parameterised `_makeBorrowedWitness(_:)` primitive, so no coding-standards §2.3 exception is needed).
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — `GADTWitnessAssembly`: reuses the `@BorrowedWitness` `GenerationContext`/`make*` output on the *generated* `Induction` protocol to emit the `InductionVTable`/`BorrowedInduction` witness peers and a `_BorrowedWitnessFactory` helper, and augments the generated `Induction`/case-struct source so the protocol refines `BorrowedWitnessProviding` and each struct supplies `_makeBorrowedWitness(_:)`.
+- `Sources/GADTExamples/BorrowedGADTExample.swift` — compile-only `.borrowed` fixture (linear `BorrowedChain` + multi-recursive `BorrowedTree`) proving the real macro expansion type-checks and runs through the base-default `withBorrowedWitness` entry point. Replaces the Phase 1 hand-transcribed spike.
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests+Witness.swift` — snapshot coverage for `.borrowed` (linear + `Tree`) and the `.copyable` `notYetImplemented` diagnostic.
+- `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests+ProtocolFeatures.swift` — async/inout/non-protocol diagnostic tests for `@BorrowedWitness` (closes `b9ca46b`).
+
+### Changed
+
+- `Sources/InductiveKeyPath/Macros.swift`, `Sources/InductiveCasePath/Macros.swift` — `@GADT` gains a `witness: GADTWitness = .none` parameter (mirror kept in sync; the single `GADTWitness` type lives in `TypeFamilies`, imported by both, so the mirror cannot drift).
+- `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — metatype-free `gadtWitnessArgument` parsing (mirrors the `namespace:` handling).
+- `Sources/OpticsMacros/GADTMacro.swift` — dispatches on the witness mode: `.none` unchanged, `.copyable` emits a `notYetImplemented` error and no peers, `.borrowed` emits the augmented scaffolding plus witness peers. The generated `Induction`'s generic `fold`/`accept` are excluded silently (expected), so no `@BorrowedWitness`-domain note leaks on the `@GADT` path.
+- `Sources/InductiveCasePathSyntax/GADTGeneration.swift` — refactored `GADTStructShape.init` under the 20-line method limit via `analyzeSlots`/`genericParams` helpers (closes `9e3c4e9`); `structFamilyBinding(for:assoc:)` now uses its case parameter (an invariant precondition) and the `accept` where-clause only binds family assocs the case actually uses (closes `9b082fc`).
+- `Sources/GADTExamples/main.swift` — drives the new `.borrowed` fixture.
+
+### Removed
+
+- `Sources/GADTExamples/BorrowedWitnessSpike.swift` — the Phase 1 hand-transcribed spike; its wiring is now emitted by `@GADT(witness: .borrowed)` itself.
+
+### Fixed
+
+- `b9ca46b` — `@BorrowedWitness` async/inout/mustBeProtocol diagnostic test coverage added.
+- `9e3c4e9` — `GADTStructShape.init` refactored under the method-length limit.
+- `9b082fc` — `structFamilyBinding` no longer ignores its first parameter.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings; full test suite green (242 tests, up from 236); `swiftformat`/`swiftlint` report zero violations. `.borrowed` runtime behaviour verified via `swift run GADTExamples`.
+
+---
+
 ## [Plan 2.14 — Phase 1] — 2026-07-25
 
 ### Context

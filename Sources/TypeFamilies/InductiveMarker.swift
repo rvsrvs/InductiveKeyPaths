@@ -5,6 +5,64 @@
 //  Created by Van Simmons on 7/24/26.
 //
 
+/// Witness-generation mode for `@GADT`.
+///
+/// Selects whether the macro also emits borrowed-witness infrastructure alongside the induction
+/// scaffolding:
+/// - ``none`` (the default) — no witness peers; the plain `Induction`/`Match`/`Visitor`/per-case
+///   scaffolding only.
+/// - ``borrowed`` — reuses the borrowed-witness generator to emit zero-heap `*VTable`/`Borrowed*`
+///   peers, with the generated `Induction` refining ``BorrowedWitnessProviding`` so the
+///   `withBorrowedWitness` entry point is delivered through a base default.
+/// - ``copyable`` — reserved; currently a signposted `notYetImplemented` diagnostic with no codegen.
+///
+/// The modes are mutually exclusive per family. The macro reads the written case name from its
+/// attribute syntax (`witness: .borrowed`) and never evaluates the enum value.
+public enum GADTWitness: Sendable {
+    /// No witness peers (default).
+    case none
+    /// Reuse the borrowed-witness generator to emit `*VTable`/`Borrowed*` peers.
+    case borrowed
+    /// Reserved — emits a `notYetImplemented` diagnostic; no codegen yet.
+    case copyable
+}
+
+/// Read-only borrowed-witness provider base every `@GADT(witness: .borrowed)`-generated `Induction`
+/// refines.
+///
+/// Delivers the `withBorrowedWitness` entry point (the shape the five `BorrowedWitnessExamples` call
+/// sites invoke) as a **default**, forwarding through a generated `_makeBorrowedWitness(_:)`
+/// primitive each generated case struct supplies. A peer macro cannot emit an `extension`, so this
+/// hand-written base carries the entry point the retired `@BorrowedWitness` extension role used to
+/// emit (Plan 2.14 D1).
+///
+/// The default owns the `withUnsafePointer(to: self)` scoping — its result is the escapable `R`, so
+/// the `~Escapable` witness never leaves the closure. The provider's primitive takes the
+/// already-pinned pointer and binds it to the witness with a `@_lifetime(borrow ptr)` dependency;
+/// because it takes a parameter it is a legal `func` and coding-standards §2.3 does not apply. The
+/// base is `Copyable`: the read-only entry point pins `self`, which a `~Copyable` borrowed `self`
+/// cannot do (Plan 2.14 Phase 1 verdict / OQ1).
+public protocol BorrowedWitnessProviding {
+    /// The `~Copyable, ~Escapable` borrowed witness a generated peer supplies.
+    associatedtype BorrowedWitness: ~Copyable & ~Escapable
+    /// Binds an already-pinned pointer to the borrowed witness; supplied by the generated peer.
+    @_lifetime(borrow ptr)
+    func _makeBorrowedWitness(_ ptr: UnsafeRawPointer) -> BorrowedWitness
+}
+
+public extension BorrowedWitnessProviding {
+    /// Scoped read-only access to the borrowed witness. Pins `self`, hands the pinned pointer to the
+    /// generated primitive, and passes the resulting `~Escapable` witness to `body`; the witness is
+    /// structurally prevented from outliving the closure.
+    func withBorrowedWitness<R>(
+        _ body: (borrowing BorrowedWitness) -> R
+    ) -> R {
+        withUnsafePointer(to: self) { ptr in
+            body(_makeBorrowedWitness(UnsafeRawPointer(ptr)))
+        }
+    }
+}
+
 /// Namespace-agnostic base that every macro-generated `Induction` protocol refines,
 /// so the ``Inductive`` carrier can store an erased child without naming a specific
 /// namespace.
