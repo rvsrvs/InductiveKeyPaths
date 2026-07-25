@@ -911,7 +911,7 @@ and deferred to Plan 3).
    > **Note**: The coordinator is named `classifyMixed` (not `classify?`) because
    > Swift identifiers cannot contain `?`. The `?` suffix is valid in operator syntax
    > (`>=~?` etc.) but not in plain function names.
-
+   >
    > **Overload conflict check**: The pure-lens and pure-prism `>=~` operators are
    > constrained to `L: LensTypes` and `L: PrismTypes` respectively. The mixed
    > `>=~?` operators are constrained to `L: OpticPathTypes`. Since `LensTypes` and

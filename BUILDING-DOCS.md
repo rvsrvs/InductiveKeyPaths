@@ -21,32 +21,38 @@ Requires the `swift-docc-plugin` dependency, which is declared in `Package.swift
 
 ### Preview locally
 
-    swift package \
-      --disable-sandbox \
-      preview-documentation \
-      --target InductiveKeyPath
+```bash
+swift package \
+  --disable-sandbox \
+  preview-documentation \
+  --target InductiveKeyPath
+```
 
 Then open the URL printed in the terminal (typically
 `http://localhost:8080/documentation/inductivekeypath`).
 
 ### Generate a static archive
 
-    swift package \
-      --allow-writing-to-directory ./docs \
-      generate-documentation \
-      --target InductiveKeyPath \
-      --output-path ./docs \
-      --transform-for-static-hosting \
-      --hosting-base-path InductiveKeyPath
+```bash
+swift package \
+  --allow-writing-to-directory ./docs \
+  generate-documentation \
+  --target InductiveKeyPath \
+  --output-path ./docs \
+  --transform-for-static-hosting \
+  --hosting-base-path InductiveKeyPath
+```
 
 This writes a deployable static site to `./docs/`.
 
 ### Document the macro plugin target
 
-    swift package \
-      --disable-sandbox \
-      preview-documentation \
-      --target OpticsMacros
+```bash
+swift package \
+  --disable-sandbox \
+  preview-documentation \
+  --target OpticsMacros
+```
 
 The macro target has no catalog; DocC generates API reference from inline
 doc comments only.
@@ -62,16 +68,18 @@ result in the Documentation Viewer. The landing page and articles from
 
 ## Directory Structure
 
-    InductiveKeyPath/
-    +-- BUILDING-DOCS.md                       # this file
-    +-- Sources/
-    |   +-- InductiveKeyPath/
-    |       +-- InductiveKeyPath.docc/         # catalog: landing page + articles
-    |           +-- Info.plist                 # bundle metadata
-    |           +-- InductiveKeyPath.md        # landing page
-    |           +-- Articles/                  # add .md articles here
-    |       +-- *.swift                        # inline comments -> API reference
-    +-- Package.swift                          # includes swift-docc-plugin
+```text
+InductiveKeyPath/
++-- BUILDING-DOCS.md                       # this file
++-- Sources/
+|   +-- InductiveKeyPath/
+|       +-- InductiveKeyPath.docc/         # catalog: landing page + articles
+|           +-- Info.plist                 # bundle metadata
+|           +-- InductiveKeyPath.md        # landing page
+|           +-- Articles/                  # add .md articles here
+|       +-- *.swift                        # inline comments -> API reference
++-- Package.swift                          # includes swift-docc-plugin
+```
 
 ## Adding Articles
 
@@ -79,8 +87,10 @@ result in the Documentation Viewer. The landing page and articles from
 2. Add a top-level heading and content using DocC directives.
 3. Link it from the landing page (`InductiveKeyPath.md`):
 
-       ### Essentials
-       - <doc:GettingStarted>
+   ```text
+   ### Essentials
+   - <doc:GettingStarted>
+   ```
 
 4. Preview with the command-line method above.
 
@@ -88,17 +98,19 @@ result in the Documentation Viewer. The landing page and articles from
 
 Add DocC-flavoured doc comments in the Swift source:
 
-    /// A brief description of the type.
-    ///
-    /// Extended discussion here.
-    ///
-    /// ## Topics
-    /// ### Operations
-    /// - ``someMethod()``
-    ///
-    /// ## See Also
-    /// - <doc:GettingStarted>
-    public struct MyType { ... }
+```swift
+/// A brief description of the type.
+///
+/// Extended discussion here.
+///
+/// ## Topics
+/// ### Operations
+/// - ``someMethod()``
+///
+/// ## See Also
+/// - <doc:GettingStarted>
+public struct MyType { ... }
+```
 
 Symbol links use double backticks: ``SymbolName``.
 Article links use angle-bracket doc syntax: <doc:ArticleName>.
@@ -108,7 +120,9 @@ Article links use angle-bracket doc syntax: <doc:ArticleName>.
 **Plugin not found after adding to Package.swift**
 Run File → Packages → Resolve Package Versions in Xcode, or:
 
-    swift package resolve
+```bash
+swift package resolve
+```
 
 **"found 1 file(s) which are unhandled" warning**
 SPM emits this warning for `.docc` directories; the swift-docc-plugin still

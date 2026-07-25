@@ -293,7 +293,7 @@ Phase 1 checklist all `[x]`.
 
 5. Create `wiki/CLAUDE.md` configured for the standalone wiki repo context:
 
-   ~~~markdown
+   ````markdown
    # InductiveKeyPaths Wiki — CLAUDE.md
 
    This file configures Claude Code for the InductiveKeyPaths wiki repository.
@@ -385,7 +385,7 @@ Phase 1 checklist all `[x]`.
    - State assumptions explicitly. Ask rather than guess on content decisions.
    - Minimum changes for the task. Don't restructure unrelated pages.
    - Define "done" before starting any wiki editing session.
-   ~~~
+   ````
 
 ### Checklist
 
@@ -607,7 +607,7 @@ Phase 4 checklist all `[x]`.
 
 2. Create `wiki/README.md` documenting the setup and publish workflow:
 
-   ~~~markdown
+   ````markdown
    # InductiveKeyPaths Wiki
 
    This directory is a standalone git repository whose `origin` remote is the
@@ -633,7 +633,7 @@ Phase 4 checklist all `[x]`.
 
    Open Obsidian with this directory as the vault. `workspace.json` is gitignored to
    avoid noisy commits from pane/scroll state changes.
-   ~~~
+   ````
 
 3. Create the `wiki-standards` skill using `/skill-creator`. The skill should cover:
 
@@ -655,7 +655,7 @@ Phase 4 checklist all `[x]`.
 
    The resulting `wiki/.claude/skills/wiki-standards/SKILL.md` must follow this structure:
 
-   ~~~markdown
+   ````markdown
    ---
    description: "Check wiki pages for naming, frontmatter, link, and tag convention violations. Use when creating or reviewing any .md page in the wiki vault."
    ---
@@ -689,7 +689,7 @@ Phase 4 checklist all `[x]`.
    ## Scope
    All `.md` files in the wiki vault. Shell scripts (`push-wiki.sh`) and config files exempt.
    Delegates Obsidian-specific mechanics (backlinks, embeds, canvas) to `/obsidian-markdown`.
-   ~~~
+   ````
 
    After creating the skill, immediately run `/wiki-standards` against this phase's wiki
    deliverables (`wiki/README.md`, `wiki/Home.md`) and fix any violations before

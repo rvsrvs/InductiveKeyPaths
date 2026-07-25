@@ -153,7 +153,7 @@ struct WidthAwareFormattingTests {
 
 ## 10.3 Recording Integration Standards
 
-#### 10.3.1 CI/CD Integration
+### 10.3.1 CI/CD Integration
 
 **REQUIRED:** Recording MUST be properly integrated with CI/CD:
 
@@ -161,7 +161,7 @@ struct WidthAwareFormattingTests {
 - Set `SNAPSHOT_TESTING_RECORD=disabled` in CI configuration
 - Verify recording mode is disabled in automated testing
 
-#### 10.3.2 Quality Assurance Integration
+### 10.3.2 Quality Assurance Integration
 
 **REQUIRED:** Recording MUST be part of quality assurance processes:
 

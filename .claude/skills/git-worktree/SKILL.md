@@ -61,7 +61,7 @@ Only proceed to Step 2 if no native worktree tool is available.
 
 Use this only when Step 1a does not apply.
 
-#### Directory selection
+### Directory selection
 
 Follow this priority:
 
@@ -76,7 +76,7 @@ Follow this priority:
    If found, use it (`.worktrees` wins if both exist).
 3. **Default** — `.worktrees/` at the project root.
 
-#### Safety check — verify the directory is gitignored
+### Safety check — verify the directory is gitignored
 
 ```bash
 git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
@@ -84,7 +84,7 @@ git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/d
 
 If **not** ignored: add to `.gitignore`, commit the change, then proceed. This prevents worktree contents from being accidentally tracked.
 
-#### Create
+### Create
 
 ```bash
 path="$LOCATION/$BRANCH_NAME"
