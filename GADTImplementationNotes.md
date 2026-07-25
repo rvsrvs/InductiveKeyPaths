@@ -292,6 +292,43 @@ The analysis pointed toward three macros worth implementing:
 
 ---
 
+## 11. Spec-Enum Authoring Constraints _(0.2.14)_
+
+Two properties of the `@GADT` generation model constrain how a spec `Signature` enum must be
+written. Neither is a bug — both fall out of how the macro lifts recursive slots and how it
+parameterises each generated case struct — but both are non-obvious and easy to trip over when
+writing a new family, so they are recorded here. The shipping `InductiveKeyPath` /
+`InductiveCasePath` families satisfy both by construction, which is why they never surfaced during
+dogfooding.
+
+### 11.1 A recursive family must be generic — monomorphic recursion is not expressible
+
+A recursive slot is written with the library carrier `Inductive<each Index>`, and Swift requires
+explicit generic arguments at every use: `Inductive<Value>`, `Inductive<Next, Value>`. There is no
+valid spelling for the empty pack — `Inductive<>` does not parse — so a slot must carry **at least
+one index**. Consequently a fully **monomorphic** recursive ADT (e.g. an arithmetic-expression tree
+fixed to `Double`, `add(left: Inductive, right: Inductive)`) cannot be written: the spec enum
+itself fails to type-check before the macro ever runs. The family must be generic over at least the
+index its recursive slots carry. This is invisible to the optic families, which are already generic
+over `Root, Next, Value`.
+
+### 11.2 A base case must carry the family's type parameters — a nullary case cannot bind them
+
+`@GADT` makes each generated case struct generic only over the spec-enum type parameters that the
+case **actually mentions**. A base case that references none of them therefore generates a
+_non-generic_ struct with no way to bind the family's associated type. Because the generated
+`Induction` carries those parameters as associated types (e.g. `associatedtype Value`), a
+non-generic case struct cannot conform to it — the build fails inside the generated source with
+`Type 'NS.Empty' does not conform to protocol 'Induction'`.
+
+The practical rule: a base case must **carry** the family's parameters rather than be nullary. A
+cons-list `case empty` in a `Signature<Element>` is rejected; a tree `case tip(Value)` or a keypath
+`case leaf(step: KeyPath<Root, Value>)` — where the base case holds the value that pins the type
+parameters — is the correct shape. Both shipping families obey this: their `leaf` carries the
+`KeyPath` (or case path) and the `Root`/`Value` endpoints.
+
+---
+
 ## Summary
 
 The design space reduces to this hierarchy:

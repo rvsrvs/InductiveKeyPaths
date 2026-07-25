@@ -6,5 +6,6 @@ print("╚═══════════════════════�
 print()
 
 runLabelledTreeExample()
+runKeyPathRouteExample()
 runGADTExamples()
 runBorrowedGADTExample()
