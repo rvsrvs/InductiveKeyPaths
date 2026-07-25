@@ -139,6 +139,22 @@ specialization (pure operators are more specific).
 - Mixed algebra: `Tests/KeyPathAlgebraTests/MixedPathAlgebraTests.swift`
 - `InductiveCasePath` components decomposition (Q2–Q3): `Tests/InductiveKeyPathTests/InductiveCasePathTests.swift`
 
+## Report format
+
+Report each mismatch as actionable side information a fix can consume directly, not as a
+bare verdict:
+
+```
+FILE:     Sources/KeyPathAlgebra/OpticPathAlgebra.swift:34   (or the RunCodeSnippet context)
+OPERATOR: classify(CompanyToHub.Division, CompanyToHub.Division.Region.Hub)
+EXPECTED: .superpath   (Division is a proper prefix of Division.Region.Hub)
+ACTUAL:   .unrelated
+CAUSE:    components compared by == instead of prefix check (see composition table)
+FIX:      use isPrefix(of:) on the components arrays in classify's prefix branch
+```
+
+If every operator result matches the composition table: "Algebra verified against §13.3."
+
 ## Reference
 
 - `VisionSupplement.md §13.3` — composition table

@@ -129,6 +129,22 @@ grep -rn "infix operator\|^public func >=~\|^public func <=~" Sources/KeyPathAlg
 
 ---
 
+## Report format
+
+Report each divergence as actionable side information a fix can consume directly, not as a
+bare verdict:
+
+```
+FILE:     Sources/TypeFamilies/PrismTypes.swift:20   (or the Vision.md section that disagrees)
+CHECK:    §2 — Macro Output vs. Canonical Examples (Layer 2 namespace)
+EXPECTED: generated enum is named `Prisms` (Vision.md §"@Prism — three-layer annotation")
+ACTUAL:   generated enum is named `Cases`
+CAUSE:    macro emits the pre-Plan-2 namespace
+FIX:      rename the generated Layer 2 enum to `Prisms`; update the expansion test
+```
+
+If every checklist item passes: "Codebase consistent with Vision.md / VisionSupplement.md."
+
 ## Reference Documents
 
 - `Vision.md` — canonical Swift examples for every API surface

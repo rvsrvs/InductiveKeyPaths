@@ -204,6 +204,24 @@ CompanyToHub.Division.Next.self == Region.self            // true (non-leaf)
 
 ---
 
+## Report format
+
+Report each failing property as actionable side information a fix can consume directly,
+not as a bare verdict:
+
+```
+FILE:     Sources/InductiveKeyPath/InductiveKeyPath.swift:87   (or the RunCodeSnippet context)
+PROPERTY: P3 — component sequence decomposition
+EXPECTED: two.componentKeyPaths.count == 2
+ACTUAL:   1 (identity hop not cut-eliminated)
+CAUSE:    cut-elimination guard missing in componentKeyPaths (see Failure Modes)
+FIX:      guard against \.self before prepending kp in the .branch case
+```
+
+If P1–P8 all hold: "All properties verified (P1–P8)."
+
+---
+
 ## Locating the Relevant Tests
 
 - P1–P8 properties: `Tests/InductiveKeyPathTests/InductiveKeyPathTests.swift`

@@ -39,6 +39,14 @@ Read, in this order:
 3. **PlanM.md** — read the full plan: overview, design notes, all phases and their checklists
 4. **CHANGELOG.md** — confirm which phases are already recorded as complete
 
+### 2b. Surface prior-phase lessons
+
+Earlier phases recorded hard-won gotchas — recalled memories (project `feedback`/`project`
+notes) and `CHANGELOG.md` caveats capture things like macro `some` return-type limits or
+prism composition typing. Before writing code, actively pull the lessons relevant to the
+types, macros, and skills *this* phase will touch and treat them as constraints on the
+implementation, not just background. A known wall re-hit is an expensive rollout wasted.
+
 ### 3. Verify prerequisites
 
 Find Phase N in PlanM.md. Locate the **Prerequisites** line and the checklist of Phase N−1.
@@ -74,6 +82,8 @@ Do not add features, abstractions, or error handling beyond what the phase expli
 
 After writing each file, run the fast diagnostics tool available for this project
 (e.g. `XcodeRefreshCodeIssuesInFile` in Xcode projects) and fix any errors before moving on.
+Collect the file's full issue list before fixing — reflect once on the shared cause, then
+fix together (the reflect-before-fix rule from Post-flight Step 5 applies to every gate).
 
 If you discover unexpected state mid-phase, stop and surface it rather than guessing.
 
@@ -94,11 +104,26 @@ Do not mark a phase complete until the build reports a clean result with an empt
 Fix all warnings before proceeding — do not suppress them with attributes unless the plan
 explicitly calls for it and documents why.
 
+**On any failure — reflect before fixing.** The build is the most expensive step in this
+loop; mine each run for maximum signal instead of patching one line at a time:
+
+1. **Collect** the *complete* diagnostic set from this run — every error AND warning, not
+   just the first — as the feedback to reflect on.
+2. **Diagnose** the root-cause *class* in one pass: label each cluster (API hallucination /
+   coding-standards violation / warning-as-error / law-or-property failure / logic bug) and
+   group symptoms that share a cause.
+3. **Fix all instances** of each diagnosed cause together, then re-run the build **once**.
+
+Do not fix the first error and immediately rebuild — that spends a full rollout per error.
+One reflection pass over the whole diagnostic set, then one rebuild.
+
 ### 5b. Code review
 
 Invoke the `code-review` skill at **low effort** against every file changed by this phase.
-Fix all violations before proceeding. When code-review returns "No violations found,"
-continue immediately to Step 5c — do not wait for user acknowledgement.
+Fix all violations before proceeding — apply the reflect-before-fix rule from Step 5:
+diagnose the shared cause across the findings, then fix them together. When code-review
+returns "No violations found," continue immediately to Step 5c — do not wait for user
+acknowledgement.
 
 ### 5c. Format and lint
 

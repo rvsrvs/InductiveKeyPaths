@@ -111,6 +111,22 @@ if let v = cp.preview(root) {
 }
 ```
 
+## Report format
+
+Report each failing law as actionable side information a fix can consume directly, not as
+a bare verdict:
+
+```
+FILE:     Sources/InductiveKeyPath/InductiveCasePath.swift:52   (or the RunCodeSnippet context)
+LAW:      Law 1 — preview-after-review is identity
+EXPECTED: cp.preview(cp.review(div)) == div
+ACTUAL:   nil
+CAUSE:    review uses wrong tuple order in embed (see Failure Modes)
+FIX:      align the embed tuple order with the case's associated-value order
+```
+
+If both laws hold: "Both prism laws verified (Law 1, Law 2)."
+
 ## Reference
 
 - Q1–Q8 formal properties: `InductiveCasePathTests.swift`

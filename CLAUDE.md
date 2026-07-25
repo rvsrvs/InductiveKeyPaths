@@ -46,6 +46,12 @@ Then read, in order:
 3. The full `PlanM.md` — for the complete phase list, design notes, and code
 4. `CHANGELOG.md` — to confirm which phases are already recorded as complete
 
+Then surface prior-phase lessons: pull the recalled memories (`feedback`/`project`
+notes) and `CHANGELOG.md` caveats relevant to the types, macros, and skills this phase
+will touch — e.g. macro `some` return-type limits, prism composition typing — and treat
+them as constraints on the implementation, not just background. A known wall re-hit is an
+expensive rollout wasted.
+
 ### Step 2 — Verify prerequisites
 
 Find the target phase in `PlanM.md`. Every phase has a **Prerequisites** line.
@@ -91,6 +97,14 @@ Every phase ends with a **BUILD CHECK** item in the checklist. Run
 > until `BuildProject` reports a clean build with an empty error list. If warnings
 > appear, fix them before proceeding — do not suppress them with `nonisolated(unsafe)`
 > or `@unchecked Sendable` unless the plan explicitly calls for it and documents why.
+
+**On any failure — reflect before fixing.** `BuildProject` is the most expensive step
+in the loop, so mine each run for maximum signal: **collect** the complete error+warning
+set (not just the first), **diagnose** the shared root-cause class in one pass (API
+hallucination / coding-standards violation / warning-as-error / law-or-property failure /
+logic bug), **fix all instances** of each cause together, then rebuild **once**. Fixing
+one error and immediately rebuilding spends a full build per error. This reflect-before-fix
+rule applies to every gate below (`XcodeRefreshCodeIssuesInFile`, `code-review`, `swiftlint`).
 
 ### Step 5b — Code review
 
