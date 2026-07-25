@@ -38,6 +38,7 @@ rule in CLAUDE.md and pruned from here — this file stays small on purpose.
 Format: `- YYYY-MM-DD [tag] lesson`
 
 ## Lessons
+
 EOF
 fi
 

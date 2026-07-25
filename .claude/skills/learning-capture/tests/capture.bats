@@ -51,6 +51,14 @@ teardown() { teardown_fixture; }
     [ "$count" -eq 1 ]
 }
 
+@test "seed: a blank line separates the header from the first entry (MD022/MD032)" {
+    bash "$CAPTURE" "First lesson"
+    # The line immediately after '## Lessons' must be blank, or markdownlint
+    # flags MD022 (heading) and MD032 (list) on the first captured entry.
+    run awk '/^## Lessons$/ { getline nl; print (nl == "" ? "BLANK" : "NOTBLANK"); exit }' "$LEARNINGS"
+    [ "$output" = "BLANK" ]
+}
+
 # ---------------------------------------------------------------------------
 # capture — appending
 # ---------------------------------------------------------------------------
