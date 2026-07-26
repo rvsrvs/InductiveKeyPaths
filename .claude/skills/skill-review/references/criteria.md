@@ -39,9 +39,18 @@ Signal keys map to dimensions:
 | `BODY_WORDS`, `STEP_LABELS`, `STEP_SEQUENCE_OK`, `MAX_TABLE_ROWS`, `SECTIONS_OVER_300_WORDS` | Body content (map-not-a-manual) |
 | `SHELL_FENCE_BLOCKS`, `SHELL_COMMAND_LINES`, `REPEATABLE_TOOL_HITS` | Body content (repeatable-process) |
 | `AGENT_DISPATCH_HITS`, `LOOP_LANGUAGE_HITS`, `FANOUT_HELPER_REFS` | Workflow shape |
+| `VALE_IMPERATIVE`, `VALE_FILLER`, `VALE_LEADINS`, `VALE_AMBIGUOUSREFS`, `VALE_TERMINOLOGY`, `VALE_ERRORS`, `VALE_WARNINGS` | Prose (body style + correctness) |
+| `SECTION_COUNT`, `MAX_HEADING_DEPTH`, `PROSE_BRANCH_COUNT`, `RESOURCE_COUNT`, `INVOCATION_FANOUT` | Complexity (decomposition + promotion) |
 
 Signals are heuristic — a hit is a candidate, not a verdict. Confirm each against the skill
 text before flagging. Absent or zero signals still require reading the dimension they map to.
+
+**Complexity cues.** `SECTION_COUNT`, `MAX_HEADING_DEPTH`, `PROSE_BRANCH_COUNT`, and
+`RESOURCE_COUNT` gauge whether a skill does too much. A high combination (many sections,
+deep nesting, many prose branches, several unrelated resources) is a **decomposition**
+candidate — split the skill or extract references — and reinforces the map-not-a-manual and
+resource-focus findings. `INVOCATION_FANOUT` alongside the workflow-shape signals reinforces
+a **promotion** recommendation. These are cues weighed together, not fixed cutoffs.
 
 ## Structure
 
@@ -75,6 +84,11 @@ Flag second-person constructions as **Should fix**:
 | "You should run X" | "Run X" |
 | "You must validate Y" | "Validate Y" |
 | "You can use Z" | "Use Z" / "Z is available" |
+
+When `VALE_AVAILABLE=yes`, `VALE_IMPERATIVE` (vale's Imperative rule) is the authoritative
+second-person signal; `SECOND_PERSON_HITS` is the offline fallback. Any `VALE_ERRORS` are
+prose-correctness failures (`AmbiguousRefs`, `Terminology`) that also block the commit gate —
+flag them as **Should fix**; `VALE_FILLER` and `VALE_LEADINS` are **Informational**.
 
 ## Body content
 

@@ -136,3 +136,54 @@ loop_hits=$(printf '%s\n' "$body" | grep -ciE 'for each|for every|loop over|repe
 echo "LOOP_LANGUAGE_HITS=$loop_hits"
 fanout_refs=$(printf '%s\n' "$body" | grep -oE 'parallel-agents|for-each' | sort -u | paste -sd, - || true)
 echo "FANOUT_HELPER_REFS=${fanout_refs:-}"
+
+# --- Complexity (decomposition and promotion cues) -------------------------
+# High section/branch/resource counts flag a skill doing too much (a decomposition
+# candidate); invocation fan-out with the graphy-ness signals above flags promotion.
+section_count=$(printf '%s\n' "$body" | grep -cE '^## ' || true)
+echo "SECTION_COUNT=$section_count"
+max_depth=$(printf '%s\n' "$body" | awk '/^#{1,6} /{ n=index($0," ")-1; if(n>m)m=n } END{ print m+0 }')
+echo "MAX_HEADING_DEPTH=$max_depth"
+branch_count=$(printf '%s\n' "$body_nocode" | grep -ciE '\b(if|when|unless|otherwise|depending on|either|whether)\b' || true)
+echo "PROSE_BRANCH_COUNT=$branch_count"
+resource_count=0
+for d in references scripts assets; do
+    [[ -d "$SKILL_DIR/$d" ]] || continue
+    n=$(find "$SKILL_DIR/$d" -type f | wc -l | tr -d ' ')
+    resource_count=$((resource_count + n))
+done
+echo "RESOURCE_COUNT=$resource_count"
+# Capture edges first so the trailing `|| true` guards only the grep-no-match,
+# not a find-edges.sh failure.
+edges=$(bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh" 2>/dev/null) || edges=""
+fanout=$(printf '%s\n' "$edges" | grep "^${SKILL} --> " | sort -u | wc -l | tr -d ' ' || true)
+echo "INVOCATION_FANOUT=$fanout"
+
+# --- Prose (vale) ----------------------------------------------------------
+# Run the project's vale style over the skill's SKILL.md and references. Vale's
+# InductiveKeyPath.Imperative rule is the authoritative body-style check; the rest
+# feed body content and prose correctness. Degrades to VALE_AVAILABLE=no when the
+# tools are absent, mirroring how git-commit treats vale as optional.
+if command -v vale >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    # vale resolves its config and styles relative to cwd, so pass repo-relative
+    # paths and run it from the repo root (absolute paths make vale skip the files).
+    md_files=("${SKILL_MD#"$REPO"/}")
+    if [[ -d "$SKILL_DIR/references" ]]; then
+        while IFS= read -r f; do md_files+=("${f#"$REPO"/}"); done < <(find "$SKILL_DIR/references" -name '*.md' -type f)
+    fi
+    vjson=$(cd "$REPO" && vale --output=JSON "${md_files[@]}" 2>/dev/null || true)
+    [[ -n "$vjson" ]] || vjson='[]' # empty stdin makes jq emit nothing, not 0
+    vale_sev() { printf '%s' "$vjson" | jq --arg s "$1" '[.[][] | select(.Severity==$s)] | length' 2>/dev/null || echo 0; }
+    vale_chk() { printf '%s' "$vjson" | jq --arg c "$1" '[.[][] | select(.Check==$c)] | length' 2>/dev/null || echo 0; }
+    echo "VALE_AVAILABLE=yes"
+    echo "VALE_ERRORS=$(vale_sev error)"
+    echo "VALE_WARNINGS=$(vale_sev warning)"
+    echo "VALE_SUGGESTIONS=$(vale_sev suggestion)"
+    echo "VALE_IMPERATIVE=$(vale_chk InductiveKeyPath.Imperative)"
+    echo "VALE_FILLER=$(vale_chk InductiveKeyPath.Filler)"
+    echo "VALE_LEADINS=$(vale_chk InductiveKeyPath.LeadIns)"
+    echo "VALE_AMBIGUOUSREFS=$(vale_chk InductiveKeyPath.AmbiguousRefs)"
+    echo "VALE_TERMINOLOGY=$(vale_chk InductiveKeyPath.Terminology)"
+else
+    echo "VALE_AVAILABLE=no"
+fi
