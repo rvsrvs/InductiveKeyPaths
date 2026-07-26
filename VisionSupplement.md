@@ -222,10 +222,12 @@ InductiveKeyPath.Branch(step: \GrandParent.parent1, name: "parent1",
 
 The `tail` field in `InductiveKeyPath.Branch` is a generic type parameter `Tail`, not an
 existential — the child's own internal structure is fully preserved at compile time with
-no heap allocation. The `@Lens(keyPath:)` macro generates a complementary **prefix struct
-hierarchy** (not a suffix/tail hierarchy): a family of named `DependentTypes`-conforming
-structs, each holding the prefix `KeyPath` from `Root` up to a specific hop. See
-`Vision.md` §"What the Macros Generate" for the expansion.
+no heap allocation. The `@Lens(keyPath:)` macro generates a **single** `DependentTypes`
+conformance whose `static let value` is this nested GADT value; the intermediate types are
+recovered from that value's concrete type `D`, not from any auxiliary struct hierarchy.
+(An earlier design emitted a prefix-struct hierarchy — a struct per hop — but that was
+removed in Plan 2.8; no nested structs are generated today.) See `Vision.md` §"What the
+Macros Generate" for the expansion.
 
 ---
 
@@ -359,6 +361,10 @@ Consuming a path is done by matching the concrete type (`InductiveKeyPath.Leaf` 
 `InductiveKeyPath.Branch`) using protocol dispatch or generic constraints, or by testing
 the `match: Match` discriminator — the GADT type itself is the coproduct tag.
 
+That this is the **initial** algebra (an inductive structure eliminated by `fold`) is the
+crux of how the design relates to profunctor optics, which are the dual — *final*,
+observation-based — encoding of the same optic. §14 develops this in full.
+
 ### 6.2 No Type Erasure in the Branch Case
 
 Unlike the previous enum encoding, `InductiveKeyPath.Branch` stores the child as a
@@ -391,12 +397,15 @@ encodes type-level values should be as universe-polymorphic as the language allo
 ### 7.2 The DependentTypes Correspondence
 
 `DependentTypes<D>` is the general abstraction "a type that IS a specific value
-of type `D`." In this package, `D` is specialised to `KeyPath<Root, Value>` — the
-`@Lens` macro generates `DependentTypes`-conforming structs whose `static var value`
-is a specific `KeyPath`:
+of type `D`." In this package `D` is the **concrete GADT type** — an
+`InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch` nest — not a plain `KeyPath`. The
+`@Lens` macro generates `DependentTypes`-conforming structs whose `static let value` is
+that nested GADT value (the composed `KeyPath` is recovered from it as `value.keyPath`):
 
 ```text
-DependentTypes<KeyPath<Root, Value>>   ← @Lens generates this; value is a plain KeyPath
+DependentTypes<InductiveKeyPath.Branch<Root, Next, …>>   ← @Lens generates this;
+                                                            value is the GADT nest,
+                                                            value.keyPath is the KeyPath
 ```
 
 `@Lens(keyPath:)` is the term former: given a key path literal it generates a
@@ -406,10 +415,11 @@ are preserved in `D`'s type parameters — the `Next` type parameter of each
 `InductiveKeyPath.Branch` carries the intermediate type at that hop.
 
 `Functions<A, R>: DependentTypes` lifts the **structural** type constructor `(A) -> R`
-to the type level. `DependentTypes<KeyPath<Root, Value>>` lifts the **nominal** type
-constructor `KeyPath<Root, Value>` to the type level. The `#inductive` macro provides
-the value-level GADT construction when runtime path inspection is needed; it returns
-concrete GADT types (`InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`) as of 0.2.9.
+to the type level. `DependentTypes<D>` with `D` a GADT nest lifts the **nominal**
+`KeyPath` chain to the type level while retaining its factorization. The `#inductive`
+macro provides the value-level GADT construction when runtime path inspection is needed;
+it returns concrete GADT types (`InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`) as of
+0.2.9.
 
 ---
 
@@ -865,3 +875,236 @@ InductiveTraversal               — morphism in the fan-out category (0..n targ
 The `componentKeyPaths: [String]` sequence is the shared normal form across all branches —
 the canonicalization that makes the prefix partial order and `>=~`/`<=~` operators
 uniform regardless of which ambient category a given step lives in.
+
+---
+
+## 14. Two Encodings of an Optic: Initial (Inductive) vs. Final (Profunctor)
+
+A reader coming from the profunctor-optics literature (Pickering–Gibbons–Wu,
+*Profunctor Optics: Modular Data Accessors*; Boisseau–Gibbons, *What You Needa Know about
+Yoneda*; Clarke et al., *Profunctor Optics: a Categorical Update*; Riley, *Categories of
+Optics*; Milewski, *Profunctor Optics: the Categorical View*) will ask how `InductiveKeyPath`
+relates to the profunctor encoding, and in particular whether profunctors are "naturally
+inductive." They are not — and seeing *why* pins down exactly what this library is and why
+the inductive encoding is the right one for Swift.
+
+### 14.1 The Same Optic, Two Presentations
+
+Fix a monoidal category (for us, **Swft** under cartesian product `×`, or
+**Kleisli(Maybe)**). A (mixed) optic from `⟨S, T⟩` to `⟨A, B⟩` has two standard
+presentations that are provably isomorphic.
+
+**Concrete / existential (coend) form.** An optic is a *residual* object `M` together
+with a way to split `S` into `M` and `A` and to reassemble `T` from `M` and `B`:
+
+```text
+Optic⟨S,T,A,B⟩  ≅  ∃M. (S → M ⊗ A) × (M ⊗ B → T)
+                =  ∫^{M}  C(S, M ⊗ A) × C(M ⊗ B, T)        -- a coend over the residual M
+```
+
+The existentially-quantified `M` is *the part of the structure the optic does not focus
+on* — the complement of the focus. For a lens on a product, `M ⊗ A = M × A` and `M` is
+literally "everything in `S` except `A`." For our read-only key-path getter, the setter
+half degenerates and `M` is the ambient context surrounding the focused field.
+
+**Profunctor / Church (end) form.** The same optic is a single transformation, polymorphic
+and natural in a *Tambara module* `P` (a profunctor equipped with `⊗`-strength):
+
+```text
+Optic⟨S,T,A,B⟩  ≅  ∀P. Tambara(P) ⇒ P A B → P S T
+                =  ∫_{P}  Set(P A B, P S T)                -- an end over profunctors P
+```
+
+The **Tambara-representation / double-Yoneda theorem** — the technical core of
+"profunctor optics" — states these two are naturally isomorphic. The profunctor form is
+the *Church encoding* of the coend form: it replaces the concrete residual `M` by
+quantifying over everything that could ever observe it.
+
+### 14.2 Where `InductiveKeyPath` Sits
+
+`InductiveKeyPath` is the **initial-algebra (inductive) presentation of the concrete
+form, iterated.** Two moves take us there:
+
+1. **Keep the residual concrete.** Instead of hiding `M` under `∃`, a single hop
+   `Leaf(step: KeyPath<Root, Value>)` keeps the step — and hence its residual — as an
+   ordinary, inspectable value. §6.1 already identifies `Leaf`/`Branch` as the initial
+   algebra of `F(X) = step + (step × X)`.
+2. **Iterate composition structurally.** Composing optics composes residuals:
+   `M₁ ⊗ M₂ ⊗ … ⊗ Mₙ`. That accumulation is a *free monoid on steps* — equivalently a
+   *morphism in the free category* (§3). `Branch(step, tail)` is one cons-cell of that
+   list; the whole path is the list of residual-carrying steps.
+
+So the coend's existential residual `M` is *precisely* the `Next` boundary that plain
+`KeyPath` erases (§2) and that `Branch<Root, Next, Tail>` restores. The library is the
+concrete-optic residual, un-erased and iterated into a free-category morphism.
+
+These are not ad-hoc names. The getter/setter form is **concrete optics**
+(Pickering–Gibbons–Wu); the `∃M` form is **existential** or **coend optics** (Riley;
+Boisseau–Gibbons). The specific *un-collapsed, iterated* form this library uses — where
+composition is retained as a formal sequence of residual-carrying steps rather than fused
+into a single `∃M` — is itself a named categorical object: Riley proves that non-mixed
+optics over a symmetric monoidal category are the **free teleological category**, the
+initial/free presentation in which residuals appear as the counits that morphisms slide
+along. "Free category" (used throughout this document) is the base structure; "free
+*teleological* category" is its optic-aware refinement — and it is exactly what
+`Leaf`/`Branch` reify.
+
+### 14.3 Are Profunctors "Naturally Inductive"? — No; They Are the Dual
+
+A profunctor `P : Cᵒᵖ × C → Set` is not an inductive structure. It has no constructors to
+recurse on; it is a *bifunctor* — an interface for transforming values, given by how it
+acts (`dimap`, plus the Tambara strength for optics). The profunctor *encoding of an
+optic* is likewise not inductive: it is a black-box polymorphic function `P A B → P S T`.
+You never pattern-match it; you only *feed it a profunctor and observe the result*. That
+is the hallmark of a **final (coinductive / observation-based) encoding** — the
+categorical dual of the initial (inductive) one:
+
+| Aspect | Inductive optic (this library) | Profunctor optic |
+|:--|:--|:--|
+| Categorical role | **Initial** algebra of steps | **Final** / Church-encoded transform |
+| Representation | Concrete data (`Leaf`/`Branch` cons-list) | Polymorphic function `∀P. P A B → P S T` |
+| Composition | Structural: cons another `Branch` | `∘` of functions (free, associative) |
+| Elimination | `fold` / `accept` — a catamorphism (§6) | apply to a chosen `P` (`Forget`, `Star`, …) |
+| Residual `M` | **Visible** as `Next` at each hop | **Hidden** under `∀P` (Church-erased) |
+| Path algebra (prefix, `~=`, `classify`) | **Decidable** — residuals are inspectable | **Undefinable** — the transform is opaque |
+| Needs HKT / rank-2 types | No | **Yes** (`∀P` with a `Tambara` constraint) |
+
+The two are inter-derivable in a language with the right type system, but they optimize
+opposite things. Profunctor optics optimize *uniform composition and
+interpreter-independence*: one value runs as a getter, setter, traversal, or codec by
+choosing `P`. The inductive encoding optimizes *structural observation*: you can ask
+whether one path is a prefix of another, hash it, or `classify` it — because the residuals
+are right there in the data.
+
+### 14.4 Why the Literature Favors the Profunctor Encoding
+
+Given that the two forms are isomorphic, why does essentially the entire literature develop
+the *profunctor* form and treat the concrete/inductive form as a stepping-stone? Three
+reasons — and all three are about the host language (Haskell), not about the mathematics:
+
+1. **Composition closure.** The opening motivation of Pickering–Gibbons–Wu is that concrete
+   optics *do not compose*: a prism-then-lens is neither a lens nor a prism, and "one cannot
+   even express this combination — the universe of accessors is not closed." The profunctor
+   form fixes this in the strongest possible way: an optic *is* a function `P A B → P S T`,
+   so composition is ordinary `∘`, and the *kind* of the result is inferred automatically by
+   **constraint intersection** — `Strong` (lens) together with `Choice` (prism) is exactly an
+   affine traversal. One operator, zero bespoke combinators, whereas the concrete form needs a
+   hand-written combiner for every pair of optic kinds.
+2. **Van Laarhoven precedent.** Before profunctors, the dominant `lens` library used the *van
+   Laarhoven* encoding `Functor f => (a → f b) → (s → f t)` — already a polymorphic-function
+   form that composes with `∘`, but that generalizes cleanly to traversals and only awkwardly
+   to prisms. Profunctors were the uniform fix at the end of a trajectory the community was
+   already on; the concrete form was the "before" picture being escaped.
+3. **HKT ergonomics.** `∀P. Tambara(P) ⇒ …` needs higher-kinded plus rank-2 polymorphism,
+   which Haskell supplies for free, whereas existentials in Haskell are second-class (named
+   wrapper types, no anonymous composition of `∃M ⊗ ∃N`). The polymorphic form is simply
+   nicer to *write* in the language the literature was written in.
+
+The crucial point for reading that literature is that its ranking is **language-relative, and
+it inverts the logical dependency.** Categorically the coend *is the definition* of an optic
+(Riley); the profunctor form is a *representation theorem about it*, derived from the concrete
+form "by a fairly direct application of the Yoneda Lemma" (Boisseau–Gibbons). The profunctor
+encoding is the *Church encoding of the coend* (§14.1) — a downstream re-presentation chosen
+for composition ergonomics in a higher-kinded language, not a more fundamental object. In
+Swift both incentives reverse: the profunctor encoding is inexpressible (§14.5), and — as
+§14.3 shows — it quotients away the very residual sequence this library exists to observe. The
+encoding the literature treats as the destination is, for us, neither available nor desirable.
+
+### 14.5 Why the Inductive Encoding Is Forced Here
+
+Two independent reasons — one from Swift, one from the project's purpose:
+
+1. **Swift cannot express the profunctor encoding.** `∀P. Tambara(P) ⇒ P A B → P S T`
+   needs a variable ranging over type *constructors* (`P` has kind `* → * → *`) carrying
+   a constraint — higher-kinded types plus rank-2 polymorphism. Swift has neither.
+   Emulating them reintroduces exactly the `any`-existential boxing and witness-table
+   dispatch this project exists to remove (see `GeneralizedAlgebraicDataTypes.md` §1.1a),
+   and forfeits Embedded Swift.
+2. **The defining goal is path *algebra*, which the profunctor form erases by design.**
+   `isSuperpath`, `~=`, `classify`, hashing — every operation in §5 and §9 — is a question
+   about the *sequence of residual-carrying steps*. The profunctor encoding deliberately
+   quantifies that sequence away under `∀P`; nothing is left to compare. Even in Haskell
+   you cannot ask "is this profunctor-lens a prefix of that one." For this library the
+   inductive encoding is not a workaround — it is the *only* presentation in which the
+   operations are definable at all.
+
+Sharply: **profunctor optics hide the residual to gain interpreter-polymorphism; we keep
+the residual to gain a decidable path algebra.** Same optic; dual encodings; opposite
+trade-offs.
+
+### 14.6 What This Buys, and Where the Two Views Reconverge
+
+The initial/inductive choice yields: stack allocation, Embedded compatibility, `fold` /
+`accept` as an F-algebra (§6.1), and the entire path algebra (§5, §9). It gives up the
+free interpreter-polymorphism of profunctors — adding a genuinely new "mode" (say, a JSON
+traversal) is a new *step type* plus semantic conformance (Part IIa of
+`GeneralizedAlgebraicDataTypes.md`), not a new choice of `P`.
+
+The two views reconverge in Part VI of `GeneralizedAlgebraicDataTypes.md` (optics as
+`StructuralExponential`s / lawful exponentials): the Tambara *strength* a profunctor optic
+requires is, on the concrete side, exactly the residual functor `M ⊗ –`, and "laws by
+construction" (Part VI §6.4) is the concrete-side reading of the profunctor representation
+theorem. The same optic law is either *proved once generically over `∀P`* (profunctor) or
+*guaranteed by the structural derivation of each step* (inductive) — dual routes to the
+same guarantee.
+
+---
+
+## 15. The Type-Theoretic Trajectory
+
+`InductiveKeyPath` is the first coordinate of a larger program: using Swift's type system
+as a substrate for the functional-programming type-theory hierarchy — **dependent**, then
+**substructural (linear / affine)**, then **effect- and protocol-indexed** types. This
+section states the trajectory so the choices above read as steps toward it, not ends in
+themselves. §15.1 is implemented; §15.2–§15.3 are design direction, not current API.
+
+### 15.1 Where We Are: A Decidable Fragment of Dependent Typing
+
+`DependentTypes<D>` (§4.1, §7) is a usable fragment of dependent types: a *type indexed by
+a value* (`static var value: D`) fixed at compile time, where the type IS that value —
+contractible (§4.1). `@Lens` / `@Prism` are the term-formers into this fragment; the GADT
+indices `(Root, Value)` and the residual `Next` are the type-level data over which a
+genuine `Π`/`Σ` former would range. This is Martin-Löf's "types depending on values,"
+restricted to the decidable, macro-checkable corner Swift enforces today.
+
+### 15.2 The Next Coordinate: Substructural (Linear / Affine) Typing
+
+Read type-theoretically, Swift 6.2's ownership features are a *substructural logic* — they
+withdraw structural rules of the typing judgement:
+
+| Swift annotation | Structural rule withdrawn | Resulting discipline |
+|:--|:--|:--|
+| `~Copyable` | contraction (no duplication) | **affine** → **linear** with a consuming `deinit` |
+| `~Escapable` | weakening across a region boundary | **region-scoped** |
+| both | neither | **linear, region-scoped** |
+
+The `~Copyable, ~Escapable` suppressions on `DependentTypes` (§7.1) and the `~Escapable`
+borrowed witnesses (`BorrowedInductiveKeyPathElement`, `MutableBorrowedP`) are the
+library's first substructural citizens — today only making the borrowed-existential
+(zero-heap `any`) lifetime-safe, but positioned so that an optic may later be **linear**
+(used exactly once — the natural typing of a one-shot setter or a resource handle) or
+**affine** (used at most once). An inductive optic whose steps are linear is *a path you
+may walk once*; the residual `M ⊗ –` of §14 becomes an honest linear tensor rather than a
+duplicable cartesian product.
+
+### 15.3 The Horizon: Indexed and Effectful Optics
+
+The coend definition (§14.1) lives in an *arbitrary* monoidal category. Changing that
+category is how the one inductive spine reaches further FP constructs:
+
+- **Effect rows.** Replace **Swft** by the Kleisli category of an effect monad (we already
+  do this for `Maybe` → prisms, §10). An optic in `Kleisli(F)` is an *effectful* accessor;
+  the residual carries the effect.
+- **Session / protocol types.** An inductively-built path whose steps are *linear* and
+  whose object changes at each hop is a state machine — the shape of a session type.
+  `Branch(step, tail)` with a linear `step` is one protocol transition; `Next` is the
+  successor state.
+- **Dependent optics.** When `Value` may depend on `Root` (a `Σ`-typed field), the
+  getter's codomain is itself indexed — a dependent lens. `Next` is where that index lives.
+
+None of §15.2–§15.3 is implemented. It is recorded so the load-bearing choices — keep the
+residual concrete (§14), suppress the structural rules on `DependentTypes` (§7.1), build
+eliminators as F-algebras (§6.1) — are legible as the groundwork they are. The through-line
+is one sentence: **a single inductive spine (the free category on steps), reinterpreted by
+changing the ambient category — monoidal, Kleisli, linear, indexed.** That is the
+type-theoretic foundation the project pursues.
