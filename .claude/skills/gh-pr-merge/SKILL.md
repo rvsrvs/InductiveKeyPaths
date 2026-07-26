@@ -45,7 +45,7 @@ Match against the pattern `Plan M · Phase N — <Phase Title>`. If matched:
    - plan `N.M` (decimal sub-plan) → `0.N.M`
    - plan `Na` (letter suffix) → `0.N.1`, `Nb` → `0.N.2`, etc.
 5. Note the one-line plan summary from the plan's overview section — used in the tag message.
-6. Capture the PR URL now, before any branch deletion:
+6. Capture the PR URL now, before the merge:
 
 ```bash
 PR_URL=$(gh pr view --json url --jq '.url')
@@ -83,43 +83,48 @@ This commit will be folded into the squash in Step 4.
 
 ## Step 4 — Squash merge
 
-Capture the current branch name before switching away from it:
+Capture the current branch name (you stay on it — worktree branches are persistent and are
+never switched away from or deleted):
 
 ```bash
-git rev-parse --abbrev-ref HEAD   # e.g. wt/vision
+git rev-parse --abbrev-ref HEAD   # e.g. wt/claude
 ```
 
-Then squash-merge:
+Then squash-merge. **Do not pass `--delete-branch`:** worktree branches (`wt/*`) are reused
+across plans, and `--delete-branch` makes `gh` check out the default branch (`master`)
+locally after the merge — which fails in a worktree, because `master` is owned by the
+primary clone (`fatal: 'master' is already used by worktree`).
 
 ```bash
-gh pr merge --squash --delete-branch
+gh pr merge --squash
 ```
 
 `--squash` folds all branch commits into one commit on `master`.
-`--delete-branch` removes the remote tracking branch after merge.
 
 Wait for the merge to complete and capture the squash commit SHA from the output.
 
 ---
 
-## Step 5 — Pull master and reset the worktree branch
+## Step 5 — Rebase the worktree branch onto the merged master
+
+**Never check out `master` from a worktree.** `master` is owned by the primary clone, and a
+worktree stays on its own branch — it is *rebased onto* master, never switched to it. Sync the
+current branch in place by fetching the squash commit and rebasing through the canonical gate:
 
 ```bash
 git fetch origin
-git checkout master
-git pull
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
 ```
 
-Confirm `git log --oneline -1` shows the squash commit.
-
-Now reset the worktree branch to match the squash commit, so local history is clean:
+This rebases the worktree branch onto the updated `origin/master` without leaving the branch;
+commits already contained in the squash are detected and skipped. Confirm the branch tip:
 
 ```bash
-git checkout <worktree-branch>
-git reset --hard master
+git log --oneline -1
 ```
 
-This replaces the N individual commits on the local branch with the single squash commit that landed on master. The branch tip now matches master exactly.
+(In the primary clone the gate reports N/A and exits 0. Only there — where no worktree owns
+`master` — may you fast-forward it directly with `git checkout master && git pull`.)
 
 ---
 
