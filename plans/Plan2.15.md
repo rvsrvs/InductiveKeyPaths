@@ -251,13 +251,13 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `SKILL.md` SDO-clean; body < 2,000 words; imperative throughout
-- [ ] Ingest + batch-import both covered without restating `wiki-standards` format specs
-- [ ] L1/L2 routing points at `MEMORY.md` (no reinvented memory)
-- [ ] Delegates to `obsidian-defuddle` / `obsidian-markdown` / slug-sync (no duplicated logic)
-- [ ] `markdown-review` passes
-- [ ] `skill-review` verdict **Ready**
-- [ ] Local skill graph regenerated (`skill-graph`)
+- [x] `SKILL.md` SDO-clean; body < 2,000 words; imperative throughout
+- [x] Ingest + batch-import both covered without restating `wiki-standards` format specs
+- [x] L1/L2 routing points at `MEMORY.md` (no reinvented memory)
+- [x] Delegates to `obsidian-defuddle` / `obsidian-markdown` / slug-sync (no duplicated logic)
+- [x] `markdown-review` passes
+- [x] `skill-review` verdict **Ready**
+- [x] Local skill graph regenerated (`skill-graph`)
 
 ---
 

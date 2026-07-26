@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2.15 — Phase 2] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the `wiki-ingest` skill: ingest a single URL/file/note into the wiki and batch-import existing notes, routing quick rules to `MEMORY.md` and deep knowledge to the wiki.
+
+### Added
+
+- `.claude/skills/wiki-ingest/SKILL.md` — the content-in operation of the suite. SDO third-person WHEN-only `description:` (163 chars); body (735 words) is a map covering single-source ingest (analyze → scan → page ops → quality gate → report-and-sync) and batch import (inventory → classify → convert → verify) at map altitude, navigating to `wiki-standards` references rather than restating format. Encodes the D4 L1/L2 routing rule (dangerous-if-wrong → `MEMORY.md`; inconvenient-if-wrong → wiki, no reinvented store), delegates URL fetch to `obsidian-defuddle`, syntax to `obsidian-markdown`, and the post-ingest slug sync to `wiki-maintenance`; states the append-only / preservation invariant by reference to `wiki-standards`.
+- `.claude/skills/wiki-ingest/graph.{md,mmd,png}` — the skill's local invocation graph (wiki-ingest → obsidian-defuddle, obsidian-markdown, wiki-maintenance, wiki-standards; obsidian-markdown → mermaid-diagram).
+
+### Build
+
+- N/A — skills/markdown phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `markdown-review` (markdownlint 0 issues, vale 0 errors/warnings), `skill-review` verdict **Ready** (all signals clean; the single repeatable-process hit is the delegated slug-sync, not reimplemented), local skill graph regenerated (was MISSING → CURRENT). Assumption (conservative): the plan's forward reference to `wiki-lint` (created in Phase 4) is written as a plain skill name, not a relative link, to avoid a broken-link finding until that skill exists.
+
+---
+
 ## [Plan 2.15 — Phase 1] — 2026-07-26
 
 ### Context
@@ -2611,7 +2629,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
-| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–1 complete) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–2 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
