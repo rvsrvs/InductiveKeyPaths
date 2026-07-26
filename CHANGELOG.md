@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2.15 — Phase 9] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the `0.2.15` release commit and annotated tag on the landed master commit.
+
+### Changed
+
+- `plans/Plan2.15.md` — marked the Phase 9 "Working tree clean" checklist item `[x]`; the branch-landed, release-commit, tag, and `git describe` items remain `[ ]` because they are produced by the landing pipeline (`gh-pr-create` → `gh-pr-review` → `gh-pr-merge`) on the master merge commit, not on this worktree branch.
+- `CHANGELOG.md` — this entry; the overall-progress table's Plan 2.15 row advanced to "Phases 0–9 complete; tag pending on merge".
+
+### Build
+
+- N/A — release phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates are N/A for the whole plan. No new scripts or skill bodies, so `script-review` / `skill-review` are also N/A; `markdown-review` applies only to this CHANGELOG + the Plan2.15.md checklist edit. Assumptions (conservative, unattended run): (1) per the phase-implement exception for this run, Step 14 (land the branch: push, PR, review, merge) and the `0.2.15` annotated tag are deferred to the orchestrating workflow and are **not** performed here — the tag must land on the master merge commit, not on `wt/claude`; (2) accordingly, the three Phase 9 checklist items covering branch-landed / tag-on-master / `git describe == 0.2.15` are left `[ ]` rather than falsely marked complete before the merge; (3) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout was run inline against the embedded orientation corpus rather than via a dispatched subagent.
+
+---
+
 ## [Plan 2.15 — Phase 8] — 2026-07-26
 
 ### Context
@@ -2756,7 +2774,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
-| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–8 complete) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

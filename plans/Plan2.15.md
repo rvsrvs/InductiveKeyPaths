@@ -530,7 +530,7 @@ Phase 8 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
+- [x] Working tree clean
 - [ ] Branch landed on master via `gh-pr-merge`
 - [ ] Commit created with correct message format
 - [ ] Tag `0.2.15` on the master merge commit
