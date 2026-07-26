@@ -1,6 +1,6 @@
 ---
 name: plan-brainstorm
-description: This skill should be used when the user is adding a feature, designing a new Swift type, changing protocol structure, or considering any approach not yet specified in a PlanN.md.
+description: This skill should be used when the user is exploring a feature, new Swift type, or protocol-structure design not yet specified in a PlanN.md, before a plan is drafted.
 ---
 
 # Brainstorming Ideas Into Designs

@@ -1,6 +1,6 @@
 ---
 name: context-review
-description: This skill should be used when CLAUDE.md has grown, a skill description has changed, a hook may be stale, or the allow-list may be missing entries.
+description: This skill should be used when CLAUDE.md, a skill description, a hook, or the allow-list has been changed and the Claude setup needs a context-efficiency drift audit.
 metadata:
   type: skill
 allowed-tools: [Agent]
@@ -52,7 +52,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 
 > You are an independent Claude configuration auditor. Do not edit any files.
 >
-> Read `<root>/CLAUDE.md` and `<root>/AGENTS.md`. Count CLAUDE.md's lines. Apply the following criteria:
+> Read `<root>/CLAUDE.md` and `<root>/AGENTS.md`. Count CLAUDE.md's lines. Apply these criteria:
 >
 > **Must fix** if any section of CLAUDE.md:
 >
@@ -106,7 +106,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 
 > You are an independent Claude configuration auditor. Do not edit any files.
 >
-> Use Bash(find) to list all files at `<root>/.claude/skills/*/SKILL.md` and `<root>/.claude/commands/*.md`. Read each one and extract its `description:` frontmatter field. Apply the following criteria to every description found:
+> Use Bash(find) to list all files at `<root>/.claude/skills/*/SKILL.md` and `<root>/.claude/commands/*.md`. Read each one and extract its `description:` frontmatter field. Apply these criteria to every description found:
 >
 > **The SDO test**: Does this description tell me *when* to trigger the skill, or *what* it does? If it tells you what it does, agents skip the skill body and run a degraded version.
 >
@@ -134,7 +134,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 
 > You are an independent Claude configuration auditor. Do not edit any files.
 >
-> Use Bash(grep -rl "## Dispatch" `<root>/.claude/skills/`) to find skills with dispatch sections. Read each matching SKILL.md fully. Apply the following criteria to each skill found:
+> Use Bash(grep -rl "## Dispatch" `<root>/.claude/skills/`) to find skills with dispatch sections. Read each matching SKILL.md fully. Apply these criteria to each skill found:
 >
 > **Step 4 — Verifier independence audit** (for skills whose name contains `verifier`, `checker`, `review`, or `audit`):
 >
@@ -160,7 +160,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 >
 > - A skill dispatches a single subagent that reads one moderately large file — the overhead is acceptable.
 >
-> **Scout pattern applies when ALL of the following are true:** (1) orchestrator reads ≥ 3 large reference docs before dispatch, (2) content drives implementation or check behavior, (3) a compact brief gives the orchestrator everything it needs.
+> **Scout pattern applies when ALL of these hold:** (1) orchestrator reads ≥ 3 large reference docs before dispatch, (2) content drives implementation or check behavior, (3) a compact brief gives the orchestrator everything it needs.
 >
 > Return findings as: `Priority | Check | Item | Location`
 
@@ -168,7 +168,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 
 > You are an independent Claude configuration auditor. Do not edit any files.
 >
-> Read `<root>/.claude/settings.local.json`. Apply the following criteria:
+> Read `<root>/.claude/settings.local.json`. Apply these criteria:
 >
 > **Step 5 — Hooks configuration audit:**
 >
@@ -195,7 +195,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 
 > You are an independent Claude configuration auditor. Do not edit any files.
 >
-> Find the project memory directory from your system prompt's auto-memory section. Read `MEMORY.md` in that directory and every memory file it indexes. Also read `<root>/CLAUDE.md` and `<root>/.claude/settings.local.json`. Apply the following criteria:
+> Find the project memory directory from your system prompt's auto-memory section. Read `MEMORY.md` in that directory and every memory file it indexes. Also read `<root>/CLAUDE.md` and `<root>/.claude/settings.local.json`. Apply these criteria:
 >
 > **Step 7 — Memory hygiene audit:**
 >
@@ -249,7 +249,7 @@ One of:
 | **Should fix** | Allow list | `XcodeRead(*)` missing | `settings.local.json` |
 | **Informational** | Memory | 12 memory files loaded each turn | memory index |
 
-Omit rows where there are no findings at that priority level. If the table is
+Omit rows with no findings at that priority level. If the table is
 entirely empty, write: "Setup is clean — no context drift detected."
 
 For each Must-fix item, append a one-line **Suggested fix** immediately after
