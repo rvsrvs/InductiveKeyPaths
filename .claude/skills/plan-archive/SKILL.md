@@ -7,15 +7,20 @@ description: This skill should be used when a plan-final PR has been merged and 
 
 ## When to invoke
 
-Called from `/gh-pr-merge` after a plan-final squash merge and version tag.
-Can also be invoked directly to repair a missed INDEX.md update.
+**Repair only.** In the normal flow the INDEX row is marked complete *before* the plan-final
+PR is opened (by `plan-implement`'s final-phase step), so it lands in the squash merge — there
+is no post-merge archive step. Use this skill only to repair a **missed or drifted** `INDEX.md`
+row: a plan whose tag exists but whose row still says `in-progress`, or a manual fix-up.
+
+Because a repair edits `plans/INDEX.md`, treat it like any other change: make it on a worktree
+branch and land it through a PR. **Never push `plans/INDEX.md` directly to `master`** — and never
+check out `master` from a worktree (the primary clone owns it).
 
 ## Arguments
 
 The caller supplies:
 
 - `<plan-id>` — Dewey-decimal plan ID (e.g. `2.5`)
-- `<pr-url>` — GitHub PR URL (e.g. `https://github.com/rvsrvs/InductiveKeyPaths/pull/20`)
 - `<tag-url>` — GitHub tag URL (e.g. `https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.5`)
 
 ---
@@ -24,10 +29,10 @@ The caller supplies:
 
 ```bash
 git rev-parse --show-toplevel   # confirm repo root
-git log --oneline -1            # confirm HEAD is on master at the squash commit
+git rev-parse --abbrev-ref HEAD # note the current branch — you stay on it
 ```
 
-Both must succeed and HEAD must be on master before continuing.
+Run repairs on the current worktree branch; do not switch to `master`.
 
 ---
 
@@ -46,7 +51,7 @@ bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-archive/scripts/plan-
 ```bash
 REPO=$(git rev-parse --show-toplevel)
 bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
-    complete <plan-id> <pr-url> <tag-url>
+    complete <plan-id> <tag-url>
 ```
 
 If the script exits non-zero (plan ID not found), stop and report the error. The plan row
@@ -64,18 +69,22 @@ bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
 Use `/git-commit` with:
 
 - **Files:** `plans/INDEX.md`
-- **Title:** `plans/INDEX.md: mark Plan <N> complete`
+- **Title:** `plans/INDEX.md: repair Plan <N> row`
 - **Skip build/test:** this is a Markdown-only commit; git-commit skips all pre-flight
   steps (Steps 1–7 — no `.swift` files, no `.sh` files, no `SKILL.md` files)
 
+The commit lands on the current worktree branch.
+
 ---
 
-## Step 5 — Push
+## Step 5 — Land through a PR
+
+A repair is an ordinary change — push the worktree branch and open a PR to `master`; do not
+push `plans/INDEX.md` to `master` directly, and do not check out `master` from a worktree.
 
 ```bash
-branch=$(git rev-parse --abbrev-ref HEAD)
-[[ "$branch" == "master" ]] || { echo "ERROR: not on master (on ${branch})" >&2; exit 1; }
-git push origin master
+/git-push
+/gh-pr-create
 ```
 
 ---

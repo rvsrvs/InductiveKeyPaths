@@ -58,13 +58,13 @@ teardown() { teardown_fixture; }
     grep -q "in-progress" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
-@test "add: row has 6 columns" {
+@test "add: row has 5 columns" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
     local row; row=$(grep "\[3\](Plan3.md)" "$FIXTURE_ROOT/plans/INDEX.md")
-    # Count pipes: a 6-column row has 7 pipes
+    # Count pipes: a 5-column row has 6 pipes
     local pipes; pipes=$(echo "$row" | tr -cd '|' | wc -c | tr -d ' ')
-    [ "$pipes" -eq 7 ]
+    [ "$pipes" -eq 6 ]
 }
 
 @test "add: idempotent — duplicate add is silent no-op" {
@@ -134,23 +134,15 @@ teardown() { teardown_fixture; }
 @test "complete: status changes to 'complete'" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
-    bash "$PLAN_INDEX" complete 3 "https://github.com/test/repo/pull/9" \
+    bash "$PLAN_INDEX" complete 3 \
         "https://github.com/test/repo/releases/tag/0.3.0"
     grep -q "| \[3\].*| complete |" "$FIXTURE_ROOT/plans/INDEX.md"
-}
-
-@test "complete: PR link is set" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
-    bash "$PLAN_INDEX" complete 3 "https://github.com/test/repo/pull/9" \
-        "https://github.com/test/repo/releases/tag/0.3.0"
-    grep -q "\[PR\](https://github.com/test/repo/pull/9)" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "complete: tag link uses basename of tag_url as label" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
-    bash "$PLAN_INDEX" complete 3 "—" \
+    bash "$PLAN_INDEX" complete 3 \
         "https://github.com/test/repo/releases/tag/0.3.0"
     grep -q "\[0.3.0\](https://github.com/test/repo/releases/tag/0.3.0)" \
         "$FIXTURE_ROOT/plans/INDEX.md"
@@ -158,7 +150,7 @@ teardown() { teardown_fixture; }
 
 @test "complete: exits 1 when plan not in index" {
     bash "$PLAN_INDEX" init
-    run bash "$PLAN_INDEX" complete 99 "—" "https://example.com/tag/0.99.0"
+    run bash "$PLAN_INDEX" complete 99 "https://example.com/tag/0.99.0"
     [ "$status" -eq 1 ]
 }
 
@@ -176,7 +168,7 @@ teardown() { teardown_fixture; }
     add_plan_final_commit 2.5 20 "0.2.5"
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"
-    bash "$PLAN_INDEX" complete 2.5 "—" \
+    bash "$PLAN_INDEX" complete 2.5 \
         "https://github.com/test/testrepo/releases/tag/0.2.5"
     run bash "$PLAN_INDEX" check
     [ "$status" -eq 0 ]
@@ -216,7 +208,7 @@ teardown() { teardown_fixture; }
     add_plan_final_commit 2.5 20 "0.2.5"
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"
-    bash "$PLAN_INDEX" complete 2.5 "—" \
+    bash "$PLAN_INDEX" complete 2.5 \
         "https://github.com/test/testrepo/releases/tag/0.2.5"
     run bash "$PLAN_INDEX" repair
     [ "$status" -eq 0 ]
@@ -243,16 +235,6 @@ teardown() { teardown_fixture; }
 
     local after; after=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
     [ "$before" = "$after" ]
-}
-
-@test "repair: picks up PR number from git log" {
-    add_plan_final_commit 2.5 42 "0.2.5"
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"
-
-    bash "$PLAN_INDEX" repair
-
-    grep -q "pull/42" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "repair: unknown command exits 1" {
