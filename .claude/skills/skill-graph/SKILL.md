@@ -157,6 +157,10 @@ flowchart LR
 
 ## Step 6: Render and verify (MANDATORY)
 
+Rendering uses `mmdc`, the Mermaid CLI installed via `brew install mermaid-cli`
+(see the CLAUDE.md first-time setup). The `npx` branch is only a fallback for a
+machine where the brew tool is missing — prefer the installed binary:
+
 ```bash
 if command -v mmdc &> /dev/null; then
     mmdc -i <name>.mmd -o <name>.png -b transparent

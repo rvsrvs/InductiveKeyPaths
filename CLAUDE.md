@@ -32,6 +32,7 @@ After cloning, run once:
 ```bash
 brew install lefthook git-bug
 brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2 vale
+brew install mermaid-cli
 lefthook install
 git bug user new
 ```
@@ -43,6 +44,8 @@ and `swiftformat` for Swift, `shellcheck` and `shfmt` for bash scripts,
 `git-commit` pre-flight enforces every one except `vale`; the `/code-review`,
 `/script-review`, and `/markdown-review` skills all assume these are on `PATH`.
 `vale` needs no `vale sync` — its styles are vendored under `.vale/styles/`.
+The third installs `mermaid-cli`, which provides the `mmdc` renderer the
+`/skill-graph` and `/mermaid-diagram` skills use to render `.mmd` sources to `.png`.
 
 ---
 

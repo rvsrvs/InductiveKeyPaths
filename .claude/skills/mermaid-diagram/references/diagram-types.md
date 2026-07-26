@@ -45,7 +45,7 @@ Common diagram types for InductiveKeyPath documentation:
 
 ## Syntax Resources
 
-Mermaid documentation is available at https://mermaid.js.org/intro/. Use `npx @mermaid-js/mermaid-cli` for local rendering. Key syntax notes:
+Mermaid documentation is available at https://mermaid.js.org/intro/. Use `mmdc` (from `brew install mermaid-cli`) for local rendering. Key syntax notes:
 
 - **Flowchart direction:** `TD` (top-down), `LR` (left-right), `RL`, `BT`
 - **Node shapes:** `[rect]`, `(rounded)`, `{diamond}`, `((circle))`, `>flag]`, `[/parallelogram/]`
