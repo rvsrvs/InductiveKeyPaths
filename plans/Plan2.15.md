@@ -323,14 +323,14 @@ Phase 3 checklist all `[x]` (prune consumes the access-log that query writes).
 
 ### Checklist
 
-- [ ] `SKILL.md` SDO-clean; body < 2,000 words; thin dispatch over scripts (no reimplemented scans in prose)
-- [ ] Three scripts added, each single-job, each referenced from SKILL.md
-- [ ] `prune-lru.sh` contains no `rm`; demotion is index-move + `archived::` only
-- [ ] Preservation fixture/test passes (demoted files persist, greppable, links intact)
-- [ ] `script-review` passes (shellcheck + shfmt clean) on all three scripts
-- [ ] `markdown-review` passes
-- [ ] `skill-review` verdict **Ready**
-- [ ] Local skill graph regenerated (`skill-graph`)
+- [x] `SKILL.md` SDO-clean; body < 2,000 words; thin dispatch over scripts (no reimplemented scans in prose)
+- [x] Three scripts added, each single-job, each referenced from SKILL.md
+- [x] `prune-lru.sh` contains no `rm`; demotion is index-move + `archived::` only
+- [x] Preservation fixture/test passes (demoted files persist, greppable, links intact)
+- [x] `script-review` passes (shellcheck + shfmt clean) on all three scripts
+- [x] `markdown-review` passes
+- [x] `skill-review` verdict **Ready**
+- [x] Local skill graph regenerated (`skill-graph`)
 
 ---
 

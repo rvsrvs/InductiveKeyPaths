@@ -4,6 +4,28 @@
 
 ---
 
+## [Plan 2.15 — Phase 4] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the `wiki-lint` skill with `lint`, `prune`, and `status` modes, each backed by a script that emits candidates while the skill applies judgment — and enforce the preservation guarantee in `prune`.
+
+### Added
+
+- `.claude/skills/wiki-lint/SKILL.md` — the upkeep operation of the suite. SDO third-person WHEN-only `description:` (169 chars); body (653 words) is a thin mode-dispatch map over the three scripts (lint / prune / status), stating the preservation invariant once by reference to `wiki-standards` and keeping the judgment steps (which findings to `--fix`, which demotions to confirm) in prose while the deterministic scans stay in the scripts.
+- `.claude/skills/wiki-lint/scripts/lint-scan.sh` — detect-only scanner emitting `SEVERITY\tCHECK\tPAGE\tdetail` findings (orphan, missing-type, stale, broken-ref, empty-page, weak-crossref, credential-leak, index-drift-orphan, index-drift-unrouted); never edits or deletes a page.
+- `.claude/skills/wiki-lint/scripts/prune-lru.sh` — LRU demote-candidate emitter parsing the access-log; emits `CANDIDATE` / `EXEMPT` / `THRESHOLD` lines only. Contains no `rm`; exempts hubs, the access-log, already-archived pages, and active projects.
+- `.claude/skills/wiki-lint/scripts/status-metrics.sh` — read-only metrics emitter (page/namespace/type counts, cross-refs, live-vs-archive index sizes, last-prune date, 7-/30-day git activity).
+- `.claude/skills/wiki-lint/tests/preservation-test.sh` + `tests/fixture/` — a fixture vault (a hub, a cold `knowledge` page with an incoming link, and an access log) and a plain-bash test asserting the preservation invariant: after `prune-lru.sh`, the cold page is flagged as a demote candidate yet still exists byte-for-byte on disk with its `[[links]]` intact, and the script invokes no `rm`.
+- `.claude/skills/wiki-lint/graph.{md,mmd,png}` — the skill's local invocation graph (wiki-lint → wiki-maintenance, wiki-standards).
+
+### Build
+
+- N/A — skills/markdown/shell phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `script-review` (shellcheck + shfmt clean on all four scripts), the preservation fixture test passes, `markdown-review` (markdownlint 0 issues across 5 files, vale 0 errors/warnings), `skill-review` verdict **Ready** (all signals clean; the two repeatable-process hits are delegations to sibling skills, the single loop-language hit is a human-confirmed demotion step, not multi-agent fan-out), local skill graph regenerated (was MISSING → CURRENT). Assumptions (conservative, unattended run): the three scripts take the vault root as an optional first argument defaulting to `$PWD` (the vault is the downstream clone, not present in this repo, mirroring `sync-github-wiki-slugs.sh`'s vault-root resolution without hardcoding this repo's layout); the preservation fixture is a plain-bash test rather than a `bats` file, since the project declares no `bats` harness convention and script-review covers bash; awk/grep whitespace classes use POSIX `[[:space:]]` rather than `\s`, which BSD awk/grep do not support.
+
+---
+
 ## [Plan 2.15 — Phase 3] — 2026-07-26
 
 ### Context
@@ -2647,7 +2669,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
-| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–3 complete) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–4 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

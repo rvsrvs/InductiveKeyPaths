@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# Scan a wiki vault and emit structured lint findings, one per line.
+#
+# The skill (wiki-lint) interprets these findings and, on --fix, applies
+# judgment-backed backfills. This script only DETECTS — it never edits a page
+# and never deletes anything (preservation invariant, stated once in
+# .claude/skills/wiki-standards/SKILL.md).
+#
+# Usage (from vault root, or pass the vault root as the first argument):
+#   lint-scan.sh [VAULT_ROOT]
+#
+# Output: one finding per line, tab-separated:
+#   <SEVERITY>\t<CHECK>\t<PAGE>\t<detail>
+# SEVERITY ∈ {critical, warning, info}. CHECK is a stable machine token.
+# A trailing summary line: "SCANNED\t<n>\tpages" (info) closes the report.
+set -euo pipefail
+
+ROOT="${1:-$PWD}"
+cd "$ROOT"
+
+emit() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4"; }
+
+# Page = any .md under a namespace folder, excluding tooling/vcs dirs and the
+# generated GitHub root hyphen-slug aliases (they carry the slug-of marker).
+list_pages() {
+  find . -mindepth 2 -name '*.md' -type f \
+    ! -path './.git/*' ! -path './.obsidian/*' \
+    ! -path './.claude/*' ! -path './.grok/*' \
+    ! -path './scripts/*' |
+    sed 's|^\./||' | sort
+}
+
+# Page name as used in [[wikilinks]]: strip the .md extension.
+page_name() { echo "${1%.md}"; }
+
+frontmatter_value() {
+  # frontmatter_value FILE KEY  -> value of a YAML `key: value` in the first
+  # frontmatter block, or empty. Only reads the leading --- ... --- block.
+  awk -v key="$2" '
+    NR == 1 && $0 == "---" { infm = 1; next }
+    infm && $0 == "---" { exit }
+    infm {
+      if ($0 ~ "^" key ":[ \t]*") { sub("^" key ":[ \t]*", ""); print; exit }
+    }
+  ' "$1"
+}
+
+is_access_log() { [ "$(frontmatter_value "$1" access-log)" = "true" ]; }
+page_type() { frontmatter_value "$1" type; }
+
+# Body = everything after the first frontmatter block.
+body_of() {
+  awk '
+    NR == 1 && $0 == "---" { infm = 1; next }
+    infm && $0 == "---" { infm = 0; started = 1; next }
+    started { print }
+    !infm && !started { print }
+  ' "$1"
+}
+
+mapfile -t PAGES < <(list_pages)
+
+# Build the set of existing page names for broken-ref detection.
+declare -A EXISTS
+for p in "${PAGES[@]}"; do EXISTS["$(page_name "$p")"]=1; done
+
+# Count incoming links per page name (for orphan detection).
+declare -A INCOMING
+for p in "${PAGES[@]}"; do
+  while IFS= read -r target; do
+    [ -n "$target" ] || continue
+    # A link may be [[NS/Page]] or [[NS/Page|alias]]; take before the pipe.
+    target="${target%%|*}"
+    INCOMING["$target"]=$((${INCOMING["$target"]:-0} + 1))
+  done < <(grep -oE '\[\[[^]]+\]\]' "$p" 2>/dev/null | sed -E 's/^\[\[//; s/\]\]$//')
+done
+
+scanned=0
+for p in "${PAGES[@]}"; do
+  scanned=$((scanned + 1))
+  name="$(page_name "$p")"
+  ptype="$(page_type "$p")"
+  body="$(body_of "$p")"
+
+  # Access-Log page is exempt from orphan / stale / empty rules.
+  if is_access_log "$p"; then continue; fi
+
+  # Orphan: no incoming [[links]] (hub pages exempt — they are entry points).
+  if [ "$ptype" != "hub" ] && [ "${INCOMING[$name]:-0}" -eq 0 ]; then
+    emit warning orphan "$name" "no incoming [[links]]"
+  fi
+
+  # Missing type: every page must declare a type in frontmatter.
+  if [ -z "$ptype" ]; then
+    emit critical missing-type "$name" "no type: in frontmatter"
+  fi
+
+  # Stale: knowledge page with confidence high but updated > 90 days ago.
+  if [ "$ptype" = knowledge ] && [ "$(frontmatter_value "$p" confidence)" = high ]; then
+    updated="$(frontmatter_value "$p" updated)"
+    if [ -n "$updated" ]; then
+      updated_epoch="$(date -j -f '%Y-%m-%d' "$updated" +%s 2>/dev/null ||
+        date -d "$updated" +%s 2>/dev/null || echo '')"
+      if [ -n "$updated_epoch" ]; then
+        age_days=$((($(date +%s) - updated_epoch) / 86400))
+        [ "$age_days" -gt 90 ] &&
+          emit warning stale "$name" "confidence high, updated ${age_days}d ago"
+      fi
+    fi
+  fi
+
+  # Broken references: [[link]] to a page name that does not exist.
+  while IFS= read -r target; do
+    [ -n "$target" ] || continue
+    target="${target%%|*}"
+    [ -n "${EXISTS[$target]:-}" ] ||
+      emit critical broken-ref "$name" "[[${target}]] has no page"
+  done < <(grep -oE '\[\[[^]]+\]\]' "$p" 2>/dev/null | sed -E 's/^\[\[//; s/\]\]$//')
+
+  # Empty page: frontmatter only, no body content.
+  if [ -z "$(echo "$body" | tr -d '[:space:]')" ]; then
+    emit warning empty-page "$name" "frontmatter only, no content"
+  fi
+
+  # Weak cross-ref: fewer than one outgoing [[link]] (hubs exempt).
+  if [ "$ptype" != "hub" ]; then
+    out=$(grep -oE '\[\[[^]]+\]\]' "$p" 2>/dev/null | wc -l | tr -d ' ')
+    [ "$out" -eq 0 ] &&
+      emit info weak-crossref "$name" "no outgoing [[links]]"
+  fi
+
+  # Credential-pattern leak: obvious secret-shaped assignments.
+  if grep -inE '(password|passwd|secret|api[_-]?key|token|bearer)[[:space:]]*[:=][[:space:]]*[^[:space:]]{6,}' "$p" >/dev/null 2>&1; then
+    emit critical credential-leak "$name" "possible secret pattern in page"
+  fi
+done
+
+# Index drift: an active (non-archived) page carrying no routing line in any hub
+# ### Index, and routing lines pointing at pages that do not exist.
+declare -A ROUTED
+while IFS= read -r line; do
+  # A routing line: [[NS/Page]] -- description #tags
+  ref="$(echo "$line" | grep -oE '\[\[[^]]+\]\]' | head -1 | sed -E 's/^\[\[//; s/\]\]$//')"
+  [ -n "$ref" ] || continue
+  ref="${ref%%|*}"
+  ROUTED["$ref"]=1
+  [ -n "${EXISTS[$ref]:-}" ] ||
+    emit critical index-drift-orphan "$ref" "routing line but no page"
+done < <(grep -rhE '^[[:space:]]*-[[:space:]]*\[\[[^]]+\]\][[:space:]]*--' . \
+  --include='*.md' 2>/dev/null || true)
+
+for p in "${PAGES[@]}"; do
+  name="$(page_name "$p")"
+  ptype="$(page_type "$p")"
+  is_access_log "$p" && continue
+  [ "$ptype" = hub ] && continue
+  # An archived page is expected to be out of ### Index; skip drift check.
+  [ -n "$(frontmatter_value "$p" archived)" ] && continue
+  [ -n "${ROUTED[$name]:-}" ] ||
+    emit warning index-drift-unrouted "$name" "active page, no routing line in any hub"
+done
+
+emit info SCANNED "$scanned" pages
