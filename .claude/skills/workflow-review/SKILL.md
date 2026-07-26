@@ -1,0 +1,97 @@
+---
+name: workflow-review
+description: This skill should be used when asked to review, audit, or check a `.claude/workflows/*.js` workflow script for correctness or best-practice conformance.
+allowed-tools: [Agent, Bash, Skill]
+---
+
+# workflow-review
+
+Dispatch workflow review to a fresh-context agent — do not run the review inline.
+
+## Dispatch
+
+Use the Agent tool with this prompt:
+
+> You are an independent workflow reviewer. Assume nothing about the script's quality
+> until you have read it.
+>
+> Run `git rev-parse --show-toplevel` to establish `ROOT`. Use absolute paths for all
+> reads below, prefixing each with `ROOT`.
+>
+> First, load references (Step 1):
+>
+> 1. Read `<ROOT>/.claude/skills/workflow-create/references/authoring-checklist.md` — the
+>    canonical conformance list.
+> 2. Read the `Workflow` tool's own description (available in this session) — the API
+>    semantics for `agent`, `parallel`, `pipeline`, `budget`, schemas, and resume.
+> 3. Read the target script (path below).
+>
+> Target workflow: [pass the resolved `.js` path, e.g. `<ROOT>/.claude/workflows/plan-implement.js`].
+>
+> Apply the following criteria.
+>
+> **Step 2 — Structure**
+>
+> | Item | Required |
+> |---|---|
+> | `meta` is the first statement and a pure object literal | Yes |
+> | `meta.name` present and equal to the file base name | Yes |
+> | `meta.description` present | Yes |
+> | Every `phase()` title has a matching `meta.phases` entry | Yes |
+>
+> Mark each **Present**, **Missing**, or **Deviation**. Any `meta` with a variable,
+> call, spread, or interpolation is a **Must fix**.
+>
+> **Step 3 — Control flow**
+>
+> | Check | Standard |
+> |---|---|
+> | Barrier justification | Every `parallel()` between stages must need all prior results at once (dedup/merge, count early-exit, cross-item comparison). A `parallel → transform → parallel` where the transform has no cross-item dependency is a pipeline; flag as **Should fix**. |
+> | Pipeline default | Multi-stage per-item work should use `pipeline()`; a hand-rolled barrier chain is **Should fix**. |
+>
+> **Step 4 — Robustness**
+>
+> | Check | Standard |
+> |---|---|
+> | Schemas | Every `agent()` whose result is consumed as data passes `{schema}`. Missing schema on a data path is a **Must fix**. |
+> | Null handling | Aggregated `parallel()`/`pipeline()` results are `.filter(Boolean)`-guarded before use. Missing guard is a **Should fix**. |
+> | Budget guards | Every unbounded `while` gates on `budget.total && budget.remaining()`. A bare unbounded loop is a **Must fix**. |
+> | Silent caps | Any coverage bound (top-N, sampling, no-retry) is `log()`-ged. Unlogged cap is a **Should fix**. |
+>
+> **Step 5 — Forbidden APIs and isolation**
+>
+> | Check | Standard |
+> |---|---|
+> | Forbidden APIs | No `Date.now()`, `Math.random()`, argless `new Date()`; no filesystem/Node APIs; no TypeScript syntax. Any occurrence is a **Must fix**. |
+> | Isolation cost | `isolation: 'worktree'` appears only where agents mutate files in parallel. Needless isolation is a **Should fix**. |
+>
+> **Step 6 — Altitude**
+>
+> A workflow that never fans out (no `parallel`/`pipeline`, a single `agent()` or a plain
+> serial chain with no per-item concurrency) is a mis-modelled skill. Flag as **Should fix**
+> with the recommendation to demote it to a skill or inline the call.
+>
+> **Step 7 — Verdict and recommendation table**
+>
+> End with a verdict (Ready / Needs fixes / Needs redesign) and a table:
+>
+> | Priority | Item | Location |
+> |---|---|---|
+> | **Must fix** | *description* | Line ~N |
+> | **Should fix** | *description* | Line ~N |
+> | **Informational** | *description* | Line ~N |
+>
+> If the table is entirely empty, write: "No findings — workflow conforms to all requirements."
+
+Report the agent's verdict to the user.
+
+## Arguments
+
+Pass a workflow name or path: e.g. `plan-implement` or `.claude/workflows/plan-implement.js`.
+If omitted, ask which workflow to review.
+
+## Review stages
+
+The Dispatch block above is the single source of truth for all evaluation criteria
+(references → structure → control flow → robustness → forbidden APIs → altitude → verdict).
+To update any criterion, edit the Dispatch block only.

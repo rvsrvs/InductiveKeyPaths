@@ -19,8 +19,9 @@ Use the Agent tool with this prompt:
 > First, load references (Step 1):
 >
 > 1. Read `<ROOT>/.claude/skills/skill-creator/SKILL.md` — canonical SDO rules, body style, structure, and word budget.
-> 2. Read `<ROOT>/.claude/skills/skill-creator/references/sdo-and-failure-matching.md` — full SDO examples and failure-type/guidance-form table.
+> 2. Read `<ROOT>/.claude/skills/skill-creator/references/sdo.md` (full SDO examples) and `<ROOT>/.claude/skills/skill-creator/references/failure-type-matching.md` (failure-type/guidance-form table).
 > 3. Read the target `SKILL.md` file (path below).
+> 4. Enumerate the target skill's bundled resources — every file under its `references/`, `scripts/`, and `assets/` directories — and read each one. These are **review targets** (Step 6), distinct from the skill-creator references in items 1–2 above, which are the **standard**.
 >
 > Target skill: [pass the resolved SKILL.md path, e.g. `<ROOT>/.claude/skills/git-push/SKILL.md`].
 >
@@ -72,15 +73,44 @@ Use the Agent tool with this prompt:
 >
 > Flag 1–2 map-not-a-manual signals as **Should fix**. Flag 3+ signals or body >2,000 words as **Must fix**. Flag 1 repeatable-process signal as **Should fix**. Flag 2+ repeatable-process signals as **Must fix**. Flag mismatched announce lines as **Must fix**. Flag any non-sequential step label as **Must fix**.
 >
-> **Step 6 — Verdict and recommendation table**
+> **Step 6 — Bundled-resource focus & altitude**
+>
+> Review every file under the target skill's `references/`, `scripts/`, and `assets/` for single-concern focus and correct altitude — the map-not-a-manual principle applied to bundled resources. SKILL.md navigates; each resource it points to must stay at one altitude and cover one concern.
+>
+> | Resource | Focus (one nameable concern) | Altitude (map-not-a-manual) |
+> |---|---|---|
+> | `references/*.md` | Covers a single concern. Flag if the title or opening sentence advertises ≥2 topics ("two topics…", "…and also…"), or `---`-separated sections share no common subject. | Is reference detail the SKILL.md navigates *to* — not workflow/overview prose that belongs in SKILL.md, and not two manuals fused into one file. |
+> | `scripts/*.sh` | Does one job. Flag a script bundling unrelated subcommands or mixing concerns (e.g. linting + path-resolution + issue-tracking). | Is executable logic, not a prose essay in comments. Repeatable logic living in SKILL.md prose belongs here; long explanations belong in `references/`. |
+> | `assets/*` diagrams (`*.mmd`, etc.) | Depicts one system or relationship. Flag a diagram fusing unrelated domains into a single chart. | Illustrates — does not re-encode a table already in SKILL.md, nor vice versa. |
+>
+> Severity: flag one mixed-concern resource as **Should fix**, naming the concerns and the proposed split. Flag a resource whose own opening advertises ≥2 topics, or that fuses ≥3 concerns, as **Must fix**. Propose one file/script/diagram per concern.
+>
+> **Step 7 — Workflow shape (graphy-ness)**
+>
+> Judge whether the skill body has become multi-agent orchestration that belongs in a workflow rather than a skill. Count these signals:
+>
+> | Signal | What it looks like |
+> |---|---|
+> | Fan-out | Dispatches ≥3 mutually independent agents that could run concurrently |
+> | Parallel dimensions | Multiple independent analysis dimensions run sequentially inside one agent brief |
+> | Deterministic control flow in prose | "for each…", numbered loops, "step 1 then 2 then 3, always" — orchestration described in words |
+> | Find → verify → synthesize | A discovery pass whose results are then independently checked and merged |
+> | Loop-until-dry / accumulate | Repeat until nothing new, or until a target count is reached |
+> | Leans on fan-out helpers | Body already invokes `parallel-agents`, `for-each`, or hand-rolled `Agent` fan-out |
+>
+> This is distinct from the Step 5 repeatable-process check: repeatable-process is deterministic *single-threaded* mechanics (grep/git/jq) that belong in a **script**; graphy-ness is *multi-agent orchestration* that belongs in a **workflow**.
+>
+> Severity: 2 signals → **Should fix** — "Candidate for promotion to a workflow; invoke `workflow-promote`." 1 signal → **Informational** with the same recommendation. Promotion is a judgment-and-cost tradeoff, never a **Must fix** — a frequently-run, cheap check may be better left a skill.
+>
+> **Step 8 — Verdict and recommendation table**
 >
 > End with a verdict (Ready / Needs fixes / Needs redesign) and a recommendation table:
 >
 > | Priority | Item | Location |
 > |---|---|---|
-> | **Must fix** | _description_ | Frontmatter / Line ~N |
-> | **Should fix** | _description_ | Section / Line ~N |
-> | **Informational** | _description_ | Section |
+> | **Must fix** | *description* | Frontmatter / Line ~N |
+> | **Should fix** | *description* | Section / Line ~N |
+> | **Informational** | *description* | Section |
 >
 > If the table is entirely empty, write: "No findings — skill conforms to all requirements."
 
@@ -139,4 +169,4 @@ If omitted, ask which skill to review.
 
 ## Review stages
 
-The Dispatch block above is the single source of truth for all evaluation criteria (references → structure → SDO → body style → body content → verdict). To update any criterion, edit the Dispatch block only.
+The Dispatch block above is the single source of truth for all evaluation criteria (references → structure → SDO → body style → body content → resource focus & altitude → workflow shape → verdict). To update any criterion, edit the Dispatch block only.

@@ -68,7 +68,7 @@ Additional SDO constraints:
 - **No nuance clauses**: "Do NOT use when X" reopens negotiation. Express real exceptions as conditionals keyed to observable predicates, or just remove them.
 - **Character budget**: Keep descriptions under 500 characters. Only metadata loads into every conversation.
 
-See `references/sdo-and-failure-matching.md` for the full SDO examples and the failure-type matching table.
+See `references/sdo.md` for the full SDO examples and `references/failure-type-matching.md` for the failure-type matching table.
 
 ---
 
@@ -161,10 +161,11 @@ To audit a set of existing skills for SDO compliance:
 3. Flag violations: workflow summaries, capability lists, nuance clauses, missing third person
 4. Rewrite flagged descriptions to triggering conditions only
 
-See `references/sdo-and-failure-matching.md` for the failure-type matching table, which governs how to fix body content as well as descriptions.
+See `references/failure-type-matching.md` for the failure-type matching table, which governs how to fix body content as well as descriptions.
 
 ---
 
 ## Additional Resources
 
-- **`references/sdo-and-failure-matching.md`** — Full SDO examples, character budget guidance, and the failure-type/guidance-form matching table
+- **`references/sdo.md`** — Full SDO examples and character budget guidance
+- **`references/failure-type-matching.md`** — The failure-type/guidance-form matching table
