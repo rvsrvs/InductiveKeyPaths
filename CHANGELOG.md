@@ -4,6 +4,32 @@
 
 ---
 
+## [Plan 2.15 — Phase 6] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Remove the redistributed monolith and reconcile the classification/worktree metadata it leaves behind.
+
+### Removed
+
+- `.claude/commands/wiki.md` — the ~500-line `wiki` command monolith, now fully redistributed. Coverage verified before deletion: `ingest`/`import` → `wiki-ingest`, `query` → `wiki-query`, `prune`/`lint`/`status` → `wiki-lint`. The `.claude/commands/` directory became empty and was removed by the same `git rm` (there are no other project-local commands).
+
+### Changed
+
+- `AGENTS.md` — skill-map reclassification (closes bug `ee9a3b6`). Removed the retired `wiki` command from both the `### Commands` table (the whole table, its only entry) and its mislabeled listing in the util skills table; added the five suite skills (`wiki-standards`, `wiki-ingest`, `wiki-query`, `wiki-lint`, `wiki-maintenance`) to the util table. Added the two previously-omitted skills flagged by `ee9a3b6`: `markdown-review` (review category) and `learning-capture` (orch category). Retitled "Invoking skills and commands" to "Invoking skills" and updated the intro/frontmatter prose to reflect that every capability is now a skill and no `.claude/commands/` exist.
+
+### Notes
+
+- CLAUDE.md / AGENTS.md worktree maps reconciled against `git worktree list` (bug `f0af019`): live state shows `.worktrees/docc` → `wt/docc`, i.e. the map is **not** inverted, so the tables were left unchanged and the bug was annotated with the reconciliation and closed. The Plan 2.11-era inversion no longer reflects reality. Assumption (conservative, unattended run): editing the already-correct table to "fix" a stale-report inversion would introduce an error, so the map was verified-and-annotated rather than rewritten.
+- Grep confirmed no stale `/wiki`-command references remain in active docs (the only prior remaining reference, in `wiki-maintenance`, was already repointed in Phase 5; the CHANGELOG/plan mentions are historical record).
+
+### Build
+
+- N/A — docs/skill-map phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gate run: `markdown-review` on `AGENTS.md` (markdownlint 0 issues, vale 0 errors/warnings/suggestions); link/prose LLM pass — no findings.
+
+---
+
 ## [Plan 2.15 — Phase 5] — 2026-07-26
 
 ### Context
@@ -2690,7 +2716,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
-| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–5 complete) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–6 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

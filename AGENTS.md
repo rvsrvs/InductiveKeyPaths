@@ -1,8 +1,8 @@
 # AGENTS.md — Agent Guide for InductiveKeyPath
 
 Vendor-neutral guide for any agentic coding tool working in this repository. It mirrors the
-project law in `CLAUDE.md` in tool-agnostic terms and maps the full set of skills and commands
-under `.claude/`. Claude Code reads `CLAUDE.md`; other tools should read this file.
+project law in `CLAUDE.md` in tool-agnostic terms and maps the full set of skills under
+`.claude/skills/`. Claude Code reads `CLAUDE.md`; other tools should read this file.
 
 This is a map plus the hard constraints — not a manual. Procedural detail lives in the skills
 referenced below (`.claude/skills/<name>/SKILL.md`), which every tool can read and follow.
@@ -86,14 +86,13 @@ This installs git hooks that keep bug refs in sync with every push and pull.
 
 ---
 
-## Invoking skills and commands
+## Invoking skills
 
-Skills live in `.claude/skills/<name>/SKILL.md`; commands in `.claude/commands/<name>.md`. Both are
-project-local — never use `~/.claude/`.
+Skills live in `.claude/skills/<name>/SKILL.md` — project-local, never `~/.claude/`.
 
-- **Claude Code:** invoke a skill or command with `/<name>`.
-- **Other tools:** read `.claude/skills/<name>/SKILL.md` (or `.claude/commands/<name>.md`) and
-  follow it end-to-end. Run skill scripts with bash from the repo root, e.g.
+- **Claude Code:** invoke a skill with `/<name>`.
+- **Other tools:** read `.claude/skills/<name>/SKILL.md` and follow it end-to-end. Run skill
+  scripts with bash from the repo root, e.g.
   `bash .claude/skills/phase-implement/scripts/parse-args.sh 2.3-1`.
 
 **Tool preference order:** skills first, then MCP/editor tools, then `Bash` (reserve `Bash` for git
@@ -157,6 +156,7 @@ Skills grouped by category (canonical groupings in
 | `vision-consistency-review` | Check types/conformances against the canonical design in `Vision.md` |
 | `package-standards-review` | Audit `Package.swift` before a release tag / full-package style audit |
 | `script-review` | Review shell scripts under `.claude/skills/*/scripts/` |
+| `markdown-review` | Review modified markdown (plans, skills, docs) beyond the git-commit lint gate |
 | `coding-standards` | Swift style rules, naming, comment policy, and the exception process |
 
 ### orch — Orchestration
@@ -169,6 +169,7 @@ Skills grouped by category (canonical groupings in
 | `skill-creator` | Create, update, or audit a skill; improve a skill description |
 | `skill-review` | Review a skill for SDO compliance and quality |
 | `skill-graph` | Visualize/render the skill invocation graph |
+| `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
 
 ### util — Utilities
 
@@ -179,17 +180,17 @@ Skills grouped by category (canonical groupings in
 | `mermaid-diagram` | Generate/render a Mermaid diagram to embed in markdown |
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
-| `wiki` | Create/query/link/prune project wiki pages |
+| `wiki-standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |
+| `wiki-ingest` | Ingest a URL/file/note into the wiki, or import existing notes into it |
+| `wiki-query` | Answer a question from wiki knowledge via two-stage hub-index routing |
+| `wiki-lint` | Lint, prune, health-check, or report status of the wiki |
+| `wiki-maintenance` | Publish/push the wiki to GitHub; sync GitHub root hyphen slugs |
 | `obsidian-markdown` | Create/edit Obsidian-flavoured markdown |
 | `obsidian-cli` | Interact with an Obsidian vault from the CLI |
 | `obsidian-defuddle` | Fetch/read/summarise a web page from a URL |
 | `x-reader` | Fetch and summarise an X (Twitter) post or article |
 
-### Commands
-
-| Command | When to invoke |
-|---|---|
-| `wiki` (`.claude/commands/wiki.md`) | Any project-wiki file operation |
+There are no project-local commands under `.claude/commands/`; every capability is a skill.
 
 ---
 

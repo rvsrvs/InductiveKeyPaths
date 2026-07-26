@@ -393,12 +393,29 @@ Phases 1–5 checklists all `[x]` — every operation of `wiki.md` must exist in
 
 ### Checklist
 
-- [ ] Every `wiki.md` operation confirmed present in a skill (coverage mapping recorded)
-- [ ] `.claude/commands/wiki.md` deleted; empty dir removed
-- [ ] AGENTS.md skill-map corrected; bug `ee9a3b6` closed with reference to this phase
-- [ ] CLAUDE.md worktree map reconciled; bug `f0af019` closed or annotated
-- [ ] No stale `/wiki`-command references remain (grep clean)
-- [ ] `markdown-review` passes on edited docs
+- [x] Every `wiki.md` operation confirmed present in a skill (coverage mapping recorded)
+- [x] `.claude/commands/wiki.md` deleted; empty dir removed
+- [x] AGENTS.md skill-map corrected; bug `ee9a3b6` closed with reference to this phase
+- [x] CLAUDE.md worktree map reconciled; bug `f0af019` closed or annotated
+- [x] No stale `/wiki`-command references remain (grep clean)
+- [x] `markdown-review` passes on edited docs
+
+### Notes — coverage mapping
+
+Every `wiki.md` operation now lives in a Phase 1–5 skill:
+
+| `wiki.md` operation | Covering skill |
+|---|---|
+| `ingest` | `wiki-ingest` |
+| `import` | `wiki-ingest` (batch mode) |
+| `query` | `wiki-query` |
+| `prune` | `wiki-lint` |
+| `lint` | `wiki-lint` |
+| `status` | `wiki-lint` |
+
+Worktree-map reconciliation (`f0af019`): live `git worktree list` shows
+`.worktrees/docc` → `wt/docc` — the map is not inverted, so the CLAUDE.md /
+AGENTS.md tables were left unchanged and the bug was annotated and closed.
 
 ---
 
