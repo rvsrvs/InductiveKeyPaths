@@ -18,3 +18,4 @@
 | [2.12](Plan2.12.md) | Meta-skills: Graph-Driven Skill Orchestration | 0.2.12 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/30) | [0.2.12](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.12) |
 | [2.13](Plan2.13.md) | @GADT Macro Redesign: Induction Scaffolding Generation | 0.2.13 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/39) | [0.2.13](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.13) |
 | [2.14](Plan2.14.md) | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | 0.2.14 | complete | [PR](https://github.com/rvsrvs/InductiveKeyPaths/pull/42) | [0.2.14](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.14) |
+| [2.15](Plan2.15.md) | Knowledge-Preserving wiki-* Skill Suite (Obsidian + GitHub Wiki) | 0.2.15 | in-progress | — | — |
