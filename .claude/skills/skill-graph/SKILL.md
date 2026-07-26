@@ -1,7 +1,7 @@
 ---
 name: skill-graph
 description: This skill should be used when the user wants to visualize skill dependencies, see how skills invoke each other, generate a graph of the skill invocation topology, or understand which skills call which.
-argument-hint: [--focus SKILL] [--output PATH]
+argument-hint: "[--focus SKILL] [--output PATH]"
 allowed-tools: [Bash, Read, Write, Edit]
 ---
 
@@ -54,7 +54,7 @@ Run the discovery script. It prints one edge per line in the form `SOURCE --> TA
 bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh"
 ```
 
-The script greps each skill's `skill.md` for references to every other skill name.
+The script greps each skill's `SKILL.md` for references to every other skill name.
 It detects patterns: `/skill-name`, `` `skill-name` skill ``, `Invoke the \`skill-name\``.
 
 Read the output carefully — some skills share name substrings (e.g. `plan-implement` and
