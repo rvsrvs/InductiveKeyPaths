@@ -44,6 +44,7 @@ flowchart LR
         vision-consistency-review["Vision Consistency Review"]:::review
         package-standards-review["Package Standards Review"]:::review
         script-review["Script Review"]:::review
+        markdown-review["Markdown Review"]:::review
         coding-standards["Coding Standards"]:::review
     end
 
@@ -54,6 +55,9 @@ flowchart LR
         skill-creator["Skill Creator"]:::orch
         skill-review["Skill Review"]:::orch
         skill-graph["Skill Graph"]:::orch
+        workflow-create["Workflow Create"]:::orch
+        workflow-review["Workflow Review"]:::orch
+        workflow-promote["Workflow Promote"]:::orch
     end
 
     subgraph util ["Utilities"]
@@ -65,17 +69,23 @@ flowchart LR
         obsidian-defuddle["Obsidian Defuddle"]:::util
         obsidian-markdown["Obsidian Markdown"]:::util
         swift-testing-pro["Swift Testing Pro"]:::util
+        swift-ownership-expert["Swift Ownership Expert"]:::util
+        learning-capture["Learning Capture"]:::util
         x-reader["X Reader"]:::util
     end
 
     code-review --> coding-standards
+    code-review --> learning-capture
     code-review --> log-bug
+    code-review --> swift-ownership-expert
+    context-review --> code-review
     gh-pr-create --> git-push
     gh-pr-merge --> gh-pr-review
     gh-pr-merge --> plan-archive
     gh-pr-review --> gh-pr-create
     gh-pr-review --> gh-pr-merge
     gh-pr-review --> verify
+    git-commit --> markdown-review
     git-commit --> script-review
     git-commit --> skill-review
     git-push --> gh-pr-create
@@ -87,6 +97,11 @@ flowchart LR
     land-branch --> gh-pr-review
     land-branch --> git-push
     land-branch --> verify
+    learning-capture --> context-review
+    markdown-review --> code-review
+    markdown-review --> learning-capture
+    markdown-review --> log-bug
+    markdown-review --> script-review
     obsidian-markdown --> mermaid-diagram
     package-standards-review --> coding-standards
     package-standards-review --> for-each
@@ -96,6 +111,7 @@ flowchart LR
     phase-implement --> code-review
     phase-implement --> git-commit
     phase-implement --> land-branch
+    phase-implement --> learning-capture
     phase-implement --> phase-ledger
     phase-implement --> plan-implement
     phase-implement --> scout
@@ -121,4 +137,9 @@ flowchart LR
     verify --> parallel-agents
     verify --> phase-review
     verify --> vision-consistency-review
+    workflow-create --> workflow-promote
+    workflow-create --> workflow-review
+    workflow-promote --> skill-review
+    workflow-promote --> workflow-create
+    workflow-promote --> workflow-review
 ```

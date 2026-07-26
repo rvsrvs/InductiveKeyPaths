@@ -20,7 +20,7 @@ Skills that operate on an entire PlanN.md document.
 | plan-create | Draft a new plan document |
 | plan-review | Evaluate a plan before implementation |
 | plan-implement | Run all remaining phases of a plan unattended |
-| plan-lifecycle | Detect plan state and route to the appropriate sub-skill |
+| plan-lifecycle | Detect plan state and route to the matching sub-skill |
 | plan-archive | Archive a completed plan |
 
 ## phase — Phase Lifecycle
@@ -59,6 +59,7 @@ Skills that analyse code, documentation, or design for correctness.
 | vision-consistency-review | Check implementation against Vision.md |
 | package-standards-review | Audit Package.swift for project standards |
 | script-review | Review shell scripts for correctness |
+| markdown-review | Review markdown docs for structure and prose |
 | coding-standards | Surface Swift coding style rules and exceptions |
 
 ## orch — Orchestration
@@ -73,6 +74,9 @@ Skills that coordinate multi-agent or multi-step workflows.
 | skill-creator | Create, audit, or improve skill files |
 | skill-review | Review a skill for SDO compliance and quality |
 | skill-graph | Generate and render the skill invocation graph |
+| workflow-create | Author a new .claude/workflows/*.js script |
+| workflow-review | Audit a workflow script for conformance |
+| workflow-promote | Promote a graphy skill into a workflow (wrap model) |
 
 ## util — Utilities
 
@@ -88,4 +92,6 @@ Stand-alone helper skills not tied to the plan/phase lifecycle.
 | obsidian-defuddle | Extract clean content from Obsidian markdown |
 | obsidian-markdown | Convert content to Obsidian-flavoured markdown |
 | swift-testing-pro | Swift Testing framework patterns and best practices |
+| swift-ownership-expert | Swift ownership, lifetimes, and region-scoped APIs |
+| learning-capture | Record a correction or lesson for later sessions |
 | x-reader | Fetch and return the content of an X post or article |
