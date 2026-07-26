@@ -120,43 +120,19 @@ Report the agent's verdict to the user.
 
 ## Post-review: Local graph
 
-After reporting the verdict, check and refresh the skill's local invocation graph.
-
-### 1. Derive the skill name
-
-```bash
-# From an argument like ".claude/skills/git-push/skill.md" or "git-push"
-# extract just the directory name: git-push
-```
-
-If the argument is already a bare skill name (no slashes), use it directly.
-If it is a path, extract the segment between the last two `/` separators that
-precedes `skill.md` — i.e. `basename "$(dirname <path>)"`.
-
-### 2. Check staleness
+After reporting the verdict, refresh the skill's local invocation graph. Pass the same
+name-or-path argument this skill received to `graph-stale.sh` — it derives the skill name
+itself and prints `MISSING`, `STALE:<reason>`, or `CURRENT`:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-bash "$REPO/.claude/skills/skill-graph/scripts/graph-stale.sh" <SKILL_NAME>
+bash "$REPO/.claude/skills/skill-graph/scripts/graph-stale.sh" <name-or-path>
 ```
 
-The script prints `MISSING`, `STALE:<reason>`, or `CURRENT`.
-
-### 3. Regenerate if needed
-
-If the output is `MISSING` or starts with `STALE`:
-
-Invoke the `skill-graph` skill with arguments:
-
-```text
---focus <SKILL_NAME> --output .claude/skills/<SKILL_NAME>/graph.md
-```
-
-Report: `🔄 Local graph regenerated (was: <status>)`.
-
-If the output is `CURRENT`:
-
-Report: `✅ Local graph is current — no refresh needed.`
+If the result is `MISSING` or begins with `STALE`, invoke the `skill-graph` skill with
+`--focus <SKILL> --output .claude/skills/<SKILL>/graph.md`, then report
+`🔄 Local graph regenerated (was: <status>)`. If it is `CURRENT`, report
+`✅ Local graph is current — no refresh needed.`
 
 ---
 

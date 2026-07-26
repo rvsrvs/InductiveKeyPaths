@@ -4,9 +4,16 @@
 #
 # A graph is stale when the skill's own skill.md or any skill it directly
 # invokes has been modified since graph.mmd was last written.
+#
+# The argument is either a bare skill name or a path to the skill directory or
+# its SKILL.md; the skill name is derived here so callers pass through whatever
+# they hold.
 set -euo pipefail
 
-SKILL=${1:?Usage: graph-stale.sh SKILL_NAME}
+arg=${1:?Usage: graph-stale.sh SKILL_NAME|PATH}
+arg=${arg%/}                          # drop any trailing slash
+[[ "$arg" == *.md ]] && arg=${arg%/*} # drop a trailing /SKILL.md filename
+SKILL=${arg##*/}                      # remaining basename is the skill name
 REPO=$(git rev-parse --show-toplevel)
 GRAPH_FILE="$REPO/.claude/skills/$SKILL/graph.mmd"
 
