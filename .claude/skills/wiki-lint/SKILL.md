@@ -1,0 +1,107 @@
+---
+name: wiki-lint
+description: This skill should be used when asked to lint, prune, health-check, or report the status of the wiki, or to find orphan or stale pages, broken references, or index drift.
+---
+
+# Wiki Lint
+
+The upkeep operation of the `wiki-*` suite: check the wiki's health, report its
+metrics, and demote cold pages from routing — never deleting anything. All page
+schema, routing, and access-log formats live in
+[`wiki-standards`](../wiki-standards/SKILL.md); this skill navigates there rather
+than restating them. Obsidian vault (authoring) + GitHub wiki (publishing) only;
+no Logseq.
+
+Each mode is a thin layer over one script that emits machine-readable candidates;
+this skill applies the judgment (which findings to fix, which demotions to
+confirm). The scans stay in the scripts; the decisions stay here.
+
+## Preservation invariant
+
+`prune` **demotes only — it never deletes.** The canonical statement lives once in
+[`wiki-standards`](../wiki-standards/SKILL.md): nothing in the wiki is ever
+deleted. `scripts/prune-lru.sh` contains no `rm`; a demotion moves a page's routing
+line from a hub's `### Index` into its `### Archive` and sets an `archived::`
+marker, leaving the file, its content, and its incoming `[[links]]` in place —
+greppable as an L3 fallback and re-promotable on the next query hit.
+
+## Modes
+
+Run against the vault root (pass it as the argument, or `cd` into it first).
+
+| Mode | Script | Emits |
+|---|---|---|
+| `lint` | [`scripts/lint-scan.sh`](scripts/lint-scan.sh) | orphans, broken refs, stale, empty, weak cross-refs, credential leaks, index drift |
+| `prune` | [`scripts/prune-lru.sh`](scripts/prune-lru.sh) | cold-page **demote candidates** (no access in N months, default 6) |
+| `status` | [`scripts/status-metrics.sh`](scripts/status-metrics.sh) | counts, per-namespace / per-type breakdown, live-vs-archive index sizes, git activity |
+
+### lint
+
+```bash
+.claude/skills/wiki-lint/scripts/lint-scan.sh [VAULT_ROOT]
+```
+
+Each finding is `SEVERITY\tCHECK\tPAGE\tdetail` (`critical` / `warning` / `info`).
+Report them grouped by severity. The check tokens map to the rules in
+[schema.md](../wiki-standards/references/schema.md) and
+[hub-index-routing.md](../wiki-standards/references/hub-index-routing.md):
+`orphan`, `missing-type`, `stale`, `broken-ref`, `empty-page`, `weak-crossref`,
+`credential-leak`, `index-drift-orphan`, `index-drift-unrouted`.
+
+On `--fix`, apply judgment-backed backfills — do not automate them blindly:
+
+- `index-drift-unrouted` → generate a routing line (page title + a one-sentence
+  description from the first content block + the page's `#tags`) and insert it into
+  the namespace hub's `### Index`, in the format from
+  [hub-index-routing.md](../wiki-standards/references/hub-index-routing.md).
+- `index-drift-orphan` → the routing line points at a missing page; remove the
+  stale line (the page is already gone — this is not a deletion of wiki content).
+- `stale` → downgrade the page's `confidence` from `high` to `stale`.
+- `broken-ref` → propose a stub page or fix the link; never auto-create silently.
+- `credential-leak` → stop and surface to the user; never auto-edit a secret.
+
+Never fix by deleting a page. After fixes, hand publishing to
+[`wiki-maintenance`](../wiki-maintenance/SKILL.md) and commit the structural change.
+
+### prune
+
+```bash
+.claude/skills/wiki-lint/scripts/prune-lru.sh [--months N] [VAULT_ROOT]
+```
+
+The script parses `Reference/Access-Log` (format in
+[access-log.md](../wiki-standards/references/access-log.md)), derives the last
+access per page, and emits `CANDIDATE\tPAGE\tlast-access\tage-months` for pages
+gone cold, plus `EXEMPT` lines (hubs, the access-log, already-archived pages, and
+active projects are never demoted). **Show the candidate list to the user before
+any write.** For each confirmed candidate, apply the demotion by hand:
+
+1. Add `archived:: <today>` to the page's frontmatter (never touch `created` /
+   `updated`). For `entity` pages also set `status: archived`; for `project` /
+   `knowledge` pages do **not** set an out-of-enum status — the `archived::` marker
+   is the demotion signal (see [schema.md](../wiki-standards/references/schema.md)).
+2. Move the routing line verbatim from the hub's `### Index` into its `### Archive`.
+3. Do not rename the page or move the file — linking is by page name; a move would
+   break every incoming `[[link]]`.
+
+Then commit the structural change (hub index + page frontmatter).
+
+### status
+
+```bash
+.claude/skills/wiki-lint/scripts/status-metrics.sh [VAULT_ROOT]
+```
+
+Emits `METRIC\tkey\tvalue` lines: total pages, per-namespace and per-type
+breakdown, total cross-references, live-vs-archive index sizes, newest
+`archived::` date (last prune), and 7-/30-day git activity. Present them as a
+dashboard. Pair with a `prune --months N` dry run to show the demote-ready cold
+count and recommend a prune when it is high. `status` never modifies a page.
+
+## Fixture
+
+[`tests/preservation-test.sh`](tests/preservation-test.sh) asserts the invariant:
+after `prune-lru.sh` runs on the fixture vault under `tests/fixture/`, the cold
+page still exists on disk, its content and `[[links]]` are intact, the script
+flags it as a demote candidate, and no page file is removed. Run it with
+`bash .claude/skills/wiki-lint/tests/preservation-test.sh`.

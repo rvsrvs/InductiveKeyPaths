@@ -91,6 +91,11 @@ Stand-alone helper skills not tied to the plan/phase lifecycle.
 | obsidian-cli | Query the Obsidian vault via CLI |
 | obsidian-defuddle | Extract clean content from Obsidian markdown |
 | obsidian-markdown | Convert content to Obsidian-flavoured markdown |
+| wiki-standards | Wiki page schema and format substrate |
+| wiki-ingest | Ingest a URL/file/note into the wiki; batch import |
+| wiki-query | Answer a question from wiki knowledge via hub-index routing |
+| wiki-lint | Lint, prune, or health-check the wiki |
+| wiki-maintenance | Publish/push the wiki to GitHub; sync root slugs |
 | swift-testing-pro | Swift Testing framework patterns and best practices |
 | swift-ownership-expert | Swift ownership, lifetimes, and region-scoped APIs |
 | learning-capture | Record a correction or lesson for later sessions |

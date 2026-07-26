@@ -4,6 +4,207 @@
 
 ---
 
+## [Plan 2.15 — Phase 9] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the `0.2.15` release commit and annotated tag on the landed master commit.
+
+### Changed
+
+- `plans/Plan2.15.md` — marked the Phase 9 "Working tree clean" checklist item `[x]`; the branch-landed, release-commit, tag, and `git describe` items remain `[ ]` because they are produced by the landing pipeline (`gh-pr-create` → `gh-pr-review` → `gh-pr-merge`) on the master merge commit, not on this worktree branch.
+- `CHANGELOG.md` — this entry; the overall-progress table's Plan 2.15 row advanced to "Phases 0–9 complete; tag pending on merge".
+
+### Build
+
+- N/A — release phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates are N/A for the whole plan. No new scripts or skill bodies, so `script-review` / `skill-review` are also N/A; `markdown-review` applies only to this CHANGELOG + the Plan2.15.md checklist edit. Assumptions (conservative, unattended run): (1) per the phase-implement exception for this run, Step 14 (land the branch: push, PR, review, merge) and the `0.2.15` annotated tag are deferred to the orchestrating workflow and are **not** performed here — the tag must land on the master merge commit, not on `wt/claude`; (2) accordingly, the three Phase 9 checklist items covering branch-landed / tag-on-master / `git describe == 0.2.15` are left `[ ]` rather than falsely marked complete before the merge; (3) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout was run inline against the embedded orientation corpus rather than via a dispatched subagent.
+
+---
+
+## [Plan 2.15 — Phase 8] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Finalize documentation, skill metadata, the skill graph, and the CHANGELOG for the suite.
+
+### Suite summary
+
+Plan 2.15 ports the Karpathy LLM-Wiki engine out of the ~500-line `.claude/commands/wiki.md` monolith into an SDO-compliant, script-backed suite over two surfaces only (an Obsidian vault for authoring, a GitHub wiki for publishing; Logseq dropped). Delivered across Phases 1–7: `wiki-standards` (the schema/format substrate with `references/{schema,hub-index-routing,access-log,github-wiki}.md`), `wiki-ingest` (content-in, with batch import and L1→`MEMORY.md` / L2→wiki routing), `wiki-query` (two-stage hub-index routing → cited synthesis + access-log append), `wiki-lint` (lint/prune/status modes over three scripts, prune demotes-from-index only and never deletes), a retightened publishing-only `wiki-maintenance`, retirement of the `wiki` command, and the `wiki-audit` workflow (report-only whole-wiki structural audit). The overriding invariant is preserved throughout: **the wiki never deletes a page — prune demotes a routing line and sets `archived::`, leaving the file on disk, greppable, with its `[[links]]` intact.**
+
+### Changed
+
+- `.claude/skills/skill-graph/references/skill-graph.{md,mmd,png}` — regenerated the global skill graph so the five `wiki-*` invocation edges are current: added the five wiki nodes to the Utilities subgraph and eleven verified invocation edges (`wiki-ingest` → `obsidian-defuddle`/`obsidian-markdown`/`wiki-lint`/`wiki-maintenance`/`wiki-standards`; `wiki-lint` → `wiki-maintenance`/`wiki-standards`; `wiki-query` → `wiki-ingest`/`wiki-standards`; `wiki-standards` → `obsidian-markdown`/`wiki-maintenance`). `wiki-maintenance` gets no outgoing edge — its related-skills table names deferral targets, not invocations. PNG re-rendered and visually verified (49 nodes, each once, arrows caller→callee).
+- `.claude/skills/skill-graph/references/categories.md` — assigned the five `wiki-*` skills to the existing `util` category (no new category created, per the skill's rule).
+- `CHANGELOG.md` — this entry; the overall-progress table's Plan 2.15 row advanced to "Phases 0–8 complete".
+
+### Build
+
+- N/A — docs/exports phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates are N/A for the whole plan. Gates run: skill-graph re-rendered and read-back-verified; `context-review` for the wiki-suite scope — **no drift** (all five `wiki-*` descriptions SDO third-person WHEN-only and ≤ 500 chars: 165/167/159/169/230; all five listed in `AGENTS.md`; `CLAUDE.md` carries no stale `wiki`-command or `/wiki` references; worktree path-discipline note present; swiftformat-only PostToolUse hook). `CLAUDE.md` "Key reference documents" table needs no edit (no Swift API change, N/A). `AGENTS.md` skill-map already lists all five `wiki-*` skills (from Phase 6) and lists no workflows at all (no established workflow-listing convention to extend). Assumptions (conservative, unattended run): (1) the environment exposes no Agent/subagent-dispatch tool, so `context-review`'s five-agent fan-out and the Phase Scout were run inline against the embedded criteria rather than via dispatched subagents; (2) four pre-existing non-wiki `AGENTS.md` skill-map omissions (`swift-ownership-expert`, `workflow-create`, `workflow-promote`, `workflow-review`) are out of scope for this wiki-suite phase and were filed as a deferred bug, not fixed here; (3) `AGENTS.md` was left unedited — introducing a workflows section (unprecedented in the file) to list `wiki-audit` would exceed this phase's scope and the checklist requires only a final, retired-command-free skill-map.
+
+---
+
+## [Plan 2.15 — Phase 7] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the periodic whole-wiki audit as a workflow: walk every page, verify each against `wiki-standards` in parallel, then synthesize an overall-structure assessment.
+
+### Added
+
+- `.claude/workflows/wiki-audit.js` — the whole-wiki structural audit workflow. `meta` is a pure literal (name `wiki-audit`, three phases: Discover / Verify / Synthesize). **Discover** enumerates every source-of-truth vault page via `find … -name '*.md'` and excludes generated GitHub hyphen-slug aliases (identified by the `github-wiki-slug-of:` first-line marker), logging the excluded count. **Verify** fans one independent read-only verifier out per page through `pipeline()`, each returning a `VERDICT_SCHEMA` result (page, namespace, type, routed, archived, and per-dimension findings across naming/frontmatter/links/tags/type/namespace/routing checked against `wiki-standards` + its four references). **Synthesize** is the barrier pass over all verdicts producing `REPORT_SCHEMA` — namespace coverage + hub completeness (all eight canonical namespaces), orphan list, index-drift, cross-page contradictions, and a preservation check. The workflow is report-only: every agent prompt forbids edits/moves/deletes, and it returns a structured report rather than mutating any page (preservation invariant, D3). Takes the vault root via `args.vault` (default `.`) so a resume reproduces the same target.
+
+### Build
+
+- N/A — workflow-authoring phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `node --check` (syntax OK); `workflow-review` verdict **Ready** — no findings (`meta` pure literal; every `phase()` title matches a `meta.phases` entry; `pipeline()` used for per-item verify with no unjustified barrier; every data-consuming `agent()` carries a `{schema}`; `pipeline` results `.filter(Boolean)`-guarded; no `while` loop, no forbidden `Date.now`/`Math.random`/argless `new Date`/fs/Node/TS syntax; no needless `isolation: 'worktree'` on read-only fan-out). House style (2-space indent, single quotes, no statement-ending semicolons) matches the three committed sibling workflows; the repo has no prettier config and those siblings also diverge from prettier defaults, so no reformat was applied. Assumptions (conservative, unattended run): (1) `workflow-review`'s fresh-context Agent dispatch was unavailable in this environment, so the review was run inline against the full Dispatch criteria plus `authoring-checklist.md` rather than via a dispatched subagent; (2) the `Workflow` runtime tool was not present in this session, so the script was modeled on the committed `skill-review.js` / `plan-implement.js` exemplars for the exact `meta` / `phase()` / `agent()` / `pipeline()` API surface; (3) `script-review`/`markdown-review` are N/A — this phase adds no shell script or markdown helper, only the `.js` workflow.
+
+---
+
+## [Plan 2.15 — Phase 6] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Remove the redistributed monolith and reconcile the classification/worktree metadata it leaves behind.
+
+### Removed
+
+- `.claude/commands/wiki.md` — the ~500-line `wiki` command monolith, now fully redistributed. Coverage verified before deletion: `ingest`/`import` → `wiki-ingest`, `query` → `wiki-query`, `prune`/`lint`/`status` → `wiki-lint`. The `.claude/commands/` directory became empty and was removed by the same `git rm` (there are no other project-local commands).
+
+### Changed
+
+- `AGENTS.md` — skill-map reclassification (closes bug `ee9a3b6`). Removed the retired `wiki` command from both the `### Commands` table (the whole table, its only entry) and its mislabeled listing in the util skills table; added the five suite skills (`wiki-standards`, `wiki-ingest`, `wiki-query`, `wiki-lint`, `wiki-maintenance`) to the util table. Added the two previously-omitted skills flagged by `ee9a3b6`: `markdown-review` (review category) and `learning-capture` (orch category). Retitled "Invoking skills and commands" to "Invoking skills" and updated the intro/frontmatter prose to reflect that every capability is now a skill and no `.claude/commands/` exist.
+
+### Notes
+
+- CLAUDE.md / AGENTS.md worktree maps reconciled against `git worktree list` (bug `f0af019`): live state shows `.worktrees/docc` → `wt/docc`, i.e. the map is **not** inverted, so the tables were left unchanged and the bug was annotated with the reconciliation and closed. The Plan 2.11-era inversion no longer reflects reality. Assumption (conservative, unattended run): editing the already-correct table to "fix" a stale-report inversion would introduce an error, so the map was verified-and-annotated rather than rewritten.
+- Grep confirmed no stale `/wiki`-command references remain in active docs (the only prior remaining reference, in `wiki-maintenance`, was already repointed in Phase 5; the CHANGELOG/plan mentions are historical record).
+
+### Build
+
+- N/A — docs/skill-map phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gate run: `markdown-review` on `AGENTS.md` (markdownlint 0 issues, vale 0 errors/warnings/suggestions); link/prose LLM pass — no findings.
+
+---
+
+## [Plan 2.15 — Phase 5] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Scope `wiki-maintenance` strictly to GitHub publishing and fix its known SDO Must-fix, without changing its scripts.
+
+### Changed
+
+- `.claude/skills/wiki-maintenance/SKILL.md` — retightened to publishing-only. `description:` rewritten to an SDO third-person WHEN-only trigger (230 chars, was a capability-list "Maintain and publish…" summary with a self-referential "or run wiki-maintenance" nuance) covering only publish/push, slug sync/check, list, and diagnose; converted from a folded `>` scalar to the plain single-line form used by the sibling `wiki-*` skills (the `>` form left a leading `>` that tripped the SDO third-person signal). The "related skills" table now states the skill publishes only and defers page conventions to `wiki-standards`, ingest to `wiki-ingest`, query to `wiki-query`, and lint/prune/status to `wiki-lint` — replacing the stale `/wiki` command reference (`.claude/commands/wiki.md`); the "After content edits" checklist likewise repoints from `/wiki` ingest to `wiki-ingest`. The Publish mode's step numbering was flattened to three contiguous bold steps (confirm → run → verify) so the outer 1→2→3 flow is no longer split by the script's internal enumeration.
+
+### Added
+
+- `.claude/skills/wiki-maintenance/graph.{md,mmd,png}` — the skill's local invocation graph (a single `wiki-maintenance` node; it invokes no other skill — the related-skills table names deferral targets, not invocations).
+
+### Build
+
+- N/A — skills/markdown phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Both `wiki-maintenance` scripts (`sync-github-wiki-slugs.sh`, `push-wiki.sh`) are byte-for-byte unchanged (verified by `git diff --stat` showing no script edits — regression contract). Gates run: `markdown-review` (markdownlint 0 issues, vale 0 errors/warnings/suggestions), `skill-review` verdict **Ready** (all signals clean: third-person description, 0 second-person hits, 860-word body, sequential steps, no unreferenced resources), local skill graph regenerated (was MISSING → CURRENT). Assumption (conservative, unattended run): `skill-review`'s fresh-context agent dispatch was unavailable in this environment, so the review was run inline against `references/criteria.md` plus the `skill-signals.sh` output rather than via a dispatched subagent.
+
+---
+
+## [Plan 2.15 — Phase 4] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the `wiki-lint` skill with `lint`, `prune`, and `status` modes, each backed by a script that emits candidates while the skill applies judgment — and enforce the preservation guarantee in `prune`.
+
+### Added
+
+- `.claude/skills/wiki-lint/SKILL.md` — the upkeep operation of the suite. SDO third-person WHEN-only `description:` (169 chars); body (653 words) is a thin mode-dispatch map over the three scripts (lint / prune / status), stating the preservation invariant once by reference to `wiki-standards` and keeping the judgment steps (which findings to `--fix`, which demotions to confirm) in prose while the deterministic scans stay in the scripts.
+- `.claude/skills/wiki-lint/scripts/lint-scan.sh` — detect-only scanner emitting `SEVERITY\tCHECK\tPAGE\tdetail` findings (orphan, missing-type, stale, broken-ref, empty-page, weak-crossref, credential-leak, index-drift-orphan, index-drift-unrouted); never edits or deletes a page.
+- `.claude/skills/wiki-lint/scripts/prune-lru.sh` — LRU demote-candidate emitter parsing the access-log; emits `CANDIDATE` / `EXEMPT` / `THRESHOLD` lines only. Contains no `rm`; exempts hubs, the access-log, already-archived pages, and active projects.
+- `.claude/skills/wiki-lint/scripts/status-metrics.sh` — read-only metrics emitter (page/namespace/type counts, cross-refs, live-vs-archive index sizes, last-prune date, 7-/30-day git activity).
+- `.claude/skills/wiki-lint/tests/preservation-test.sh` + `tests/fixture/` — a fixture vault (a hub, a cold `knowledge` page with an incoming link, and an access log) and a plain-bash test asserting the preservation invariant: after `prune-lru.sh`, the cold page is flagged as a demote candidate yet still exists byte-for-byte on disk with its `[[links]]` intact, and the script invokes no `rm`.
+- `.claude/skills/wiki-lint/graph.{md,mmd,png}` — the skill's local invocation graph (wiki-lint → wiki-maintenance, wiki-standards).
+
+### Build
+
+- N/A — skills/markdown/shell phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `script-review` (shellcheck + shfmt clean on all four scripts), the preservation fixture test passes, `markdown-review` (markdownlint 0 issues across 5 files, vale 0 errors/warnings), `skill-review` verdict **Ready** (all signals clean; the two repeatable-process hits are delegations to sibling skills, the single loop-language hit is a human-confirmed demotion step, not multi-agent fan-out), local skill graph regenerated (was MISSING → CURRENT). Assumptions (conservative, unattended run): the three scripts take the vault root as an optional first argument defaulting to `$PWD` (the vault is the downstream clone, not present in this repo, mirroring `sync-github-wiki-slugs.sh`'s vault-root resolution without hardcoding this repo's layout); the preservation fixture is a plain-bash test rather than a `bats` file, since the project declares no `bats` harness convention and script-review covers bash; awk/grep whitespace classes use POSIX `[[:space:]]` rather than `\s`, which BSD awk/grep do not support.
+
+---
+
+## [Plan 2.15 — Phase 3] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the `wiki-query` skill: answer questions from wiki knowledge via two-stage hub-index routing with cited synthesis, logging each access for the LRU signal.
+
+### Added
+
+- `.claude/skills/wiki-query/SKILL.md` — the content-out operation of the suite. SDO third-person WHEN-only `description:` (159 chars); body (609 words) is a map covering the four-stage query contract (Phase 0 route off hub `### Index` lines → Phase 1 targeted read, ≤ 3 loaded at once → Phase 1b access-log append → Phase 2 cited synthesis) plus the L3 grep fallback and re-promote-on-hit, each navigating to the `hub-index-routing.md` / `access-log.md` / `schema.md` references rather than restating format. Checks the existing `MEMORY.md` L1 first (D4); optional write-back is delegated to `wiki-ingest` (append-only); the preservation invariant is stated once in `wiki-standards`.
+- `.claude/skills/wiki-query/graph.{md,mmd,png}` — the skill's local invocation graph (wiki-query → wiki-ingest, wiki-standards; transitive reach through wiki-ingest to obsidian-defuddle, obsidian-markdown, wiki-maintenance, mermaid-diagram).
+
+### Build
+
+- N/A — skills/markdown phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `markdown-review` (markdownlint 0 issues, vale 0 errors/warnings/suggestions), `skill-review` verdict **Ready** (all signals clean; the two repeatable-process hits are delegations to sibling skills, not reimplemented mechanics; the single loop-language hit is inherent single-threaded query logic, not multi-agent fan-out), local skill graph regenerated (was MISSING → CURRENT). Assumption (conservative): the Phase 0/1/1b/2 stage names are preserved verbatim from the plan's Step 2 and the `hub-index-routing.md` two-stage contract rather than renumbered to plain integers, since they are contract vocabulary, not procedural steps (STEP_SEQUENCE_OK=yes confirms no numbering violation).
+
+---
+
+## [Plan 2.15 — Phase 2] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the `wiki-ingest` skill: ingest a single URL/file/note into the wiki and batch-import existing notes, routing quick rules to `MEMORY.md` and deep knowledge to the wiki.
+
+### Added
+
+- `.claude/skills/wiki-ingest/SKILL.md` — the content-in operation of the suite. SDO third-person WHEN-only `description:` (163 chars); body (735 words) is a map covering single-source ingest (analyze → scan → page ops → quality gate → report-and-sync) and batch import (inventory → classify → convert → verify) at map altitude, navigating to `wiki-standards` references rather than restating format. Encodes the D4 L1/L2 routing rule (dangerous-if-wrong → `MEMORY.md`; inconvenient-if-wrong → wiki, no reinvented store), delegates URL fetch to `obsidian-defuddle`, syntax to `obsidian-markdown`, and the post-ingest slug sync to `wiki-maintenance`; states the append-only / preservation invariant by reference to `wiki-standards`.
+- `.claude/skills/wiki-ingest/graph.{md,mmd,png}` — the skill's local invocation graph (wiki-ingest → obsidian-defuddle, obsidian-markdown, wiki-maintenance, wiki-standards; obsidian-markdown → mermaid-diagram).
+
+### Build
+
+- N/A — skills/markdown phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `markdown-review` (markdownlint 0 issues, vale 0 errors/warnings), `skill-review` verdict **Ready** (all signals clean; the single repeatable-process hit is the delegated slug-sync, not reimplemented), local skill graph regenerated (was MISSING → CURRENT). Assumption (conservative): the plan's forward reference to `wiki-lint` (created in Phase 4) is written as a plain skill name, not a relative link, to avoid a broken-link finding until that skill exists.
+
+---
+
+## [Plan 2.15 — Phase 1] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Turn `wiki-standards` into the wiki's "Schema" layer — the single home for the page schema and shared format specs — and make it SDO-clean.
+
+### Added
+
+- `.claude/skills/wiki-standards/references/schema.md` — the 5 page types (entity, project, knowledge, feedback, hub) × required properties and the 8 namespaces; Obsidian-only (no Logseq property syntax).
+- `.claude/skills/wiki-standards/references/hub-index-routing.md` — the `[[link]] -- description #tags` routing-line format and the two-stage query contract, extracted from the `wiki.md` monolith.
+- `.claude/skills/wiki-standards/references/access-log.md` — the LRU access-log line format and positional parsing rules, extracted from the monolith.
+- `.claude/skills/wiki-standards/references/github-wiki.md` — folder→hyphen-slug flattening, the separate `.wiki.git` repo, `[[wikilink]]` rendering across Obsidian / GitHub-wiki / plain-repo markdown, special pages (`Home`/`_Sidebar`/`_Footer`), and slug-collision handling.
+- `.claude/skills/wiki-standards/graph.{md,mmd,png}` — the skill's local invocation graph (single node; substrate skill invokes no other skill).
+
+### Changed
+
+- `.claude/skills/wiki-standards/SKILL.md` — added `name: wiki-standards`; rewrote `description:` to SDO third-person WHEN-only form (165 chars); reduced the body to a lean map that navigates to the four references; stated the knowledge-preservation invariant once, canonically; removed all Logseq-specific format text.
+
+### Build
+
+- N/A — skills/markdown phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `markdown-review` (markdownlint 0 issues, vale 0 errors/warnings), `skill-review` verdict **Ready**, local skill graph regenerated (was MISSING). Note: the plan's Step 2 referenced an upstream `specs/schema.md` (REQ-565/566) absent from this repo; `references/schema.md` was authored fresh from the plan's own type/namespace spec (conservative interpretation).
+
+---
+
+## [Plan 2.15 — Phase 0] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Ensure the `wt/claude` tree is clean and correctly based before suite work begins, and confirm the prior release tag.
+
+### Build
+
+- N/A — housekeeping/verification phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Worktree gate exited 0 (`wt/claude` rebased onto `origin/master`); working tree clean; `0.2.14` baseline confirmed as an ancestor of `origin/master` (tag on merged PR #42 commit `634c0ca`), superseding the stale "tag pending" memory note from Plan 2.14.
+
+---
+
 ## [Plan 2.14 — Phase 3] — 2026-07-25
 
 ### Context
@@ -2573,6 +2774,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
