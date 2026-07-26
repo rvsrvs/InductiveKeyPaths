@@ -86,7 +86,6 @@ flowchart LR
     context-review --> code-review
     gh-pr-create --> git-push
     gh-pr-merge --> gh-pr-review
-    gh-pr-merge --> plan-archive
     gh-pr-review --> gh-pr-create
     gh-pr-review --> gh-pr-merge
     gh-pr-review --> verify
@@ -120,8 +119,9 @@ flowchart LR
     phase-implement --> phase-ledger
     phase-implement --> plan-implement
     phase-implement --> scout
-    plan-archive --> gh-pr-merge
+    plan-archive --> gh-pr-create
     plan-archive --> git-commit
+    plan-archive --> git-push
     plan-create --> plan-review
     plan-create --> scout
     plan-implement --> gh-pr-create

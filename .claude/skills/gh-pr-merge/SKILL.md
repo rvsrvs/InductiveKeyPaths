@@ -45,11 +45,6 @@ Match against the pattern `Plan M · Phase N — <Phase Title>`. If matched:
    - plan `N.M` (decimal sub-plan) → `0.N.M`
    - plan `Na` (letter suffix) → `0.N.1`, `Nb` → `0.N.2`, etc.
 5. Note the one-line plan summary from the plan's overview section — used in the tag message.
-6. Capture the PR URL now, before the merge:
-
-```bash
-PR_URL=$(gh pr view --json url --jq '.url')
-```
 
 If the PR title does not match the pattern, proceed without tagging (Step 6 is skipped).
 
@@ -145,17 +140,10 @@ git ls-remote --tags origin | grep <version>
 
 If `git push origin <version>` fails, report the exact error and provide the command for the user to run manually — do not silently skip.
 
----
-
-## Step 6.5 — Archive the plan (plan-final only)
-
-If Step 3 identified this as a plan-final merge, run `/plan-archive` with:
-
-- **Plan ID:** the plan number M from Step 3
-- **PR URL:** `$PR_URL` (captured in Step 3 before branch deletion)
-- **Tag URL:** `https://github.com/<owner>/<repo>/releases/tag/<version>`
-
-This marks the plan complete in `plans/INDEX.md` and pushes the update to master.
+> **No `plans/INDEX.md` step here.** The INDEX row is marked complete *before* the PR is opened
+> (by `plan-implement`'s final-phase step), so it rides in with the squash merge. This skill only
+> creates the tag — it never edits or pushes `plans/INDEX.md`, avoiding a trailing archive commit.
+> If an INDEX row was missed, repair it out-of-band with `/plan-archive` (see its Repair workflow).
 
 ---
 

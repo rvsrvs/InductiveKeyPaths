@@ -164,8 +164,27 @@ the plan's final "Commit & Tag" phase:
 
 **If `isFinalPhase` is true:**
 
+  **Mark the plan complete in `plans/INDEX.md` first — before the PR — so it lands in the
+  same squash merge and never becomes a separate post-merge commit.** The tag link is
+  deterministic (the tag name is `VERSION`; the tag itself is created on the master commit by
+  `gh-pr-merge` after the merge, but its URL resolves once pushed):
+
+  ```bash
+  REPO=$(git rev-parse --show-toplevel)
+  SLUG=$(git -C "$REPO" remote get-url origin | sed -E 's#.*github\.com[:/]([^/]+/[^/.]+)(\.git)?$#\1#')
+  bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
+      complete "$PLAN" "https://github.com/$SLUG/releases/tag/$VERSION"
+  ```
+
+  Then commit the INDEX update on the worktree branch (Markdown-only — no build/test gates):
+
+  ```bash
+  git add plans/INDEX.md
+  git commit -m "plans/INDEX.md: mark Plan $PLAN complete"
+  ```
+
   If `PAUSE_BEFORE_PR` is true (the user passed `--pause-before-pr`):
-    Report: "All phases committed. Run `/git-push` and `/gh-pr-create` when ready."
+    Report: "All phases committed and INDEX marked complete. Run `/git-push` and `/gh-pr-create` when ready."
     Stop.
 
   Invoke `/git-push`.
@@ -178,6 +197,8 @@ the plan's final "Commit & Tag" phase:
   Invoke `/gh-pr-review`.
   Fix any Must-fix violations (re-push, then re-run `/gh-pr-review`) until clean.
   Invoke `/gh-pr-merge`.
-  (`gh-pr-merge` creates the annotated version tag on the master merge commit.)
+  (`gh-pr-merge` creates the annotated version tag on the master merge commit. It does **not**
+  touch `plans/INDEX.md` — the INDEX row was already marked complete above and rode in with the
+  squash, so there is no trailing archive commit.)
 
   After merging, run `git bug ls` and include the open bug count in the completion summary so the user can decide whether to address any before starting the next plan.

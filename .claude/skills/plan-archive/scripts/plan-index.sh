@@ -4,7 +4,7 @@
 # Commands:
 #   init                                   Create plans/INDEX.md if missing
 #   add    <id> <title> <version>          Insert an in-progress row (Dewey-sorted)
-#   complete <id> <pr_url> <tag_url>       Mark a row complete with PR + tag links
+#   complete <id> <tag_url>                Mark a row complete with its tag link
 #   check                                  Exit 0 if INDEX.md matches git tags; exit 1 with diff
 #   repair [--dry-run]                     Fix rows inconsistent with git tags
 
@@ -76,8 +76,8 @@ do_init() {
     cat > "$INDEX" <<'HEADER'
 # InductiveKeyPath — Plans Index
 
-| Plan | Title | Version | Status | PR | Tag |
-|---|---|---|---|---|---|
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
 HEADER
     echo "Created plans/INDEX.md" >&2
 }
@@ -95,12 +95,12 @@ do_add() {
         return 0
     fi
 
-    local new_row="| [${id}](Plan${id}.md) | ${title} | ${version} | in-progress | — | — |"
+    local new_row="| [${id}](Plan${id}.md) | ${title} | ${version} | in-progress | — |"
 
     # Walk the file and find the first data row whose plan ID sorts after $id.
     local tmp insert_done=false row_id
     tmp=$(mktemp)
-    trap 'rm -f "$tmp"' RETURN
+    trap 'rm -f "${tmp:-}"' RETURN
 
     while IFS= read -r line; do
         if ! $insert_done && [[ "$line" =~ ^\|\ \[([^]]+)\]\( ]]; then
@@ -121,17 +121,16 @@ do_add() {
 }
 
 # ---------------------------------------------------------------------------
-# complete <id> <pr_url> <tag_url>
-# Update an existing row: status → complete, PR link, tag link.
+# complete <id> <tag_url>
+# Update an existing row: status → complete, tag link.
 # Uses awk (FS=OFS="|") for reliable column-oriented update.
 # ---------------------------------------------------------------------------
 do_complete() {
-    local id="$1" pr_url="$2" tag_url="$3"
+    local id="$1" tag_url="$2"
     local version
     version=$(basename "$tag_url")
 
-    local pr_cell tag_cell
-    [[ "$pr_url" == "—" ]] && pr_cell=" — " || pr_cell=" [PR](${pr_url}) "
+    local tag_cell
     tag_cell=" [${version}](${tag_url}) "
 
     if ! grep -qF "[${id}](Plan${id}.md)" "$INDEX" 2>/dev/null; then
@@ -141,10 +140,10 @@ do_complete() {
 
     local tmp
     tmp=$(mktemp)
-    trap 'rm -f "$tmp"' RETURN
-    if awk -v id="$id" -v pr="$pr_cell" -v tag="$tag_cell" \
+    trap 'rm -f "${tmp:-}"' RETURN
+    if awk -v id="$id" -v tag="$tag_cell" \
         'BEGIN { FS = OFS = "|" }
-         $2 ~ "\\[" id "\\]\\(" { $5 = " complete "; $6 = pr; $7 = tag; found=1 }
+         $2 ~ "\\[" id "\\]\\(" { $5 = " complete "; $6 = tag; found=1 }
          { print }
          END { exit (found ? 0 : 1) }' \
         "$INDEX" > "$tmp"; then
@@ -183,7 +182,7 @@ do_repair() {
     fi
 
     local has_missing=false
-    local -a stale_ids=() stale_tags=() stale_pr_urls=() stale_tag_urls=()
+    local -a stale_ids=() stale_tags=() stale_tag_urls=()
 
     for tag in "${tags[@]}"; do
         local plan_id
@@ -203,20 +202,13 @@ do_repair() {
 
         [[ "$status" == "complete" ]] && continue
 
-        # Derive PR and tag URLs from git log.
-        local pr_num="" pr_url="—" tag_url="—"
-        pr_num=$(git -C "$REPO" log --oneline --first-parent "origin/master" 2>/dev/null \
-            | grep -iE "Plan[[:space:]]+${plan_id//\./\\.}[[:space:]]" \
-            | grep -oE '#[0-9]+\)' | tr -d '#)' | head -1 || true)
-
-        [[ -n "$pr_num" && -n "$repo_slug" ]] \
-            && pr_url="https://github.com/${repo_slug}/pull/${pr_num}"
+        # Derive the tag URL from the repo slug (the tag name is deterministic).
+        local tag_url="—"
         [[ -n "$repo_slug" ]] \
             && tag_url="https://github.com/${repo_slug}/releases/tag/${tag}"
 
         stale_ids+=("$plan_id")
         stale_tags+=("$tag")
-        stale_pr_urls+=("$pr_url")
         stale_tag_urls+=("$tag_url")
     done
 
@@ -240,7 +232,7 @@ do_repair() {
     # Apply fixes.
     local i
     for (( i = 0; i < n_stale; i++ )); do
-        do_complete "${stale_ids[$i]}" "${stale_pr_urls[$i]}" "${stale_tag_urls[$i]}"
+        do_complete "${stale_ids[$i]}" "${stale_tag_urls[$i]}"
         echo "Fixed Plan ${stale_ids[$i]}: marked complete (tag ${stale_tags[$i]})"
     done
 
@@ -260,7 +252,7 @@ Usage: plan-index.sh <command> [args]
 Commands:
   init                                   Create plans/INDEX.md if missing
   add <id> <title> <version>             Insert in-progress row (Dewey-sorted)
-  complete <id> <pr_url> <tag_url>       Mark row complete
+  complete <id> <tag_url>                Mark row complete
   check                                  Verify INDEX.md matches git tags (exit 1 on mismatch)
   repair [--dry-run]                     Fix stale rows (--dry-run to preview)
 USAGE
