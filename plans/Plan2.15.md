@@ -482,15 +482,15 @@ Phase 7 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Skill graph regenerated; `wiki-*` edges current
-- [ ] CLAUDE.md "Key reference documents" overview table verified current (N/A — no Swift API change)
-- [ ] AGENTS.md skill-map final; no retired-command reference
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] No stale skill references in CLAUDE.md (retired `wiki` command and `/wiki`-command mentions removed)
-- [ ] Every `wiki-*` description SDO-clean (WHEN-only, third person, ≤ 500 chars)
-- [ ] CHANGELOG entries verified present for all of Phases 1–7; missing entries backfilled
-- [ ] CHANGELOG suite-summary entry added; overall-progress table in `CHANGELOG.md` updated
-- [ ] `markdown-review` passes on CHANGELOG/CLAUDE.md/AGENTS.md edits
+- [x] Skill graph regenerated; `wiki-*` edges current
+- [x] CLAUDE.md "Key reference documents" overview table verified current (N/A — no Swift API change)
+- [x] AGENTS.md skill-map final; no retired-command reference
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] No stale skill references in CLAUDE.md (retired `wiki` command and `/wiki`-command mentions removed)
+- [x] Every `wiki-*` description SDO-clean (WHEN-only, third person, ≤ 500 chars)
+- [x] CHANGELOG entries verified present for all of Phases 1–7; missing entries backfilled
+- [x] CHANGELOG suite-summary entry added; overall-progress table in `CHANGELOG.md` updated
+- [x] `markdown-review` passes on CHANGELOG/CLAUDE.md/AGENTS.md edits
 
 ---
 

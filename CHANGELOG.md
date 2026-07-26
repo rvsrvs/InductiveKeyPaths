@@ -4,6 +4,29 @@
 
 ---
 
+## [Plan 2.15 — Phase 8] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Finalize documentation, skill metadata, the skill graph, and the CHANGELOG for the suite.
+
+### Suite summary
+
+Plan 2.15 ports the Karpathy LLM-Wiki engine out of the ~500-line `.claude/commands/wiki.md` monolith into an SDO-compliant, script-backed suite over two surfaces only (an Obsidian vault for authoring, a GitHub wiki for publishing; Logseq dropped). Delivered across Phases 1–7: `wiki-standards` (the schema/format substrate with `references/{schema,hub-index-routing,access-log,github-wiki}.md`), `wiki-ingest` (content-in, with batch import and L1→`MEMORY.md` / L2→wiki routing), `wiki-query` (two-stage hub-index routing → cited synthesis + access-log append), `wiki-lint` (lint/prune/status modes over three scripts, prune demotes-from-index only and never deletes), a retightened publishing-only `wiki-maintenance`, retirement of the `wiki` command, and the `wiki-audit` workflow (report-only whole-wiki structural audit). The overriding invariant is preserved throughout: **the wiki never deletes a page — prune demotes a routing line and sets `archived::`, leaving the file on disk, greppable, with its `[[links]]` intact.**
+
+### Changed
+
+- `.claude/skills/skill-graph/references/skill-graph.{md,mmd,png}` — regenerated the global skill graph so the five `wiki-*` invocation edges are current: added the five wiki nodes to the Utilities subgraph and eleven verified invocation edges (`wiki-ingest` → `obsidian-defuddle`/`obsidian-markdown`/`wiki-lint`/`wiki-maintenance`/`wiki-standards`; `wiki-lint` → `wiki-maintenance`/`wiki-standards`; `wiki-query` → `wiki-ingest`/`wiki-standards`; `wiki-standards` → `obsidian-markdown`/`wiki-maintenance`). `wiki-maintenance` gets no outgoing edge — its related-skills table names deferral targets, not invocations. PNG re-rendered and visually verified (49 nodes, each once, arrows caller→callee).
+- `.claude/skills/skill-graph/references/categories.md` — assigned the five `wiki-*` skills to the existing `util` category (no new category created, per the skill's rule).
+- `CHANGELOG.md` — this entry; the overall-progress table's Plan 2.15 row advanced to "Phases 0–8 complete".
+
+### Build
+
+- N/A — docs/exports phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates are N/A for the whole plan. Gates run: skill-graph re-rendered and read-back-verified; `context-review` for the wiki-suite scope — **no drift** (all five `wiki-*` descriptions SDO third-person WHEN-only and ≤ 500 chars: 165/167/159/169/230; all five listed in `AGENTS.md`; `CLAUDE.md` carries no stale `wiki`-command or `/wiki` references; worktree path-discipline note present; swiftformat-only PostToolUse hook). `CLAUDE.md` "Key reference documents" table needs no edit (no Swift API change, N/A). `AGENTS.md` skill-map already lists all five `wiki-*` skills (from Phase 6) and lists no workflows at all (no established workflow-listing convention to extend). Assumptions (conservative, unattended run): (1) the environment exposes no Agent/subagent-dispatch tool, so `context-review`'s five-agent fan-out and the Phase Scout were run inline against the embedded criteria rather than via dispatched subagents; (2) four pre-existing non-wiki `AGENTS.md` skill-map omissions (`swift-ownership-expert`, `workflow-create`, `workflow-promote`, `workflow-review`) are out of scope for this wiki-suite phase and were filed as a deferred bug, not fixed here; (3) `AGENTS.md` was left unedited — introducing a workflows section (unprecedented in the file) to list `wiki-audit` would exceed this phase's scope and the checklist requires only a final, retired-command-free skill-map.
+
+---
+
 ## [Plan 2.15 — Phase 7] — 2026-07-26
 
 ### Context
@@ -2733,7 +2756,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
-| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–7 complete) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–8 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

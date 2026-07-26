@@ -66,6 +66,11 @@ flowchart LR
         swift-ownership-expert["Swift Ownership Expert"]:::util
         learning-capture["Learning Capture"]:::util
         x-reader["X Reader"]:::util
+        wiki-standards["Wiki Standards"]:::util
+        wiki-ingest["Wiki Ingest"]:::util
+        wiki-query["Wiki Query"]:::util
+        wiki-lint["Wiki Lint"]:::util
+        wiki-maintenance["Wiki Maintenance"]:::util
     end
 
     code-review --> coding-standards
@@ -131,6 +136,17 @@ flowchart LR
     verify --> parallel-agents
     verify --> phase-review
     verify --> vision-consistency-review
+    wiki-ingest --> obsidian-defuddle
+    wiki-ingest --> obsidian-markdown
+    wiki-ingest --> wiki-lint
+    wiki-ingest --> wiki-maintenance
+    wiki-ingest --> wiki-standards
+    wiki-lint --> wiki-maintenance
+    wiki-lint --> wiki-standards
+    wiki-query --> wiki-ingest
+    wiki-query --> wiki-standards
+    wiki-standards --> obsidian-markdown
+    wiki-standards --> wiki-maintenance
     workflow-create --> workflow-promote
     workflow-create --> workflow-review
     workflow-promote --> skill-review
