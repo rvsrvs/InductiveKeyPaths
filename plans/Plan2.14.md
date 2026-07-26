@@ -393,7 +393,7 @@ Phase 2 checklist all `[x]`.
 - [x] Full test suite green (242 tests, baseline 236); catamorphism/partial-order/extensional-match law tests pass on regenerated families
 - [x] Five `BorrowedWitnessExamples` call sites + `Chain`/`Tree` fixtures pass unchanged (runtime output verified)
 - [x] Bug `1eee138` closed
-- [ ] `vision-consistency-review` run against regenerated types (deferred to Phase 4 with the Vision.md/doc updates)
+- [x] `vision-consistency-review` run against regenerated types — clean (PASS 33 · WARN 2 · FAIL 0; both WARNs are stale checklist wording, not doc/code mismatches). Run 2026-07-26 after the doc-alignment commit (f6df77c).
 - [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [x] `swiftformat .` run; reformatted files staged

@@ -3,8 +3,14 @@
 > **Implementation status (0.2.10):** `Match<Root, Value>` is redesigned as a parameter-free
 > `enum Match { case leaf; case branch }` discriminator (§4 below now implemented).
 > `AnyInductiveKeyPath<Root, Value>` and `AnyInductiveCasePath<Root, Value>` are removed —
-> `#inductive` returns concrete GADT types (§2.6, §2a.4, §4.4 describe the removed forms
-> for historical context only). `fold` is a protocol requirement with non-escaping closures.
+> `#inductive` returns concrete GADT types. **The `AnyInductive*` type-erased wrappers were
+> never built.** Everywhere the body below presents them as a planned or live type-erased
+> form — the §2.6 and §5.10 checklists, the §2a.2 table, §2a.4, all of Part IV, §5.3, and the
+> Part VIII ordering note — is superseded: the shipped erased form is the plain existential
+> `any InductiveKeyPathElement<Root, Value>` (or `withBorrowedWitness` for allocation-free
+> scoped access). Those passages are retained for historical/roadmap context only; the
+> glossary entry for `AnyInductiveKeyPath` records the resolution. `fold` is a protocol
+> requirement with non-escaping closures.
 > `InductiveKeyPathVisitor`/`accept` provide allocation-free GADT elimination.
 > `@BorrowedWitness` macro generates full borrowed-existential infrastructure including
 > `~Escapable` lifetime scope, `MutableBorrowedP`/`withMutableBorrowedWitness`, non-generic
@@ -422,7 +428,7 @@ constructed path carries no heap allocation.
 - [x] Retire `InductiveTypes` protocol
 - [x] Update `#inductive` macro to always emit
       `InductiveKeyPath.Branch(step:, tail: InductiveKeyPath.Branch(step:, tail: InductiveKeyPath.Leaf(step:)))`
-- [x] Return type of `#inductive` is `AnyInductiveKeyPath<Root, Value>`
+- [x] ~~Return type of `#inductive` is `AnyInductiveKeyPath<Root, Value>`~~ *(superseded — `#inductive` returns the concrete GADT type; `AnyInductiveKeyPath` was never built, see status note)*
 - [x] Add tests: path constructed without `any` or heap allocation
 - [x] Add tests: `InductiveKeyPath.Branch.keyPath` matches the composed Swift `KeyPath`
 - [x] Confirm existing tests still pass
