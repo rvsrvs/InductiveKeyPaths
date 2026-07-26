@@ -4,6 +4,19 @@
 
 ---
 
+## [Plan 2.15 — Phase 0] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Ensure the `wt/claude` tree is clean and correctly based before suite work begins, and confirm the prior release tag.
+
+### Build
+
+- N/A — housekeeping/verification phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Worktree gate exited 0 (`wt/claude` rebased onto `origin/master`); working tree clean; `0.2.14` baseline confirmed as an ancestor of `origin/master` (tag on merged PR #42 commit `634c0ca`), superseding the stale "tag pending" memory note from Plan 2.14.
+
+---
+
 ## [Plan 2.14 — Phase 3] — 2026-07-25
 
 ### Context

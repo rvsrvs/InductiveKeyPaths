@@ -180,9 +180,9 @@ Plan 2.14 Phase 5 (Commit & Tag) complete `[x]`.
 
 ### Checklist
 
-- [ ] Worktree gate exits 0 (`wt/claude` rebased onto `origin/master`)
-- [ ] Working tree clean
-- [ ] `0.2.14` baseline confirmed on shared history
+- [x] Worktree gate exits 0 (`wt/claude` rebased onto `origin/master`)
+- [x] Working tree clean
+- [x] `0.2.14` baseline confirmed on shared history
 
 ---
 
