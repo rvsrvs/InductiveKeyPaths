@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 2.15 — Phase 1] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Turn `wiki-standards` into the wiki's "Schema" layer — the single home for the page schema and shared format specs — and make it SDO-clean.
+
+### Added
+
+- `.claude/skills/wiki-standards/references/schema.md` — the 5 page types (entity, project, knowledge, feedback, hub) × required properties and the 8 namespaces; Obsidian-only (no Logseq property syntax).
+- `.claude/skills/wiki-standards/references/hub-index-routing.md` — the `[[link]] -- description #tags` routing-line format and the two-stage query contract, extracted from the `wiki.md` monolith.
+- `.claude/skills/wiki-standards/references/access-log.md` — the LRU access-log line format and positional parsing rules, extracted from the monolith.
+- `.claude/skills/wiki-standards/references/github-wiki.md` — folder→hyphen-slug flattening, the separate `.wiki.git` repo, `[[wikilink]]` rendering across Obsidian / GitHub-wiki / plain-repo markdown, special pages (`Home`/`_Sidebar`/`_Footer`), and slug-collision handling.
+- `.claude/skills/wiki-standards/graph.{md,mmd,png}` — the skill's local invocation graph (single node; substrate skill invokes no other skill).
+
+### Changed
+
+- `.claude/skills/wiki-standards/SKILL.md` — added `name: wiki-standards`; rewrote `description:` to SDO third-person WHEN-only form (165 chars); reduced the body to a lean map that navigates to the four references; stated the knowledge-preservation invariant once, canonically; removed all Logseq-specific format text.
+
+### Build
+
+- N/A — skills/markdown phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `markdown-review` (markdownlint 0 issues, vale 0 errors/warnings), `skill-review` verdict **Ready**, local skill graph regenerated (was MISSING). Note: the plan's Step 2 referenced an upstream `specs/schema.md` (REQ-565/566) absent from this repo; `references/schema.md` was authored fresh from the plan's own type/namespace spec (conservative interpretation).
+
+---
+
 ## [Plan 2.15 — Phase 0] — 2026-07-26
 
 ### Context
@@ -2586,6 +2611,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–1 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

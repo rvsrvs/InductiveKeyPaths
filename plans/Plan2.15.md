@@ -214,13 +214,13 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `name: wiki-standards` present; `description:` SDO-clean (third person, WHEN-only, ≤ 500 chars)
-- [ ] Four `references/*.md` added, each single-concern, each referenced from SKILL.md
-- [ ] Logseq-specific format text removed
-- [ ] Knowledge-preservation invariant stated once, canonically, in `wiki-standards`
-- [ ] `markdown-review` passes on SKILL.md + all references
-- [ ] `skill-review` verdict **Ready** on `wiki-standards`
-- [ ] Local skill graph regenerated if invocation edges changed (`skill-graph`)
+- [x] `name: wiki-standards` present; `description:` SDO-clean (third person, WHEN-only, ≤ 500 chars)
+- [x] Four `references/*.md` added, each single-concern, each referenced from SKILL.md
+- [x] Logseq-specific format text removed
+- [x] Knowledge-preservation invariant stated once, canonically, in `wiki-standards`
+- [x] `markdown-review` passes on SKILL.md + all references
+- [x] `skill-review` verdict **Ready** on `wiki-standards`
+- [x] Local skill graph regenerated if invocation edges changed (`skill-graph`)
 
 ---
 
