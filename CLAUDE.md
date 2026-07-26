@@ -9,13 +9,15 @@ Read it before any implementation work.
 
 **InductiveKeyPath** is a Swift library providing Optics (Lens, Prism, Traversal) in Swift. The library evolves plan-to-plan.
 
-Key reference documents (read them at the start of every session):
+Reference documents (read at the start of a session when the task needs them):
 
 | File | Purpose |
 |---|---|
 | `Vision.md` | Foundational analysis expressed in Swift code for Swift programmers |
 | `VisionSupplement.md` | The "theoretical" version of the Vision |
-| `GeneralizedAlgebraicDataTypes.md` | an explanation of a feature Swift is missing that we have to work around. |
+| `GeneralizedAlgebraicDataTypes.md` | A feature Swift is missing that the design works around |
+| `Evolution.md` | Migration hard errors — constructs that must not be used |
+| `plans/INDEX.md` | Index of all plans with status, PR, and version-tag links |
 
 ---
 
@@ -37,15 +39,10 @@ lefthook install
 git bug user new
 ```
 
-The first line installs git hooks that keep bug refs in sync with every push and pull.
-The second installs the linters and formatters the process depends on: `swiftlint`
-and `swiftformat` for Swift, `shellcheck` and `shfmt` for bash scripts,
-`markdownlint-cli2` for markdown structure, and `vale` for markdown prose. The
-`git-commit` pre-flight enforces every one except `vale`; the `/code-review`,
-`/script-review`, and `/markdown-review` skills all assume these are on `PATH`.
-`vale` needs no `vale sync` — its styles are vendored under `.vale/styles/`.
-The third installs `mermaid-cli`, which provides the `mmdc` renderer the
-`/skill-graph` and `/mermaid-diagram` skills use to render `.mmd` sources to `.png`.
+Line 1 installs git hooks that keep bug refs in sync on push/pull. Line 2 installs the
+linters `git-commit` and the review skills assume on `PATH` (`vale` uses vendored styles
+under `.vale/styles/`, no `vale sync`). Line 3 installs `mmdc` for `/skill-graph` and
+`/mermaid-diagram`.
 
 ---
 
@@ -57,31 +54,25 @@ the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).
 
 Skills are project-local: use `.claude/skills/`, never `~/.claude/skills/`.
 
-**Worktree path discipline:** In any session, run `git rev-parse --show-toplevel` to
-find the actual working tree root. Always read and write `.claude/` files using that
-root — never derive paths from the main repo when operating in a worktree. The Write
-tool tracks reads by exact absolute path; reading the main repo copy and writing the
-worktree copy are different paths and the write will be rejected.
+**Worktree path discipline:** run `git rev-parse --show-toplevel` and read/write `.claude/`
+files using that root — never derive paths from the main repo in a worktree. The Write tool
+tracks reads by exact absolute path, so a main-repo read + worktree write is rejected.
 
-**Worktree branch discipline (MANDATORY PRE-FLIGHT).** Before beginning ANY work in a
-`.worktrees/*` tree — a plan, a phase, or ad-hoc changes — run the gate as the very first
-action, before reading, editing, building, or committing. `--rebase` also rebases the
-worktree branch onto the latest `origin/master` so work never starts from a stale base:
+**Worktree branch discipline (MANDATORY PRE-FLIGHT).** Before ANY work in a `.worktrees/*`
+tree — plan, phase, or ad-hoc — run this as the very first action (before reading, editing,
+building, or committing). `--rebase` also rebases the branch onto latest `origin/master` so
+work never starts stale:
 
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
 ```
 
-If it exits non-zero, **HALT immediately and await instructions**: do not read, edit, build,
-or commit; report to the user. A non-zero exit means the tree was detached or on the wrong
-branch (a clean drift is auto-corrected onto its assigned branch; a dirty one stops without
-changes), or the rebase onto master failed — a dirty tree, a failed fetch, or conflicts, in
-which case the rebase is aborted and the tree restored. Never switch branches or resolve
-conflicts yourself to "fix" it. This does **not** apply in the primary clone — there the gate
-reports N/A and exits 0. The same script also runs as a `post-checkout` hook (reactive); the
-pre-flight is the proactive counterpart that catches a tree left off-branch by a previous
-session. (At commit time `git-commit` runs the plain `--preflight` without `--rebase`, since
-the tree is intentionally dirty then.) Assigned branches:
+If it exits non-zero, **HALT immediately and await instructions** — report to the user and do
+not read, edit, build, or commit. Never switch branches, rebase, reset, or resolve conflicts
+yourself to "fix" it; the script prints the reason (detached/wrong-branch tree, or a failed
+rebase — all left restored). In the primary clone it reports N/A and exits 0. `git-commit`
+runs the plain `--preflight` (no `--rebase`), since the tree is intentionally dirty then.
+Assigned branches:
 
 | Worktree directory | Branch |
 |---|---|

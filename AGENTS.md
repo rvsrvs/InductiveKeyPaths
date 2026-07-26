@@ -170,6 +170,9 @@ Skills grouped by category (canonical groupings in
 | `skill-review` | Review a skill for SDO compliance and quality |
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
+| `workflow-create` | Scaffold a new `.claude/workflows/*.js` orchestration script |
+| `workflow-promote` | Promote a workflow-shaped skill to a workflow script |
+| `workflow-review` | Review a `.claude/workflows/*.js` script for correctness |
 
 ### util — Utilities
 
@@ -177,6 +180,7 @@ Skills grouped by category (canonical groupings in
 |---|---|
 | `inductive-keypath` | Add optic paths to a Swift struct/enum using this library |
 | `swift-testing-pro` | Write, review, or migrate Swift Testing code |
+| `swift-ownership-expert` | Write/review `~Escapable`, `~Copyable`, `@lifetime`, `Span`, borrowing/consuming; linear/affine/region APIs |
 | `mermaid-diagram` | Generate/render a Mermaid diagram to embed in markdown |
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
