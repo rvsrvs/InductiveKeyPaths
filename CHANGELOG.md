@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2.15 — Phase 3] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the `wiki-query` skill: answer questions from wiki knowledge via two-stage hub-index routing with cited synthesis, logging each access for the LRU signal.
+
+### Added
+
+- `.claude/skills/wiki-query/SKILL.md` — the content-out operation of the suite. SDO third-person WHEN-only `description:` (159 chars); body (609 words) is a map covering the four-stage query contract (Phase 0 route off hub `### Index` lines → Phase 1 targeted read, ≤ 3 loaded at once → Phase 1b access-log append → Phase 2 cited synthesis) plus the L3 grep fallback and re-promote-on-hit, each navigating to the `hub-index-routing.md` / `access-log.md` / `schema.md` references rather than restating format. Checks the existing `MEMORY.md` L1 first (D4); optional write-back is delegated to `wiki-ingest` (append-only); the preservation invariant is stated once in `wiki-standards`.
+- `.claude/skills/wiki-query/graph.{md,mmd,png}` — the skill's local invocation graph (wiki-query → wiki-ingest, wiki-standards; transitive reach through wiki-ingest to obsidian-defuddle, obsidian-markdown, wiki-maintenance, mermaid-diagram).
+
+### Build
+
+- N/A — skills/markdown phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `markdown-review` (markdownlint 0 issues, vale 0 errors/warnings/suggestions), `skill-review` verdict **Ready** (all signals clean; the two repeatable-process hits are delegations to sibling skills, not reimplemented mechanics; the single loop-language hit is inherent single-threaded query logic, not multi-agent fan-out), local skill graph regenerated (was MISSING → CURRENT). Assumption (conservative): the Phase 0/1/1b/2 stage names are preserved verbatim from the plan's Step 2 and the `hub-index-routing.md` two-stage contract rather than renumbered to plain integers, since they are contract vocabulary, not procedural steps (STEP_SEQUENCE_OK=yes confirms no numbering violation).
+
+---
+
 ## [Plan 2.15 — Phase 2] — 2026-07-26
 
 ### Context
@@ -2629,7 +2647,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
-| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–2 complete) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–3 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

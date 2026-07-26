@@ -286,12 +286,12 @@ Phase 2 checklist all `[x]` (query and ingest share the substrate; ingest first 
 
 ### Checklist
 
-- [ ] `SKILL.md` SDO-clean; body < 2,000 words; imperative
-- [ ] Two-stage routing + L3 fallback + re-promote-on-hit described by reference to substrate
-- [ ] Access-log append matches `access-log.md` (no divergent format)
-- [ ] `markdown-review` passes
-- [ ] `skill-review` verdict **Ready**
-- [ ] Local skill graph regenerated (`skill-graph`)
+- [x] `SKILL.md` SDO-clean; body < 2,000 words; imperative
+- [x] Two-stage routing + L3 fallback + re-promote-on-hit described by reference to substrate
+- [x] Access-log append matches `access-log.md` (no divergent format)
+- [x] `markdown-review` passes
+- [x] `skill-review` verdict **Ready**
+- [x] Local skill graph regenerated (`skill-graph`)
 
 ---
 
