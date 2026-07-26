@@ -446,12 +446,12 @@ Phase 6 checklist all `[x]` (audit verifies against the finalized `wiki-standard
 
 ### Checklist
 
-- [ ] `.claude/workflows/wiki-audit.js` created via `workflow-create`; `meta` is a pure literal
-- [ ] Per-page verification fans out (parallel/pipeline) with a structured schema
-- [ ] Synthesis covers coverage, hub completeness, orphan/drift, contradictions, preservation check
-- [ ] Workflow is report-only — no page writes/deletes
-- [ ] `workflow-review` passes
-- [ ] `script-review`/`markdown-review` as applicable on any helper files
+- [x] `.claude/workflows/wiki-audit.js` created via `workflow-create`; `meta` is a pure literal
+- [x] Per-page verification fans out (parallel/pipeline) with a structured schema
+- [x] Synthesis covers coverage, hub completeness, orphan/drift, contradictions, preservation check
+- [x] Workflow is report-only — no page writes/deletes
+- [x] `workflow-review` passes
+- [x] `script-review`/`markdown-review` as applicable on any helper files
 
 ---
 

@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 2.15 — Phase 7] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Create the periodic whole-wiki audit as a workflow: walk every page, verify each against `wiki-standards` in parallel, then synthesize an overall-structure assessment.
+
+### Added
+
+- `.claude/workflows/wiki-audit.js` — the whole-wiki structural audit workflow. `meta` is a pure literal (name `wiki-audit`, three phases: Discover / Verify / Synthesize). **Discover** enumerates every source-of-truth vault page via `find … -name '*.md'` and excludes generated GitHub hyphen-slug aliases (identified by the `github-wiki-slug-of:` first-line marker), logging the excluded count. **Verify** fans one independent read-only verifier out per page through `pipeline()`, each returning a `VERDICT_SCHEMA` result (page, namespace, type, routed, archived, and per-dimension findings across naming/frontmatter/links/tags/type/namespace/routing checked against `wiki-standards` + its four references). **Synthesize** is the barrier pass over all verdicts producing `REPORT_SCHEMA` — namespace coverage + hub completeness (all eight canonical namespaces), orphan list, index-drift, cross-page contradictions, and a preservation check. The workflow is report-only: every agent prompt forbids edits/moves/deletes, and it returns a structured report rather than mutating any page (preservation invariant, D3). Takes the vault root via `args.vault` (default `.`) so a resume reproduces the same target.
+
+### Build
+
+- N/A — workflow-authoring phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Gates run: `node --check` (syntax OK); `workflow-review` verdict **Ready** — no findings (`meta` pure literal; every `phase()` title matches a `meta.phases` entry; `pipeline()` used for per-item verify with no unjustified barrier; every data-consuming `agent()` carries a `{schema}`; `pipeline` results `.filter(Boolean)`-guarded; no `while` loop, no forbidden `Date.now`/`Math.random`/argless `new Date`/fs/Node/TS syntax; no needless `isolation: 'worktree'` on read-only fan-out). House style (2-space indent, single quotes, no statement-ending semicolons) matches the three committed sibling workflows; the repo has no prettier config and those siblings also diverge from prettier defaults, so no reformat was applied. Assumptions (conservative, unattended run): (1) `workflow-review`'s fresh-context Agent dispatch was unavailable in this environment, so the review was run inline against the full Dispatch criteria plus `authoring-checklist.md` rather than via a dispatched subagent; (2) the `Workflow` runtime tool was not present in this session, so the script was modeled on the committed `skill-review.js` / `plan-implement.js` exemplars for the exact `meta` / `phase()` / `agent()` / `pipeline()` API surface; (3) `script-review`/`markdown-review` are N/A — this phase adds no shell script or markdown helper, only the `.js` workflow.
+
+---
+
 ## [Plan 2.15 — Phase 6] — 2026-07-26
 
 ### Context
@@ -2716,7 +2733,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
-| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–6 complete) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–7 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
