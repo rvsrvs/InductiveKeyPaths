@@ -373,12 +373,14 @@ enum OrgUnit { case division(Division); case contractor(String); case inactive }
 // Layer 1 (generated — unchanged from Plan 2.7):
 extension OrgUnit: CasePathable {
     public struct AllCasePaths {
-        public var division:   CaseKeyPath<OrgUnit, Division> { \OrgUnit.Cases.division }
-        public var contractor: CaseKeyPath<OrgUnit, String>   { \OrgUnit.Cases.contractor }
-        public var inactive:   CaseKeyPath<OrgUnit, Void>     { \OrgUnit.Cases.inactive }
+        public var division:   AnyCasePath<OrgUnit, Division> { AnyCasePath(embed:extract:) }
+        public var contractor: AnyCasePath<OrgUnit, String>   { AnyCasePath(embed:extract:) }
+        public var inactive:   AnyCasePath<OrgUnit, Void>     { AnyCasePath(embed:extract:) }
     }
     public static var allCasePaths: AllCasePaths { .init() }
 }
+// `\OrgUnit.Cases.division` remains the CaseKeyPath spelling used at call sites; the
+// AllCasePaths members store the embed/extract pair as AnyCasePath (the shipped form).
 
 // Layer 2 (generated — Plan 2.8+):
 extension OrgUnit {
@@ -878,6 +880,58 @@ full composition lattice and remaining phase checklists for future optic extensi
 
 ---
 
+## Optics as Instances of a Single GADT
+
+The two families above — `InductiveKeyPath` (product access) and `InductiveCasePath`
+(sum access) — are not two designs. They are **one construction applied to two step
+types**. Both are `@GADT`-generated from the same `Leaf`/`Branch` shape; they differ only
+in:
+
+- the **step** each hop carries (`KeyPath<Root, Next>` vs. `CasePath<Root, Next>`), and
+- the **semantics** of that step (total projection vs. partial `preview`/`review`).
+
+Everything else — the `Induction` family bound, `Match`, the `Visitor`, `fold`/`accept`,
+and the whole `componentKeyPaths` path algebra — is shared. This is the "free category
+over a step type" construction: pick a notion of single hop, and `Leaf`/`Branch` give the
+inductively-built, composable paths over it, for free.
+
+That framing is the spine of the roadmap. Each future optic is the *same* GADT with a new
+step type; "adding an optic" is never re-deriving the inductive machinery, only naming a
+new step type and its per-hop semantics:
+
+| Optic | Step type | Ambient category | Status |
+|:--|:--|:--|:--|
+| `InductiveKeyPath` (read-only lens / getter) | `KeyPath<Root, Next>` | **Swft** (total) | shipped |
+| `InductiveCasePath` (prism) | `CasePath<Root, Next>` | **Kleisli(Maybe)** (partial) | shipped |
+| `InductiveWritableKeyPath` (lens) | `WritableKeyPath<Root, Next>` | **Swft** + Store | Plan 3 |
+| `InductiveTraversal` | collection step | fan-out | Plan 4 |
+| `InductiveAffineTraversal` | mixed steps | **Kleisli(Maybe)** | Plan 5 |
+
+`VisionSupplement.md` §14 makes this precise and relates it to the profunctor-optics
+encoding; Part IIa of `GeneralizedAlgebraicDataTypes.md` gives the generic `InductiveStep`
+construction the two shipped families specialise.
+
+### Relationship to profunctor optics
+
+If you know optics from the profunctor encoding
+(`type Optic p s t a b = p a b -> p s t`), `InductiveKeyPath` is the **opposite
+representational choice, and deliberately so**. The profunctor encoding hides "the rest of
+the structure" (the *residual*) behind a universal quantifier over profunctors `p`; it
+composes with plain function composition and is interpreter-polymorphic, but you can never
+inspect it. We keep the residual concrete — it is exactly the intermediate `Next` type that
+plain `KeyPath` throws away — because this library's entire point is to **inspect and
+compare paths** (prefix, `~=`, `classify`).
+
+The two encodings describe the *same* optic and are provably inter-derivable; they trade
+interpreter-polymorphism for a decidable path algebra. Swift also cannot express the
+profunctor encoding directly (it needs higher-kinded, rank-2 types), which makes the
+inductive encoding both the principled and the only practical choice here. See
+`VisionSupplement.md` §14 for the full account — including why profunctors are *not*
+naturally inductive: they are the coinductive / observational dual of what this library
+builds.
+
+---
+
 ## Implementation Roadmap
 
 The library evolves through a series of plans, each adding one layer of the full optics
@@ -887,9 +941,10 @@ hierarchy. Every plan follows the same **two-tier pattern** established for `Ind
    of property and case names extracted at macro expansion time, and metatype operators
    (`>=~`, `<=~`, `classify`). Zero runtime cost; relationships are compiler-verified facts
    about static types.
-2. **Value-level inductive structure** — a `Next`-preserving enum (`.leaf`/`.branch`) over
-   the appropriate step type, enabling runtime path inspection, pattern matching, and
-   composition via the `componentKeyPaths` sequence.
+2. **Value-level inductive structure** — a `Next`-preserving pair of GADT structs
+   (`Leaf`/`Branch`, `@GADT`-generated) over the appropriate step type, enabling runtime
+   path inspection, `match`/`fold`/`accept` elimination, and composition via the
+   `componentKeyPaths` sequence.
 3. **Macro** — generates both layers from a single annotation, with the protocol layer
    providing normalization and the value-level layer providing the full algebra.
 
