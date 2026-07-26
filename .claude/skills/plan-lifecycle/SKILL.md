@@ -1,12 +1,12 @@
 ---
 name: plan-lifecycle
-description: This skill should be used when the user asks about the current state of a plan, wants to start or resume a plan, or needs automatic routing from plan state to the appropriate sub-skill.
+description: This skill should be used when the user asks about the current state of a plan, wants to start or resume a plan, or needs automatic routing from plan state to the matching sub-skill.
 allowed-tools: [Bash, Skill]
 ---
 
 # plan-lifecycle
 
-Classify a plan's state and route to the appropriate sub-skill. All state detection
+Classify a plan's state and route to the matching sub-skill. All state detection
 is performed by `scripts/detect-plan-state.sh` — no AI involvement in branching logic.
 
 ## Invocation
