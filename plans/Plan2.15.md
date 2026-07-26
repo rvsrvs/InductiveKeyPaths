@@ -547,3 +547,19 @@ Phase 8 checklist all `[x]`.
 - **Publish path for skills → vault clone.** D6 sets this repo as the source of truth; the exact
   mechanism for copying finalized `wiki-*` skills into the `InductiveKeyPath_wiki` clone (manual copy
   vs. a small sync script) is deferred to a follow-up and is out of scope for 2.15.
+
+---
+
+## Implementation History
+
+- `8f826a1` Add Plan 2.15 (wiki-* skill suite) and register in INDEX
+- `eae859b` Plan 2.15 · Phase 0 — Housekeeping
+- `2b3210f` Plan 2.15 · Phase 1 — Substrate: wiki-standards
+- `63810fd` Plan 2.15 · Phase 2 — wiki-ingest
+- `4b05c9d` Plan 2.15 · Phase 3 — wiki-query
+- `5fa347e` Plan 2.15 · Phase 4 — wiki-lint
+- `56e05b2` Plan 2.15 · Phase 5 — Retighten wiki-maintenance
+- `b67fa59` Plan 2.15 · Phase 6 — Retire the wiki command; reclassify
+- `e249b9d` Plan 2.15 · Phase 7 — wiki-audit workflow
+- `7d61dd6` Plan 2.15 · Phase 8 — Exports, Docs, CHANGELOG
+- `d8b375e` Plan 2.15 · Phase 9 — Commit & Tag
