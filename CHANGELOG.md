@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 2.15 — Phase 5] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.15 (Knowledge-Preserving `wiki-*` Skill Suite — see plan overview).
+**Phase goal:** Scope `wiki-maintenance` strictly to GitHub publishing and fix its known SDO Must-fix, without changing its scripts.
+
+### Changed
+
+- `.claude/skills/wiki-maintenance/SKILL.md` — retightened to publishing-only. `description:` rewritten to an SDO third-person WHEN-only trigger (230 chars, was a capability-list "Maintain and publish…" summary with a self-referential "or run wiki-maintenance" nuance) covering only publish/push, slug sync/check, list, and diagnose; converted from a folded `>` scalar to the plain single-line form used by the sibling `wiki-*` skills (the `>` form left a leading `>` that tripped the SDO third-person signal). The "related skills" table now states the skill publishes only and defers page conventions to `wiki-standards`, ingest to `wiki-ingest`, query to `wiki-query`, and lint/prune/status to `wiki-lint` — replacing the stale `/wiki` command reference (`.claude/commands/wiki.md`); the "After content edits" checklist likewise repoints from `/wiki` ingest to `wiki-ingest`. The Publish mode's step numbering was flattened to three contiguous bold steps (confirm → run → verify) so the outer 1→2→3 flow is no longer split by the script's internal enumeration.
+
+### Added
+
+- `.claude/skills/wiki-maintenance/graph.{md,mmd,png}` — the skill's local invocation graph (a single `wiki-maintenance` node; it invokes no other skill — the related-skills table names deferral targets, not invocations).
+
+### Build
+
+- N/A — skills/markdown phase only; no Swift source, `Package.swift`, or public API touched, so Swift build gates do not apply. Both `wiki-maintenance` scripts (`sync-github-wiki-slugs.sh`, `push-wiki.sh`) are byte-for-byte unchanged (verified by `git diff --stat` showing no script edits — regression contract). Gates run: `markdown-review` (markdownlint 0 issues, vale 0 errors/warnings/suggestions), `skill-review` verdict **Ready** (all signals clean: third-person description, 0 second-person hits, 860-word body, sequential steps, no unreferenced resources), local skill graph regenerated (was MISSING → CURRENT). Assumption (conservative, unattended run): `skill-review`'s fresh-context agent dispatch was unavailable in this environment, so the review was run inline against `references/criteria.md` plus the `skill-signals.sh` output rather than via a dispatched subagent.
+
+---
+
 ## [Plan 2.15 — Phase 4] — 2026-07-26
 
 ### Context
@@ -2669,7 +2690,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.10 | `0.2.10` | @BorrowedWitness Feature Completion and @GADT Macro | ✓ Complete |
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
-| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–4 complete) |
+| Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–5 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

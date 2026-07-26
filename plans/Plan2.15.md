@@ -359,12 +359,12 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `description:` SDO-clean, publishing-scoped, ≤ 500 chars
-- [ ] Body defers conventions/ingest/query/lint to the correct skills; no duplicated procedures
-- [ ] Both scripts unchanged (verified by `git diff` showing no script edits)
-- [ ] `markdown-review` passes
-- [ ] `skill-review` verdict **Ready**
-- [ ] Local skill graph regenerated (`skill-graph`)
+- [x] `description:` SDO-clean, publishing-scoped, ≤ 500 chars
+- [x] Body defers conventions/ingest/query/lint to the correct skills; no duplicated procedures
+- [x] Both scripts unchanged (verified by `git diff` showing no script edits)
+- [x] `markdown-review` passes
+- [x] `skill-review` verdict **Ready**
+- [x] Local skill graph regenerated (`skill-graph`)
 
 ---
 

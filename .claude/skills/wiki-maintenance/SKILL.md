@@ -1,11 +1,6 @@
 ---
 name: wiki-maintenance
-description: >
-  Maintain and publish this Obsidian/GitHub wiki vault: sync GitHub root hyphen
-  slugs for nested pages, check slug drift, list nested→slug maps, and publish
-  via push-wiki.sh. Use when asked to push the wiki, publish wiki changes,
-  sync GitHub wiki slugs, fix missing /wiki/Namespace-Page URLs, or run
-  wiki-maintenance / /wiki-maintenance.
+description: This skill should be used when asked to publish or push the project wiki to GitHub, sync or check the GitHub root hyphen slugs for nested pages, list the nested-to-slug map, or diagnose a missing or empty /wiki/Namespace-Page URL.
 ---
 
 # Wiki Maintenance
@@ -22,13 +17,16 @@ All commands below run from that root. Nested markdown under namespace folders i
 the **source of truth**. Root `Namespace-Page.md` files are **generated** for
 GitHub wiki URL resolution.
 
-Related content skills (do not replace this skill):
+This skill publishes only. It does not author, answer, or lint wiki content —
+defer those to the operation skills:
 
-| Need | Skill / command |
+| Need | Skill |
 |---|---|
-| Page conventions (naming, frontmatter, links) | `wiki-standards` |
+| Page conventions (naming, frontmatter, links, types, namespaces) | `wiki-standards` |
+| Ingest a URL / file / note; batch import | `wiki-ingest` |
+| Answer a question from wiki knowledge | `wiki-query` |
+| Lint, prune, or health-check the wiki | `wiki-lint` |
 | Obsidian syntax | `obsidian-markdown` |
-| Ingest / query / prune / lint | `/wiki` (`.claude/commands/wiki.md`) |
 | Local commit without publishing | `git-commit` (wiki: skip Swift steps) |
 
 ---
@@ -126,10 +124,14 @@ Useful when debugging a specific `/wiki/…` URL.
 
 **Default when the user asks to push or publish the wiki.**
 
-1. Confirm intent if the branch is `master`/`main` and the user has not already
-   asked to push in this turn (this skill’s publish *is* that confirmation when
-   they said “push” / “publish”).
-2. From vault root:
+The outer flow is three steps: **confirm intent → run the script → verify.**
+
+**Step 1 — Confirm intent.** If the branch is `master`/`main` and the user has
+not already asked to push in this turn, confirm first (this skill's publish *is*
+that confirmation when they said “push” / “publish”).
+
+**Step 2 — Run the script from vault root.** Pass a clear imperative summary of
+the wiki change (not a generic “Wiki update” unless the user gave no detail):
 
 ```bash
 ./push-wiki.sh "describe your changes"
@@ -137,23 +139,14 @@ Useful when debugging a specific `/wiki/…` URL.
 bash .claude/skills/wiki-maintenance/scripts/push-wiki.sh "describe your changes"
 ```
 
-What `push-wiki.sh` does:
+`push-wiki.sh` internally runs the full Sync, `git add -A`, exits 0 with
+`Nothing to commit.` if nothing staged, otherwise commits and
+`git push origin HEAD:master`.
 
-1. Runs skill `sync-github-wiki-slugs.sh` (full Sync)
-2. `git add -A`
-3. If nothing staged after add → prints `Nothing to commit.` and exits 0
-4. Else `git commit -m "$MSG"` then `git push origin HEAD:master`
+Do **not** use bare `git push` (it skips slug sync), force-push, or amend
+published commits unless the user explicitly requests it.
 
-**Commit message:** pass a clear imperative summary of the wiki change (not a
-generic “Wiki update” unless the user gave no detail).
-
-**Do not:**
-
-- Use bare `git push` and skip slug sync
-- Force-push
-- Amend published commits unless the user explicitly requests it
-
-3. Confirm with:
+**Step 3 — Verify:**
 
 ```bash
 git status
@@ -183,7 +176,7 @@ looks empty or 404 while content “exists” in the vault:
 
 When creating or moving nested pages in this session:
 
-1. Write nested page(s); update hubs / `index.md` / `log.md` per `/wiki` ingest
+1. Write nested page(s); update hubs / `index.md` / `log.md` per `wiki-ingest`
 2. Run **Check** (or rely on Publish’s built-in Sync)
 3. If publishing → **Publish** with a real message
 4. Do not commit generated root aliases alone without nested source changes
