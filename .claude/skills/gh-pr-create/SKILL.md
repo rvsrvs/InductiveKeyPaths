@@ -86,7 +86,7 @@ Use the same style as recent commits in the repository (`git log --oneline -5 or
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
-Keep the summary to 1–3 bullets. Keep the test plan actionable and specific — not "run tests" but "run `swift test` and confirm X passes."
+Keep the summary to 1–3 bullets. Keep the test plan actionable and specific — not "run tests" but "run `RunAllTests` and confirm X passes."
 
 ---
 
