@@ -2,6 +2,162 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 7] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Create the release commit; the concrete `0.3.4` tag is computed at land from the declared release kind (`patch`) on top of the current max tag `0.3.3` (Plan 3.2 land-time versioning).
+
+### Changed
+
+- `plans/Plan3.4.md` — Phase 7 Checklist section marked complete `[x]` for the three land-independent items (working tree clean, commit-message format, release-kind recorded). The final `git describe --tags HEAD == 0.3.4` item is left `[ ]`: it is a post-land assertion the orchestrating workflow's land step (skipped here per the task exceptions) satisfies after the PR merges and `gh-pr-merge` tags the master commit.
+- `CHANGELOG.md` — this Phase 7 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–7 complete; `0.3.4` tag pending on merge".
+
+### Build
+
+- N/A — markdown-only release-commit phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/markdown-review` on the two changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues and `vale` 0 errors/warnings/suggestions. The release kind (`patch`) is recorded by the `> **Release:** patch` header already present in `plans/Plan3.4.md`, which `gh-pr-merge`'s `plan-final-tag.sh` reads at land time to compute `0.3.4` on top of `0.3.3` — no additional recording is required in this phase. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow, so no tag is created locally and the branch is not pushed/merged here; (2) the substantive Phase 0–6 work is already committed on a clean tree, so this "Commit & Tag" phase's own change set is limited to the Phase 7 checklist mark and this CHANGELOG entry; (3) the post-land `git describe` checklist item is left `[ ]` rather than pre-marked `[x]`, since marking it now would assert an untrue post-merge state; (4) `plans/INDEX.md` is left unedited — adding/advancing the Plan 3.4 index row is the domain of `plan-archive` (post-merge), and Phase 7's Steps name no INDEX edit.
+
+## [Plan 3.4 — Phase 6] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Finalise documentation, refresh the skill graph, dogfood the new rightsizing pass, and record the CHANGELOG entry.
+
+### Changed
+
+- `.claude/PROJECT.md` — Skill Configuration table updated to reflect the Plan 3.4 roles: the `context-review` row now documents Agent F (the `load-bearing`/`soften-to-principle`/`delete-as-obvious` rule classifier bounded by the protected-invariants allowlist) plus the optional rightsizing mode that quotes `scripts/context-size.sh` estimates and poses the 80%-cut question; the `plan-review` row gains the rich-reference dimension; the `plan-create` row gains the prefer-code-based-criteria convention + the optional "Verified by" template line; new `skill-creator` and `skill-review` rows record the interface-over-examples authoring note and should-fix signal.
+- `.claude/skills/skill-graph/references/skill-graph.png` — re-rendered from the current `.mmd` (mermaid-cli, exit 0) and visually verified: all 51 skill nodes present exactly once across the six category subgraphs, every arrow caller→callee. The `.md`/`.mmd` node and edge sets were confirmed complete and current against the live `find-edges.sh` output; Plan 3.4 added no new skill-to-skill invocation edge (Agent F, the prefer-interface signal, and the rich-reference dimension are intra-skill or documentation-citation changes, and `context-size.sh` is a script, not a skill node — none is tracked by this invocation-only graph), so the `.md`/`.mmd` sources are unchanged.
+- `plans/Plan3.4.md` — Phase 6 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 6 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–6 complete".
+
+### Build
+
+- N/A — markdown/PNG-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (`.claude/PROJECT.md`, `CHANGELOG.md`) (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues and `vale` 0 errors/warnings/suggestions. The `/context-review` dogfood (Step 3) passed with no Must-fix: CLAUDE.md net growth from Plan 3.4 is exactly 2 lines (the pointer), all five changed-skill descriptions are WHEN-only/third-person/≤500 chars, Agent F classifies every protected invariant (zero-warnings, `Package.swift`-approval, worktree/branch discipline, worktree path discipline, `Evolution.md` hard-errors, bash-only) `load-bearing` and confirms all remain verbatim (no `soften`/`delete` guardrail breach), and the rightsizing estimator `context-size.sh` runs clean (exit 0, advisory-only). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation, the `/context-review` six-agent dogfood, and the `/markdown-review` prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, PROJECT.md, the skill-graph skill, and the changed skill/reference bodies directly; (3) the PROJECT.md table gained rows for `context-review`, `skill-creator`, and `skill-review` (previously absent) and folded the new `plan-create`/`plan-review` roles into their existing rows, since Step 1 says "reflect any changed skill roles" and these are the skills Plan 3.4 changed; (4) `/skill-graph` was re-run as a re-render + node/edge verification rather than a source rewrite, because the live edge-discovery output is byte-identical to the committed graph — Plan 3.4 introduced no invocation edge the graph tracks.
+
+## [Plan 3.4 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Make plans prefer executable acceptance criteria over prose that restates a testable property (D4).
+
+### Changed
+
+- `.claude/skills/plan-create/SKILL.md` — added the rich-reference convention (advisory, D4) in two places: a Group D blockquote (interview guidance) and a Step 4 paragraph (plan-writing guidance). When a phase's acceptance criterion *is* a testable property, cite the executable artifact that checks it — a `law-verify` case, snapshot suite, or `Vision.md` example function — via the checklist's optional "Verified by" line, rather than restating the property in prose; prose stays valid where no executable form fits. Both cite `references/18-ContextEngineering.md` §18.5.
+- `.claude/skills/plan-create/references/plan-template.md` — Phase 1's Checklist gains an optional **"Verified by"** line (an HTML-comment placeholder naming the executable reference for a phase's acceptance property, to be omitted when no testable property applies). Cites §18.5.
+- `.claude/workflows/plan-review.js` — the `interfaces` dimension gains a **Rich (code-based) references** sub-check (title updated to "Interface consistency + Placeholder scan + Rich references"): flag any phase whose acceptance-criterion prose restates a property already checkable by an executable artifact, recommending the "Verified by" code-based reference instead. Marked **Should fix**, never Must fix — advisory per D4, not a blocking gate. Additive: the four-dimension fan-out, schemas, and existing verdicts are unchanged.
+- `plans/Plan3.4.md` — Phase 5 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 5 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–5 complete".
+
+### Build
+
+- N/A — markdown/workflow-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed) + `/markdown-review` (on the two changed markdown files): `markdownlint-cli2` reports 0 issues in 2 files and `vale` 0 errors/warnings/suggestions; the link/prose pass confirmed the cited `references/18-ContextEngineering.md` §18.5 target exists. The `plan-review.js` edit was reviewed workflow-review-style: it is a scoped string change inside the existing `interfaces` DIMENSIONS element with balanced backtick/escape delimiters, does not touch the schemas, the parallel fan-out, or `meta.description`, and correctly rates the new signal Should-fix (advisory). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill/template/workflow files directly; (3) the `plan-review` dimension (Step 3) was added to `.claude/workflows/plan-review.js` — where the review dimensions actually execute — rather than to `plan-review/SKILL.md` (a discoverable trigger only), mirroring the Phase 4 precedent of editing the true source of truth (`criteria.md`) over the SKILL shell; (4) the dimension was folded into the existing `interfaces` agent rather than adding a fifth agent, to preserve the workflow's four-dimension fan-out and `meta.description` unchanged per the plan's regression contract; (5) `node --check` on the workflow was blocked by the environment, so the edit's structural validity was confirmed by inspection instead.
+
+## [Plan 3.4 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Reward expressive interfaces over embedded usage examples in skills (D5), and record the same principle for library-API design.
+
+### Changed
+
+- `.claude/skills/skill-creator/SKILL.md` — added a **Prefer interface over examples** authoring note to Step 4 (Write SKILL.md): an expressive `description:` and clear parameter/field naming guide a newer model better than example blocks maintained in lockstep; keep an example only when it conveys non-redundant structure the interface cannot express. Cites `references/18-ContextEngineering.md` §18.6; framed as a preference signal, not a ban (D5).
+- `.claude/skills/skill-review/references/criteria.md` — added an **Interface over examples** review dimension: flag an example block a clearer interface or `description:` could replace as **Should fix**, recommending the interface change; advisory-only (an example conveying non-redundant structure is kept, never flagged **Must fix**). Cites §18.6. The `skill-review` SKILL.md is unchanged — it delegates every dimension to this criteria file.
+- `.claude/skills/coding-standards/references/06-TypeSafety.md` — added §6.4 **Interface Over Examples**: the principle applies to public API too — enumerated cases, precise field/parameter names, and macro-generated signatures should be self-guiding, reducing the need for usage examples in doc comments. Cites §18.6.
+- `plans/Plan3.4.md` — Phase 4 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 4 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–4 complete".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/markdown-review` on the three changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` 0 issues and `vale` 0 errors/warnings/suggestions across all three; the link/reference pass confirmed the `references/18-ContextEngineering.md` §18.6 target exists as a sibling of `06-TypeSafety.md`. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill/reference files directly; (3) the `skill-review` should-fix signal was added to `references/criteria.md` (the single source of truth all `skill-review` dimensions delegate to) rather than to `SKILL.md`, so the signal fires in both fast and `--deep` modes with no SKILL.md edit; (4) the library-API note landed in `06-TypeSafety.md` (public-signature guidance) as the primary candidate the plan names, rather than `01-QuickReference.md`.
+
+## [Plan 3.4 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Give `context-review` a rightsizing capability — a bash script that estimates the line/token cost of each removable item, plus an optional "80%-cut" stress-test mode (D3), mirroring the paper's headline result (80% of Claude Code's system prompt removed with no regression).
+
+### Added
+
+- `.claude/skills/context-review/scripts/context-size.sh` — advisory wc-based standing-context size estimator (Repeatable-process principle, `references/18-ContextEngineering.md` §18.4). Given a file (and optionally an inclusive 1-based line range) it prints `<label>: N lines, ~M tokens (est.)` — line count from `wc -l`, rough token estimate from chars ÷ 4. It **always exits 0** (missing file, invalid range, or wrong argument count all report a zero estimate rather than blocking), so it can never gate a review. `shellcheck` clean; `shfmt -i 4 -ci` clean.
+- `.claude/skills/context-review/tests/context-size.bats` — hermetic bats suite (fixture under `BATS_TMPDIR`, outside the repo tree) covering the exact line count, the chars ÷ 4 token estimate, the inclusive line-range window, and the three never-block paths (missing file, invalid range, wrong argument count). 6/6 pass.
+- `.claude/skills/context-review/tests/run-tests.sh` — bats runner for the suite, modelled on the sibling skills' runners.
+
+### Changed
+
+- `.claude/skills/context-review/SKILL.md` — added an optional **Rightsizing mode (80%-cut stress test)** subsection to Step 9's report. It is additive and advisory-only: for each `soften-to-principle` / `delete-as-obvious` candidate (Agent F) and each CLAUDE.md-bloat / stale-memory item (Agents A, E), it quotes `context-size.sh`'s estimated saving, ranks candidates largest-saving first, and ends with the stress-test prompt — *"if forced to cut 80% of standing context, what goes first?"* — answered by the ranked list, never an auto-applied cut. Protected invariants (§18.7) never appear on the list. Estimates are labelled as such and never a gate.
+- `plans/Plan3.4.md` — Phase 3 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 3 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–3 complete".
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, or public API touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (on `context-size.sh` + `run-tests.sh`) + `/markdown-review` (on the changed skill): `shellcheck` clean, `shfmt -i 4 -ci` clean, bats 6/6 green, `markdownlint-cli2` 0 issues and `vale` clean on the changed SKILL.md; the script-logic LLM pass confirmed the `printf '%s\n' | wc -l` line count is correct for both trailing-newline and newline-less final lines (command substitution strips one trailing newline, `printf` re-adds exactly one). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/script-review` + `/markdown-review` LLM passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, the reference `18-ContextEngineering.md`, and a sibling script/bats pair directly; (3) the token estimate is asserted at its exact chars ÷ 4 integer value in the bats suite (the "documented tolerance" is zero because the divisor is deterministic), rather than a fuzzy band; (4) OQ3 (token-estimate fidelity) is resolved by shipping the chars ÷ 4 heuristic the plan specifies and labelling it an estimate, deferring any line-only simplification to the Phase 6 dogfood run as the plan directs.
+
+## [Plan 3.4 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Add a sixth `context-review` agent that classifies standing rules as `load-bearing` / `soften-to-principle` / `delete-as-obvious`, bounded by the protected-invariants allowlist (D1, D2).
+
+### Changed
+
+- `.claude/skills/context-review/SKILL.md` — added **Agent F — Rule classification (rightsizing)** to the parallel Dispatch section. It embeds its own criteria (the 3-way taxonomy from `18-ContextEngineering.md`) and the protected-invariants allowlist verbatim, so it needs no pre-dispatch inline read (Scout pattern preserved). The allowlist is encoded as a guardrail: classifying any allowlisted rule `soften-to-principle`/`delete-as-obvious` is itself a **Must-fix** finding that re-classifies the rule `load-bearing`. Agent F edits nothing and returns `Priority | Check | Item | Location` rows plus a `Classification` column. The Dispatch preamble now says six agents; the Verdict-synthesis and Step 9 sections were updated to fold Agent F's rows in and emit an advisory rule-classification candidate list (soften-to-principle → principle, delete-as-obvious → removable candidate), a proposal a human executes — `context-review` still edits nothing. Agents A–E and the existing verdict are unchanged (additive only).
+- `plans/Plan3.4.md` — Phase 2 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 2 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–2 complete".
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, bash script, or public API touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed this phase) + `/markdown-review` (on the changed skill): the `markdownlint-cli2` + `vale` runner reports 0 errors, 0 warnings, 0 suggestions; the link/prose LLM pass found no issues (Agent F is an `###` sibling of Agents A–E, code fences labelled, cross-reference to `references/18-ContextEngineering.md` resolves). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM passes (Steps 3–4) were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the two source references directly; (3) OQ2 (Agent F read surface) is resolved by following the Phase 2 Steps verbatim — Agent F reads CLAUDE.md, `coding-standards` (incl. `Evolution.md` prohibitions), and skill bodies as stated, rather than narrowing scope to CLAUDE.md + `coding-standards` only, since Step 4 requires the Scout pattern be preserved (no pre-dispatch inline reads) and narrowing was not mandated.
+
+## [Plan 3.4 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Lock the paper-derived vocabulary, define the protected-invariants allowlist, and add a single CLAUDE.md pointer so every later phase cites one canonical source (D6).
+
+### Added
+
+- `.claude/skills/coding-standards/references/18-ContextEngineering.md` — new canonical rightsizing-vocabulary reference. Defines the six paper-derived terms (load-bearing rule, soften-to-principle, delete-as-obvious, rightsizing / 80%-cut, rich reference, interface-over-examples) each with a one-paragraph rationale and a short example, plus the **protected-invariants allowlist** (§18.7: zero-warnings mandate; `Package.swift`-dependency-approval; session/worktree branch discipline + worktree→branch table; worktree path discipline; `Evolution.md` migration hard-errors; bash-only scripting mandate) that Agent F may only ever classify `load-bearing`. Mirrors the format of `17-WorkflowRouteDiscipline.md` (Purpose / TOC / Related Documents) and is self-contained so later phases link rather than restate.
+
+### Changed
+
+- `CLAUDE.md` — Repeatable-process principle blockquote gains a two-line pointer to `references/18-ContextEngineering.md` (net map growth = 2 lines; folded into the existing blockquote to satisfy MD028).
+- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — Related Documents gains the reciprocal cross-link to `18` (the "how much standing instruction" sibling of `17`'s "where deterministic branching lives").
+- `plans/Plan3.4.md` — Phase 1 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 1 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–1 complete".
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, bash script, or public API touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed this phase) + `/markdown-review` (on changed markdown): the `markdownlint-cli2` + `vale` runner reports 0 errors, 0 warnings, 0 suggestions across the three changed files; the link/prose LLM pass found no issues (all relative links and TOC anchors resolve, including `#184-rightsizing--80-cut`). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM passes (Steps 3–4) were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the two source references directly; (3) the Step-3 CLAUDE.md pointer was folded into the existing Repeatable-process blockquote (contiguous, no blank-line separator) to keep it ≤ 2 lines and satisfy MD028 rather than authoring a second adjacent blockquote.
+
+## [Plan 3.4 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Confirm a clean ledger, enforce the `0.3.3` hard dependency, ingest the source blog post into the wiki as the provenance artifact, and record the bash/markdown code-review gate before any edits.
+
+### Added
+
+- Obsidian wiki (separate `InductiveKeyPath_wiki` vault, not this repo tree) — `Tooling/Context-Engineering-Claude-5.md`: provenance ingest of Anthropic's *"The new rules of context engineering for Claude 5-generation models"* blog post, capturing the six paradigm shifts, the 80%-system-prompt-cut result, and the mapping of which shifts are already landed vs. the three Plan 3.4 deltas, so every later-phase recommendation traces to an auditable note.
+
+### Changed
+
+- `plans/Plan3.4.md` — Phase 0 Checklist section marked complete `[x]`.
+- Obsidian wiki `Tooling/_index.md` — hub `### Index` routing line added for the new provenance page.
+- Obsidian wiki `Tooling/Less-Context-Better-Agents.md` — reciprocal cross-reference added to the new provenance page (prescriptive complement to that paper's quantitative evidence).
+- `CHANGELOG.md` — this Phase 0 entry; Evolution-series table gains a Plan 3.4 row.
+
+### Build
+
+- N/A — housekeeping/provenance phase; no Swift source, `Package.swift`, bash script, or public API touched. Per the Plan 3.4 Global Constraint, the code-review gate for this bash/markdown-only plan is `/script-review` (on changed scripts — none this phase) + `/markdown-review` (on changed markdown). `markdownlint-cli2` run on the changed wiki pages — the new provenance page is clean; the two pre-existing lint findings in `Tooling/_index.md` (h3 `### Index`, a wiki-standards hub convention) and `Tooling/Less-Context-Better-Agents.md:72` predate this phase's edits and are out of scope. Assumptions (conservative, unattended run): (1) Step 6 skipped and Step 14 deferred to the orchestrating workflow per the task exceptions; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the markdown gate were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, and ledger directly; (3) `defuddle` is not installed, so the external blog post was fetched via `WebFetch` rather than `obsidian-defuddle`; (4) the Obsidian vault is a separate git repo distinct from this worktree — the ingest is authored into the vault (satisfying the "ingested into the wiki" checklist item), while publishing it to the GitHub wiki is a separate `wiki-maintenance` operation not required by Phase 0 and left to that flow; (5) the wiki vault's other pre-existing uncommitted changes (`Content/`, `Home.md`, `People/`, etc.) are from prior wiki sessions and were left untouched.
+
 ---
 
 ## [Plan 3.3 — Phase 7] — 2026-07-27
@@ -3556,6 +3712,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

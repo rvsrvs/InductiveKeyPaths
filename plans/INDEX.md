@@ -24,3 +24,4 @@
 | [3.1](Plan3.1.md) | Non-Copyable @GADT Families: Never Require Heap Allocation or Pass-by-Copy | 0.3.1 | complete | [0.3.1](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.1) |
 | [3.2](Plan3.2.md) | Land-Time Semantic Versioning: Decouple Version from Plan Number | 0.3.2 | complete | [0.3.2](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.2) |
 | [3.3](Plan3.3.md) | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | 0.3.3 | complete | [0.3.3](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.3) |
+| [3.4](Plan3.4.md) | Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling | 0.3.4 | complete | [0.3.4](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.4) |

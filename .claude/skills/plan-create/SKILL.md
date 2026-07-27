@@ -117,6 +117,14 @@ After the scout returns, interview the user **before writing a single line of th
 - Which verification skills or tools should validate those properties?
 - Are there canonical example types from prior plans that should be updated or replaced as the demo?
 
+> **Prefer a rich (code-based) reference over prose that restates a testable property** (advisory,
+> Plan 3.4 D4). When a phase's acceptance criterion *is* a testable property — a round-trip law, an
+> invariant, a snapshot — express it as a reference to the executable artifact that checks it
+> (`law-verify` case, snapshot suite, or a `Vision.md` example function) rather than re-narrating the
+> property in prose. The test suite and the type-checker *are* the specification; re-stating them
+> duplicates a maintained artifact. Prose stays valid where no executable form fits. See
+> `coding-standards` → `references/18-ContextEngineering.md` §18.5.
+
 ### Group E — Documentation and skills
 
 - Which reference documents (from `.claude/PROJECT.md`) will need corrections after this plan lands?
@@ -187,6 +195,12 @@ Every phase must include:
 - **Prerequisites** — prior phase checklist all `[x]`
 - **Steps** — numbered, with canonical Swift code examples where known
 - **Checklist** — ending with fast diagnostics, full build, format, lint, and code-review items
+
+When a phase's acceptance criterion is a testable property, cite the executable artifact that
+checks it via the checklist's optional **"Verified by"** line (naming the `law-verify` case,
+snapshot suite, or `Vision.md` example function) rather than restating the property in prose —
+the rich-reference convention (advisory, Plan 3.4 D4; `coding-standards` →
+`references/18-ContextEngineering.md` §18.5). Prose stays valid where no executable form fits.
 
 The second-to-last phase is always **Exports, Docs, CHANGELOG** and the last is always **Commit & Tag** (the version tag is computed at land from the declared release kind, not derived from the plan number).
 

@@ -118,6 +118,8 @@ You must validate settings.
 
 **Body content:** Core concepts, essential workflow steps, quick-reference tables, and pointers to `references/`. Keep the body under 2,000 words. Move detailed content to `references/`.
 
+**Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `coding-standards` → `references/18-ContextEngineering.md` §18.6.
+
 ### Step 5 — Validate
 
 Checklist before finalising:

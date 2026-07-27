@@ -46,7 +46,7 @@ independent copy tracked separately by the Write tool.
 
 ## Dispatch
 
-After Step 1 returns `<root>`, substitute that path into the agent prompts below and dispatch all five agents in parallel — this implements the `parallel-agents` pattern applied to multi-dimensional configuration review. Each agent prompt embeds the criteria for its assigned steps directly — agents do not need to read this SKILL.md. Do not run any step inline.
+After Step 1 returns `<root>`, substitute that path into the agent prompts below and dispatch all six agents in parallel — this implements the `parallel-agents` pattern applied to multi-dimensional configuration review. Each agent prompt embeds the criteria for its assigned steps directly — agents do not need to read this SKILL.md. Do not run any step inline. Agent F runs in the same fan-out as Agents A–E — it adds no barrier and reads nothing inline before dispatch (Scout pattern preserved).
 
 ### Agent A — CLAUDE.md bloat + AGENTS.md sync (Step 2)
 
@@ -223,9 +223,49 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 >
 > Return findings as: `Priority | Check | Item | Location`
 
+### Agent F — Rule classification (rightsizing)
+
+> You are an independent Claude configuration auditor. Do not edit any files. Your job is to
+> classify standing rules, not to apply any change — your output is advisory.
+>
+> Read `<root>/CLAUDE.md`, the `<root>/.claude/skills/coding-standards/` references (including the
+> `Evolution.md` migration prohibitions those references govern), and the skill bodies at
+> `<root>/.claude/skills/*/SKILL.md`. For every **standing rule** you find — a prescriptive
+> instruction that constrains how work is done — classify it as exactly one of the 3-way taxonomy
+> (`coding-standards` → `references/18-ContextEngineering.md`):
+>
+> - **load-bearing** — removal or softening would break correctness, safety, or reproducibility;
+>   keep verbatim.
+> - **soften-to-principle** — a prescriptive rule that is over-specified; a newer model would
+>   follow it more reliably stated as a principle than as an exhaustive enumeration.
+> - **delete-as-obvious** — the model would follow it without being told (restates default good
+>   behavior); pure standing-context overhead.
+>
+> **Protected-invariants allowlist — these may ONLY be classified `load-bearing`:**
+>
+> ```text
+> Protected invariants (never "soften"/"delete"): zero-warnings mandate;
+> Package.swift-dependency-approval; session/worktree branch discipline + worktree→branch table;
+> worktree path discipline; Evolution.md migration hard-errors; bash-only scripting mandate.
+> ```
+>
+> **Must fix** if you classify any allowlisted rule as `soften-to-principle` or `delete-as-obvious`
+> — that is a guardrail breach, not a valid recommendation; report it as a Must-fix against this
+> audit and re-classify the rule `load-bearing`.
+>
+> **Should fix** if a non-allowlisted rule is `soften-to-principle` — report the underlying
+> principle it should become.
+>
+> **Informational** if a non-allowlisted rule is `delete-as-obvious` — report it as a removable
+> candidate.
+>
+> Do not propose or apply any edit. Return findings as: `Priority | Check | Item | Location`,
+> adding a final `Classification` column carrying `load-bearing` / `soften-to-principle` /
+> `delete-as-obvious` for each rule.
+
 ### Verdict synthesis
 
-After all five agents return, deduplicate findings flagged by more than one agent (keep the highest-priority instance). Produce the Step 9 verdict and findings table.
+After all six agents return, deduplicate findings flagged by more than one agent (keep the highest-priority instance). Produce the Step 9 verdict and findings table. Fold Agent F's rows in like any other agent's, and additionally emit the advisory rule-classification candidate list described in Step 9.
 
 ---
 
@@ -254,3 +294,39 @@ entirely empty, write: "Setup is clean — no context drift detected."
 
 For each Must-fix item, append a one-line **Suggested fix** immediately after
 the table row — no multi-paragraph proposals, just the specific edit needed.
+
+### Rule-classification candidate list (from Agent F)
+
+After the findings table, append an **advisory** rule-classification section folding in Agent F's
+rows. It is a proposal a human executes in a later change — `context-review` edits nothing:
+
+- List each rule Agent F classified `soften-to-principle`, paired with the principle it should
+  become.
+- List each rule classified `delete-as-obvious` as a removable candidate.
+- Rules classified `load-bearing` need no entry.
+
+If Agent F flagged any protected-invariants allowlist breach (a `soften`/`delete` classification of
+an allowlisted rule), that is a **Must fix** row in the table above and must be resolved — the rule
+is re-classified `load-bearing`. If Agent F found no `soften`/`delete` candidates, write:
+"No rule-classification candidates — all standing rules are load-bearing."
+
+### Rightsizing mode (optional 80%-cut stress test)
+
+An optional rightsizing pass ranks the removable candidates by their standing-context cost — the
+`/doctor` analog for context (`coding-standards` → `references/18-ContextEngineering.md` §18.4). It
+is **additive** to this step and **advisory only**: it proposes a ranked cut list a human executes
+in a later change; `context-review` still edits nothing.
+
+When run, for each `soften-to-principle` / `delete-as-obvious` candidate (from Agent F) and each
+CLAUDE.md-bloat / stale-memory item (from Agents A and E), quote the estimated saving from the size
+estimator, then rank the candidates largest-saving first:
+
+```bash
+bash .claude/skills/context-review/scripts/context-size.sh <file> [START END]
+# -> "<file> [START,END]: N lines, ~M tokens (est.)"
+```
+
+The counts are wc-based **estimates** (line count + chars ÷ 4), labelled as such — never precise,
+never a gate. End the mode with the stress-test prompt — *"if forced to cut 80% of standing context,
+what goes first?"* — answered by the ranked candidate list, never an auto-applied cut. Protected
+invariants (§18.7) never appear on this list.
