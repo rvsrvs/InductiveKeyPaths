@@ -202,12 +202,12 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/skills/script-extract/SKILL.md` created; `description:` WHEN-only, third person, ≤ 500 chars
-- [ ] `references/extract-recipe.md` documents core signal + three disqualifiers + CLI-first decision order
-- [ ] Body < 2,000 words; no deterministic recipe duplicated into the body
-- [ ] `/skill-review` (fast) run on `script-extract`; findings resolved
-- [ ] `/markdown-review` clean on new markdown
-- [ ] `code-review` skill (low effort) run on any bash; violations fixed
+- [x] `.claude/skills/script-extract/SKILL.md` created; `description:` WHEN-only, third person, ≤ 500 chars
+- [x] `references/extract-recipe.md` documents core signal + three disqualifiers + CLI-first decision order
+- [x] Body < 2,000 words; no deterministic recipe duplicated into the body
+- [x] `/skill-review` (fast) run on `script-extract`; findings resolved
+- [x] `/markdown-review` clean on new markdown
+- [x] `code-review` skill (low effort) run on any bash; violations fixed
 
 ---
 
