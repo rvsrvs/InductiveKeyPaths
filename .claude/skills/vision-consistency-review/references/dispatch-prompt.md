@@ -54,9 +54,11 @@ Confirm these do NOT exist as live Swift types in `Sources/` (removed; they may 
 ## 2. Macro Output vs. Vision.md Canonical Examples
 
 For `@Lens(keyPath:)`: expand on a test struct and confirm output matches Vision.md §"What
-the Macros Generate — @Lens(keyPath:)". Confirm a single `extension S: DependentTypes` with
-`static let value = InductiveKeyPath.Branch(...)` or `.Leaf(...)`, `D` being the concrete GADT
-nest. No nested structs, no `LensTypes` conformance.
+the Macros Generate — @Lens(keyPath:)". `@Lens` is writable-by-default since Plan 3 (0.3.0):
+confirm a single `extension S: DependentTypes` whose `static let value =
+InductiveWritableKeyPath.Branch(...)` or `.Leaf(...)`. `InductiveKeyPath.Branch`/`.Leaf`
+appears only under the `readOnly: true` opt-out (the read-only getter family). `D` is the
+concrete GADT nest. No nested structs, no `LensTypes` conformance.
 
 For `@Prism` on an enum: confirm Layer 1 is a single `extension S: CasePathable` whose
 `AllCasePaths` members are `AnyCasePath<...>`. Confirm Layer 2 emits `{CaseName}Path:

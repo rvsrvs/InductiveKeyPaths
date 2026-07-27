@@ -54,12 +54,28 @@ load 'lib/test-utils.bash'
 }
 
 # ---------------------------------------------------------------------------
-# Title parsing failures and bad input block with exit 1
+# Plan-level PR title (whole-plan landing): inherently plan-final.
+# Reproduces the bug where gh-pr-create drafts a plan-level title but the
+# detector only understood the phase-level form and silently dropped the tag.
 # ---------------------------------------------------------------------------
 
-@test "unparseable PR title: exits 1" {
+@test "plan-level PR title reproduces 0.2.16 without a phase number" {
+    run bash "$PLAN_FINAL_TAG" --title "Plan 2.16 — scriptability review and script-extract skill (0.2.16)"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" PLAN)" = "2.16" ]
+    [ "$(emitted "$output" TITLE_FORM)" = "plan-level" ]
+    [ "$(emitted "$output" PHASE)" = "$(emitted "$output" MAX_PHASE)" ]
+    [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
+    [ "$(emitted "$output" VERSION_TAG)" = "0.2.16" ]
+}
+
+# ---------------------------------------------------------------------------
+# Title parsing failures and bad input
+# ---------------------------------------------------------------------------
+
+@test "unparseable PR title: exits 2 (distinct from not-plan-final so the caller halts)" {
     run bash "$PLAN_FINAL_TAG" --title "just some text"
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 2 ]
 }
 
 @test "missing plan file: exits 1" {

@@ -189,31 +189,43 @@ struct WidthAwareFormattingTests {
 
 ## 10.5 Rerecording Procedure (MANDATORY)
 
-**ALL snapshot re-recording MUST be performed via the project rerecord script. Do NOT run `xcodebuild` directly.**
+**ALL snapshot re-recording runs through the Xcode MCP test tools (`RunAllTests` / `RunSomeTests`).
+Do NOT run `xcodebuild` or `swift test` directly** — raw command-line builds/tests are blocked by the
+`block-raw-build.sh` PreToolUse hook.
 
-Locate the project's rerecord script (check `scripts/` or the path documented in `README.md`), then run with the
-appropriate selector flag:
+Recording is driven by the `MacroTesting` record mode, wired once on the suite:
 
-```bash
-# Re-record all snapshots
-rerecord-test.sh --all
-
-# Re-record specific test suite
-rerecord-test.sh --target <TargetName>
-
-# Re-record specific test file
-rerecord-test.sh --file <TestFile.swift>
-
-# Re-record with specific mode
-rerecord-test.sh --mode missing --file <TestFile.swift>
+```swift
+@Suite(.macros(["GADT": GADTMacro.self], record: RecordingUtilities.recordMode))
 ```
+
+`RecordingUtilities.recordMode` reads the `MACRO_TESTING_RECORD` environment variable
+(`Tests/MacroTestUtils/RecordingUtilities.swift`):
+
+| `MACRO_TESTING_RECORD` | Behaviour |
+|---|---|
+| unset / `missing` (default) | Record only snapshots that don't exist yet, then fail that run |
+| `all` | Overwrite every snapshot |
+| `never` | Never record; fail if a snapshot is missing (CI mode) |
+
+Procedure:
+
+1. **Add or edit the test.** For a new assertion, write `assertMacro { "<source>" }` with **no**
+   `expansion:` / `diagnostics:` trailing closure. To re-record an existing one, delete the stale
+   closure body first (see §10.6).
+2. **Run the affected tests via `RunSomeTests`** (or `RunAllTests`). Under the default `missing` mode
+   the runner writes the recorded block **inline into the test source file** and reports that test as
+   failed ("Automatically recorded a new snapshot").
+3. **Re-run the same tests** to assert against the newly-recorded snapshot — it now passes.
+4. For a full re-record, set `MACRO_TESTING_RECORD=all` in the scheme's test-action environment, run
+   `RunAllTests`, then unset it. (There is no `rerecord-test.sh`; recording is entirely test-runner
+   driven.)
 
 Requirements:
 
-- Always use the script with one of the selector flags: `--file`, `--suite`, `--test`, or `--all`.
-- Ensure `SNAPSHOT_TESTING_RECORD` is managed by the script; do not set it manually unless troubleshooting.
+- Never set `SNAPSHOT_TESTING_RECORD` by hand; the suite manages the mode via `MACRO_TESTING_RECORD`.
 - Verify updated snapshots and include them in commits; review diffs like code changes.
-- Reference the exact command(s) used in the plan or commit message when recording is performed.
+- Reference the exact tests re-recorded in the plan or commit message when recording is performed.
 
 ---
 

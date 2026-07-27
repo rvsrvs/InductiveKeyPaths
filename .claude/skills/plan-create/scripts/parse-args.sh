@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 # Parse plan identifier, description, and release kind from plan-create arguments.
 # Plan number is a Dewey-decimal LABEL; description is a quoted string.
 #

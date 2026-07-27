@@ -7,8 +7,9 @@
 # stdin and, on a match, emits a PreToolUse "deny" decision on stdout; otherwise
 # exits 0 (no opinion — the normal permission flow proceeds).
 #
-# Exception: any command that invokes the snapshot rerecord script (`rerecord`)
-# is allowed — that script legitimately shells out to the build toolchain.
+# Snapshot re-recording needs no exception: it runs through the MCP RunAllTests
+# tool (the suite records missing snapshots by default; MACRO_TESTING_RECORD
+# forces full/never modes) — never a raw `xcodebuild`. See 10-Recording.md §10.5.
 set -euo pipefail
 
 input="$(cat)"
@@ -16,11 +17,6 @@ input="$(cat)"
 # Extract the Bash command; empty for non-Bash tools (then we have no opinion).
 cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // ""')"
 [[ -z "$cmd" ]] && exit 0
-
-# Whitelist: the snapshot rerecord script is the one sanctioned raw-build path.
-if printf '%s' "$cmd" | grep -Eq 'rerecord'; then
-    exit 0
-fi
 
 # Match a raw build/test CLI invoked as a command (start of line or after a
 # shell separator), not merely mentioned as a substring of some path. The
@@ -30,7 +26,7 @@ fi
 # quotes are intentional; no shell expansion is wanted.
 raw_re='(^|[;&|(`]|[[:space:]])(xcodebuild|swift[[:space:]]+(build|test))([[:space:]]|[;&|)`]|$)'
 if printf '%s' "$cmd" | grep -Eq "$raw_re"; then
-    reason='Raw command-line builds/tests are blocked in this project. Use the Xcode MCP tools instead: BuildProject to build, RunAllTests to run tests (see CLAUDE.md → Tools). The one exception is the snapshot rerecord script.'
+    reason='Raw command-line builds/tests are blocked in this project. Use the Xcode MCP tools instead: BuildProject to build, RunAllTests to run tests (see CLAUDE.md → Tools). Snapshot re-recording also runs through RunAllTests (MACRO_TESTING_RECORD controls the mode) — see 10-Recording.md §10.5.'
     jq -cn --arg r "$reason" \
         '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
     exit 0

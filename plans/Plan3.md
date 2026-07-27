@@ -144,6 +144,15 @@ deliberate and keeps every existing `#inductive` call site byte-for-byte unchang
 #inductive(writable: \Company.division.region)  // InductiveWritableKeyPath value
 ```
 
+> **Delivered as `#inductiveWritable(_:)` (bug `176e874`).** The `writable:` label was intended
+> as a second overload of `#inductive`, but overloading a freestanding *expression* macro defeats
+> Swift's type-directed re-expansion: once `#inductive` is overloaded the front-end type-checks the
+> bare `#inductive(_:)` at its declared existential return type instead of inlining the concrete
+> `Leaf`/`Branch`, breaking existing `some InductiveKeyPathElement` call sites. The writable
+> term-former therefore ships as a distinctly named `#inductiveWritable(_:)`, leaving `#inductive(_:)`
+> byte-for-byte unchanged. The D2 *intent* (additive writable opt-in, read-only default untouched)
+> holds; only the spelling differs. Read `#inductive(writable:)` below as `#inductiveWritable(_:)`.
+
 ### D3 — Writable family inside the `InductiveKeyPath` target
 
 The writable family is added to the `InductiveKeyPath` target rather than a new

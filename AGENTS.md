@@ -175,6 +175,18 @@ Skills grouped by category (canonical groupings in
 | `script-extract` | Extract a deterministic step-flow from a skill body into a script (dual of `workflow-promote`) |
 | `workflow-review` | Review a `.claude/workflows/*.js` script for correctness |
 
+### workflows — Orchestration scripts (`.claude/workflows/*.js`)
+
+Multi-agent scripts run via the `Workflow` tool (not the `Skill` tool). Several are the
+promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
+
+| Workflow | When to invoke |
+|---|---|
+| `plan-implement` | Run all remaining phases of a plan unattended with a per-phase review gate |
+| `plan-review` | Deep plan review — fan four evaluation dimensions out in parallel, adversarially verify each Must-fix, synthesize a verdict |
+| `skill-review` | Deep skill review — compute signals, fan each review dimension out to its own agent, synthesize a verdict |
+| `wiki-audit` | Audit the whole wiki vault against `wiki-standards` — one verifier per page in parallel, then a structural assessment (report-only) |
+
 ### util — Utilities
 
 | Skill | When to invoke |
