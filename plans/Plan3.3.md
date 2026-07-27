@@ -341,12 +341,12 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Decision-signal detector added; advisory-only (exit 0), never blocking
-- [ ] bats covers signal-rich and signal-poor fixtures; suite passes
-- [ ] `workflow-promote` and `script-extract` consume and quote the detector output
-- [ ] `workflow-create` and `script-extract` templates require a "When NOT to use" section
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` run on changed scripts; `markdown-review` on changed skills; findings fixed
+- [x] Decision-signal detector added; advisory-only (exit 0), never blocking
+- [x] bats covers signal-rich and signal-poor fixtures; suite passes
+- [x] `workflow-promote` and `script-extract` consume and quote the detector output
+- [x] `workflow-create` and `script-extract` templates require a "When NOT to use" section
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` run on changed scripts; `markdown-review` on changed skills; findings fixed
 
 ---
 

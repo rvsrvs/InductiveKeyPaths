@@ -37,6 +37,19 @@ never fans out is a mis-modelled skill.
 6. Run `/workflow-review` on the script and fix findings.
 7. If the workflow needs a discoverable trigger, wrap it in a skill (see below).
 
+## When NOT to use (mandatory output section)
+
+Every workflow the authoring loop produces must ship with a **When NOT to use** section
+(rec #6, `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.6) — in the
+`meta.description` or the wrapping skill body. Name the simpler alternative the workflow beats
+and the case where the simpler form is better:
+
+- **Simpler alternative:** a single skill (or a plain serial agent chain).
+- **When the simpler form wins:** the work runs a single agent or a serial chain with no
+  per-item concurrency — a skill is simpler and correct. Promote to a workflow only when work
+  genuinely fans out. A `keep` recommendation from the decision-signal detector
+  (`skill-review/scripts/decision-signals.sh`) belongs here.
+
 ## Project conventions
 
 - Scripts live in `.claude/workflows/`; the file base name must equal `meta.name`.

@@ -4,6 +4,36 @@
 
 ---
 
+## [Plan 3.3 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Give the promote/extract triggers concrete "when-it-fits" decision signals (rec #1) and require a "when NOT to use" section in their output (rec #6).
+
+### Added
+
+- `.claude/skills/skill-review/scripts/decision-signals.sh` — the advisory decision-signal detector (rec #1, OQ3 resolved: shipped as a sibling of `skill-signals.sh`, not folded into it). Scans a skill body (code-stripped) for the five signals of `references/17-WorkflowRouteDiscipline.md` §17.2 — durable-state-across-steps, explicit-branch-dependence, repair-route-on-failure, human-review-gate, audit-trail-need — and emits `SIGNALS`, `SIGNAL_COUNT`, `AGENT_DISPATCH_HITS`, and a `RECOMMENDATION` of `promote` / `extract` / `keep`. Advisory only (D3): always exits 0, never blocks. Two-or-more signals recommend a transform; direction follows the graphy-vs-deterministic split (agent fan-out → promote, else → extract); fewer than two → keep.
+- `.claude/skills/skill-review/tests/decision-signals.bats` — bats coverage: the advisory contract (exit 0 both directions), the true-positive direction (signal-rich fixture → `extract`, ≥ 2 signals), and the true-negative direction (signal-poor fixture → `keep`, < 2 signals).
+- `.claude/skills/skill-review/tests/fixtures/signal-rich-skill/SKILL.md` — a fixture exhibiting all five decision signals with no agent fan-out (recommends `extract`).
+- `.claude/skills/skill-review/tests/fixtures/signal-poor-skill/SKILL.md` — a single-pass knowledge-skill fixture with no signals (recommends `keep`).
+
+### Changed
+
+- `.claude/skills/skill-review/tests/lib/test-utils.bash` — copies `decision-signals.sh` into the isolated fixture repo in `setup_fixture`, exposes `$DECISION_SIGNALS`, and adds a `decision_field <fixture> <KEY>` helper that prints one KEY line from the detector output.
+- `.claude/skills/skill-review/tests/run-tests.sh` — runs the new `decision-signals.bats` suite alongside `skill-signals.bats`.
+- `.claude/skills/workflow-promote/SKILL.md` — the "Confirm the candidate" step now runs and quotes `decision-signals.sh`, weighing its advisory `RECOMMENDATION` (promote corroborates workflow shape; extract redirects to `/script-extract`; keep says leave it), citing §17.2.
+- `.claude/skills/script-extract/SKILL.md` — the "Confirm the candidate" step now runs and quotes `decision-signals.sh` (extract corroborates a script candidate; promote redirects to `/workflow-promote`; keep says leave it as prose); adds a mandatory "When NOT to use" output section (rec #6) naming the simpler prose alternative and when it wins, citing §17.6.
+- `.claude/skills/workflow-create/SKILL.md` — adds a mandatory "When NOT to use" output section (rec #6): every authored workflow names the simpler skill/serial-chain alternative and the single-agent case where it wins, citing §17.6.
+- `plans/Plan3.3.md` — Phase 2 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 2 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–2 complete".
+
+### Build
+
+- N/A — bash + skill/reference-markdown phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: `/script-review` on `decision-signals.sh` — `shellcheck --severity=style` PASS (0 findings), `shfmt -i 4 -ci` PASS, structural checks pass (`set -euo pipefail`, stderr errors, `REPO` via `git rev-parse`, no bare cd, no embedded interpreter), and the skill-review bats gate PASS (10/10, including the two new suites); `/markdown-review` on all five changed/added skill markdown files — `markdownlint-cli2` PASS (0 issues), `vale` PASS (0 errors/warnings/suggestions), cross-links to §17.2/§17.6 and the `decision-signals.sh` path resolve. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation and the review gates were performed inline by reading `plans/Plan3.3.md`, `CLAUDE.md`, `17-WorkflowRouteDiscipline.md`, `.claude/learnings.md`, and the four consumed skill/script/test files directly; (3) OQ3 (detector home) is resolved toward a sibling `decision-signals.sh` rather than extending `skill-signals.sh` in place — the five decision signals are conceptually distinct from the scriptability signal, and a standalone script is independently invokable by `workflow-promote`/`script-extract` without emitting the full signal dump; (4) the detector is line/phrase-based and negation-naive (it matches trigger vocabulary, not its logical polarity), so the fixtures are worded to avoid signal vocabulary they do not mean to fire — consistent with the advisory (D3), false-positive-tolerant design of the sibling `skill-signals.sh`; (5) `set -euo pipefail` sits at line 20 (after the documentation header) mirroring `skill-signals.sh`'s own post-header placement (line 8), an established convention in the same `scripts/` dir, not the literal "first 5 lines."
+
+---
+
 ## [Plan 3.3 — Phase 1] — 2026-07-27
 
 ### Context
@@ -3410,7 +3440,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
-| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–1 complete) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–2 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

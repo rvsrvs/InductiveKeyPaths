@@ -20,6 +20,20 @@ loop-until-dry. The judgment is `/skill-review`'s (its graphy-ness check); re-co
 before transforming. A judgment/conversation skill, a single-pass skill, or a skill whose
 value is its prose knowledge is **not** a candidate — leave it a skill.
 
+Run the advisory decision-signal detector and quote its output in the assessment:
+
+```bash
+bash .claude/skills/skill-review/scripts/decision-signals.sh <skill-name>
+```
+
+The detector scans for the five decision signals of
+`coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.2 (durable state across
+steps, explicit-branch dependence, repair-route-on-failure, human-review gate, audit-trail
+need) and prints a `RECOMMENDATION` of `promote` / `extract` / `keep`. It is **advisory,
+never blocking** (D3): weigh it, do not obey it. A `promote` recommendation with agent
+fan-out corroborates workflow shape; an `extract` recommendation points at `/script-extract`
+instead; a `keep` recommendation is a strong cue to leave the skill unchanged.
+
 ## Wrap procedure
 
 1. Author the workflow. Invoke `/workflow-create`, mapping the skill's sequential
