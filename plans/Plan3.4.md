@@ -352,11 +352,11 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Agent F added to `context-review` Dispatch; embeds its own criteria and the allowlist
-- [ ] Protected-invariants guardrail encoded (soften/delete of an allowlisted rule = Must-fix)
-- [ ] Verdict-synthesis merges Agent F rows; output advisory, edits nothing
-- [ ] Agents A–E and the existing verdict unchanged (additive only)
-- [ ] `markdown-review` run on the changed skill; findings fixed
+- [x] Agent F added to `context-review` Dispatch; embeds its own criteria and the allowlist
+- [x] Protected-invariants guardrail encoded (soften/delete of an allowlisted rule = Must-fix)
+- [x] Verdict-synthesis merges Agent F rows; output advisory, edits nothing
+- [x] Agents A–E and the existing verdict unchanged (additive only)
+- [x] `markdown-review` run on the changed skill; findings fixed
 
 ---
 

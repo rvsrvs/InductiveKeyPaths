@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Add a sixth `context-review` agent that classifies standing rules as `load-bearing` / `soften-to-principle` / `delete-as-obvious`, bounded by the protected-invariants allowlist (D1, D2).
+
+### Changed
+
+- `.claude/skills/context-review/SKILL.md` — added **Agent F — Rule classification (rightsizing)** to the parallel Dispatch section. It embeds its own criteria (the 3-way taxonomy from `18-ContextEngineering.md`) and the protected-invariants allowlist verbatim, so it needs no pre-dispatch inline read (Scout pattern preserved). The allowlist is encoded as a guardrail: classifying any allowlisted rule `soften-to-principle`/`delete-as-obvious` is itself a **Must-fix** finding that re-classifies the rule `load-bearing`. Agent F edits nothing and returns `Priority | Check | Item | Location` rows plus a `Classification` column. The Dispatch preamble now says six agents; the Verdict-synthesis and Step 9 sections were updated to fold Agent F's rows in and emit an advisory rule-classification candidate list (soften-to-principle → principle, delete-as-obvious → removable candidate), a proposal a human executes — `context-review` still edits nothing. Agents A–E and the existing verdict are unchanged (additive only).
+- `plans/Plan3.4.md` — Phase 2 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 2 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–2 complete".
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, bash script, or public API touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed this phase) + `/markdown-review` (on the changed skill): the `markdownlint-cli2` + `vale` runner reports 0 errors, 0 warnings, 0 suggestions; the link/prose LLM pass found no issues (Agent F is an `###` sibling of Agents A–E, code fences labelled, cross-reference to `references/18-ContextEngineering.md` resolves). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM passes (Steps 3–4) were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the two source references directly; (3) OQ2 (Agent F read surface) is resolved by following the Phase 2 Steps verbatim — Agent F reads CLAUDE.md, `coding-standards` (incl. `Evolution.md` prohibitions), and skill bodies as stated, rather than narrowing scope to CLAUDE.md + `coding-standards` only, since Step 4 requires the Scout pattern be preserved (no pre-dispatch inline reads) and narrowing was not mandated.
+
 ## [Plan 3.4 — Phase 1] — 2026-07-27
 
 ### Context
@@ -3600,7 +3617,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
-| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–1 complete) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–2 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
