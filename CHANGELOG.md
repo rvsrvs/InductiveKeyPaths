@@ -4,6 +4,28 @@
 
 ---
 
+## [Plan 3.3 — Phase 6] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Finalise documentation, refresh the skill graph, run the context-efficiency audit, and record the CHANGELOG entry.
+
+### Changed
+
+- `.claude/PROJECT.md` — the Skill Configuration table gains a `route-verify` row (verifies route/state-transition contracts against fixtures — which branch a route function emits for a given state, not agent-answer quality; mirrors `law-verify`).
+- `.claude/skills/skill-graph/references/categories.md` — adds `route-verify` to the review category and `script-extract` to the orchestration category, so the canonical category → skill map matches the current node set.
+- `.claude/skills/skill-graph/references/skill-graph.mmd` / `.md` — regenerated: new `route-verify` node in the Verification subgraph and the new invocation edges surfaced by `find-edges.sh` (`script-review → route-verify` from Phase 3, `plan-implement → phase-ledger` from Phase 5, and the `script-extract ⇄ workflow-promote` dual cross-references from Phase 2).
+- `.claude/skills/skill-graph/references/skill-graph.png` — re-rendered via `mmdc` (51 nodes; render verified — every skill appears once, arrows point caller → callee, subgraph labels match the category names).
+- `plans/Plan3.3.md` — Phase 6 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 6 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–6 complete; `0.3.3` tag pending on merge".
+
+### Build
+
+- N/A — markdown + generated-artifact phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: no scripts changed (no `/script-review` needed); `/context-review` run inline (no Agent-dispatch tool available) — **No drift detected**: CLAUDE.md is a lean map at 133 lines (+2 over its 131-line plan-start baseline, within the ≤ 2-line budget; the addition is a one-sentence route-functions-small principle + link + the bash-only mandate, pointer-only with no duplicated procedure), all 51 skill `description:` fields are WHEN-only / third person / ≤ 500 chars (`route-verify` is 287), and no stale skill references remain in CLAUDE.md; `/markdown-review` on the changed markdown — `markdownlint-cli2` PASS (0 issues), `vale` clean. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation, the `/skill-graph` regeneration, and the five `/context-review` audit agents were performed inline by reading the plan and the affected files and running the discovery/render scripts directly; (3) the plan text's "128-line" CLAUDE.md baseline was slightly stale — the actual line count at plan start (`dd32649`) was 131, and Phase 1's +2 keeps it within budget; (4) `script-extract` was added to `categories.md` alongside `route-verify` because it was already a node in the graph but missing from the category map — an in-scope sync of the doc that Step 2 regenerates, not new work; (5) the CHANGELOG "Removed" section is omitted (nothing deleted this phase).
+
+---
+
 ## [Plan 3.3 — Phase 5] — 2026-07-27
 
 ### Context
@@ -3515,7 +3537,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
-| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–5 complete) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–6 complete; `0.3.3` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

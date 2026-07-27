@@ -56,6 +56,7 @@ Skills that analyse code, documentation, or design for correctness.
 | code-review | Dispatch multi-dimension code review to a fresh agent |
 | verify | Fan-out verification diamond: code-review, vision-consistency-review, phase-review |
 | law-verify | Verify optic laws (lens, prism, algebra) |
+| route-verify | Verify route/state-transition contracts against fixtures |
 | vision-consistency-review | Check implementation against Vision.md |
 | package-standards-review | Audit Package.swift for project standards |
 | script-review | Review shell scripts for correctness |
@@ -77,6 +78,7 @@ Skills that coordinate multi-agent or multi-step workflows.
 | workflow-create | Author a new .claude/workflows/*.js script |
 | workflow-review | Audit a workflow script for conformance |
 | workflow-promote | Promote a graphy skill into a workflow (wrap model) |
+| script-extract | Extract a deterministic step-flow out of a skill into a script (dual of workflow-promote) |
 
 ## util — Utilities
 

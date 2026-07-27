@@ -74,3 +74,4 @@ Run these as part of pre-commit validation (via the `git-commit` skill):
 | `phase-ledger` | Tracks and resumes multi-phase progress; invoke at start and after each commit |
 | `plan-implement` | Drives all phases of a plan end-to-end via Workflow; per-phase review gate |
 | `phase-review` | Verifies a committed phase delivered exactly what was planned (scope, completeness, test validity) |
+| `route-verify` | Verifies route/state-transition contracts against fixtures — which branch a route function emits for a given state, not agent-answer quality (mirrors `law-verify`) |

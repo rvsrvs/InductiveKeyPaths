@@ -515,16 +515,16 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] New skills created (invoked `/skill-creator` for `route-verify` in Phase 3); CLAUDE.md updated if needed
-- [ ] `.claude/PROJECT.md` lists `route-verify` and updated skill roles
-- [ ] `/skill-graph` regenerated; new node and edges present
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] CHANGELOG entries added for all phases
-- [ ] Evolution table updated
-- [ ] All new public symbols have doc comments — **N/A** (no Swift; plan adds no public symbols)
-- [ ] CLAUDE.md overview-table reference docs updated — **N/A** (no API or reference-doc change this plan)
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] New skills created (invoked `/skill-creator` for `route-verify` in Phase 3); CLAUDE.md updated if needed
+- [x] `.claude/PROJECT.md` lists `route-verify` and updated skill roles
+- [x] `/skill-graph` regenerated; new node and edges present
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] Stale skill references removed from CLAUDE.md
+- [x] CHANGELOG entries added for all phases
+- [x] Evolution table updated
+- [x] All new public symbols have doc comments — **N/A** (no Swift; plan adds no public symbols)
+- [x] CLAUDE.md overview-table reference docs updated — **N/A** (no API or reference-doc change this plan)
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 
