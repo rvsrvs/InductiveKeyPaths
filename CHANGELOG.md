@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 7] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Finalise documentation, refresh the skill graph, dogfood the new guidance, and record the CHANGELOG entry.
+
+### Added
+
+- `.claude/skills/skill-creator/graph.md`, `.claude/skills/skill-creator/graph.mmd`, `.claude/skills/skill-creator/graph.png` — the previously-MISSING local invocation subgraph for `skill-creator` (deferred to this phase by the Phase 4/5/6 ledger notes), now regenerated with the new `skill-creator → verify` edge (the `/verify`-first nudge added in Phase 4) and the `learning-capture → script-extract` escalation edge reachable in its closure.
+- `.claude/skills/skill-review/graph.md`, `.claude/skills/skill-review/graph.mmd`, `.claude/skills/skill-review/graph.png` — the previously-MISSING local invocation subgraph for `skill-review` (deferred to this phase by the Phase 5/6 ledger notes), regenerated with the current closure including the `learning-capture → script-extract` escalation edge.
+
+### Changed
+
+- `.claude/PROJECT.md` — Skill Configuration table: augmented the `skill-creator` row (verification-loop placement lens + five-step loop-creation checklist + `/verify`-first nudge, citing ref 19) and the `skill-review` row (advisory verification-trigger reliability finding for embedded-check skills, citing ref 19's Embedded pattern); added a `learning-capture` row (recurrence escalates to a verification loop routed by judgment) and a `coding-standards` row registering ref `19-VerificationLoops.md` and the trailers-last renumber (`14/15/16 → 97/98/99`).
+- `.claude/skills/skill-graph/references/skill-graph.md`, `.claude/skills/skill-graph/references/skill-graph.mmd`, `.claude/skills/skill-graph/references/skill-graph.png` — full skill graph regenerated: added the `learning-capture → script-extract` and `skill-creator → verify` edges surfaced by Plan 3.5's Phase 3/4 additions.
+- `.claude/skills/learning-capture/graph.md`, `.claude/skills/learning-capture/graph.mmd`, `.claude/skills/learning-capture/graph.png` — refreshed the STALE local subgraph (previously only `learning-capture → context-review`) to its full current closure, adding the `learning-capture → script-extract` escalation edge.
+- `plans/Plan3.5.md` — Phase 7 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 7 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–7 complete; `0.3.5` tag pending on merge".
+
+### Build
+
+- N/A — markdown/graph-asset phase; no Swift source, `Package.swift`, public API, or bash script touched. `/context-review` was dogfooded (Step 3): CLAUDE.md net growth across the whole plan is exactly +2 lines (135 → 137 — the Repeatable-process ref-19 pointer plus the one-clause escalation-line extension), a lean map with no duplicated skill procedure; the three plan-touched skill `description:` fields (`learning-capture`, `skill-creator`, `skill-review`) are unchanged, WHEN-only, third person, and ≤ 500 chars (159 / 207 / 143); AGENTS.md ⇆ CLAUDE.md shared hard-law is intact and the ref-pointer asymmetry is pre-existing (AGENTS.md's tool-agnostic Repeatable-process summary already omitted the ref-17/18 pointers), so no new drift; no new standing rule or protected-invariant breach was introduced — no Must-fix items. All four skill graphs (`skill-graph`, `learning-capture`, `skill-creator`, `skill-review`) render via `mmdc` and pass `graph-stale.sh` as CURRENT. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this subagent, so both the Phase Scout orientation and the `/context-review` six-agent fan-out (Step 3) were performed inline by reading CLAUDE.md, AGENTS.md, learnings, the plan diff, PROJECT.md, and the plan-touched skill descriptions directly rather than dispatching parallel auditor agents — the audit was scoped to the surfaces this plan changed; (3) the two previously-MISSING local graphs (`skill-creator`, `skill-review`) and the STALE `learning-capture` graph were regenerated here per the explicit Phase 4/5/6 ledger deferrals to "Phase 7 /skill-graph"; local focused graphs use the flat no-subgraph layout with the focal node's thick border, per the `skill-graph` skill's focused-graph spec.
+
 ## [Plan 3.5 — Phase 6] — 2026-07-27
 
 ### Context
@@ -3842,7 +3866,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
-| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–6 complete; `0.3.5` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–7 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -711,16 +711,16 @@ Phase 6 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/PROJECT.md` reflects the updated skill roles, ref 19, and the trailer renumber
-- [ ] `/skill-graph` regenerated; new citation/escalation edges present
-- [ ] `/context-review` run (dogfooded); all Must-fix items resolved; CLAUDE.md still a lean map
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] CHANGELOG entries added for all phases
-- [ ] Evolution table updated
-- [ ] All new public symbols have doc comments — **N/A** (no Swift; plan adds no public symbols)
-- [ ] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed — **N/A** (this plan extends existing skills and adds a reference, creating no new skill)
-- [ ] CLAUDE.md overview-table reference docs updated — **N/A** (no API change; the only reference-doc addition is ref 19, pointed to from the Repeatable-process principle)
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `.claude/PROJECT.md` reflects the updated skill roles, ref 19, and the trailer renumber
+- [x] `/skill-graph` regenerated; new citation/escalation edges present
+- [x] `/context-review` run (dogfooded); all Must-fix items resolved; CLAUDE.md still a lean map
+- [x] Stale skill references removed from CLAUDE.md
+- [x] CHANGELOG entries added for all phases
+- [x] Evolution table updated
+- [x] All new public symbols have doc comments — **N/A** (no Swift; plan adds no public symbols)
+- [x] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed — **N/A** (this plan extends existing skills and adds a reference, creating no new skill)
+- [x] CLAUDE.md overview-table reference docs updated — **N/A** (no API change; the only reference-doc addition is ref 19, pointed to from the Repeatable-process principle)
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 > **Template deviation (markdown/tooling-only phase).** The Swift gate items the plan-template
 > Phase-1+ checklist mandates — `BuildProject` zero-warnings, `XcodeRefreshCodeIssuesInFile`,
