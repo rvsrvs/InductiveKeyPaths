@@ -320,13 +320,13 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `parse-args.sh` accepts `--release` (default `minor`), validates, emits `RELEASE=`
-- [ ] `parse-args.sh` no longer emits `VERSION=`; `PLAN`/`FILE`/`PLAN_DIR`/`DESCRIPTION` unchanged
-- [ ] `plan-create` SKILL: invocation, interview Group C, Step 4 header, Step 5 registration updated
-- [ ] Canonical header line `> **Release:** <kind>` documented as the authority (D2)
-- [ ] parse-args bats updated and passing
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` run; `markdown-review` on `plan-create/SKILL.md`; findings fixed
+- [x] `parse-args.sh` accepts `--release` (default `minor`), validates, emits `RELEASE=`
+- [x] `parse-args.sh` no longer emits `VERSION=`; `PLAN`/`FILE`/`PLAN_DIR`/`DESCRIPTION` unchanged
+- [x] `plan-create` SKILL: invocation, interview Group C, Step 4 header, Step 5 registration updated
+- [x] Canonical header line `> **Release:** <kind>` documented as the authority (D2)
+- [x] parse-args bats updated and passing
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` run; `markdown-review` on `plan-create/SKILL.md`; findings fixed
 
 ---
 

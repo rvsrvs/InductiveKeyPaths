@@ -132,6 +132,23 @@
 
 - N/A — housekeeping + risk-gate phase; no committed Swift source, `Package.swift`, or public API changed. The D3 gate was exercised with a throwaway one-file `swiftc -typecheck` (never committed, deleted after): the gate shape `protocol E: ~Copyable & ~Escapable {}` / `struct Carrier: ~Copyable { let child: any (E & ~Copyable) }` type-checks cleanly under the project flags (`-swift-version 6 -enable-experimental-feature Lifetimes`), as does a variadic `struct Inductive<each Index>: ~Copyable` carrier with a plain `consuming` init. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available in this environment, so the Phase Scout orientation corpus (`CLAUDE.md`, `Plan3.1.md`, `.claude/learnings.md`, `CHANGELOG.md`) was read inline rather than via a dispatched scout. (3) The illustrative `@_lifetime(borrow child)` init in D3's snippet is rejected by Swift 6.4 (`invalid lifetime dependence on an Escapable result`; `invalid use of borrow dependence with consuming ownership`) because the existential result is Escapable and the param is `consuming`; this is treated as a Phase 1 init-spelling detail (the plan explicitly defers the `@_lifetime`/`consuming` spelling to `swift-ownership-expert` in Phase 1 Step 2), NOT a gate failure — the gate only asks whether the non-copyable existential type is accepted, and it is. The finding is recorded in D3's Outcome cell for Phase 1.
 
+## [Plan 3.2 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.2 (Land-Time Semantic Versioning: Decouple Version from Plan Number — see plan overview).
+**Phase goal:** Let a plan declare its release kind at creation and drop the derived version from the creation path.
+
+### Changed
+
+- `.claude/skills/plan-create/scripts/parse-args.sh` — now accepts an optional `--release major|minor|patch` (default `minor`), validates it, and emits `RELEASE=<kind>`. The derived `VERSION=` computation and output line are removed — plan IDs are Dewey **labels**, not versions (D1/D4). `PLAN`, `PLAN_DIR`, `FILE`, and `DESCRIPTION` outputs are unchanged. Positional args (`PLAN` + optional description) are parsed independently of the `--release` flag, so the flag may appear anywhere. The header comment block was rewritten to drop the `→ 0.N.M` version examples and document `--release`.
+- `.claude/skills/plan-create/SKILL.md` — the invocation line gains `[--release major|minor|patch]` (default `minor`); the arg-parsing snippet reflects `RELEASE=` output (no `VERSION=`); Group B (architectural/versioning decisions) asks the release kind, with a cross-reference note in Group C (release kind is a versioning decision, not phase structure); Step 4 writes the canonical greppable header line `> **Release:** <kind>` (the authority per D2) and sets the version-target line to `assigned at land (release: <kind>)`; Step 5 registers with `plan-index.sh add <N> "<title>" --release <kind>` (a forward reference to the Phase 3 contract, explicitly noted).
+- `.claude/skills/plan-archive/tests/parse-args.bats` — VERSION assertions removed; added cases asserting no `VERSION=` line is emitted, `--release` defaults to `minor`, explicit `major|minor|patch` parse, `--release` composes with a description, and an invalid kind exits 1. Dewey label parsing (integer/decimal/letter-suffix) and error cases are retained.
+
+### Build
+
+- N/A — bash/skill-only phase; no Swift source, `Package.swift`, or public API touched. Gates run: `shellcheck --severity=style` clean and `shfmt -d -i 4 -ci` clean on `parse-args.sh`; the plan-archive bats suite passes 57/57 (20 parse-args cases via `run-tests.sh`); `/script-review` structural/quality pass; `markdownlint-cli2` and `vale` clean on `plan-create/SKILL.md` (0 errors/warnings/suggestions). Per the plan's Global Constraints, `/script-review` + `markdown-review` are this phase's intentional code-review gate in place of the Swift `/code-review`. Deferred (filed as git-bug `044c77f`, label `deferred`): `parse-args.sh` still lacks `set -euo pipefail` — a pre-existing property; adding `set -u` needs verification against bash 3.2 empty-array indexing, out of this phase's scope. Assumptions (conservative, unattended run): (1) Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow per the task exceptions; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation was performed inline; (3) the release-kind interview question is placed in Group B (versioning decision) per the Steps' explicit reasoning, with a pointer added to Group C to satisfy the checklist's "interview Group C" wording; (4) `--release` is added as an order-independent flag alongside the existing positional `PLAN`/description args.
+
 ## [Plan 3.2 — Phase 1] — 2026-07-27
 
 ### Context
@@ -3265,7 +3282,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–1 complete) |
+| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–2 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
