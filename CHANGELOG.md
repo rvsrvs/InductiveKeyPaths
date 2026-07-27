@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Reward expressive interfaces over embedded usage examples in skills (D5), and record the same principle for library-API design.
+
+### Changed
+
+- `.claude/skills/skill-creator/SKILL.md` — added a **Prefer interface over examples** authoring note to Step 4 (Write SKILL.md): an expressive `description:` and clear parameter/field naming guide a newer model better than example blocks maintained in lockstep; keep an example only when it conveys non-redundant structure the interface cannot express. Cites `references/18-ContextEngineering.md` §18.6; framed as a preference signal, not a ban (D5).
+- `.claude/skills/skill-review/references/criteria.md` — added an **Interface over examples** review dimension: flag an example block a clearer interface or `description:` could replace as **Should fix**, recommending the interface change; advisory-only (an example conveying non-redundant structure is kept, never flagged **Must fix**). Cites §18.6. The `skill-review` SKILL.md is unchanged — it delegates every dimension to this criteria file.
+- `.claude/skills/coding-standards/references/06-TypeSafety.md` — added §6.4 **Interface Over Examples**: the principle applies to public API too — enumerated cases, precise field/parameter names, and macro-generated signatures should be self-guiding, reducing the need for usage examples in doc comments. Cites §18.6.
+- `plans/Plan3.4.md` — Phase 4 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 4 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–4 complete".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/markdown-review` on the three changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` 0 issues and `vale` 0 errors/warnings/suggestions across all three; the link/reference pass confirmed the `references/18-ContextEngineering.md` §18.6 target exists as a sibling of `06-TypeSafety.md`. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill/reference files directly; (3) the `skill-review` should-fix signal was added to `references/criteria.md` (the single source of truth all `skill-review` dimensions delegate to) rather than to `SKILL.md`, so the signal fires in both fast and `--deep` modes with no SKILL.md edit; (4) the library-API note landed in `06-TypeSafety.md` (public-signature guidance) as the primary candidate the plan names, rather than `01-QuickReference.md`.
+
 ## [Plan 3.4 — Phase 3] — 2026-07-27
 
 ### Context
@@ -3640,7 +3659,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
-| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–3 complete) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–4 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

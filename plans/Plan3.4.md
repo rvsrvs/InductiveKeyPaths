@@ -441,10 +441,10 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `skill-creator` gains the prefer-interface authoring note, citing `18`
-- [ ] `skill-review` gains the interface-over-examples should-fix signal (advisory)
-- [ ] `coding-standards` gains the library-API interface-design note
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `skill-creator` gains the prefer-interface authoring note, citing `18`
+- [x] `skill-review` gains the interface-over-examples should-fix signal (advisory)
+- [x] `coding-standards` gains the library-API interface-design note
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 
