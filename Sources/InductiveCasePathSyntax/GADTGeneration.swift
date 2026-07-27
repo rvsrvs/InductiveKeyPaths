@@ -47,14 +47,45 @@ public struct GADTGeneration {
     /// body — only its name — so the field is named explicitly here rather than collected from it.
     public let settableField: String?
 
-    /// The resolved `(name, type)` of the ``settableField`` (type read from the first case carrying a
-    /// direct, non-inductive field with that label), or `nil` when unset or absent from the cases.
-    public var settableRequirement: (name: String, type: String)? {
-        guard let settableField else { return nil }
+    /// How the ``settableField`` resolves against the spec cases. A `settable:` argument that names
+    /// a field no case carries — or one whose type is not identical across the cases that carry it —
+    /// must be a hard error rather than a silently non-mutable family (bug `82866e2`); this enum lets
+    /// the macro plugin diagnose those two failure modes distinctly.
+    public enum SettableResolution: Equatable {
+        /// No `settable:` argument was given — every read-only path.
+        case unset
+        /// The field resolves to a single, type-consistent `(name, type)`.
+        case resolved(name: String, type: String)
+        /// A `settable:` field was named but no case carries it as a direct (non-inductive) field.
+        case notFound(field: String)
+        /// The field is present but its type is not identical across the cases that carry it.
+        case typeConflict(field: String, types: [String])
+    }
+
+    /// Resolves the ``settableField`` against the cases, distinguishing "resolved", "named but
+    /// absent", and "present with inconsistent types". A settable requirement must be one type across
+    /// the whole family, so a divergent type is an error, not an arbitrary first-match.
+    public var settableResolution: SettableResolution {
+        guard let settableField else { return .unset }
+        var types: [String] = []
         for caseInfo in cases {
             for param in caseInfo.params where param.inductiveIndices == nil && param.label == settableField {
-                return (settableField, param.type)
+                types.append(param.type)
             }
+        }
+        guard let first = types.first else { return .notFound(field: settableField) }
+        if types.contains(where: { $0 != first }) {
+            return .typeConflict(field: settableField, types: types)
+        }
+        return .resolved(name: settableField, type: first)
+    }
+
+    /// The resolved `(name, type)` of the ``settableField``, or `nil` when unset or unresolved.
+    /// Derived from ``settableResolution`` — a `notFound`/`typeConflict` field yields `nil`, and the
+    /// macro plugin turns those into diagnostics before any peers are emitted.
+    public var settableRequirement: (name: String, type: String)? {
+        if case let .resolved(name, type) = settableResolution {
+            return (name, type)
         }
         return nil
     }

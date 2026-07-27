@@ -10,6 +10,8 @@ enum GADTDiagnostic: DiagnosticMessage {
     case missingNamespaceArgument
     case recurInNegativePosition
     case copyableWitnessNotYetImplemented
+    case settableFieldNotFound(field: String)
+    case settableFieldTypeConflict(field: String, types: [String])
 
     var message: String {
         switch self {
@@ -21,6 +23,10 @@ enum GADTDiagnostic: DiagnosticMessage {
                 "@GADT: 'Inductive' may not appear in a function-argument (negative) position; inductive positions must be strictly positive."
             case .copyableWitnessNotYetImplemented:
                 "@GADT(witness: .copyable) is not yet implemented; use witness: .borrowed or omit the argument (witness: .none)"
+            case let .settableFieldNotFound(field):
+                "@GADT(settable: \"\(field)\") names a field that no case carries as a direct stored value — check the spelling. The writable role emits no mutable peers otherwise."
+            case let .settableFieldTypeConflict(field, types):
+                "@GADT(settable: \"\(field)\") must have one type across all cases, but the cases carry it as \(types.joined(separator: ", "))."
         }
     }
 
@@ -34,6 +40,10 @@ enum GADTDiagnostic: DiagnosticMessage {
                 MessageID(domain: "GADTMacro", id: "recurInNegativePosition")
             case .copyableWitnessNotYetImplemented:
                 MessageID(domain: "GADTMacro", id: "copyableWitnessNotYetImplemented")
+            case .settableFieldNotFound:
+                MessageID(domain: "GADTMacro", id: "settableFieldNotFound")
+            case .settableFieldTypeConflict:
+                MessageID(domain: "GADTMacro", id: "settableFieldTypeConflict")
         }
     }
 
@@ -112,7 +122,26 @@ public struct GADTMacro: PeerMacro {
                     borrowedWitness: true,
                     settableField: node.gadtSettableArgument
                 )
-                return borrowedPeerDeclarations(for: borrowedGeneration)
+                // A `settable:` field that names nothing, or names a field with divergent types
+                // across cases, must be a hard error — otherwise the writable role silently emits a
+                // non-mutable family (bug `82866e2`). `.unset`/`.resolved` proceed normally.
+                switch borrowedGeneration.settableResolution {
+                    case let .notFound(field):
+                        context.diagnose(
+                            Diagnostic(node: node, message: GADTDiagnostic.settableFieldNotFound(field: field))
+                        )
+                        return []
+                    case let .typeConflict(field, types):
+                        context.diagnose(
+                            Diagnostic(
+                                node: node,
+                                message: GADTDiagnostic.settableFieldTypeConflict(field: field, types: types)
+                            )
+                        )
+                        return []
+                    case .unset, .resolved:
+                        return borrowedPeerDeclarations(for: borrowedGeneration)
+                }
         }
     }
 

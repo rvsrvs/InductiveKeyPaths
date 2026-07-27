@@ -9,12 +9,19 @@ set -euo pipefail
 # and any user consent are NOT here; this script only reports a verdict the skill
 # then acts on.
 #
-#   Parse the PR title `Plan M · Phase N — <Title>` → M and N (new work; the
-#     shared parse-plan-id.sh does NOT parse a PR title).
+#   Parse the PR title (new work; the shared parse-plan-id.sh does NOT parse a
+#     PR title). Two forms are accepted:
+#       phase-level  `Plan M · Phase N — <Title>`   → M and N directly.
+#       plan-level   `Plan M — <Title> (VERSION)`   → M; a whole-plan landing PR
+#         (drafted by plan-implement's final-phase step via gh-pr-create) is
+#         inherently the plan-final merge, so N is resolved to the plan's max
+#         phase below. This form is why gh-pr-merge no longer silently drops the
+#         release tag when the PR carries a plan-level title (bug 9bdba6a).
 #   Resolve M → plans/PlanM.md (reuses parse-plan-id.sh for the id→file step
 #     when M is Dewey-decimal; letter-suffixed ids are resolved directly).
 #   Find the highest-numbered phase in that plan file.
-#   IS_PLAN_FINAL=true iff N equals that highest phase number.
+#   IS_PLAN_FINAL=true iff N equals that highest phase number (always true for a
+#     plan-level title).
 #   Branch on the plan file's `> **Release:** <kind>` header (Plan 3.2 D2/D3):
 #     header present → land-time path: emit RELEASE=<kind> (the skill then calls
 #       tag-release.sh, which computes the version at land from the max tag).
@@ -26,12 +33,14 @@ set -euo pipefail
 #
 # Usage:
 #   plan-final-tag.sh --title "Plan 2.16 · Phase 7 — Commit & Tag"
+#   plan-final-tag.sh --title "Plan 3.1 — non-copyable .borrowed @GADT families (0.3.1)"
 #   plan-final-tag.sh --plan 2.16 --phase 7
 #
 # Output (machine-readable, on stdout):
 #   PLAN=<M>
 #   PHASE=<N>
 #   MAX_PHASE=<highest phase in plan file>
+#   TITLE_FORM=phase-level|plan-level|explicit    # how PLAN/PHASE were resolved
 #   IS_PLAN_FINAL=true|false
 #   RELEASE=<kind>                     # present only when IS_PLAN_FINAL=true AND a
 #                                      #   `> **Release:** <kind>` header is present
@@ -40,7 +49,10 @@ set -euo pipefail
 #
 # Exit codes:
 #   0  — verdict emitted (whether or not the phase is plan-final)
-#   1  — bad arguments, unparseable title, or missing plan file
+#   1  — bad arguments, missing plan file, or underivable tag
+#   2  — PR title matched neither accepted form (UNPARSEABLE). The caller MUST
+#        halt/warn on this — never treat it as "not plan-final" and proceed, or a
+#        release tag is silently dropped.
 
 usage() {
     echo "Usage: plan-final-tag.sh --title \"Plan M · Phase N — <Title>\"" >&2
@@ -77,21 +89,37 @@ while [[ $# -gt 0 ]]; do
 done
 
 # --- Title parsing (new work; parse-plan-id.sh parses a plan id, not a title) ---
-# Matches `Plan M · Phase N — <Title>` where the separators are the middle dot
-# (U+00B7) and em dash (U+2014). M is a Dewey id with an optional letter suffix;
-# N is a Dewey phase number.
+# Two accepted forms (M is a Dewey id with an optional letter suffix):
+#   phase-level  `Plan M · Phase N — <Title>`  — middle dot U+00B7, em dash U+2014.
+#   plan-level   `Plan M — <Title> (VERSION)`  — whole-plan landing PR; carries no
+#     phase number, so N is resolved to the plan's max phase after the plan file
+#     is read (a whole-plan landing IS the plan-final merge).
+# Try phase-level first (its ` · Phase N ` is the discriminator), then plan-level.
+# A title matching NEITHER is unparseable → exit 2 so the caller halts instead of
+# silently proceeding as "not plan-final" and dropping the release tag.
+TITLE_FORM="explicit"
 if [[ -n "$TITLE" ]]; then
     if [[ "$TITLE" =~ Plan[[:space:]]+([0-9]+(\.[0-9]+)*[a-z]?)[[:space:]]+·[[:space:]]+Phase[[:space:]]+([0-9]+(\.[0-9]+)*) ]]; then
         PLAN="${BASH_REMATCH[1]}"
         PHASE="${BASH_REMATCH[3]}"
+        TITLE_FORM="phase-level"
+    elif [[ "$TITLE" =~ ^Plan[[:space:]]+([0-9]+(\.[0-9]+)*[a-z]?)[[:space:]]+— ]]; then
+        PLAN="${BASH_REMATCH[1]}"
+        TITLE_FORM="plan-level"
     else
-        echo "Error: PR title does not match 'Plan M · Phase N — <Title>': $TITLE" >&2
-        exit 1
+        echo "Error: PR title matches neither 'Plan M · Phase N — <Title>' nor 'Plan M — <Title>': $TITLE" >&2
+        exit 2
     fi
 fi
 
-if [[ -z "$PLAN" || -z "$PHASE" ]]; then
-    echo "Error: could not determine plan and phase (need --title or --plan/--phase)" >&2
+if [[ -z "$PLAN" ]]; then
+    echo "Error: could not determine plan id (need --title or --plan/--phase)" >&2
+    usage
+fi
+# A phase number is required for every path except a plan-level title, whose
+# phase is resolved to the plan's max phase once the plan file is read.
+if [[ -z "$PHASE" && "$TITLE_FORM" != "plan-level" ]]; then
+    echo "Error: could not determine phase (need --title or --plan/--phase)" >&2
     usage
 fi
 
@@ -125,6 +153,12 @@ MAX_PHASE="$(
 if [[ -z "$MAX_PHASE" ]]; then
     echo "Error: no '## Phase N' headers found in $PLAN_FILE" >&2
     exit 1
+fi
+
+# A plan-level title names no phase; a whole-plan landing completes the plan, so
+# treat its max phase as the phase under merge → IS_PLAN_FINAL below is true.
+if [[ "$TITLE_FORM" == "plan-level" ]]; then
+    PHASE="$MAX_PHASE"
 fi
 
 # --- Is-final verdict ---
@@ -172,6 +206,7 @@ read_release_kind() {
 echo "PLAN=${PLAN}"
 echo "PHASE=${PHASE}"
 echo "MAX_PHASE=${MAX_PHASE}"
+echo "TITLE_FORM=${TITLE_FORM}"
 echo "IS_PLAN_FINAL=${IS_PLAN_FINAL}"
 
 if [[ "$IS_PLAN_FINAL" == "true" ]]; then

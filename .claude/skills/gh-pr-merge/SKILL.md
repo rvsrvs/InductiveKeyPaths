@@ -39,8 +39,12 @@ TITLE="$(gh pr view --json title --jq '.title')"
 bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" --title "$TITLE"
 ```
 
-The script parses `Plan M · Phase N — <Phase Title>`, locates `plans/PlanM.md`,
-finds the highest-numbered phase, and emits `KEY=value` lines on stdout:
+The script accepts **either** PR-title form — the phase-level
+`Plan M · Phase N — <Phase Title>` **and** the plan-level
+`Plan M — <Title> (VERSION)` that `plan-implement`'s final-phase step drafts via
+`gh-pr-create` (a whole-plan landing is inherently plan-final). It locates
+`plans/PlanM.md`, finds the highest-numbered phase, and emits `KEY=value` lines
+on stdout:
 
 - `IS_PLAN_FINAL=true|false` — whether Phase N is the plan's final phase.
 - `RELEASE=major|minor|patch` — the plan's declared release kind, present only
@@ -52,13 +56,21 @@ finds the highest-numbered phase, and emits `KEY=value` lines on stdout:
 
 Exactly one of `RELEASE=` / `VERSION_TAG=` is emitted on a plan-final verdict.
 
-Consume the verdict:
+Consume the verdict by **exit code first**, then the emitted keys:
 
-- `IS_PLAN_FINAL=true` → this is a **plan-final merge**; carry whichever of
-  `RELEASE` / `VERSION_TAG` was emitted forward to Step 6, and note the one-line
-  plan summary from the plan's overview section for the tag message.
-- `IS_PLAN_FINAL=false`, or a non-zero exit (title not matched, or plan file
-  missing) → proceed without tagging (Step 6 is skipped).
+- **Exit 0** — a verdict was produced:
+  - `IS_PLAN_FINAL=true` → this is a **plan-final merge**; carry whichever of
+    `RELEASE` / `VERSION_TAG` was emitted forward to Step 6, and note the one-line
+    plan summary from the plan's overview section for the tag message.
+  - `IS_PLAN_FINAL=false` → legitimately not the final phase; proceed without
+    tagging (Step 6 is skipped).
+- **Exit 2** — the PR title matched neither accepted form (unparseable). **Do
+  not proceed silently** — this is exactly the failure that once dropped a
+  release tag. HALT and report the exact title to the user; only continue once a
+  human confirms the phase is genuinely not plan-final, or supplies the plan and
+  phase explicitly (`--plan M --phase N`).
+- **Exit 1** — bad arguments, missing plan file, or underivable tag. HALT and
+  report the error; do not merge on a broken detector.
 
 If `.claude/PROJECT.md` does not exist the Dewey scheme is absent — skip the
 version-tag step and note the omission to the user.

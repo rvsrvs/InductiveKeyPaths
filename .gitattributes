@@ -1,0 +1,7 @@
+# CHANGELOG.md is an append-only log every plan/phase edits at the same top-of-file
+# [Unreleased] region, so two branches in flight almost always touch the same lines and
+# a 3-way merge conflicts even though the intended resolution is trivial (union of both
+# entry lists). The built-in `union` merge driver takes both sides' hunks instead of
+# conflicting, so a parallel merge to master no longer blocks the next worktree's
+# pre-flight rebase (bug a1fb24c). Review the unioned result at release time.
+CHANGELOG.md merge=union

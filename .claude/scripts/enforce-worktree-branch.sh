@@ -116,8 +116,17 @@ if [[ "$MODE" == "preflight" && "$REBASE" == "1" ]]; then
         echo "✅ $NAME verified on '$EXPECTED' and rebased onto origin/master. Safe to proceed."
         exit 0
     fi
+    # Capture the conflicting paths BEFORE aborting so the caller sees *why* the rebase
+    # failed — a parallel merge to master editing the same file (CHANGELOG.md is the usual
+    # culprit; see .gitattributes merge=union) surfaces here instead of as a confusing
+    # "phase not committed" symptom downstream (bug a1fb24c).
+    CONFLICTS=$(git diff --name-only --diff-filter=U 2>/dev/null | sort -u || true)
     git rebase --abort 2>/dev/null || true
     echo "❌ HALT: rebasing $NAME onto origin/master hit conflicts (aborted; tree restored)." >&2
+    if [[ -n "$CONFLICTS" ]]; then
+        echo "   Conflicting files:" >&2
+        while IFS= read -r f; do echo "     - $f" >&2; done <<< "$CONFLICTS"
+    fi
     echo "   Stop and await instructions." >&2
     exit 1
 fi

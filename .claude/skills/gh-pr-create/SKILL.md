@@ -15,61 +15,35 @@ If this fails, stop and report: "GitHub CLI is not authenticated. Run `gh auth l
 
 ---
 
-## Step 2 — Confirm the branch is pushed
+## Step 2 — Pre-flight derivation (branch pushed · base · rebased · existing PR)
+
+Run the derivation once for the current branch. It confirms the branch is pushed, detects the
+base branch, computes rebase-freshness, checks for an existing PR, and collects the commit
+material to draft from — the former Steps 2–5 git+gh queries in a single invocation:
 
 ```bash
-git rev-parse --abbrev-ref HEAD                        # current branch
-git rev-list --count origin/$(git rev-parse --abbrev-ref HEAD)..HEAD 2>/dev/null
+bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/pr-preflight.sh"
 ```
 
-If the remote branch does not exist or there are unpushed commits, stop and report:
-"Branch has unpushed commits. Run `/git-push` first, then retry."
+Read the `KEY=value` verdict block and act on its gates before continuing:
 
-Do not push automatically — pushing is the responsibility of the `git-push` skill.
+- `REMOTE_EXISTS=false`, or `UNPUSHED` greater than 0 → stop: "Branch has unpushed commits. Run
+  `/git-push` first, then retry." Pushing is the `git-push` skill's responsibility — never push here.
+- `EXISTING_PR=true` → report `EXISTING_PR_URL` and `EXISTING_PR_STATE`, then stop. Do not
+  create a duplicate.
+- `BEHIND_BASE` greater than 0 → the branch is behind the base; stop and run
+  `git rebase <BASE_REF>` first.
+- All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`) → carry `BASE` forward to Step 4.
 
 ---
 
-## Step 3 — Detect base branch
+## Step 3 — Draft the PR title and body
 
-```bash
-gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name'
-```
+From the `===COMMITS===`, `===MESSAGES===`, and `===RECENT BASE===` sections the script printed
+(the last shows the repository's recent title style), draft:
 
-Use the result as `BASE`. If the command fails, default to `main`.
-
-**Worktree branches (`wt/*`):** `BASE` is always `master`. Before proceeding, verify the branch has been rebased on master:
-
-```bash
-git log --oneline master..HEAD
-```
-
-The output should show only the intended worktree commits — no stale master commits mixed in. If the branch looks unrebased, stop and run `git rebase master` first.
-
----
-
-## Step 4 — Check for existing PR
-
-```bash
-gh pr view --json url,state 2>/dev/null
-```
-
-If a PR already exists for this branch, report its URL and state, then stop. Do not create a duplicate.
-
----
-
-## Step 5 — Summarise commits for PR content
-
-Collect all commits on this branch not yet in BASE:
-
-```bash
-git log --oneline origin/BASE..HEAD
-git log --format="%B" origin/BASE..HEAD
-```
-
-From this, draft:
-
-**Title** — one imperative sentence, under 70 characters, describing the primary change.
-Use the same style as recent commits in the repository (`git log --oneline -5 origin/BASE`).
+**Title** — one imperative sentence, under 70 characters, describing the primary change, in the
+style of the recent base commits.
 
 **Body** — use this structure:
 
@@ -90,7 +64,7 @@ Keep the summary to 1–3 bullets. Keep the test plan actionable and specific �
 
 ---
 
-## Step 6 — Create the PR
+## Step 4 — Create the PR
 
 ```bash
 gh pr create \
@@ -104,7 +78,7 @@ EOF
 
 ---
 
-## Step 7 — Confirm
+## Step 5 — Confirm
 
 ```bash
 gh pr view --json url,number,title --jq '"PR #\(.number): \(.title)\n\(.url)"'
