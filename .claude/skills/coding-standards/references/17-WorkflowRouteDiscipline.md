@@ -140,6 +140,10 @@ the decision signals are present.
 
 ## 17.7. Related Documents
 
+- `references/18-ContextEngineering.md` — the sibling rightsizing/discipline reference: where
+  `17` governs *where* deterministic branching lives (route functions vs. agents), `18` governs
+  *how much* standing instruction a newer model needs. Both sharpen the same Repeatable-process
+  principle from external sources.
 - `references/05-ScriptDevelopment.md` — script organization, function precedence, and the
   bash-only mechanism-scripting mandate.
 - `CLAUDE.md` → Repeatable-process principle — the one-line rule `17-WorkflowRouteDiscipline.md`

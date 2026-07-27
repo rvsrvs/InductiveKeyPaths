@@ -308,11 +308,11 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `18-ContextEngineering.md` created; all six terms defined with examples
-- [ ] Protected-invariants allowlist enumerated in the reference
-- [ ] CLAUDE.md pointer ≤ 1 sentence + 1 link; map does not grow beyond ~2 lines
-- [ ] `17` ↔ `18` cross-links present
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `18-ContextEngineering.md` created; all six terms defined with examples
+- [x] Protected-invariants allowlist enumerated in the reference
+- [x] CLAUDE.md pointer ≤ 1 sentence + 1 link; map does not grow beyond ~2 lines
+- [x] `17` ↔ `18` cross-links present
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 

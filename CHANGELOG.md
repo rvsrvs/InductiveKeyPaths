@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Lock the paper-derived vocabulary, define the protected-invariants allowlist, and add a single CLAUDE.md pointer so every later phase cites one canonical source (D6).
+
+### Added
+
+- `.claude/skills/coding-standards/references/18-ContextEngineering.md` — new canonical rightsizing-vocabulary reference. Defines the six paper-derived terms (load-bearing rule, soften-to-principle, delete-as-obvious, rightsizing / 80%-cut, rich reference, interface-over-examples) each with a one-paragraph rationale and a short example, plus the **protected-invariants allowlist** (§18.7: zero-warnings mandate; `Package.swift`-dependency-approval; session/worktree branch discipline + worktree→branch table; worktree path discipline; `Evolution.md` migration hard-errors; bash-only scripting mandate) that Agent F may only ever classify `load-bearing`. Mirrors the format of `17-WorkflowRouteDiscipline.md` (Purpose / TOC / Related Documents) and is self-contained so later phases link rather than restate.
+
+### Changed
+
+- `CLAUDE.md` — Repeatable-process principle blockquote gains a two-line pointer to `references/18-ContextEngineering.md` (net map growth = 2 lines; folded into the existing blockquote to satisfy MD028).
+- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — Related Documents gains the reciprocal cross-link to `18` (the "how much standing instruction" sibling of `17`'s "where deterministic branching lives").
+- `plans/Plan3.4.md` — Phase 1 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 1 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–1 complete".
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, bash script, or public API touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed this phase) + `/markdown-review` (on changed markdown): the `markdownlint-cli2` + `vale` runner reports 0 errors, 0 warnings, 0 suggestions across the three changed files; the link/prose LLM pass found no issues (all relative links and TOC anchors resolve, including `#184-rightsizing--80-cut`). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM passes (Steps 3–4) were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the two source references directly; (3) the Step-3 CLAUDE.md pointer was folded into the existing Repeatable-process blockquote (contiguous, no blank-line separator) to keep it ≤ 2 lines and satisfy MD028 rather than authoring a second adjacent blockquote.
+
 ## [Plan 3.4 — Phase 0] — 2026-07-27
 
 ### Context
@@ -3578,7 +3600,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
-| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phase 0 complete) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–1 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

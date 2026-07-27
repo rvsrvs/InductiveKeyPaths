@@ -125,6 +125,8 @@ Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and
 > `scripts/`. Route functions stay small: deterministic branching lives in code, judgment lives
 > in agents — see `coding-standards` → `references/17-WorkflowRouteDiscipline.md`. Mechanism
 > scripts are bash only (`.sh`); Workflow orchestration `.js` files are the sole exception.
+> Rightsizing (rules→judgment, interface-over-examples, rich references) is bounded by the
+> protected invariants. See `coding-standards` → `references/18-ContextEngineering.md`.
 
 Two mirrored detect→transform→audit chains keep skills on the right side of this line. A skill
 that has grown too *graphy* (parallel fan-out) is flagged by `/skill-review`, promoted by
