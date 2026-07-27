@@ -115,7 +115,7 @@ Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and
 - Minimum code for the task. No speculative features, abstractions, or error handling.
 - Touch only what the task requires. Don't clean up unrelated code.
 - Transform tasks into verifiable goals. Define "done" before starting.
-- Read `.claude/learnings.md` at the start of implementation work. When a correction recurs, capture the rule with `/learning-capture`; escalate a repeated lesson to a hard rule here and prune it from learnings.
+- Read `.claude/learnings.md` at the start of implementation work. When a correction recurs, capture the rule with `/learning-capture`; escalate a repeated lesson to a hard rule here and prune it from learnings — or, if the lesson is an enforceable check, capture it as a verification loop instead (deterministic → `/script-extract`, judgment → a verification skill; see `coding-standards` → `references/19-VerificationLoops.md`).
 
 ### Repeatable-process principle
 
@@ -127,6 +127,8 @@ Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and
 > scripts are bash only (`.sh`); Workflow orchestration `.js` files are the sole exception.
 > Rightsizing (rules→judgment, interface-over-examples, rich references) is bounded by the
 > protected invariants. See `coding-standards` → `references/18-ContextEngineering.md`.
+> Verification loops have a deliberate placement (standalone / embedded / chained / PR-wide) and
+> an escalation signal. See `coding-standards` → `references/19-VerificationLoops.md`.
 
 Two mirrored detect→transform→audit chains keep skills on the right side of this line. A skill
 that has grown too *graphy* (parallel fan-out) is flagged by `/skill-review`, promoted by

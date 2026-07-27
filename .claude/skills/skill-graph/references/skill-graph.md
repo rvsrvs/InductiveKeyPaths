@@ -105,6 +105,7 @@ flowchart LR
     land-branch --> git-push
     land-branch --> verify
     learning-capture --> context-review
+    learning-capture --> script-extract
     markdown-review --> code-review
     markdown-review --> learning-capture
     markdown-review --> log-bug
@@ -141,6 +142,7 @@ flowchart LR
     script-extract --> workflow-promote
     script-review --> code-review
     script-review --> route-verify
+    skill-creator --> verify
     skill-review --> script-extract
     skill-review --> skill-graph
     skill-review --> workflow-promote

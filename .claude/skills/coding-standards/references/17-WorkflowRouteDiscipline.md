@@ -144,6 +144,9 @@ the decision signals are present.
   `17` governs *where* deterministic branching lives (route functions vs. agents), `18` governs
   *how much* standing instruction a newer model needs. Both sharpen the same Repeatable-process
   principle from external sources.
+- `references/19-VerificationLoops.md` — where a verification loop *fires* (standalone / embedded
+  / chained / PR-wide). Its escalation signal reuses `17`'s deterministic-vs-judgment split when
+  routing a recurring check to a script (`/script-extract`) or a verification skill.
 - `references/05-ScriptDevelopment.md` — script organization, function precedence, and the
   bash-only mechanism-scripting mandate.
 - `CLAUDE.md` → Repeatable-process principle — the one-line rule `17-WorkflowRouteDiscipline.md`
