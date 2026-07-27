@@ -458,3 +458,18 @@ None outstanding. The three extraction candidates, the detector placement (D1), 
 order (D2), and the per-phase extraction structure (D3) were confirmed during the interview.
 Any additional scriptability candidate surfaced while implementing is logged via `/log-bug`
 for a follow-up plan, per Non-Goals.
+
+---
+
+## Implementation History
+
+- `c466e2a` Plan 2.16 — register plan and apply plan-review fixes
+- `17c6057` Plan 2.16 · Phase 0 — Housekeeping
+- `c56ff26` Plan 2.16 · Phase 1 — script-extract Skill
+- `d07349d` Plan 2.16 · Phase 2 — Dogfood #1: git-commit Steps 8–9
+- `79256cb` Plan 2.16 · Phase 3 — Dogfood #2: gh-pr-merge Plan-Final + Version-Tag
+- `82dacdc` Plan 2.16 · Phase 4 — Dogfood #3: Shared cli-preflight.sh
+- `090e185` Plan 2.16 · Phase 5 — Scriptability Detector in skill-review
+- `58eea57` Plan 2.16 · Phase 6 — Exports, Docs, CHANGELOG
+- `a1816a5` Plan 2.16 · Phase 7 — Commit & Tag
+- `d14ef8f` plans/INDEX.md: mark Plan 2.16 complete
