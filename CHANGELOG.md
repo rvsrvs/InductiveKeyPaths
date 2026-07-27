@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 2.16 — Phase 5] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Add a scriptability signal to `skill-review`'s Complexity dimension — the dual of graphy-ness — that emits "Should fix: Steps N–M are a repeatable process; extract to `scripts/`" findings, so future extraction candidates are surfaced automatically.
+
+### Added
+
+- `.claude/skills/skill-review/scripts/skill-signals.sh` — new `SCRIPTABILITY_RUN` signal (an awk pass, distinct from the existing raw `SHELL_FENCE_BLOCKS`/`SHELL_COMMAND_LINES`/`REPEATABLE_TOOL_HITS` counts). It reports the length of the longest maximal contiguous run of numbered step-sections that are raw pure mechanism (a `step1→step2→step3` flow of fixed CLI/git the agent re-executes one command at a time), after subtracting the three disqualifiers from `extract-recipe.md`: MCP-tool steps (`BuildProject`/`RunAllTests`/`XcodeRefresh…`), interleaved judgment (weigh/interpret/decide/assess), and user-consent gates (pause/confirm/ask the user). A step already collapsed to a lone `scripts/*.sh` invocation, or a state-mutating VCS/remote action (`git commit|push|tag|merge`, `gh pr merge|create`), is excluded — so an already-extracted skill reports `0`. Only deterministic query/derivation commands (`grep`/`find`/`jq`/`sed`/`awk`, `git rev-parse|log|ls-remote|show`, `gh pr view|list`, pipes into `jq`/`grep`/`sed`) count toward a run.
+- `.claude/skills/skill-review/tests/skill-signals.bats`, `tests/run-tests.sh`, `tests/lib/test-utils.bash` — bats suite (4/4 passing): a positive fixture (an un-extracted three-step mechanism run → fires, run ≥ 2), a negative judgment/MCP/consent-gated fixture (→ stays silent, 0), and two regression assertions that the Phase 2–4 extracted `git-commit` and `gh-pr-merge` now report `SCRIPTABILITY_RUN=0` (closing the transformer→detector loop from Decision D2). The fixture builds an isolated git repo under `.claude/skills/<name>/` and runs the real signals script against it.
+- `.claude/skills/skill-review/tests/fixtures/scriptable-skill/SKILL.md`, `tests/fixtures/judgment-skill/SKILL.md` — the positive and negative fixtures.
+
+### Changed
+
+- `.claude/skills/skill-review/references/criteria.md` — added `SCRIPTABILITY_RUN` to the signal→dimension map, a Complexity-cue sentence, and a new "Scriptability (dual of graphy-ness)" criterion section as a sibling to workflow-shape: the three disqualifiers, the extracted/action exclusions, and the severity rule (`SCRIPTABILITY_RUN ≥ 2` → **Should fix**, run of 1 → **Informational**, never **Must fix**), recommending `/script-extract`.
+- `.claude/skills/skill-review/SKILL.md` — the "Review criteria" map now names the Complexity dimension (graphy-ness + scriptability) and its two remedies (`/workflow-promote`, `/script-extract`) in the dimension order.
+- `plans/Plan2.16.md` — all eight Phase 5 checklist items marked `[x]`.
+
+### Build
+
+- N/A — bash + skills-only phase; no Swift source, `Package.swift`, or public API touched. Per the plan's Global Constraints, `/script-review` (shellcheck `--severity=style` + shfmt `-i 4 -ci` + structural + tests) is the designated review gate for the modified `skill-signals.sh` and passed with zero Must/Should-fix (4/4 tests). `/skill-review` (fast) on the modified `skill-review` is clean: SDO/body/scriptability all pass, `SCRIPTABILITY_RUN=0`, `VALE_ERRORS=0` (the two vale imperative suggestions are on the pre-existing quoted example table in `criteria.md`, mapped to Info). `/markdown-review` is clean on all four changed/added markdown files (markdownlint 0 issues; vale 0 errors/0 warnings). A newly surfaced extraction candidate — `gh-pr-create` Steps 2–5 report `SCRIPTABILITY_RUN=3` — was logged as git-bug `18eb94a` (`out-of-scope`) rather than implemented, per the plan's Non-Goals. Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout, `/script-review`, and `/skill-review` were run inline against the embedded criteria and orientation corpus rather than via dispatched subagents; (3) `git-push`'s isolated single mechanism step (`SCRIPTABILITY_RUN=1`) is treated as clean since a run of 1 is Informational-only, not a flagged finding; (4) state-mutating `git`/`gh` action commands are treated as the action/consent layer that stays in the skill (never a derivation to extract), so they are excluded from and disqualify a run — this keeps the extracted `gh-pr-merge` merge/tag actions from re-firing the signal.
+
+---
+
 ## [Plan 2.16 — Phase 4] — 2026-07-26
 
 ### Context

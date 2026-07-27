@@ -69,6 +69,9 @@ which skill to review.
 ## Review criteria
 
 `references/criteria.md` is the single source of truth for every dimension (structure → SDO
-→ body style → body content → resource focus & altitude → workflow shape → verdict), and
-`scripts/skill-signals.sh` supplies the deterministic signals both modes consume. To change
-any criterion, edit `criteria.md` or the script only.
+→ body style → body content → resource focus & altitude → workflow shape → complexity
+(graphy-ness + scriptability) → verdict), and `scripts/skill-signals.sh` supplies the
+deterministic signals both modes consume. The Complexity dimension reports both directions a
+skill can over-mechanize: graphy-ness recommends `/workflow-promote`, its dual scriptability
+(`SCRIPTABILITY_RUN`) recommends `/script-extract`. To change any criterion, edit
+`criteria.md` or the script only.

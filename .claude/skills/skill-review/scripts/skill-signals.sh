@@ -129,6 +129,45 @@ echo "SHELL_COMMAND_LINES=${shell_stats##* }"
 tool_hits=$(printf '%s\n' "$body" | grep -oiwE 'git|grep|find|jq|yq|sed|awk|rg|fd|gh|curl|mkdir|xargs' | wc -l | tr -d ' ' || true)
 echo "REPEATABLE_TOOL_HITS=$tool_hits"
 
+# --- Scriptability run (dual of graphy-ness) -------------------------------
+# The un-extracted-mechanism signal: the length of the longest maximal
+# contiguous run of numbered step-sections that are RAW pure mechanism — a
+# `step1→step2→step3` flow of deterministic CLI/git the agent re-executes one
+# command at a time — with the three disqualifiers subtracted (extract-recipe.md).
+#
+# Distinct from the raw counts above: a step already collapsed to a lone
+# `bash .../scripts/*.sh` invocation is NOT raw mechanism — it breaks the run,
+# so an already-extracted skill (git-commit, gh-pr-merge) reports 0. A section
+# that references an MCP tool, weighs a judgment, or gates on user consent is
+# subtracted, splitting the run at its boundary.
+scriptability_run=$(printf '%s\n' "$body" | awk '
+    function flush() {
+        if (raw_cmds >= 2 && !disq) run++; else { if (run > best) best = run; run = 0 }
+    }
+    # A numbered step heading (### 1. / ## Step 1 / #### 3.5) starts a section.
+    /^#{2,6} +([0-9]|Step [0-9])/ { flush(); insec = 1; raw_cmds = 0; disq = 0; incode = 0; next }
+    /^#{1,6} /                    { flush(); insec = 0; next }   # any other heading ends the run
+    insec != 1 { next }
+    # Disqualifiers: MCP tool, interleaved judgment, or user-consent gate.
+    /BuildProject|RunAllTests|XcodeRefresh|RunSomeTests|RunProject/ { disq = 1 }
+    /[Ww]eigh|[Jj]udg|[Ii]nterpret|[Dd]ecide whether|[Aa]ssess|consent|[Pp]ause (for|before)|[Cc]onfirm(ation)? (with|before)|[Aa]sk the user/ { disq = 1 }
+    /^```/ { incode = !incode; next }
+    incode != 1 { next }
+    # A state-mutating VCS/remote action (commit, push, tag, merge, create) is
+    # the action/consent layer extract-recipe.md keeps in the skill, never a
+    # derivation to extract — its presence disqualifies the section.
+    /^[[:space:]]*git[[:space:]]+(add|commit|push|tag|merge|checkout|reset|rebase|fetch|pull|cherry-pick)([[:space:]]|$)/ { disq = 1; next }
+    /^[[:space:]]*gh[[:space:]]+(pr|release|repo)[[:space:]]+(merge|create|edit|close|delete)([[:space:]]|$)/ { disq = 1; next }
+    # A raw mechanism command line is a deterministic QUERY/derivation (parse,
+    # filter, transform, read-only lookup) that is NOT merely a script call.
+    /\.claude\/scripts\/|scripts\/[A-Za-z0-9_-]+\.sh|run-tests\.sh/ { next }   # script call, not raw
+    /^[[:space:]]*(grep|find|jq|yq|sed|awk|rg|fd|markdownlint-cli2|vale|shellcheck|shfmt|mkdir|xargs)([[:space:]]|$)/ { raw_cmds++ }
+    /^[[:space:]]*git[[:space:]]+(rev-parse|log|ls-remote|show|diff|status|describe|branch|tag[[:space:]]+--list)([[:space:]]|$)/ { raw_cmds++ }
+    /^[[:space:]]*gh[[:space:]]+(pr|api|release)[[:space:]]+(view|list)([[:space:]]|$)/ { raw_cmds++ }
+    /\|[[:space:]]*(jq|grep|sed|awk|yq)([[:space:]]|$)/ { raw_cmds++ }
+    END { flush(); if (run > best) best = run; print best + 0 }')
+echo "SCRIPTABILITY_RUN=$scriptability_run"
+
 # --- Workflow shape (graphy-ness) ------------------------------------------
 agent_hits=$(printf '%s\n' "$body" | grep -ciE 'agent tool|dispatch|sub-?agent|fresh-context agent' || true)
 echo "AGENT_DISPATCH_HITS=$agent_hits"

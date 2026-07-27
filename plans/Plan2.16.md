@@ -349,14 +349,14 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Scriptability signal added to `skill-signals.sh` under a non-colliding name (e.g. `SCRIPTABILITY_RUN`), distinct from the existing `SHELL_FENCE_BLOCKS`/`SHELL_COMMAND_LINES`/`REPEATABLE_TOOL_HITS`; three disqualifiers subtracted
-- [ ] Finding wired into `skill-review` Complexity dimension; recommends `/script-extract`
-- [ ] `criteria.md` documents scriptability as a sibling to graphy-ness
-- [ ] Positive fixture fires; negative (judgment-heavy) fixture stays silent
-- [ ] Phases 2–4 skills now report clean scriptability
-- [ ] `/script-review` run on the modified `skill-signals.sh`; blocking gates pass
-- [ ] `/skill-review` (fast) run on the modified `skill-review`; findings resolved
-- [ ] `/markdown-review` clean on changed markdown
+- [x] Scriptability signal added to `skill-signals.sh` under a non-colliding name (e.g. `SCRIPTABILITY_RUN`), distinct from the existing `SHELL_FENCE_BLOCKS`/`SHELL_COMMAND_LINES`/`REPEATABLE_TOOL_HITS`; three disqualifiers subtracted
+- [x] Finding wired into `skill-review` Complexity dimension; recommends `/script-extract`
+- [x] `criteria.md` documents scriptability as a sibling to graphy-ness
+- [x] Positive fixture fires; negative (judgment-heavy) fixture stays silent
+- [x] Phases 2–4 skills now report clean scriptability
+- [x] `/script-review` run on the modified `skill-signals.sh`; blocking gates pass
+- [x] `/skill-review` (fast) run on the modified `skill-review`; findings resolved
+- [x] `/markdown-review` clean on changed markdown
 
 ---
 

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Shared fixture helpers for skill-review test suites.
+# Loaded via:  load 'lib/test-utils.bash'  inside each .bats file.
+
+# Absolute path to the skill dir, resolved relative to this file
+# (tests/lib/ → skill-review/).
+_SKILL_REVIEW_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
+# Consumed by skill-signals.bats via `load`; shellcheck can't see the cross-file use.
+# shellcheck disable=SC2034
+SKILL_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/skill-signals.sh"
+_FIXTURES_DIR="${_SKILL_REVIEW_DIR}/tests/fixtures"
+
+# ---------------------------------------------------------------------------
+# setup_fixture / teardown_fixture
+#
+# Creates an isolated temporary git repo at $FIXTURE_ROOT with a real .claude/
+# skills/ tree, and copies the skill-signals script in, so the script resolves
+# REPO to the fixture and finds each fixture skill under .claude/skills/<name>/.
+# ---------------------------------------------------------------------------
+setup_fixture() {
+    FIXTURE_ROOT="$(mktemp -d)"
+    _OLD_PWD="$PWD"
+
+    git init -q "$FIXTURE_ROOT"
+    git -C "$FIXTURE_ROOT" config user.email "test@test.local"
+    git -C "$FIXTURE_ROOT" config user.name "Test Suite"
+
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
+    cp "$SKILL_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh"
+
+    cd "$FIXTURE_ROOT" || return 1
+}
+
+teardown_fixture() {
+    cd "$_OLD_PWD" || return 1
+    rm -rf "$FIXTURE_ROOT"
+    unset FIXTURE_ROOT _OLD_PWD
+}
+
+# ---------------------------------------------------------------------------
+# install_fixture <fixture-name>
+#
+# Copies tests/fixtures/<fixture-name>/SKILL.md into the isolated repo at
+# .claude/skills/<fixture-name>/SKILL.md, so `skill-signals.sh <fixture-name>`
+# resolves it.
+# ---------------------------------------------------------------------------
+install_fixture() {
+    local name="$1"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/$name"
+    cp "$_FIXTURES_DIR/$name/SKILL.md" "$FIXTURE_ROOT/.claude/skills/$name/SKILL.md"
+}
+
+# ---------------------------------------------------------------------------
+# scriptability_run <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# SCRIPTABILITY_RUN integer.
+# ---------------------------------------------------------------------------
+scriptability_run() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^SCRIPTABILITY_RUN=//p'
+}

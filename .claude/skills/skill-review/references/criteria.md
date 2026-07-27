@@ -38,6 +38,7 @@ Signal keys map to dimensions:
 | `SECOND_PERSON_HITS` | Body style |
 | `BODY_WORDS`, `STEP_LABELS`, `STEP_SEQUENCE_OK`, `MAX_TABLE_ROWS`, `SECTIONS_OVER_300_WORDS` | Body content (map-not-a-manual) |
 | `SHELL_FENCE_BLOCKS`, `SHELL_COMMAND_LINES`, `REPEATABLE_TOOL_HITS` | Body content (repeatable-process) |
+| `SCRIPTABILITY_RUN` | Complexity (scriptability — dual of graphy-ness) |
 | `AGENT_DISPATCH_HITS`, `LOOP_LANGUAGE_HITS`, `FANOUT_HELPER_REFS` | Workflow shape |
 | `VALE_IMPERATIVE`, `VALE_FILLER`, `VALE_LEADINS`, `VALE_AMBIGUOUSREFS`, `VALE_TERMINOLOGY`, `VALE_ERRORS`, `VALE_WARNINGS` | Prose (body style + correctness) |
 | `SECTION_COUNT`, `MAX_HEADING_DEPTH`, `PROSE_BRANCH_COUNT`, `RESOURCE_COUNT`, `INVOCATION_FANOUT` | Complexity (decomposition + promotion) |
@@ -50,7 +51,12 @@ text before flagging. Absent or zero signals still require reading the dimension
 deep nesting, many prose branches, several unrelated resources) is a **decomposition**
 candidate — split the skill or extract references — and reinforces the map-not-a-manual and
 resource-focus findings. `INVOCATION_FANOUT` alongside the workflow-shape signals reinforces
-a **promotion** recommendation. These are cues weighed together, not fixed cutoffs.
+a **promotion** recommendation; `SCRIPTABILITY_RUN` reinforces an **extraction**
+recommendation. These are cues weighed together, not fixed cutoffs.
+
+The Complexity dimension reports both directions a skill can drift into machinery that
+belongs elsewhere: **graphy-ness** (multi-agent orchestration → `workflow-promote`) and its
+dual **scriptability** (a deterministic mechanism run → `script-extract`).
 
 ## Structure
 
@@ -142,6 +148,30 @@ Severity: 2 signals → **Should fix** — "Candidate for promotion to a workflo
 `workflow-promote`." 1 signal → **Informational** with the same recommendation. Promotion is
 a judgment-and-cost tradeoff, never a **Must fix** — a frequently-run, cheap check may be
 better left a skill.
+
+## Scriptability (dual of graphy-ness)
+
+The exact mirror of graphy-ness, reported in the same Complexity dimension: where graphy-ness
+flags *multi-agent orchestration* that belongs in a **workflow**, scriptability flags a
+*deterministic single-threaded mechanism run* that belongs in a **script**. The
+`SCRIPTABILITY_RUN` signal counts the longest contiguous run of numbered step-sections that
+are raw pure mechanism (a `step1→step2→step3` flow of fixed CLI/git that the agent
+re-executes one command at a time), after subtracting the three disqualifiers:
+
+| # | Disqualifier | Why the section stays prose |
+|---|---|---|
+| 1 | **MCP-tool step** — `BuildProject`, `RunAllTests`, `XcodeRefresh…` | Bash cannot invoke MCP tools |
+| 2 | **Interleaved judgment** — weigh / interpret / decide / assess | Judgment is the agent's job, not the script's |
+| 3 | **User-consent gate** — pause / confirm / ask the user | Consent must stay an agent decision |
+
+A step already collapsed to a lone `scripts/*.sh` invocation, or a state-mutating VCS/remote
+action (`git commit|push|tag|merge`, `gh pr merge|create`), is not a raw mechanism run — the
+signal excludes both, so an already-extracted skill reports `SCRIPTABILITY_RUN=0`.
+
+Severity: `SCRIPTABILITY_RUN ≥ 2` → **Should fix** — "Steps N–M are a repeatable process;
+extract to `scripts/` (run `/script-extract`)." A run of 1 is **Informational** with the same
+recommendation. Like promotion, extraction is a judgment call, never a **Must fix** — confirm
+the run against the skill text (the signal is heuristic) before flagging.
 
 ## Verdict and recommendation table
 
