@@ -33,13 +33,42 @@ public struct GADTGeneration {
     public let cases: [GADTCaseInfo]
     /// The spec generics that are family associated types, in written order.
     public let familyAssoc: [String]
+    /// `true` for the `@GADT(witness: .borrowed)` path: the generated `Induction`/`Visitor`/case
+    /// structs are `~Copyable` (Plan 3.1 D2), so long inductive chains are never passed by copy.
+    /// When set, tail generic constraints admit `~Copyable` conformers and every `fold`/`accept`/
+    /// `visit` parameter that takes a `~Copyable` case struct or `Self` is `borrowing`. The `.none`
+    /// (default) and `.copyable` paths leave this `false` and are byte-for-byte `Copyable`.
+    public let borrowedWitness: Bool
+    /// The stored field the writable `.borrowed` role exposes as a `var … { get set }` requirement,
+    /// from the `@GADT(settable:)` argument (Plan 3.1 D6), or `nil` on every read-only path (an
+    /// omitted `settable:` argument keeps those byte-for-byte unchanged). When set, the generated
+    /// `Induction` declares the requirement, each case emits that field as a `var`, and the witness
+    /// assembly builds the mutable peers from it. The macro cannot read the operations protocol's
+    /// body — only its name — so the field is named explicitly here rather than collected from it.
+    public let settableField: String?
+
+    /// The resolved `(name, type)` of the ``settableField`` (type read from the first case carrying a
+    /// direct, non-inductive field with that label), or `nil` when unset or absent from the cases.
+    public var settableRequirement: (name: String, type: String)? {
+        guard let settableField else { return nil }
+        for caseInfo in cases {
+            for param in caseInfo.params where param.inductiveIndices == nil && param.label == settableField {
+                return (settableField, param.type)
+            }
+        }
+        return nil
+    }
 
     public init(
         namespace: String,
         operations: String?,
-        enumDecl: EnumDeclSyntax
+        enumDecl: EnumDeclSyntax,
+        borrowedWitness: Bool = false,
+        settableField: String? = nil
     ) {
         self.namespace = namespace
+        self.borrowedWitness = borrowedWitness
+        self.settableField = settableField
         domainProtocol = operations?.gadtBaseName ?? ""
         extraConformances = enumDecl.gadtExtraConformances
         let keyword = enumDecl.gadtAccessKeyword
@@ -55,6 +84,20 @@ public struct GADTGeneration {
                 .flatMap { $0.params.flatMap(\.typeIdentifierTokens) }
         )
         familyAssoc = enumGenericParams.filter { leafTokens.contains($0) }
+    }
+
+    /// The bound a lifted `Inductive` tail generic parameter is constrained to, e.g.
+    /// `InductiveKeyPath.Induction` — with `& ~Copyable` appended on the `.borrowed` path so the
+    /// tail admits the now-`~Copyable` generated case structs (Plan 3.1 D2).
+    var inductionBound: String {
+        borrowedWitness ? "\(namespace).Induction & ~Copyable" : "\(namespace).Induction"
+    }
+
+    /// The ownership prefix a `fold`/`accept`/`visit` parameter of a `~Copyable` case struct (or
+    /// `Self`) carries: `"borrowing "` on the `.borrowed` path, else `""`. A `~Copyable` value passed
+    /// by parameter must specify ownership; these arms only read the value, so they borrow it.
+    var caseParamOwnership: String {
+        borrowedWitness ? "borrowing " : ""
     }
 
     /// The generic-tail parameter name for one `Inductive` slot: PascalCase of the slot's label
@@ -73,109 +116,20 @@ public struct GADTGeneration {
     /// the case structs by name (`InductiveKeyPath.Leaf(step:name:)`). Emitting the memberwise init
     /// at the struct's own access makes that construction legal from any module. Trailing newline so
     /// it splices between the stored properties and `match`.
-    static func gadtInitBlock(pairs: [(name: String, type: String)], access: String) -> String {
-        let params = pairs.map { "\($0.name): \($0.type)" }.joined(separator: ", ")
+    /// - Parameter consumingTypes: parameter *types* (the lifted tail names) that are `~Copyable` on
+    ///   the `.borrowed` path and must therefore be `consuming` — the init stores them, moving them in.
+    static func gadtInitBlock(
+        pairs: [(name: String, type: String)],
+        access: String,
+        consumingTypes: Set<String> = []
+    ) -> String {
+        let params = pairs.map { pair in
+            let ownership = consumingTypes.contains(pair.type) ? "consuming " : ""
+            return "\(pair.name): \(ownership)\(pair.type)"
+        }.joined(separator: ", ")
         let assigns = pairs.map { "        self.\($0.name) = \($0.name)" }.joined(separator: "\n")
         let body = pairs.isEmpty ? "" : "\n\(assigns)\n    "
         return "    \(access)init(\(params)) {\(body)}\n"
-    }
-}
-
-// MARK: - Per-case struct shape
-
-/// The generic-parameter, where-clause, and property assembly for one generated case struct.
-///
-/// Each `Inductive<i0, i1, …>` slot is lifted to one generic tail `Tail_n: <NS>.Induction`. The
-/// slot's indices map positionally to the family associated types: index `k` yields either a
-/// `typealias` (a single-slot case whose family index is defined entirely by its tail) or a
-/// `Tail_n.<assoc_k> == <index_k>` requirement (intermediate indices, and every index of a
-/// multi-recursive case).
-struct GADTStructShape {
-    let structName: String
-    /// Generic parameter clause, e.g. `<Root, Next, Tail: NS.Induction>` or `""`.
-    let genericParamDecl: String
-    /// Where clause with a leading space, e.g. ` where Tail.Root == Next`, or `""`.
-    let whereClause: String
-    /// `typealias` lines (each already indented), e.g. `    typealias Value = Tail.Value`.
-    let typealiases: [String]
-    /// Stored-property lines (each already indented).
-    let properties: [String]
-    /// The tail parameter names introduced for this case's `Inductive` slots, in slot order.
-    let tailParamNames: [String]
-
-    init(caseInfo: GADTCaseInfo, generation: GADTGeneration) {
-        let used = caseInfo.usedGenericParams(generation.enumGenericParams)
-        let slots = Self.analyzeSlots(caseInfo: caseInfo, generation: generation)
-        let genericParams = Self.genericParams(
-            caseInfo: caseInfo, generation: generation, used: used, slots: slots
-        )
-
-        structName = caseInfo.structName
-        genericParamDecl = genericParams.isEmpty ? "" : "<\(genericParams.joined(separator: ", "))>"
-        whereClause = slots.whereClauses.isEmpty ? "" : " where \(slots.whereClauses.joined(separator: ", "))"
-        typealiases = slots.typealiasLines
-        tailParamNames = slots.tailNames
-        properties = [String](
-            gadtStoredProperties: caseInfo, access: generation.access, tailNames: slots.tailNames
-        )
-    }
-
-    /// The per-`Inductive`-slot analysis: the lifted tail names, the `Tail.assoc == index` where
-    /// clauses, the `typealias index = Tail.assoc` lines, and the family indices thereby dropped.
-    private struct SlotAnalysis {
-        var tailNames: [String] = []
-        var whereClauses: [String] = []
-        var typealiasLines: [String] = []
-        var droppedFamilyIndices: Set<String> = []
-    }
-
-    /// Walks each `Inductive` slot, mapping its indices positionally to the family associated types:
-    /// a single-slot case whose index is defined entirely by its tail yields a `typealias`; every
-    /// other index yields a `Tail.assoc == index` constraint.
-    private static func analyzeSlots(caseInfo: GADTCaseInfo, generation: GADTGeneration) -> SlotAnalysis {
-        let familyAssoc = generation.familyAssoc
-        let slots = caseInfo.inductiveSlots
-        let singleSlot = slots.count == 1
-        // Family indices appearing only inside inductive slots (not in a direct field).
-        let directFieldTokens = Set(
-            caseInfo.params
-                .filter { $0.inductiveIndices == nil }
-                .flatMap(\.typeIdentifierTokens)
-        )
-        var analysis = SlotAnalysis()
-        for (slotIndex, slot) in slots.enumerated() {
-            let tailName = GADTGeneration.tailParamName(for: slot, slotIndex: slotIndex)
-            analysis.tailNames.append(tailName)
-            for (position, index) in (slot.inductiveIndices ?? []).enumerated() {
-                guard position < familyAssoc.count else { break }
-                let assoc = familyAssoc[position]
-                let onlyInSlots = familyAssoc.contains(index) && !directFieldTokens.contains(index)
-                if onlyInSlots, singleSlot {
-                    analysis.typealiasLines.append("    \(generation.access)typealias \(index) = \(tailName).\(assoc)")
-                    analysis.droppedFamilyIndices.insert(index)
-                } else {
-                    analysis.whereClauses.append("\(tailName).\(assoc) == \(index)")
-                }
-            }
-        }
-        return analysis
-    }
-
-    /// The generated struct's generic-parameter list: family assocs used by the case (minus
-    /// typealiased ones), then intermediates, then one constrained tail per `Inductive` slot.
-    private static func genericParams(
-        caseInfo _: GADTCaseInfo,
-        generation: GADTGeneration,
-        used: [String],
-        slots: SlotAnalysis
-    ) -> [String] {
-        let familyAssoc = generation.familyAssoc
-        let intermediates = used.filter { !familyAssoc.contains($0) }
-        let inductionType = "\(generation.namespace).Induction"
-        var params = familyAssoc.filter { used.contains($0) && !slots.droppedFamilyIndices.contains($0) }
-        params.append(contentsOf: intermediates)
-        params.append(contentsOf: slots.tailNames.map { "\($0): \(inductionType)" })
-        return params
     }
 }
 
@@ -215,14 +169,6 @@ extension GADTCaseInfo {
     }
 }
 
-private extension [String] {
-    /// The stored-property source lines for a generated case struct, in written order.
-    init(gadtStoredProperties caseInfo: GADTCaseInfo, access: String, tailNames: [String]) {
-        self = caseInfo.gadtPropertyNameTypes(tailNames: tailNames)
-            .map { "    \(access)let \($0.name): \($0.type)" }
-    }
-}
-
 // MARK: - Peer declaration builders
 
 public extension GADTGeneration {
@@ -249,10 +195,13 @@ public extension GADTGeneration {
         let visitorWhere = familyAssoc.map { "V.\($0) == \($0)" }.joined(separator: ", ")
         let whereSuffix = visitorWhere.isEmpty ? "" : "\n        where \(visitorWhere)"
         let assocBlock = assocDecls.isEmpty ? "" : "\n\(assocDecls)\n"
+        // The writable `.borrowed` role inlines one settable requirement (Plan 3.1 D6); read paths
+        // leave `settableRequirement` nil.
+        let settableDecl = settableRequirement.map { "    var \($0.name): \($0.type) { get set }\n" } ?? ""
         // Protocol requirements carry no access modifier — they inherit the protocol's access.
         return """
         \(access)protocol Induction\(primary): \(inherited) {\(assocBlock)
-            var match: \(namespace).Match { get }
+        \(settableDecl)    var match: \(namespace).Match { get }
             func fold<R>(
         \(foldArms)
             ) -> R
@@ -297,14 +246,18 @@ public extension GADTGeneration {
             : extraConformances.joined(separator: ", ") + ", Induction"
         let typealiasBlock = shape.typealiases.isEmpty ? "" : shape.typealiases.joined(separator: "\n") + "\n"
         let propsBlock = shape.properties.isEmpty ? "" : shape.properties.joined(separator: "\n") + "\n"
+        // On the `.borrowed` path the lifted tails are `~Copyable`, so the init consumes them.
+        let consumingTypes = borrowedWitness ? Set(shape.tailParamNames) : []
         let initBlock = Self.gadtInitBlock(
-            pairs: caseInfo.gadtPropertyNameTypes(tailNames: shape.tailParamNames), access: access
+            pairs: caseInfo.gadtPropertyNameTypes(tailNames: shape.tailParamNames),
+            access: access,
+            consumingTypes: consumingTypes
         )
         let matchValue = caseInfo.name
         // Leaf arms take the concrete leaf struct; recursive arms take `Self` — matching the
         // `Induction` requirement so each struct's witness unifies without inference ambiguity.
         let foldArms = cases.map { armCase in
-            "        \(armCase.name): (\(foldArmType(for: armCase, selfType: "Self"))) -> R"
+            "        \(armCase.name): (\(caseParamOwnership)\(foldArmType(for: armCase, selfType: "Self"))) -> R"
         }.joined(separator: ",\n")
         let foldBody = "\(caseInfo.name)(self)"
         let usedAssoc = caseInfo.usedGenericParams(enumGenericParams)
@@ -346,9 +299,10 @@ private extension GADTGeneration {
 
     /// The `fold` arm label + closure type for a case, as seen from a conforming struct.
     ///
-    /// A leaf case's arm takes the concrete leaf struct; a recursive case's arm takes `Self`.
+    /// A leaf case's arm takes the concrete leaf struct; a recursive case's arm takes `Self`. On the
+    /// `.borrowed` path the arm parameter is `borrowing` (the case struct is `~Copyable`, Plan 3.1 D2).
     func foldArm(for caseInfo: GADTCaseInfo, selfType: String) -> String {
-        "\(caseInfo.name): (\(foldArmType(for: caseInfo, selfType: selfType))) -> R"
+        "\(caseInfo.name): (\(caseParamOwnership)\(foldArmType(for: caseInfo, selfType: selfType))) -> R"
     }
 
     /// The closure-parameter type for a case's `fold` arm.
@@ -371,14 +325,14 @@ private extension GADTGeneration {
         let name = visitMethodName(for: caseInfo)
         let paramName = caseInfo.name
         if caseInfo.kind == .leaf {
-            return "mutating func \(name)(_ \(paramName): \(structNameQualified(caseInfo))) -> Result"
+            return "mutating func \(name)(_ \(paramName): \(caseParamOwnership)\(structNameQualified(caseInfo))) -> Result"
         }
         let shape = GADTStructShape(caseInfo: caseInfo, generation: self)
         let used = caseInfo.usedGenericParams(enumGenericParams)
         let intermediates = used.filter { !familyAssoc.contains($0) }
         var methodGenerics = intermediates
         for tail in shape.tailParamNames {
-            methodGenerics.append("\(tail): \(namespace).Induction")
+            methodGenerics.append("\(tail): \(inductionBound)")
         }
         let genericClause = methodGenerics.isEmpty ? "" : "<\(methodGenerics.joined(separator: ", "))>"
 
@@ -400,7 +354,7 @@ private extension GADTGeneration {
             }
         }
         let whereClause = whereReqs.isEmpty ? "" : " where \(whereReqs.joined(separator: ", "))"
-        return "mutating func \(name)\(genericClause)(_ \(paramName): \(structType)) -> Result\(whereClause)"
+        return "mutating func \(name)\(genericClause)(_ \(paramName): \(caseParamOwnership)\(structType)) -> Result\(whereClause)"
     }
 
     /// The type arguments to spell a case's struct with inside a `Visitor` requirement: family

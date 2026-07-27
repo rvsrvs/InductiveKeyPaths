@@ -250,6 +250,21 @@ public extension AttributeSyntax {
         gadtMetatypeArgument(label: "operations")
     }
 
+    /// The field name from the `@GADT(settable:)` argument, or `nil` when absent.
+    ///
+    /// The argument is a string literal (`settable: "value"`) naming the stored field the writable
+    /// `.borrowed` role exposes as a `var … { get set }` requirement (Plan 3.1 D6). The macro cannot
+    /// read the operations protocol's body, so the settable requirement is named here explicitly;
+    /// its type is resolved from the spec enum's cases. Only meaningful with `witness: .borrowed`.
+    var gadtSettableArgument: String? {
+        guard let arguments = arguments?.as(LabeledExprListSyntax.self),
+              let expression = arguments
+              .first(where: { $0.label?.text == "settable" })?
+              .expression,
+              let stringLiteral = expression.as(StringLiteralExprSyntax.self) else { return nil }
+        return stringLiteral.segments.trimmedDescription
+    }
+
     /// Reads a metatype-valued `@GADT` argument (`label: Type.self`) as the bare type name, without
     /// evaluating the metatype. A trailing `.self` member access is peeled; a bare identifier is
     /// returned as-is. Returns nil when the labelled argument is absent.

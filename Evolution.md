@@ -96,3 +96,27 @@ normally); the generated `Induction` refines it, and `InductiveKeyPathElement` /
 (and the `*Visitor` protocols) are now typealiases to the generated `Induction` / `Visitor`.
 
 ---
+
+## Non-Copyable `.borrowed` `@GADT` Families (0.3.1 — Plan 3.1)
+
+`@GADT(witness: .borrowed)`-generated types and their shared base protocols changed ownership.
+A long inductive `.borrowed` chain is no longer required to be passed by copy — the point of the
+`.borrowed` mode. This is **breaking for `.borrowed` consumers only**; the shipping `.none`
+families (`InductiveKeyPath`, `InductiveWritableKeyPath`, `InductiveCasePath`) are unchanged.
+
+| Construct (valid in 0.3.0) | Prohibited since | Use instead |
+|---|---|---|
+| Copying a `.borrowed`-generated `Induction`/`Visitor`/case struct | 0.3.1 | They are now `~Copyable`; move (`consuming`) or borrow the value — do not copy it |
+| Copying / escaping a `BorrowedInduction` or `MutableBorrowedInduction` witness | 0.3.1 | The witnesses are `~Copyable & ~Escapable`; use them only inside `withBorrowedWitness` / `withMutableBorrowedWitness`, and do not let them outlive the closure |
+| Relying on `InductiveElement` / `BorrowedWitnessProviding` being `Copyable & Escapable` | 0.3.1 | Both are now `~Copyable & ~Escapable` (a widening) — a `Copyable & Escapable` conformer still conforms, so no shipping caller changes |
+| Storing a bare non-copyable-conforming element in `Inductive.child` | 0.3.1 | `Inductive` stays `Copyable`; its child is `any (InductiveElement & Copyable)` (D3 split-base fallback) — non-copyable `.borrowed` families do not participate in the erased-carrier walk |
+
+**Migration.** A `.borrowed` value can no longer be assigned to two bindings or captured by copy;
+borrow it (`borrowing`) for reads or move it (`consuming`) to transfer ownership. Setter access to
+a writable `.borrowed` family goes through `withMutableBorrowedWitness(&self)`, whose witness is
+`~Copyable & ~Escapable` and scope-bound. The case types remain `~Copyable` and **Escapable**, so
+they are still constructible and returnable — `~Escapable` lives on the transient witness, never on
+the case value (Plan 3.1 D2/D6). This also **repeals Plan 2.14 OQ1 finding #2**
+(`BorrowedWitnessProviding` was pinned `Copyable`); see Plan 3.1 Decision Log D4.
+
+---

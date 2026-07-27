@@ -123,6 +123,32 @@ struct MutableBorrowedP<Root, Value>: ~Copyable, ~Escapable {
 }
 ```
 
+### §0.5 The `BorrowedWitnessProviding` base is `~Copyable & ~Escapable` _(Plan 3.1, `0.3.1`)_
+
+§0.1–§0.3 describe the _witness_ (`BorrowedP` / `MutableBorrowedP`) as `~Copyable & ~Escapable`;
+that is unchanged. Plan 3.1 additionally re-founds the **provider base** — the protocol every
+`@GADT(witness: .borrowed)`-generated `Induction` refines — as `~Copyable & ~Escapable`. In the
+shipping library this base is `BorrowedWitnessProviding` (read) and its setter-side mirror
+`MutableBorrowedWitnessProviding` (write), both in `Sources/TypeFamilies/InductiveMarker.swift`.
+
+This repeals Plan 2.14 OQ1 finding #2, which had pinned the base as `Copyable`, reasoning that
+`withUnsafePointer(to: self)` "cannot copy" a `~Copyable` borrowed `self`. That finding was
+recorded against `.none` families that never use `.borrowed`, so the constraint never applied to
+the mode it was recorded against. Widening the base to `~Copyable & ~Escapable` is
+backward-compatible: a `Copyable & Escapable` conformer still conforms to a suppressed-form base,
+so the shipping `.none` families are untouched, while the `.borrowed` families gain the freedom to
+be non-copyable.
+
+The `withBorrowedWitness` / `withMutableBorrowedWitness` defaults pin a `borrowing self`
+(respectively an exclusive `&self`) via the `~Copyable`-generalized `withUnsafePointer(to:)` /
+`withUnsafeMutablePointer(to:)` overloads, so no copy is required. Neither overload has a
+`~Escapable`-receiver form, so each default is constrained to `Self: ~Copyable` — exactly the shape
+of a `.borrowed`-generated case struct (Plan 3.1 D6: `~Copyable` and Escapable, hence returnable and
+pinnable). The `~Escapable` region-scoping rides on the witness the default hands back, never on
+`self`. The mutable witness's setter slots are therefore `nonmutating set` (they mutate through the
+witness's `let` raw pointer, not its own storage), so they remain callable on the `borrowing`
+witness the default passes to `body` — SE-0519 `MutableRef` semantics.
+
 ### §0.4 Dependency map
 
 | Section | Needs `~Escapable` (§0.1–§0.2) | Needs `MutableRef`/`MutableBorrowedP` (§0.3) |

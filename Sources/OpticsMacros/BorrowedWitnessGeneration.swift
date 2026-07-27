@@ -115,10 +115,13 @@ extension BorrowedWitnessMacro.GenerationContext {
     func makeMutableBorrowedDecl() -> String {
         var lines: [String] = []
         for p in requirements.mutableProperties {
+            // `nonmutating set`: the setter mutates through the `let` `_ptr`, not the witness's own
+            // storage, so it is callable on a `borrowing` witness — the shape
+            // `withMutableBorrowedWitness` hands to its closure (SE-0519 `MutableRef` semantics).
             lines.append("""
                 \(access)var \(p.name): \(p.returnType) {
                     get { _vtable.get\(cap(p.name))(_ptr) }
-                    set { _vtable.set\(cap(p.name))(_ptr, newValue) }
+                    nonmutating set { _vtable.set\(cap(p.name))(_ptr, newValue) }
                 }
             """)
         }
@@ -128,7 +131,7 @@ extension BorrowedWitnessMacro.GenerationContext {
             lines.append("""
                 \(access)subscript(\(paramDecls)) -> \(s.returnType) {
                     get { _vtable.\(s.slotName)_get(_ptr\(extra)) }
-                    set { _vtable.\(s.slotName)_set(_ptr\(extra), newValue) }
+                    nonmutating set { _vtable.\(s.slotName)_set(_ptr\(extra), newValue) }
                 }
             """)
         }

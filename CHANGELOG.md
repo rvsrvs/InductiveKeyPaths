@@ -4,6 +4,134 @@
 
 ---
 
+## [Plan 3.1 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Create the `0.3.1` release commit and annotated tag.
+
+### Changed
+
+- `plans/Plan3.1.md` — Phase 5 checklist marked complete. The two tag-landing items are recorded as deferred to the orchestrating workflow: per project convention (D5) and the phase-implement Step 14 exception for this unattended run, no local tag is created on the worktree branch — `gh-pr-merge` places the annotated `0.3.1` tag on the master merge commit, and `git describe --tags HEAD` == `0.3.1` is verified there.
+- `CHANGELOG.md` — this Phase 5 release entry; the Evolution-series overall-progress table's Plan 3.1 row advanced to "Phases 0–5 complete; `0.3.1` tag pending on merge".
+
+### Build
+
+- No Swift files touched — Phase 5 is the release commit-and-tag gate (documentation/bookkeeping only), so the build/code-review/format/lint code gates are N/A this phase, matching Plan 3.1's Phase 4 pattern. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch: push/PR/merge/tag) is deferred to the orchestrating workflow — the annotated `0.3.1` tag is therefore NOT created locally and lands on the master merge commit via `gh-pr-merge`. (2) No Agent/subagent-dispatch tool is available, so the Phase Scout orientation corpus was read inline. (3) The two Phase 5 tag-landing checklist items are marked complete-with-deferral because they can only be satisfied on `master` after merge, not on the worktree branch.
+
+---
+
+## [Plan 3.1 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Finalise the public API surface, correct the design documents that recorded the now-repealed assumptions, record the breaking change, and update the CHANGELOG.
+
+### Changed
+
+- `GADTImplementationNotes.md` — added §8.1 reconciling the "`~Escapable` existentials are architecturally impossible" claim with the Plan 3.1 D3 outcome: a *non-copyable* existential (`any (P & ~Copyable)`) type-checks under Swift 6.4 because the container stays `Escapable`, so §8 (which is about `~Escapable`) is not violated; the shipping `.borrowed` families nonetheless use the split-base fallback (`Inductive` stays `Copyable`) because a `~Copyable` carrier is rejected when embedded in the `Copyable` shipping spec enums.
+- `BorrowedWitnessFeatures.md` — added §0.5 recording that the `BorrowedWitnessProviding` (and its setter-side mirror `MutableBorrowedWitnessProviding`) provider base is now `~Copyable & ~Escapable`, that the `withBorrowedWitness`/`withMutableBorrowedWitness` defaults pin a `borrowing`/`&self` receiver via the `~Copyable`-generalized `withUnsafe*Pointer` overloads, and that the mutable witness's setter slots are `nonmutating set`; notes this repeals Plan 2.14 OQ1 finding #2.
+- `plans/Plan2.14.md` — annotated OQ1 finding #2 with a REPEALED-by-Plan-3.1-D4 note (history preserved, not rewritten): the finding was recorded against `.none` families that never use `.borrowed`, so the `Copyable`-base constraint never applied to that mode; finding #1 stands.
+- `Evolution.md` — added the "Non-Copyable `.borrowed` `@GADT` Families (0.3.1 — Plan 3.1)" section recording the breaking ownership change to `.borrowed`-generated `Induction`/`Visitor`/case structs and the shared bases, with a migration note and the OQ1-repeal cross-reference. The shipping `.none` families are unchanged.
+- `CHANGELOG.md` — this entry; Evolution-series progress table updated to note Phase 4 complete.
+
+### Build
+
+- No Swift files touched — DocC audit (Step 1) confirmed every new public symbol (`MutableBorrowedWitnessProviding`, `GADTWitness`, `GADTStructShape`, the writable-role additions) already carries a DocC comment from Phases 1–3, so no code edit was required; BUILD CHECK is therefore N/A this phase (documentation-only), matching the plan's Phase 4 checklist which marks the build/format/lint code gates N/A when no Swift file is touched. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available, so the Phase Scout orientation corpus was read inline. (3) Step 7 (`/context-review`) and the `markdown-review` gate were run inline against the changed markdown.
+
+## [Plan 3.1 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Wire a mutable borrowed witness into the GADT `.borrowed` path so a writable `.borrowed` family can be mutated through a `~Copyable & ~Escapable` `MutableBorrowedInduction` while its case structs stay `~Copyable` (returnable, D6), and demonstrate a setter end-to-end.
+
+### Added
+
+- `Sources/GADTExamples/BorrowedGADTExample.swift` — `WritableBorrowedChainAccessing` domain marker and the `WritableBorrowedChain` namespace whose `@GADT(namespace:operations:witness:.borrowed, settable: "value")` `Signature` exercises the writable role; `runMutableBorrowedGADTExample()` builds the `~Copyable` chain, mutates its `value` through `withMutableBorrowedWitness`, and prints the mutated value (42). A compile-only ownership-assertion block documents the two compiler-enforced invariants (case-struct copy rejected but returnable; witness cannot escape the closure) with `compileOnly_writableCaseStructIsReturnable` as the positive returnable-move witness.
+- `Sources/InductiveKeyPath/Macros.swift` — a `@GADT(namespace:operations:witness:settable:)` overload naming the settable field for the writable `.borrowed` role.
+- `Sources/InductiveCasePathSyntax/GADTStructShape.swift` — the `GADTStructShape` type and the `[String](gadtStoredProperties:…)` helper, extracted verbatim from `GADTGeneration.swift` so that file stays under the 500-line file-length limit its Phase 3 additions crossed (no logic change).
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests+Witness.swift` — `gadt_borrowedWitness_settable_generatesMutablePeers` snapshot pinning the writable expansion (settable requirement on `Induction`, `MutableBorrowedWitnessProviding` refinement, `InductionMutableVTable`/`MutableBorrowedInduction` peers, `static _makeMutableBorrowedWitness` per case, `_makeMutableBorrowedInduction` factory).
+
+### Changed
+
+- `Sources/InductiveCasePathSyntax/GADTGeneration.swift` — `GADTGeneration` gains a `settableField: String?` and a resolved `settableRequirement` (name + type, read from the first case's like-labelled direct field). On the writable `.borrowed` role, `inductionProtocol` inlines a `var <name>: <type> { get set }` requirement and the case-struct stored-property emission renders that field as a `var`. Read paths leave `settableField` nil and are unchanged.
+- `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — `gadtSettableArgument` reads the `@GADT(settable:)` string-literal field name. The macro cannot read the operations protocol's body (only its name), so the settable requirement is named explicitly rather than collected from it.
+- `Sources/OpticsMacros/GADTMacro.swift` — the `.borrowed` arm threads `settableField: node.gadtSettableArgument` into the generation, selecting the writable role.
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — `witnessPeerDecls` also emits `makeMutableVTableDecl`/`makeMutableBorrowedDecl` and a `_makeMutableBorrowedInduction` factory (folded into `_BorrowedWitnessFactory`) when the generated `Induction` carries a settable requirement; `augmentInduction` additionally refines `MutableBorrowedWitnessProviding` and binds `MutableBorrowedWitness`; `augmentStruct` splices the `static _makeMutableBorrowedWitness` primitive. All mutable emission reuses the existing `BorrowedWitnessGeneration` generators (no new hand-written unsafe code, D6).
+- `Sources/OpticsMacros/BorrowedWitnessGeneration.swift` — `makeMutableBorrowedDecl` now emits `nonmutating set` on the mutable witness's properties/subscripts: the setter mutates through the `let` `_ptr`, not the witness's own storage, so it is callable on the `borrowing` witness `withMutableBorrowedWitness` hands to its closure (SE-0519 `MutableRef` semantics). This corrects a latent form: the Phase 1 base default passes the witness `borrowing`, and a `mutating set` could never be called there.
+- `Sources/GADTExamples/main.swift` — invokes `runMutableBorrowedGADTExample()`.
+- `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests+ProtocolFeatures.swift` — mutable snapshot regenerated for the `nonmutating set`.
+- `plans/Plan3.1.md` — Phase 3 checklist marked `[x]`.
+
+### Build
+
+- Clean build ✓ — `swift build` reports zero errors and zero source warnings (two pre-existing package-manifest unhandled-file warnings are unchanged from HEAD); all tests pass (macro suite 64/64, including the new writable snapshot and the unchanged `.none`-family snapshots); `runMutableBorrowedGADTExample()` prints the mutated value 42. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred. (2) No Agent/subagent-dispatch tool is available, so the Phase Scout corpus and `code-review` dispatch were performed inline; `code-review` (low effort) plus `check-prohibited.sh` found no new violations — the only flag is the established `GADTExamples` demo-runner top-level-func exception (same accepted class as Phase 2's `runBorrowedGADTExample`). (3) **Design decision (settable-field threading):** the plan's Step 4 says the writable family's "operations include a mutable requirement," but the `@GADT` macro can only see the operations protocol's *name*, never its body, so a settable requirement cannot be collected from it at expansion time. The conservative resolution is a new opt-in `@GADT(settable:)` argument that names the settable field explicitly; the generated `Induction` inlines it as a `var … { get set }` requirement and each case emits it as a `var`. Read families omit `settable:` and are byte-for-byte unchanged. (4) `makeMutableBorrowedDecl` was changed to `nonmutating set` — a correctness fix for the reused generator (a `borrowing`-witness call site could not otherwise mutate), which re-snapshots the `@BorrowedWitness` mutable expansion but changes no `.none`-family output. (5) `GADTStructShape` was extracted to its own file purely to keep `GADTGeneration.swift` under the swiftlint 500-line file-length warning its additions crossed; the move is verbatim (no logic change).
+
+---
+
+## [Plan 3.1 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Make the `@GADT(witness: .borrowed)` read path emit `~Copyable` `Induction`/`Visitor`/case structs and a `~Copyable & ~Escapable` domain-marker refinement, and prove it on the read-only example.
+
+### Changed
+
+- `Sources/InductiveCasePathSyntax/GADTGeneration.swift` — `GADTGeneration` gains a `borrowedWitness: Bool` (default `false`), threaded through generation so the `.borrowed` path is `~Copyable` and the `.none`/`.copyable` paths stay byte-for-byte `Copyable`. On the `.borrowed` path: lifted `Inductive` tail generic bounds widen to `NS.Induction & ~Copyable` (`inductionBound`); every `fold`/`accept`/`visit` parameter taking a `~Copyable` case struct or `Self` is `borrowing` (`caseParamOwnership`); and tail-storing memberwise `init` parameters are `consuming` (`gadtInitBlock` gains a `consumingTypes` set). A `~Copyable` value passed by parameter must specify ownership; these read arms borrow and the inits move-in.
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — `augmentInduction` now stamps `~Copyable` on the generated `Induction` header (before `BorrowedWitnessProviding`); new `augmentVisitor` stamps `~Copyable` on the `Visitor` header; `augmentStruct` stamps `~Copyable` as the first conformance token of each case struct (via `suppressingCopyableOnHeader`) and its `_makeBorrowedWitness` primitive is now `borrowing func` (Plan 3.1 D4). The `_BorrowedWitnessFactory._makeBorrowedInduction` generic bound widens to `E: NS.Induction & ~Copyable` so it admits the now-`~Copyable` case structs.
+- `Sources/OpticsMacros/GADTMacro.swift` — the `.borrowed` switch arm rebuilds `GADTGeneration` with `borrowedWitness: true`, and the emitted `Visitor` peer is routed through `augmentVisitor`.
+- `Sources/GADTExamples/BorrowedGADTExample.swift` — `BorrowedChainAccessing`/`BorrowedTreeAccessing` domain markers widened to `~Copyable & ~Escapable` (a `~Copyable` generated `Induction` may only refine a `~Copyable` marker); `runBorrowedGADTExample()` now builds and *borrows* the `~Copyable` chain/tree (unchanged call shape, clarified doc).
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests+Witness.swift` — both `.borrowed` snapshots regenerated for the `~Copyable` headers, `& ~Copyable` tail bounds, `borrowing` fold/visit params, `consuming` tail inits, and `borrowing func _makeBorrowedWitness`.
+- `plans/Plan3.1.md` — Phase 2 checklist marked `[x]`.
+
+### Build
+
+- Clean build ✓ — `BuildProject` (and `buildForTesting`) report zero errors and zero warnings; all 151 tests pass, including both regenerated `.borrowed` snapshots and every unchanged `.none`-family snapshot (confirming the mode gate is byte-for-byte inert on the shipping families). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available, so the Phase Scout orientation corpus and the `code-review` dispatch were performed inline; `code-review` (low effort) plus `check-prohibited.sh` found no new violations (the only flag is the pre-existing `runBorrowedGADTExample` example runner, unchanged this phase). (3) Plan Step 1 says to thread suppression into `inductionProtocol`/`visitorProtocol`/`structDeclaration`; the `~Copyable` on the protocol/struct/visitor *headers* is injected post-hoc in the `.borrowed`-only `augment*` functions (already the mode boundary), while the suppression that must reach generated *bodies* (tail bounds, param ownership, init ownership) is threaded through the new `GADTGeneration.borrowedWitness` flag — both are `.borrowed`-gated, so `.none`/`.copyable` output is unchanged. (4) `~Copyable`-correctness forced three additional token classes the plan's Step 1 example did not spell out (widened tail bounds, `borrowing` case params, `consuming` tail inits); these are the minimal set required for the `~Copyable` example to compile and are covered by the regenerated snapshots.
+
+## [Plan 3.1 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Widen the shared base protocols and the `Inductive` carrier to permit non-copyable/non-escapable conformers, re-found `BorrowedWitnessProviding` per D4, and prove the shipping families still build.
+
+### Added
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — `MutableBorrowedWitnessProviding` (`~Copyable & ~Escapable`), the setter-side mirror of `BorrowedWitnessProviding` consumed by Phase 3: an `associatedtype MutableBorrowedWitness: ~Copyable & ~Escapable` and a `mutating func withMutableBorrowedWitness<R>(_:)` default that pins `&self` via `withUnsafeMutablePointer(to:)` and forwards through a `static func _makeMutableBorrowedWitness(_:)` primitive.
+
+### Changed
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — `InductiveElement` widened to `~Copyable & ~Escapable` (Plan 3.1 D1): a backward-compatible widening that permits non-copyable conformers while the existing `Copyable & Escapable` shipping conformers stay legal. `BorrowedWitnessProviding` re-founded as `~Copyable & ~Escapable` (Plan 3.1 D4, repealing Plan 2.14 OQ1 finding #2); its `_makeBorrowedWitness` primitive is now `borrowing func`, its `withBorrowedWitness` default is `borrowing`, and the default is constrained to `Self: ~Copyable` (an Escapable, `~Copyable` conformer — `withUnsafePointer(to:)` has no `~Escapable`-receiver overload). The OQ1 doc paragraph was replaced with the D4 rationale.
+- `plans/Plan3.1.md` — Phase 1 checklist marked `[x]`; Decision Log D3 "Outcome" cell annotated with the Phase 1 revision (see Removed).
+
+### Removed
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — no public symbol removed, but `Inductive.child`'s stored existential is narrowed from `any InductiveElement` to `any (InductiveElement & Copyable)` (Plan 3.1 D3 **split-base fallback**). The Phase 0 gate had locked the non-copyable-existential carrier (`Inductive: ~Copyable`, `child: any (InductiveElement & ~Copyable)`), but Phase 1's full `BuildProject` proved that shape is NOT backward-compatible: `Inductive<…>` is embedded as a case payload in the shipping `Copyable` spec enums (`InductiveKeyPath.Signature` etc.), which a `~Copyable` `Inductive` breaks (`Associated value … of 'Copyable'-conforming generic enum … has non-Copyable type`). Per Step 5, the fully-specified fallback applies: `Inductive` stays `Copyable`; the non-copyable `.borrowed` families do not participate in the erased-carrier walk. This narrowing is breaking only for a caller storing a bare non-copyable-conforming element in `Inductive` (no such shipping caller exists).
+
+### Build
+
+- Clean build ✓ — `BuildProject` (and `BuildProject buildForTesting`) report zero errors and zero warnings across all targets; the shipping `.none` families (`InductiveKeyPath`, `InductiveWritableKeyPath`, `InductiveCasePath`) build unchanged, confirming the widening is backward-compatible. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available in this environment, so the Phase Scout orientation corpus and the `code-review` dispatch were performed inline rather than via a dispatched agent; `code-review` (low effort) plus the prohibited-construct script found no violations. (3) The Phase 0-locked D3 primary (non-copyable existential) was superseded by the plan's own split-base fallback after the shipping-family build failed — the D3 Outcome cell is annotated (not rewritten), and `Inductive` stays `Copyable`; `InductiveElement`/`BorrowedWitnessProviding`/`MutableBorrowedWitnessProviding` are `~Copyable & ~Escapable` as specified. (4) `_makeMutableBorrowedWitness` is `static` (not instance) so it does not re-access `self` inside the `withUnsafeMutablePointer(to: &self)` exclusive-access scope, which otherwise triggers "Overlapping accesses to 'self'"; the mutable primitive shape is otherwise as Phase 1 Step 4 specifies.
+
+## [Plan 3.1 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Confirm a clean tree on `0.3.0` and lock D3 by compile-checking whether the toolchain accepts a non-copyable existential for `Inductive.child`.
+
+### Changed
+
+- `plans/Plan3.1.md` — Decision Log D3 "Outcome" cell records the locked decision: **non-copyable existential `any (InductiveElement & ~Copyable)`** (split-base fallback not needed). The Phase 0 checklist is marked `[x]`.
+- `CHANGELOG.md` — the Evolution-series overall-progress table adds a Plan 3.1 row.
+
+### Build
+
+- N/A — housekeeping + risk-gate phase; no committed Swift source, `Package.swift`, or public API changed. The D3 gate was exercised with a throwaway one-file `swiftc -typecheck` (never committed, deleted after): the gate shape `protocol E: ~Copyable & ~Escapable {}` / `struct Carrier: ~Copyable { let child: any (E & ~Copyable) }` type-checks cleanly under the project flags (`-swift-version 6 -enable-experimental-feature Lifetimes`), as does a variadic `struct Inductive<each Index>: ~Copyable` carrier with a plain `consuming` init. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available in this environment, so the Phase Scout orientation corpus (`CLAUDE.md`, `Plan3.1.md`, `.claude/learnings.md`, `CHANGELOG.md`) was read inline rather than via a dispatched scout. (3) The illustrative `@_lifetime(borrow child)` init in D3's snippet is rejected by Swift 6.4 (`invalid lifetime dependence on an Escapable result`; `invalid use of borrow dependence with consuming ownership`) because the existential result is Escapable and the param is `consuming`; this is treated as a Phase 1 init-spelling detail (the plan explicitly defers the `@_lifetime`/`consuming` spelling to `swift-ownership-expert` in Phase 1 Step 2), NOT a gate failure — the gate only asks whether the non-copyable existential type is accepted, and it is. The finding is recorded in D3's Outcome cell for Phase 1.
+
 ## [Plan 3 — Phase 6] — 2026-07-26
 
 ### Context
@@ -3101,6 +3229,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
+| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–5 complete; `0.3.1` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
