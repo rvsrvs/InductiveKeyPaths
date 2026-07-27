@@ -15,4 +15,5 @@ if ! command -v bats >/dev/null 2>&1; then
 fi
 
 exec bats "$@" \
-    "$TESTS_DIR/cli-preflight.bats"
+    "$TESTS_DIR/cli-preflight.bats" \
+    "$TESTS_DIR/resync-worktree-after-squash.bats"
