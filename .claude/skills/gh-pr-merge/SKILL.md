@@ -109,26 +109,34 @@ Wait for the merge to complete and capture the squash commit SHA from the output
 
 ---
 
-## Step 5 — Rebase the worktree branch onto the merged master
+## Step 5 — Resync the worktree branch onto the merged master
 
 **Never check out `master` from a worktree.** `master` is owned by the primary clone, and a
-worktree stays on its own branch — it is *rebased onto* master, never switched to it. Sync the
-current branch in place by fetching the squash commit and rebasing through the canonical gate:
+worktree stays on its own branch — it is *resynced onto* master, never switched to it.
+
+A plain `git rebase origin/master` (or `enforce-worktree-branch.sh --rebase`) does **not**
+work here: `gh pr merge --squash` folded the branch's commits into one *new* commit on
+master, so the branch's originals are not ancestors of the squash and a rebase replays them
+one-by-one, conflicting on their intermediate states. The resync script squashes the
+branch's own commits into a single commit **first** — its net patch equals the squash's, so
+the rebase applies it as already-present and drops it, landing the branch exactly on
+`origin/master` — then force-pushes:
 
 ```bash
-git fetch origin
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/resync-worktree-after-squash.sh"
 ```
 
-This rebases the worktree branch onto the updated `origin/master` without leaving the branch;
-commits already contained in the squash are detected and skipped. Confirm the branch tip:
+The script fetches, requires a clean tree, and only force-pushes when the branch is fully
+contained in the squashed master (otherwise it restores the original tip and halts — see its
+header). Confirm the branch tip:
 
 ```bash
 git log --oneline -1
 ```
 
-(In the primary clone the gate reports N/A and exits 0. Only there — where no worktree owns
-`master` — may you fast-forward it directly with `git checkout master && git pull`.)
+(On the base branch the script reports N/A and exits 0. In the primary clone — where no
+worktree owns `master` — skip the script and fast-forward directly with
+`git checkout master && git pull`.)
 
 ---
 

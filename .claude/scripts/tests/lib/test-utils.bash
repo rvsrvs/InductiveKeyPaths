@@ -9,6 +9,9 @@ _SCRIPTS_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
 # cannot see the cross-file use.
 # shellcheck disable=SC2034
 CLI_PREFLIGHT="${_SCRIPTS_DIR}/cli-preflight.sh"
+# Consumed by resync-worktree-after-squash.bats via `load`; cross-file use.
+# shellcheck disable=SC2034
+RESYNC_SCRIPT="${_SCRIPTS_DIR}/resync-worktree-after-squash.sh"
 
 # ---------------------------------------------------------------------------
 # setup_fixture / teardown_fixture
@@ -88,4 +91,73 @@ isolate_path() {
         [ -n "$src" ] && ln -sf "$src" "$STUB_BIN/$tool"
     done
     PATH="$STUB_BIN"
+}
+
+# ---------------------------------------------------------------------------
+# setup_squash_fixture / teardown_squash_fixture
+#
+# Builds a bare "origin" remote plus a work clone with a `master` carrying one
+# base commit, and cd's into the work clone. This is the ground truth for the
+# resync-worktree-after-squash tests: helpers below add a feature branch and a
+# simulated squash-merge on master so the script's realign path runs against a
+# real remote (fetch + force-push included).
+# ---------------------------------------------------------------------------
+setup_squash_fixture() {
+    SQ_ROOT="$(mktemp -d)"
+    _SQ_OLD_PWD="$PWD"
+    local remote="$SQ_ROOT/remote.git" work="$SQ_ROOT/work"
+
+    git init -q --bare "$remote"
+    git init -q "$work"
+    git -C "$work" config user.email "test@test.local"
+    git -C "$work" config user.name "Test Suite"
+    git -C "$work" config commit.gpgsign false
+    git -C "$work" remote add origin "$remote"
+
+    echo base >"$work/base.txt"
+    git -C "$work" add base.txt
+    git -C "$work" commit -q -m base
+    git -C "$work" branch -M master
+    git -C "$work" push -q -u origin master
+
+    cd "$work" || return 1
+}
+
+teardown_squash_fixture() {
+    cd "$_SQ_OLD_PWD" || return 1
+    rm -rf "$SQ_ROOT"
+    unset SQ_ROOT _SQ_OLD_PWD
+}
+
+# make_feature_branch <branch>
+#
+# Branches off master and adds two commits (f1, f2), then publishes the branch.
+# This is the pre-merge worktree state.
+make_feature_branch() {
+    git checkout -q -b "$1" master
+    echo a >f1.txt && git add f1.txt && git commit -q -m "add f1"
+    echo b >f2.txt && git add f2.txt && git commit -q -m "add f2"
+    git push -q -u origin "$1"
+}
+
+# squash_merge_to_master <branch> [extra-file …]
+#
+# Simulates `gh pr merge --squash`: puts a SINGLE commit on master whose net
+# content matches the branch's (f1, f2, plus any named extra files with content
+# equal to their name), pushes master, then returns to <branch> and fetches so
+# the remote-tracking ref is current. Naming extra files that the branch also
+# has makes the branch fully contained; omitting one makes it uncontained.
+squash_merge_to_master() {
+    local br="$1"; shift
+    git checkout -q master
+    echo a >f1.txt && echo b >f2.txt
+    git add f1.txt f2.txt
+    local extra
+    for extra in "$@"; do
+        echo "$extra" >"$extra" && git add "$extra"
+    done
+    git commit -q -m "$br (#1)"
+    git push -q origin master
+    git checkout -q "$br"
+    git fetch -q origin
 }
