@@ -31,15 +31,21 @@ Derive all naming conventions, operator reservations, and type-hierarchy rules f
 
 Both plans and phases use Dewey-decimal numbering. This allows ad-hoc interpolation of plans or phases discovered mid-stream without renumbering everything.
 
-### Plan numbers → version tags
+### Plan IDs and version tags
 
-| Form | Example | Version tag | File |
-|---|---|---|---|
-| Integer | `3` | `0.3.0` | `Plan3.md` |
-| Decimal sub-plan | `2.2` | `0.2.2` | `Plan2.2.md` |
-| Letter suffix | `4a`, `4b` | `0.4.1`, `0.4.2` | `Plan4a.md` |
+Plan IDs are Dewey-decimal **labels** only — they name the plan file and cross-references, nothing more. Interpolation (`2.2`, `4a`) is preserved.
 
-Rule: plan `N` → `0.N.0`; plan `N.M` → `0.N.M`; plan `Na` → `0.N.1`, `Nb` → `0.N.2`, etc.
+| Form | Example | File |
+|---|---|---|
+| Integer | `3` | `Plan3.md` |
+| Decimal sub-plan | `2.2` | `Plan2.2.md` |
+| Letter suffix | `4a`, `4b` | `Plan4a.md` |
+
+Version tags are **standard semver assigned at land**, decoupled from the plan ID (Plan 3.2, D1/D4). At creation a plan declares a **release kind** — `major`, `minor`, or `patch`; at land time the concrete version is computed from origin's current maximum semver tag plus that bump (`major → (X+1).0.0`, `minor → X.(Y+1).0`, `patch → X.Y.(Z+1)`). Because the version is read-then-bumped against live tags with a push-collision retry, parallel plans in separate worktrees land race-correctly regardless of merge order. The first plan to declare `major` cuts `1.0.0`.
+
+The release kind's authority is the plan file's greppable header line `> **Release:** <kind>` (D2); it rides inside the squash-merged plan file, so the land-time tagger always sees the kind the author chose. `plans/INDEX.md` mirrors it for at-a-glance status but is never the source of truth.
+
+**Legacy fallback (D3):** a plan with no `> **Release:** <kind>` header lands via the old derive-from-number path (`Plan N → 0.N.0`, `N.M → 0.N.M`, `Na → 0.N.1`). Plan 3.2 is the **last** plan tagged this way (`0.3.2`); Plan 4+ carry a `Release:` header and use the land-time path. Existing tags `0.1.0`–`0.3.2` keep their assigned versions — no back-migration.
 
 ### Phase numbers
 

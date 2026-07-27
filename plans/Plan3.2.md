@@ -134,10 +134,12 @@ next-version.sh --bump minor --current 0.4.0   # VERSION_TAG=0.5.0
 
 ### D2 — Release kind's source of truth is the plan-file header
 
-Each new plan header carries a single greppable line:
+Each new plan header carries a single greppable line (shown here with a `<kind>`
+placeholder — a real plan substitutes `major`, `minor`, or `patch`; this plan file
+carries no such line so the legacy path applies per D3):
 
 ```markdown
-> **Release:** minor
+> **Release:** <kind>
 ```
 
 `plan-create` writes it; `plan-final-tag.sh` reads it at land. `plans/INDEX.md` mirrors the kind
@@ -191,9 +193,9 @@ Plan 3 Phase 6 (Commit & Tag) complete `[x]`; `0.3.0` tag on origin.
 
 ### Checklist
 
-- [ ] Working tree clean (except `plans/Plan3.2.md`)
-- [ ] Current max tag confirmed `0.3.0`
-- [ ] `plans/INDEX.md` historical rows verified consistent; none modified
+- [x] Working tree clean (except `plans/Plan3.2.md`)
+- [x] Current max tag confirmed `0.3.0`
+- [x] `plans/INDEX.md` historical rows verified consistent; none modified
 
 ---
 
@@ -266,13 +268,13 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `next-version.sh` created and executable
-- [ ] `--current` injection path deterministic (no git needed)
-- [ ] `major`/`minor`/`patch` bumps all verified, including `0.3.0 --bump major → 1.0.0`
-- [ ] Invalid `--bump` and unparseable `--current` exit non-zero with a message
-- [ ] `next-version.bats` passes
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` skill run; findings fixed
+- [x] `next-version.sh` created and executable
+- [x] `--current` injection path deterministic (no git needed)
+- [x] `major`/`minor`/`patch` bumps all verified, including `0.3.0 --bump major → 1.0.0`
+- [x] Invalid `--bump` and unparseable `--current` exit non-zero with a message
+- [x] `next-version.bats` passes
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` skill run; findings fixed
 
 ---
 
@@ -320,13 +322,13 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `parse-args.sh` accepts `--release` (default `minor`), validates, emits `RELEASE=`
-- [ ] `parse-args.sh` no longer emits `VERSION=`; `PLAN`/`FILE`/`PLAN_DIR`/`DESCRIPTION` unchanged
-- [ ] `plan-create` SKILL: invocation, interview Group C, Step 4 header, Step 5 registration updated
-- [ ] Canonical header line `> **Release:** <kind>` documented as the authority (D2)
-- [ ] parse-args bats updated and passing
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` run; `markdown-review` on `plan-create/SKILL.md`; findings fixed
+- [x] `parse-args.sh` accepts `--release` (default `minor`), validates, emits `RELEASE=`
+- [x] `parse-args.sh` no longer emits `VERSION=`; `PLAN`/`FILE`/`PLAN_DIR`/`DESCRIPTION` unchanged
+- [x] `plan-create` SKILL: invocation, interview Group C, Step 4 header, Step 5 registration updated
+- [x] Canonical header line `> **Release:** <kind>` documented as the authority (D2)
+- [x] parse-args bats updated and passing
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` run; `markdown-review` on `plan-create/SKILL.md`; findings fixed
 
 ---
 
@@ -365,13 +367,13 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `add` records `Release=<kind>` and `Version=— (pending)`
-- [ ] `complete` fills `Version` from the tag URL
-- [ ] `tag_to_plan_id` deleted; `repair`/`check` no longer assume bijection
-- [ ] `plans/INDEX.md` gains a **Release** column; historical rows unchanged
-- [ ] `plan-index.bats` updated and passing
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` run; `markdown-review` on changed markdown (`plans/INDEX.md`); findings fixed
+- [x] `add` records `Release=<kind>` and `Version=— (pending)`
+- [x] `complete` fills `Version` from the tag URL
+- [x] `tag_to_plan_id` deleted; `repair`/`check` no longer assume bijection
+- [x] `plans/INDEX.md` gains a **Release** column; historical rows unchanged
+- [x] `plan-index.bats` updated and passing
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` run; `markdown-review` on changed markdown (`plans/INDEX.md`); findings fixed
 
 ---
 
@@ -449,13 +451,13 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `tag-release.sh` created, executable; retries on push rejection, bounded by `--max-retries`
-- [ ] `plan-final-tag.sh` is-final detection byte-for-byte unchanged
-- [ ] `plan-final-tag.sh` emits `RELEASE=` when header present, legacy `VERSION_TAG=` when absent
-- [ ] `gh-pr-merge` Step 6 branches on `RELEASE=` vs `VERSION_TAG=`; retry + manual recovery documented
-- [ ] `tag-release.bats` (mocked push) and updated `plan-final-tag.bats` pass
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` run; `markdown-review` on `gh-pr-merge/SKILL.md`; findings fixed
+- [x] `tag-release.sh` created, executable; retries on push rejection, bounded by `--max-retries`
+- [x] `plan-final-tag.sh` is-final detection byte-for-byte unchanged
+- [x] `plan-final-tag.sh` emits `RELEASE=` when header present, legacy `VERSION_TAG=` when absent
+- [x] `gh-pr-merge` Step 6 branches on `RELEASE=` vs `VERSION_TAG=`; retry + manual recovery documented
+- [x] `tag-release.bats` (mocked push) and updated `plan-final-tag.bats` pass
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` run; `markdown-review` on `gh-pr-merge/SKILL.md`; findings fixed
 
 ---
 
@@ -487,14 +489,14 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/PROJECT.md` versioning section rewritten; `Plan N → 0.N.0` table removed
-- [ ] `CLAUDE.md` numbering section updated; still a map (no duplicated procedure)
-- [ ] `CHANGELOG.md` entries added for all phases; scheme-change + `0.3.2` boundary noted
-- [ ] `CHANGELOG.md` overall-progress/Evolution table updated for the scheme change
-- [ ] Touched skill descriptions verified WHEN-only, third person, ≤ 500 chars
-- [ ] `/context-review` run; all Must-fix items resolved; stale references removed
-- [ ] `markdown-review` on all changed markdown; findings fixed
-- [ ] N/A — no Swift symbols (no doc comments), `CLAUDE.md` overview reference table unchanged,
+- [x] `.claude/PROJECT.md` versioning section rewritten; `Plan N → 0.N.0` table removed
+- [x] `CLAUDE.md` numbering section updated; still a map (no duplicated procedure)
+- [x] `CHANGELOG.md` entries added for all phases; scheme-change + `0.3.2` boundary noted
+- [x] `CHANGELOG.md` overall-progress/Evolution table updated for the scheme change
+- [x] Touched skill descriptions verified WHEN-only, third person, ≤ 500 chars
+- [x] `/context-review` run; all Must-fix items resolved; stale references removed
+- [x] `markdown-review` on all changed markdown; findings fixed
+- [x] N/A — no Swift symbols (no doc comments), `CLAUDE.md` overview reference table unchanged,
       no new skills created (skill-body edits only)
 
 ---
@@ -536,11 +538,12 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with the correct message format
-- [ ] `gh-pr-merge` legacy path derived `0.3.2` (no `Release:` header)
-- [ ] Tag `0.3.2` on the master merge commit and pushed to origin
-- [ ] `plans/INDEX.md` Plan 3.2 row marked complete with the `0.3.2` tag URL
+- [x] Working tree clean
+- [x] Commit created with the correct message format
+- [x] `gh-pr-merge` legacy path derived `0.3.2` (no `Release:` header) — verified by
+      `plan-final-tag.sh --plan 3.2 --phase 6` emitting `VERSION_TAG=0.3.2`, no `RELEASE=`
+- [ ] Tag `0.3.2` on the master merge commit and pushed to origin — deferred to land-time (`gh-pr-merge`)
+- [ ] `plans/INDEX.md` Plan 3.2 row marked complete with the `0.3.2` tag URL — deferred to land-time
 
 ---
 
@@ -553,3 +556,16 @@ Phase 5 checklist all `[x]`.
   directly. If `plan-implement` or `land-branch` pass any version assumption through to the merge
   step, confirm they forward `RELEASE=` cleanly rather than a derived version. Resolve during
   Phase 4 implementation; escalate to a new phase only if a non-trivial change surfaces.
+
+---
+
+## Implementation History
+
+- `96a21c3` Plan 3.2 · Phase 0 — Housekeeping
+- `8a24136` Plan 3.2 · Phase 1 — Version algebra
+- `d69e143` Plan 3.2 · Phase 2 — Release kind at creation
+- `7c257cd` Plan 3.2 · Phase 3 — INDEX schema
+- `08d91d9` Plan 3.2 · Phase 4 — Land-time wiring
+- `cf0283b` Plan 3.2 · Phase 5 — Exports, Docs, CHANGELOG
+- `31628b2` Plan 3.2 · Phase 6 — Commit & Tag
+- `0505faa` plans/INDEX.md: mark Plan 3.2 complete

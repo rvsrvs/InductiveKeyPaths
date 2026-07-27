@@ -10,6 +10,12 @@ _GH_PR_MERGE_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
 # shellcheck disable=SC2034
 PLAN_FINAL_TAG="${_GH_PR_MERGE_DIR}/scripts/plan-final-tag.sh"
 
+# Repo root, for tests that build a throwaway repo mirroring the layout the
+# scripts need (e.g. a copy of .claude/scripts/parse-plan-id.sh). Consumed by
+# plan-final-tag.bats; shellcheck cannot see the cross-file use.
+# shellcheck disable=SC2034
+REPO_ROOT="$(cd "${_GH_PR_MERGE_DIR}/../../.." && pwd)"
+
 # ---------------------------------------------------------------------------
 # emitted <output> <KEY>
 #

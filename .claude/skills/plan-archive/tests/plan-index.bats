@@ -58,13 +58,54 @@ teardown() { teardown_fixture; }
     grep -q "in-progress" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
-@test "add: row has 5 columns" {
+@test "add: row has 6 columns" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
     local row; row=$(grep "\[3\](Plan3.md)" "$FIXTURE_ROOT/plans/INDEX.md")
-    # Count pipes: a 5-column row has 6 pipes
+    # Count pipes: a 6-column row has 7 pipes
     local pipes; pipes=$(echo "$row" | tr -cd '|' | wc -c | tr -d ' ')
-    [ "$pipes" -eq 6 ]
+    [ "$pipes" -eq 7 ]
+}
+
+# ---------------------------------------------------------------------------
+# add — release kind (preferred form) + back-compat
+# ---------------------------------------------------------------------------
+
+@test "add --release: records pending version and the release kind" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 4 "Title" --release minor
+    local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
+    [[ "$row" == *"— (pending)"* ]]
+    [[ "$row" == *"| minor |"* ]]
+    [[ "$row" == *"in-progress"* ]]
+}
+
+@test "add --release: each kind is accepted" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 4 "Maj" --release major
+    bash "$PLAN_INDEX" add 5 "Pat" --release patch
+    grep -q "\[4\](Plan4.md).*| major |" "$FIXTURE_ROOT/plans/INDEX.md"
+    grep -q "\[5\](Plan5.md).*| patch |" "$FIXTURE_ROOT/plans/INDEX.md"
+}
+
+@test "add --release: invalid kind exits 1" {
+    bash "$PLAN_INDEX" init
+    run bash "$PLAN_INDEX" add 4 "Title" --release huge
+    [ "$status" -eq 1 ]
+}
+
+@test "add: back-compat literal version records Release —" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    local row; row=$(grep "\[3\](Plan3.md)" "$FIXTURE_ROOT/plans/INDEX.md")
+    [[ "$row" == *"| 0.3.0 |"* ]]
+    [[ "$row" == *"| — |"* ]]
+}
+
+@test "add: missing version and release exits 1" {
+    bash "$PLAN_INDEX" init
+    run bash "$PLAN_INDEX" add 3 "Title"
+    [ "$status" -eq 1 ]
 }
 
 @test "add: idempotent — duplicate add is silent no-op" {
@@ -148,6 +189,16 @@ teardown() { teardown_fixture; }
         "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
+@test "complete: fills Version column from the tag URL basename" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 4 "Title" --release minor
+    bash "$PLAN_INDEX" complete 4 \
+        "https://github.com/test/repo/releases/tag/0.4.0"
+    local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
+    [[ "$row" == *"| 0.4.0 |"* ]]
+    [[ "$row" != *"pending"* ]]
+}
+
 @test "complete: exits 1 when plan not in index" {
     bash "$PLAN_INDEX" init
     run bash "$PLAN_INDEX" complete 99 "https://example.com/tag/0.99.0"
@@ -155,45 +206,74 @@ teardown() { teardown_fixture; }
 }
 
 # ---------------------------------------------------------------------------
-# check
+# check — row-driven: each row's Version must match its own recorded tag URL
+# (no git tags, no tag_to_plan_id — Plan 3.2, D1)
 # ---------------------------------------------------------------------------
 
-@test "check: exits 0 when no tags exist" {
+@test "check: exits 0 when there are no tagged rows" {
     bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 4 "Pending" --release minor   # no tag URL yet
     run bash "$PLAN_INDEX" check
     [ "$status" -eq 0 ]
 }
 
-@test "check: exits 0 when all tagged plans are complete" {
-    add_plan_final_commit 2.5 20 "0.2.5"
+@test "check: exits 0 when a completed row matches its tag URL" {
     bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"
-    bash "$PLAN_INDEX" complete 2.5 \
-        "https://github.com/test/testrepo/releases/tag/0.2.5"
+    bash "$PLAN_INDEX" add 4 "Latest" --release minor
+    bash "$PLAN_INDEX" complete 4 \
+        "https://github.com/test/testrepo/releases/tag/0.4.0"
     run bash "$PLAN_INDEX" check
     [ "$status" -eq 0 ]
 }
 
-@test "check: exits 1 when a tagged plan still shows in-progress" {
-    add_plan_final_commit 2.5 20 "0.2.5"
+@test "check: does not consult git tags (a stray tag is ignored)" {
+    add_plan_final_commit 9 90 "9.9.9"   # a git tag with no matching row
     bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"   # left as in-progress
+    bash "$PLAN_INDEX" add 4 "Latest" --release minor
+    bash "$PLAN_INDEX" complete 4 \
+        "https://github.com/test/testrepo/releases/tag/0.4.0"
+    run bash "$PLAN_INDEX" check
+    [ "$status" -eq 0 ]
+}
+
+@test "check: exits 1 when a row's Version disagrees with its tag URL" {
+    bash "$PLAN_INDEX" init
+    # Hand-seed a row whose Version cell (0.3.0) contradicts its tag URL (0.4.0).
+    seed_index <<'INDEX'
+# Test Index
+
+| Plan | Title | Version | Release | Status | Tag |
+|---|---|---|---|---|---|
+| [4](Plan4.md) | Drifted | 0.3.0 | minor | complete | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+INDEX
     run bash "$PLAN_INDEX" check
     [ "$status" -eq 1 ]
+    [[ "$output" == *"4"* ]]
 }
 
-@test "check: output names the stale plan" {
-    add_plan_final_commit 2.5 20 "0.2.5"
+@test "check: exits 1 when a tagged row is still in-progress" {
     bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"
+    seed_index <<'INDEX'
+# Test Index
+
+| Plan | Title | Version | Release | Status | Tag |
+|---|---|---|---|---|---|
+| [4](Plan4.md) | Stale | 0.4.0 | minor | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+INDEX
     run bash "$PLAN_INDEX" check
-    [[ "$output" == *"2.5"* ]]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"4"* ]]
 }
 
 @test "check: --dry-run alias behaves identically to check" {
-    add_plan_final_commit 2.5 20 "0.2.5"
     bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"
+    seed_index <<'INDEX'
+# Test Index
+
+| Plan | Title | Version | Release | Status | Tag |
+|---|---|---|---|---|---|
+| [4](Plan4.md) | Stale | 0.4.0 | minor | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+INDEX
     run bash "$PLAN_INDEX" check
     local check_status="$status"
     run bash "$PLAN_INDEX" repair --dry-run
@@ -205,29 +285,51 @@ teardown() { teardown_fixture; }
 # ---------------------------------------------------------------------------
 
 @test "repair: exits 0 when index is already clean" {
-    add_plan_final_commit 2.5 20 "0.2.5"
     bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"
-    bash "$PLAN_INDEX" complete 2.5 \
-        "https://github.com/test/testrepo/releases/tag/0.2.5"
+    bash "$PLAN_INDEX" add 4 "Latest" --release minor
+    bash "$PLAN_INDEX" complete 4 \
+        "https://github.com/test/testrepo/releases/tag/0.4.0"
     run bash "$PLAN_INDEX" repair
     [ "$status" -eq 0 ]
 }
 
-@test "repair: fixes stale row in-place" {
-    add_plan_final_commit 2.5 20 "0.2.5"
+@test "repair: marks a tagged in-progress row complete from its own tag URL" {
     bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"   # in-progress
+    seed_index <<'INDEX'
+# Test Index
 
+| Plan | Title | Version | Release | Status | Tag |
+|---|---|---|---|---|---|
+| [4](Plan4.md) | Stale | 0.4.0 | minor | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+INDEX
     bash "$PLAN_INDEX" repair
+    grep -q "| \[4\].*| complete |" "$FIXTURE_ROOT/plans/INDEX.md"
+}
 
-    grep -q "| \[2.5\].*| complete |" "$FIXTURE_ROOT/plans/INDEX.md"
+@test "repair: rewrites a drifted Version from its own tag URL" {
+    bash "$PLAN_INDEX" init
+    seed_index <<'INDEX'
+# Test Index
+
+| Plan | Title | Version | Release | Status | Tag |
+|---|---|---|---|---|---|
+| [4](Plan4.md) | Drifted | 0.3.0 | minor | complete | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+INDEX
+    bash "$PLAN_INDEX" repair
+    local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
+    [[ "$row" == *"| 0.4.0 |"* ]]
+    [[ "$row" != *"| 0.3.0 |"* ]]
 }
 
 @test "repair --dry-run: does not modify file" {
-    add_plan_final_commit 2.5 20 "0.2.5"
     bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.5 "Latest" "0.2.5"
+    seed_index <<'INDEX'
+# Test Index
+
+| Plan | Title | Version | Release | Status | Tag |
+|---|---|---|---|---|---|
+| [4](Plan4.md) | Stale | 0.4.0 | minor | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+INDEX
     local before; before=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
 
     run bash "$PLAN_INDEX" repair --dry-run

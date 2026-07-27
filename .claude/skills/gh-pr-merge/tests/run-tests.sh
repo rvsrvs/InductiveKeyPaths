@@ -15,4 +15,6 @@ if ! command -v bats >/dev/null 2>&1; then
 fi
 
 exec bats "$@" \
-    "$TESTS_DIR/plan-final-tag.bats"
+    "$TESTS_DIR/plan-final-tag.bats" \
+    "$TESTS_DIR/next-version.bats" \
+    "$TESTS_DIR/tag-release.bats"

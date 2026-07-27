@@ -102,6 +102,8 @@ Run `/coding-standards` for all rules, rationale, and the exception process.
 
 Plans numbered 1–6 (with 4a/4b); phases start at 1. Checklist markers: `[ ]` not started · `[x]` complete · `[~]` in progress · `[!]` blocked.
 
+Plan IDs are Dewey-decimal **labels**, not versions. A plan declares a **release kind** (`major`/`minor`/`patch`) at creation via a `> **Release:** <kind>` header; the concrete semver tag is **computed at land** from the current max tag plus that bump (Plan 3.2). Legacy plans with no `Release:` header still land via the old `Plan N → 0.N.0` path (`0.3.2` is the last). See `.claude/PROJECT.md` for the full model.
+
 Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and version tag links is `plans/INDEX.md`.
 
 ---

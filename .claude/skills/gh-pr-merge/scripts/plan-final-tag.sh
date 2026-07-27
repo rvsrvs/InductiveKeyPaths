@@ -15,10 +15,14 @@ set -euo pipefail
 #     when M is Dewey-decimal; letter-suffixed ids are resolved directly).
 #   Find the highest-numbered phase in that plan file.
 #   IS_PLAN_FINAL=true iff N equals that highest phase number.
-#   Derive VERSION_TAG per the Dewey rule in .claude/PROJECT.md:
-#     integer N      → 0.N.0
-#     decimal N.M    → 0.N.M
-#     letter Na      → 0.N.1, Nb → 0.N.2, …
+#   Branch on the plan file's `> **Release:** <kind>` header (Plan 3.2 D2/D3):
+#     header present → land-time path: emit RELEASE=<kind> (the skill then calls
+#       tag-release.sh, which computes the version at land from the max tag).
+#     header absent  → legacy path: derive VERSION_TAG per the Dewey rule in
+#       .claude/PROJECT.md:
+#         integer N      → 0.N.0
+#         decimal N.M    → 0.N.M
+#         letter Na      → 0.N.1, Nb → 0.N.2, …
 #
 # Usage:
 #   plan-final-tag.sh --title "Plan 2.16 · Phase 7 — Commit & Tag"
@@ -29,7 +33,10 @@ set -euo pipefail
 #   PHASE=<N>
 #   MAX_PHASE=<highest phase in plan file>
 #   IS_PLAN_FINAL=true|false
-#   VERSION_TAG=<derived tag>          # present only when IS_PLAN_FINAL=true
+#   RELEASE=<kind>                     # present only when IS_PLAN_FINAL=true AND a
+#                                      #   `> **Release:** <kind>` header is present
+#   VERSION_TAG=<derived tag>          # present only when IS_PLAN_FINAL=true AND no
+#                                      #   Release header is present (legacy path)
 #
 # Exit codes:
 #   0  — verdict emitted (whether or not the phase is plan-final)
@@ -150,12 +157,31 @@ derive_version_tag() {
     fi
 }
 
+# --- Release-kind header (Plan 3.2 D2): `> **Release:** <kind>` in the plan file ---
+# The header is the authority for the land-time bump kind; it rides in the squash
+# merge. When present we hand the kind to the caller (tag-release.sh computes the
+# concrete version at land). When absent we fall back to the legacy Dewey rule (D3),
+# so any in-flight legacy plan — including Plan 3.2 itself — lands unchanged.
+read_release_kind() {
+    grep -oiE '^>[[:space:]]*\*\*Release:\*\*[[:space:]]*(major|minor|patch)' "$PLAN_FILE" |
+        grep -oiE '(major|minor|patch)$' |
+        head -1 |
+        tr '[:upper:]' '[:lower:]'
+}
+
 echo "PLAN=${PLAN}"
 echo "PHASE=${PHASE}"
 echo "MAX_PHASE=${MAX_PHASE}"
 echo "IS_PLAN_FINAL=${IS_PLAN_FINAL}"
 
 if [[ "$IS_PLAN_FINAL" == "true" ]]; then
-    VERSION_TAG="$(derive_version_tag "$PLAN")"
-    echo "VERSION_TAG=${VERSION_TAG}"
+    RELEASE="$(read_release_kind || true)"
+    if [[ -n "$RELEASE" ]]; then
+        # Land-time path: the skill calls tag-release.sh --bump "$RELEASE".
+        echo "RELEASE=${RELEASE}"
+    else
+        # Legacy path: derive the version from the plan id (D3).
+        VERSION_TAG="$(derive_version_tag "$PLAN")"
+        echo "VERSION_TAG=${VERSION_TAG}"
+    fi
 fi

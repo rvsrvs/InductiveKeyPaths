@@ -55,11 +55,14 @@ bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
 ```
 
 If the script exits non-zero (plan ID not found), stop and report the error. The plan row
-may be missing — add it first, then retry `complete`:
+may be missing — add it first, then retry `complete`. The preferred form records the declared
+release kind and leaves the version pending (`complete` fills it from the tag URL); a
+back-compat literal-version form is retained for manual rows:
 
 ```bash
 bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
-    add <plan-id> "<Plan Title>" <version>
+    add <plan-id> "<Plan Title>" --release <major|minor|patch>
+# or, back-compat: add <plan-id> "<Plan Title>" <version>
 ```
 
 ---

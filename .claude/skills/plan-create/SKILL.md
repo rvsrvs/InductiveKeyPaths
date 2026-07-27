@@ -8,25 +8,27 @@ description: This skill should be used when the user asks to create or draft a n
 ## Invocation
 
 ```text
-/plan-create <N> "<one-line description>"
+/plan-create <N> "<one-line description>" [--release major|minor|patch]
 ```
 
-- `N` — Dewey-decimal plan number. Both plans and phases use this scheme to allow ad-hoc interpolation:
-  - `3` — whole-plan: `Plan3.md`, version `0.3.0`
-  - `2.2` — sub-plan discovered mid-stream: `Plan2.2.md`, version `0.2.2`
-  - `4a` / `4b` — letter-suffix split: `Plan4a.md` / `Plan4b.md`, versions `0.4.1` / `0.4.2`
+- `N` — Dewey-decimal plan **label**. Both plans and phases use this scheme to allow ad-hoc interpolation:
+  - `3` — whole-plan: `Plan3.md`
+  - `2.2` — sub-plan discovered mid-stream: `Plan2.2.md`
+  - `4a` / `4b` — letter-suffix split: `Plan4a.md` / `Plan4b.md`
   - Phases within a plan are also Dewey-decimal (`1`, `1.2`, `2`, …); a phase `1.2` is an interpolated step added when a phase needs splitting after the plan was written.
+  - The label is **not** a version. Concrete semver versions are computed at land time from the declared release kind (Plan 3.2, D1/D4) — never derived from the plan number.
 - `"<one-line description>"` — user's initial intent; seeds the Overview and title, but the interview may refine it.
+- `--release major|minor|patch` — the plan's release kind (default `minor`). This is the authoritative bump magnitude the land-time tagger applies; it is written into the plan header (Step 4) and mirrored into the index (Step 5).
 
 Parse arguments by running:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-bash "$REPO/.claude/skills/plan-create/scripts/parse-args.sh" <N> ["description"]
-# outputs: PLAN=...  VERSION=...  FILE=...  DESCRIPTION=...
+bash "$REPO/.claude/skills/plan-create/scripts/parse-args.sh" <N> ["description"] [--release <kind>]
+# outputs: PLAN=...  PLAN_DIR=...  FILE=...  RELEASE=<kind>  DESCRIPTION=...
 ```
 
-If either argument is missing, ask for it before running the script.
+If the plan number or description is missing, ask for it before running the script. If `--release` is omitted the interview (Group C) settles the kind before the plan is written.
 
 ---
 
@@ -99,12 +101,15 @@ After the scout returns, interview the user **before writing a single line of th
 - What are the key design tradeoffs this plan must resolve? (e.g., protocol vs. struct, operator spelling, macro vs. manual conformance)
 - Are there naming constraints or operator reservations that must be locked in Phase 1 and held across all later phases? (Derive from the scout's NAMING_CONVENTIONS and HARD_CONSTRAINTS fields.)
 - Does this plan require any changes to `Package.swift` dependencies? (**User must approve any dependency changes before they appear in the plan.**)
+- What **release kind** should this plan declare — `major`, `minor`, or `patch`? This is a versioning decision, not a phase-structure one: it sets the bump magnitude the land-time tagger applies to origin's current max tag (Plan 3.2, D1/D4). Default `minor` if the user has no preference; use `--release` if it was passed on invocation.
 
 ### Group C — Phase structure
 
 - How many implementation phases does the user expect? (The plan always ends with an Exports/Docs phase and a Commit & Tag phase.)
 - What is the natural ordering of deliverables — what must exist before what?
 - Is a Phase 0 housekeeping step needed? (Uncommitted work from the prior plan, tag corrections.)
+
+> The plan's **release kind** is settled in Group B (a versioning decision), not here — the Commit & Tag phase records that kind, but the concrete version is assigned at land, not by phase structure.
 
 ### Group D — Correctness and testing
 
@@ -164,6 +169,17 @@ Fill every placeholder from the interview answers — **no `<!-- placeholder -->
 - **Risks & Mitigations** — top risks with recovery paths
 - **Decision Log** — at minimum D1, with the table row AND a prose subsection
 
+Write the plan's **release kind** into the header as a single greppable line — this is the
+canonical, authoritative source of the bump magnitude the land-time tagger reads (Plan 3.2, D2):
+
+```markdown
+> **Release:** <RELEASE>
+```
+
+Use the `RELEASE` value from `parse-args.sh` (or the interview's Group B answer). Write the
+version-target line as `> **Version target:** assigned at land (release: <RELEASE>)` — do **not**
+hard-code a `0.N.0` version, which is no longer derived from the plan number.
+
 Every phase must include:
 
 - **Goal** — one sentence
@@ -172,7 +188,7 @@ Every phase must include:
 - **Steps** — numbered, with canonical Swift code examples where known
 - **Checklist** — ending with fast diagnostics, full build, format, lint, and code-review items
 
-The second-to-last phase is always **Exports, Docs, CHANGELOG** and the last is always **Commit & Tag** (producing the version tag from `parse-args.sh`).
+The second-to-last phase is always **Exports, Docs, CHANGELOG** and the last is always **Commit & Tag** (the version tag is computed at land from the declared release kind, not derived from the plan number).
 
 Any open questions from Step 3 go into an **Open Questions** section at the end — not dropped silently.
 
@@ -180,15 +196,19 @@ Any open questions from Step 3 go into an **Open Questions** section at the end 
 
 ## Step 5 — Register in plans/INDEX.md
 
-After writing the plan file, register it in the index:
+After writing the plan file, register it in the index with the declared release kind — not a
+concrete version. The row's version stays pending until the plan lands:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
 bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
-    add <N> "<confirmed plan title>" <VERSION>
+    add <N> "<confirmed plan title>" --release <RELEASE>
 ```
 
-Use the plan ID (`PLAN`), the title confirmed in Step 3, and the version (`VERSION`) from `parse-args.sh`.
+Use the plan ID (`PLAN`), the title confirmed in Step 3, and the release kind (`RELEASE`) from
+`parse-args.sh`. `add` records the row with `Version = — (pending)` and `Release = <kind>`; the
+concrete version is filled at land time by `complete` from the tag URL. The plan file header
+written in Step 4 is the authority for the release kind (D2), and the index row mirrors it.
 
 ---
 
