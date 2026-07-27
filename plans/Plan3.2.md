@@ -556,3 +556,16 @@ Phase 5 checklist all `[x]`.
   directly. If `plan-implement` or `land-branch` pass any version assumption through to the merge
   step, confirm they forward `RELEASE=` cleanly rather than a derived version. Resolve during
   Phase 4 implementation; escalate to a new phase only if a non-trivial change surfaces.
+
+---
+
+## Implementation History
+
+- `96a21c3` Plan 3.2 · Phase 0 — Housekeeping
+- `8a24136` Plan 3.2 · Phase 1 — Version algebra
+- `d69e143` Plan 3.2 · Phase 2 — Release kind at creation
+- `7c257cd` Plan 3.2 · Phase 3 — INDEX schema
+- `08d91d9` Plan 3.2 · Phase 4 — Land-time wiring
+- `cf0283b` Plan 3.2 · Phase 5 — Exports, Docs, CHANGELOG
+- `31628b2` Plan 3.2 · Phase 6 — Commit & Tag
+- `0505faa` plans/INDEX.md: mark Plan 3.2 complete
