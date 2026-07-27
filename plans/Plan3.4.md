@@ -562,9 +562,9 @@ Phase 6 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Release kind (`patch`) recorded; land-time tag computes to `0.3.4`
+- [x] Working tree clean
+- [x] Commit created with correct message format
+- [x] Release kind (`patch`) recorded; land-time tag computes to `0.3.4`
 - [ ] `git describe --tags HEAD` == `0.3.4` after land
 
 ---

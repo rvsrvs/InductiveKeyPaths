@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 7] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Create the release commit; the concrete `0.3.4` tag is computed at land from the declared release kind (`patch`) on top of the current max tag `0.3.3` (Plan 3.2 land-time versioning).
+
+### Changed
+
+- `plans/Plan3.4.md` — Phase 7 Checklist section marked complete `[x]` for the three land-independent items (working tree clean, commit-message format, release-kind recorded). The final `git describe --tags HEAD == 0.3.4` item is left `[ ]`: it is a post-land assertion the orchestrating workflow's land step (skipped here per the task exceptions) satisfies after the PR merges and `gh-pr-merge` tags the master commit.
+- `CHANGELOG.md` — this Phase 7 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–7 complete; `0.3.4` tag pending on merge".
+
+### Build
+
+- N/A — markdown-only release-commit phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/markdown-review` on the two changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues and `vale` 0 errors/warnings/suggestions. The release kind (`patch`) is recorded by the `> **Release:** patch` header already present in `plans/Plan3.4.md`, which `gh-pr-merge`'s `plan-final-tag.sh` reads at land time to compute `0.3.4` on top of `0.3.3` — no additional recording is required in this phase. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow, so no tag is created locally and the branch is not pushed/merged here; (2) the substantive Phase 0–6 work is already committed on a clean tree, so this "Commit & Tag" phase's own change set is limited to the Phase 7 checklist mark and this CHANGELOG entry; (3) the post-land `git describe` checklist item is left `[ ]` rather than pre-marked `[x]`, since marking it now would assert an untrue post-merge state; (4) `plans/INDEX.md` is left unedited — adding/advancing the Plan 3.4 index row is the domain of `plan-archive` (post-merge), and Phase 7's Steps name no INDEX edit.
+
 ## [Plan 3.4 — Phase 6] — 2026-07-27
 
 ### Context
@@ -3696,7 +3712,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
-| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–6 complete) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
