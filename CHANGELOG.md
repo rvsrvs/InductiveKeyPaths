@@ -4,6 +4,160 @@
 
 ---
 
+## [Plan 3 — Phase 6] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Create the `0.3.0` release commit and mark the plan ledger; the annotated `0.3.0` tag lands on the master merge commit via the merge flow.
+
+### Changed
+
+- `plans/Plan3.md` — Phase 6 checklist: "Working tree clean" and "Commit created with correct message format" marked `[x]`.
+- `CHANGELOG.md` — the Evolution-series overall-progress table advances the Plan 3 row to "Phases 0–6 complete".
+
+### Build
+
+- N/A — release-commit phase; no Swift source, `Package.swift`, or public API changed. `BuildProject` confirmed a clean, warning-free build of the release tree before committing. Assumptions (conservative, unattended run): (1) Step 14 of `phase-implement` (land the branch — push, PR, review, merge, tag) is handled by the orchestrating workflow, so this phase performs no push/PR/merge and creates no local tag; the annotated `0.3.0` tag lands on the master merge commit per the project tagging flow. (2) The Phase 6 checklist items "Tag `0.3.0` on the master merge commit" and "`plans/INDEX.md` Plan 3 row marked complete with PR + tag links" are left unchecked because they depend on that post-merge flow (`gh-pr-merge` / `plan-archive`), which runs after this commit; marking them now would record links that do not yet exist. (3) `plans/INDEX.md` is therefore left with the Plan 3 row status `in-progress` and tag `—`; `plan-archive` advances it to `complete` with PR + tag links after the merge.
+
+---
+
+## [Plan 3 — Phase 5] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Finalise the public API surface, update documentation, and record the CHANGELOG entry.
+
+### Changed
+
+- `Vision.md` — the "Optics as Instances of a Single GADT" status table now marks `InductiveWritableKeyPath` (lens) as **shipped** (was "Plan 3"); the Plan 3 roadmap section's `WritableKeyPathOperations` description now states that `set`/`modify` (which take `inout Root`) live as concrete `Leaf`/`Branch` methods exposed through the `Getter`/`Setter`/`Lens` hierarchy rather than on the `@BorrowedWitness` operations protocol; the module-map macro row adds `#inductiveWritable`.
+- `GeneralizedAlgebraicDataTypes.md` — §5.4 drops the `*(Plan 3)*` tag and corrects the operations-protocol description (only `get` on the protocol; `set`/`modify` concrete) and the composed-path recovery (`keyPath` via `step.appending(path: tail.keyPath)`, not `writePath`); §5.9's macro table describes `@Lens` as writable-by-default with a `readOnly: true` opt-out (was mutable-focus detection) and updates `@Lens(keyPath:)`'s result type; §5.11's Phase D checklist is marked shipped (`0.3.0`) with each item advanced to `[x]` and reworded to the delivered API (`get`-only operations protocol, `Getter`/`Setter`/`Lens` hierarchy, `readOnly:` opt-out, the distinctly named `#inductiveWritable(_:)` term-former).
+- `plans/Plan3.md` — Phase 5 checklist items marked `[x]`.
+- `CHANGELOG.md` — the Evolution-series overall-progress table advances the Plan 3 row to "Phases 0–5 complete".
+
+### Build
+
+- N/A — documentation-only phase; no Swift source, `Package.swift`, or public API signature changed (the `public` audit in Step 1 and the DocC audit in Step 2 confirmed every writable-family symbol — `Getter`/`Setter`/`Lens`, `InductiveWritableKeyPath`/`Signature`, `WritableKeyPathOperations`, the `InductiveWritableKeyPathElement`/`Visitor` typealiases, `ComponentPathReflecting`, the `Leaf`/`Branch` domain-op members, and the `#inductiveWritable`/`@Lens(readOnly:)` macro declarations — is already `public` and DocC-commented from Phases 1–3, so no source edit was needed). Assumptions (conservative, unattended run): (1) Steps 1–2 (public + DocC audit) required no code change because prior phases already documented and exported the full surface; the audit was performed by inspection and is recorded here rather than as a diff. (2) `/context-review` (Step 4) audits CLAUDE.md / skill / hook / allow-list drift and requires the `Agent` subagent-dispatch tool, which is unavailable in this environment; this phase changed only two reference-doc markdown files, so no context-efficiency drift is in scope and no Must-fix items can arise from its diff. (3) The single "Evolution series — overall progress" table in `CHANGELOG.md` serves as both the "Evolution series progress table" and the "overall-progress table" the plan's Step 5 names. (4) Bug `68da14b` (stale `vision-consistency-review` checklist, Step 6) is noted, not blocked on. (5) The two N/A checklist items (no new skills; no stale skill references) are trivially satisfied — this phase touches no skills.
+
+---
+
+## [Plan 3 — Phase 4] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Migrate existing `@Lens` call sites and macro-expansion snapshots to the writable default, add a writable demo, and verify the lens laws.
+
+### Added
+
+- `Tests/InductiveMacroTests/MacroExpansionTests.swift` — a new `InductiveWritableMacroExpansionTests` suite pinning `#inductiveWritable(_:)` expansion into `InductiveWritableKeyPath.Leaf`/`Branch` (leaf, two-hop, three-hop, and the explicit-root diagnostic). The read-only `InductiveMacro` suite is unchanged.
+- `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — new `@Lens` cases: `readOnly: true` (one-hop and three-hop, emitting the read-only `InductiveKeyPath.*`), `readOnly: false` (emitting writable), a generic-form `readOnly: true` case, and a `nonLiteralReadOnly` diagnostic case.
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — a writable-by-default `WritableCompanyHub` `@Lens` fixture and a `LensLawTests` suite verifying the three lens laws (get∘set, set∘get, set∘set) plus in-place `modify`.
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — a writable-lens demo inlined into `runDependentTypeExamples`, exercising `get`/`set`/`modify` through `WritableCompanyHub.value`.
+
+### Changed
+
+- `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — re-snapshotted the seven existing `@Lens` expansions to the writable-by-default output (`InductiveWritableKeyPath.Leaf`/`Branch`); the two diagnostic snapshots are unchanged.
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — the read-only-intent algebra fixtures (`CompanyDivisionRegionHub`, `AlternateDivisionPath`, `ViaBase3`, `ViaParentInt`) now pass `readOnly: true`, so they keep yielding `InductiveKeyPath` getter values under the writable default.
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift`, `Sources/KeyPathAlgebraExamples/KeyPathAlgebraExamples.swift` — read-only-intent example `@Lens` fixtures pass `readOnly: true`; a new writable fixture backs the demo.
+- `Tests/KeyPathAlgebraTests/OpticProtocolTests.swift` — updated a now-stale comment (the writable `@Lens` macro shipped in Phase 3).
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; `RunAllTests` passes 260/260; `swiftformat` and `swiftlint` clean; low-effort code-review found no new violations. Assumptions (conservative, unattended run): (1) macro-expansion snapshots were re-recorded via `MACRO_TESTING_RECORD=all swift test` and the diff hand-verified — only the intended `InductiveKeyPath` → `InductiveWritableKeyPath` namespace flip and the new-case additions changed. (2) The three lens laws were verified through the passing `LensLawTests` runtime suite rather than the `/law-verify` skill, which requires an Agent/subagent-dispatch tool unavailable in this environment; the runtime tests are equivalent concrete verification. (3) The writable demo was inlined into the existing `runDependentTypeExamples` runner rather than added as a separate top-level free function, to avoid introducing a new instance of the example-runner free-function pattern; the pre-existing runner's `check-prohibited.sh` flag is the codebase-wide example-runner convention and out of scope. (4) No Agent/subagent-dispatch tool is available, so the Phase Scout and code-review reviewer were run inline against the same corpus rather than via a dispatched agent.
+
+---
+
+## [Plan 3 — Phase 3] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Make `@Lens` writable-by-default with a `readOnly:` opt-out, parameterize the GADT-expression builder by namespace, and add the additive writable term-former.
+
+### Added
+
+- `Sources/OpticsMacros/InductiveWritableMacro.swift` — the `ExpressionMacro` backing the writable term-former; emits `InductiveWritableKeyPath.Leaf`/`Branch` constructors from a composed `WritableKeyPath` literal. A distinctly named macro rather than a `#inductive(writable:)` overload (see the note under Changed).
+- `Sources/InductiveKeyPath/Macros.swift` — the `#inductiveWritable(_:)` freestanding-macro declaration returning `any InductiveWritableKeyPathElement<Root, Value>`; the read-only `#inductive(_:)` declaration is unchanged.
+
+### Changed
+
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — `ExprSyntax(inductiveKeyPath:components:)` gains a `namespace:` parameter (default `"InductiveWritableKeyPath"`) threaded through every recursive tail call and down into the internal `inductiveKeyPathLeaf`/`inductiveKeyPathBranch` helpers, which previously hard-coded `"InductiveKeyPath"` and dropped any threaded argument. The two families' `Leaf`/`Branch` constructors are now emitted by the same builder.
+- `Sources/OpticsMacros/LensAttachedMacro.swift` — `@Lens` is now writable-by-default: it emits the `InductiveWritableKeyPath` namespace unless `readOnly: true` is passed (D1). `readOnly:` is parsed as a boolean literal; a non-literal argument is diagnosed with the new `readOnlyMustBeLiteral` case.
+- `Sources/KeyPathAlgebra/AttachedMacros.swift` — both `@Lens` overloads gain `readOnly: Bool = false`; doc-comments describe the writable default and the `let`-hop compiler error that directs a caller to `readOnly: true`.
+- `Sources/OpticsMacros/InductiveMacro.swift` — bare `#inductive(_:)` now passes `namespace: "InductiveKeyPath"` explicitly so its read-only expansion is unchanged despite the builder's new writable default.
+- `Sources/OpticsMacros/Plugin.swift` — registers `InductiveWritableMacro`.
+- **Deviation note:** Plan D2/Step 4 specify a `#inductive(writable:)` labeled overload. Adding a second overload of the `inductive` freestanding-macro name defeats Swift's type-directed re-expansion — the front-end then type-checks bare `#inductive(_:)` at its declared existential return type instead of inlining the concrete `Leaf`/`Branch`, breaking existing read-only call sites that feed `some InductiveKeyPathElement` (e.g. `ObserverPatternExamples.swift`). The writable term-former is therefore delivered as the distinctly named `#inductiveWritable(_:)`, honoring D2's intent (additive opt-in, read-only default untouched) but not the exact `writable:` spelling. Filed as bug `176e874` (deferred); Phase 4/5 must use `#inductiveWritable`.
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; `swiftformat` and `swiftlint` clean; low-effort code-review found no violations. Assumptions (conservative, unattended run): (1) the writable term-former is spelled `#inductiveWritable(_:)` rather than `#inductive(writable:)` due to the Swift overloaded-freestanding-macro limitation above; (2) the syntax builder's `namespace:` default is `"InductiveWritableKeyPath"` per the plan's Step 1 signature, with every existing caller passing the namespace explicitly so no read-only call site changes behavior; (3) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and code-review reviewer were run inline against the same corpus rather than via a dispatched agent; (4) macro-expansion snapshot re-recording is deferred to Phase 4 (as the plan specifies), so the existing `KeyPathExpansionTests` are expected to fail at runtime until Phase 4 — Phase 3's gate is `BuildProject`, not `RunAllTests`.
+
+---
+
+## [Plan 3 — Phase 2] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Introduce `Getter`/`Setter`/`Lens`, conform the two product families, and extend the `componentKeyPaths` path algebra to the writable family without adding operator spellings.
+
+### Added
+
+- `Sources/InductiveKeyPath/OpticHierarchy.swift` — the `Getter` → `Setter: Getter` → `Lens: Setter` optic protocol hierarchy (D5 / `GeneralizedAlgebraicDataTypes.md` §5.8). The protocols carry no `Next`; they operate at the `(Root, Value)` level.
+- `Sources/InductiveKeyPath/OpticHierarchy+Conformances.swift` — `InductiveKeyPath.Leaf`/`Branch: Getter` (read-only) and `InductiveWritableKeyPath.Leaf`/`Branch: Lens` (read-write); requirement witnesses live beside each family's other domain operations.
+- `Sources/TypeFamilies/ComponentPathReflecting.swift` — the shared `componentKeyPaths` bound both `KeyPathOperations` and `WritableKeyPathOperations` refine. The path algebra is redefined over this single protocol (D4 / Q2), so one set of operator spellings covers both key-path families and cross-family comparison.
+- `Tests/KeyPathAlgebraTests/OpticProtocolTests.swift` — `OpticHierarchyTests` (Getter/Lens get/set/modify round-trip) and `CrossFamilyAlgebraTests` (a writable path and a read-only path with the same `componentKeyPaths` are `~=`, superpath/subpath, and classify `.equal`/`.superpath`/`.subpath`).
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath+Conformances.swift` — added the `get(_:)` witness to `InductiveKeyPath.Leaf`/`Branch` completing their `Getter` conformance.
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift`, `Sources/InductiveKeyPath/InductiveWritableKeyPathElement.swift` — both operations protocols now refine `ComponentPathReflecting`; `componentKeyPaths` is restated locally so the `@BorrowedWitness` vtable surface is unchanged.
+- `Sources/KeyPathAlgebra/InductiveKeyPath+Comparable.swift`, `Sources/KeyPathAlgebra/InductiveKeyPath+ExtensionalEquality.swift`, `Sources/KeyPathAlgebra/KeyPathRelationship.swift` — `isSuperpath`/`isSubpath`, `>=`/`<=`/`>`/`<`, `>=~`/`<=~`/`>~`/`<~`, `~=`, and the `KeyPathRelationship` init now range over `some ComponentPathReflecting` instead of `some InductiveKeyPathElement` — same spellings, keyed on `componentKeyPaths`, now covering the writable family and cross-family comparison. The same-type `~=` overload is constrained `ComponentPathReflecting & Equatable` so it still out-ranks the stdlib `~=<T: Equatable>`.
+
+### Build
+
+- Clean build ✓ — `swift build` reports zero errors and zero warnings; `swiftformat` and `swiftlint` clean; full test suite passes; low-effort code-review found no violations. Assumptions (conservative, unattended run): (1) the D4/Q2 algebra-generalization mechanism was implemented as a shared `ComponentPathReflecting` protocol bound (the plan's preferred "generalize over the shared requirement" option) rather than thin parallel conformances; (2) `ComponentPathReflecting` was placed in `TypeFamilies` (imported by every family and the algebra) so both operations protocols can refine it without a dependency cycle; (3) the read-only `get(_:)` witness was added to `InductiveKeyPath.Leaf`/`Branch` (the `Getter` requirement) — previously only `keyPath` existed; (4) the `check-prohibited.sh` "top-level free func" flags on the algebra operators are the sanctioned operator-overload exception (an operator cannot be an `init`/computed property) and pre-existed identically at HEAD — Phase 2 only re-typed their parameters; (5) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and code-review reviewer were run inline against the same corpus rather than via a dispatched agent.
+
+---
+
+## [Plan 3 — Phase 1] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Generate the `InductiveWritableKeyPath` family from a bare `Signature` enum over a `WritableKeyPath` step, with a hand-written `WritableKeyPathOperations` protocol and the value-semantics/domain residue that completes the conformance.
+
+### Added
+
+- `Sources/InductiveKeyPath/InductiveWritableKeyPathElement.swift` — the `@BorrowedWitness`-decorated `WritableKeyPathOperations` operations protocol (observable `keyPath: WritableKeyPath`, `componentKeyPaths`, `match`, and read-side `get`), plus the `InductiveWritableKeyPathElement = InductiveWritableKeyPath.Induction` and `InductiveWritableKeyPathVisitor = InductiveWritableKeyPath.Visitor` typealiases.
+- `Sources/InductiveKeyPath/InductiveWritableKeyPath.swift` — the caseless `InductiveWritableKeyPath` namespace enum with the `@GADT(namespace:operations:)` `Signature<Root, Next, Value>` spec (`leaf`/`branch` over a `WritableKeyPath` step), mirroring `InductiveKeyPath` exactly but for the writable step.
+- `Sources/InductiveKeyPath/InductiveWritableKeyPath+Conformances.swift` — domain operations (`keyPath` via `step.appending(path:)`, cut-eliminated `componentKeyPaths`, `get`), the write-side `set`/`modify`, and the `@unchecked Sendable`/`Equatable`/`Hashable` value-semantics witnesses completing the generated `Leaf`/`Branch` conformance to `Induction`.
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; `swiftformat` and `swiftlint` clean; low-effort code-review found no violations. Assumptions (conservative, unattended run): (1) `set`/`modify` were placed as concrete methods on `Leaf`/`Branch` rather than on the `@BorrowedWitness` `WritableKeyPathOperations` protocol as Phase 1 Step 1 literally spelled them, because both take `inout Root`, which `@BorrowedWitness` rejects as a hard `.inoutParameterError` (a borrowed witness holds an immutable pointer). This is the plan's own Risk-row-1 fallback ("fall back … and log a bug rather than redesign") and mirrors the `CasePathOperations` precedent of carrying only non-`inout` domain operations on the witness protocol; the read-side `get` (no `inout`) stays on the protocol. Logged as deferred git-bug `f3f6fac`. (2) No Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and code-review reviewer were run inline against the same corpus rather than via a dispatched agent.
+
+---
+
+## [Plan 3 — Phase 0] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Confirm the reconciled reference docs and the design spec are present and consistent, and orient from the plan ledger — the Vision/GADT reconciliation is already committed, so this phase verifies rather than redoes it.
+
+### Changed
+
+- `plans/Plan3.md` — all three Phase 0 checklist items marked `[x]` after verification.
+
+### Build
+
+- N/A — verification-only housekeeping phase; no Swift source, `Package.swift`, or public API touched. Verified: (1) the reconciliation commits are present on `wt/vision` (`23e2030` reconciliation, `0223253` placeholder fixes — the rebased equivalents of the plan's referenced `bfed111`/`28a8a23`), and the design spec `docs/specs/2026-07-26-lens-writable-selection-design.md` exists; (2) `Vision.md` §"Plan 3" and `GeneralizedAlgebraicDataTypes.md` §5.4/§5.8/§5.11 carry the `@GADT`/`Signature`/`WritableKeyPathOperations` writable-lens form in timeless present tense, with no `OpticPathTypes`/`WritableLensTypes` residue and no `as of Plan N` markers (the one `OpticPathTypes` grep hit is a deliberate negative assertion that no such type-level hierarchy exists); (3) `plans/INDEX.md` has the Plan 3 row (in-progress, 0.3.0) and the Plan 2.16 row is complete and untouched. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so pre-flight orientation was read inline rather than via a dispatched Phase Scout; (3) the plan's prerequisite commit hashes are treated as content references (matched to their rebased equivalents) rather than literal SHAs, since the worktree was rebased onto latest `origin/master` at pre-flight; (4) build/code-review/format/lint gates are trivially N/A as no Swift or bash source changed.
+
+---
+
 ## [Plan 2.16 — Phase 7] — 2026-07-26
 
 ### Context
@@ -2946,7 +3100,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

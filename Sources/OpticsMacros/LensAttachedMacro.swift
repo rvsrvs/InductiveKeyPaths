@@ -11,6 +11,7 @@ enum LensAttachedDiagnostic: DiagnosticMessage {
     case requiresExplicitRootType
     case mustBeAttachedToStruct
     case unsupportedComponent(String)
+    case readOnlyMustBeLiteral
 
     var message: String {
         switch self {
@@ -22,6 +23,8 @@ enum LensAttachedDiagnostic: DiagnosticMessage {
                 "@Lens can only be applied to a struct"
             case let .unsupportedComponent(raw):
                 "@Lens does not support '\(raw)' — only stored-property access is supported in v1"
+            case .readOnlyMustBeLiteral:
+                "@Lens readOnly: must be a boolean literal (true or false)"
         }
     }
 
@@ -35,6 +38,8 @@ enum LensAttachedDiagnostic: DiagnosticMessage {
                 MessageID(domain: "LensAttachedMacro", id: "mustBeAttachedToStruct")
             case .unsupportedComponent:
                 MessageID(domain: "LensAttachedMacro", id: "unsupportedComponent")
+            case .readOnlyMustBeLiteral:
+                MessageID(domain: "LensAttachedMacro", id: "readOnlyMustBeLiteral")
         }
     }
 
@@ -93,7 +98,24 @@ public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
             return []
         }
 
-        let gadtExpr = ExprSyntax(inductiveKeyPath: rootType, components: components)
+        // @Lens is writable-by-default (a lens); `readOnly: true` opts back to the read-only
+        // InductiveKeyPath getter family (D1). `readOnly:` must be a boolean literal — the macro
+        // cannot evaluate a runtime expression.
+        let namespace: String
+        if let readOnlyArg = args.first(where: { $0.label?.text == "readOnly" }) {
+            guard let literal = readOnlyArg.expression.as(BooleanLiteralExprSyntax.self) else {
+                context.diagnose(Diagnostic(
+                    node: Syntax(readOnlyArg.expression),
+                    message: LensAttachedDiagnostic.readOnlyMustBeLiteral
+                ))
+                return []
+            }
+            namespace = literal.literal.tokenKind == .keyword(.true) ? "InductiveKeyPath" : "InductiveWritableKeyPath"
+        } else {
+            namespace = "InductiveWritableKeyPath"
+        }
+
+        let gadtExpr = ExprSyntax(inductiveKeyPath: rootType, components: components, namespace: namespace)
 
         let valueDecl = VariableDeclSyntax(
             modifiers: DeclModifierListSyntax([

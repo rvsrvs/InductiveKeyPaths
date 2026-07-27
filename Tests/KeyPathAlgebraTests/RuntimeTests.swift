@@ -4,18 +4,28 @@ import Testing
 
 // MARK: - @Lens macro fixtures for KeyPathAlgebra tests
 
-@Lens(keyPath: \Company.division.region.hub)
+// These fixtures back the read-only path-algebra and Getter tests (componentKeyPaths ordering,
+// `.keyPath` navigation, cross-family comparison against a writable path). Their intent is
+// read-only, so they opt out of the writable-by-default with `readOnly: true`, yielding
+// `InductiveKeyPath` getter values (D1).
+
+@Lens(keyPath: \Company.division.region.hub, readOnly: true)
 struct CompanyDivisionRegionHub {}
 
-@Lens(keyPath: \Company.division)
+@Lens(keyPath: \Company.division, readOnly: true)
 struct AlternateDivisionPath {}
 
 /// Two siblings from GrandParent — different first hops, used to verify classify → .unrelated.
-@Lens(keyPath: \GrandParent.base3.i)
+@Lens(keyPath: \GrandParent.base3.i, readOnly: true)
 struct ViaBase3 {}
 
-@Lens(keyPath: \GrandParent.parent1.i)
+@Lens(keyPath: \GrandParent.parent1.i, readOnly: true)
 struct ViaParentInt {}
+
+/// Writable-by-default `@Lens` fixture — its `value` is an `InductiveWritableKeyPath` lens
+/// (every hop of `\Company.division.region.hub` is a `var`). Backs the lens-law tests.
+@Lens(keyPath: \Company.division.region.hub)
+struct WritableCompanyHub {}
 
 // MARK: - Runtime tests (black-box)
 
@@ -136,5 +146,55 @@ struct DependentTypeRuntimeTests {
         let parent1Path = ViaParentInt.value
         #expect(!(base3Path >= parent1Path))
         #expect(!(parent1Path >= base3Path))
+    }
+}
+
+// MARK: - Lens laws (writable @Lens fixture)
+
+/// Verifies the three lens laws for the writable `@Lens` family's `value` (a lawful lens):
+/// get∘set, set∘get, and set∘set.
+@Suite("Lens laws")
+struct LensLawTests {
+    private func makeCompany(city: String) -> Company {
+        Company(division: Division(region: Region(hub: Hub(city: city))))
+    }
+
+    /// get∘set: setting a value then getting it returns that value.
+    @Test
+    func getSet_returnsSetValue() {
+        let lens = WritableCompanyHub.value
+        var company = makeCompany(city: "Singapore")
+        let newHub = Hub(city: "Tokyo")
+        lens.set(&company, to: newHub)
+        #expect(lens.get(company).city == "Tokyo")
+    }
+
+    /// set∘get: setting the currently-focused value back leaves the whole `Root` unchanged.
+    @Test
+    func setGet_isIdentity() {
+        let lens = WritableCompanyHub.value
+        var company = makeCompany(city: "Singapore")
+        let before = company.division.region.hub.city
+        lens.set(&company, to: lens.get(company))
+        #expect(company.division.region.hub.city == before)
+    }
+
+    /// set∘set: the second `set` wins — the first written value is overwritten.
+    @Test
+    func setSet_secondWins() {
+        let lens = WritableCompanyHub.value
+        var company = makeCompany(city: "Singapore")
+        lens.set(&company, to: Hub(city: "Tokyo"))
+        lens.set(&company, to: Hub(city: "Nara"))
+        #expect(lens.get(company).city == "Nara")
+    }
+
+    /// `modify` transforms the focus in place, consistent with get∘set.
+    @Test
+    func modify_transformsFocusInPlace() {
+        let lens = WritableCompanyHub.value
+        var company = makeCompany(city: "singapore")
+        lens.modify(&company) { $0.city = $0.city.uppercased() }
+        #expect(lens.get(company).city == "SINGAPORE")
     }
 }

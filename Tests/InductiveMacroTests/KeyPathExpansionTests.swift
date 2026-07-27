@@ -8,7 +8,7 @@ import Testing
     .macros(["Lens": LensAttachedMacro.self], record: RecordingUtilities.recordMode)
 )
 struct KeyPathExpansionTests {
-    // MARK: - Happy-path expansion
+    // MARK: - Happy-path expansion (writable by default)
 
     @Test
     func oneHop_leaf() {
@@ -22,7 +22,7 @@ struct KeyPathExpansionTests {
             public struct Foo {}
 
             extension Foo: DependentTypes {
-                public static let value = InductiveKeyPath.Leaf(step: \\Company.division, name: "division")
+                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, name: "division")
             }
             """
         }
@@ -40,7 +40,7 @@ struct KeyPathExpansionTests {
             public struct Foo {}
 
             extension Foo: DependentTypes {
-                public static let value = InductiveKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveKeyPath.Leaf(step: \\.region, name: "region"))
+                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveWritableKeyPath.Leaf(step: \\.region, name: "region"))
             }
             """
         }
@@ -58,7 +58,63 @@ struct KeyPathExpansionTests {
             public struct CompanyDivisionRegionHub {}
 
             extension CompanyDivisionRegionHub: DependentTypes {
+                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveWritableKeyPath.Branch(step: \\.region, name: "region", tail: InductiveWritableKeyPath.Leaf(step: \\.hub, name: "hub")))
+            }
+            """
+        }
+    }
+
+    // MARK: - readOnly: opt-out (emits the read-only InductiveKeyPath getter family)
+
+    @Test
+    func readOnly_oneHop_leaf() {
+        assertMacro {
+            """
+            @Lens(keyPath: \\Company.division, readOnly: true)
+            public struct Foo {}
+            """
+        } expansion: {
+            """
+            public struct Foo {}
+
+            extension Foo: DependentTypes {
+                public static let value = InductiveKeyPath.Leaf(step: \\Company.division, name: "division")
+            }
+            """
+        }
+    }
+
+    @Test
+    func readOnly_threeHop_branch_branch_leaf() {
+        assertMacro {
+            """
+            @Lens(keyPath: \\Company.division.region.hub, readOnly: true)
+            public struct CompanyDivisionRegionHub {}
+            """
+        } expansion: {
+            """
+            public struct CompanyDivisionRegionHub {}
+
+            extension CompanyDivisionRegionHub: DependentTypes {
                 public static let value = InductiveKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveKeyPath.Branch(step: \\.region, name: "region", tail: InductiveKeyPath.Leaf(step: \\.hub, name: "hub")))
+            }
+            """
+        }
+    }
+
+    @Test
+    func readOnly_false_emitsWritable() {
+        assertMacro {
+            """
+            @Lens(keyPath: \\Company.division, readOnly: false)
+            public struct Foo {}
+            """
+        } expansion: {
+            """
+            public struct Foo {}
+
+            extension Foo: DependentTypes {
+                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, name: "division")
             }
             """
         }
@@ -83,6 +139,23 @@ struct KeyPathExpansionTests {
         }
     }
 
+    @Test
+    func nonLiteralReadOnly_emitsDiagnostic() {
+        assertMacro {
+            """
+            @Lens(keyPath: \\Company.division, readOnly: someFlag)
+            public struct Foo {}
+            """
+        } diagnostics: {
+            #"""
+            @Lens(keyPath: \Company.division, readOnly: someFlag)
+                                                        ┬───────
+                                                        ╰─ 🛑 @Lens readOnly: must be a boolean literal (true or false)
+            public struct Foo {}
+            """#
+        }
+    }
+
     // MARK: - Generic type-argument form
 
     @Test
@@ -97,7 +170,7 @@ struct KeyPathExpansionTests {
             public struct Foo {}
 
             extension Foo: DependentTypes {
-                public static let value = InductiveKeyPath.Leaf(step: \\Company.division, name: "division")
+                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, name: "division")
             }
             """
         }
@@ -108,6 +181,24 @@ struct KeyPathExpansionTests {
         assertMacro {
             """
             @Lens<Company>(keyPath: \\.division.region.hub)
+            public struct CompanyDivisionRegionHub {}
+            """
+        } expansion: {
+            """
+            public struct CompanyDivisionRegionHub {}
+
+            extension CompanyDivisionRegionHub: DependentTypes {
+                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveWritableKeyPath.Branch(step: \\.region, name: "region", tail: InductiveWritableKeyPath.Leaf(step: \\.hub, name: "hub")))
+            }
+            """
+        }
+    }
+
+    @Test
+    func genericArg_readOnly_threeHop() {
+        assertMacro {
+            """
+            @Lens<Company>(keyPath: \\.division.region.hub, readOnly: true)
             public struct CompanyDivisionRegionHub {}
             """
         } expansion: {

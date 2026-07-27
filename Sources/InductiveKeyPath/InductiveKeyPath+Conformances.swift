@@ -26,6 +26,11 @@ public extension InductiveKeyPath.Leaf {
         name == "self" ? [] : [name]
     }
 
+    /// Reads the focused `Value` out of `root` (the ``Getter`` requirement).
+    func get(_ root: Root) -> Value {
+        root[keyPath: keyPath]
+    }
+
     static func ==(lhs: Self, rhs: Self) -> Bool {
         lhs.step == rhs.step && lhs.name == rhs.name
     }
@@ -47,6 +52,11 @@ public extension InductiveKeyPath.Branch {
     /// This branch's own component name (identity-eliminated) followed by the tail's components.
     var componentKeyPaths: [String] {
         (name == "self" ? [] : [name]) + tail.componentKeyPaths
+    }
+
+    /// Reads the focused `Value` out of `root` (the ``Getter`` requirement).
+    func get(_ root: Root) -> Value {
+        root[keyPath: keyPath]
     }
 
     static func ==(lhs: Self, rhs: Self) -> Bool {

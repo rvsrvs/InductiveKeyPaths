@@ -79,6 +79,8 @@ public struct InductiveMacro: ExpressionMacro {
             return .fatalErrorPlaceholder
         }
 
-        return ExprSyntax(inductiveKeyPath: rootType, components: components)
+        // Bare `#inductive(_:)` is read-only across the algebra (D2); the writable opt-in is the
+        // separate `#inductive(writable:)` term-former backed by ``InductiveWritableMacro``.
+        return ExprSyntax(inductiveKeyPath: rootType, components: components, namespace: "InductiveKeyPath")
     }
 }
