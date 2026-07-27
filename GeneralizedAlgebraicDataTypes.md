@@ -188,11 +188,11 @@ public enum InductivePath<Root, Value> {
 }
 ```
 
-The current workaround is to promote `Next` to the enum's own type parameters
-and then type-erase the recursive child using an existential:
+The naive workaround promotes `Next` to the enum's own type parameters
+and then type-erases the recursive child using an existential:
 
 ```swift
-// Current (InductiveKeyPath.swift):
+// Naive existential encoding (the GADT structs below replace it):
 public enum InductiveKeyPath<Root, Next, Value> {
     case branch(
         keyPath: KeyPath<Root, Next>,
@@ -881,8 +881,8 @@ composing a lens with a prism (or from optional property access `?.`):
 public struct InductiveAffineTraversal<Root, Next, Value> {
     public let preview: (Root) -> Value?
     public let set:     (Root, Value) -> Root
-    // Inductive prefix path (to the optional boundary):
-    public let prefixPath: InductiveKeyPath<Root, Next, ???>
+    // Inductive prefix path (the lens up to the optional boundary at `Next`):
+    public let prefixPath: any InductiveKeyPathElement<Root, Next>
 }
 ```
 
@@ -899,7 +899,7 @@ public struct InductiveTraversal<Root, Collection: Swift.Collection, Element>
     where Collection.Element == Element
 {
     // The lens path to the collection:
-    public let collectionPath: InductiveKeyPath<Root, ???, Collection>
+    public let collectionPath: any InductiveKeyPathElement<Root, Collection>
     // How to reconstruct Root with a new collection:
     public let setCollection:  (Root, Collection) -> Root
     // The operations derived from these:
@@ -938,14 +938,18 @@ rule — the compiler enforces the lattice:
 Protocol extension methods:
 
 ```swift
-extension InductiveKeyPath {
-    public func then<KP: InductiveKeyPath<Value, ?, ?>>(
-        _ other: KP
-    ) -> some InductiveKeyPath<Root, ?, KP.Value> { ... }
+extension InductiveKeyPathElement {
+    // lens ∘ lens → lens
+    public func then<Other: InductiveKeyPathElement>(
+        _ other: Other
+    ) -> any InductiveKeyPathElement<Root, Other.Value>
+        where Other.Root == Value { ... }
 
-    public func then<CP: InductiveCasePath<Value, ?, ?>>(
-        _ prism: CP
-    ) -> some InductiveAffineTraversal<Root, ?, CP.Value> { ... }
+    // lens ∘ prism → affine traversal
+    public func then<P: InductiveCasePathElement>(
+        _ prism: P
+    ) -> InductiveAffineTraversal<Root, Value, P.Value>
+        where P.Root == Value { ... }
 }
 ```
 
