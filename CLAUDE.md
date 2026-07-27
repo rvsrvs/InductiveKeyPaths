@@ -115,3 +115,9 @@ Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and
 > never in skill prose. AI handles judgment and ambiguity; scripts handle repetition. Decision
 > order: (1) use an existing brew-installable CLI if available; (2) otherwise write a script in
 > `scripts/`.
+
+Two mirrored detect→transform→audit chains keep skills on the right side of this line. A skill
+that has grown too *graphy* (parallel fan-out) is flagged by `/skill-review`, promoted by
+`/workflow-promote`, and audited by `/workflow-review`. A skill that has grown too *deterministic*
+(a repeatable step-flow) is flagged by the scriptability signal in `/skill-review`, extracted by
+`/script-extract`, and audited by `/script-review`.

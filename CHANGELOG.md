@@ -4,6 +4,176 @@
 
 ---
 
+## [Plan 2.16 — Phase 7] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Create the `0.2.16` release commit and annotated tag on the master merge commit.
+
+### Changed
+
+- `plans/Plan2.16.md` — Phase 7 checklist: the two items achievable at commit time (working tree clean; commit created with the correct message format) marked `[x]`; the four post-landing items (plan-final PR merged, `0.2.16` tag on the master merge commit, `git describe` verification, `plans/INDEX.md` archived) left `[ ]` because the orchestrating workflow performs the land/PR/merge/tag/archive steps after this commit, not this phase agent.
+
+### Build
+
+- N/A — release-commit phase; no Swift source, `Package.swift`, or public API touched. This commit closes Plan 2.16's per-phase work; the annotated `0.2.16` tag lands on the master merge commit via `/gh-pr-merge`, and `/plan-archive` marks `plans/INDEX.md` complete — both handled by the orchestrating workflow. Assumptions (conservative, unattended run): (1) per the explicit task exceptions, Step 14 (land the branch) and the plan's land/PR/merge/tag/archive steps (Steps 3, 5, 6) are deferred to the orchestrating workflow, so this agent produces only the release commit; (2) accordingly, the four post-landing checklist items are left `[ ]` rather than pre-marked, since asserting them here would claim work not yet done; (3) no Agent/subagent-dispatch tool is available in this environment, so pre-flight orientation was read inline rather than via a dispatched Phase Scout; (4) build and code-review gates are N/A as no Swift or bash changed.
+
+---
+
+## [Plan 2.16 — Phase 6] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Update CLAUDE.md's repeatable-process section to reference the new detector/transformer pair, record CHANGELOG entries, and pass `/context-review`.
+
+### Changed
+
+- `CLAUDE.md` — the **Repeatable-process principle** section now names the two mirrored detect→transform→audit chains: graphy-ness is flagged by `/skill-review`, promoted by `/workflow-promote`, audited by `/workflow-review`; determinism is flagged by the scriptability signal in `/skill-review`, extracted by `/script-extract`, audited by `/script-review`. Kept as a map — it references the skills rather than inlining their procedures.
+- `AGENTS.md` — added `script-extract` to the orch skill-map table (immediately after `workflow-promote`, its dual), resolving the one `/context-review` Must-fix (a skill present in `.claude/skills/` was absent from the vendor-neutral mirror's map).
+- `.claude/skills/skill-graph/references/skill-graph.{mmd,md,png}` — regenerated via `/skill-graph`. The `script-extract` node now appears in the Orchestration subgraph with the `skill-review → script-extract → script-review` chain; the regeneration also refreshed edges that had drifted since the last render (`gh-pr-merge → plan-archive`, `plan-review → git-commit`, `skill-review → workflow-promote`, and the removal of a stale `wiki-ingest → wiki-lint` edge), matching the current skill bodies per `find-edges.sh`.
+- `plans/Plan2.16.md` — all eight Phase 6 checklist items marked `[x]`.
+
+### Build
+
+- N/A — docs + skills-only phase; no Swift source, `Package.swift`, or public API touched. `/context-review` was run inline against its embedded five-agent criteria (no Agent/subagent-dispatch tool in this environment): the sole Must-fix (`script-extract` absent from AGENTS.md) is fixed; CLAUDE.md is 123 lines (a pre-existing Should-fix, not a new duplicated-procedure violation — the added prose only references skills); `script-extract`'s `description:` is WHEN-only, third person, 232 chars. `/skill-graph` rendered cleanly (`mmdc`, score 9/10 — every node once, arrows caller→callee, subgraph labels match categories). `/markdown-review` clean on CLAUDE.md, AGENTS.md, CHANGELOG.md, and the regenerated `skill-graph.md`. Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so `/context-review` and `/markdown-review` were run inline against their embedded criteria rather than via dispatched subagents; (3) the plan's "CHANGELOG entry for each phase (0–7)" is read as ensuring each completed phase has an entry — Phases 0–5 already did, Phase 7 (tag) is not yet done, so only this Phase 6 entry was added; (4) the drifted graph edges surfaced by `find-edges.sh` were adopted as the source of truth since the skill designates the discovery script as authoritative.
+
+---
+
+## [Plan 2.16 — Phase 5] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Add a scriptability signal to `skill-review`'s Complexity dimension — the dual of graphy-ness — that emits "Should fix: Steps N–M are a repeatable process; extract to `scripts/`" findings, so future extraction candidates are surfaced automatically.
+
+### Added
+
+- `.claude/skills/skill-review/scripts/skill-signals.sh` — new `SCRIPTABILITY_RUN` signal (an awk pass, distinct from the existing raw `SHELL_FENCE_BLOCKS`/`SHELL_COMMAND_LINES`/`REPEATABLE_TOOL_HITS` counts). It reports the length of the longest maximal contiguous run of numbered step-sections that are raw pure mechanism (a `step1→step2→step3` flow of fixed CLI/git the agent re-executes one command at a time), after subtracting the three disqualifiers from `extract-recipe.md`: MCP-tool steps (`BuildProject`/`RunAllTests`/`XcodeRefresh…`), interleaved judgment (weigh/interpret/decide/assess), and user-consent gates (pause/confirm/ask the user). A step already collapsed to a lone `scripts/*.sh` invocation, or a state-mutating VCS/remote action (`git commit|push|tag|merge`, `gh pr merge|create`), is excluded — so an already-extracted skill reports `0`. Only deterministic query/derivation commands (`grep`/`find`/`jq`/`sed`/`awk`, `git rev-parse|log|ls-remote|show`, `gh pr view|list`, pipes into `jq`/`grep`/`sed`) count toward a run.
+- `.claude/skills/skill-review/tests/skill-signals.bats`, `tests/run-tests.sh`, `tests/lib/test-utils.bash` — bats suite (4/4 passing): a positive fixture (an un-extracted three-step mechanism run → fires, run ≥ 2), a negative judgment/MCP/consent-gated fixture (→ stays silent, 0), and two regression assertions that the Phase 2–4 extracted `git-commit` and `gh-pr-merge` now report `SCRIPTABILITY_RUN=0` (closing the transformer→detector loop from Decision D2). The fixture builds an isolated git repo under `.claude/skills/<name>/` and runs the real signals script against it.
+- `.claude/skills/skill-review/tests/fixtures/scriptable-skill/SKILL.md`, `tests/fixtures/judgment-skill/SKILL.md` — the positive and negative fixtures.
+
+### Changed
+
+- `.claude/skills/skill-review/references/criteria.md` — added `SCRIPTABILITY_RUN` to the signal→dimension map, a Complexity-cue sentence, and a new "Scriptability (dual of graphy-ness)" criterion section as a sibling to workflow-shape: the three disqualifiers, the extracted/action exclusions, and the severity rule (`SCRIPTABILITY_RUN ≥ 2` → **Should fix**, run of 1 → **Informational**, never **Must fix**), recommending `/script-extract`.
+- `.claude/skills/skill-review/SKILL.md` — the "Review criteria" map now names the Complexity dimension (graphy-ness + scriptability) and its two remedies (`/workflow-promote`, `/script-extract`) in the dimension order.
+- `plans/Plan2.16.md` — all eight Phase 5 checklist items marked `[x]`.
+
+### Build
+
+- N/A — bash + skills-only phase; no Swift source, `Package.swift`, or public API touched. Per the plan's Global Constraints, `/script-review` (shellcheck `--severity=style` + shfmt `-i 4 -ci` + structural + tests) is the designated review gate for the modified `skill-signals.sh` and passed with zero Must/Should-fix (4/4 tests). `/skill-review` (fast) on the modified `skill-review` is clean: SDO/body/scriptability all pass, `SCRIPTABILITY_RUN=0`, `VALE_ERRORS=0` (the two vale imperative suggestions are on the pre-existing quoted example table in `criteria.md`, mapped to Info). `/markdown-review` is clean on all four changed/added markdown files (markdownlint 0 issues; vale 0 errors/0 warnings). A newly surfaced extraction candidate — `gh-pr-create` Steps 2–5 report `SCRIPTABILITY_RUN=3` — was logged as git-bug `18eb94a` (`out-of-scope`) rather than implemented, per the plan's Non-Goals. Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout, `/script-review`, and `/skill-review` were run inline against the embedded criteria and orientation corpus rather than via dispatched subagents; (3) `git-push`'s isolated single mechanism step (`SCRIPTABILITY_RUN=1`) is treated as clean since a run of 1 is Informational-only, not a flagged finding; (4) state-mutating `git`/`gh` action commands are treated as the action/consent layer that stays in the skill (never a derivation to extract), so they are excluded from and disqualify a run — this keeps the extracted `gh-pr-merge` merge/tag actions from re-firing the signal.
+
+---
+
+## [Plan 2.16 — Phase 4] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Extract the CLI pre-flight logic duplicated between `git-commit` and `git-push` into a single shared `.claude/scripts/cli-preflight.sh`, covering only the CLI-runnable checks (examples/format/lint) — not build/test, which are MCP-backed and stay in the skills.
+
+### Added
+
+- `.claude/scripts/cli-preflight.sh` — the shared CLI-only pre-flight gate. `set -euo pipefail` on line 2, `REPO` via `git rev-parse`, all messages to stderr, shellcheck (`--severity=style`) and shfmt (`-i 4 -ci`) clean. Runs the deterministic subset both skills shared: the example executables listed under `## Example executables` in `.claude/PROJECT.md` (each must exit 0), `swiftformat .` (rewrites in place), then `swiftlint` (zero violations). Report-only apart from swiftformat's own in-place rewrite — it does not stage, commit, or touch the index; the caller owns that. Missing `swiftformat`/`swiftlint` degrades that step to a non-blocking Should-fix advisory; an absent/empty PROJECT.md examples section skips the examples step. The MCP-backed `BuildProject`/`RunAllTests` are the MCP disqualifier and stay as prose in each skill.
+- `.claude/scripts/tests/cli-preflight.bats`, `tests/run-tests.sh`, `tests/lib/test-utils.bash` — bats suite (5/5 passing) invoking the script in isolation: a clean fixture (examples + format + lint all pass → exit 0), an empty examples section (examples skipped → exit 0), a dirty fixture with a failing example (→ exit 1), a dirty fixture with a swiftlint violation (→ exit 1), and tool-missing degradation (absent swiftformat/swiftlint → advisory, exit 0). The fixture prepends a stub-bin dir carrying `swift`/`swiftformat`/`swiftlint` stubs so the script's pass/fail branching is exercised hermetically; the missing-tool case scrubs `PATH` to a controlled core-utility set.
+
+### Changed
+
+- `.claude/skills/git-commit/SKILL.md` — Steps 3 (Examples), 4 (Format), 5 (Lint) collapsed into a single `## 3–5. CLI pre-flight` invocation of `cli-preflight.sh` plus a one-line description; the MCP build (Step 1) and tests (Step 2) stay as prose above it. The re-staging of `swiftformat`-reformatted files stays in the skill (the script leaves git untouched); the staging note and Portability note now reference the CLI pre-flight (Steps 3–5).
+- `.claude/skills/git-push/SKILL.md` — Step 6's post-rebase pre-flight rewritten to keep `BuildProject`/`RunAllTests` as prose and invoke the shared `cli-preflight.sh` for the examples/format/lint subset; the reformatted-file commit and the Portability note updated accordingly. The duplication with `git-commit` is removed — both now call one script.
+- `plans/Plan2.16.md` — all seven Phase 4 checklist items marked `[x]`.
+
+### Build
+
+- N/A — bash + skills-only phase; no Swift source, `Package.swift`, or public API touched. Per the plan's Global Constraints, `/script-review` (shellcheck + shfmt + structural + tests) is the designated review gate for this dogfood phase and passed with zero Must/Should-fix; the Swift build and `code-review` gates are N/A. `/markdown-review` (markdownlint + vale error-level) is clean on both changed `SKILL.md` files (the single vale LeadIns warning is on a pre-existing, untouched `git-push` line and is out of scope for this behavior-preserving extraction). End-to-end run of `cli-preflight.sh` against the real repo ran both example executables, `swiftformat` (0 files reformatted), and `swiftlint` (0 violations) to exit 0 — the same observable outcome the inline Steps 3–5 produced. Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and `/script-review` were run inline against the embedded criteria and orientation corpus rather than via dispatched subagents; (3) the shared test dir was placed at `.claude/scripts/tests/` (mirroring the skill-local `tests/` layout) since no shared-scripts test location existed; (4) example targets are parsed from PROJECT.md's `## Example executables` bullets, matching the wording the inline `git-commit` Step 3 used to locate them.
+
+---
+
+## [Plan 2.16 — Phase 3] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Extract `gh-pr-merge`'s plan-final phase detection and Dewey version-tag derivation from skill prose into a script that reports its verdict for the skill to act on.
+
+### Added
+
+- `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` — the extracted Step 3 plan-final detection + version-tag derivation. `set -euo pipefail` on line 2, `REPO` via `git rev-parse`, errors to stderr, shellcheck (`--severity=style`) and shfmt (`-i 4 -ci`) clean. Deterministic derivation only: parses a PR title `Plan M · Phase N — <Title>` (or explicit `--plan`/`--phase`), resolves `plans/PlanM.md` (reusing `.claude/scripts/parse-plan-id.sh` for the Dewey id→file step; letter-suffixed ids resolved directly), finds the highest-numbered phase via `sort -V`, and emits `IS_PLAN_FINAL=true|false` and (when final) `VERSION_TAG` per the Dewey rule in `.claude/PROJECT.md` (integer `N`→`0.N.0`, decimal `N.M`→`0.N.M`, letter `Na`→`0.N.1`). Report-only — the `git tag`, squash merge, and any consent stay in the skill.
+- `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats`, `tests/run-tests.sh`, `tests/lib/test-utils.bash` — bats suite (6/6 passing) covering a mid-plan phase (not final, no `VERSION_TAG`), a plan-final integer plan (`0.2.0`), a plan-final Dewey sub-plan (`0.2.16`), PR-title parsing reproducing `0.2.15` on the 2.15 final, an unparseable title (exit 1), and a missing plan file (exit 1).
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/SKILL.md` — Step 3 trimmed from an inline title-fetch + five-item derivation list to a single `plan-final-tag.sh` invocation whose `IS_PLAN_FINAL`/`VERSION_TAG` verdict the skill consumes; Step 6 tags with the derived `VERSION_TAG`. The merge (Step 4) and tag (Step 6) actions and the consent/judgment gates are unchanged — only the deterministic derivation moved into the script.
+- `plans/Plan2.16.md` — all seven Phase 3 checklist items marked `[x]`.
+
+### Build
+
+- N/A — bash + skills-only phase; no Swift source, `Package.swift`, or public API touched. Per the plan's Global Constraints, `/script-review` (shellcheck + shfmt + structural + tests) is the designated review gate for this dogfood phase and passed with zero Must/Should-fix; the Swift build and `code-review` gates are N/A. `/markdown-review` (markdownlint + vale error-level) is clean on the changed `SKILL.md` with zero warnings. The derivation reproduces `0.2.15` on the 2.15 final PR title (Step 5). Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and `/script-review` were run inline against the embedded criteria and orientation corpus; (3) the script supports both `--title` (production path) and `--plan`/`--phase` (test/direct path), a conservative superset of the plan's "input the PR title (or plan id)" wording; (4) tests exercise the real committed `Plan2.md` and `Plan2.16.md` for stable, non-fixture max-phase lookups.
+
+---
+
+## [Plan 2.16 — Phase 2] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Extract `git-commit`'s inline markdown-lint (`--fix` + re-stage) and vale prose-check bash (Steps 8–9) into a script invoked by the skill — resolving the live repeatable-process violation — with byte-for-byte identical observable behavior.
+
+### Added
+
+- `.claude/skills/git-commit/scripts/markdown-gate.sh` — the extracted Steps 8–9 gate. `set -euo pipefail` on line 2, `REPO` via `git rev-parse`, errors to stderr, shellcheck/shfmt (`-i 4 -ci`) clean. Preserves the inline exit-code semantics exactly: markdownlint `--fix` + re-stage + fail-closed structure check, then vale error-level-only prose block; missing `markdownlint-cli2`/`vale`/`jq` degrades to a non-blocking Should-fix advisory. Gates the staged ACM markdown set with no args, or an explicit file list (used by the test).
+- `.claude/skills/git-commit/tests/markdown-gate.bats`, `tests/run-tests.sh`, `tests/lib/test-utils.bash` — bats suite (6/6 passing) exercising: no-markdown, a fixable structure violation (asserting the repaired file is re-staged), an unfixable structure violation (blocks), a vale error-level Terminology finding (blocks), and clean markdown. The fixture repo copies the real `.markdownlint*`, `.vale.ini`, and `.vale/styles/` so the gate resolves the same config.
+
+### Changed
+
+- `.claude/skills/git-commit/SKILL.md` — Steps 8–9 collapsed from two inline bash blocks into a single `markdown-gate.sh` invocation plus a one-line gate description; no inline lint/vale bash remains. The Portability note now points at the gate's graceful degradation instead of "skip Step 8".
+- `.claude/skills/script-extract/references/extract-recipe.md` — filled the `git-commit` Steps 8–9 worked before/after example (previously a placeholder), completing the recipe's canonical reference pair.
+- `plans/Plan2.16.md` — all seven Phase 2 checklist items marked `[x]`.
+
+### Build
+
+- N/A — bash + skills-only phase; no Swift source, `Package.swift`, or public API touched. Per the plan's Global Constraints, `/script-review` (shellcheck + shfmt + structural + tests) is the designated review gate for this dogfood phase and passed with zero Must/Should-fix; the Swift build and `code-review` gates are N/A. `/markdown-review` (markdownlint + vale error-level) is clean on both changed markdown files with zero warnings. End-to-end gate re-run on the real staged `git-commit/SKILL.md` reproduced the pre-extraction outcome (clean, exit 0). Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and `/script-review` were run inline against the embedded criteria and orientation corpus rather than via dispatched subagents; (3) `markdown-gate.sh` re-stages only files tracked in the index (guarded via `git ls-files --error-unmatch`) — a safe refinement over the inline prose's unconditional `git add`, since git-commit's staged markdown is always tracked, so the git-commit-path behavior is unchanged while ad-hoc test fixtures are not staged into the caller's index.
+
+---
+
+## [Plan 2.16 — Phase 1] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Create the `script-extract` transformer skill — the dual of `workflow-promote` — that turns a deterministic run of skill-prose steps into a script and trims the skill body to invoke it.
+
+### Added
+
+- `.claude/skills/script-extract/SKILL.md` — new transformer skill. `description:` is WHEN-only, third person, 232 chars (< 500). Body (462 words, < 2,000) mirrors `workflow-promote`: confirm the candidate (a maximal contiguous pure-mechanism run) minus the three disqualifiers, extract via the CLI-first decision order, trim the skill body to invoke the script, and hand off to `/script-review`.
+- `.claude/skills/script-extract/references/extract-recipe.md` — the extract recipe (dual of `wrap-recipe.md`): core scriptability signal, the three disqualifiers (MCP-tool steps, interleaved judgment, user-consent gates), the CLI-first decision order, keep-vs-replace table, script-authoring requirements, and a placeholder for the `git-commit` Steps 8–9 before/after (filled in Phase 2).
+- `.claude/skills/script-extract/graph.{md,mmd,png}` — focused local invocation graph (`script-extract --> script-review`), generated by the `skill-review` post-review step.
+
+### Build
+
+- N/A — skills-only phase; no Swift source, `Package.swift`, public API, or bash scripts were touched, so the Swift build, `code-review`, and `script-review` gates are all N/A this phase (no bash was produced to review). `/skill-review` (fast) returned Ready with no findings; `/markdown-review` (markdownlint + vale) is clean on all new markdown. Assumptions (conservative, unattended run): (1) per the phase-implement exception for this run, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and the fast `skill-review` agent were run inline against the embedded criteria and orientation corpus rather than via dispatched subagents; (3) `find-edges.sh` reports a `script-extract --> skill-review` edge, but that reference is a back-trigger (skill-review recommends script-extract), not an invocation, so it was correctly excluded from the focused graph per the skill-graph "verify each edge in context" rule.
+
+---
+
+## [Plan 2.16 — Phase 0] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Confirm Plan 2.15 landed and is tagged `0.2.15`, the working tree is clean, and the implementation learnings have been read before Phase 1 begins.
+
+### Changed
+
+- `plans/Plan2.16.md` — marked all four Phase 0 "Housekeeping" checklist items `[x]`: worktree pre-flight gate exited 0 (with `--rebase`, up to date with `origin/master`), the working tree was clean, the `0.2.15` tag is present and `plans/INDEX.md` shows Plan 2.15 `complete`, and `.claude/learnings.md` was read.
+- `CHANGELOG.md` — this entry.
+
+### Build
+
+- N/A — housekeeping/verification phase only; no Swift source, `Package.swift`, public API, scripts, or skill bodies touched, so Swift build, `script-review`, and `skill-review` gates are all N/A; `markdown-review` applies only to this CHANGELOG entry and the Plan2.16.md checklist edit. Assumptions (conservative, unattended run): (1) per the phase-implement exception for this run, Step 14 (land the branch) is deferred to the orchestrating workflow and not performed here; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout was run inline against the embedded orientation corpus rather than via a dispatched subagent.
+
+---
+
 ## [Plan 2.15 — Phase 9] — 2026-07-26
 
 ### Context
@@ -2775,6 +2945,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
+| Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

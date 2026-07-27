@@ -172,6 +172,7 @@ Skills grouped by category (canonical groupings in
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
 | `workflow-create` | Scaffold a new `.claude/workflows/*.js` orchestration script |
 | `workflow-promote` | Promote a workflow-shaped skill to a workflow script |
+| `script-extract` | Extract a deterministic step-flow from a skill body into a script (dual of `workflow-promote`) |
 | `workflow-review` | Review a `.claude/workflows/*.js` script for correctness |
 
 ### util — Utilities

@@ -19,3 +19,4 @@
 | [2.13](Plan2.13.md) | @GADT Macro Redesign: Induction Scaffolding Generation | 0.2.13 | complete | [0.2.13](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.13) |
 | [2.14](Plan2.14.md) | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | 0.2.14 | complete | [0.2.14](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.14) |
 | [2.15](Plan2.15.md) | Knowledge-Preserving wiki-* Skill Suite (Obsidian + GitHub Wiki) | 0.2.15 | complete | [0.2.15](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.15) |
+| [2.16](Plan2.16.md) | Scriptability Review + script-extract Skill | 0.2.16 | complete | [0.2.16](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.16) |

@@ -85,20 +85,28 @@ build/test/format/lint sub-steps below entirely and proceed directly to Step 7. 
 rebase in Step 5 still runs.
 
 A rebase can break the build or tests even when it completes cleanly (e.g. two branches
-independently modified the same function). Run the full pre-flight sequence from
-`git-commit` before pushing:
+independently modified the same function). Run the full pre-flight sequence before pushing.
+
+The MCP-backed build and test steps stay here as prose (bash cannot invoke them):
 
 1. **Build** — `BuildProject`. Zero errors and zero warnings required.
 2. **Tests** — `RunAllTests`. Zero failures required.
-3. **Examples** — run both example executables from the package root; require exit 0.
-4. **Format** — `swiftformat .`. If any files are reformatted, commit them before pushing:
 
-   ```bash
-   git add <reformatted-files>
-   git commit -m "swiftformat after rebase"
-   ```
+The CLI-runnable subset — examples, `swiftformat`, `swiftlint` — is the same gate
+`git-commit` runs; both invoke the shared script:
 
-5. **Lint** — `swiftlint`. Zero violations required.
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/cli-preflight.sh"
+```
+
+A non-zero exit is a hard stop (an example crashed or swiftlint reported a violation). The
+script rewrites files with `swiftformat` in place but leaves git untouched — if it
+reformatted any files, commit them before pushing:
+
+```bash
+git add <reformatted-files>
+git commit -m "swiftformat after rebase"
+```
 
 Abort and report on any failure. Do not push a broken state.
 
@@ -139,6 +147,6 @@ Verify the pushed commits appear in the remote log. Report the pushed SHA(s).
 
 ## Portability
 
-For projects without `swiftformat` or `swiftlint`, skip those sub-steps in Step 6 and
-note the omission. For projects without Swift Package Manager example executables, skip
-the examples sub-step and note the omission.
+For projects without `swiftformat` or `swiftlint`, the shared CLI pre-flight in Step 6 skips
+those sub-steps automatically and notes the omission. For projects without Swift Package
+Manager example executables, it skips the examples sub-step.
