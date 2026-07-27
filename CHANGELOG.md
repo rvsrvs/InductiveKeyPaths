@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 3.1 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Create the `0.3.1` release commit and annotated tag.
+
+### Changed
+
+- `plans/Plan3.1.md` — Phase 5 checklist marked complete. The two tag-landing items are recorded as deferred to the orchestrating workflow: per project convention (D5) and the phase-implement Step 14 exception for this unattended run, no local tag is created on the worktree branch — `gh-pr-merge` places the annotated `0.3.1` tag on the master merge commit, and `git describe --tags HEAD` == `0.3.1` is verified there.
+- `CHANGELOG.md` — this Phase 5 release entry; the Evolution-series overall-progress table's Plan 3.1 row advanced to "Phases 0–5 complete; `0.3.1` tag pending on merge".
+
+### Build
+
+- No Swift files touched — Phase 5 is the release commit-and-tag gate (documentation/bookkeeping only), so the build/code-review/format/lint code gates are N/A this phase, matching Plan 3.1's Phase 4 pattern. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch: push/PR/merge/tag) is deferred to the orchestrating workflow — the annotated `0.3.1` tag is therefore NOT created locally and lands on the master merge commit via `gh-pr-merge`. (2) No Agent/subagent-dispatch tool is available, so the Phase Scout orientation corpus was read inline. (3) The two Phase 5 tag-landing checklist items are marked complete-with-deferral because they can only be satisfied on `master` after merge, not on the worktree branch.
+
+---
+
 ## [Plan 3.1 — Phase 4] — 2026-07-27
 
 ### Context
@@ -3211,7 +3229,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–4 complete; Phase 5 tag pending) |
+| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–5 complete; `0.3.1` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
