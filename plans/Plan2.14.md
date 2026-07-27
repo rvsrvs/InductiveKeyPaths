@@ -238,6 +238,14 @@ Phase 0 checklist all `[x]`.
 >    (copyable) base is both sufficient and necessary. OQ2 (mutable witness) is not exercised by the
 >    five read-only call sites — the read-only provider suffices.
 >
+>    > **REPEALED by Plan 3.1 D4 (`0.3.1`).** Finding #2 was recorded against the dogfooded
+>    > `.none` families, which never use `witness: .borrowed`, so the constraint never applied to
+>    > the mode it names. `BorrowedWitnessProviding` is now `~Copyable & ~Escapable`: the
+>    > `withBorrowedWitness` default pins a `borrowing self` via the `~Copyable`-generalized
+>    > `withUnsafePointer(to:)` overload (no copy required) and is constrained to `Self: ~Copyable`.
+>    > This is a backward-compatible widening — the `Copyable` shipping conformers stay legal. See
+>    > Plan 3.1 Decision Log D4. Finding #1 stands unchanged.
+>
 > Phase 2 adopts this spelling for the authoritative `BorrowedWitnessProviding` (OQ1 resolved). No
 > hand-written production code was touched; the spike file is compile-only and is removed or promoted
 > in Phase 2.

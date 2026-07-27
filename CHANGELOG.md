@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 3.1 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Finalise the public API surface, correct the design documents that recorded the now-repealed assumptions, record the breaking change, and update the CHANGELOG.
+
+### Changed
+
+- `GADTImplementationNotes.md` — added §8.1 reconciling the "`~Escapable` existentials are architecturally impossible" claim with the Plan 3.1 D3 outcome: a *non-copyable* existential (`any (P & ~Copyable)`) type-checks under Swift 6.4 because the container stays `Escapable`, so §8 (which is about `~Escapable`) is not violated; the shipping `.borrowed` families nonetheless use the split-base fallback (`Inductive` stays `Copyable`) because a `~Copyable` carrier is rejected when embedded in the `Copyable` shipping spec enums.
+- `BorrowedWitnessFeatures.md` — added §0.5 recording that the `BorrowedWitnessProviding` (and its setter-side mirror `MutableBorrowedWitnessProviding`) provider base is now `~Copyable & ~Escapable`, that the `withBorrowedWitness`/`withMutableBorrowedWitness` defaults pin a `borrowing`/`&self` receiver via the `~Copyable`-generalized `withUnsafe*Pointer` overloads, and that the mutable witness's setter slots are `nonmutating set`; notes this repeals Plan 2.14 OQ1 finding #2.
+- `plans/Plan2.14.md` — annotated OQ1 finding #2 with a REPEALED-by-Plan-3.1-D4 note (history preserved, not rewritten): the finding was recorded against `.none` families that never use `.borrowed`, so the `Copyable`-base constraint never applied to that mode; finding #1 stands.
+- `Evolution.md` — added the "Non-Copyable `.borrowed` `@GADT` Families (0.3.1 — Plan 3.1)" section recording the breaking ownership change to `.borrowed`-generated `Induction`/`Visitor`/case structs and the shared bases, with a migration note and the OQ1-repeal cross-reference. The shipping `.none` families are unchanged.
+- `CHANGELOG.md` — this entry; Evolution-series progress table updated to note Phase 4 complete.
+
+### Build
+
+- No Swift files touched — DocC audit (Step 1) confirmed every new public symbol (`MutableBorrowedWitnessProviding`, `GADTWitness`, `GADTStructShape`, the writable-role additions) already carries a DocC comment from Phases 1–3, so no code edit was required; BUILD CHECK is therefore N/A this phase (documentation-only), matching the plan's Phase 4 checklist which marks the build/format/lint code gates N/A when no Swift file is touched. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available, so the Phase Scout orientation corpus was read inline. (3) Step 7 (`/context-review`) and the `markdown-review` gate were run inline against the changed markdown.
+
 ## [Plan 3.1 — Phase 3] — 2026-07-27
 
 ### Context
@@ -3192,7 +3211,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–3 complete) |
+| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

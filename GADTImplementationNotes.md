@@ -208,6 +208,12 @@ Swift's `~Escapable` (SE-0446, Swift 6.2) does NOT enable stack-allocated existe
 
 The fat-pointer "borrowed existential" (`&dyn Trait` in Rust) is not on Swift's roadmap. The `@BorrowedWitness` macro approach in §7 is the correct explicit implementation of this pattern in current Swift.
 
+### 8.1 A non-copyable existential is a distinct case _(Plan 3.1, `0.3.1`)_
+
+The constraint above is about `~Escapable`, and it is unchanged: a `~Escapable` existential remains impossible. It does **not** extend to `~Copyable`. A non-copyable existential — `any (P & ~Copyable)`, where `P` is itself `~Copyable`— _does_ type-check under Swift 6.4: the container stays `Escapable` (so §8 is not violated) but is permitted to hold a non-copyable conformer. Plan 3.1's Phase 0 gate confirmed the carrier shape `protocol E: ~Copyable & ~Escapable {}` / `struct Carrier: ~Copyable { let child: any (E & ~Copyable) }` compiles cleanly under the project flags.
+
+That carrier shape is nonetheless **not** what the `.borrowed` families ship. Phase 1's full build proved a `~Copyable` `Inductive` carrier is not backward-compatible: `Inductive<…>` is embedded as a case payload in the shipping `Copyable` spec enums (`InductiveKeyPath.Signature` etc.), and a `Copyable` enum rejects a non-copyable associated value. Plan 3.1 therefore adopted the fully specified **split-base fallback** (D3): `Inductive` stays `Copyable` with `child: any (InductiveElement & Copyable)`, while `InductiveElement` widens to `~Copyable & ~Escapable` so the non-copyable `.borrowed`-generated `Induction` may refine it. The non-copyable `.borrowed` families simply do not participate in the erased-carrier walk. The lesson: gate a type shape _as used_ (inside its real embedding), not standalone.
+
 ---
 
 ## 9. Embedded Swift Compatibility

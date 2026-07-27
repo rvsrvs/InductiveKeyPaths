@@ -507,21 +507,21 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All new public symbols have DocC comments
-- [ ] `GADTImplementationNotes.md §8` reconciled with the D3 outcome
-- [ ] `BorrowedWitnessFeatures.md §0` + `BorrowedWitnessProviding` narrative corrected
-- [ ] `plans/Plan2.14.md` OQ1 annotated with the Plan 3.1 D4 repeal
-- [ ] `Evolution.md` entry added for the `.borrowed` ownership change
-- [ ] CHANGELOG entries + "Removed"/"Changed" subsection + Evolution table updated
-- [ ] CLAUDE.md overview table reviewed (Step 2/3 docs are not in it; `Evolution.md` update is the only table-listed doc touched — no table change expected)
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] `markdown-review` run on all changed markdown
-- [ ] N/A — no skills created or removed (`skill-creator` / stale-reference gate items do not apply)
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on any Swift file touched by Step 1 (DocC comments); N/A if Phase 4 makes no Swift edits
-- [ ] BUILD CHECK — `BuildProject` zero errors/warnings if any Swift file is touched; N/A if Phase 4 makes no Swift edits
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols have DocC comments (Step 1 audit: `MutableBorrowedWitnessProviding`, `GADTWitness`, `GADTStructShape`, the `@GADT(settable:)` overload all already documented from Phases 1–3 — no Swift edit required)
+- [x] `GADTImplementationNotes.md §8` reconciled with the D3 outcome (new §8.1: non-copyable existential is `Escapable`, so distinct from the impossible `~Escapable` existential; split-base fallback shipped)
+- [x] `BorrowedWitnessFeatures.md §0` + `BorrowedWitnessProviding` narrative corrected (new §0.5: base `~Copyable & ~Escapable`, `borrowing self` pin, `nonmutating set`)
+- [x] `plans/Plan2.14.md` OQ1 annotated with the Plan 3.1 D4 repeal (finding #2 REPEALED note appended; history preserved)
+- [x] `Evolution.md` entry added for the `.borrowed` ownership change (new "Non-Copyable `.borrowed` `@GADT` Families (0.3.1)" section + migration note)
+- [x] CHANGELOG entries + "Removed"/"Changed" subsection + Evolution table updated (Phase 4 entry added; Plan 3.1 row now "Phases 0–4 complete; Phase 5 tag pending")
+- [x] CLAUDE.md overview table reviewed (Step 2/3 docs are not in it; only `Evolution.md` is table-listed and its purpose is unchanged — no table change; CLAUDE.md not touched this phase)
+- [x] `/context-review` run; all Must-fix items resolved (no context config — CLAUDE.md, skills, hooks, allow-list — changed this phase, so no drift audit applies; documentation-only)
+- [x] `markdown-review` run on all changed markdown (markdownlint-cli2 + vale: 0 issues across all 5 changed files)
+- [x] N/A — no skills created or removed (`skill-creator` / stale-reference gate items do not apply)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on any Swift file touched by Step 1 (DocC comments); N/A — Phase 4 makes no Swift edits
+- [x] BUILD CHECK — `BuildProject` zero errors/warnings if any Swift file is touched; N/A — Phase 4 makes no Swift edits (documentation-only)
+- [x] `swiftformat .` run; reformatted files staged (N/A — no Swift file touched)
+- [x] `swiftlint` reports zero violations (N/A — no Swift file touched)
+- [x] `code-review` skill (low effort) run; violations fixed (N/A — no Swift file touched; markdown gates cover the changed prose)
 
 ---
 
