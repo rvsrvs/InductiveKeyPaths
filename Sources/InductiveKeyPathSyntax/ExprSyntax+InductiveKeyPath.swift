@@ -2,7 +2,12 @@ import SwiftSyntax
 
 public extension ExprSyntax {
     /// Primary entry point — generates nested GADT struct constructors.
-    init(inductiveKeyPath root: String?, components: [String]) {
+    ///
+    /// `namespace` selects the GADT family the `Leaf`/`Branch` constructors are emitted into —
+    /// `"InductiveKeyPath"` (read-only, the default) or `"InductiveWritableKeyPath"` (the lens
+    /// family). It is threaded through every recursive tail call and down into the internal
+    /// `inductiveKeyPathLeaf`/`inductiveKeyPathBranch` helpers.
+    init(inductiveKeyPath root: String?, components: [String], namespace: String = "InductiveWritableKeyPath") {
         precondition(!components.isEmpty)
         // Drain consecutive uppercase-leading components into the effective root.
         // SwiftSyntax emits them as components rather than as the root type.
@@ -20,7 +25,7 @@ public extension ExprSyntax {
             // Consumed a type prefix: use identity-branch form so Next is the member type.
             let anchor = ExprSyntax(identityKeyPath: effectiveRoot)
             if props.isEmpty {
-                self = ExprSyntax(inductiveKeyPathLeaf: anchor, name: "self")
+                self = ExprSyntax(inductiveKeyPathLeaf: anchor, name: "self", namespace: namespace)
                 return
             }
             if props.count == 1 {
@@ -29,15 +34,18 @@ public extension ExprSyntax {
                     headName: "self",
                     tail: ExprSyntax(
                         inductiveKeyPathLeaf: ExprSyntax(relativeKeyPath: props[0]),
-                        name: props[0]
-                    )
+                        name: props[0],
+                        namespace: namespace
+                    ),
+                    namespace: namespace
                 )
                 return
             }
             self = ExprSyntax(
                 inductiveKeyPathBranch: anchor,
                 headName: "self",
-                tail: ExprSyntax(inductiveKeyPath: nil, components: props)
+                tail: ExprSyntax(inductiveKeyPath: nil, components: props, namespace: namespace),
+                namespace: namespace
             )
             return
         }
@@ -49,12 +57,17 @@ public extension ExprSyntax {
         }
         switch components.count {
             case 1:
-                self = ExprSyntax(inductiveKeyPathLeaf: head, name: components[0])
+                self = ExprSyntax(inductiveKeyPathLeaf: head, name: components[0], namespace: namespace)
             default:
                 self = ExprSyntax(
                     inductiveKeyPathBranch: head,
                     headName: components[0],
-                    tail: ExprSyntax(inductiveKeyPath: nil, components: Array(components.dropFirst()))
+                    tail: ExprSyntax(
+                        inductiveKeyPath: nil,
+                        components: Array(components.dropFirst()),
+                        namespace: namespace
+                    ),
+                    namespace: namespace
                 )
         }
     }
@@ -104,11 +117,11 @@ public extension ExprSyntax {
 // MARK: - Internal syntax helpers
 
 extension ExprSyntax {
-    // InductiveKeyPath.Leaf(step: <anchor>, name: "<name>")
-    init(inductiveKeyPathLeaf anchor: ExprSyntax, name: String) {
+    // <namespace>.Leaf(step: <anchor>, name: "<name>")
+    init(inductiveKeyPathLeaf anchor: ExprSyntax, name: String, namespace: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(MemberAccessExprSyntax(
-                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
+                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
                 period: .periodToken(),
                 name: .identifier("Leaf")
             )),
@@ -136,11 +149,11 @@ extension ExprSyntax {
         ))
     }
 
-    /// InductiveKeyPath.Branch(step: <head>, name: "<headName>", tail: <tail>)
-    init(inductiveKeyPathBranch head: ExprSyntax, headName: String, tail: ExprSyntax) {
+    /// <namespace>.Branch(step: <head>, name: "<headName>", tail: <tail>)
+    init(inductiveKeyPathBranch head: ExprSyntax, headName: String, tail: ExprSyntax, namespace: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(MemberAccessExprSyntax(
-                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveKeyPath"))),
+                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
                 period: .periodToken(),
                 name: .identifier("Branch")
             )),

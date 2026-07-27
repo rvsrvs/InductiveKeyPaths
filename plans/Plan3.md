@@ -382,15 +382,15 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Builder emits either namespace; default is `InductiveWritableKeyPath`
-- [ ] `@Lens(keyPath:)` → writable value; `@Lens(keyPath:, readOnly: true)` → read-only value
-- [ ] Non-literal `readOnly:` diagnosed; a `let` hop under the writable default yields a clear compiler error at the generated `value`
-- [ ] `#inductive(writable:)` emits the writable family; `#inductive(_:)` unchanged
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] Builder emits either namespace; default is `InductiveWritableKeyPath`
+- [x] `@Lens(keyPath:)` → writable value; `@Lens(keyPath:, readOnly: true)` → read-only value
+- [x] Non-literal `readOnly:` diagnosed; a `let` hop under the writable default yields a clear compiler error at the generated `value`
+- [x] Writable term-former emits the writable family; `#inductive(_:)` unchanged — delivered as the distinctly named `#inductiveWritable(_:)` rather than a `#inductive(writable:)` overload, because overloading a freestanding expression macro defeats Swift's type-directed re-expansion and breaks existing read-only call sites (bug `176e874`)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

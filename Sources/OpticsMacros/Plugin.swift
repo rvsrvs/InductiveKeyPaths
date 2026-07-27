@@ -5,6 +5,7 @@ import SwiftSyntaxMacros
 struct InductiveKeyPathPlugin: CompilerPlugin {
     let providingMacros: [Macro.Type] = [
         InductiveMacro.self,
+        InductiveWritableMacro.self,
         InductiveCasePathMacro.self,
         LensAttachedMacro.self,
         PrismAttachedMacro.self,

@@ -4,6 +4,33 @@
 
 ---
 
+## [Plan 3 — Phase 3] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Make `@Lens` writable-by-default with a `readOnly:` opt-out, parameterize the GADT-expression builder by namespace, and add the additive writable term-former.
+
+### Added
+
+- `Sources/OpticsMacros/InductiveWritableMacro.swift` — the `ExpressionMacro` backing the writable term-former; emits `InductiveWritableKeyPath.Leaf`/`Branch` constructors from a composed `WritableKeyPath` literal. A distinctly named macro rather than a `#inductive(writable:)` overload (see the note under Changed).
+- `Sources/InductiveKeyPath/Macros.swift` — the `#inductiveWritable(_:)` freestanding-macro declaration returning `any InductiveWritableKeyPathElement<Root, Value>`; the read-only `#inductive(_:)` declaration is unchanged.
+
+### Changed
+
+- `Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift` — `ExprSyntax(inductiveKeyPath:components:)` gains a `namespace:` parameter (default `"InductiveWritableKeyPath"`) threaded through every recursive tail call and down into the internal `inductiveKeyPathLeaf`/`inductiveKeyPathBranch` helpers, which previously hard-coded `"InductiveKeyPath"` and dropped any threaded argument. The two families' `Leaf`/`Branch` constructors are now emitted by the same builder.
+- `Sources/OpticsMacros/LensAttachedMacro.swift` — `@Lens` is now writable-by-default: it emits the `InductiveWritableKeyPath` namespace unless `readOnly: true` is passed (D1). `readOnly:` is parsed as a boolean literal; a non-literal argument is diagnosed with the new `readOnlyMustBeLiteral` case.
+- `Sources/KeyPathAlgebra/AttachedMacros.swift` — both `@Lens` overloads gain `readOnly: Bool = false`; doc-comments describe the writable default and the `let`-hop compiler error that directs a caller to `readOnly: true`.
+- `Sources/OpticsMacros/InductiveMacro.swift` — bare `#inductive(_:)` now passes `namespace: "InductiveKeyPath"` explicitly so its read-only expansion is unchanged despite the builder's new writable default.
+- `Sources/OpticsMacros/Plugin.swift` — registers `InductiveWritableMacro`.
+- **Deviation note:** Plan D2/Step 4 specify a `#inductive(writable:)` labeled overload. Adding a second overload of the `inductive` freestanding-macro name defeats Swift's type-directed re-expansion — the front-end then type-checks bare `#inductive(_:)` at its declared existential return type instead of inlining the concrete `Leaf`/`Branch`, breaking existing read-only call sites that feed `some InductiveKeyPathElement` (e.g. `ObserverPatternExamples.swift`). The writable term-former is therefore delivered as the distinctly named `#inductiveWritable(_:)`, honoring D2's intent (additive opt-in, read-only default untouched) but not the exact `writable:` spelling. Filed as bug `176e874` (deferred); Phase 4/5 must use `#inductiveWritable`.
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; `swiftformat` and `swiftlint` clean; low-effort code-review found no violations. Assumptions (conservative, unattended run): (1) the writable term-former is spelled `#inductiveWritable(_:)` rather than `#inductive(writable:)` due to the Swift overloaded-freestanding-macro limitation above; (2) the syntax builder's `namespace:` default is `"InductiveWritableKeyPath"` per the plan's Step 1 signature, with every existing caller passing the namespace explicitly so no read-only call site changes behavior; (3) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and code-review reviewer were run inline against the same corpus rather than via a dispatched agent; (4) macro-expansion snapshot re-recording is deferred to Phase 4 (as the plan specifies), so the existing `KeyPathExpansionTests` are expected to fail at runtime until Phase 4 — Phase 3's gate is `BuildProject`, not `RunAllTests`.
+
+---
+
 ## [Plan 3 — Phase 2] — 2026-07-26
 
 ### Context
@@ -3008,7 +3035,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–2 complete) |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–3 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

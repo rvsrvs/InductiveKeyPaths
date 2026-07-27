@@ -118,3 +118,30 @@ public macro inductive<Root, Value>(
     module: "OpticsMacros",
     type: "InductiveMacro"
 )
+
+/// Constructs an inductive **writable** key path (a lens value) from a composed writable key path
+/// literal — the read-write parallel to ``inductive(_:)``.
+///
+/// Returns the concrete GADT struct: `InductiveWritableKeyPath.Leaf<Root, Value>` for single-hop
+/// paths, `InductiveWritableKeyPath.Branch<Root, Next, Tail>` for multi-hop paths. The returned value
+/// conforms to `InductiveWritableKeyPathElement` and works with all cross-type algebra operators.
+///
+///     let w = #inductiveWritable(\Company.division.region)   // InductiveWritableKeyPath value
+///
+/// This is an additive, distinctly-named term-former: bare ``inductive(_:)`` keeps its read-only
+/// default (D2), since the path algebra it feeds is writability-agnostic and admits `let` hops. It is
+/// spelled `#inductiveWritable` rather than a `writable:` overload of `#inductive` because
+/// overloading a freestanding expression macro defeats Swift's type-directed re-expansion: the
+/// compiler would then type-check bare `#inductive(_:)` at its declared existential return type
+/// instead of inlining the concrete `Leaf`/`Branch` value, breaking existing read-only call sites
+/// that feed `some InductiveKeyPathElement`. A distinct name keeps `#inductive(_:)` byte-for-byte
+/// unchanged. The key path literal must have an explicit root type, and every hop must be writable (a
+/// `let` hop fails to coerce to `WritableKeyPath`). Subscripts and optional-chain components are not
+/// supported in v1.
+@freestanding(expression)
+public macro inductiveWritable<Root, Value>(
+    _ keyPath: WritableKeyPath<Root, Value>
+) -> any InductiveWritableKeyPathElement<Root, Value> = #externalMacro(
+    module: "OpticsMacros",
+    type: "InductiveWritableMacro"
+)
