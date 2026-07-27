@@ -69,7 +69,7 @@ extension BorrowedWitnessExpansionTests {
                     get {
                         _vtable.getValue(_ptr)
                     }
-                    set {
+                    nonmutating set {
                         _vtable.setValue(_ptr, newValue)
                     }
                 }

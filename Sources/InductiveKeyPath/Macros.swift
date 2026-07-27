@@ -59,6 +59,24 @@ public macro GADT<Namespace>(
     type: "GADTMacro"
 )
 
+/// Writable `@GADT(witness: .borrowed)` scaffolding whose generated `Induction` also exposes a
+/// settable requirement, so the family can be mutated through a `~Copyable & ~Escapable`
+/// `MutableBorrowedInduction` obtained inside `withMutableBorrowedWitness(&self)` (Plan 3.1 D6).
+///
+/// `settable:` names a stored field carried by every case; the macro cannot read the `operations:`
+/// protocol's body (only its name), so the settable requirement is named here explicitly and its
+/// type resolved from the spec enum's cases. Only meaningful with `witness: .borrowed`.
+@attached(peer, names: arbitrary)
+public macro GADT<Namespace>(
+    namespace: Namespace.Type,
+    operations: Any.Type,
+    witness: GADTWitness,
+    settable: String
+) = #externalMacro(
+    module: "OpticsMacros",
+    type: "GADTMacro"
+)
+
 // MARK: - @BorrowedWitness
 
 /// Generates zero-heap-allocation borrowed-existential infrastructure for a protocol.

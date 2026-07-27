@@ -102,9 +102,15 @@ public struct GADTMacro: PeerMacro {
             case .borrowed:
                 // The `.borrowed` path emits `~Copyable` scaffolding (Plan 3.1 D2): rebuild the
                 // generation in borrowed-witness mode so tail bounds admit `~Copyable` conformers and
-                // `fold`/`accept`/`visit` case parameters borrow.
+                // `fold`/`accept`/`visit` case parameters borrow. A `settable:` argument selects the
+                // writable role (Plan 3.1 D6): the generated `Induction` gains a `var … { get set }`
+                // requirement and the assembly emits the mutable witness peers.
                 let borrowedGeneration = GADTGeneration(
-                    namespace: namespace, operations: operations, enumDecl: enumDecl, borrowedWitness: true
+                    namespace: namespace,
+                    operations: operations,
+                    enumDecl: enumDecl,
+                    borrowedWitness: true,
+                    settableField: node.gadtSettableArgument
                 )
                 return borrowedPeerDeclarations(for: borrowedGeneration)
         }

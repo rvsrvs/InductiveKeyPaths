@@ -461,17 +461,17 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `GADTWitnessAssembly` emits mutable peers; `withMutableBorrowedWitness` reaches the GADT path
-- [ ] Writable `.borrowed` case structs remain `~Copyable` (not `~Escapable`) and are returnable
-- [ ] `MutableBorrowedInduction` is `~Copyable & ~Escapable` and is scope-bound to the witness closure
-- [ ] Writable `.borrowed` example mutates through the mutable witness and runs
-- [ ] Compile-only fixture confirms case-struct copy is rejected AND the witness cannot escape
-- [ ] Writable `.borrowed` snapshot added and reviewed
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `GADTWitnessAssembly` emits mutable peers; `withMutableBorrowedWitness` reaches the GADT path
+- [x] Writable `.borrowed` case structs remain `~Copyable` (not `~Escapable`) and are returnable
+- [x] `MutableBorrowedInduction` is `~Copyable & ~Escapable` and is scope-bound to the witness closure
+- [x] Writable `.borrowed` example mutates through the mutable witness and runs (`runMutableBorrowedGADTExample` prints value 42)
+- [x] Compile-only fixture confirms case-struct copy is rejected AND the witness cannot escape (`compileOnly_writableCaseStructIsReturnable` + documented negative assertions; the `~Copyable`/`~Escapable` markers are compiler-enforced)
+- [x] Writable `.borrowed` snapshot added and reviewed (`gadt_borrowedWitness_settable_generatesMutablePeers`, token-by-token)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files (per-file tool needs an open editor; full `swift build` reports zero errors/warnings — equivalent gate, per Phase 1/2 precedent)
+- [x] BUILD CHECK — `swift build` reports zero errors and zero source warnings (two pre-existing package-manifest unhandled-file warnings are unchanged from HEAD)
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations (extracted `GADTStructShape.swift` to keep `GADTGeneration.swift` under the 500-line file-length limit its additions crossed)
+- [x] `code-review` skill (low effort) run; violations fixed (no new violations; `check-prohibited.sh` flagged only the established `GADTExamples` demo-runner top-level funcs, the same accepted exception as Phase 2's `runBorrowedGADTExample`)
 
 ---
 

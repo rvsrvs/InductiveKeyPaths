@@ -4,6 +4,37 @@
 
 ---
 
+## [Plan 3.1 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Wire a mutable borrowed witness into the GADT `.borrowed` path so a writable `.borrowed` family can be mutated through a `~Copyable & ~Escapable` `MutableBorrowedInduction` while its case structs stay `~Copyable` (returnable, D6), and demonstrate a setter end-to-end.
+
+### Added
+
+- `Sources/GADTExamples/BorrowedGADTExample.swift` — `WritableBorrowedChainAccessing` domain marker and the `WritableBorrowedChain` namespace whose `@GADT(namespace:operations:witness:.borrowed, settable: "value")` `Signature` exercises the writable role; `runMutableBorrowedGADTExample()` builds the `~Copyable` chain, mutates its `value` through `withMutableBorrowedWitness`, and prints the mutated value (42). A compile-only ownership-assertion block documents the two compiler-enforced invariants (case-struct copy rejected but returnable; witness cannot escape the closure) with `compileOnly_writableCaseStructIsReturnable` as the positive returnable-move witness.
+- `Sources/InductiveKeyPath/Macros.swift` — a `@GADT(namespace:operations:witness:settable:)` overload naming the settable field for the writable `.borrowed` role.
+- `Sources/InductiveCasePathSyntax/GADTStructShape.swift` — the `GADTStructShape` type and the `[String](gadtStoredProperties:…)` helper, extracted verbatim from `GADTGeneration.swift` so that file stays under the 500-line file-length limit its Phase 3 additions crossed (no logic change).
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests+Witness.swift` — `gadt_borrowedWitness_settable_generatesMutablePeers` snapshot pinning the writable expansion (settable requirement on `Induction`, `MutableBorrowedWitnessProviding` refinement, `InductionMutableVTable`/`MutableBorrowedInduction` peers, `static _makeMutableBorrowedWitness` per case, `_makeMutableBorrowedInduction` factory).
+
+### Changed
+
+- `Sources/InductiveCasePathSyntax/GADTGeneration.swift` — `GADTGeneration` gains a `settableField: String?` and a resolved `settableRequirement` (name + type, read from the first case's like-labelled direct field). On the writable `.borrowed` role, `inductionProtocol` inlines a `var <name>: <type> { get set }` requirement and the case-struct stored-property emission renders that field as a `var`. Read paths leave `settableField` nil and are unchanged.
+- `Sources/InductiveCasePathSyntax/GADTSyntax.swift` — `gadtSettableArgument` reads the `@GADT(settable:)` string-literal field name. The macro cannot read the operations protocol's body (only its name), so the settable requirement is named explicitly rather than collected from it.
+- `Sources/OpticsMacros/GADTMacro.swift` — the `.borrowed` arm threads `settableField: node.gadtSettableArgument` into the generation, selecting the writable role.
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — `witnessPeerDecls` also emits `makeMutableVTableDecl`/`makeMutableBorrowedDecl` and a `_makeMutableBorrowedInduction` factory (folded into `_BorrowedWitnessFactory`) when the generated `Induction` carries a settable requirement; `augmentInduction` additionally refines `MutableBorrowedWitnessProviding` and binds `MutableBorrowedWitness`; `augmentStruct` splices the `static _makeMutableBorrowedWitness` primitive. All mutable emission reuses the existing `BorrowedWitnessGeneration` generators (no new hand-written unsafe code, D6).
+- `Sources/OpticsMacros/BorrowedWitnessGeneration.swift` — `makeMutableBorrowedDecl` now emits `nonmutating set` on the mutable witness's properties/subscripts: the setter mutates through the `let` `_ptr`, not the witness's own storage, so it is callable on the `borrowing` witness `withMutableBorrowedWitness` hands to its closure (SE-0519 `MutableRef` semantics). This corrects a latent form: the Phase 1 base default passes the witness `borrowing`, and a `mutating set` could never be called there.
+- `Sources/GADTExamples/main.swift` — invokes `runMutableBorrowedGADTExample()`.
+- `Tests/InductiveMacroTests/BorrowedWitnessExpansionTests+ProtocolFeatures.swift` — mutable snapshot regenerated for the `nonmutating set`.
+- `plans/Plan3.1.md` — Phase 3 checklist marked `[x]`.
+
+### Build
+
+- Clean build ✓ — `swift build` reports zero errors and zero source warnings (two pre-existing package-manifest unhandled-file warnings are unchanged from HEAD); all tests pass (macro suite 64/64, including the new writable snapshot and the unchanged `.none`-family snapshots); `runMutableBorrowedGADTExample()` prints the mutated value 42. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred. (2) No Agent/subagent-dispatch tool is available, so the Phase Scout corpus and `code-review` dispatch were performed inline; `code-review` (low effort) plus `check-prohibited.sh` found no new violations — the only flag is the established `GADTExamples` demo-runner top-level-func exception (same accepted class as Phase 2's `runBorrowedGADTExample`). (3) **Design decision (settable-field threading):** the plan's Step 4 says the writable family's "operations include a mutable requirement," but the `@GADT` macro can only see the operations protocol's *name*, never its body, so a settable requirement cannot be collected from it at expansion time. The conservative resolution is a new opt-in `@GADT(settable:)` argument that names the settable field explicitly; the generated `Induction` inlines it as a `var … { get set }` requirement and each case emits it as a `var`. Read families omit `settable:` and are byte-for-byte unchanged. (4) `makeMutableBorrowedDecl` was changed to `nonmutating set` — a correctness fix for the reused generator (a `borrowing`-witness call site could not otherwise mutate), which re-snapshots the `@BorrowedWitness` mutable expansion but changes no `.none`-family output. (5) `GADTStructShape` was extracted to its own file purely to keep `GADTGeneration.swift` under the swiftlint 500-line file-length warning its additions crossed; the move is verbatim (no logic change).
+
+---
+
 ## [Plan 3.1 — Phase 2] — 2026-07-27
 
 ### Context
@@ -3161,7 +3192,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–2 complete) |
+| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–3 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
