@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Give `context-review` a rightsizing capability — a bash script that estimates the line/token cost of each removable item, plus an optional "80%-cut" stress-test mode (D3), mirroring the paper's headline result (80% of Claude Code's system prompt removed with no regression).
+
+### Added
+
+- `.claude/skills/context-review/scripts/context-size.sh` — advisory wc-based standing-context size estimator (Repeatable-process principle, `references/18-ContextEngineering.md` §18.4). Given a file (and optionally an inclusive 1-based line range) it prints `<label>: N lines, ~M tokens (est.)` — line count from `wc -l`, rough token estimate from chars ÷ 4. It **always exits 0** (missing file, invalid range, or wrong argument count all report a zero estimate rather than blocking), so it can never gate a review. `shellcheck` clean; `shfmt -i 4 -ci` clean.
+- `.claude/skills/context-review/tests/context-size.bats` — hermetic bats suite (fixture under `BATS_TMPDIR`, outside the repo tree) covering the exact line count, the chars ÷ 4 token estimate, the inclusive line-range window, and the three never-block paths (missing file, invalid range, wrong argument count). 6/6 pass.
+- `.claude/skills/context-review/tests/run-tests.sh` — bats runner for the suite, modelled on the sibling skills' runners.
+
+### Changed
+
+- `.claude/skills/context-review/SKILL.md` — added an optional **Rightsizing mode (80%-cut stress test)** subsection to Step 9's report. It is additive and advisory-only: for each `soften-to-principle` / `delete-as-obvious` candidate (Agent F) and each CLAUDE.md-bloat / stale-memory item (Agents A, E), it quotes `context-size.sh`'s estimated saving, ranks candidates largest-saving first, and ends with the stress-test prompt — *"if forced to cut 80% of standing context, what goes first?"* — answered by the ranked list, never an auto-applied cut. Protected invariants (§18.7) never appear on the list. Estimates are labelled as such and never a gate.
+- `plans/Plan3.4.md` — Phase 3 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 3 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–3 complete".
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, or public API touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (on `context-size.sh` + `run-tests.sh`) + `/markdown-review` (on the changed skill): `shellcheck` clean, `shfmt -i 4 -ci` clean, bats 6/6 green, `markdownlint-cli2` 0 issues and `vale` clean on the changed SKILL.md; the script-logic LLM pass confirmed the `printf '%s\n' | wc -l` line count is correct for both trailing-newline and newline-less final lines (command substitution strips one trailing newline, `printf` re-adds exactly one). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/script-review` + `/markdown-review` LLM passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, the reference `18-ContextEngineering.md`, and a sibling script/bats pair directly; (3) the token estimate is asserted at its exact chars ÷ 4 integer value in the bats suite (the "documented tolerance" is zero because the divisor is deterministic), rather than a fuzzy band; (4) OQ3 (token-estimate fidelity) is resolved by shipping the chars ÷ 4 heuristic the plan specifies and labelling it an estimate, deferring any line-only simplification to the Phase 6 dogfood run as the plan directs.
+
 ## [Plan 3.4 — Phase 2] — 2026-07-27
 
 ### Context
@@ -3617,7 +3640,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
-| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–2 complete) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–3 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

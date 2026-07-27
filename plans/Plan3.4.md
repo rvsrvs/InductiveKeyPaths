@@ -400,12 +400,12 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `context-size.sh` added; advisory-only (exit 0), never blocking
-- [ ] bats covers exact line count + tolerance-bounded token estimate; suite passes
-- [ ] Rightsizing mode documented; quotes estimates + poses the 80%-cut question
-- [ ] Output is a ranked candidate list, no auto-edit
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` on the changed script; `markdown-review` on the changed skill; findings fixed
+- [x] `context-size.sh` added; advisory-only (exit 0), never blocking
+- [x] bats covers exact line count + tolerance-bounded token estimate; suite passes
+- [x] Rightsizing mode documented; quotes estimates + poses the 80%-cut question
+- [x] Output is a ranked candidate list, no auto-edit
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` on the changed script; `markdown-review` on the changed skill; findings fixed
 
 ---
 

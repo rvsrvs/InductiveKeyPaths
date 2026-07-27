@@ -309,3 +309,24 @@ If Agent F flagged any protected-invariants allowlist breach (a `soften`/`delete
 an allowlisted rule), that is a **Must fix** row in the table above and must be resolved — the rule
 is re-classified `load-bearing`. If Agent F found no `soften`/`delete` candidates, write:
 "No rule-classification candidates — all standing rules are load-bearing."
+
+### Rightsizing mode (optional 80%-cut stress test)
+
+An optional rightsizing pass ranks the removable candidates by their standing-context cost — the
+`/doctor` analog for context (`coding-standards` → `references/18-ContextEngineering.md` §18.4). It
+is **additive** to this step and **advisory only**: it proposes a ranked cut list a human executes
+in a later change; `context-review` still edits nothing.
+
+When run, for each `soften-to-principle` / `delete-as-obvious` candidate (from Agent F) and each
+CLAUDE.md-bloat / stale-memory item (from Agents A and E), quote the estimated saving from the size
+estimator, then rank the candidates largest-saving first:
+
+```bash
+bash .claude/skills/context-review/scripts/context-size.sh <file> [START END]
+# -> "<file> [START,END]: N lines, ~M tokens (est.)"
+```
+
+The counts are wc-based **estimates** (line count + chars ÷ 4), labelled as such — never precise,
+never a gate. End the mode with the stress-test prompt — *"if forced to cut 80% of standing context,
+what goes first?"* — answered by the ranked candidate list, never an auto-applied cut. Protected
+invariants (§18.7) never appear on this list.
