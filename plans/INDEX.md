@@ -21,3 +21,4 @@
 | [2.15](Plan2.15.md) | Knowledge-Preserving wiki-* Skill Suite (Obsidian + GitHub Wiki) | 0.2.15 | complete | [0.2.15](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.15) |
 | [2.16](Plan2.16.md) | Scriptability Review + script-extract Skill | 0.2.16 | complete | [0.2.16](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.16) |
 | [3](Plan3.md) | InductiveWritableKeyPath: Read-Write Lenses | 0.3.0 | complete | [0.3.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.0) |
+| [3.2](Plan3.2.md) | Land-Time Semantic Versioning: Decouple Version from Plan Number | 0.3.2 | in-progress | — |
