@@ -122,7 +122,7 @@ it was recorded against. Phase 1 repeals it.
 |---|---|---|---|---|
 | D1 | Confine scope to `.borrowed` families; widen the shared base | User: verify the `.borrowed` path first, examine shipping families later | (a) convert all families; (b) read/write shipping only; (c) `.borrowed` only | (c) — plus a **backward-compatible widening** of the shared base so shipping families are untouched |
 | D2 | Ownership map: case type `~Copyable`; witness `~Copyable & ~Escapable` | The rule that decides which suppression lands where | `~Escapable` on the case type; `~Escapable` on the witness only | `~Copyable` on the case type (read + write); `~Escapable` on the witness — read via `BorrowedInduction`, write via `MutableBorrowedInduction` (SE-0519 `Ref`/`MutableRef`) |
-| D3 | `Inductive.child` becomes a non-copyable existential | GADTImplementationNotes §8 says `~Escapable` existentials are impossible; `InductiveElement` must widen to `~Copyable` for a non-copyable `Induction` to refine it | non-copyable existential; split-base; drop carrier | **Non-copyable existential `any (InductiveElement & ~Copyable)` — LOCKED (Phase 0 gate, Swift 6.4).** The gate shape `protocol E: ~Copyable & ~Escapable {}` / `struct Carrier: ~Copyable { let child: any (E & ~Copyable) }` type-checks cleanly under the project flags (`-swift-version 6 -enable-experimental-feature Lifetimes`), as does a variadic `struct Inductive<each Index>: ~Copyable` carrier with a plain `consuming` init. Split-base fallback NOT needed. Phase 1 note: the illustrative `@_lifetime(borrow child)` init in D3's snippet is rejected here (`invalid lifetime dependence on an Escapable result`; `invalid use of borrow dependence with consuming ownership`) because the existential result is Escapable and the param is `consuming` — this is an init-spelling detail deferred to Phase 1 / `swift-ownership-expert`, not a gate failure; a plain `consuming` init compiles. |
+| D3 | `Inductive.child` becomes a non-copyable existential | GADTImplementationNotes §8 says `~Escapable` existentials are impossible; `InductiveElement` must widen to `~Copyable` for a non-copyable `Induction` to refine it | non-copyable existential; split-base; drop carrier | **Non-copyable existential `any (InductiveElement & ~Copyable)` — LOCKED (Phase 0 gate, Swift 6.4).** The gate shape `protocol E: ~Copyable & ~Escapable {}` / `struct Carrier: ~Copyable { let child: any (E & ~Copyable) }` type-checks cleanly under the project flags (`-swift-version 6 -enable-experimental-feature Lifetimes`), as does a variadic `struct Inductive<each Index>: ~Copyable` carrier with a plain `consuming` init. Split-base fallback NOT needed. Phase 1 note: the illustrative `@_lifetime(borrow child)` init in D3's snippet is rejected here (`invalid lifetime dependence on an Escapable result`; `invalid use of borrow dependence with consuming ownership`) because the existential result is Escapable and the param is `consuming` — this is an init-spelling detail deferred to Phase 1 / `swift-ownership-expert`, not a gate failure; a plain `consuming` init compiles. **Phase 1 REVISION — split-base fallback ADOPTED.** The Phase 0 gate proved the non-copyable-existential *carrier shape* type-checks in isolation, but Phase 1's full `BuildProject` proved it is NOT backward-compatible when `Inductive<…>` is embedded as a case payload in the shipping `Copyable` spec enums (`InductiveKeyPath.Signature`, `InductiveWritableKeyPath.Signature`, `InductiveCasePath.Signature`): a `~Copyable` `Inductive` forces those `Copyable` enums to reject the payload (`Associated value … of 'Copyable'-conforming generic enum … has non-Copyable type`). Per Step 5 ("if a shipping family fails, reassess D1") and the fully-specified fallback, `Inductive` stays **`Copyable`** with `child: any (InductiveElement & Copyable)`. `InductiveElement` still widens to `~Copyable & ~Escapable` (Step 1, which builds fine on its own); the non-copyable `.borrowed`-generated families simply do not participate in the erased-carrier walk. Lesson: gate a type shape AS USED (inside its real embedding), not standalone. |
 | D4 | Repeal Plan 2.14 OQ1 finding #2 | It pinned `BorrowedWitnessProviding` as `Copyable` citing `.none` families that never use `.borrowed` | keep Copyable base; make it `~Copyable & ~Escapable` | `~Copyable & ~Escapable`; the `withBorrowedWitness` default pins a `borrowing self` |
 | D5 | Accept a semantically breaking change under `0.3.1` | Suppressing Copyable/Escapable on generated types is breaking, but pre-1.0 | bump to 0.4.0; preserve via extensional algebra; accept under 0.3.1 | Accept under `0.3.1`; record every changed conformance in `Evolution.md` + CHANGELOG "Removed" |
 | D6 | `~Escapable` lives on the witness, never on the case type | A `~Escapable` value cannot be returned from an ordinary function, but path values must be constructed and returned; mutability implies substantial unsafe code | `~Escapable` case structs (`@_lifetime` inits, non-returnable); `~Escapable` only on the borrowed witnesses | Case structs are `~Copyable` for both roles; the setter's region-scoping is the `~Copyable & ~Escapable` `MutableBorrowedInduction`, and the unsafe surface is confined to the reused `MutableBorrowed*` generator |
@@ -331,16 +331,16 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `InductiveElement` is `~Copyable & ~Escapable`
-- [ ] `Inductive` reworked per the Phase 0 D3 outcome; init lifetime-annotated as needed
-- [ ] `BorrowedWitnessProviding` is `~Copyable & ~Escapable`; OQ1 paragraph replaced with D4 rationale
-- [ ] `MutableBorrowedWitnessProviding` added (`~Copyable & ~Escapable`, `withMutableBorrowedWitness` default)
-- [ ] Shipping `.none` families (`InductiveKeyPath`, `InductiveWritableKeyPath`, `InductiveCasePath`) build unchanged
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `InductiveElement` is `~Copyable & ~Escapable`
+- [x] `Inductive` reworked per the Phase 0 D3 outcome; init lifetime-annotated as needed (see note below — D3 split-base fallback adopted: `Inductive` stays `Copyable` with a `Copyable`-constrained existential child; no `@_lifetime` needed)
+- [x] `BorrowedWitnessProviding` is `~Copyable & ~Escapable`; OQ1 paragraph replaced with D4 rationale
+- [x] `MutableBorrowedWitnessProviding` added (`~Copyable & ~Escapable`, `withMutableBorrowedWitness` default)
+- [x] Shipping `.none` families (`InductiveKeyPath`, `InductiveWritableKeyPath`, `InductiveCasePath`) build unchanged
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files (per-file tool unavailable without an open editor; full `BuildProject` reports zero errors/warnings — equivalent gate)
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

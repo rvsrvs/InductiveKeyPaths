@@ -4,6 +4,30 @@
 
 ---
 
+## [Plan 3.1 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Widen the shared base protocols and the `Inductive` carrier to permit non-copyable/non-escapable conformers, re-found `BorrowedWitnessProviding` per D4, and prove the shipping families still build.
+
+### Added
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — `MutableBorrowedWitnessProviding` (`~Copyable & ~Escapable`), the setter-side mirror of `BorrowedWitnessProviding` consumed by Phase 3: an `associatedtype MutableBorrowedWitness: ~Copyable & ~Escapable` and a `mutating func withMutableBorrowedWitness<R>(_:)` default that pins `&self` via `withUnsafeMutablePointer(to:)` and forwards through a `static func _makeMutableBorrowedWitness(_:)` primitive.
+
+### Changed
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — `InductiveElement` widened to `~Copyable & ~Escapable` (Plan 3.1 D1): a backward-compatible widening that permits non-copyable conformers while the existing `Copyable & Escapable` shipping conformers stay legal. `BorrowedWitnessProviding` re-founded as `~Copyable & ~Escapable` (Plan 3.1 D4, repealing Plan 2.14 OQ1 finding #2); its `_makeBorrowedWitness` primitive is now `borrowing func`, its `withBorrowedWitness` default is `borrowing`, and the default is constrained to `Self: ~Copyable` (an Escapable, `~Copyable` conformer — `withUnsafePointer(to:)` has no `~Escapable`-receiver overload). The OQ1 doc paragraph was replaced with the D4 rationale.
+- `plans/Plan3.1.md` — Phase 1 checklist marked `[x]`; Decision Log D3 "Outcome" cell annotated with the Phase 1 revision (see Removed).
+
+### Removed
+
+- `Sources/TypeFamilies/InductiveMarker.swift` — no public symbol removed, but `Inductive.child`'s stored existential is narrowed from `any InductiveElement` to `any (InductiveElement & Copyable)` (Plan 3.1 D3 **split-base fallback**). The Phase 0 gate had locked the non-copyable-existential carrier (`Inductive: ~Copyable`, `child: any (InductiveElement & ~Copyable)`), but Phase 1's full `BuildProject` proved that shape is NOT backward-compatible: `Inductive<…>` is embedded as a case payload in the shipping `Copyable` spec enums (`InductiveKeyPath.Signature` etc.), which a `~Copyable` `Inductive` breaks (`Associated value … of 'Copyable'-conforming generic enum … has non-Copyable type`). Per Step 5, the fully-specified fallback applies: `Inductive` stays `Copyable`; the non-copyable `.borrowed` families do not participate in the erased-carrier walk. This narrowing is breaking only for a caller storing a bare non-copyable-conforming element in `Inductive` (no such shipping caller exists).
+
+### Build
+
+- Clean build ✓ — `BuildProject` (and `BuildProject buildForTesting`) report zero errors and zero warnings across all targets; the shipping `.none` families (`InductiveKeyPath`, `InductiveWritableKeyPath`, `InductiveCasePath`) build unchanged, confirming the widening is backward-compatible. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available in this environment, so the Phase Scout orientation corpus and the `code-review` dispatch were performed inline rather than via a dispatched agent; `code-review` (low effort) plus the prohibited-construct script found no violations. (3) The Phase 0-locked D3 primary (non-copyable existential) was superseded by the plan's own split-base fallback after the shipping-family build failed — the D3 Outcome cell is annotated (not rewritten), and `Inductive` stays `Copyable`; `InductiveElement`/`BorrowedWitnessProviding`/`MutableBorrowedWitnessProviding` are `~Copyable & ~Escapable` as specified. (4) `_makeMutableBorrowedWitness` is `static` (not instance) so it does not re-access `self` inside the `withUnsafeMutablePointer(to: &self)` exclusive-access scope, which otherwise triggers "Overlapping accesses to 'self'"; the mutable primitive shape is otherwise as Phase 1 Step 4 specifies.
+
 ## [Plan 3.1 — Phase 0] — 2026-07-27
 
 ### Context
@@ -3117,7 +3141,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phase 0 complete) |
+| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–1 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
