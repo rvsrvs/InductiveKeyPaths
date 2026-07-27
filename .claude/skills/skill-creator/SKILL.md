@@ -154,6 +154,33 @@ Use the skill on real tasks, notice struggles, improve. Common fixes:
 
 ---
 
+## Authoring a Verification-Type Skill
+
+When the skill being created is a **verification-type skill** — one that runs a check the project
+keeps re-running by hand — decide its placement deliberately and confirm it is not already covered.
+
+**Taxonomy placement lens.** Choose the skill's deployment pattern (standalone / embedded /
+chained / PR-wide) before writing it, picking the narrowest pattern that fits. Do not restate the
+patterns here — see `coding-standards` → `references/19-VerificationLoops.md` §19.1.
+
+**`/verify`-first anti-proliferation nudge.** Before authoring a new verification skill, confirm the
+built-in `/verify` (or an existing review skill) does not already cover the check. Prefer reusing
+the built-in over writing another skill, mirroring the anti-proliferation intent of
+`context-review`.
+
+**Loop-creation checklist.** Once a new loop is warranted, work these five steps:
+
+1. Identify the most frequent manual follow-up you keep re-running.
+2. Try the built-in `/verify` first — write a new skill only if it does not cover the check.
+3. Write the check procedure in plain English.
+4. Implement it via this skill (`skill-creator`) or a hand-authored `SKILL.md`.
+5. Invoke and iterate, then consider chaining it into an existing sequence.
+
+See `coding-standards` → `references/19-VerificationLoops.md` for the deployment-pattern taxonomy
+and the escalation signal that says a manual check has earned a permanent home.
+
+---
+
 ## SDO Audit — Evaluating Existing Skills
 
 To audit a set of existing skills for SDO compliance:

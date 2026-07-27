@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Give `skill-creator` a deliberate placement lens and a loop-creation checklist so verification-type skills are authored with the taxonomy in mind and without redundant reinvention (recs #2 lens, #5).
+
+### Changed
+
+- `.claude/skills/skill-creator/SKILL.md` — a new `## Authoring a Verification-Type Skill` section added after Step 6 (Iterate) and before the SDO Audit section. It carries three additive pieces: (a) a **taxonomy placement lens** that tells the author to choose the skill's deployment pattern (standalone / embedded / chained / PR-wide) deliberately, linking `coding-standards` → `references/19-VerificationLoops.md` §19.1 rather than restating the patterns (interface-over-examples, Plan 3.4); (b) a **`/verify`-first anti-proliferation nudge** to confirm the built-in `/verify` or an existing review skill does not already cover the check before authoring a new one, mirroring the anti-proliferation intent of `context-review`; and (c) a compact **five-step loop-creation checklist** (identify the most frequent manual follow-up → try `/verify` first → write the procedure in plain English → implement via `skill-creator` or a hand-authored `SKILL.md` → invoke, iterate, then consider chaining). The existing 6-step creation process and the Plan-3.4 interface-over-examples note (Step 4) are unchanged — the section is purely additive.
+- `plans/Plan3.5.md` — Phase 4 Checklist section marked complete `[x]` (all five items).
+- `CHANGELOG.md` — this Phase 4 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–4 complete; `0.3.5` tag pending on merge".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings / 0 suggestions on `skill-creator/SKILL.md`. The link pass confirms the new section's references — `coding-standards` → `references/19-VerificationLoops.md` §19.1 (present, verified), the built-in `/verify`, and `context-review` — resolve. The prose pass confirmed the section is additive (Steps 1–6 and the interface-over-examples note unchanged) and that the placement lens links ref 19 rather than restating the taxonomy. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `skill-creator`/`19-VerificationLoops.md` files directly; (3) the new guidance is placed as a standalone `## Authoring a Verification-Type Skill` section after Step 6 rather than interleaved into the numbered process, keeping the 6-step process byte-unchanged per the "additive only" checklist item and avoiding renumbering the existing steps.
+
 ## [Plan 3.5 — Phase 3] — 2026-07-27
 
 ### Context
@@ -3790,7 +3807,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
-| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–3 complete; `0.3.5` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–4 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

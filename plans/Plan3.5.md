@@ -569,11 +569,11 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `skill-creator` gains the taxonomy placement lens, citing ref 19 (no restatement)
-- [ ] Five-step loop-creation checklist added as a compact, linked list
-- [ ] `/verify`-first anti-proliferation nudge added
-- [ ] Existing creation process + interface-over-examples note unchanged (additive only)
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `skill-creator` gains the taxonomy placement lens, citing ref 19 (no restatement)
+- [x] Five-step loop-creation checklist added as a compact, linked list
+- [x] `/verify`-first anti-proliferation nudge added
+- [x] Existing creation process + interface-over-examples note unchanged (additive only)
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 > **Template deviation (markdown/tooling-only phase).** The Swift gate items the plan-template
 > Phase-1+ checklist mandates — `BuildProject` zero-warnings, `XcodeRefreshCodeIssuesInFile`,
