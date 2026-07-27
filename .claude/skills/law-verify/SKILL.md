@@ -37,9 +37,9 @@ Use the Agent tool with this prompt, substituting `<LAWS_FILE>` with the selecte
 > You are an independent verifier. Assume nothing is correct until verified.
 >
 > Read `<LAWS_FILE>` for the complete law definitions, verification snippets, failure modes,
-> and test locations. Focus on all sections in that file.
+> and test locations. Focus on all sections in `<LAWS_FILE>`.
 >
-> 1. Read the source and test files listed in the "Locating the Relevant Tests" section.
+> 1. Read the source and test files listed in the `Locating the Relevant Tests` section of `<LAWS_FILE>`.
 > 2. Use RunCodeSnippet in the context of a test file importing KeyPathAlgebra to run each
 >    verification snippet. Substitute actual project types for any example types.
 > 3. Report PASS or FAIL for each law or property.
@@ -51,5 +51,12 @@ Use the Agent tool with this prompt, substituting `<LAWS_FILE>` with the selecte
 > For PASS rows leave Expected/Actual/Likely cause as `—`.
 > Do not propose fixes — report the Expected-vs-Actual evidence only; fixing is the implementer's
 > job during the phase's reflect-before-fix step.
+>
+> Fail closed: if a verification snippet cannot be compiled or run to completion (after a bounded
+> retry budget of 3 attempts to fix a transient setup error such as a missing import or wrong
+> type substitution), report that law as FAIL with the failure noted under "Likely cause" —
+> never report PASS for a law whose snippet did not execute. Absent positive proof, the
+> verdict is FAIL, not silence (see `coding-standards` →
+> `references/17-WorkflowRouteDiscipline.md` §17.3–17.4).
 
 Report the agent's verdict to the user.

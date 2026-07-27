@@ -122,7 +122,9 @@ Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and
 > Any step that must execute identically on every invocation belongs in a script or a CLI tool —
 > never in skill prose. AI handles judgment and ambiguity; scripts handle repetition. Decision
 > order: (1) use an existing brew-installable CLI if available; (2) otherwise write a script in
-> `scripts/`.
+> `scripts/`. Route functions stay small: deterministic branching lives in code, judgment lives
+> in agents — see `coding-standards` → `references/17-WorkflowRouteDiscipline.md`. Mechanism
+> scripts are bash only (`.sh`); Workflow orchestration `.js` files are the sole exception.
 
 Two mirrored detect→transform→audit chains keep skills on the right side of this line. A skill
 that has grown too *graphy* (parallel fan-out) is flagged by `/skill-review`, promoted by

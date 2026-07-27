@@ -90,6 +90,27 @@ tests in the same commit (per `git-commit` pre-flight Step 6).
 
 ---
 
+## Step 3b — Route-contract check
+
+If a changed script contains a **decision function** — a small pure route function of state
+that emits a branch label (a `route_after_*`-shaped function; see
+`coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.1) — its
+route/state-transition contract must be verified with `route-verify`. Invoke `/route-verify`
+against the script and its contract fixture:
+
+```bash
+bash .claude/skills/route-verify/scripts/assert-route.sh <script.sh> <fixture-file>
+```
+
+- A missing contract fixture for a decision function is a **Should fix** gap — the route
+  contract is untested.
+- A failing contract is a **Must fix** — the routing decision does not match its documented
+  fixture.
+
+Scripts with no decision function skip this step.
+
+---
+
 ## Step 4 — LLM quality review
 
 Read each script in full and evaluate these categories. Report findings as

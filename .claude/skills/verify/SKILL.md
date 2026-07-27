@@ -86,6 +86,13 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
    - If the re-invoke returns clean: mark the item resolved.
    - If the re-invoke returns a new violation: escalate to Must-fix and add to the blocking list.
 
+   **Fail-closed with a retry budget.** The fix → re-review loop for a single finding carries a
+   bounded retry budget of **3** attempts. If a finding is still unresolved after the third
+   fix → re-review cycle, do not keep retrying and do not soft-pass it: escalate the finding to
+   Must-fix (verdict NO-GO) and record "retry budget exhausted" in its blocking entry. An
+   exhausted loop terminates in an explicit blocking verdict, never a fabricated success — see
+   `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.3–17.4.
+
 4. File Informational findings as bugs.
 
    For each Informational finding, invoke `/log-bug` with:

@@ -46,7 +46,7 @@ Classification:
 
 ## Check 2 — Completeness
 
-First verify the commit under review is actually for this phase:
+First verify the commit under review is for this phase:
 
 ```bash
 git log --oneline -1   # message must reference "Phase N" for this plan
@@ -93,6 +93,12 @@ Append every finding the Agent returns into the main `findings` array.
 
 `verdict: "FAIL"` if any finding has `severity: "blocking"`. Otherwise `verdict: "PASS"`.
 Warnings are included in `findings` but do not affect the verdict.
+
+**Fail-closed.** The verdict is fail-closed: if any check cannot be completed — a required
+input is missing, `RunAllTests` cannot run to completion, or an artifact spot-check cannot be
+resolved — emit `verdict: "FAIL"` with a `blocking` finding describing the unverifiable check.
+Never emit `PASS` for a check that did not run: absent positive proof, the outcome is
+FAIL, not silence. See `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.3.
 
 ---
 

@@ -8,6 +8,9 @@ _SKILL_REVIEW_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
 # Consumed by skill-signals.bats via `load`; shellcheck can't see the cross-file use.
 # shellcheck disable=SC2034
 SKILL_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/skill-signals.sh"
+# Consumed by decision-signals.bats via `load`; shellcheck can't see the cross-file use.
+# shellcheck disable=SC2034
+DECISION_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/decision-signals.sh"
 _FIXTURES_DIR="${_SKILL_REVIEW_DIR}/tests/fixtures"
 
 # ---------------------------------------------------------------------------
@@ -27,6 +30,7 @@ setup_fixture() {
 
     mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
     cp "$SKILL_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh"
+    cp "$DECISION_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh"
 
     cd "$FIXTURE_ROOT" || return 1
 }
@@ -60,4 +64,16 @@ scriptability_run() {
     local name="$1"
     bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
         sed -n 's/^SCRIPTABILITY_RUN=//p'
+}
+
+# ---------------------------------------------------------------------------
+# decision_field <fixture-name> <KEY>
+#
+# Runs decision-signals.sh against an installed fixture and prints just the
+# value of the requested KEY line (e.g. RECOMMENDATION, SIGNAL_COUNT).
+# ---------------------------------------------------------------------------
+decision_field() {
+    local name="$1" key="$2"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh" "$name" |
+        sed -n "s/^${key}=//p"
 }

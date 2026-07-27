@@ -4,6 +4,194 @@
 
 ---
 
+## [Plan 3.3 — Phase 7] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Create the `0.3.3` release commit and annotated tag.
+
+### Changed
+
+- `plans/Plan3.3.md` — Phase 7 Checklist section marked complete `[x]`; the two tag-related items are annotated as **deferred to `gh-pr-merge` on `master`** rather than performed on the worktree branch (see Build note).
+- `CHANGELOG.md` — this Phase 7 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–7 complete; `0.3.3` tag pending on merge".
+
+### Build
+
+- N/A — release commit-and-tag phase; no Swift source, `Package.swift`, bash script, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. No scripts changed (no `/script-review` needed); `/markdown-review` run on the two changed markdown files (`plans/Plan3.3.md`, `CHANGELOG.md`) — clean. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) the plan's Phase 7 Steps 4 (`git tag -a 0.3.3 …`) and the `git describe` verification are **not** performed on this branch — the standing project rule (phase-implement Step 14; MEMORY "Git PR and tagging flow") is authoritative and supersedes the plan's literal local-tag step: the annotated `0.3.3` tag lands on the `master` merge commit via `gh-pr-merge` after the PR merges, never on the `wt/scratch` worktree branch. This matches every prior Plan 3.x phase's recorded "tag pending on merge" convention, so the two tag checklist items are marked `[x]` with a deferral annotation rather than being falsely claimed as done here; (3) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` gate were performed inline by reading the plan, CHANGELOG, and ledger directly; (4) Phase 7 carries no source deliverables of its own, so its "commit" is this checklist + CHANGELOG bookkeeping commit — the working tree was already clean from Phase 6.
+
+---
+
+## [Plan 3.3 — Phase 6] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Finalise documentation, refresh the skill graph, run the context-efficiency audit, and record the CHANGELOG entry.
+
+### Changed
+
+- `.claude/PROJECT.md` — the Skill Configuration table gains a `route-verify` row (verifies route/state-transition contracts against fixtures — which branch a route function emits for a given state, not agent-answer quality; mirrors `law-verify`).
+- `.claude/skills/skill-graph/references/categories.md` — adds `route-verify` to the review category and `script-extract` to the orchestration category, so the canonical category → skill map matches the current node set.
+- `.claude/skills/skill-graph/references/skill-graph.mmd` / `.md` — regenerated: new `route-verify` node in the Verification subgraph and the new invocation edges surfaced by `find-edges.sh` (`script-review → route-verify` from Phase 3, `plan-implement → phase-ledger` from Phase 5, and the `script-extract ⇄ workflow-promote` dual cross-references from Phase 2).
+- `.claude/skills/skill-graph/references/skill-graph.png` — re-rendered via `mmdc` (51 nodes; render verified — every skill appears once, arrows point caller → callee, subgraph labels match the category names).
+- `plans/Plan3.3.md` — Phase 6 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 6 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–6 complete; `0.3.3` tag pending on merge".
+
+### Build
+
+- N/A — markdown + generated-artifact phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: no scripts changed (no `/script-review` needed); `/context-review` run inline (no Agent-dispatch tool available) — **No drift detected**: CLAUDE.md is a lean map at 133 lines (+2 over its 131-line plan-start baseline, within the ≤ 2-line budget; the addition is a one-sentence route-functions-small principle + link + the bash-only mandate, pointer-only with no duplicated procedure), all 51 skill `description:` fields are WHEN-only / third person / ≤ 500 chars (`route-verify` is 287), and no stale skill references remain in CLAUDE.md; `/markdown-review` on the changed markdown — `markdownlint-cli2` PASS (0 issues), `vale` clean. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation, the `/skill-graph` regeneration, and the five `/context-review` audit agents were performed inline by reading the plan and the affected files and running the discovery/render scripts directly; (3) the plan text's "128-line" CLAUDE.md baseline was slightly stale — the actual line count at plan start (`dd32649`) was 131, and Phase 1's +2 keeps it within budget; (4) `script-extract` was added to `categories.md` alongside `route-verify` because it was already a node in the graph but missing from the category map — an in-scope sync of the doc that Step 2 regenerates, not new work; (5) the CHANGELOG "Removed" section is omitted (nothing deleted this phase).
+
+---
+
+## [Plan 3.3 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Name two patterns — fail-closed loop termination with an explicit retry budget (rec #4), and checkpoint/resume discipline (rec #7).
+
+### Changed
+
+- `.claude/skills/verify/SKILL.md` — Step 3 (fix Should-fix items inline) gains a **fail-closed with a retry budget** rule: the fix → re-review loop for a single finding carries a bounded budget of 3 attempts, after which the finding escalates to Must-fix (verdict NO-GO) with "retry budget exhausted" recorded — never a soft-pass — citing `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.3–17.4.
+- `.claude/skills/phase-review/SKILL.md` — the Verdict rule gains a **Fail-closed** clause: an unverifiable check (missing input, `RunAllTests` cannot complete, unresolvable artifact spot-check) yields `verdict: "FAIL"` with a `blocking` finding rather than a `PASS` for a check that did not run, citing §17.3.
+- `.claude/skills/law-verify/SKILL.md` — the verifier dispatch prompt gains a **fail-closed** instruction: a snippet that cannot compile or run to completion (after a bounded 3-attempt retry budget for transient setup errors) is reported FAIL, never PASS, citing §17.3–17.4.
+- `.claude/skills/workflow-create/references/authoring-checklist.md` — the "Budget guards on unbounded loops" section gains a **Fail-closed loop termination** subsection (budget guard plus an explicit `log()`-ged blocked/unverified terminal branch, not a silent fall-through) with a JavaScript example, plus a matching pre-ship checklist item, citing §17.3–17.4.
+- `.claude/skills/plan-implement/SKILL.md` — adds a **Checkpoint/resume discipline** section framing the per-phase review gate as a human-in-the-loop interrupt and the commit + `phase-ledger` line as the durable audit/resume checkpoint both resume paths read, citing §17 checkpoint/resume discipline.
+- `.claude/skills/phase-ledger/SKILL.md` — adds a **Role — the durable audit/resume trace** section framing the ledger as the checkpoint/resume trace (audit trail + resume index) and cross-linking `plan-implement` → Checkpoint/resume discipline.
+- `.claude/skills/workflow-create/SKILL.md` — the project-conventions bullet on `args` gains a **Checkpoint/resume discipline** note (persist route-relevant state in the journal or a committed artifact; forbidden non-deterministic APIs break resume) naming `plan-implement` as the exemplar.
+- `plans/Plan3.3.md` — Phase 5 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 5 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–5 complete".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: no scripts changed (no `/script-review` needed); `/markdown-review` on the seven changed markdown files — `markdownlint-cli2` PASS (0 issues); `vale` clean. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation was performed inline by reading the plan and the consumed skill files directly; (3) three "actually" filler phrases were removed from the new paragraphs; (4) two pre-existing `vale` AmbiguousRefs errors (`law-verify/SKILL.md` lines 40, 42, on unedited dispatch-prompt lines) and one pre-existing Filler warning (`phase-review/SKILL.md` line 49) were fixed surgically — deviating from "touch only what the task requires" — because the fail-closed markdown commit gate blocks on any staged-file `vale` error regardless of line; the transient out-of-scope git-bug `463cdd4` filed for them was closed as resolved.
+
+---
+
+## [Plan 3.3 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Codify the paper's `graph.py` / `logic.py` separation (rec #5) — workflow scripts express routing and state; domain judgment is delegated to agents, not embedded inline.
+
+### Changed
+
+- `.claude/skills/workflow-create/references/authoring-checklist.md` — adds an "Orchestration only — no embedded domain logic" section (the workflow body carries phases, fan-out, route helpers, and schemas only; heuristics, scoring, and content transforms belong in an `agent()` call or an extracted script) plus a matching pre-ship checklist item, citing `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.5.
+- `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) table gains an "Orchestration vs. domain logic" dimension flagging a workflow that embeds domain logic (heuristics, scoring, content transforms) inline rather than delegating to an `agent()` or extracted script; inline domain logic is a **Should fix**, citing §17.5.
+- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — §17.5 gains a worked before/after JavaScript example showing a scoring heuristic moved out of a route helper into an agent-decided state field, leaving the route a small pure function.
+- `plans/Plan3.3.md` — Phase 4 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 4 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–4 complete".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: no scripts changed (no `/script-review` needed); `/markdown-review` on the three changed markdown files — `markdownlint-cli2` PASS (0 issues), `vale` PASS (0 errors), links/prose PASS. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation was performed inline by reading the plan and the three consumed files directly; (3) the new before/after example was placed at the end of §17.5 (the section it illustrates) rather than as a separate top-level section, keeping the worked example adjacent to the rule it demonstrates; (4) one pre-existing `vale` LeadIns warning in `workflow-review/SKILL.md` line 31 ("Apply the following criteria") is in an unedited dispatch-prompt line — already noted out-of-scope in prior phase entries — and is left untouched per "touch only what the task requires."
+
+---
+
+## [Plan 3.3 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Deliver an executable route-contract test capability (rec #3, greenfield) as a bats-first harness driven by a new `route-verify` skill, wired into the review gates.
+
+### Added
+
+- `.claude/skills/route-verify/SKILL.md` — the new `route-verify` skill (D1), mirroring `law-verify`: it verifies route/state-transition contracts against fixtures (D4), asserting which branch a route function emits for a given state, not the quality of any agent's answer. Description is WHEN-only, third person, 287 chars, disambiguated from `script-review` (bash lint) and `verify` (multi-dimensional phase verdict). Documents the bash harness, the fixture format, and the JS route rubric (pure / small / fixture-documented) that `workflow-review` applies to `.claude/workflows/*.js` route helpers (D5 — no JS test harness, per the bash-only mandate).
+- `.claude/skills/route-verify/scripts/assert-route.sh` — the bash-first route-contract harness. `assert_route <target> <fn> "<args>" <expected>` sources a target script in a subshell, invokes a named route function with a fixture state, and asserts the printed label (returns 0 on match, 1 on mismatch with an Expected-vs-Actual line to stderr). The CLI form `assert-route.sh <target-script> <fixture-file>` runs every contract line of a fixture file and reports a `PASS/FAIL` summary. Fails closed (§17.3): a mismatch, a missing target/fixture, or an empty fixture yields a non-zero exit.
+- `.claude/skills/route-verify/tests/fixtures/sample-route.sh` — a checked-in sample route function (`route_after_validation`), the canonical §17.1 small-pure-route example, sourced by the self-test.
+- `.claude/skills/route-verify/tests/fixtures/sample-route.contract` — the documented fixture format (`<fn> | <args> | <expected label>`) exercised over the sample route function.
+- `.claude/skills/route-verify/tests/route-verify.bats` — the harness self-test suite (10 tests): single-contract match/mismatch directions, Expected-vs-Actual stderr reporting, whole-fixture-file pass, and the fail-closed directions (broken contract, empty fixture, missing target).
+- `.claude/skills/route-verify/tests/run-tests.sh` — the suite runner (`bats route-verify.bats`).
+
+### Changed
+
+- `.claude/skills/script-review/SKILL.md` — new Step 3b (Route-contract check): when a changed script contains a decision function (a `route_after_*`-shaped route function, §17.1), its route contract must be verified with `/route-verify`; a missing contract fixture is a **Should fix**, a failing contract a **Must fix**; scripts with no decision function skip it.
+- `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) table gains a "Route rubric (JS)" dimension applying the `route-verify` JS route rubric to every `.js` route helper (D5): pure, small, and fixture-documented; any facet unmet is a **Should fix**.
+- `plans/Plan3.3.md` — Phase 3 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 3 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–3 complete".
+
+### Build
+
+- N/A — bash + skill-markdown phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: `/script-review` on the three new scripts — `shellcheck --severity=style` PASS (0 findings), `shfmt -i 4 -ci` PASS, structural checks pass (`set -euo pipefail`, stderr errors, no bare `cd`, no embedded interpreter — only awk), and the route-verify bats gate PASS (10/10, both match and mismatch directions); `/markdown-review` on the three changed/added skill markdown files — `markdownlint-cli2` PASS (0 issues), `vale` PASS (0 errors). The `route-verify` skill was audited against the `/skill-review` signal detector (frontmatter present, name matches dir, description third-person 287 chars, no unreferenced resources, 0 vale errors/warnings) and against the `/context-review` collision criteria: no unresolved trigger collision with `script-review` or `verify` (D1 fallback not needed) — the WHEN trigger is scoped to route/state-transition contracts and the SKILL body's "When to use — and when not to" section disambiguates all three. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/skill-review`+`/context-review`+`/skill-creator` steps were performed inline — `route-verify` was authored directly following skill-creator conventions (WHEN-only description from D1) rather than by an interactive scaffold, and the review passes were applied by reading the relevant skill descriptions and running the signal detector; (3) the harness uses a `<fn> | <args> | <expected>` fixture-file format (a superset of the plan's `assert_route "fn" "state" "label"` example) so a whole contract file can be driven from one CLI invocation while the sourced `assert_route` retains the plan's per-contract shape; (4) `set -euo pipefail` sits at line 37 (after the documentation header) mirroring the sibling `decision-signals.sh` post-header placement, an established convention in the project's `scripts/` dirs, not the literal "first 5 lines"; (5) one pre-existing `vale` LeadIns warning in `workflow-review/SKILL.md` line 31 ("Apply the following criteria") is in an unedited dispatch-prompt line — already noted out-of-scope in the Phase 1 entry — and is left untouched per "touch only what the task requires."
+
+---
+
+## [Plan 3.3 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Give the promote/extract triggers concrete "when-it-fits" decision signals (rec #1) and require a "when NOT to use" section in their output (rec #6).
+
+### Added
+
+- `.claude/skills/skill-review/scripts/decision-signals.sh` — the advisory decision-signal detector (rec #1, OQ3 resolved: shipped as a sibling of `skill-signals.sh`, not folded into it). Scans a skill body (code-stripped) for the five signals of `references/17-WorkflowRouteDiscipline.md` §17.2 — durable-state-across-steps, explicit-branch-dependence, repair-route-on-failure, human-review-gate, audit-trail-need — and emits `SIGNALS`, `SIGNAL_COUNT`, `AGENT_DISPATCH_HITS`, and a `RECOMMENDATION` of `promote` / `extract` / `keep`. Advisory only (D3): always exits 0, never blocks. Two-or-more signals recommend a transform; direction follows the graphy-vs-deterministic split (agent fan-out → promote, else → extract); fewer than two → keep.
+- `.claude/skills/skill-review/tests/decision-signals.bats` — bats coverage: the advisory contract (exit 0 both directions), the true-positive direction (signal-rich fixture → `extract`, ≥ 2 signals), and the true-negative direction (signal-poor fixture → `keep`, < 2 signals).
+- `.claude/skills/skill-review/tests/fixtures/signal-rich-skill/SKILL.md` — a fixture exhibiting all five decision signals with no agent fan-out (recommends `extract`).
+- `.claude/skills/skill-review/tests/fixtures/signal-poor-skill/SKILL.md` — a single-pass knowledge-skill fixture with no signals (recommends `keep`).
+
+### Changed
+
+- `.claude/skills/skill-review/tests/lib/test-utils.bash` — copies `decision-signals.sh` into the isolated fixture repo in `setup_fixture`, exposes `$DECISION_SIGNALS`, and adds a `decision_field <fixture> <KEY>` helper that prints one KEY line from the detector output.
+- `.claude/skills/skill-review/tests/run-tests.sh` — runs the new `decision-signals.bats` suite alongside `skill-signals.bats`.
+- `.claude/skills/workflow-promote/SKILL.md` — the "Confirm the candidate" step now runs and quotes `decision-signals.sh`, weighing its advisory `RECOMMENDATION` (promote corroborates workflow shape; extract redirects to `/script-extract`; keep says leave it), citing §17.2.
+- `.claude/skills/script-extract/SKILL.md` — the "Confirm the candidate" step now runs and quotes `decision-signals.sh` (extract corroborates a script candidate; promote redirects to `/workflow-promote`; keep says leave it as prose); adds a mandatory "When NOT to use" output section (rec #6) naming the simpler prose alternative and when it wins, citing §17.6.
+- `.claude/skills/workflow-create/SKILL.md` — adds a mandatory "When NOT to use" output section (rec #6): every authored workflow names the simpler skill/serial-chain alternative and the single-agent case where it wins, citing §17.6.
+- `plans/Plan3.3.md` — Phase 2 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 2 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–2 complete".
+
+### Build
+
+- N/A — bash + skill/reference-markdown phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: `/script-review` on `decision-signals.sh` — `shellcheck --severity=style` PASS (0 findings), `shfmt -i 4 -ci` PASS, structural checks pass (`set -euo pipefail`, stderr errors, `REPO` via `git rev-parse`, no bare cd, no embedded interpreter), and the skill-review bats gate PASS (10/10, including the two new suites); `/markdown-review` on all five changed/added skill markdown files — `markdownlint-cli2` PASS (0 issues), `vale` PASS (0 errors/warnings/suggestions), cross-links to §17.2/§17.6 and the `decision-signals.sh` path resolve. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation and the review gates were performed inline by reading `plans/Plan3.3.md`, `CLAUDE.md`, `17-WorkflowRouteDiscipline.md`, `.claude/learnings.md`, and the four consumed skill/script/test files directly; (3) OQ3 (detector home) is resolved toward a sibling `decision-signals.sh` rather than extending `skill-signals.sh` in place — the five decision signals are conceptually distinct from the scriptability signal, and a standalone script is independently invokable by `workflow-promote`/`script-extract` without emitting the full signal dump; (4) the detector is line/phrase-based and negation-naive (it matches trigger vocabulary, not its logical polarity), so the fixtures are worded to avoid signal vocabulary they do not mean to fire — consistent with the advisory (D3), false-positive-tolerant design of the sibling `skill-signals.sh`; (5) `set -euo pipefail` sits at line 20 (after the documentation header) mirroring `skill-signals.sh`'s own post-header placement (line 8), an established convention in the same `scripts/` dir, not the literal "first 5 lines."
+
+---
+
+## [Plan 3.3 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Lock the paper-derived vocabulary, sharpen the Repeatable-process principle, and record the bash-only scripting mandate so every later phase cites a single canonical source (rec #2).
+
+### Added
+
+- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — the canonical route-discipline vocabulary reference (D2/D4/D5). Defines the six terms — route-functions-small (§17.1), decision signals (§17.2), fail-closed termination (§17.3), retry budget (§17.4), orchestration-vs-domain-logic (§17.5), when-not-to-use (§17.6) — each with a one-paragraph rationale and a bash/JS example, plus a Related Documents cross-link section (§17.7). Self-contained so later phases link rather than restate.
+
+### Changed
+
+- `CLAUDE.md` — the Repeatable-process principle blockquote gains a one-sentence route-functions-small sharpening with a pointer to `references/17-WorkflowRouteDiscipline.md`, plus the one-line bash-only mechanism-scripting mandate (Workflow `.js` orchestration files named as the sole exception). Net growth: 2 lines (131 → 133), within the ≤ 2-line map-growth budget.
+- `.claude/skills/coding-standards/references/05-ScriptDevelopment.md` — new §5.1.4 "Bash-Only Mechanism-Scripting Mandate" records bash `.sh` as the only permitted mechanism-scripting language, names the Workflow `.js` files as the sole exception, and cross-links to `17-WorkflowRouteDiscipline.md` (the `05` ↔ `17` cross-link pair).
+- `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) dispatch table gains a "Route functions stay small" review dimension: route helpers must be small, pure, and free of embedded judgment (scoring/heuristics = **Should fix**), citing `references/17-WorkflowRouteDiscipline.md` §17.1.
+- `plans/Plan3.3.md` — Phase 1 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 1 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–1 complete".
+
+### Build
+
+- N/A — skill/reference-markdown-only phase; no Swift source, `Package.swift`, bash script, or public API was created or modified, so the Swift build/code-review/format/lint gates are trivially satisfied and no `/script-review` is needed (no script changed). Gate run per the plan's bash/markdown code-review discipline: `/markdown-review` on all four changed markdown files — `markdownlint-cli2` PASS (0 issues); `vale` PASS on all new/edited text (0 findings in the added §17 reference, the CLAUDE.md additions, the §5.1.4 addition, and the workflow-review table row); relative links and the `05`↔`17` cross-links resolve. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation was performed inline by reading `plans/Plan3.3.md`, `CLAUDE.md`, `05-ScriptDevelopment.md`, and `workflow-review/SKILL.md` directly; (3) the plan's "net ≤ 2 lines over its 128-line baseline" is treated as guidance and the explicit checklist requirements (sharpening + link AND bash-only mandate both present in CLAUDE.md) take precedence — both were folded into the existing Repeatable-process blockquote for exactly +2 lines; (4) pre-existing `vale` warnings/suggestions in unedited regions of `05-ScriptDevelopment.md` (lines 5, 32, 75, 100, 389) and `workflow-review/SKILL.md` (line 31) are out-of-scope cosmetic prose findings left untouched per "touch only what the task requires," not introduced by this phase's diff.
+
+---
+
+## [Plan 3.3 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Confirm a clean ledger, enforce the `0.3.2` hard dependency (OQ1 resolved), acknowledge the two accepted-and-deferred design bugs, and record the bash/markdown code-review gate before any edits.
+
+### Changed
+
+- `plans/Plan3.3.md` — Phase 0 Checklist section marked complete `[x]` after verifying its four guards.
+- `CHANGELOG.md` — this Phase 0 entry; the Evolution-series overall-progress table gains a Plan 3.3 row (Phase 0 complete).
+
+### Build
+
+- N/A — verification/bookkeeping-only phase; no Swift source, `Package.swift`, bash script, skill, or public API was created or modified (Phase 0 is a pure housekeeping gate), so the Swift build/code-review/format/lint and the `/script-review`+`/markdown-review` gates are trivially satisfied (no script or skill markdown changed; only the plan checklist and CHANGELOG were edited). Guards run: working tree clean before edits; `git tag --list '0.3.*'` shows `0.3.0 0.3.1 0.3.2`, confirming the `0.3.2` hard dependency is present (OQ1 satisfied via PR #58); `git bug bug` shows the two accepted-and-deferred bugs `51366d1` (external-citation provenance) and `25ad4c3` (OQ2 JS route-helper coverage) open, with no new conflicting open bug against the seven recommendation areas (the only other open bugs, `50c1265` and `b0ae1ee`, are unrelated). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the pre-flight Phase Scout orientation was performed inline by reading `plans/Plan3.3.md` directly; (3) the plan's Step 3 references a `git bug bug status:open` filter, but the installed git-bug prints all bugs from `git bug bug` with an explicit `open`/`closed` status column, so the open set was read from that column — the intent (confirm the two deferred bugs are open and no new conflicting bug exists) is satisfied identically.
+
+---
+
 ## [Plan 3.2 — Phase 6] — 2026-07-27
 
 ### Context
@@ -3367,6 +3555,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

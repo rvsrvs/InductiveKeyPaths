@@ -35,6 +35,7 @@ flowchart LR
         code-review["Code Review"]:::review
         verify["Verify"]:::review
         law-verify["Law Verify"]:::review
+        route-verify["Route Verify"]:::review
         vision-consistency-review["Vision Consistency Review"]:::review
         package-standards-review["Package Standards Review"]:::review
         script-review["Script Review"]:::review
@@ -124,13 +125,16 @@ flowchart LR
     plan-implement --> gh-pr-merge
     plan-implement --> gh-pr-review
     plan-implement --> git-push
+    plan-implement --> phase-ledger
     plan-lifecycle --> plan-implement
     plan-lifecycle --> plan-review
     plan-review --> git-commit
     plan-review --> log-bug
     script-extract --> script-review
     script-extract --> skill-review
+    script-extract --> workflow-promote
     script-review --> code-review
+    script-review --> route-verify
     skill-review --> script-extract
     skill-review --> skill-graph
     skill-review --> workflow-promote
@@ -149,6 +153,7 @@ flowchart LR
     wiki-query --> wiki-standards
     workflow-create --> workflow-promote
     workflow-create --> workflow-review
+    workflow-promote --> script-extract
     workflow-promote --> skill-review
     workflow-promote --> workflow-create
     workflow-promote --> workflow-review

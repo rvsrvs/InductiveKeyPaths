@@ -35,6 +35,21 @@ A single-step skill, a judgment/conversation skill, or a skill whose value is it
 knowledge is **not** a candidate — leave it a skill. See `references/extract-recipe.md` for
 the full signal-minus-disqualifiers model.
 
+Run the advisory decision-signal detector and quote its output in the assessment:
+
+```bash
+bash .claude/skills/skill-review/scripts/decision-signals.sh <skill-name>
+```
+
+The detector scans for the five decision signals of
+`coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.2 (durable state across
+steps, explicit-branch dependence, repair-route-on-failure, human-review gate, audit-trail
+need) and prints a `RECOMMENDATION` of `promote` / `extract` / `keep`. It is **advisory,
+never blocking** (D3): weigh it, do not obey it. An `extract` recommendation (signals present
+with no agent fan-out) corroborates a script candidate; a `promote` recommendation points at
+`/workflow-promote` instead; a `keep` recommendation is a strong cue to leave the skill as
+prose.
+
 ## Extract procedure
 
 1. **Identify the extraction unit** — the maximal contiguous run of pure-mechanism steps,
@@ -53,6 +68,18 @@ the full signal-minus-disqualifiers model.
 
 The script owns the mechanism; the skill owns discovery, the judgment, and any consent gate.
 Never delete the skill — that would forfeit SDO discoverability.
+
+## When NOT to use (mandatory output section)
+
+Every extraction assessment must end with a **When NOT to use** section (rec #6,
+`references/17-WorkflowRouteDiscipline.md` §17.6). Name the simpler alternative the extraction
+beats and the case where the simpler form is better:
+
+- **Simpler alternative:** leaving the run as skill prose (or an inline CLI call).
+- **When the simpler form wins:** the step needs judgment, runs once, or has no repeated
+  deterministic core — then prose is simpler and correct. Extract only when a step must
+  execute identically on every invocation. State this explicitly; a `keep` recommendation
+  from the decision-signal detector belongs here.
 
 ## References
 

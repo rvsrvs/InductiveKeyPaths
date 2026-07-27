@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This document defines the coding standards for shell scripts in a Swift project. These standards ensure that the
-scripts directory remains organized, maintainable, and free of temporary or experimental scripts that clutter the
-codebase.
+`05-ScriptDevelopment.md` defines the coding standards for shell scripts in a Swift project. These standards ensure
+that the scripts directory remains organized, maintainable, and free of temporary or experimental scripts that
+clutter the codebase.
 
 ## Table of Contents
 
@@ -56,6 +56,15 @@ source "$(dirname "$0")/error-handling-utils.sh"
 
 Scripts that are ONLY called by one other script SHOULD be incorporated as functions within the calling script, NOT
 maintained as separate files.
+
+### 5.1.4 Bash-Only Mechanism-Scripting Mandate
+
+Every deterministic mechanism script — under any skill's `scripts/` directory or under
+`.claude/scripts/` — MUST be a bash `.sh` file. No Python, Node, Ruby, or other scripting
+language is permitted for mechanism. The Workflow tool's orchestration `.js` files are the sole
+exception: they are the Workflow tool's own surface, not mechanism scripts, and remain `.js`.
+See `references/17-WorkflowRouteDiscipline.md` for the route-discipline vocabulary this mandate
+supports.
 
 ---
 

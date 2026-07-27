@@ -37,12 +37,33 @@ never fans out is a mis-modelled skill.
 6. Run `/workflow-review` on the script and fix findings.
 7. If the workflow needs a discoverable trigger, wrap it in a skill (see below).
 
+## When NOT to use (mandatory output section)
+
+Every workflow the authoring loop produces must ship with a **When NOT to use** section
+(rec #6, `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.6) — in the
+`meta.description` or the wrapping skill body. Name the simpler alternative the workflow beats
+and the case where the simpler form is better:
+
+- **Simpler alternative:** a single skill (or a plain serial agent chain).
+- **When the simpler form wins:** the work runs a single agent or a serial chain with no
+  per-item concurrency — a skill is simpler and correct. Promote to a workflow only when work
+  genuinely fans out. A `keep` recommendation from the decision-signal detector
+  (`skill-review/scripts/decision-signals.sh`) belongs here.
+
 ## Project conventions
 
 - Scripts live in `.claude/workflows/`; the file base name must equal `meta.name`.
 - A workflow is invoked by name through the `Workflow` tool. The trigger skill — not the
   workflow — runs the worktree pre-flight gate before launching (see `plan-implement`).
 - Pass parameters through `args`; never read ambient state a resume cannot reproduce.
+
+**Checkpoint/resume discipline** (`coding-standards` →
+`references/17-WorkflowRouteDiscipline.md`): persist every route-relevant field in durable state
+(the workflow journal, or a committed artifact like the `phase-ledger` trace) so a resumed run
+reconstructs its position without re-running agents. Forbidden non-deterministic APIs
+(`Date.now`, `Math.random`, argless `new Date`) break this — see the authoring checklist.
+`plan-implement` is the exemplar: its per-phase review gate is a human-in-the-loop interrupt and
+its commit + ledger line is the durable checkpoint a resume reads.
 
 ## Wrapping a workflow in a trigger skill
 
