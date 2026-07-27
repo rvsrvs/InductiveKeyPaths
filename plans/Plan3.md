@@ -541,3 +541,17 @@ Phase 5 checklist all `[x]`.
   the writable family) but leaves the mechanism (a shared protocol bound vs. thin parallel
   conformances) to Phase 2 implementation; `/plan-review` should confirm the chosen bound
   doesn't force a source-breaking change to the existing operator signatures.
+
+---
+
+## Implementation History
+
+- `2f1de5e` Add Plan 3 — InductiveWritableKeyPath: Read-Write Lenses (0.3.0)
+- `75439f2` Plan 3 · Phase 0 — Housekeeping
+- `636541e` Plan 3 · Phase 1 — Writable family (@GADT-generated)
+- `85f7cc7` Plan 3 · Phase 2 — Optic protocol hierarchy + path algebra
+- `c4584af` Plan 3 · Phase 3 — Macro surface (@Lens readOnly: + writable term-former)
+- `21be3b8` Plan 3 · Phase 4 — Migrate sites, snapshots, demo, and laws
+- `0daa0e3` Plan 3 · Phase 5 — Exports, Docs, CHANGELOG
+- `cf44b29` Plan 3 · Phase 6 — Commit & Tag
+- `7aab3b3` plans/INDEX.md: mark Plan 3 complete
