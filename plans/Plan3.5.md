@@ -618,11 +618,11 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `criteria.md` gains the verification-trigger reliability finding, scoped to embedded-check skills
-- [ ] Finding is advisory (should-fix); cites ref 19 Embedded pattern
-- [ ] Merges into the existing verdict; fast/deep dispatch unchanged
-- [ ] `skill-signals.sh` unchanged (confirmed not needed); no other skill dimension altered
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `criteria.md` gains the verification-trigger reliability finding, scoped to embedded-check skills
+- [x] Finding is advisory (should-fix); cites ref 19 Embedded pattern
+- [x] Merges into the existing verdict; fast/deep dispatch unchanged
+- [x] `skill-signals.sh` unchanged (confirmed not needed); no other skill dimension altered
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 > **Template deviation (markdown/tooling-only phase).** The Swift gate items the plan-template
 > Phase-1+ checklist mandates — `BuildProject` zero-warnings, `XcodeRefreshCodeIssuesInFile`,

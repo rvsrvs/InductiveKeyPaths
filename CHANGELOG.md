@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Add an advisory `skill-review` finding that catches the paper's #1 anti-pattern: an embedded verification step that never fires because the skill's flow or description never reaches it (rec #3, D5).
+
+### Changed
+
+- `.claude/skills/skill-review/references/criteria.md` — a new `## Verification-trigger reliability` section added immediately before the `## Verdict and recommendation table` section (so both fast and deep modes, which read this single criteria file, pick it up). It is scoped **only** to a skill that *contains* an embedded verification step (a skill with no embedded check is explicitly out of scope — its absence is never flagged), and checks two conditions in a table: **Reachability** (the step-flow reaches the check on the normal path, not a rarely-run branch) and **Surfacing** (the `description:`/body make the check visible so it is pulled in). It cites `coding-standards` → `references/19-VerificationLoops.md` §19.4 (Embedded pattern) and is **advisory (Should fix)**, mirroring the existing complexity signals (graphy-ness → `workflow-promote`, scriptability → `script-extract`, interface-over-examples) — reported in the verdict, never a Must fix or a new blocking gate (D5).
+- `plans/Plan3.5.md` — Phase 5 Checklist section marked complete `[x]` (all five items).
+- `CHANGELOG.md` — this Phase 5 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–5 complete; `0.3.5` tag pending on merge".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. `skill-review/scripts/skill-signals.sh` is confirmed **unchanged** (Step 4): the finding is a review judgment, not a computed signal, so no signal key is added and the signal-key→dimension table is untouched; deep-mode workflow dispatch is unaffected because both modes consume `criteria.md` and the finding folds into the existing verdict shape with no new dimension ordering. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings on `criteria.md` — the only 2 `suggestion`-level Imperative hits (lines 90–91) are pre-existing "You should"/"You must" strings inside the Body-style violation-form examples, not in the added section. The link pass confirms the added section's reference — `coding-standards` → `references/19-VerificationLoops.md` §19.4 (present, verified) — resolves; the prose pass confirmed the finding is scoped to embedded-check skills, advisory, and consistent with the neighbouring advisory-signal sections. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `skill-review/SKILL.md`/`criteria.md`/`19-VerificationLoops.md` files directly; (3) the finding is placed as a standalone `## Verification-trigger reliability` section immediately before the Verdict section (after Scriptability, alongside the other complexity/advisory signals) rather than appended into an existing dimension, keeping every existing dimension byte-unchanged per the "no other skill dimension altered" checklist item; (4) `skill-review/SKILL.md`'s dimension list in its "Review criteria" prose was left unedited — it summarises the criteria file's dimensions at a high level and adding the new finding is additive to `criteria.md` (the single source of truth), so no SKILL.md change is required.
+
 ## [Plan 3.5 — Phase 4] — 2026-07-27
 
 ### Context
@@ -3807,7 +3824,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
-| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–4 complete; `0.3.5` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–5 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
