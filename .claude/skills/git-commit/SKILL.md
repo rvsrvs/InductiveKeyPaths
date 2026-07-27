@@ -67,29 +67,21 @@ Zero warnings is mandatory: the project compiles with `-warnings-as-errors`.
 
 Run `RunAllTests`. Require zero failures.
 
-### 3. Examples
+### 3–5. CLI pre-flight — examples, format, lint
 
-Find the package root (the directory containing `Package.swift`):
-
-```bash
-git rev-parse --show-toplevel
-```
-
-Run any example executables listed under `Example executables` in `.claude/PROJECT.md`. For each:
+The deterministic CLI-runnable subset shared with `git-push` — run the example
+executables listed in `.claude/PROJECT.md` (each must exit 0), `swiftformat .` (rewrites
+in place), then `swiftlint` (zero violations) — lives in one shared script:
 
 ```bash
-cd <package-root> && swift run <ExampleTarget>
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/cli-preflight.sh"
 ```
 
-A non-zero exit or crash is a hard failure — examples guarantee the public API compiles and runs end-to-end. Output content is not checked. If no example executables are listed in `PROJECT.md`, skip this step.
-
-### 4. Format
-
-Run `swiftformat .` from the package root. It rewrites files in place. Add any reformatted files to the staged set for this commit.
-
-### 5. Lint
-
-Run `swiftlint` from the package root. Require zero violations.
+A non-zero exit aborts the commit: an example crashed or swiftlint reported a violation.
+The script leaves git untouched — after it runs, add any files `swiftformat` reformatted to
+the staged set for this commit (`git add <reformatted-files>`). Missing `swiftformat` or
+`swiftlint` degrades that step to a Should-fix advisory and does not block. The MCP-backed
+build (Step 1) and tests (Step 2) are not part of this gate — they stay above as prose.
 
 ### 6. Script tests and review (when skill scripts are in the staged set)
 
@@ -157,7 +149,7 @@ git status
 
 If files are already staged that were not in the caller's supplied list, add them to the explicit staging set (they likely belong to the current phase from prior work). If any already-staged file does not belong to this phase, unstage it with `git restore --staged <file>` and surface a warning.
 
-Stage only the files explicitly supplied by the caller plus any already-staged files and any files reformatted by swiftformat in Step 4. Never use `git add -A` or `git add .`.
+Stage only the files explicitly supplied by the caller plus any already-staged files and any files reformatted by swiftformat in the CLI pre-flight (Steps 3–5). Never use `git add -A` or `git add .`.
 
 ```bash
 git add <file1> <file2> ...
@@ -186,6 +178,5 @@ file is out-of-scope work that must be committed under its correct phase or dele
 
 ## Portability
 
-For projects without `swiftformat` or `swiftlint`, skip those steps and note the omission.
-For projects without Swift Package Manager example executables, skip Step 3 and note the omission.
+For projects without `swiftformat` or `swiftlint`, the CLI pre-flight (Steps 3–5) skips those steps automatically and notes the omission. For projects without Swift Package Manager example executables, it skips the examples step.
 For projects without `markdownlint-cli2` or `vale`, the markdown gate (Steps 8–9) degrades to a Should-fix advisory automatically and does not block.

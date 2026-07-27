@@ -4,6 +4,30 @@
 
 ---
 
+## [Plan 2.16 — Phase 4] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Extract the CLI pre-flight logic duplicated between `git-commit` and `git-push` into a single shared `.claude/scripts/cli-preflight.sh`, covering only the CLI-runnable checks (examples/format/lint) — not build/test, which are MCP-backed and stay in the skills.
+
+### Added
+
+- `.claude/scripts/cli-preflight.sh` — the shared CLI-only pre-flight gate. `set -euo pipefail` on line 2, `REPO` via `git rev-parse`, all messages to stderr, shellcheck (`--severity=style`) and shfmt (`-i 4 -ci`) clean. Runs the deterministic subset both skills shared: the example executables listed under `## Example executables` in `.claude/PROJECT.md` (each must exit 0), `swiftformat .` (rewrites in place), then `swiftlint` (zero violations). Report-only apart from swiftformat's own in-place rewrite — it does not stage, commit, or touch the index; the caller owns that. Missing `swiftformat`/`swiftlint` degrades that step to a non-blocking Should-fix advisory; an absent/empty PROJECT.md examples section skips the examples step. The MCP-backed `BuildProject`/`RunAllTests` are the MCP disqualifier and stay as prose in each skill.
+- `.claude/scripts/tests/cli-preflight.bats`, `tests/run-tests.sh`, `tests/lib/test-utils.bash` — bats suite (5/5 passing) invoking the script in isolation: a clean fixture (examples + format + lint all pass → exit 0), an empty examples section (examples skipped → exit 0), a dirty fixture with a failing example (→ exit 1), a dirty fixture with a swiftlint violation (→ exit 1), and tool-missing degradation (absent swiftformat/swiftlint → advisory, exit 0). The fixture prepends a stub-bin dir carrying `swift`/`swiftformat`/`swiftlint` stubs so the script's pass/fail branching is exercised hermetically; the missing-tool case scrubs `PATH` to a controlled core-utility set.
+
+### Changed
+
+- `.claude/skills/git-commit/SKILL.md` — Steps 3 (Examples), 4 (Format), 5 (Lint) collapsed into a single `## 3–5. CLI pre-flight` invocation of `cli-preflight.sh` plus a one-line description; the MCP build (Step 1) and tests (Step 2) stay as prose above it. The re-staging of `swiftformat`-reformatted files stays in the skill (the script leaves git untouched); the staging note and Portability note now reference the CLI pre-flight (Steps 3–5).
+- `.claude/skills/git-push/SKILL.md` — Step 6's post-rebase pre-flight rewritten to keep `BuildProject`/`RunAllTests` as prose and invoke the shared `cli-preflight.sh` for the examples/format/lint subset; the reformatted-file commit and the Portability note updated accordingly. The duplication with `git-commit` is removed — both now call one script.
+- `plans/Plan2.16.md` — all seven Phase 4 checklist items marked `[x]`.
+
+### Build
+
+- N/A — bash + skills-only phase; no Swift source, `Package.swift`, or public API touched. Per the plan's Global Constraints, `/script-review` (shellcheck + shfmt + structural + tests) is the designated review gate for this dogfood phase and passed with zero Must/Should-fix; the Swift build and `code-review` gates are N/A. `/markdown-review` (markdownlint + vale error-level) is clean on both changed `SKILL.md` files (the single vale LeadIns warning is on a pre-existing, untouched `git-push` line and is out of scope for this behavior-preserving extraction). End-to-end run of `cli-preflight.sh` against the real repo ran both example executables, `swiftformat` (0 files reformatted), and `swiftlint` (0 violations) to exit 0 — the same observable outcome the inline Steps 3–5 produced. Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and `/script-review` were run inline against the embedded criteria and orientation corpus rather than via dispatched subagents; (3) the shared test dir was placed at `.claude/scripts/tests/` (mirroring the skill-local `tests/` layout) since no shared-scripts test location existed; (4) example targets are parsed from PROJECT.md's `## Example executables` bullets, matching the wording the inline `git-commit` Step 3 used to locate them.
+
+---
+
 ## [Plan 2.16 — Phase 3] — 2026-07-26
 
 ### Context
@@ -2859,6 +2883,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
+| Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–4 complete) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

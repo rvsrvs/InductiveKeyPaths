@@ -312,13 +312,13 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/scripts/cli-preflight.sh` created in the shared scripts dir; report-only, parameterized
-- [ ] Covers examples/format/lint only; `BuildProject`/`RunAllTests` remain in-skill prose
-- [ ] `git-commit` and `git-push` both invoke the shared script; duplication removed
-- [ ] Test invokes the script in isolation (clean + dirty fixtures); passes
-- [ ] Both skills re-run end-to-end; identical pre-flight behavior confirmed
-- [ ] `/script-review` run; all blocking gates pass
-- [ ] `/markdown-review` clean on changed skill markdown
+- [x] `.claude/scripts/cli-preflight.sh` created in the shared scripts dir; report-only, parameterized
+- [x] Covers examples/format/lint only; `BuildProject`/`RunAllTests` remain in-skill prose
+- [x] `git-commit` and `git-push` both invoke the shared script; duplication removed
+- [x] Test invokes the script in isolation (clean + dirty fixtures); passes
+- [x] Both skills re-run end-to-end; identical pre-flight behavior confirmed
+- [x] `/script-review` run; all blocking gates pass
+- [x] `/markdown-review` clean on changed skill markdown
 
 ---
 
