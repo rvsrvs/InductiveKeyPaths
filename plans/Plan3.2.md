@@ -134,10 +134,12 @@ next-version.sh --bump minor --current 0.4.0   # VERSION_TAG=0.5.0
 
 ### D2 — Release kind's source of truth is the plan-file header
 
-Each new plan header carries a single greppable line:
+Each new plan header carries a single greppable line (shown here with a `<kind>`
+placeholder — a real plan substitutes `major`, `minor`, or `patch`; this plan file
+carries no such line so the legacy path applies per D3):
 
 ```markdown
-> **Release:** minor
+> **Release:** <kind>
 ```
 
 `plan-create` writes it; `plan-final-tag.sh` reads it at land. `plans/INDEX.md` mirrors the kind
@@ -536,11 +538,12 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with the correct message format
-- [ ] `gh-pr-merge` legacy path derived `0.3.2` (no `Release:` header)
-- [ ] Tag `0.3.2` on the master merge commit and pushed to origin
-- [ ] `plans/INDEX.md` Plan 3.2 row marked complete with the `0.3.2` tag URL
+- [x] Working tree clean
+- [x] Commit created with the correct message format
+- [x] `gh-pr-merge` legacy path derived `0.3.2` (no `Release:` header) — verified by
+      `plan-final-tag.sh --plan 3.2 --phase 6` emitting `VERSION_TAG=0.3.2`, no `RELEASE=`
+- [ ] Tag `0.3.2` on the master merge commit and pushed to origin — deferred to land-time (`gh-pr-merge`)
+- [ ] `plans/INDEX.md` Plan 3.2 row marked complete with the `0.3.2` tag URL — deferred to land-time
 
 ---
 

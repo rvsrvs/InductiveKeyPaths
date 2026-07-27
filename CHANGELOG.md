@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 3.2 — Phase 6] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.2 (Land-Time Semantic Versioning: Decouple Version from Plan Number — see plan overview).
+**Phase goal:** Create the `0.3.2` release commit; the tag is applied by `gh-pr-merge` via the legacy path (this plan carries no `Release:` header — D3).
+
+### Changed
+
+- `plans/Plan3.2.md` — the D2 example fence (§"Release kind's source of truth is the plan-file header") previously showed a concrete `> **Release:** minor` line; it now shows the `<kind>` placeholder form `> **Release:** <kind>`, with prose noting a real plan substitutes `major`/`minor`/`patch` and that this plan file carries no such line (legacy path, D3). This is required for Phase 6's contract: `read_release_kind` in `plan-final-tag.sh` is line-based and fence-unaware, so the concrete `minor` inside the fenced example matched the header detector and would have driven Plan 3.2 down the land-time path (bumping `0.3.1 → 0.4.0`) instead of the legacy derive-from-number path (`0.3.2`), violating D3 and the Phase 6 checklist. The placeholder does not match `(major|minor|patch)`, so detection now falls through to the legacy branch. Phase 6's Checklist section is also marked complete.
+- `CHANGELOG.md` — this Phase 6 entry; the Evolution-series overall-progress table's Plan 3.2 row advanced to "Phases 0–6 complete; `0.3.2` tag pending on merge".
+
+### Build
+
+- N/A — plan/CHANGELOG markdown-only phase; no Swift source, `Package.swift`, bash script, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied and no script changed (no `/script-review` needed). Gates run: `plan-final-tag.sh --plan 3.2 --phase 6` verified to emit `IS_PLAN_FINAL=true` and legacy `VERSION_TAG=0.3.2` with no `RELEASE=` (confirming the header-detector fix routes this plan down the legacy path); `markdownlint-cli2` on the changed markdown (`plans/Plan3.2.md`, `CHANGELOG.md`). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch, incl. the actual `0.3.2` tag push) are skipped/deferred to the orchestrating workflow — so the last two Phase 6 checklist items ("tag on the master merge commit and pushed", "INDEX.md row marked complete with the tag URL") land at merge time, not in this commit; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation was performed inline; (3) the fenced D2 example matching the fence-unaware header detector is an in-scope Phase 6 defect (it directly defeats Phase 6's "no `Release:` header → legacy `0.3.2`" goal), so it is fixed here by neutering the example to a placeholder rather than by making the already-tested Phase 4 detector fence-aware — the minimal change that keeps the Phase 4 script and its bats suite untouched.
+
+---
+
 ## [Plan 3.2 — Phase 5] — 2026-07-27
 
 ### Context
@@ -3348,7 +3366,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–5 complete) |
+| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
