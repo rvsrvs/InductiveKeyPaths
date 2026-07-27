@@ -54,6 +54,11 @@ the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).
 
 Skills are project-local: use `.claude/skills/`, never `~/.claude/skills/`.
 
+**Build and test only via the Xcode MCP tools** — `BuildProject` to build, `RunAllTests`
+to run tests. Raw command-line builds (`xcodebuild`, `swift build`, `swift test`) are blocked
+by a `PreToolUse` hook (`.claude/hooks/block-raw-build.sh`) and are not on the unattended
+allow-list. The sole exception is the snapshot rerecord script.
+
 **Worktree path discipline:** run `git rev-parse --show-toplevel` and read/write `.claude/`
 files using that root — never derive paths from the main repo in a worktree. The Write tool
 tracks reads by exact absolute path, so a main-repo read + worktree write is rejected.

@@ -1,6 +1,6 @@
 # Recording Standards
 
-> **Conditional:** This document applies to macro test suites only.
+> **Conditional:** These recording standards apply to macro test suites only.
 > Load when `Package.swift` contains macro targets or `README.md` declares macro development.
 
 ## Table of Contents
@@ -73,12 +73,13 @@ let config = RecordingConfiguration.current()
 **MANDATORY:** When a test target stores snapshots under a `__Snapshots__` directory, that directory **MUST** be
 excluded in `Package.swift`:
 
-- Add `exclude: ["__Snapshots__"]` to the corresponding `.testTarget` entry.
+- Add `exclude: ["__Snapshots__"]` to that snapshot-backed target's `.testTarget` entry.
 - Do **NOT** declare snapshot directories as processed resources (`.process`/`.copy`) because the files contain
   duplicate names across subdirectories (e.g., `buildZip…1.txt`), which causes SwiftPM to emit
   "multiple resources named …" build errors.
-- After updating the manifest, run `swift build -Xswiftc -warnings-as-errors` to verify
-  SwiftPM no longer issues "unhandled resource" warnings for that target.
+- After updating the manifest, run `BuildProject` to verify SwiftPM no longer issues
+  "unhandled resource" warnings for that target (`-warnings-as-errors` is already on for all
+  targets in `Package.swift`, so any such warning fails the build).
 - Apply this rule consistently for every snapshot-backed test target and any new suites that introduce snapshots.
 
 **Rationale:** Excluding the `__Snapshots__` directory prevents SwiftPM from trying to bundle the snapshot files
@@ -209,7 +210,7 @@ rerecord-test.sh --mode missing --file <TestFile.swift>
 
 Requirements:
 
-- Always use the script with the appropriate selector flags: `--file`, `--suite`, `--test`, or `--all`.
+- Always use the script with one of the selector flags: `--file`, `--suite`, `--test`, or `--all`.
 - Ensure `SNAPSHOT_TESTING_RECORD` is managed by the script; do not set it manually unless troubleshooting.
 - Verify updated snapshots and include them in commits; review diffs like code changes.
 - Reference the exact command(s) used in the plan or commit message when recording is performed.
