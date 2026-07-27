@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 6] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Finalise documentation, refresh the skill graph, dogfood the new rightsizing pass, and record the CHANGELOG entry.
+
+### Changed
+
+- `.claude/PROJECT.md` — Skill Configuration table updated to reflect the Plan 3.4 roles: the `context-review` row now documents Agent F (the `load-bearing`/`soften-to-principle`/`delete-as-obvious` rule classifier bounded by the protected-invariants allowlist) plus the optional rightsizing mode that quotes `scripts/context-size.sh` estimates and poses the 80%-cut question; the `plan-review` row gains the rich-reference dimension; the `plan-create` row gains the prefer-code-based-criteria convention + the optional "Verified by" template line; new `skill-creator` and `skill-review` rows record the interface-over-examples authoring note and should-fix signal.
+- `.claude/skills/skill-graph/references/skill-graph.png` — re-rendered from the current `.mmd` (mermaid-cli, exit 0) and visually verified: all 51 skill nodes present exactly once across the six category subgraphs, every arrow caller→callee. The `.md`/`.mmd` node and edge sets were confirmed complete and current against the live `find-edges.sh` output; Plan 3.4 added no new skill-to-skill invocation edge (Agent F, the prefer-interface signal, and the rich-reference dimension are intra-skill or documentation-citation changes, and `context-size.sh` is a script, not a skill node — none is tracked by this invocation-only graph), so the `.md`/`.mmd` sources are unchanged.
+- `plans/Plan3.4.md` — Phase 6 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 6 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–6 complete".
+
+### Build
+
+- N/A — markdown/PNG-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (`.claude/PROJECT.md`, `CHANGELOG.md`) (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues and `vale` 0 errors/warnings/suggestions. The `/context-review` dogfood (Step 3) passed with no Must-fix: CLAUDE.md net growth from Plan 3.4 is exactly 2 lines (the pointer), all five changed-skill descriptions are WHEN-only/third-person/≤500 chars, Agent F classifies every protected invariant (zero-warnings, `Package.swift`-approval, worktree/branch discipline, worktree path discipline, `Evolution.md` hard-errors, bash-only) `load-bearing` and confirms all remain verbatim (no `soften`/`delete` guardrail breach), and the rightsizing estimator `context-size.sh` runs clean (exit 0, advisory-only). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation, the `/context-review` six-agent dogfood, and the `/markdown-review` prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, PROJECT.md, the skill-graph skill, and the changed skill/reference bodies directly; (3) the PROJECT.md table gained rows for `context-review`, `skill-creator`, and `skill-review` (previously absent) and folded the new `plan-create`/`plan-review` roles into their existing rows, since Step 1 says "reflect any changed skill roles" and these are the skills Plan 3.4 changed; (4) `/skill-graph` was re-run as a re-render + node/edge verification rather than a source rewrite, because the live edge-discovery output is byte-identical to the committed graph — Plan 3.4 introduced no invocation edge the graph tracks.
+
 ## [Plan 3.4 — Phase 5] — 2026-07-27
 
 ### Context
@@ -3678,7 +3696,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
-| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–5 complete) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–6 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

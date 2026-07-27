@@ -68,10 +68,13 @@ Run these as part of pre-commit validation (via the `git-commit` skill):
 
 | Skill | Project-local setting |
 |---|---|
-| `plan-create` | Template: `.claude/skills/plan-create/references/plan-template.md` |
-| `plan-review` | Evaluates `PlanN.md` for structural conformance before Phase 1 |
+| `plan-create` | Template: `.claude/skills/plan-create/references/plan-template.md`; prefers code-based acceptance criteria (`law-verify`/snapshot/`Vision.md` example) over prose restating a testable property; template carries an optional "Verified by" reference line |
+| `plan-review` | Evaluates `PlanN.md` for structural conformance before Phase 1; flags a prose acceptance criterion that restates a `law-verify`/snapshot/example-checkable property (rich-reference dimension) |
 | `phase-implement` | Drives a single phase end-to-end including build, format, lint, code-review, commit |
 | `phase-ledger` | Tracks and resumes multi-phase progress; invoke at start and after each commit |
 | `plan-implement` | Drives all phases of a plan end-to-end via Workflow; per-phase review gate |
 | `phase-review` | Verifies a committed phase delivered exactly what was planned (scope, completeness, test validity) |
 | `route-verify` | Verifies route/state-transition contracts against fixtures — which branch a route function emits for a given state, not agent-answer quality (mirrors `law-verify`) |
+| `context-review` | The `/doctor` analog; Agent F classifies each standing rule `load-bearing`/`soften-to-principle`/`delete-as-obvious` (bounded by the protected-invariants allowlist), and an optional rightsizing mode quotes `scripts/context-size.sh` line/token estimates + poses the 80%-cut question |
+| `skill-creator` | Authors WHEN-only descriptions; prefers an expressive `description:` + clear parameter/field naming over embedded usage examples (interface-over-examples) |
+| `skill-review` | Audits skills for SDO conformance; carries a should-fix interface-over-examples signal flagging example blocks a clearer interface/description would replace |

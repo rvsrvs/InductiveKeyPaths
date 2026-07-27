@@ -515,16 +515,16 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/PROJECT.md` reflects the updated skill roles
-- [ ] `/skill-graph` regenerated; new node/edges present
-- [ ] `/context-review` run (dogfooded); all Must-fix items resolved; no protected invariant softened
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] CHANGELOG entries added for all phases
-- [ ] Evolution table updated
-- [ ] All new public symbols have doc comments — **N/A** (no Swift; plan adds no public symbols)
-- [ ] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed — **N/A** (D1 extends the existing `context-review` skill rather than creating a new one)
-- [ ] CLAUDE.md overview-table reference docs updated — **N/A** (no API or reference-doc change beyond the pointer)
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `.claude/PROJECT.md` reflects the updated skill roles
+- [x] `/skill-graph` regenerated; new node/edges present
+- [x] `/context-review` run (dogfooded); all Must-fix items resolved; no protected invariant softened
+- [x] Stale skill references removed from CLAUDE.md
+- [x] CHANGELOG entries added for all phases
+- [x] Evolution table updated
+- [x] All new public symbols have doc comments — **N/A** (no Swift; plan adds no public symbols)
+- [x] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed — **N/A** (D1 extends the existing `context-review` skill rather than creating a new one)
+- [x] CLAUDE.md overview-table reference docs updated — **N/A** (no API or reference-doc change beyond the pointer)
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 
