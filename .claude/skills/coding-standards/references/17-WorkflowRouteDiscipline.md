@@ -101,6 +101,30 @@ A workflow script expresses **orchestration** — phases, fan-out, route helpers
 the paper's `graph.py` / `logic.py` separation: the graph file routes; the logic file (or the
 agent) decides. Mixing the two makes the routing untestable and the judgment unauditable.
 
+Before — judgment embedded inline in the workflow body. The scoring heuristic is domain logic;
+buried in the route, it cannot be tested or audited apart from the orchestration:
+
+```javascript
+// BEFORE — the workflow itself scores the finding (embedded judgment).
+function routeAfterReview({ finding }) {
+  const score =
+    finding.text.length > 400 || /\b(security|crash|data loss)\b/.test(finding.text)
+      ? "high"
+      : "low";
+  return score === "high" ? "escalate" : "record";
+}
+```
+
+After — the judgment moves to an agent (or an extracted script), and the route helper reads a
+plain state field. The route is now a small pure function testable over fixtures:
+
+```javascript
+// AFTER — an agent decided `finding.severity`; the route only branches on it.
+function routeAfterReview({ finding }) {
+  return finding.severity === "high" ? "escalate" : "record";
+}
+```
+
 ## 17.6. When Not To Use
 
 Every promotion or extraction must name the simpler alternative it beats and the case where the

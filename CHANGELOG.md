@@ -4,6 +4,27 @@
 
 ---
 
+## [Plan 3.3 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Codify the paper's `graph.py` / `logic.py` separation (rec #5) — workflow scripts express routing and state; domain judgment is delegated to agents, not embedded inline.
+
+### Changed
+
+- `.claude/skills/workflow-create/references/authoring-checklist.md` — adds an "Orchestration only — no embedded domain logic" section (the workflow body carries phases, fan-out, route helpers, and schemas only; heuristics, scoring, and content transforms belong in an `agent()` call or an extracted script) plus a matching pre-ship checklist item, citing `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.5.
+- `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) table gains an "Orchestration vs. domain logic" dimension flagging a workflow that embeds domain logic (heuristics, scoring, content transforms) inline rather than delegating to an `agent()` or extracted script; inline domain logic is a **Should fix**, citing §17.5.
+- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — §17.5 gains a worked before/after JavaScript example showing a scoring heuristic moved out of a route helper into an agent-decided state field, leaving the route a small pure function.
+- `plans/Plan3.3.md` — Phase 4 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 4 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–4 complete".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: no scripts changed (no `/script-review` needed); `/markdown-review` on the three changed markdown files — `markdownlint-cli2` PASS (0 issues), `vale` PASS (0 errors), links/prose PASS. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation was performed inline by reading the plan and the three consumed files directly; (3) the new before/after example was placed at the end of §17.5 (the section it illustrates) rather than as a separate top-level section, keeping the worked example adjacent to the rule it demonstrates; (4) one pre-existing `vale` LeadIns warning in `workflow-review/SKILL.md` line 31 ("Apply the following criteria") is in an unedited dispatch-prompt line — already noted out-of-scope in prior phase entries — and is left untouched per "touch only what the task requires."
+
+---
+
 ## [Plan 3.3 — Phase 3] — 2026-07-27
 
 ### Context
@@ -3469,7 +3490,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
-| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–3 complete) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–4 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -440,10 +440,10 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `workflow-create` authoring checklist gains the orchestration-vs-logic rule
-- [ ] `workflow-review` gains the embedded-domain-logic dimension
-- [ ] Reference doc has a before/after example of the split
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `workflow-create` authoring checklist gains the orchestration-vs-logic rule
+- [x] `workflow-review` gains the embedded-domain-logic dimension
+- [x] Reference doc has a before/after example of the split
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 

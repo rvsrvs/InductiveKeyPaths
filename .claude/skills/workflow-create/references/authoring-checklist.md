@@ -62,6 +62,15 @@ needs it.
 If the workflow bounds coverage (top-N, sampling, no-retry), `log()` what was dropped.
 A silent cap reads as "covered everything" when it did not.
 
+## Orchestration only — no embedded domain logic
+
+A workflow `.js` contains **orchestration only**: phases, fan-out, route helpers, and
+schemas. **Domain logic** — heuristics, scoring, content transforms, any judgment — belongs
+in an `agent()` call or an extracted script, never inline in the workflow body. This is the
+`graph.py` / `logic.py` separation (`coding-standards` →
+`references/17-WorkflowRouteDiscipline.md` §17.5): the workflow routes, the agent (or script)
+decides. Embedding judgment inline makes the routing untestable and the judgment unauditable.
+
 ---
 
 ## Pre-ship checklist
@@ -76,3 +85,4 @@ A silent cap reads as "covered everything" when it did not.
 - [ ] Unbounded `while` loops gate on `budget.total && budget.remaining()`.
 - [ ] `isolation: 'worktree'` only where parallel file mutation occurs.
 - [ ] Any coverage cap is `log()`-ged.
+- [ ] Body is orchestration only; domain logic (heuristics, scoring, transforms) is delegated to an `agent()` or extracted script, not inline.
