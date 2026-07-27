@@ -723,7 +723,7 @@ importable so callers take on only the dependencies they need.
 | `KeyPathAlgebra` | `~=`, `Hashable`, `Comparable` conformances; subpath/superpath ordering | Path algebra operators on lenses |
 | `CasePathAlgebra` | Same operators applied to `InductiveCasePath` | Path algebra operators on prisms |
 | `OpticsAlgebra` | Cross-optic operators (mixed lens/prism composition) | Affine traversals, mixed-step paths |
-| `OpticsMacros` | `#inductive`, `#keypath`, `@Lens`, `@Prism`, `@Prism(casePath:)`, `@BorrowedWitness`, `@GADT` | Macro call sites |
+| `OpticsMacros` | `#inductive`, `#inductiveWritable`, `#keypath`, `@Lens`, `@Prism`, `@Prism(casePath:)`, `@BorrowedWitness`, `@GADT` | Macro call sites |
 
 `TypeFamilies` is a support target (type-level arithmetic used by the macro plugin) and is
 not intended for direct import.
@@ -891,7 +891,7 @@ new step type and its per-hop semantics:
 |:--|:--|:--|:--|
 | `InductiveKeyPath` (read-only lens / getter) | `KeyPath<Root, Next>` | **Swft** (total) | shipped |
 | `InductiveCasePath` (prism) | `CasePath<Root, Next>` | **Kleisli(Maybe)** (partial) | shipped |
-| `InductiveWritableKeyPath` (lens) | `WritableKeyPath<Root, Next>` | **Swft** + Store | Plan 3 |
+| `InductiveWritableKeyPath` (lens) | `WritableKeyPath<Root, Next>` | **Swft** + Store | shipped |
 | `InductiveTraversal` | collection step | fan-out | Plan 4 |
 | `InductiveAffineTraversal` | mixed steps | **Kleisli(Maybe)** | Plan 5 |
 
@@ -973,9 +973,12 @@ step-specific:
 
 - **A `WritableKeyPathOperations` operations protocol** (the `operations:` argument)
   carrying the observable requirements `keyPath`, `componentKeyPaths`, `match`, plus the
-  step-specific semantics `get(_:)`, `set(_:to:)`, `modify(_:_:)`, and decorated with
-  `@BorrowedWitness` for the zero-heap `withBorrowedWitness` entry point. The generated
-  `Induction` refines it, exactly as `KeyPathOperations`/`CasePathOperations` do today.
+  read-side `get(_:)`, and decorated with `@BorrowedWitness` for the zero-heap
+  `withBorrowedWitness` entry point. The generated `Induction` refines it, exactly as
+  `KeyPathOperations`/`CasePathOperations` do today. The write-side `set(_:to:)` and
+  `modify(_:_:)` take `inout Root`, which a borrowed witness (an immutable pointer) cannot
+  hold, so they live as concrete methods on the generated `Leaf`/`Branch` and are exposed
+  through the `Getter`/`Setter`/`Lens` hierarchy rather than on the operations protocol.
 
 - **`@Lens` defaults to the read-write family.** `@Lens(keyPath:)` emits an
   `InductiveWritableKeyPath` `DependentTypes` conformance; a `readOnly: Bool = false`

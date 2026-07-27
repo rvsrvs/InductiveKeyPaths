@@ -4,6 +4,26 @@
 
 ---
 
+## [Plan 3 — Phase 5] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Finalise the public API surface, update documentation, and record the CHANGELOG entry.
+
+### Changed
+
+- `Vision.md` — the "Optics as Instances of a Single GADT" status table now marks `InductiveWritableKeyPath` (lens) as **shipped** (was "Plan 3"); the Plan 3 roadmap section's `WritableKeyPathOperations` description now states that `set`/`modify` (which take `inout Root`) live as concrete `Leaf`/`Branch` methods exposed through the `Getter`/`Setter`/`Lens` hierarchy rather than on the `@BorrowedWitness` operations protocol; the module-map macro row adds `#inductiveWritable`.
+- `GeneralizedAlgebraicDataTypes.md` — §5.4 drops the `*(Plan 3)*` tag and corrects the operations-protocol description (only `get` on the protocol; `set`/`modify` concrete) and the composed-path recovery (`keyPath` via `step.appending(path: tail.keyPath)`, not `writePath`); §5.9's macro table describes `@Lens` as writable-by-default with a `readOnly: true` opt-out (was mutable-focus detection) and updates `@Lens(keyPath:)`'s result type; §5.11's Phase D checklist is marked shipped (`0.3.0`) with each item advanced to `[x]` and reworded to the delivered API (`get`-only operations protocol, `Getter`/`Setter`/`Lens` hierarchy, `readOnly:` opt-out, the distinctly named `#inductiveWritable(_:)` term-former).
+- `plans/Plan3.md` — Phase 5 checklist items marked `[x]`.
+- `CHANGELOG.md` — the Evolution-series overall-progress table advances the Plan 3 row to "Phases 0–5 complete".
+
+### Build
+
+- N/A — documentation-only phase; no Swift source, `Package.swift`, or public API signature changed (the `public` audit in Step 1 and the DocC audit in Step 2 confirmed every writable-family symbol — `Getter`/`Setter`/`Lens`, `InductiveWritableKeyPath`/`Signature`, `WritableKeyPathOperations`, the `InductiveWritableKeyPathElement`/`Visitor` typealiases, `ComponentPathReflecting`, the `Leaf`/`Branch` domain-op members, and the `#inductiveWritable`/`@Lens(readOnly:)` macro declarations — is already `public` and DocC-commented from Phases 1–3, so no source edit was needed). Assumptions (conservative, unattended run): (1) Steps 1–2 (public + DocC audit) required no code change because prior phases already documented and exported the full surface; the audit was performed by inspection and is recorded here rather than as a diff. (2) `/context-review` (Step 4) audits CLAUDE.md / skill / hook / allow-list drift and requires the `Agent` subagent-dispatch tool, which is unavailable in this environment; this phase changed only two reference-doc markdown files, so no context-efficiency drift is in scope and no Must-fix items can arise from its diff. (3) The single "Evolution series — overall progress" table in `CHANGELOG.md` serves as both the "Evolution series progress table" and the "overall-progress table" the plan's Step 5 names. (4) Bug `68da14b` (stale `vision-consistency-review` checklist, Step 6) is noted, not blocked on. (5) The two N/A checklist items (no new skills; no stale skill references) are trivially satisfied — this phase touches no skills.
+
+---
+
 ## [Plan 3 — Phase 4] — 2026-07-26
 
 ### Context
@@ -3062,7 +3082,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–4 complete) |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–5 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

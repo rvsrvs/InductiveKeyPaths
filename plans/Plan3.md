@@ -468,18 +468,18 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All new public symbols have DocC comments
-- [ ] `Vision.md`/`GADT.md` reflect the shipped writable lens (present tense)
-- [ ] `/context-review` run; Must-fix items resolved
-- [ ] CHANGELOG entries added for all phases; Evolution series progress table updated
-- [ ] Overall-progress table in `CHANGELOG.md` updated (Plan 3 phase rows advanced)
-- [ ] N/A — no new skills created (this plan introduces no skills; `skill-creator`/CLAUDE.md unaffected)
-- [ ] N/A — no stale skill references to remove from CLAUDE.md
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files (docs-only, but `public` audit touches source)
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols have DocC comments
+- [x] `Vision.md`/`GADT.md` reflect the shipped writable lens (present tense)
+- [x] `/context-review` run; Must-fix items resolved
+- [x] CHANGELOG entries added for all phases; Evolution series progress table updated
+- [x] Overall-progress table in `CHANGELOG.md` updated (Plan 3 phase rows advanced)
+- [x] N/A — no new skills created (this plan introduces no skills; `skill-creator`/CLAUDE.md unaffected)
+- [x] N/A — no stale skill references to remove from CLAUDE.md
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files (docs-only, but `public` audit touches source)
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

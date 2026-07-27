@@ -843,7 +843,7 @@ extension NetworkError {
 }
 ```
 
-### 5.4 InductiveWritableKeyPath — Lenses  *(Plan 3)*
+### 5.4 InductiveWritableKeyPath — Lenses
 
 `InductiveWritableKeyPath` is the *same* `@GADT` `Leaf`/`Branch` construction as
 `InductiveKeyPath`, over a `WritableKeyPath` step.
@@ -865,12 +865,14 @@ public enum InductiveWritableKeyPath {
 ```
 
 The `WritableKeyPathOperations` protocol (the `operations:` argument) carries the
-observable requirements `keyPath`, `componentKeyPaths`, `match`, plus the mutation
-semantics `get`/`set`/`modify`, and is `@BorrowedWitness`-decorated. The composed
-`writePath` is recovered from the inductive structure (each `branch` step is itself a
-`WritableKeyPath`, so `step.appending(path: tail.writePath)` is writable), rather than
-stored as a separate erased handle. The whole `componentKeyPaths` path algebra is inherited
-unchanged.
+observable requirements `keyPath`, `componentKeyPaths`, `match`, plus the read-side `get`,
+and is `@BorrowedWitness`-decorated. The write-side `set`/`modify` take `inout Root`, which
+a borrowed witness (an immutable pointer) cannot hold, so they live as concrete methods on
+the generated `Leaf`/`Branch` and are exposed through the `Getter`/`Setter`/`Lens` hierarchy
+(§5.8). The composed `keyPath` is recovered from the inductive structure (each `branch` step
+is itself a `WritableKeyPath`, so `step.appending(path: tail.keyPath)` is writable), rather
+than stored as a separate erased handle. The whole `componentKeyPaths` path algebra is
+inherited unchanged.
 
 ### 5.5 InductiveAffineTraversal — Optional Chaining
 
@@ -1005,9 +1007,9 @@ macro emits a single `DependentTypes` conformance whose `static let value` is th
 `componentKeyPaths`, not on a separate type-level protocol:
 
 ```text
-@Lens              on a struct property  → (Plan 3) DependentTypes conformance; value =
-                                                    InductiveWritableKeyPath.Leaf/Branch for a
-                                                    mutable focus, InductiveKeyPath.Leaf/Branch otherwise
+@Lens              on a struct property  → DependentTypes conformance; writable-by-default:
+                                                    value = InductiveWritableKeyPath.Leaf/Branch,
+                                                    or InductiveKeyPath.Leaf/Branch under readOnly: true
 
 @Prism             on an enum            → Layer 1: CasePathable conformance (normalization)
                                            Layer 2: {CaseName}Path: DependentTypes structs
@@ -1017,7 +1019,8 @@ macro emits a single `DependentTypes` conformance whose `static let value` is th
                                                     InductiveTraversal.Leaf/Branch
 
 @Lens(keyPath:)                          → single DependentTypes<GADT> conformance;
-                                           D = InductiveKeyPath.Leaf or Branch
+                                           D = InductiveWritableKeyPath.Leaf or Branch
+                                           (InductiveKeyPath.Leaf/Branch under readOnly: true)
 @Prism(casePath:)                        → single DependentTypes<GADT> conformance;
                                            D = InductiveCasePath.Leaf or Branch
 ```
@@ -1042,20 +1045,26 @@ an `InductiveAffineTraversal`.
 - [ ] Tests: preview/review round-trip law for each generated case path
 - [ ] Tests: composition `lens.then(prism)` produces correct AffineTraversal
 
-### 5.11 Phase D Checklist — InductiveWritableKeyPath / Lenses  *(Plan 3)*
+### 5.11 Phase D Checklist — InductiveWritableKeyPath / Lenses  *(shipped, 0.3.0)*
 
 **Goal**: Add write/modify operations to the keypath-based optics.
 
-- [ ] Add a `WritableKeyPathOperations` protocol (`keyPath`, `componentKeyPaths`, `match`,
-      `get`/`set`/`modify`), `@BorrowedWitness`-decorated
-- [ ] `@GADT`-generate `InductiveWritableKeyPath.{Leaf, Branch, Induction, Match, Visitor}`
+- [x] Add a `WritableKeyPathOperations` protocol (`keyPath`, `componentKeyPaths`, `match`,
+      `get`), `@BorrowedWitness`-decorated; `set`/`modify` (which take `inout Root`) live as
+      concrete `Leaf`/`Branch` methods, not on the borrowed-witness protocol
+- [x] `@GADT`-generate `InductiveWritableKeyPath.{Leaf, Branch, Induction, Match, Visitor}`
       from a bare `Signature` whose step is a `WritableKeyPath`
-- [ ] Add `Setter` and `Lens` protocols; make the generated `Induction` conform
-- [ ] Update `@Lens` macro to emit an `InductiveWritableKeyPath` `DependentTypes`
-      conformance for a mutable focus and `InductiveKeyPath` otherwise (selection mechanism
-      settled in Plan 3 design)
-- [ ] `#inductive` macro: accept `WritableKeyPath` literals; emit `InductiveWritableKeyPath`
-- [ ] Tests: set / modify round-trip lens laws (get∘set, set∘get, set∘set)
+- [x] Add `Getter`/`Setter`/`Lens` protocols; `InductiveKeyPath` conforms `Getter`,
+      `InductiveWritableKeyPath` conforms `Lens`
+- [x] Update `@Lens` macro to be writable-by-default, emitting an `InductiveWritableKeyPath`
+      `DependentTypes` conformance; a `readOnly: true` opt-out emits `InductiveKeyPath`. A
+      `let` hop under the writable default is rejected by the compiler at the generated
+      `value`, directing the caller to `readOnly: true` (the macro never inspects `Root`)
+- [x] Additive `#inductiveWritable(_:)` term-former: accept `WritableKeyPath` literals, emit
+      `InductiveWritableKeyPath`; `#inductive(_:)` keeps its read-only default (a distinct
+      name rather than a `#inductive(writable:)` overload, which would defeat Swift's
+      type-directed re-expansion)
+- [x] Tests: set / modify round-trip lens laws (get∘set, set∘get, set∘set)
 
 ### 5.12 Phase E Checklist — InductiveTraversal  *(Plan 4)*
 
