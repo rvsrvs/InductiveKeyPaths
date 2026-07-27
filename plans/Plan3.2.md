@@ -487,14 +487,14 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.claude/PROJECT.md` versioning section rewritten; `Plan N → 0.N.0` table removed
-- [ ] `CLAUDE.md` numbering section updated; still a map (no duplicated procedure)
-- [ ] `CHANGELOG.md` entries added for all phases; scheme-change + `0.3.2` boundary noted
-- [ ] `CHANGELOG.md` overall-progress/Evolution table updated for the scheme change
-- [ ] Touched skill descriptions verified WHEN-only, third person, ≤ 500 chars
-- [ ] `/context-review` run; all Must-fix items resolved; stale references removed
-- [ ] `markdown-review` on all changed markdown; findings fixed
-- [ ] N/A — no Swift symbols (no doc comments), `CLAUDE.md` overview reference table unchanged,
+- [x] `.claude/PROJECT.md` versioning section rewritten; `Plan N → 0.N.0` table removed
+- [x] `CLAUDE.md` numbering section updated; still a map (no duplicated procedure)
+- [x] `CHANGELOG.md` entries added for all phases; scheme-change + `0.3.2` boundary noted
+- [x] `CHANGELOG.md` overall-progress/Evolution table updated for the scheme change
+- [x] Touched skill descriptions verified WHEN-only, third person, ≤ 500 chars
+- [x] `/context-review` run; all Must-fix items resolved; stale references removed
+- [x] `markdown-review` on all changed markdown; findings fixed
+- [x] N/A — no Swift symbols (no doc comments), `CLAUDE.md` overview reference table unchanged,
       no new skills created (skill-body edits only)
 
 ---

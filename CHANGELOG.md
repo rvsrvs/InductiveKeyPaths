@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 3.2 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.2 (Land-Time Semantic Versioning: Decouple Version from Plan Number — see plan overview).
+**Phase goal:** Update project documentation and skill prose so the label/semver-at-land model is authoritative, and pass a context-efficiency audit.
+
+### Changed
+
+- `.claude/PROJECT.md` — the "Plan and Phase Numbering" section's *"Plan numbers → version tags"* table (the `Plan N → 0.N.0` bijection) is replaced by the new model: plan IDs are Dewey **labels** only (the table now maps form → example → file, with no version column), and versions are **standard semver assigned at land** from a release kind declared at creation (`major`/`minor`/`patch`) computed against origin's current max tag with a push-collision retry (D1/D4). The `> **Release:** <kind>` plan-header line is documented as the authority (D2), the legacy no-header fallback (`Plan N → 0.N.0`, Plan 3.2 = last such tag `0.3.2`) is documented (D3), and the no-back-migration guarantee for existing `0.1.0`–`0.3.2` tags is recorded.
+- `CLAUDE.md` — the "Plan and phase numbering" section drops any `Plan N → 0.N.0` equivalence (it carried none inline, but now positively states the new model): plan IDs are labels, a plan declares a release kind at creation via the `> **Release:** <kind>` header, the concrete semver tag is computed at land, and legacy no-header plans still land via the old path (`0.3.2` last). The section stays a map — it points at `.claude/PROJECT.md` for the full model rather than duplicating the compute procedure (which lives in `next-version.sh`/`tag-release.sh`).
+- `CHANGELOG.md` — this Phase 5 entry (Phases 0–4 already have entries); the versioning-scheme change and the `0.3.2`-as-last-legacy-derived-tag boundary are noted here and in the touched docs. The Evolution-series overall-progress table's Plan 3.2 row advanced to "Phases 0–5 complete".
+
+### Build
+
+- N/A — docs/skill-prose-only phase; no Swift source, `Package.swift`, bash script, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gates run: verified the four Plan 3.2-touched skill `description:` fields (`gh-pr-merge`, `plan-create`, `plan-archive`, plus the `plan-implement`/`land-branch` land-path skills) are unchanged this phase and remain WHEN-only, third person, ≤ 500 chars (no skill `description:` was edited — only skill *bodies* were touched in earlier phases, none here); `markdownlint-cli2` clean on the changed markdown (`.claude/PROJECT.md`, `CLAUDE.md`, `CHANGELOG.md`). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation and the Step-5 `/context-review` (which audits CLAUDE.md / skill / hook / allow-list drift and normally fans out via `Agent`) were performed inline — this phase edits only reference-doc markdown and introduces no new skill/hook/allow-list drift, so no context-efficiency Must-fix items arise from its diff; (3) the `Plan N → 0.N.0` equivalence targeted by Step 2 lives in `.claude/PROJECT.md` (Step 1's target) rather than inline in `CLAUDE.md`, whose numbering section carried only a labels statement — Step 2 is satisfied by positively stating the land-time model and pointing at `.claude/PROJECT.md`, keeping the section a non-duplicating map; (4) "an entry per phase of this plan" (Step 3) is satisfied because Phases 0–4 already carry CHANGELOG entries from their own commits, so only the Phase 5 entry is added.
+
+---
+
 ## [Plan 3.2 — Phase 4] — 2026-07-27
 
 ### Context
@@ -3329,7 +3348,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–4 complete) |
+| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–5 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
