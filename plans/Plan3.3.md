@@ -588,3 +588,18 @@ Phase 6 checklist all `[x]`; OQ1 resolved (version-gap ordering).
 - **OQ3 — Detector home.** Should decision-signal detection extend `skill-signals.sh` in place
   or ship as a sibling `decision-signals.sh`? Resolve in Phase 2 based on how cleanly the signal
   set composes with the existing scriptability signal.
+
+---
+
+## Implementation History
+
+- `bea796f` Plan 3.3 — register reviewed plan (plan-review passed)
+- `1a458ad` Plan 3.3 · Phase 0 — Housekeeping
+- `e556b41` Plan 3.3 · Phase 1 — Principle & vocabulary lock
+- `7fee54a` Plan 3.3 · Phase 2 — Chain-trigger enhancements
+- `81bdaf7` Plan 3.3 · Phase 3 — Route-contract harness + route-verify skill
+- `66f382a` Plan 3.3 · Phase 4 — Orchestration-vs-logic split
+- `bd61fed` Plan 3.3 · Phase 5 — Loop & resume discipline
+- `9e287d0` Plan 3.3 · Phase 6 — Exports, Docs, CHANGELOG
+- `a1e97a6` Plan 3.3 · Phase 7 — Commit & Tag
+- `7847698` plans/INDEX.md: mark Plan 3.3 complete
