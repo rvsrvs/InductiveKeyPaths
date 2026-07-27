@@ -399,14 +399,14 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `route-verify` skill created via `/skill-creator`; description WHEN-only, third person, ≤ 500 chars, disambiguated
-- [ ] Bash harness asserts route labels over a documented fixture format
-- [ ] `tests/` bats suite passes (asserts both match and mismatch detection)
-- [ ] `script-review` invokes `route-verify` on scripts with decision functions
-- [ ] `workflow-review` applies the JS route rubric
-- [ ] `/skill-review` + `/context-review` run; no unresolved collision (or D1 fallback recorded)
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` run; `markdown-review` on changed skills; findings fixed
+- [x] `route-verify` skill created via `/skill-creator`; description WHEN-only, third person, ≤ 500 chars, disambiguated
+- [x] Bash harness asserts route labels over a documented fixture format
+- [x] `tests/` bats suite passes (asserts both match and mismatch detection)
+- [x] `script-review` invokes `route-verify` on scripts with decision functions
+- [x] `workflow-review` applies the JS route rubric
+- [x] `/skill-review` + `/context-review` run; no unresolved collision (or D1 fallback recorded)
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` run; `markdown-review` on changed skills; findings fixed
 
 ---
 

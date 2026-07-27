@@ -4,6 +4,35 @@
 
 ---
 
+## [Plan 3.3 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Deliver an executable route-contract test capability (rec #3, greenfield) as a bats-first harness driven by a new `route-verify` skill, wired into the review gates.
+
+### Added
+
+- `.claude/skills/route-verify/SKILL.md` — the new `route-verify` skill (D1), mirroring `law-verify`: it verifies route/state-transition contracts against fixtures (D4), asserting which branch a route function emits for a given state, not the quality of any agent's answer. Description is WHEN-only, third person, 287 chars, disambiguated from `script-review` (bash lint) and `verify` (multi-dimensional phase verdict). Documents the bash harness, the fixture format, and the JS route rubric (pure / small / fixture-documented) that `workflow-review` applies to `.claude/workflows/*.js` route helpers (D5 — no JS test harness, per the bash-only mandate).
+- `.claude/skills/route-verify/scripts/assert-route.sh` — the bash-first route-contract harness. `assert_route <target> <fn> "<args>" <expected>` sources a target script in a subshell, invokes a named route function with a fixture state, and asserts the printed label (returns 0 on match, 1 on mismatch with an Expected-vs-Actual line to stderr). The CLI form `assert-route.sh <target-script> <fixture-file>` runs every contract line of a fixture file and reports a `PASS/FAIL` summary. Fails closed (§17.3): a mismatch, a missing target/fixture, or an empty fixture yields a non-zero exit.
+- `.claude/skills/route-verify/tests/fixtures/sample-route.sh` — a checked-in sample route function (`route_after_validation`), the canonical §17.1 small-pure-route example, sourced by the self-test.
+- `.claude/skills/route-verify/tests/fixtures/sample-route.contract` — the documented fixture format (`<fn> | <args> | <expected label>`) exercised over the sample route function.
+- `.claude/skills/route-verify/tests/route-verify.bats` — the harness self-test suite (10 tests): single-contract match/mismatch directions, Expected-vs-Actual stderr reporting, whole-fixture-file pass, and the fail-closed directions (broken contract, empty fixture, missing target).
+- `.claude/skills/route-verify/tests/run-tests.sh` — the suite runner (`bats route-verify.bats`).
+
+### Changed
+
+- `.claude/skills/script-review/SKILL.md` — new Step 3b (Route-contract check): when a changed script contains a decision function (a `route_after_*`-shaped route function, §17.1), its route contract must be verified with `/route-verify`; a missing contract fixture is a **Should fix**, a failing contract a **Must fix**; scripts with no decision function skip it.
+- `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) table gains a "Route rubric (JS)" dimension applying the `route-verify` JS route rubric to every `.js` route helper (D5): pure, small, and fixture-documented; any facet unmet is a **Should fix**.
+- `plans/Plan3.3.md` — Phase 3 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 3 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–3 complete".
+
+### Build
+
+- N/A — bash + skill-markdown phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: `/script-review` on the three new scripts — `shellcheck --severity=style` PASS (0 findings), `shfmt -i 4 -ci` PASS, structural checks pass (`set -euo pipefail`, stderr errors, no bare `cd`, no embedded interpreter — only awk), and the route-verify bats gate PASS (10/10, both match and mismatch directions); `/markdown-review` on the three changed/added skill markdown files — `markdownlint-cli2` PASS (0 issues), `vale` PASS (0 errors). The `route-verify` skill was audited against the `/skill-review` signal detector (frontmatter present, name matches dir, description third-person 287 chars, no unreferenced resources, 0 vale errors/warnings) and against the `/context-review` collision criteria: no unresolved trigger collision with `script-review` or `verify` (D1 fallback not needed) — the WHEN trigger is scoped to route/state-transition contracts and the SKILL body's "When to use — and when not to" section disambiguates all three. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/skill-review`+`/context-review`+`/skill-creator` steps were performed inline — `route-verify` was authored directly following skill-creator conventions (WHEN-only description from D1) rather than by an interactive scaffold, and the review passes were applied by reading the relevant skill descriptions and running the signal detector; (3) the harness uses a `<fn> | <args> | <expected>` fixture-file format (a superset of the plan's `assert_route "fn" "state" "label"` example) so a whole contract file can be driven from one CLI invocation while the sourced `assert_route` retains the plan's per-contract shape; (4) `set -euo pipefail` sits at line 37 (after the documentation header) mirroring the sibling `decision-signals.sh` post-header placement, an established convention in the project's `scripts/` dirs, not the literal "first 5 lines"; (5) one pre-existing `vale` LeadIns warning in `workflow-review/SKILL.md` line 31 ("Apply the following criteria") is in an unedited dispatch-prompt line — already noted out-of-scope in the Phase 1 entry — and is left untouched per "touch only what the task requires."
+
+---
+
 ## [Plan 3.3 — Phase 2] — 2026-07-27
 
 ### Context
@@ -3440,7 +3469,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
-| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–2 complete) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–3 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
