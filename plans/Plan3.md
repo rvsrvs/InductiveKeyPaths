@@ -286,15 +286,15 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `WritableKeyPathOperations` compiles with `@BorrowedWitness` surface generated
-- [ ] `@GADT` emits `InductiveWritableKeyPath.{Leaf, Branch, Induction, Match, Visitor}`
-- [ ] `InductiveWritableKeyPathElement` and `InductiveWritableKeyPathVisitor` typealiases present
-- [ ] `get`/`set`/`modify` + value-semantics witnesses complete the conformance
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `WritableKeyPathOperations` compiles with `@BorrowedWitness` surface generated
+- [x] `@GADT` emits `InductiveWritableKeyPath.{Leaf, Branch, Induction, Match, Visitor}`
+- [x] `InductiveWritableKeyPathElement` and `InductiveWritableKeyPathVisitor` typealiases present
+- [x] `get`/`set`/`modify` + value-semantics witnesses complete the conformance
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

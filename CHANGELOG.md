@@ -4,6 +4,25 @@
 
 ---
 
+## [Plan 3 — Phase 1] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Generate the `InductiveWritableKeyPath` family from a bare `Signature` enum over a `WritableKeyPath` step, with a hand-written `WritableKeyPathOperations` protocol and the value-semantics/domain residue that completes the conformance.
+
+### Added
+
+- `Sources/InductiveKeyPath/InductiveWritableKeyPathElement.swift` — the `@BorrowedWitness`-decorated `WritableKeyPathOperations` operations protocol (observable `keyPath: WritableKeyPath`, `componentKeyPaths`, `match`, and read-side `get`), plus the `InductiveWritableKeyPathElement = InductiveWritableKeyPath.Induction` and `InductiveWritableKeyPathVisitor = InductiveWritableKeyPath.Visitor` typealiases.
+- `Sources/InductiveKeyPath/InductiveWritableKeyPath.swift` — the caseless `InductiveWritableKeyPath` namespace enum with the `@GADT(namespace:operations:)` `Signature<Root, Next, Value>` spec (`leaf`/`branch` over a `WritableKeyPath` step), mirroring `InductiveKeyPath` exactly but for the writable step.
+- `Sources/InductiveKeyPath/InductiveWritableKeyPath+Conformances.swift` — domain operations (`keyPath` via `step.appending(path:)`, cut-eliminated `componentKeyPaths`, `get`), the write-side `set`/`modify`, and the `@unchecked Sendable`/`Equatable`/`Hashable` value-semantics witnesses completing the generated `Leaf`/`Branch` conformance to `Induction`.
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; `swiftformat` and `swiftlint` clean; low-effort code-review found no violations. Assumptions (conservative, unattended run): (1) `set`/`modify` were placed as concrete methods on `Leaf`/`Branch` rather than on the `@BorrowedWitness` `WritableKeyPathOperations` protocol as Phase 1 Step 1 literally spelled them, because both take `inout Root`, which `@BorrowedWitness` rejects as a hard `.inoutParameterError` (a borrowed witness holds an immutable pointer). This is the plan's own Risk-row-1 fallback ("fall back … and log a bug rather than redesign") and mirrors the `CasePathOperations` precedent of carrying only non-`inout` domain operations on the witness protocol; the read-side `get` (no `inout`) stays on the protocol. Logged as deferred git-bug `f3f6fac`. (2) No Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and code-review reviewer were run inline against the same corpus rather than via a dispatched agent.
+
+---
+
 ## [Plan 3 — Phase 0] — 2026-07-26
 
 ### Context
@@ -2963,7 +2982,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phase 0 complete) |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–1 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
