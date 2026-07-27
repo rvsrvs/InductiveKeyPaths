@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 3.3 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Name two patterns — fail-closed loop termination with an explicit retry budget (rec #4), and checkpoint/resume discipline (rec #7).
+
+### Changed
+
+- `.claude/skills/verify/SKILL.md` — Step 3 (fix Should-fix items inline) gains a **fail-closed with a retry budget** rule: the fix → re-review loop for a single finding carries a bounded budget of 3 attempts, after which the finding escalates to Must-fix (verdict NO-GO) with "retry budget exhausted" recorded — never a soft-pass — citing `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.3–17.4.
+- `.claude/skills/phase-review/SKILL.md` — the Verdict rule gains a **Fail-closed** clause: an unverifiable check (missing input, `RunAllTests` cannot complete, unresolvable artifact spot-check) yields `verdict: "FAIL"` with a `blocking` finding rather than a `PASS` for a check that did not run, citing §17.3.
+- `.claude/skills/law-verify/SKILL.md` — the verifier dispatch prompt gains a **fail-closed** instruction: a snippet that cannot compile or run to completion (after a bounded 3-attempt retry budget for transient setup errors) is reported FAIL, never PASS, citing §17.3–17.4.
+- `.claude/skills/workflow-create/references/authoring-checklist.md` — the "Budget guards on unbounded loops" section gains a **Fail-closed loop termination** subsection (budget guard plus an explicit `log()`-ged blocked/unverified terminal branch, not a silent fall-through) with a JavaScript example, plus a matching pre-ship checklist item, citing §17.3–17.4.
+- `.claude/skills/plan-implement/SKILL.md` — adds a **Checkpoint/resume discipline** section framing the per-phase review gate as a human-in-the-loop interrupt and the commit + `phase-ledger` line as the durable audit/resume checkpoint both resume paths read, citing §17 checkpoint/resume discipline.
+- `.claude/skills/phase-ledger/SKILL.md` — adds a **Role — the durable audit/resume trace** section framing the ledger as the checkpoint/resume trace (audit trail + resume index) and cross-linking `plan-implement` → Checkpoint/resume discipline.
+- `.claude/skills/workflow-create/SKILL.md` — the project-conventions bullet on `args` gains a **Checkpoint/resume discipline** note (persist route-relevant state in the journal or a committed artifact; forbidden non-deterministic APIs break resume) naming `plan-implement` as the exemplar.
+- `plans/Plan3.3.md` — Phase 5 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 5 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–5 complete".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. Gate run per the plan's bash/markdown code-review discipline: no scripts changed (no `/script-review` needed); `/markdown-review` on the seven changed markdown files — `markdownlint-cli2` PASS (0 issues); `vale` clean. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation was performed inline by reading the plan and the consumed skill files directly; (3) three "actually" filler phrases were removed from the new paragraphs; (4) two pre-existing `vale` AmbiguousRefs errors (`law-verify/SKILL.md` lines 40, 42, on unedited dispatch-prompt lines) and one pre-existing Filler warning (`phase-review/SKILL.md` line 49) were fixed surgically — deviating from "touch only what the task requires" — because the fail-closed markdown commit gate blocks on any staged-file `vale` error regardless of line; the transient out-of-scope git-bug `463cdd4` filed for them was closed as resolved.
+
+---
+
 ## [Plan 3.3 — Phase 4] — 2026-07-27
 
 ### Context
@@ -3490,7 +3515,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
-| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–4 complete) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–5 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

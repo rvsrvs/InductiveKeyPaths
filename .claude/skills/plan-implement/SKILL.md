@@ -142,6 +142,20 @@ A phase-review check blocked the phase. Proceed as follows:
 
 Proceed to `## Final-phase push/PR/merge` below.
 
+## Checkpoint/resume discipline
+
+Plan-implement is a checkpoint/resume process (`coding-standards` →
+`references/17-WorkflowRouteDiscipline.md`). Route-relevant progress is persisted in durable
+state so a resumed run reconstructs without re-running agents:
+
+- **Per-phase review gate = HITL interrupt.** Each phase's post-flight review is a
+  human-in-the-loop checkpoint: the `STOPPED` handler pauses the run for a verdict rather than
+  routing past a blocked phase. Resume continues from the interrupt, not the plan start.
+- **Commit + `phase-ledger` = the durable audit/resume trace.** A committed phase plus its
+  ledger line is the checkpoint. Both cross-session resume (ledger auto-skip) and same-session
+  resume (workflow journal) read this trace; neither re-implements a committed phase. See the
+  `phase-ledger` skill for the trace format.
+
 ## Resume
 
 **Cross-session:** Re-run `/plan-implement PLAN`. The ledger auto-skips every phase

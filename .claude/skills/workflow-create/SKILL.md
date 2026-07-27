@@ -57,6 +57,14 @@ and the case where the simpler form is better:
   workflow — runs the worktree pre-flight gate before launching (see `plan-implement`).
 - Pass parameters through `args`; never read ambient state a resume cannot reproduce.
 
+**Checkpoint/resume discipline** (`coding-standards` →
+`references/17-WorkflowRouteDiscipline.md`): persist every route-relevant field in durable state
+(the workflow journal, or a committed artifact like the `phase-ledger` trace) so a resumed run
+reconstructs its position without re-running agents. Forbidden non-deterministic APIs
+(`Date.now`, `Math.random`, argless `new Date`) break this — see the authoring checklist.
+`plan-implement` is the exemplar: its per-phase review gate is a human-in-the-loop interrupt and
+its commit + ledger line is the durable checkpoint a resume reads.
+
 ## Wrapping a workflow in a trigger skill
 
 A workflow is not discoverable on its own. To fire it from user intent, pair it with a

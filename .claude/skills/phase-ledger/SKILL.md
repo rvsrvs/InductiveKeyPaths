@@ -7,6 +7,16 @@ description: This skill should be used when the user asks which phases are compl
 
 Maintains a durable scratch record of completed phases so multi-phase runs can survive context compaction without re-implementing work already in git.
 
+## Role — the durable audit/resume trace
+
+The ledger is the **durable audit/resume trace** for a plan-implement run (`coding-standards` →
+`references/17-WorkflowRouteDiscipline.md`, checkpoint/resume discipline). Together with the
+phase commit it records, each ledger line is a checkpoint: it persists the route-relevant fact
+"Phase N is done" so a resumed run — after compaction, a crash, or a fresh session —
+reconstructs progress and skips completed phases without re-running any agent. It is both the
+audit trail (what happened, at which commit) and the resume index (where to pick up). See
+`plan-implement` → Checkpoint/resume discipline for how the run consumes this trace.
+
 ## Ledger location
 
 `.claude/progress/PlanN.md` at the repo root, where `N` matches the plan in progress (e.g. `.claude/progress/Plan2.md`).

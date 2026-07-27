@@ -482,11 +482,11 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `verify`, `phase-review`, `law-verify` state the fail-closed + retry-budget terminal rule
-- [ ] `workflow-create` reference documents the budgeted, fail-closed loop pattern
-- [ ] Checkpoint/resume discipline documented in `plan-implement` and `phase-ledger`
-- [ ] `phase-ledger` framed as the durable audit/resume trace; cross-links present
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `verify`, `phase-review`, `law-verify` state the fail-closed + retry-budget terminal rule
+- [x] `workflow-create` reference documents the budgeted, fail-closed loop pattern
+- [x] Checkpoint/resume discipline documented in `plan-implement` and `phase-ledger`
+- [x] `phase-ledger` framed as the durable audit/resume trace; cross-links present
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 

@@ -51,6 +51,26 @@ A `while` loop with no fixed bound must gate on `budget.total && budget.remainin
 Without the `budget.total` guard, `remaining()` is `Infinity` when no target is set and
 the loop runs to the 1000-agent backstop.
 
+### Fail-closed loop termination
+
+A budget guard alone is not enough: a `while` / loop-until stage must also carry an explicit
+**fail-closed terminal branch** (`coding-standards` →
+`references/17-WorkflowRouteDiscipline.md` §17.3–17.4). When the retry budget is exhausted, the
+loop terminates in an explicit blocked/unverified outcome — a `log()`-ged terminal state and a
+route to the failure branch — never a soft success and never a silent fall-through that reads as
+"done". This aligns with the `Workflow` tool's loop-until-dry / budget patterns: the budget
+bounds the work, and the fail-closed branch names what happens when the bound is hit.
+
+```javascript
+// Budgeted + fail-closed: exhausting the budget routes to a named failure, not a soft pass.
+while (budget.total && budget.remaining() > 0) {
+  const r = await verify(state);
+  if (r.ok) return "verified";
+}
+log("blocked: retry budget exhausted");
+return "unverified"; // explicit terminal state, never a fabricated success
+```
+
 ## Worktree isolation cost
 
 `isolation: 'worktree'` is expensive (~200–500ms + disk per agent). Use it only when
@@ -83,6 +103,7 @@ decides. Embedding judgment inline makes the routing untestable and the judgment
 - [ ] Aggregated results are `.filter(Boolean)`-guarded.
 - [ ] No `Date.now`/`Math.random`/argless `new Date`; no fs/Node APIs; no TS syntax.
 - [ ] Unbounded `while` loops gate on `budget.total && budget.remaining()`.
+- [ ] Every budgeted loop has an explicit fail-closed terminal branch (a `log()`-ged blocked/unverified state), not a silent fall-through.
 - [ ] `isolation: 'worktree'` only where parallel file mutation occurs.
 - [ ] Any coverage cap is `log()`-ged.
 - [ ] Body is orchestration only; domain logic (heuristics, scoring, transforms) is delegated to an `agent()` or extracted script, not inline.
