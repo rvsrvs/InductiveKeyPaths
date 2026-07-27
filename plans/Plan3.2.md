@@ -365,13 +365,13 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `add` records `Release=<kind>` and `Version=— (pending)`
-- [ ] `complete` fills `Version` from the tag URL
-- [ ] `tag_to_plan_id` deleted; `repair`/`check` no longer assume bijection
-- [ ] `plans/INDEX.md` gains a **Release** column; historical rows unchanged
-- [ ] `plan-index.bats` updated and passing
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` run; `markdown-review` on changed markdown (`plans/INDEX.md`); findings fixed
+- [x] `add` records `Release=<kind>` and `Version=— (pending)`
+- [x] `complete` fills `Version` from the tag URL
+- [x] `tag_to_plan_id` deleted; `repair`/`check` no longer assume bijection
+- [x] `plans/INDEX.md` gains a **Release** column; historical rows unchanged
+- [x] `plan-index.bats` updated and passing
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` run; `markdown-review` on changed markdown (`plans/INDEX.md`); findings fixed
 
 ---
 

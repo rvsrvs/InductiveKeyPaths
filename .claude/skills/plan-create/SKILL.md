@@ -206,9 +206,9 @@ bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
 ```
 
 Use the plan ID (`PLAN`), the title confirmed in Step 3, and the release kind (`RELEASE`) from
-`parse-args.sh`. The `--release <kind>` form of `plan-index.sh add` is delivered in Plan 3.2
-Phase 3; the plan file header written in Step 4 is the authority regardless (D2), and the index
-row mirrors it.
+`parse-args.sh`. `add` records the row with `Version = — (pending)` and `Release = <kind>`; the
+concrete version is filled at land time by `complete` from the tag URL. The plan file header
+written in Step 4 is the authority for the release kind (D2), and the index row mirrors it.
 
 ---
 

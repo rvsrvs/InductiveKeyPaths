@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
 # plan-index.sh — Manage plans/INDEX.md
 #
+# INDEX.md columns: | Plan | Title | Version | Release | Status | Tag |
+# A plan ID is a Dewey-decimal LABEL; its version is data written on completion,
+# NOT derived from the ID (see Plan 3.2, D1/D4). The Release column records the
+# declared bump kind; Version is "— (pending)" until the plan lands.
+#
 # Commands:
 #   init                                   Create plans/INDEX.md if missing
-#   add    <id> <title> <version>          Insert an in-progress row (Dewey-sorted)
-#   complete <id> <tag_url>                Mark a row complete with its tag link
-#   check                                  Exit 0 if INDEX.md matches git tags; exit 1 with diff
-#   repair [--dry-run]                     Fix rows inconsistent with git tags
+#   add <id> <title> --release <kind>      Insert an in-progress row (Dewey-sorted),
+#                                          Version "— (pending)", Release <kind>
+#   add <id> <title> <version>             Back-compat form: literal version, Release "—"
+#   complete <id> <tag_url>                Fill Version from the tag URL, mark complete
+#   check                                  Exit 0 if each tagged row's Version matches its
+#                                          tag URL and status is complete; exit 1 with diff
+#   repair [--dry-run]                     Fix rows whose Version/status disagree with their
+#                                          recorded tag URL
 
 set -euo pipefail
 
@@ -25,46 +34,29 @@ shift || true
 dewey_lt() {
     local a="$1" b="$2"
     local -a pa=() pb=()
-    IFS='.' read -ra pa <<< "$a"
-    IFS='.' read -ra pb <<< "$b"
+    IFS='.' read -ra pa <<<"$a"
+    IFS='.' read -ra pb <<<"$b"
 
     local i max_len na la nb lb ca cb
-    max_len=$(( ${#pa[@]} > ${#pb[@]} ? ${#pa[@]} : ${#pb[@]} ))
+    max_len=$((${#pa[@]} > ${#pb[@]} ? ${#pa[@]} : ${#pb[@]}))
 
-    for (( i = 0; i < max_len; i++ )); do
+    for ((i = 0; i < max_len; i++)); do
         ca="${pa[$i]:-0}"
         cb="${pb[$i]:-0}"
 
-        na=0; la=""
-        nb=0; lb=""
+        na=0
+        la=""
+        nb=0
+        lb=""
         [[ "$ca" =~ ^([0-9]+)([a-z]*)$ ]] && na="${BASH_REMATCH[1]}" la="${BASH_REMATCH[2]}"
         [[ "$cb" =~ ^([0-9]+)([a-z]*)$ ]] && nb="${BASH_REMATCH[1]}" lb="${BASH_REMATCH[2]}"
 
-        (( na < nb )) && return 0
-        (( na > nb )) && return 1
+        ((na < nb)) && return 0
+        ((na > nb)) && return 1
         [[ "$la" < "$lb" ]] && return 0
         [[ "$la" > "$lb" ]] && return 1
     done
-    return 1  # equal — not less than
-}
-
-# ---------------------------------------------------------------------------
-# tag_to_plan_id <tag>
-# Converts a version tag (0.N.M) to a Dewey plan ID.
-# 0.2.0 → 2   0.2.5 → 2.5   Exits 1 for unrecognised formats.
-# ---------------------------------------------------------------------------
-tag_to_plan_id() {
-    local tag="$1"
-    if [[ "$tag" =~ ^0\.([0-9]+)\.([0-9]+)$ ]]; then
-        local minor="${BASH_REMATCH[1]}" patch="${BASH_REMATCH[2]}"
-        if (( patch == 0 )); then
-            echo "$minor"
-        else
-            echo "${minor}.${patch}"
-        fi
-    else
-        return 1
-    fi
+    return 1 # equal — not less than
 }
 
 # ---------------------------------------------------------------------------
@@ -73,21 +65,50 @@ tag_to_plan_id() {
 do_init() {
     mkdir -p "$PLANS_DIR"
     [[ -f "$INDEX" ]] && return 0
-    cat > "$INDEX" <<'HEADER'
+    cat >"$INDEX" <<'HEADER'
 # InductiveKeyPath — Plans Index
 
-| Plan | Title | Version | Status | Tag |
-|---|---|---|---|---|
+| Plan | Title | Version | Release | Status | Tag |
+|---|---|---|---|---|---|
 HEADER
     echo "Created plans/INDEX.md" >&2
 }
 
 # ---------------------------------------------------------------------------
-# add <id> <title> <version>
+# add <id> <title> --release <kind>   (preferred)
+# add <id> <title> <version>          (back-compat)
+#
 # Insert an in-progress row in Dewey-sorted order. No-op if already present.
+# Preferred form records Version "— (pending)" and Release <kind>; the concrete
+# version is filled by `complete` at land time (Plan 3.2, D1/D4). The back-compat
+# form takes a literal version and records Release "—".
 # ---------------------------------------------------------------------------
 do_add() {
-    local id="$1" title="$2" version="$3"
+    local id="$1" title="$2" third="${3:-}" fourth="${4:-}"
+    local version release
+
+    case "$third" in
+        --release)
+            release="$fourth"
+            case "$release" in
+                major | minor | patch) ;;
+                *)
+                    echo "ERROR: --release must be major|minor|patch" >&2
+                    return 1
+                    ;;
+            esac
+            version="— (pending)"
+            ;;
+        "")
+            echo "ERROR: add requires <version> or --release <kind>" >&2
+            return 1
+            ;;
+        *)
+            version="$third"
+            release="—"
+            ;;
+    esac
+
     do_init
 
     if grep -qF "[${id}](Plan${id}.md)" "$INDEX" 2>/dev/null; then
@@ -95,7 +116,7 @@ do_add() {
         return 0
     fi
 
-    local new_row="| [${id}](Plan${id}.md) | ${title} | ${version} | in-progress | — |"
+    local new_row="| [${id}](Plan${id}.md) | ${title} | ${version} | ${release} | in-progress | — |"
 
     # Walk the file and find the first data row whose plan ID sorts after $id.
     local tmp insert_done=false row_id
@@ -106,15 +127,15 @@ do_add() {
         if ! $insert_done && [[ "$line" =~ ^\|\ \[([^]]+)\]\( ]]; then
             row_id="${BASH_REMATCH[1]}"
             if dewey_lt "$id" "$row_id"; then
-                printf '%s\n' "$new_row" >> "$tmp"
+                printf '%s\n' "$new_row" >>"$tmp"
                 insert_done=true
             fi
         fi
-        printf '%s\n' "$line" >> "$tmp"
-    done < "$INDEX"
+        printf '%s\n' "$line" >>"$tmp"
+    done <"$INDEX"
 
     # If no insertion point found, append at end of file.
-    $insert_done || printf '%s\n' "$new_row" >> "$tmp"
+    $insert_done || printf '%s\n' "$new_row" >>"$tmp"
 
     mv "$tmp" "$INDEX"
     echo "Added Plan ${id} to INDEX.md"
@@ -122,8 +143,10 @@ do_add() {
 
 # ---------------------------------------------------------------------------
 # complete <id> <tag_url>
-# Update an existing row: status → complete, tag link.
-# Uses awk (FS=OFS="|") for reliable column-oriented update.
+# Update an existing row: fill Version from the tag URL, status → complete,
+# tag link. The version is the tag URL's basename — the row no longer derives
+# anything from the plan id (Plan 3.2, D1). Columns (FS="|"): $4 Version,
+# $6 Status, $7 Tag. Uses awk (FS=OFS="|") for reliable column-oriented update.
 # ---------------------------------------------------------------------------
 do_complete() {
     local id="$1" tag_url="$2"
@@ -141,12 +164,12 @@ do_complete() {
     local tmp
     tmp=$(mktemp)
     trap 'rm -f "${tmp:-}"' RETURN
-    if awk -v id="$id" -v tag="$tag_cell" \
+    if awk -v id="$id" -v ver=" ${version} " -v tag="$tag_cell" \
         'BEGIN { FS = OFS = "|" }
-         $2 ~ "\\[" id "\\]\\(" { $5 = " complete "; $6 = tag; found=1 }
+         $2 ~ "\\[" id "\\]\\(" { $4 = ver; $6 = " complete "; $7 = tag; found=1 }
          { print }
          END { exit (found ? 0 : 1) }' \
-        "$INDEX" > "$tmp"; then
+        "$INDEX" >"$tmp"; then
         mv "$tmp" "$INDEX"
     else
         rm -f "$tmp"
@@ -160,100 +183,98 @@ do_complete() {
 # ---------------------------------------------------------------------------
 # check / repair [--dry-run]
 #
-# Source of truth: git tags of the form 0.N.M
-# For each tag the corresponding INDEX.md row must show status=complete.
+# Source of truth: each row's own recorded Tag URL (column 7). The plan id is a
+# label and is no longer used to reconstruct a version (Plan 3.2, D1 — the
+# tag_to_plan_id bijection is gone). A row is CONSISTENT when either:
+#   - it carries no tag URL (Tag cell is "—", still in-progress/pending), or
+#   - it carries a tag URL whose basename equals the stored Version cell AND its
+#     status is "complete".
+# An inconsistent row (tag URL present but Version mismatched or status not
+# complete) is repaired by re-running `complete <id> <its own tag url>`, which
+# rewrites Version + status from that URL. Nothing is derived from git tags.
 # ---------------------------------------------------------------------------
 do_repair() {
     local dry_run=false
     [[ "${1:-}" == "--dry-run" ]] && dry_run=true
 
-    local remote_url repo_slug=""
-    remote_url=$(git -C "$REPO" remote get-url origin 2>/dev/null || true)
-    [[ "$remote_url" =~ github\.com[:/]([^/]+/[^/.]+)(\.git)?$ ]] \
-        && repo_slug="${BASH_REMATCH[1]}"
-
-    local -a tags=()
-    while IFS= read -r t; do [[ -n "$t" ]] && tags+=("$t"); done \
-        < <(git -C "$REPO" tag -l '0.*' | sort -V)
-
-    if (( ${#tags[@]} == 0 )); then
-        echo "No version tags found; nothing to check"
+    if [[ ! -f "$INDEX" ]]; then
+        echo "No plans/INDEX.md; nothing to check"
         return 0
     fi
 
-    local has_missing=false
-    local -a stale_ids=() stale_tags=() stale_tag_urls=()
-
-    for tag in "${tags[@]}"; do
-        local plan_id
-        plan_id=$(tag_to_plan_id "$tag") || continue
-
-        if ! grep -qF "[${plan_id}](Plan${plan_id}.md)" "$INDEX" 2>/dev/null; then
-            echo "WARNING: Plan ${plan_id} (tag ${tag}) has no row — run 'plan-index.sh add' manually" >&2
-            has_missing=true
+    # Emit one "id<TAB>version<TAB>status<TAB>tagurl" record per row that has a
+    # tag URL, reading the row's own columns — never git. Columns (FS="|"):
+    # $2 Plan, $4 Version, $6 Status, $7 Tag.
+    local -a stale_ids=() stale_urls=() stale_reasons=()
+    local line row_id ver status tag_url tag_ver
+    while IFS=$'\t' read -r row_id ver status tag_url; do
+        [[ -z "$row_id" ]] && continue
+        tag_ver=$(basename "$tag_url")
+        if [[ "$ver" == "$tag_ver" && "$status" == "complete" ]]; then
             continue
         fi
-
-        # Extract status from column 5 (FS="|", fields are 1-indexed, col5 = status).
-        local status
-        status=$(awk -v id="$plan_id" \
-            'BEGIN{FS="|"} $2 ~ "\\[" id "\\]\\(" { gsub(/ /,"",$5); print $5 }' \
-            "$INDEX")
-
-        [[ "$status" == "complete" ]] && continue
-
-        # Derive the tag URL from the repo slug (the tag name is deterministic).
-        local tag_url="—"
-        [[ -n "$repo_slug" ]] \
-            && tag_url="https://github.com/${repo_slug}/releases/tag/${tag}"
-
-        stale_ids+=("$plan_id")
-        stale_tags+=("$tag")
-        stale_tag_urls+=("$tag_url")
-    done
+        stale_ids+=("$row_id")
+        stale_urls+=("$tag_url")
+        if [[ "$status" != "complete" ]]; then
+            stale_reasons+=("status '${status}' expected 'complete' (tag ${tag_ver})")
+        else
+            stale_reasons+=("Version '${ver}' expected '${tag_ver}'")
+        fi
+    done < <(awk '
+        BEGIN { FS = "|" }
+        $2 ~ /\[[^]]+\]\(Plan[^)]+\.md\)/ {
+            id = $2; gsub(/^[[:space:]]*\[/, "", id); sub(/\].*/, "", id)
+            ver = $4; gsub(/^[[:space:]]+|[[:space:]]+$/, "", ver)
+            st = $6; gsub(/^[[:space:]]+|[[:space:]]+$/, "", st)
+            tag = $7
+            if (match(tag, /\(https?:\/\/[^)]+\)/)) {
+                url = substr(tag, RSTART + 1, RLENGTH - 2)
+                printf "%s\t%s\t%s\t%s\n", id, ver, st, url
+            }
+        }' "$INDEX")
 
     local n_stale=${#stale_ids[@]}
 
-    if (( n_stale == 0 )) && ! $has_missing; then
-        echo "plans/INDEX.md is consistent with git tags"
+    if ((n_stale == 0)); then
+        echo "plans/INDEX.md is consistent with its recorded tags"
         return 0
     fi
 
     if $dry_run; then
         echo "plans/INDEX.md needs repair (--dry-run, no changes made):"
         local i
-        for (( i = 0; i < n_stale; i++ )); do
-            echo "  STALE status: Plan ${stale_ids[$i]} (tag ${stale_tags[$i]}) expected 'complete'"
+        for ((i = 0; i < n_stale; i++)); do
+            echo "  Plan ${stale_ids[$i]}: ${stale_reasons[$i]}"
         done
-        $has_missing && echo "  Missing rows: see warnings above"
         return 1
     fi
 
-    # Apply fixes.
+    # Apply fixes — re-complete each stale row from its own recorded tag URL.
     local i
-    for (( i = 0; i < n_stale; i++ )); do
-        do_complete "${stale_ids[$i]}" "${stale_tag_urls[$i]}"
-        echo "Fixed Plan ${stale_ids[$i]}: marked complete (tag ${stale_tags[$i]})"
+    for ((i = 0; i < n_stale; i++)); do
+        do_complete "${stale_ids[$i]}" "${stale_urls[$i]}"
+        echo "Fixed Plan ${stale_ids[$i]}: ${stale_reasons[$i]}"
     done
 
-    $has_missing && return 1 || return 0
+    return 0
 }
 
 case "$cmd" in
-    init)     do_init ;;
-    add)      do_add "$@" ;;
+    init) do_init ;;
+    add) do_add "$@" ;;
     complete) do_complete "$@" ;;
-    check)    do_repair --dry-run ;;
-    repair)   do_repair "${@}" ;;
+    check) do_repair --dry-run ;;
+    repair) do_repair "${@}" ;;
     *)
         cat >&2 <<'USAGE'
 Usage: plan-index.sh <command> [args]
 
 Commands:
   init                                   Create plans/INDEX.md if missing
-  add <id> <title> <version>             Insert in-progress row (Dewey-sorted)
-  complete <id> <tag_url>                Mark row complete
-  check                                  Verify INDEX.md matches git tags (exit 1 on mismatch)
+  add <id> <title> --release <kind>      Insert in-progress row (pending version)
+  add <id> <title> <version>             Back-compat: literal version, Release —
+  complete <id> <tag_url>                Fill Version from tag URL, mark complete
+  check                                  Verify each tagged row matches its tag URL
   repair [--dry-run]                     Fix stale rows (--dry-run to preview)
 USAGE
         exit 1

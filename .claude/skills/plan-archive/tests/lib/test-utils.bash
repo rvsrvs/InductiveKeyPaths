@@ -91,9 +91,9 @@ seed_standard_index() {
     seed_index <<'INDEX'
 # Test Index
 
-| Plan | Title | Version | Status | Tag |
-|---|---|---|---|---|
-| [1](Plan1.md) | First Plan | 0.1.0 | complete | [0.1.0](https://github.com/test/testrepo/releases/tag/0.1.0) |
-| [2.5](Plan2.5.md) | Latest Plan | 0.2.5 | complete | [0.2.5](https://github.com/test/testrepo/releases/tag/0.2.5) |
+| Plan | Title | Version | Release | Status | Tag |
+|---|---|---|---|---|---|
+| [1](Plan1.md) | First Plan | 0.1.0 | — | complete | [0.1.0](https://github.com/test/testrepo/releases/tag/0.1.0) |
+| [2.5](Plan2.5.md) | Latest Plan | 0.2.5 | — | complete | [0.2.5](https://github.com/test/testrepo/releases/tag/0.2.5) |
 INDEX
 }

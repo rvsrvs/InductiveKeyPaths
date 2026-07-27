@@ -4,6 +4,29 @@
 
 ---
 
+## [Plan 3.2 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.2 (Land-Time Semantic Versioning: Decouple Version from Plan Number — see plan overview).
+**Phase goal:** Record the release kind and a pending version at creation, fill the concrete version on completion, and stop assuming version ↔ plan-id are bijective.
+
+### Changed
+
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — INDEX.md schema gains a **Release** column (`| Plan | Title | Version | Release | Status | Tag |`). `add` now accepts the preferred `add <id> <title> --release <kind>` form (records `Version = — (pending)`, `Release = <kind>`, validating the kind) alongside a retained back-compat `add <id> <title> <version>` form (literal version, `Release = —`); with neither it exits 1. `complete` now fills the **Version** column from the tag URL's basename (previously it wrote only status + tag). The `tag_to_plan_id` helper is **deleted**, and `check`/`repair` are rewritten to be row-driven: each row is validated against its **own recorded tag URL** (column 7) rather than against a version reconstructed from the plan id — a row is consistent when it either carries no tag URL or its stored Version equals the tag URL basename and its status is `complete`; a stale row is repaired by re-completing it from that same URL. Nothing is derived from git tags any more (D1).
+- `plans/INDEX.md` — header advanced to the 6-column schema; every historical row gets `—` in the new Release column with its Version unchanged (no back-migration); the in-progress Plan 3.2 row carries `Release = —` (legacy plan, no `Release:` header per D3).
+- `.claude/skills/plan-archive/tests/plan-index.bats` — updated the 5-column assertion to 6 columns; added `--release` cases (pending version + kind recorded, each kind accepted, invalid kind exits 1, missing version/release exits 1), a `complete`-fills-Version case, and rewrote the `check`/`repair` cases to the row-driven model (matching/mismatched Version vs. tag URL, tagged-but-in-progress, a stray git tag is ignored). `tests/lib/test-utils.bash` `seed_standard_index` updated to the 6-column schema.
+- `.claude/skills/plan-archive/SKILL.md` — Step 3's `add` fallback example now shows the preferred `--release <kind>` form (with the back-compat literal-version form noted).
+- `.claude/skills/plan-create/SKILL.md` — Step 5's forward reference to the Phase 3 `--release` contract resolved to present tense: `add` records a pending version + release kind, and `complete` fills the concrete version at land time from the tag URL.
+
+### Removed
+
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — the `tag_to_plan_id` function (the `0.N.M ↔ N.M` bijection) is deleted; plan IDs are labels and are no longer inverted from a tag.
+
+### Build
+
+- N/A — bash/skill-only phase; no Swift source, `Package.swift`, or public API touched. Gates run: `shellcheck --severity=style` clean and `shfmt -i 4 -ci` clean on `plan-index.sh`; the plan-archive bats suite passes 65/65 (33 plan-index cases) via `run-tests.sh`; `/script-review` reports no Must-fix or Should-fix findings; `markdownlint-cli2` clean on `plans/INDEX.md`, `plan-archive/SKILL.md`, and `plan-create/SKILL.md` (0 issues). Per the plan's Global Constraints, `/script-review` + `markdown-review` are this phase's intentional code-review gate in place of the Swift `/code-review`. Assumptions (conservative, unattended run): (1) Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow per the task exceptions; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation was performed inline; (3) the plan permits retaining the back-compat `add <id> <title> <version>` form, so both forms are accepted and the literal-version form records `Release = —`; (4) the **Release** column is placed after **Version** (schema `| Plan | Title | Version | Release | Status | Tag |`), the natural read order; (5) the row-driven `check`/`repair` treats "no tag URL" as a benign in-progress/pending row (skipped), and a stray git tag with no matching INDEX row is ignored (the previous git-tag-driven model would have warned) — a deliberate consequence of severing the bijection; (6) the repo's `shfmt` convention is `-i 4 -ci` (matching the Phase 1 `next-version.sh` formatting), so the whole file was normalized to it.
+
 ## [Plan 3.1 — Phase 5] — 2026-07-27
 
 ### Context
@@ -3282,7 +3305,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–2 complete) |
+| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–3 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
