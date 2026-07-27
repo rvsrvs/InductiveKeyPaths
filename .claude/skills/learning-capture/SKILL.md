@@ -53,10 +53,31 @@ If the script exits with a `RECURRENCE:` message (exit code 2), the lesson was
 already recorded — capturing it a second time is the signal to promote it:
 
 1. Add it as a hard rule to the most specific standing document: `CLAUDE.md`
-   for a project-wide rule, or the relevant skill / `coding-standards` entry.
+   for a project-wide rule, or the owning skill's `SKILL.md` / a `coding-standards`
+   reference for a scoped one.
 2. Delete the matched line (the script printed it) from `.claude/learnings.md`.
 
 Escalation is what keeps `learnings.md` small — it is a staging area, not an archive.
+
+### The recurring lesson is an enforceable check
+
+A hard rule is prose a reader must remember to apply. When the recurring lesson is
+itself an enforceable *check* — something that could run after every change instead of
+being re-remembered — escalate it to a **verification loop** rather than (or in addition
+to) a prose rule. Route by judgment:
+
+- **deterministic** — a mechanical rule a script can enforce with no ambiguity → extract
+  it with `/script-extract` (the deterministic destination already exists).
+- **judgment** — a check that needs an agent to assess ambiguous evidence → author a
+  verification skill and place it deliberately via the deployment-pattern taxonomy
+  (standalone / embedded / chained) in
+  `coding-standards` → `references/19-VerificationLoops.md`.
+
+This rung is additive: it reuses the same recurrence signal (the script's exit-2
+`RECURRENCE:` message) and adds no classifier script. Deciding whether a recurrence is
+deterministic or judgment is itself a judgment, so it stays prose guidance under the
+`CLAUDE.md` Repeatable-process principle — only the deterministic destination is a
+script. See `references/19-VerificationLoops.md` → §19.2 Escalation Signal.
 
 ## Reading learnings
 

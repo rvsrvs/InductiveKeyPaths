@@ -518,11 +518,11 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `learning-capture` Escalate-on-recurrence section gains the verification-loop rung with the two-way judgment route
-- [ ] Existing recurrence signal + capture mechanism unchanged (no new script)
-- [ ] CLAUDE.md escalation line extended by ≤ 1 clause, pointing at ref 19 + `/script-extract`
-- [ ] Cross-links to `19` and `script-extract` present
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `learning-capture` Escalate-on-recurrence section gains the verification-loop rung with the two-way judgment route
+- [x] Existing recurrence signal + capture mechanism unchanged (no new script)
+- [x] CLAUDE.md escalation line extended by ≤ 1 clause, pointing at ref 19 + `/script-extract`
+- [x] Cross-links to `19` and `script-extract` present
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 > **Template deviation (markdown/tooling-only phase).** The Swift gate items the plan-template
 > Phase-1+ checklist mandates — `BuildProject` zero-warnings, `XcodeRefreshCodeIssuesInFile`,

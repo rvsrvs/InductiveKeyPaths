@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Add a second rung to the `learning-capture` escalation ladder so a recurring correction can escalate to an automated verification loop, not only to a prose hard-rule — routed by judgment (rec #1, D3).
+
+### Changed
+
+- `.claude/skills/learning-capture/SKILL.md` — the Escalate-on-recurrence section gains a new `### The recurring lesson is an enforceable check` subsection: when a recurring lesson is itself an enforceable check, escalate it to a verification loop routed by judgment — **deterministic** → `/script-extract`, **judgment** → a verification skill placed via the ref-19 deployment-pattern taxonomy (standalone / embedded / chained). The rung is additive: it reuses the existing exit-2 `RECURRENCE:` signal, adds no classifier script, and cross-links `references/19-VerificationLoops.md` §19.2 and the Repeatable-process principle. Also disambiguated one pre-existing prose phrase in the adjacent Escalate step ("the relevant skill" → "the owning skill's `SKILL.md` / a `coding-standards` reference") that the commit's vale gate flagged as an `AmbiguousRefs` error (bug `da8a947`, filed then closed); required because the commit markdown gate fails closed on any vale error in a staged (modified) file.
+- `CLAUDE.md` — the Working-guidelines escalation line extended by one clause: an enforceable-check lesson is captured as a verification loop instead (deterministic → `/script-extract`, judgment → a verification skill; see `references/19-VerificationLoops.md`). Net growth ≤ 1 clause; no new script, no change to the capture mechanism.
+- `plans/Plan3.5.md` — Phase 3 Checklist section marked complete `[x]` (all five items).
+- `CHANGELOG.md` — this Phase 3 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–3 complete; `0.3.5` tag pending on merge".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the two changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings / 0 suggestions across both files. The link pass confirms the new rung's prose references — `references/19-VerificationLoops.md` §19.2 (present, verified) and `/script-extract` (skill present) — resolve, and that ref 19 §19.2 already back-links to `learning-capture` → Escalate-on-recurrence, completing the two-way cross-link. The prose pass verified the exit-2 `RECURRENCE:` mechanism and the deterministic/judgment split against reality. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `learning-capture`/`19-VerificationLoops.md` files directly; (3) the CLAUDE.md clause is appended to the existing escalation bullet (single-clause growth) rather than a new bullet, matching the plan's Step 3 suggested wording and keeping the standing-context budget; (4) the cross-links required by Step 4 are placed inline in the new rung's prose (backtick-wrapped paths, matching the file's existing reference style) rather than as a separate Related-Documents block, since `learning-capture` has no such block.
+
 ## [Plan 3.5 — Phase 2] — 2026-07-27
 
 ### Context
@@ -3772,7 +3790,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
-| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–2 complete; `0.3.5` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–3 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
