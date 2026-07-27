@@ -23,8 +23,12 @@ if printf '%s' "$cmd" | grep -Eq 'rerecord'; then
 fi
 
 # Match a raw build/test CLI invoked as a command (start of line or after a
-# shell separator), not merely mentioned as a substring of some path.
-raw_re='(^|[;&|(`]|[[:space:]])(xcodebuild|swift[[:space:]]+(build|test))([[:space:]]|$)'
+# shell separator), not merely mentioned as a substring of some path. The
+# boundary classes include shell metacharacters (`;`, `&`, `|`, parens, backtick)
+# so command-substitution and grouping forms like $(xcodebuild) are caught too.
+# shellcheck disable=SC2016  # backticks here are literal regex chars — the single
+# quotes are intentional; no shell expansion is wanted.
+raw_re='(^|[;&|(`]|[[:space:]])(xcodebuild|swift[[:space:]]+(build|test))([[:space:]]|[;&|)`]|$)'
 if printf '%s' "$cmd" | grep -Eq "$raw_re"; then
     reason='Raw command-line builds/tests are blocked in this project. Use the Xcode MCP tools instead: BuildProject to build, RunAllTests to run tests (see CLAUDE.md → Tools). The one exception is the snapshot rerecord script.'
     jq -cn --arg r "$reason" \
