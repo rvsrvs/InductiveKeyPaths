@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 6] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Verify the whole `coding-standards` reference series is internally consistent after the trailer move and the `19` addition — structurally (index/links/`§`-refs resolve) and in content (no cross-document contradictions, overlaps, or stale guidance) (D7).
+
+### Changed
+
+- `CLAUDE.md` — the Working-guidelines escalation line's ref-19 pointer changed from the bare `references/19-VerificationLoops.md` to the document's own ``coding-standards` → `references/19-VerificationLoops.md`` convention. Every other reference-doc pointer in CLAUDE.md (Repeatable-process principle, lines for refs 17/18/19) already uses the ``coding-standards` →`` prefix; the bare form was the sole outlier and, read from CLAUDE.md's location, does not resolve. This is a trivial structural link-consistency fix (D7 structural pass), not a content change.
+- `.claude/skills/learning-capture/SKILL.md` — the same trivial fix: the closing sentence of the new verification-loop rung changed its bare `references/19-VerificationLoops.md` pointer to ``coding-standards` → `references/19-VerificationLoops.md``, matching the prefixed form used four lines above in the same subsection.
+- `plans/Plan3.5.md` — Phase 6 Checklist section marked complete `[x]` (all five items).
+- `CHANGELOG.md` — this Phase 6 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–6 complete; `0.3.5` tag pending on merge".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Consistency review outcome: **clean, no substantive contradiction filed.** Structural pass — the `coding-standards/SKILL.md` index lists every reference in order (topic-reference section registers `17`/`18`/`19` with `19` the final topic entry; trailers `97`/`98`/`99` last, in order); every top-level `references/NN-*.md` file (and the `03-`/`04-`/`09-` directory sub-files) is indexed; every `references/NN-…` citation repo-wide resolves to an existing file (the only live `14/15/16` trailer-path mentions are `plans/Plan3.5.md`'s own before-state narrative, not live links); every `§NN.x` section reference resolves (`§17.1`–`17.6`, `§18.4`–`18.7`, `§19.1`–`19.4` all map to real headings; `§10.x`/`§11.x`/`§14`/`§15` point to `10-Recording.md`, `GADTImplementationNotes.md`, and `VisionSupplement.md` sections respectively, not to the coding-standards series; the `10`/`11`/`14`/`15`/`16` reference-number gaps are intentional per D6/OQ4). Content pass — refs `17`/`18`/`19` share the rightsizing/discipline theme and were checked for mutual consistency: they partition the concern space cleanly (`17` = where deterministic branching lives, `18` = how much standing instruction a newer model needs, `19` = where a check fires), all treat their signals as advisory/never-blocking, all route deterministic checks to `/script-extract`, and `19` explicitly mirrors `17`'s deterministic-vs-judgment split and `18`'s advisory-signal shape; bidirectional `17`↔`19` and `18`↔`19` Related-Documents cross-links are present and non-contradictory. No substantive contradiction, overlap, or stale guidance was found, so no `/log-bug` git-bug was filed (D7). Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the two changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings / 0 suggestions across both files; the link pass confirms the corrected pointers resolve. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this subagent, so the Phase Scout orientation and the Phase 6 Step-2 content fan-out were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, the `coding-standards/SKILL.md` index, refs `17`/`18`/`19`, and the ref-19 citers directly rather than dispatching parallel per-reference agents; (3) the two bare-path pointers were treated as in-scope trivial structural link-consistency fixes under D7 (aligning to each document's own established ``coding-standards` →`` convention), not content rewrites — no topic reference's content was changed.
+
 ## [Plan 3.5 — Phase 5] — 2026-07-27
 
 ### Context
@@ -3824,7 +3842,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
-| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–5 complete; `0.3.5` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–6 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

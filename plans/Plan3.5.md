@@ -670,11 +670,11 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `coding-standards/SKILL.md` index verified: topic-reference section lists `17`/`18`/`19` (`19` final topic), trailers `97/98/99` last, all in order
-- [ ] Every `references/NN-…` citation resolves repo-wide (zero dangling); every `§NN.x` ref resolves
-- [ ] Content audit run across topic references (fan-out); `17`/`18`/`19` checked for mutual consistency
-- [ ] Structural + trivial-stale fixes applied in-plan; substantive contradictions logged as git-bugs
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `coding-standards/SKILL.md` index verified: topic-reference section lists `17`/`18`/`19` (`19` final topic), trailers `97/98/99` last, all in order
+- [x] Every `references/NN-…` citation resolves repo-wide (zero dangling); every `§NN.x` ref resolves
+- [x] Content audit run across topic references (fan-out); `17`/`18`/`19` checked for mutual consistency
+- [x] Structural + trivial-stale fixes applied in-plan; substantive contradictions logged as git-bugs
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 > **Template deviation (markdown/tooling-only phase).** The Swift gate items the plan-template
 > Phase-1+ checklist mandates — `BuildProject` zero-warnings, `XcodeRefreshCodeIssuesInFile`,

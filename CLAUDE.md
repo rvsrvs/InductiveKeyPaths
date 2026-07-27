@@ -115,7 +115,7 @@ Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and
 - Minimum code for the task. No speculative features, abstractions, or error handling.
 - Touch only what the task requires. Don't clean up unrelated code.
 - Transform tasks into verifiable goals. Define "done" before starting.
-- Read `.claude/learnings.md` at the start of implementation work. When a correction recurs, capture the rule with `/learning-capture`; escalate a repeated lesson to a hard rule here and prune it from learnings — or, if the lesson is an enforceable check, capture it as a verification loop instead (deterministic → `/script-extract`, judgment → a verification skill; see `references/19-VerificationLoops.md`).
+- Read `.claude/learnings.md` at the start of implementation work. When a correction recurs, capture the rule with `/learning-capture`; escalate a repeated lesson to a hard rule here and prune it from learnings — or, if the lesson is an enforceable check, capture it as a verification loop instead (deterministic → `/script-extract`, judgment → a verification skill; see `coding-standards` → `references/19-VerificationLoops.md`).
 
 ### Repeatable-process principle
 

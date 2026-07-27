@@ -77,7 +77,7 @@ This rung is additive: it reuses the same recurrence signal (the script's exit-2
 `RECURRENCE:` message) and adds no classifier script. Deciding whether a recurrence is
 deterministic or judgment is itself a judgment, so it stays prose guidance under the
 `CLAUDE.md` Repeatable-process principle — only the deterministic destination is a
-script. See `references/19-VerificationLoops.md` → §19.2 Escalation Signal.
+script. See `coding-standards` → `references/19-VerificationLoops.md` → §19.2 Escalation Signal.
 
 ## Reading learnings
 
