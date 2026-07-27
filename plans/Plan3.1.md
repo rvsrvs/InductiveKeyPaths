@@ -588,3 +588,16 @@ Phase 4 checklist all `[x]`.
   `InductiveWritableKeyPath`, and `InductiveCasePath` themselves become non-copyable — and what
   happens to their `Hashable`/`Equatable`/`Sendable` conformances — is the subject of the
   follow-up plan once 3.1 is verified.
+
+---
+
+## Implementation History
+
+- `d2f8388` Plan 3.1 — register reviewed plan (plan-review passed)
+- `0691ebb` Plan 3.1 · Phase 0 — Housekeeping + Non-Copyable-Existential Risk-Gate
+- `13ac3d8` Plan 3.1 · Phase 1 — Foundational Ownership Widening (TypeFamilies)
+- `9d9e1c5` Plan 3.1 · Phase 2 — .borrowed Read-Path Generation (~Copyable)
+- `685cb4b` Plan 3.1 · Phase 3 — .borrowed Mutable/Setter Witness
+- `74a786a` Plan 3.1 · Phase 4 — Exports, Docs, CHANGELOG
+- `0ea7595` Plan 3.1 · Phase 5 — Commit & Tag
+- `2e4ae63` plans/INDEX.md: mark Plan 3.1 complete
