@@ -22,4 +22,4 @@
 | [2.16](Plan2.16.md) | Scriptability Review + script-extract Skill | 0.2.16 | — | complete | [0.2.16](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.16) |
 | [3](Plan3.md) | InductiveWritableKeyPath: Read-Write Lenses | 0.3.0 | — | complete | [0.3.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.0) |
 | [3.1](Plan3.1.md) | Non-Copyable @GADT Families: Never Require Heap Allocation or Pass-by-Copy | 0.3.1 | — | complete | [0.3.1](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.1) |
-| [3.2](Plan3.2.md) | Land-Time Semantic Versioning: Decouple Version from Plan Number | 0.3.2 | — | in-progress | — |
+| [3.2](Plan3.2.md) | Land-Time Semantic Versioning: Decouple Version from Plan Number | 0.3.2 | — | complete | [0.3.2](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.2) |
