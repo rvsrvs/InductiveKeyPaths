@@ -582,3 +582,18 @@ Phase 6 checklist all `[x]`.
 - **OQ3 — Token-estimate fidelity.** `context-size.sh` uses a chars÷4 heuristic. Open sub-question:
   is a rougher line-only count sufficient for the advisory verdict, avoiding false precision? Revisit
   if the token estimate proves misleading in the Phase 6 dogfood run.
+
+---
+
+## Implementation History
+
+- `01e1547` Plan 3.4 — register reviewed plan (plan-review passed)
+- `e29fdaa` Plan 3.4 · Phase 0 — Housekeeping & provenance
+- `dcc7ee2` Plan 3.4 · Phase 1 — Principle & vocabulary lock
+- `25fa628` Plan 3.4 · Phase 2 — Rules→Judgment audit dimension
+- `119dc22` Plan 3.4 · Phase 3 — Rightsizing verdict (/doctor analog)
+- `ae7941d` Plan 3.4 · Phase 4 — Interface-over-examples
+- `9cc3bd8` Plan 3.4 · Phase 5 — Rich (code-based) references in plans
+- `5f46f2d` Plan 3.4 · Phase 6 — Exports, Docs, CHANGELOG
+- `76567fd` Plan 3.4 · Phase 7 — Commit & Tag
+- `73309a4` plans/INDEX.md: mark Plan 3.4 complete
