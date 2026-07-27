@@ -251,12 +251,12 @@ Plan 3.3 Phase (Commit & Tag) complete `[x]`; current max tag `0.3.3`.
 
 ### Checklist
 
-- [ ] Working tree clean (except `plans/Plan3.4.md`)
-- [ ] `0.3.3` tag confirmed present (hard dependency); HALT-and-coordinate if absent
-- [ ] Source blog post ingested into the wiki as a provenance note
-- [ ] Provenance git-bug filed; acknowledged as accepted-and-deferred
-- [ ] No new conflicting bug against the three recommendation areas
-- [ ] Ledger notes the bash/markdown gate for this plan
+- [x] Working tree clean (except `plans/Plan3.4.md`)
+- [x] `0.3.3` tag confirmed present (hard dependency); HALT-and-coordinate if absent
+- [x] Source blog post ingested into the wiki as a provenance note
+- [x] Provenance git-bug filed; acknowledged as accepted-and-deferred
+- [x] No new conflicting bug against the three recommendation areas
+- [x] Ledger notes the bash/markdown gate for this plan
 
 ---
 

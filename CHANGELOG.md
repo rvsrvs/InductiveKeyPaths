@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Confirm a clean ledger, enforce the `0.3.3` hard dependency, ingest the source blog post into the wiki as the provenance artifact, and record the bash/markdown code-review gate before any edits.
+
+### Added
+
+- Obsidian wiki (separate `InductiveKeyPath_wiki` vault, not this repo tree) — `Tooling/Context-Engineering-Claude-5.md`: provenance ingest of Anthropic's *"The new rules of context engineering for Claude 5-generation models"* blog post, capturing the six paradigm shifts, the 80%-system-prompt-cut result, and the mapping of which shifts are already landed vs. the three Plan 3.4 deltas, so every later-phase recommendation traces to an auditable note.
+
+### Changed
+
+- `plans/Plan3.4.md` — Phase 0 Checklist section marked complete `[x]`.
+- Obsidian wiki `Tooling/_index.md` — hub `### Index` routing line added for the new provenance page.
+- Obsidian wiki `Tooling/Less-Context-Better-Agents.md` — reciprocal cross-reference added to the new provenance page (prescriptive complement to that paper's quantitative evidence).
+- `CHANGELOG.md` — this Phase 0 entry; Evolution-series table gains a Plan 3.4 row.
+
+### Build
+
+- N/A — housekeeping/provenance phase; no Swift source, `Package.swift`, bash script, or public API touched. Per the Plan 3.4 Global Constraint, the code-review gate for this bash/markdown-only plan is `/script-review` (on changed scripts — none this phase) + `/markdown-review` (on changed markdown). `markdownlint-cli2` run on the changed wiki pages — the new provenance page is clean; the two pre-existing lint findings in `Tooling/_index.md` (h3 `### Index`, a wiki-standards hub convention) and `Tooling/Less-Context-Better-Agents.md:72` predate this phase's edits and are out of scope. Assumptions (conservative, unattended run): (1) Step 6 skipped and Step 14 deferred to the orchestrating workflow per the task exceptions; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the markdown gate were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, and ledger directly; (3) `defuddle` is not installed, so the external blog post was fetched via `WebFetch` rather than `obsidian-defuddle`; (4) the Obsidian vault is a separate git repo distinct from this worktree — the ingest is authored into the vault (satisfying the "ingested into the wiki" checklist item), while publishing it to the GitHub wiki is a separate `wiki-maintenance` operation not required by Phase 0 and left to that flow; (5) the wiki vault's other pre-existing uncommitted changes (`Content/`, `Home.md`, `People/`, etc.) are from prior wiki sessions and were left untouched.
+
 ---
 
 ## [Plan 3.3 — Phase 7] — 2026-07-27
@@ -3556,6 +3578,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phase 0 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
