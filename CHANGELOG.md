@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Confirm a clean ledger, enforce the `0.3.4` hard dependency, ingest the source blog post into the wiki as the provenance artifact, and record the bash/markdown code-review gate before any edits.
+
+### Changed
+
+- `plans/Plan3.5.md` — Phase 0 Checklist section marked complete `[x]` (all six items).
+- `CHANGELOG.md` — this Phase 0 entry; the Evolution-series overall-progress table gains a Plan 3.5 row ("Phase 0 complete; `0.3.5` tag pending on merge").
+- `.claude/progress/Plan3.5.md` — ledger created (git-ignored, not committed) recording the Phase 0 base commit and the bash/markdown code-review gate for this plan.
+
+### Build
+
+- N/A — housekeeping/provenance phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the two changed markdown files (`plans/Plan3.5.md`, `CHANGELOG.md`); no `/script-review`, since no script changed. Pre-flight: `enforce-worktree-branch.sh --preflight --rebase` passed (on `wt/claude`, rebased onto `origin/master`); working tree clean except the already-committed plan file; `git tag --list '0.3.*'` confirms `0.3.4` present (hard dependency satisfied). The source blog *"Building verification loops in Claude Code with skills"* (`https://claude.com/blog/building-verification-loops-in-claude-code-with-skills`) was already ingested into the Obsidian vault as `Tooling/Claude-Code-Verification-Loops.md` (committed in the separate wiki repo at `9a2d168`, hub-routed in `Tooling/_index.md`) during the session that produced this plan, satisfying Step 3. Provenance git-bug `57e2e82` filed (labels `deferred`, `design`), mirroring Plan 3.3's `51366d1` and Plan 3.4's `9613921`, acknowledged as accepted-and-deferred (the wiki ingest satisfies it; verification is owned by the separate wiki repo). Step 5: the two open bugs touching the recommendation areas (`1b00d83` — SKILL.md index does not track refs 17/18; `0af15c9` — permanent numbering gaps 10/11/14/15/16) are pre-existing acknowledgments of exactly the drift Phase 1 resolves (D6 + index repair), not new conflicting bugs; no other open bug conflicts. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this run, so the Phase Scout orientation and the `/markdown-review` prose/link pass were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill files directly; (3) Step 3's wiki ingest was verified-already-satisfied rather than re-run — the provenance note exists, is committed, and is hub-routed in the separate wiki repo (this `wt/claude` worktree carries no vault), and `wiki-ingest` never overwrites, so re-invoking it would be a no-op at best; (4) the provenance bug reuses Plan 3.4's exact accepted-and-deferred wording and `deferred`+`design` labels; (5) `plans/INDEX.md` is left unedited — the index row is the domain of `plan-archive` (post-merge).
+
 ## [Plan 3.4 — Phase 7] — 2026-07-27
 
 ### Context
@@ -3713,6 +3730,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phase 0 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
