@@ -7,7 +7,7 @@ public extension ExprSyntax {
     /// `"InductiveKeyPath"` (read-only, the default) or `"InductiveWritableKeyPath"` (the lens
     /// family). It is threaded through every recursive tail call and down into the internal
     /// `inductiveKeyPathLeaf`/`inductiveKeyPathBranch` helpers.
-    init(inductiveKeyPath root: String?, components: [String], namespace: String = "InductiveWritableKeyPath") {
+    init(inductiveKeyPath root: String?, components: [String], namespace: String = "InductiveKeyPath") {
         precondition(!components.isEmpty)
         // Drain consecutive uppercase-leading components into the effective root.
         // SwiftSyntax emits them as components rather than as the root type.
