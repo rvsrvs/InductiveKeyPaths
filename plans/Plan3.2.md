@@ -191,9 +191,9 @@ Plan 3 Phase 6 (Commit & Tag) complete `[x]`; `0.3.0` tag on origin.
 
 ### Checklist
 
-- [ ] Working tree clean (except `plans/Plan3.2.md`)
-- [ ] Current max tag confirmed `0.3.0`
-- [ ] `plans/INDEX.md` historical rows verified consistent; none modified
+- [x] Working tree clean (except `plans/Plan3.2.md`)
+- [x] Current max tag confirmed `0.3.0`
+- [x] `plans/INDEX.md` historical rows verified consistent; none modified
 
 ---
 
