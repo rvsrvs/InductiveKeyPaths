@@ -392,14 +392,14 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] CLAUDE.md repeatable-process section names the scriptability → `script-extract` → `script-review` pair; remains a map
-- [ ] `/skill-graph` regenerated; `script-extract` node + edge present
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] Stale skill references removed from CLAUDE.md (no reference to moved mechanism; `script-extract` reflected) — covered by `/context-review`
-- [ ] CHANGELOG entries added for all phases
-- [ ] Evolution table updated
-- [ ] `/markdown-review` clean on CLAUDE.md and CHANGELOG.md
-- [ ] `code-review` skill (low effort) run on any changed bash; violations fixed
+- [x] CLAUDE.md repeatable-process section names the scriptability → `script-extract` → `script-review` pair; remains a map
+- [x] `/skill-graph` regenerated; `script-extract` node + edge present
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] Stale skill references removed from CLAUDE.md (no reference to moved mechanism; `script-extract` reflected) — covered by `/context-review`
+- [x] CHANGELOG entries added for all phases
+- [x] Evolution table updated
+- [x] `/markdown-review` clean on CLAUDE.md and CHANGELOG.md
+- [x] `code-review` skill (low effort) run on any changed bash; violations fixed
 
 ---
 

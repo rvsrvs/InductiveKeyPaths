@@ -4,6 +4,26 @@
 
 ---
 
+## [Plan 2.16 — Phase 6] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Update CLAUDE.md's repeatable-process section to reference the new detector/transformer pair, record CHANGELOG entries, and pass `/context-review`.
+
+### Changed
+
+- `CLAUDE.md` — the **Repeatable-process principle** section now names the two mirrored detect→transform→audit chains: graphy-ness is flagged by `/skill-review`, promoted by `/workflow-promote`, audited by `/workflow-review`; determinism is flagged by the scriptability signal in `/skill-review`, extracted by `/script-extract`, audited by `/script-review`. Kept as a map — it references the skills rather than inlining their procedures.
+- `AGENTS.md` — added `script-extract` to the orch skill-map table (immediately after `workflow-promote`, its dual), resolving the one `/context-review` Must-fix (a skill present in `.claude/skills/` was absent from the vendor-neutral mirror's map).
+- `.claude/skills/skill-graph/references/skill-graph.{mmd,md,png}` — regenerated via `/skill-graph`. The `script-extract` node now appears in the Orchestration subgraph with the `skill-review → script-extract → script-review` chain; the regeneration also refreshed edges that had drifted since the last render (`gh-pr-merge → plan-archive`, `plan-review → git-commit`, `skill-review → workflow-promote`, and the removal of a stale `wiki-ingest → wiki-lint` edge), matching the current skill bodies per `find-edges.sh`.
+- `plans/Plan2.16.md` — all eight Phase 6 checklist items marked `[x]`.
+
+### Build
+
+- N/A — docs + skills-only phase; no Swift source, `Package.swift`, or public API touched. `/context-review` was run inline against its embedded five-agent criteria (no Agent/subagent-dispatch tool in this environment): the sole Must-fix (`script-extract` absent from AGENTS.md) is fixed; CLAUDE.md is 123 lines (a pre-existing Should-fix, not a new duplicated-procedure violation — the added prose only references skills); `script-extract`'s `description:` is WHEN-only, third person, 232 chars. `/skill-graph` rendered cleanly (`mmdc`, score 9/10 — every node once, arrows caller→callee, subgraph labels match categories). `/markdown-review` clean on CLAUDE.md, AGENTS.md, CHANGELOG.md, and the regenerated `skill-graph.md`. Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so `/context-review` and `/markdown-review` were run inline against their embedded criteria rather than via dispatched subagents; (3) the plan's "CHANGELOG entry for each phase (0–7)" is read as ensuring each completed phase has an entry — Phases 0–5 already did, Phase 7 (tag) is not yet done, so only this Phase 6 entry was added; (4) the drifted graph edges surfaced by `find-edges.sh` were adopted as the source of truth since the skill designates the discovery script as authoritative.
+
+---
+
 ## [Plan 2.16 — Phase 5] — 2026-07-26
 
 ### Context
@@ -2908,7 +2928,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
-| Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–4 complete) |
+| Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–6 complete; Phase 7 tag pending) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

@@ -52,6 +52,7 @@ flowchart LR
         workflow-create["Workflow Create"]:::orch
         workflow-review["Workflow Review"]:::orch
         workflow-promote["Workflow Promote"]:::orch
+        script-extract["Script Extract"]:::orch
     end
 
     subgraph util ["Utilities"]
@@ -80,6 +81,7 @@ flowchart LR
     context-review --> code-review
     gh-pr-create --> git-push
     gh-pr-merge --> gh-pr-review
+    gh-pr-merge --> plan-archive
     gh-pr-review --> gh-pr-create
     gh-pr-review --> gh-pr-merge
     gh-pr-review --> verify
@@ -124,13 +126,14 @@ flowchart LR
     plan-implement --> git-push
     plan-lifecycle --> plan-implement
     plan-lifecycle --> plan-review
-    plan-review --> code-review
-    plan-review --> coding-standards
-    plan-review --> context-review
+    plan-review --> git-commit
     plan-review --> log-bug
-    plan-review --> plan-create
+    script-extract --> script-review
+    script-extract --> skill-review
     script-review --> code-review
+    skill-review --> script-extract
     skill-review --> skill-graph
+    skill-review --> workflow-promote
     verify --> code-review
     verify --> log-bug
     verify --> parallel-agents
@@ -138,15 +141,12 @@ flowchart LR
     verify --> vision-consistency-review
     wiki-ingest --> obsidian-defuddle
     wiki-ingest --> obsidian-markdown
-    wiki-ingest --> wiki-lint
     wiki-ingest --> wiki-maintenance
     wiki-ingest --> wiki-standards
     wiki-lint --> wiki-maintenance
     wiki-lint --> wiki-standards
     wiki-query --> wiki-ingest
     wiki-query --> wiki-standards
-    wiki-standards --> obsidian-markdown
-    wiki-standards --> wiki-maintenance
     workflow-create --> workflow-promote
     workflow-create --> workflow-review
     workflow-promote --> skill-review
