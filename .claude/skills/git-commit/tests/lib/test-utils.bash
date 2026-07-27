@@ -5,6 +5,9 @@
 # Absolute path to the script under test, resolved relative to this file
 # (tests/lib/ → scripts/).
 _GIT_COMMIT_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
+# Consumed by markdown-gate.bats via `load 'lib/test-utils.bash'`; shellcheck
+# cannot see the cross-file use.
+# shellcheck disable=SC2034
 MARKDOWN_GATE="${_GIT_COMMIT_DIR}/scripts/markdown-gate.sh"
 
 # The real repo root, so fixtures can copy its lint configs and vale styles.
@@ -32,11 +35,11 @@ setup_fixture() {
     mkdir -p "$FIXTURE_ROOT/.vale"
     cp -R "$_REPO_ROOT/.vale/styles" "$FIXTURE_ROOT/.vale/" 2>/dev/null || true
 
-    cd "$FIXTURE_ROOT"
+    cd "$FIXTURE_ROOT" || return 1
 }
 
 teardown_fixture() {
-    cd "$_OLD_PWD"
+    cd "$_OLD_PWD" || return 1
     rm -rf "$FIXTURE_ROOT"
     unset FIXTURE_ROOT _OLD_PWD
 }
