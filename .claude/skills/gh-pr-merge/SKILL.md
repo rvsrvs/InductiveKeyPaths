@@ -43,14 +43,20 @@ The script parses `Plan M · Phase N — <Phase Title>`, locates `plans/PlanM.md
 finds the highest-numbered phase, and emits `KEY=value` lines on stdout:
 
 - `IS_PLAN_FINAL=true|false` — whether Phase N is the plan's final phase.
+- `RELEASE=major|minor|patch` — the plan's declared release kind, present only
+  when `IS_PLAN_FINAL=true` **and** the plan file carries a `> **Release:** <kind>`
+  header (the land-time path — Plan 3.2 D2).
 - `VERSION_TAG=…` — the derived tag (per the Dewey rule in `.claude/PROJECT.md`),
-  present only when `IS_PLAN_FINAL=true`.
+  present only when `IS_PLAN_FINAL=true` **and** no `Release:` header is present
+  (the legacy path — Plan 3.2 D3).
+
+Exactly one of `RELEASE=` / `VERSION_TAG=` is emitted on a plan-final verdict.
 
 Consume the verdict:
 
-- `IS_PLAN_FINAL=true` → this is a **plan-final merge**; carry `VERSION_TAG`
-  forward to Step 6, and note the one-line plan summary from the plan's overview
-  section for the tag message.
+- `IS_PLAN_FINAL=true` → this is a **plan-final merge**; carry whichever of
+  `RELEASE` / `VERSION_TAG` was emitted forward to Step 6, and note the one-line
+  plan summary from the plan's overview section for the tag message.
 - `IS_PLAN_FINAL=false`, or a non-zero exit (title not matched, or plan file
   missing) → proceed without tagging (Step 6 is skipped).
 
@@ -142,21 +148,52 @@ worktree owns `master` — skip the script and fast-forward directly with
 
 ## Step 6 — Tag if plan-final
 
-If Step 3 reported `IS_PLAN_FINAL=true`, tag the master merge commit with the
-`VERSION_TAG` the script derived:
+If Step 3 reported `IS_PLAN_FINAL=true`, tag the master merge commit. Which key
+Step 3 emitted decides the path:
+
+**Land-time path (`RELEASE=<kind>` emitted).** The concrete version is not known
+until land — it is the current max origin tag bumped by `<kind>`. Delegate the
+compute → tag → push → retry to `tag-release.sh`:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/tag-release.sh" \
+    --bump <RELEASE> --message "Plan M complete — <one-line summary from plan overview>"
+```
+
+The script prints `TAGGED=<X.Y.Z>` on success. It reads the current max semver
+tag (`next-version.sh`), applies the `<kind>` bump, annotates `HEAD`, and pushes.
+`git push origin <tag>` is atomic: if a parallel plan-final merge grabbed that
+version first, the push is rejected, the script deletes the local tag, re-fetches
+tags, recomputes against the now-higher max, and retries — bounded by
+`--max-retries` (default 5). Report the emitted `TAGGED=` value.
+
+If the retry budget is exhausted the script exits non-zero. Recover manually by
+recomputing and pushing once tags have settled:
+
+```bash
+# inspect the current max, then bump and push by hand:
+git fetch --tags
+bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/next-version.sh" --bump <RELEASE>
+git tag -a <X.Y.Z> -m "Plan M complete — <summary>"
+git push origin <X.Y.Z>
+```
+
+**Legacy path (`VERSION_TAG=<tag>` emitted).** The version is the derived Dewey
+tag; tag and push it directly:
 
 ```bash
 git tag -a <VERSION_TAG> -m "Plan M complete — <one-line summary from plan overview>"
 git push origin <VERSION_TAG>
 ```
 
-Confirm the tag is on origin:
+Confirm the tag is on origin (either path):
 
 ```bash
-git ls-remote --tags origin | grep <VERSION_TAG>
+git ls-remote --tags origin | grep <tag>
 ```
 
-If `git push origin <VERSION_TAG>` fails, report the exact error and provide the command for the user to run manually — do not silently skip.
+If the push fails on the legacy path, report the exact error and provide the
+command for the user to run manually — do not silently skip.
 
 > **No `plans/INDEX.md` step here.** The INDEX row is marked complete *before* the PR is opened
 > (by `plan-implement`'s final-phase step), so it rides in with the squash merge. This skill only

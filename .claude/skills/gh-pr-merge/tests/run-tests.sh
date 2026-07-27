@@ -16,4 +16,5 @@ fi
 
 exec bats "$@" \
     "$TESTS_DIR/plan-final-tag.bats" \
-    "$TESTS_DIR/next-version.bats"
+    "$TESTS_DIR/next-version.bats" \
+    "$TESTS_DIR/tag-release.bats"

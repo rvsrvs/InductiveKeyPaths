@@ -1,0 +1,128 @@
+#!/usr/bin/env bats
+# Tests for gh-pr-merge/scripts/tag-release.sh — the land-time compute → tag →
+# push → retry-on-collision driver (Plan 3.2 Phase 4).
+#
+# `git push origin <tag>` is atomic and rejects a duplicate tag. These tests
+# replace `git` with a PATH shim that forwards every subcommand to the real git
+# except `push` and `fetch`:
+#   push  — scripted to fail a configurable number of times before succeeding,
+#           simulating a parallel plan-final merge grabbing the version first.
+#           On a scripted rejection it records the colliding tag in a "remote"
+#           file (it does NOT plant it locally, since tag-release.sh then deletes
+#           its own local tag of that name).
+#   fetch — re-plants every recorded "remote" tag locally, mirroring how a real
+#           `git fetch --tags` pulls back the competitor's tag after the reject.
+# The retry's `next-version.sh` recompute then sees the bumped max.
+load 'lib/test-utils.bash'
+
+TAG_RELEASE="${_GH_PR_MERGE_DIR}/scripts/tag-release.sh"
+
+# Build a temp repo with one tag and a `git` shim on PATH. FAIL_PUSHES controls
+# how many push attempts the shim rejects before the first success.
+setup_repo() {
+    local base_tag="$1" fail_pushes="$2"
+    TMP="$(mktemp -d)"
+    REAL_GIT="$(command -v git)"
+    (
+        cd "$TMP" || exit 1
+        "$REAL_GIT" init --quiet
+        "$REAL_GIT" config user.email t@t.t
+        "$REAL_GIT" config user.name t
+        "$REAL_GIT" commit --quiet --allow-empty -m init
+        "$REAL_GIT" tag "$base_tag"
+    )
+    mkdir "$TMP/bin"
+    cat >"$TMP/bin/git" <<SHIM
+#!/usr/bin/env bash
+# git shim: forward to the real git except scripted 'push' / 'fetch'.
+STATE="$TMP/push_attempts"
+REMOTE="$TMP/remote_tags"
+FAIL_PUSHES=$fail_pushes
+if [[ "\$1" == "push" ]]; then
+    n=0
+    [[ -f "\$STATE" ]] && n="\$(cat "\$STATE")"
+    n=\$((n + 1))
+    echo "\$n" >"\$STATE"
+    if (( n <= FAIL_PUSHES )); then
+        # Simulate a competitor holding this version: record it as a remote tag
+        # (a later 'fetch' re-plants it), then reject the push.
+        tag="\${!#}"
+        echo "\$tag" >>"\$REMOTE"
+        echo "! [rejected] \$tag (already exists)" >&2
+        exit 1
+    fi
+    exit 0
+fi
+if [[ "\$1" == "fetch" ]]; then
+    # Pull back every recorded competitor tag, as a real fetch --tags would.
+    if [[ -f "\$REMOTE" ]]; then
+        while read -r t; do "$REAL_GIT" tag "\$t" 2>/dev/null || true; done <"\$REMOTE"
+    fi
+    exit 0
+fi
+exec "$REAL_GIT" "\$@"
+SHIM
+    chmod +x "$TMP/bin/git"
+}
+
+teardown() {
+    [[ -n "${TMP:-}" ]] && rm -rf "$TMP"
+    return 0
+}
+
+# ---------------------------------------------------------------------------
+# Success on first push: prints TAGGED= with the bumped version
+# ---------------------------------------------------------------------------
+
+@test "clean push: minor bump of 0.3.0 tags and prints TAGGED=0.4.0" {
+    setup_repo 0.3.0 0
+    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" TAGGED)" = "0.4.0" ]
+}
+
+# ---------------------------------------------------------------------------
+# Collision then success: retry recomputes against the bumped max
+# ---------------------------------------------------------------------------
+
+@test "one collision: retry recomputes 0.4.0 → 0.5.0 and prints TAGGED=0.5.0" {
+    setup_repo 0.3.0 1
+    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
+    [ "$status" -eq 0 ]
+    # First attempt computes 0.4.0, push rejected + 0.4.0 planted locally; the
+    # retry recomputes against the new max 0.4.0 → 0.5.0 and succeeds.
+    [ "$(emitted "$output" TAGGED)" = "0.5.0" ]
+}
+
+# ---------------------------------------------------------------------------
+# Retry budget exhausted: non-zero exit with a message
+# ---------------------------------------------------------------------------
+
+@test "exhausted retries: exits 1 with a message" {
+    setup_repo 0.3.0 9
+    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan X complete' --max-retries 2"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"could not push a unique version tag"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# Bad input: missing required args
+# ---------------------------------------------------------------------------
+
+@test "missing --message exits 1" {
+    run bash "$TAG_RELEASE" --bump minor
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--bump and --message required"* ]]
+}
+
+@test "missing --bump exits 1" {
+    run bash "$TAG_RELEASE" --message "x"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--bump and --message required"* ]]
+}
+
+@test "unknown argument exits 1" {
+    run bash "$TAG_RELEASE" --bump minor --message x --bogus y
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"unknown argument"* ]]
+}

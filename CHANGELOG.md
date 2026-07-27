@@ -4,6 +4,30 @@
 
 ---
 
+## [Plan 3.2 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.2 (Land-Time Semantic Versioning: Decouple Version from Plan Number — see plan overview).
+**Phase goal:** Tag the master merge commit with the land-time-computed version, retrying on collision, while keeping is-final detection and a legacy fallback intact.
+
+### Added
+
+- `.claude/skills/gh-pr-merge/scripts/tag-release.sh` — the land-time compute → tag → push → retry driver (D1). Given `--bump major|minor|patch --message "MSG" [--max-retries N]` it calls `next-version.sh` to compute the next semver tag from the current max, annotates `HEAD`, and `git push origin <tag>`. Because that push is atomic, a parallel plan-final merge that grabbed the version first causes a rejection; the script then deletes its local tag, re-fetches tags, recomputes against the now-higher max, and retries — bounded by `--max-retries` (default 5). Prints `TAGGED=<X.Y.Z>` on success; exits 1 (with a message) on exhausted retries or missing `--bump`/`--message`. The `next-version.sh` output is captured separately (not `eval`-in-place) so a failure surfaces here rather than as an opaque unbound-`$VERSION_TAG` error.
+- `.claude/skills/gh-pr-merge/tests/tag-release.bats` — bats coverage using a `git` PATH shim that forwards to the real git except `push` (scripted to reject a configurable number of attempts) and `fetch` (re-plants recorded "remote" tags, mirroring a real `fetch --tags` pulling back a competitor's tag). Cases: clean push tags `0.4.0`; one collision retries and tags `0.5.0`; exhausted retries exit 1; missing `--bump`/`--message` and unknown argument exit 1.
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` — is-final detection (title parse, `MAX_PHASE`, `IS_PLAN_FINAL`) and `derive_version_tag` are byte-for-byte unchanged. On `IS_PLAN_FINAL=true` the script now reads the plan file's `> **Release:** <kind>` header (D2): header present → emit `RELEASE=<kind>` (land-time path, the skill then calls `tag-release.sh`); header absent → emit the legacy derived `VERSION_TAG=0.N.M` (D3). Exactly one of the two keys is emitted. A new `read_release_kind` helper greps the header case-insensitively.
+- `.claude/skills/gh-pr-merge/SKILL.md` — Step 3 documents the new `RELEASE=` output and the "exactly one of `RELEASE=`/`VERSION_TAG=`" contract. Step 6 branches: land-time path delegates to `tag-release.sh --bump <kind>` and reports `TAGGED=`, documenting the collision-retry behavior and a manual-recovery command for exhausted retries; legacy path tags the derived `VERSION_TAG` directly as before.
+- `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats` — added release-kind cases built against a throwaway repo mirroring the needed layout (a `plans/` dir + a copy of `parse-plan-id.sh`), since no real plan carries the header: header present → `RELEASE=<kind>` and no `VERSION_TAG` (minor and major); header absent → legacy `0.7.0` and no `RELEASE`; mid-plan phase with a header emits neither. Existing legacy cases (Plan2/Plan2.16 real plans) still pass, confirming byte-for-byte-unchanged detection.
+- `.claude/skills/gh-pr-merge/tests/lib/test-utils.bash` — added a `REPO_ROOT` export for the new layout-mirroring tests; `emitted` unchanged.
+- `.claude/skills/gh-pr-merge/tests/run-tests.sh` — registers `tag-release.bats` in the suite.
+
+### Build
+
+- N/A — bash/skill-only phase; no Swift source, `Package.swift`, or public API touched. Gates run: `shellcheck --severity=style` clean on `tag-release.sh` and `plan-final-tag.sh`; `shfmt -i 4 -ci` clean on all changed shell files; the gh-pr-merge bats suite passes 29/29 via `run-tests.sh` (6 tag-release cases, 4 new + 6 existing plan-final cases); `/script-review` reports no Must-fix or Should-fix findings; `markdownlint-cli2` and `vale` clean on `gh-pr-merge/SKILL.md`. Per the plan's Global Constraints, `/script-review` + `markdown-review` are this phase's intentional code-review gate in place of the Swift `/code-review`. Assumptions (conservative, unattended run): (1) Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow per the task exceptions; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation was performed inline; (3) the `tag-release.bats` "mocked push" is realized via a `git` PATH shim (real git for all subcommands except scripted `push`/`fetch`), the most faithful way to exercise the atomic-push rejection and the re-fetch-then-recompute retry; (4) the `Release:` header is matched case-insensitively and the emitted kind is lower-cased, tolerating capitalization variance in the plan header.
+
 ## [Plan 3.2 — Phase 3] — 2026-07-27
 
 ### Context
@@ -3305,7 +3329,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–3 complete) |
+| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–4 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -66,3 +66,73 @@ load 'lib/test-utils.bash'
     run bash "$PLAN_FINAL_TAG" --plan 99 --phase 1
     [ "$status" -eq 1 ]
 }
+
+# ---------------------------------------------------------------------------
+# Release-kind header (Plan 3.2 D2/D3): header present → land-time path emits
+# RELEASE=<kind> and NO VERSION_TAG; header absent → legacy VERSION_TAG.
+#
+# These build a throwaway git repo mirroring the layout the script needs
+# (a `plans/` dir plus `.claude/scripts/parse-plan-id.sh`), so a plan file
+# carrying a `> **Release:** <kind>` header can be exercised without adding one
+# to a real plan (Plan 3.2 deliberately carries none).
+# ---------------------------------------------------------------------------
+
+# setup_plan <plan-body-after-header-block>
+#   Creates $TMP as a git repo with plans/Plan7.md whose content is the given
+#   body, and a copy of parse-plan-id.sh + this script under it.
+setup_plan() {
+    TMP="$(mktemp -d)"
+    local real_git
+    real_git="$(command -v git)"
+    (
+        cd "$TMP" || exit 1
+        "$real_git" init --quiet
+        "$real_git" config user.email t@t.t
+        "$real_git" config user.name t
+        "$real_git" commit --quiet --allow-empty -m init
+    )
+    mkdir -p "$TMP/plans" "$TMP/.claude/scripts" "$TMP/.claude/skills/gh-pr-merge/scripts"
+    cp "$REPO_ROOT/.claude/scripts/parse-plan-id.sh" "$TMP/.claude/scripts/parse-plan-id.sh"
+    cp "$PLAN_FINAL_TAG" "$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh"
+    printf '%s\n' "$1" >"$TMP/plans/Plan7.md"
+}
+
+teardown() {
+    [[ -n "${TMP:-}" ]] && rm -rf "$TMP"
+    return 0
+}
+
+@test "plan-final with Release header: emits RELEASE=minor, no VERSION_TAG" {
+    setup_plan "$(printf '# Plan 7\n\n> **Release:** minor\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
+    [ "$(emitted "$output" RELEASE)" = "minor" ]
+    [ -z "$(emitted "$output" VERSION_TAG)" ]
+}
+
+@test "plan-final with Release: major header: emits RELEASE=major" {
+    setup_plan "$(printf '# Plan 7\n\n> **Release:** major\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" RELEASE)" = "major" ]
+    [ -z "$(emitted "$output" VERSION_TAG)" ]
+}
+
+@test "plan-final without Release header: legacy VERSION_TAG, no RELEASE" {
+    setup_plan "$(printf '# Plan 7\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
+    [ "$(emitted "$output" VERSION_TAG)" = "0.7.0" ]
+    [ -z "$(emitted "$output" RELEASE)" ]
+}
+
+@test "mid-plan with Release header: no RELEASE, no VERSION_TAG" {
+    setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n\n## Phase 1 — A\n\n## Phase 2 — B\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" IS_PLAN_FINAL)" = "false" ]
+    [ -z "$(emitted "$output" RELEASE)" ]
+    [ -z "$(emitted "$output" VERSION_TAG)" ]
+}

@@ -449,13 +449,13 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `tag-release.sh` created, executable; retries on push rejection, bounded by `--max-retries`
-- [ ] `plan-final-tag.sh` is-final detection byte-for-byte unchanged
-- [ ] `plan-final-tag.sh` emits `RELEASE=` when header present, legacy `VERSION_TAG=` when absent
-- [ ] `gh-pr-merge` Step 6 branches on `RELEASE=` vs `VERSION_TAG=`; retry + manual recovery documented
-- [ ] `tag-release.bats` (mocked push) and updated `plan-final-tag.bats` pass
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` run; `markdown-review` on `gh-pr-merge/SKILL.md`; findings fixed
+- [x] `tag-release.sh` created, executable; retries on push rejection, bounded by `--max-retries`
+- [x] `plan-final-tag.sh` is-final detection byte-for-byte unchanged
+- [x] `plan-final-tag.sh` emits `RELEASE=` when header present, legacy `VERSION_TAG=` when absent
+- [x] `gh-pr-merge` Step 6 branches on `RELEASE=` vs `VERSION_TAG=`; retry + manual recovery documented
+- [x] `tag-release.bats` (mocked push) and updated `plan-final-tag.bats` pass
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` run; `markdown-review` on `gh-pr-merge/SKILL.md`; findings fixed
 
 ---
 
