@@ -4,6 +4,22 @@
 
 ---
 
+## [Plan 3.1 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Confirm a clean tree on `0.3.0` and lock D3 by compile-checking whether the toolchain accepts a non-copyable existential for `Inductive.child`.
+
+### Changed
+
+- `plans/Plan3.1.md` — Decision Log D3 "Outcome" cell records the locked decision: **non-copyable existential `any (InductiveElement & ~Copyable)`** (split-base fallback not needed). The Phase 0 checklist is marked `[x]`.
+- `CHANGELOG.md` — the Evolution-series overall-progress table adds a Plan 3.1 row.
+
+### Build
+
+- N/A — housekeeping + risk-gate phase; no committed Swift source, `Package.swift`, or public API changed. The D3 gate was exercised with a throwaway one-file `swiftc -typecheck` (never committed, deleted after): the gate shape `protocol E: ~Copyable & ~Escapable {}` / `struct Carrier: ~Copyable { let child: any (E & ~Copyable) }` type-checks cleanly under the project flags (`-swift-version 6 -enable-experimental-feature Lifetimes`), as does a variadic `struct Inductive<each Index>: ~Copyable` carrier with a plain `consuming` init. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available in this environment, so the Phase Scout orientation corpus (`CLAUDE.md`, `Plan3.1.md`, `.claude/learnings.md`, `CHANGELOG.md`) was read inline rather than via a dispatched scout. (3) The illustrative `@_lifetime(borrow child)` init in D3's snippet is rejected by Swift 6.4 (`invalid lifetime dependence on an Escapable result`; `invalid use of borrow dependence with consuming ownership`) because the existential result is Escapable and the param is `consuming`; this is treated as a Phase 1 init-spelling detail (the plan explicitly defers the `@_lifetime`/`consuming` spelling to `swift-ownership-expert` in Phase 1 Step 2), NOT a gate failure — the gate only asks whether the non-copyable existential type is accepted, and it is. The finding is recorded in D3's Outcome cell for Phase 1.
+
 ## [Plan 3 — Phase 6] — 2026-07-26
 
 ### Context
@@ -3101,6 +3117,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
+| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phase 0 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

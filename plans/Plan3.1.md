@@ -122,7 +122,7 @@ it was recorded against. Phase 1 repeals it.
 |---|---|---|---|---|
 | D1 | Confine scope to `.borrowed` families; widen the shared base | User: verify the `.borrowed` path first, examine shipping families later | (a) convert all families; (b) read/write shipping only; (c) `.borrowed` only | (c) — plus a **backward-compatible widening** of the shared base so shipping families are untouched |
 | D2 | Ownership map: case type `~Copyable`; witness `~Copyable & ~Escapable` | The rule that decides which suppression lands where | `~Escapable` on the case type; `~Escapable` on the witness only | `~Copyable` on the case type (read + write); `~Escapable` on the witness — read via `BorrowedInduction`, write via `MutableBorrowedInduction` (SE-0519 `Ref`/`MutableRef`) |
-| D3 | `Inductive.child` becomes a non-copyable existential | GADTImplementationNotes §8 says `~Escapable` existentials are impossible; `InductiveElement` must widen to `~Copyable` for a non-copyable `Induction` to refine it | non-copyable existential; split-base; drop carrier | Non-copyable existential `any (InductiveElement & ~Copyable)`; **fallback to split-base** if Phase 0 shows the toolchain rejects it |
+| D3 | `Inductive.child` becomes a non-copyable existential | GADTImplementationNotes §8 says `~Escapable` existentials are impossible; `InductiveElement` must widen to `~Copyable` for a non-copyable `Induction` to refine it | non-copyable existential; split-base; drop carrier | **Non-copyable existential `any (InductiveElement & ~Copyable)` — LOCKED (Phase 0 gate, Swift 6.4).** The gate shape `protocol E: ~Copyable & ~Escapable {}` / `struct Carrier: ~Copyable { let child: any (E & ~Copyable) }` type-checks cleanly under the project flags (`-swift-version 6 -enable-experimental-feature Lifetimes`), as does a variadic `struct Inductive<each Index>: ~Copyable` carrier with a plain `consuming` init. Split-base fallback NOT needed. Phase 1 note: the illustrative `@_lifetime(borrow child)` init in D3's snippet is rejected here (`invalid lifetime dependence on an Escapable result`; `invalid use of borrow dependence with consuming ownership`) because the existential result is Escapable and the param is `consuming` — this is an init-spelling detail deferred to Phase 1 / `swift-ownership-expert`, not a gate failure; a plain `consuming` init compiles. |
 | D4 | Repeal Plan 2.14 OQ1 finding #2 | It pinned `BorrowedWitnessProviding` as `Copyable` citing `.none` families that never use `.borrowed` | keep Copyable base; make it `~Copyable & ~Escapable` | `~Copyable & ~Escapable`; the `withBorrowedWitness` default pins a `borrowing self` |
 | D5 | Accept a semantically breaking change under `0.3.1` | Suppressing Copyable/Escapable on generated types is breaking, but pre-1.0 | bump to 0.4.0; preserve via extensional algebra; accept under 0.3.1 | Accept under `0.3.1`; record every changed conformance in `Evolution.md` + CHANGELOG "Removed" |
 | D6 | `~Escapable` lives on the witness, never on the case type | A `~Escapable` value cannot be returned from an ordinary function, but path values must be constructed and returned; mutability implies substantial unsafe code | `~Escapable` case structs (`@_lifetime` inits, non-returnable); `~Escapable` only on the borrowed witnesses | Case structs are `~Copyable` for both roles; the setter's region-scoping is the `~Copyable & ~Escapable` `MutableBorrowedInduction`, and the unsafe surface is confined to the reused `MutableBorrowed*` generator |
@@ -275,10 +275,10 @@ Plan 3 Phase 5 (Commit & Tag `0.3.0`) complete `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean after commit
-- [ ] `git describe --tags HEAD` on the `0.3.0` lineage
-- [ ] D3 approach locked (non-copyable existential **or** split-base) and recorded in D3
-- [ ] Scratch compile-check file removed
+- [x] Working tree clean after commit
+- [x] `git describe --tags HEAD` on the `0.3.0` lineage
+- [x] D3 approach locked (non-copyable existential **or** split-base) and recorded in D3
+- [x] Scratch compile-check file removed
 
 ---
 
