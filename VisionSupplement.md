@@ -1101,6 +1101,14 @@ category is how the one inductive spine reaches further FP constructs:
   successor state.
 - **Dependent optics.** When `Value` may depend on `Root` (a `Σ`-typed field), the
   getter's codomain is itself indexed — a dependent lens. `Next` is where that index lives.
+- **Effect-parameterized interpreters.** The generated `Visitor`/`accept`/`fold` eliminator
+  (§14.5–§14.6) already recovers profunctor-style interpreter-polymorphism *for interpreters
+  whose result is an ordinary type* (getter, setter, classify) — landing incrementally across
+  Plans 3–6 (`0.3.0`–`0.6.0`) as each optic kind and the composition lattice arrive.
+  Generalizing that eliminator to interpreters whose result is itself parameterized over an
+  effect row or session state (the "any applicative, free" traversal) is the
+  interpreter-polymorphism *payoff* — but it needs higher-kinded quantification (§14.4) and so
+  sits here, past Plan 6, in the substructural/indexed apparatus of §15.2–§15.3.
 
 None of §15.2–§15.3 is implemented. It is recorded so the load-bearing choices — keep the
 residual concrete (§14), suppress the structural rules on `DependentTypes` (§7.1), build

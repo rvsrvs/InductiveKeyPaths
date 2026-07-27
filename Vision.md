@@ -1079,3 +1079,7 @@ to `InductiveOptics`.
 - `@Lens(casePath:)` macro form (prefix hierarchy for prism paths)
 - Package rename: `InductiveKeyPath → InductiveOptics`
 - `StructuralProduct/Sum/Exponential` integration (see GADT.md Part VI)
+- Generate the `Visitor`-conformer interpreter surface (getter/setter/classify folds)
+  alongside the 9 combinators — the eliminator half of interpreter-polymorphism, built on
+  the existing `@GADT` `Visitor`/`accept`/`fold` (VisionSupplement §14.5–§14.6).
+  Effect-/index-parameterized interpreters are deferred to the §15.3 horizon (HKT wall).
