@@ -69,8 +69,9 @@ The plan path was empty or unreadable. Ask the user to confirm the plan identifi
 
 Report the result to the user:
 
-1. Print the **Verdict** — one of `Ready to implement`, `Needs fixes before implementation`
-   (list the Must-fix items), or `Needs revision`.
+1. Print the **Verdict** — one of `Ready to implement` (no Must-fix *and* no Should-fix
+   findings remain), `Needs fixes before implementation` (list the Must-fix and Should-fix
+   items), or `Needs revision`.
 2. Print the **recommendation table** from `findings`, grouped by priority:
 
    | Priority | Item | Location |
@@ -81,3 +82,24 @@ Report the result to the user:
 3. For each entry in `designConcerns`, invoke `/log-bug` to file it as a `design` bug —
    these are structural observations for future planning, not Must-fix items for the current
    plan. The workflow only computes them; this skill files them.
+4. **Drive the plan to `Ready to implement`, then commit.** The verdict is `Ready to
+   implement` only when no `Must fix` *and* no `Should fix` findings remain — so a plan is
+   never committed with a known actionable gap. Act on the verdict:
+
+   - **`Needs revision` or any `Must fix` finding present** — stop. These need plan-level
+     judgment that must not be automated. Report the findings (step 2) and do not commit.
+   - **`Needs fixes before implementation` with only `Should fix` (no `Must fix`)** — **apply
+     every `Should fix` finding** to the plan file, editing the plan so each is resolved.
+     Actionable `Informational` findings may also be applied but are optional. If a
+     `Should fix` item needs a decision you cannot make from the plan and review alone, do
+     **not** guess: surface it to the user and skip the commit, leaving the rest applied.
+     Applying every `Should fix` brings the plan to the `Ready to implement` bar.
+   - **`Ready to implement`** (already clean, or reached after applying all `Should fix`) —
+     invoke `/git-commit` to checkpoint the plan. Committing is what unblocks
+     `plan-implement`, which treats the committed plan as ground truth — an uncommitted or
+     draft-only plan cannot be implemented.
+     - Files: the resolved plan file (`plans/<PLAN_FILE>`) plus `plans/INDEX.md` if it
+       carries an uncommitted registration for this plan.
+     - Title: `Plan <PLAN> — register reviewed plan (plan-review passed)`.
+     - Body: one line noting the verdict and summarizing the Should-fix items applied (or
+       "no actionable findings" if the review was already clean).

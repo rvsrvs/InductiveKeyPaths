@@ -226,8 +226,8 @@ const synth = await agent(
     `${JSON.stringify(adjusted, null, 2)}\n\n` +
     `Deduplicate findings that describe the same issue across dimensions (keep the highest-priority instance). Assign a verdict:\n` +
     `- "Needs revision" — structural problems that require plan-level redesign.\n` +
-    `- "Needs fixes before implementation" — at least one Must fix remains, but no redesign is warranted.\n` +
-    `- "Ready to implement" — no Must-fix findings.\n` +
+    `- "Needs fixes before implementation" — at least one Must fix OR Should fix remains, but no redesign is warranted.\n` +
+    `- "Ready to implement" — NO Must-fix AND NO Should-fix findings remain (Informational findings do not block; a plan is ready only when every actionable finding is resolved).\n` +
     `Separately, extract any finding that is a structural concern which CANNOT be fixed by editing the current plan ` +
     `(a gap in the overall plan sequence, a design decision that will complicate future plans) into designConcerns ` +
     `as {item, rationale} — these are observations for future planning, not Must-fix items for this plan; remove them from findings.\n` +
@@ -236,10 +236,10 @@ const synth = await agent(
 )
 
 if (!synth) {
-  const hasMust = adjusted.some((f) => f.priority === 'Must fix')
+  const hasBlocking = adjusted.some((f) => f.priority === 'Must fix' || f.priority === 'Should fix')
   return {
     status: 'COMPLETE',
-    verdict: hasMust ? 'Needs fixes before implementation' : 'Ready to implement',
+    verdict: hasBlocking ? 'Needs fixes before implementation' : 'Ready to implement',
     findings: adjusted,
     designConcerns: [],
     plan,
