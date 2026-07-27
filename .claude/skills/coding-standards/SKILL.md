@@ -186,8 +186,18 @@ If a standard must be violated, follow [12-ExceptionProcess.md](references/12-Ex
 - `references/04-MacroDevelopment/05-MacroLimitations.md`
 - `references/04-MacroDevelopment/06-FunctionParameterFormatting.md`
 
+### Topic references
+
+Process/tooling topic references, listed in order (the final topic reference,
+`19-VerificationLoops`, is added in Plan 3.5 Phase 2):
+
+- [17-WorkflowRouteDiscipline.md](references/17-WorkflowRouteDiscipline.md) — deterministic branching in code, judgment in agents; route/state-transition discipline
+- [18-ContextEngineering.md](references/18-ContextEngineering.md) — rightsizing (rules→judgment, interface-over-examples, rich references) within the protected invariants
+
 ### Appendices
 
-- `references/14-References.md`
-- `references/15-Appendices.md`
-- `references/16-RevisionHistory.md`
+Trailer references, listed last:
+
+- `references/97-References.md`
+- `references/98-Appendices.md`
+- `references/99-RevisionHistory.md`

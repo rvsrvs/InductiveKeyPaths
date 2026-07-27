@@ -386,13 +386,13 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] All trailer citers enumerated via `git grep` before the move
-- [ ] `14/15/16 → 97/98/99` performed with `git mv` (history preserved); no collision
-- [ ] `coding-standards/SKILL.md` index gains a topic-reference section registering the previously-unindexed `17`/`18`; `19` slot reserved
-- [ ] `coding-standards/SKILL.md` index lists trailers last, in order (`97/98/99`)
-- [ ] Every trailer citer rewritten uniformly to the new number
-- [ ] Post-move `git grep` shows zero dangling `14/15/16-` trailer references
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] All trailer citers enumerated via `git grep` before the move
+- [x] `14/15/16 → 97/98/99` performed with `git mv` (history preserved); no collision
+- [x] `coding-standards/SKILL.md` index gains a topic-reference section registering the previously-unindexed `17`/`18`; `19` slot reserved
+- [x] `coding-standards/SKILL.md` index lists trailers last, in order (`97/98/99`)
+- [x] Every trailer citer rewritten uniformly to the new number
+- [x] Post-move `git grep` shows zero dangling `14/15/16-` trailer references
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 > **Template deviation (markdown/tooling-only phase).** The Swift gate items the plan-template
 > Phase-1+ checklist mandates — `BuildProject` zero-warnings, `XcodeRefreshCodeIssuesInFile`,

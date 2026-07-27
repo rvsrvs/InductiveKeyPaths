@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Restore the trailers-last convention by moving the three trailer references to the end of the series, so the new `19-VerificationLoops` (Phase 2) sits at the end of the topic block and the trailers follow it (D6).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/14-References.md → 97-References.md`, `15-Appendices.md → 98-Appendices.md`, `16-RevisionHistory.md → 99-RevisionHistory.md` — the three trailer references moved to high slots via `git mv` (100% renames, history and content byte-identical), restoring the trailers-last convention and reserving the contiguous `17`/`18`/`19` topic block; the wide gap (topics can grow to `96`) pins the trailers permanently last (D6).
+- `.claude/skills/coding-standards/SKILL.md` — index repaired in two parts: (a) a new `### Topic references` section registers the previously-unindexed `17-WorkflowRouteDiscipline` and `18-ContextEngineering` (with a slot reserved for `19-VerificationLoops`, added in Phase 2), closing the pre-existing index gap; (b) the `### Appendices` trailer block rewritten from `14/15/16` to `97/98/99`, kept last and in order.
+- `plans/Plan3.5.md` — Phase 1 Checklist section marked complete `[x]` (all seven items).
+- `CHANGELOG.md` — this Phase 1 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–1 complete; `0.3.5` tag pending on merge".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues across all four files (the commit lint gate). The `vale` prose pass (not in the commit gate) is clean on the authored `SKILL.md`; its 1 error + 1 warning on `98-Appendices.md` (lines 22, 72) are **pre-existing** in the 100%-renamed byte-identical trailer content that D6 requires stay unchanged — filed as out-of-scope git-bug `6ddaccd`, not fixed in-plan. The `git grep` for trailer citers was run before the move (only `coding-standards/SKILL.md` + `plans/Plan3.5.md`) and after (zero live citers outside the plan's own migration narrative). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `SKILL.md`/trailer files directly; (3) Step 5's "zero remaining references to `14/15/16-`" and the matching checklist item are read as scoped to *live citers* (canonical pointers to the trailers' current location) — now zero — rather than the plan file's own descriptive/migration narrative (the D6 rationale, the Phase 1 Consumes clause describing the pre-move index state, and the `14-References.md → 97-References.md` migration arrows), which is preserved intact as the audit record; rewriting it would collapse the arrows to `97 → 97` and contradict the sentences that document the pre-move state.
+
 ## [Plan 3.5 — Phase 0] — 2026-07-27
 
 ### Context
@@ -3730,7 +3748,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
-| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phase 0 complete; `0.3.5` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–1 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
