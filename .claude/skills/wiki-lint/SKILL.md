@@ -30,8 +30,8 @@ greppable as an L3 fallback and re-promotable on the next query hit.
 Run against the vault root (pass it as the argument, or `cd` into it first).
 
 | Mode | Script | Emits |
-|---|---|---|
-| `lint` | [`scripts/lint-scan.sh`](scripts/lint-scan.sh) | orphans, broken refs, stale, empty, weak cross-refs, credential leaks, index drift |
+| --- | --- | --- |
+| `lint` | [`scripts/lint-scan.sh`](scripts/lint-scan.sh) | orphans, broken refs, stale, empty, weak cross-refs, credential leaks, index drift, root knowledge pages |
 | `prune` | [`scripts/prune-lru.sh`](scripts/prune-lru.sh) | cold-page **demote candidates** (no access in N months, default 6) |
 | `status` | [`scripts/status-metrics.sh`](scripts/status-metrics.sh) | counts, per-namespace / per-type breakdown, live-vs-archive index sizes, git activity |
 
@@ -46,7 +46,8 @@ Report them grouped by severity. The check tokens map to the rules in
 [schema.md](../wiki-standards/references/schema.md) and
 [hub-index-routing.md](../wiki-standards/references/hub-index-routing.md):
 `orphan`, `missing-type`, `stale`, `broken-ref`, `empty-page`, `weak-crossref`,
-`credential-leak`, `index-drift-orphan`, `index-drift-unrouted`.
+`credential-leak`, `index-drift-orphan`, `index-drift-unrouted`,
+`root-knowledge-page`.
 
 On `--fix`, apply judgment-backed backfills — do not automate them blindly:
 
@@ -59,6 +60,9 @@ On `--fix`, apply judgment-backed backfills — do not automate them blindly:
 - `stale` → downgrade the page's `confidence` from `high` to `stale`.
 - `broken-ref` → propose a stub page or fix the link; never auto-create silently.
 - `credential-leak` → stop and surface to the user; never auto-edit a secret.
+- `root-knowledge-page` → move the page under the correct namespace folder, rewrite
+  wikilinks to `[[NS/Page]]`, add a hub routing line, then slug-sync + hide (or
+  publish). Never “fix” by deleting the page.
 
 Never fix by deleting a page. After fixes, hand publishing to
 [`wiki-maintenance`](../wiki-maintenance/SKILL.md) and commit the structural change.

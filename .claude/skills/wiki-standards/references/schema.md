@@ -10,7 +10,7 @@ Every page declares exactly one `type` in its frontmatter. The five types and
 their required properties:
 
 | Type | Purpose | Required properties |
-|---|---|---|
+| --- | --- | --- |
 | `entity` | A concrete thing tracked over time (a person, product, service, tool) | `type`, `created`, `updated`, `status` |
 | `project` | An in-flight or completed body of work | `type`, `created`, `updated`, `status` |
 | `knowledge` | Deep, reusable knowledge — research, workflows, gotchas | `type`, `created`, `updated`, `confidence` |
@@ -35,23 +35,45 @@ Only `hub` pages carry the two routing sections `### Index` and `### Archive`
 
 ## Namespaces
 
-Namespaces are top-level folders; the page's namespace is its parent folder. The
-eight canonical namespaces:
+Namespaces are top-level folders; the page's namespace is its parent folder.
+**This vault's canonical namespaces** (do not invent others without explicit
+approval; do not use the generic Business/Tech/Projects/Careers set from other
+wikis):
 
 | Namespace | Holds |
-|---|---|
-| `Business` | Business context, org, market |
-| `Tech` | Technical knowledge, stacks, tooling |
-| `Content` | Written content, articles, drafts |
-| `Projects` | Bodies of work |
-| `People` | Individuals and contacts |
-| `Learning` | Study material and captured lessons |
-| `Reference` | Cross-cutting reference (incl. `Reference/Access-Log`) |
-| `Careers` | Career and role knowledge |
+| --- | --- |
+| `Optics` | Optic kinds, composition, package core types (Lens, Prism, IKP, macros, algebra, laws) |
+| `TypeTheory` | Category theory, GADTs, existentials, monads, type-system background |
+| `Content` | Source notes: papers, SE proposals, talks, books, external articles |
+| `People` | Individuals (authors, Swift contributors, contacts) |
+| `Learning` | Study paths and captured lessons |
+| `Reference` | Cross-cutting reference (libraries, Access-Log, Schema) |
+| `Tooling` | Vault/tooling notes specific to this project |
 
-Each namespace has one `hub` page. A page is reached via its namespace hub's
-`### Index` routing line; a page with no routing line is unroutable and findable
-only through the L3 grep fallback.
+**Root meta (not namespaces):** `Home.md` (root catalog — Obsidian entry and
+GitHub `/wiki` landing; see [github-wiki.md](github-wiki.md)), `index.md`
+(**generated** mirror of `Home` for historical GitHub `[[index]]` — hidden from
+the Obsidian working tree; do not author), `log.md`. **Never** create knowledge
+pages at the vault root (`Lens.md`, `GADT.md`, …). Put them under a namespace;
+GitHub flat URLs come from generated `Namespace-Page.md` aliases only.
+Library plan/phase status lives in the parent package (`plans/`, CHANGELOG), not
+as a root wiki page.
+
+Each namespace has one `hub` page (`_index.md`). A page is reached via its
+namespace hub's `### Index` routing line; a page with no routing line is
+unroutable and findable only through the L3 grep fallback.
+
+### Placement guide (ingest)
+
+| Knowledge kind | Namespace |
+| --- | --- |
+| Optic / path / macro / algebra / laws | `Optics` |
+| Type theory, categories, GADT, Swift generics theory | `TypeTheory` |
+| Paper, SE, talk, book, external article capture | `Content` |
+| Person | `People` |
+| Curriculum / study path | `Learning` |
+| Library card, schema, access log | `Reference` |
+| Wiki/Claude tooling notes | `Tooling` |
 
 ## Knowledge preservation
 

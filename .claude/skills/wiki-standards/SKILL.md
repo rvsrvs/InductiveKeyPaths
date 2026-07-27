@@ -24,8 +24,8 @@ the invariant — other skills and references point here.
 Detailed specs live under `references/` (single source of truth):
 
 | Reference | Covers |
-|---|---|
-| [references/schema.md](references/schema.md) | The 5 page types × required properties, the 8 namespaces |
+| --- | --- |
+| [references/schema.md](references/schema.md) | The 5 page types × required properties, the 7 vault namespaces |
 | [references/hub-index-routing.md](references/hub-index-routing.md) | Routing-line format + the two-stage query contract |
 | [references/access-log.md](references/access-log.md) | The LRU access-log line format + parsing rules |
 | [references/github-wiki.md](references/github-wiki.md) | Folder→slug flattening, the `.wiki.git` repo, `[[link]]` rendering, special pages, collisions |
@@ -34,8 +34,13 @@ Detailed specs live under `references/` (single source of truth):
 
 - Title Case for navigable pages (`HistoryOfProtocols.md`).
 - kebab-case for attachment files (`diagram-lens-prism.png`).
-- **Namespaces = folders** (`Optics/Profunctor-Optics.md`). The 8 canonical
-  namespaces are listed in [references/schema.md](references/schema.md).
+- **Namespaces = folders** (`Optics/Profunctor-Optics.md`). The 7 vault
+  namespaces are listed in [references/schema.md](references/schema.md)
+  (`Optics`, `TypeTheory`, `Content`, `People`, `Learning`, `Reference`,
+  `Tooling`). Never author knowledge pages at the vault root.
+- Prefer full wikilinks `[[Optics/Lens]]` (not bare `[[Lens]]`) so lint and
+  GitHub flattening stay aligned. Optional frontmatter `aliases` for short names
+  in Obsidian only.
 - GitHub wiki URLs flatten folders with hyphens — the nested path is the source
   of truth; root slugs are generated. See
   [references/github-wiki.md](references/github-wiki.md).

@@ -28,6 +28,31 @@ Optics/Foo.md   →   /wiki/Optics-Foo   →   root file Optics-Foo.md
   `<!-- github-wiki-slug-of: NS/Page.md -->`; do not edit generated aliases.
 - After adding or moving nested pages, run `wiki-maintenance` (sync or publish)
   before assuming GitHub links work.
+- **Do not author knowledge pages at the vault root** to “help” GitHub. Short
+  root names (`Lens.md`) and nested names (`Optics/Lens.md`) are two different
+  layouts; pick nested for authoring so one slug-sync step serves GitHub. Meta
+  exceptions at root: `Home` (root catalog), `index` (generated Home mirror),
+  `log`.
+
+## Root catalog: `Home` only (Obsidian + GitHub landing)
+
+GitHub wiki **hard-requires** the landing page file to be named `Home.md`
+(`/wiki` opens `Home`). Obsidian does **not** require `index.md`. This vault
+**standardizes on `Home` for both surfaces** — Obsidian authors and opens
+`Home.md` only.
+
+| Role | File | Author? | In Obsidian File Explorer? |
+| --- | --- | --- | --- |
+| Root catalog | `Home.md` | Yes — single source of truth | Yes |
+| Historical `[[index]]` / `/wiki/index` | `index.md` | No — **generated** full mirror of `Home` | No — hidden after slug-sync |
+
+- Ingest / catalog updates edit **`Home.md` only**.
+- New links: prefer `[[Home]]`. Historical `[[index]]` (e.g. in `log`) still
+  resolves: on GitHub via the generated mirror; in Obsidian via
+  `aliases: [index]` on `Home` once the mirror is hidden from the working tree.
+- `sync-github-wiki-slugs.sh` regenerates `index.md` from `Home.md` (marker
+  `<!-- github-wiki-mirror-of: Home.md -->`); `obsidian-github-slugs.sh hide`
+  removes it from disk like other generated root files.
 
 ## `[[wikilink]]` rendering — three contexts
 
@@ -46,12 +71,14 @@ resolve. Do not use `[[…]]` in ordinary repo docs — use standard markdown li
 
 GitHub wiki recognizes three reserved root pages:
 
-- `Home.md` — the wiki landing page (`/wiki`).
+- `Home.md` — the wiki landing page (`/wiki`). **Also this vault’s root catalog**
+  (shared convention with Obsidian — see [Root catalog: `Home` only](#root-catalog-home-only-obsidian--github-landing)).
 - `_Sidebar.md` — navigation shown on every wiki page.
 - `_Footer.md` — footer shown on every wiki page.
 
-These are GitHub-wiki-only conventions; they have no Obsidian counterpart and are
-managed at the root, not under a namespace folder.
+`Home` is authored like any other root meta page (full catalog content). Sidebar
+and footer are GitHub-wiki-only chrome and stay at the root, not under a
+namespace folder.
 
 ## Slug-collision handling
 

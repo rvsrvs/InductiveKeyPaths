@@ -21,7 +21,7 @@ This skill publishes only. It does not author, answer, or lint wiki content —
 defer those to the operation skills:
 
 | Need | Skill |
-|---|---|
+| --- | --- |
 | Page conventions (naming, frontmatter, links, types, namespaces) | `wiki-standards` |
 | Ingest a URL / file / note; batch import | `wiki-ingest` |
 | Answer a question from wiki knowledge | `wiki-query` |
@@ -36,16 +36,29 @@ defer those to the operation skills:
 Live under this skill:
 
 | Script | Role |
-|---|---|
+| --- | --- |
 | `.claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh` | Generate / check / list root hyphen aliases |
-| `.claude/skills/wiki-maintenance/scripts/push-wiki.sh` | Sync slugs → `git add -A` → commit → `git push origin HEAD:master` |
+| `.claude/skills/wiki-maintenance/scripts/push-wiki.sh` | Restore aliases → sync → commit → push → re-hide for Obsidian |
+| `.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh` | `hide` / `restore` generated root aliases in the working tree |
 
 **Thin wrappers** (same behavior; convenient from vault root):
 
 | Wrapper | Delegates to |
-|---|---|
+| --- | --- |
 | `./push-wiki.sh` | skill `push-wiki.sh` |
 | `./scripts/sync-github-wiki-slugs.sh` | skill `sync-github-wiki-slugs.sh` |
+| `./scripts/obsidian-github-slugs.sh` | skill `obsidian-github-slugs.sh` |
+
+### Obsidian File Explorer vs GitHub root aliases
+
+Generated `Namespace-Page.md` files at the vault root are required on the **remote**
+for GitHub wiki URLs, but they duplicate nested notes in Obsidian’s File Explorer.
+CSS and Excluded files do not hide them reliably there. The same hide path covers
+the generated `index.md` mirror of `Home.md` (Obsidian uses **only** `Home`).
+
+- **`hide`** — delete generated root aliases + Home→index mirror from the working tree + `git update-index --skip-worktree` (remote unchanged; Explorer shows nested folders and root meta like `Home`, not `index` or `Optics-…`).
+- **`restore`** — undo that so sync/publish can write root slugs / the index mirror.
+- **Publish** always restore → sync → push → hide.
 
 Do **not** invent alternate publish paths. Prefer the skill scripts (or their wrappers)
 over bare `git push` or hand-copying root aliases.
@@ -62,11 +75,12 @@ bash .claude/skills/wiki-maintenance/scripts/push-wiki.sh "message"
 ## When to use which mode
 
 | User intent | Mode |
-|---|---|
+| --- | --- |
 | “Push the wiki” / “publish” | **Publish** (`push-wiki.sh`) |
 | “Sync GitHub slugs” / after adding nested pages (no push) | **Sync** |
 | “Are slugs up to date?” / CI / preflight | **Check** |
 | “What maps to what?” | **List** |
+| “Hide aliases for Obsidian” / after pull | **`obsidian-github-slugs.sh hide`** |
 | “Why is `/wiki/Optics-Foo` empty?” | **Diagnose**, then Sync or Publish |
 
 ---
@@ -74,11 +88,15 @@ bash .claude/skills/wiki-maintenance/scripts/push-wiki.sh "message"
 ## Mode: Sync
 
 Regenerate root aliases from nested sources. Does **not** commit or push.
+By default, **hides** generated root aliases afterward (Obsidian File Explorer).
+Pass `--keep-slugs` only when the caller must leave aliases on disk (publish).
 
 ```bash
 ./scripts/sync-github-wiki-slugs.sh
 # or:
 bash .claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh
+# publish path keeps files on disk until after push:
+bash .claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh --keep-slugs
 ```
 
 Report the summary line (`created=… updated=… unchanged=… removed=…`).
@@ -176,7 +194,7 @@ looks empty or 404 while content “exists” in the vault:
 
 When creating or moving nested pages in this session:
 
-1. Write nested page(s); update hubs / `index.md` / `log.md` per `wiki-ingest`
+1. Write nested page(s); update hubs / `Home.md` (root catalog) / `log.md` per `wiki-ingest`
 2. Run **Check** (or rely on Publish’s built-in Sync)
 3. If publishing → **Publish** with a real message
 4. Do not commit generated root aliases alone without nested source changes

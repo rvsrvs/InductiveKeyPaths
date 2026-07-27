@@ -22,6 +22,9 @@ emit() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4"; }
 
 # Page = any .md under a namespace folder, excluding tooling/vcs dirs and the
 # generated GitHub root hyphen-slug aliases (they carry the slug-of marker).
+# Root meta (Home = catalog, index = Home mirror, log) is not listed here — those
+# files are allowlisted into EXISTS only (see below) so links resolve without
+# treating them as namespaced knowledge pages.
 list_pages() {
   find . -mindepth 2 -name '*.md' -type f \
     ! -path './.git/*' ! -path './.obsidian/*' \
@@ -63,6 +66,10 @@ mapfile -t PAGES < <(list_pages)
 # Build the set of existing page names for broken-ref detection.
 declare -A EXISTS
 for p in "${PAGES[@]}"; do EXISTS["$(page_name "$p")"]=1; done
+# Root meta pages (authoring exceptions — not nested knowledge).
+for root_meta in Home index log; do
+  [ -f "./${root_meta}.md" ] && EXISTS["$root_meta"]=1
+done
 
 # Count incoming links per page name (for orphan detection).
 declare -A INCOMING
@@ -110,9 +117,12 @@ for p in "${PAGES[@]}"; do
   fi
 
   # Broken references: [[link]] to a page name that does not exist.
+  # Strip |alias and #heading — Obsidian heading fragments are not separate pages.
   while IFS= read -r target; do
     [ -n "$target" ] || continue
     target="${target%%|*}"
+    target="${target%%#*}"
+    [ -n "$target" ] || continue
     [ -n "${EXISTS[$target]:-}" ] ||
       emit critical broken-ref "$name" "[[${target}]] has no page"
   done < <(grep -oE '\[\[[^]]+\]\]' "$p" 2>/dev/null | sed -E 's/^\[\[//; s/\]\]$//')
@@ -137,17 +147,22 @@ done
 
 # Index drift: an active (non-archived) page carrying no routing line in any hub
 # ### Index, and routing lines pointing at pages that do not exist.
+# Only scan vault content hubs — not skill docs, fixtures, or generated root aliases.
 declare -A ROUTED
 while IFS= read -r line; do
   # A routing line: [[NS/Page]] -- description #tags
   ref="$(echo "$line" | grep -oE '\[\[[^]]+\]\]' | head -1 | sed -E 's/^\[\[//; s/\]\]$//')"
   [ -n "$ref" ] || continue
   ref="${ref%%|*}"
+  ref="${ref%%#*}"
   ROUTED["$ref"]=1
   [ -n "${EXISTS[$ref]:-}" ] ||
     emit critical index-drift-orphan "$ref" "routing line but no page"
 done < <(grep -rhE '^[[:space:]]*-[[:space:]]*\[\[[^]]+\]\][[:space:]]*--' . \
-  --include='*.md' 2>/dev/null || true)
+  --include='*.md' \
+  --exclude-dir='.git' --exclude-dir='.obsidian' \
+  --exclude-dir='.claude' --exclude-dir='.grok' --exclude-dir='scripts' \
+  2>/dev/null | grep -v 'github-wiki-slug-of' || true)
 
 for p in "${PAGES[@]}"; do
   name="$(page_name "$p")"
@@ -158,6 +173,34 @@ for p in "${PAGES[@]}"; do
   [ -n "$(frontmatter_value "$p" archived)" ] && continue
   [ -n "${ROUTED[$name]:-}" ] ||
     emit warning index-drift-unrouted "$name" "active page, no routing line in any hub"
+done
+
+# Root knowledge pages: knowledge must live under a namespace folder. Allow only
+# meta/nav + tooling docs + generated GitHub aliases (marker) + daily notes.
+# See wiki-standards/references/schema.md and github-wiki.md.
+is_root_meta() {
+  case "$1" in
+    Home.md|index.md|log.md|README.md|CLAUDE.md|AGENTS.md|Evolution.md|Vision.md|VisionSupplement.md|GeneralizedAlgebraicDataTypes.md)
+      return 0 ;;
+    # Daily notes YYYY-MM-DD.md
+    [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md)
+      return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+is_generated_root_alias() {
+  local f="$1"
+  head -5 "$f" 2>/dev/null | grep -q 'github-wiki-slug-of' && return 0
+  return 1
+}
+
+for f in *.md; do
+  [ -f "$f" ] || continue
+  is_root_meta "$f" && continue
+  is_generated_root_alias "$f" && continue
+  emit critical root-knowledge-page "${f%.md}" \
+    "knowledge page at vault root; move under a namespace (Optics/, TypeTheory/, …)"
 done
 
 emit info SCANNED "$scanned" pages

@@ -15,13 +15,24 @@ cd "$ROOT"
 
 SYNC="$ROOT/.claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh"
 
+SLUGS="$ROOT/.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh"
+
 # Nested Obsidian paths (Optics/Foo.md) must also exist as root hyphen slugs
 # (Optics-Foo.md) so GitHub wiki URLs /wiki/Optics-Foo resolve. Nested = SoT.
-"$SYNC"
+# Keep slugs on disk through commit/push; hide afterward for Obsidian.
+if [ -f "$SLUGS" ]; then
+  bash "$SLUGS" restore
+fi
+bash "$SYNC" --keep-slugs
 
 MSG="${1:-Wiki update}"
 git add -A
-git diff --cached --quiet && echo "Nothing to commit." && exit 0
+if git diff --cached --quiet; then
+  echo "Nothing to commit."
+  bash "$SLUGS" hide 2>/dev/null || true
+  exit 0
+fi
 git commit -m "$MSG"
 git push origin HEAD:master
 echo "Pushed to GitHub wiki."
+bash "$SLUGS" hide
