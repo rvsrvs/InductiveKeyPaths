@@ -480,10 +480,10 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `plan-create` Group D + Step 4 document the rich-reference convention (advisory)
-- [ ] `plan-template` gains the optional "Verified by" reference line
-- [ ] `plan-review` gains the prose-restates-testable-property dimension
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `plan-create` Group D + Step 4 document the rich-reference convention (advisory)
+- [x] `plan-template` gains the optional "Verified by" reference line
+- [x] `plan-review` gains the prose-restates-testable-property dimension
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 

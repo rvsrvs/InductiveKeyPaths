@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [Plan 3.4 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.4 (Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling — see plan overview).
+**Phase goal:** Make plans prefer executable acceptance criteria over prose that restates a testable property (D4).
+
+### Changed
+
+- `.claude/skills/plan-create/SKILL.md` — added the rich-reference convention (advisory, D4) in two places: a Group D blockquote (interview guidance) and a Step 4 paragraph (plan-writing guidance). When a phase's acceptance criterion *is* a testable property, cite the executable artifact that checks it — a `law-verify` case, snapshot suite, or `Vision.md` example function — via the checklist's optional "Verified by" line, rather than restating the property in prose; prose stays valid where no executable form fits. Both cite `references/18-ContextEngineering.md` §18.5.
+- `.claude/skills/plan-create/references/plan-template.md` — Phase 1's Checklist gains an optional **"Verified by"** line (an HTML-comment placeholder naming the executable reference for a phase's acceptance property, to be omitted when no testable property applies). Cites §18.5.
+- `.claude/workflows/plan-review.js` — the `interfaces` dimension gains a **Rich (code-based) references** sub-check (title updated to "Interface consistency + Placeholder scan + Rich references"): flag any phase whose acceptance-criterion prose restates a property already checkable by an executable artifact, recommending the "Verified by" code-based reference instead. Marked **Should fix**, never Must fix — advisory per D4, not a blocking gate. Additive: the four-dimension fan-out, schemas, and existing verdicts are unchanged.
+- `plans/Plan3.4.md` — Phase 5 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 5 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–5 complete".
+
+### Build
+
+- N/A — markdown/workflow-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed) + `/markdown-review` (on the two changed markdown files): `markdownlint-cli2` reports 0 issues in 2 files and `vale` 0 errors/warnings/suggestions; the link/prose pass confirmed the cited `references/18-ContextEngineering.md` §18.5 target exists. The `plan-review.js` edit was reviewed workflow-review-style: it is a scoped string change inside the existing `interfaces` DIMENSIONS element with balanced backtick/escape delimiters, does not touch the schemas, the parallel fan-out, or `meta.description`, and correctly rates the new signal Should-fix (advisory). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill/template/workflow files directly; (3) the `plan-review` dimension (Step 3) was added to `.claude/workflows/plan-review.js` — where the review dimensions actually execute — rather than to `plan-review/SKILL.md` (a discoverable trigger only), mirroring the Phase 4 precedent of editing the true source of truth (`criteria.md`) over the SKILL shell; (4) the dimension was folded into the existing `interfaces` agent rather than adding a fifth agent, to preserve the workflow's four-dimension fan-out and `meta.description` unchanged per the plan's regression contract; (5) `node --check` on the workflow was blocked by the environment, so the edit's structural validity was confirmed by inspection instead.
+
 ## [Plan 3.4 — Phase 4] — 2026-07-27
 
 ### Context
@@ -3659,7 +3678,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
-| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–4 complete) |
+| Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–5 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
