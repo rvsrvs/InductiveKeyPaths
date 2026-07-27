@@ -20,13 +20,13 @@ make `@Lens` produce a lens by default.
 
 ### Delivered vs. deferred
 
-| | Plan 2.14 state | Plan 3 end state |
+| | Pre-Plan-3 state (series tip `0.2.15`; library baseline `0.2.14`) | Plan 3 end state |
 |---|---|---|
 | Lenses | Read-only getter only (`InductiveKeyPath`, `KeyPath` step) | Read-write `InductiveWritableKeyPath` (`WritableKeyPath` step) conforming `Lens`; `InductiveKeyPath` conforms `Getter` |
 | Prisms | `InductiveCasePath` (shipped) | Unchanged |
 | Traversals | deferred | deferred (Plan 4) |
 | Affine / mixed composition | deferred | deferred (Plan 5–6) |
-| Path algebra | `~=`, ordering, `classify` over `InductiveKeyPathElement` / `InductiveCasePathElement` | Same operators additionally cover `InductiveWritableKeyPathElement` — no new spellings |
+| Path algebra | `~=`, ordering, `KeyPathRelationship` over `InductiveKeyPathElement` / `InductiveCasePathElement` | Same operators additionally cover `InductiveWritableKeyPathElement` — no new spellings |
 | `@Lens` | Emits read-only `InductiveKeyPath` value | Emits writable value by default; `readOnly: true` opts back to read-only |
 | `#inductive` | Read-only `InductiveKeyPath`/`InductiveCasePath` values | Adds explicit `#inductive(writable:)` for the writable family; default read-only unchanged |
 
@@ -37,7 +37,7 @@ Regression contract — the following must behave identically after Plan 3:
 - `InductiveKeyPath.{Leaf, Branch, Induction, Match, Visitor}` and
   `InductiveCasePath.{…}` — same shapes, same `@GADT` generation.
 - All path-algebra operators (`>=~`, `<=~`, `>~`, `<~`, `~=`, `>=`, `<=`, `>`, `<`),
-  `isSuperpath`/`isSubpath`, `classify`/`KeyPathRelationship`, and `Hashable` alignment
+  `isSuperpath`/`isSubpath`, `KeyPathRelationship`, and `Hashable` alignment
   to `componentKeyPaths`.
 - `#inductive(_:)` and `#keypath(…)` read-only behaviour — a bare key-path literal still
   yields the read-only `InductiveKeyPath` family.
@@ -85,8 +85,9 @@ Regression contract — the following must behave identically after Plan 3:
   namespace form `InductiveWritableKeyPath.Leaf`.
 - Naming locked in Phase 1 and held across all phases: namespace enum
   `InductiveWritableKeyPath`; peers `{Signature, Leaf, Branch, Induction, Match, Visitor}`;
-  operations protocol `WritableKeyPathOperations`; base typealias
-  `InductiveWritableKeyPathElement = InductiveWritableKeyPath.Induction`.
+  operations protocol `WritableKeyPathOperations`; base typealiases
+  `InductiveWritableKeyPathElement = InductiveWritableKeyPath.Induction` and
+  `InductiveWritableKeyPathVisitor = InductiveWritableKeyPath.Visitor`.
 
 ---
 
@@ -155,7 +156,7 @@ them to a dedicated target with only a manifest edit.
 
 ### D4 — Reused path algebra
 
-The `~=`/ordering/`classify`/`Hashable` machinery is defined over `componentKeyPaths`,
+The `~=`/ordering/`KeyPathRelationship`/`Hashable` machinery is defined over `componentKeyPaths`,
 which every optic family exposes identically. Phase 2 generalizes the existing
 `KeyPathAlgebra` operator implementations so they also accept
 `InductiveWritableKeyPathElement`, introducing no new operator spellings. If a clean shared
@@ -166,7 +167,7 @@ are the fallback.
 let w = CompanyToHub.value                       // InductiveWritableKeyPath.Branch<…>
 let r = #inductive(\Company.division)            // InductiveKeyPath value
 r.isSuperpath(of: w)                             // true — same componentKeyPaths algebra
-classify(r, w)                                   // .superpath
+KeyPathRelationship(r, w)                        // .superpath
 ```
 
 ### D5 — `Getter`/`Setter`/`Lens` protocol hierarchy
@@ -232,7 +233,7 @@ value-semantics/domain residue that completes the conformance.
 ### Interfaces
 
 - **Consumes:** `@GADT`, `@BorrowedWitness`, `Inductive<…>` marker, `TypeFamilies.InductiveElement`, `KeyPathOperations`/`CasePathOperations` as the recipe.
-- **Produces:** `InductiveWritableKeyPath.{Signature, Leaf, Branch, Induction, Match, Visitor}`, `WritableKeyPathOperations`, `InductiveWritableKeyPathElement`, `get`/`set`/`modify`, `InductiveWritableKeyPathVisitor`, `BorrowedInductiveWritableKeyPathElement`.
+- **Produces:** `InductiveWritableKeyPath.{Signature, Leaf, Branch, Induction, Match, Visitor}`, `WritableKeyPathOperations`, `InductiveWritableKeyPathElement`, `InductiveWritableKeyPathVisitor`, `get`/`set`/`modify`, `BorrowedWritableKeyPathOperations` (the `@BorrowedWitness` surface).
 
 ### Prerequisites
 
@@ -269,7 +270,12 @@ Phase 0 checklist all `[x]`.
        }
    }
    public typealias InductiveWritableKeyPathElement = InductiveWritableKeyPath.Induction
+   public typealias InductiveWritableKeyPathVisitor = InductiveWritableKeyPath.Visitor
    ```
+
+   The `InductiveWritableKeyPathVisitor` typealias mirrors the read-only family's hand-written
+   `InductiveKeyPathVisitor = InductiveKeyPath.Visitor` — `@GADT` only generates the namespaced
+   `InductiveWritableKeyPath.Visitor`, so the un-namespaced name is a hand-written typealias.
 
 3. Hand-write the domain operations (`keyPath` via `step.appending(path: tail.keyPath)`,
    cut-eliminated `componentKeyPaths`) and the `get`/`set`/`modify` implementations on the
@@ -282,7 +288,7 @@ Phase 0 checklist all `[x]`.
 
 - [ ] `WritableKeyPathOperations` compiles with `@BorrowedWitness` surface generated
 - [ ] `@GADT` emits `InductiveWritableKeyPath.{Leaf, Branch, Induction, Match, Visitor}`
-- [ ] `InductiveWritableKeyPathElement` typealias present
+- [ ] `InductiveWritableKeyPathElement` and `InductiveWritableKeyPathVisitor` typealiases present
 - [ ] `get`/`set`/`modify` + value-semantics witnesses complete the conformance
 - [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
@@ -314,7 +320,7 @@ Phase 1 checklist all `[x]`.
 2. Conform `InductiveKeyPath.Leaf`/`Branch` to `Getter` (`get` via `root[keyPath: keyPath]`)
    and `InductiveWritableKeyPath.Leaf`/`Branch` to `Lens`.
 3. Generalize the `KeyPathAlgebra` operators (`>=~`, `<=~`, `>~`, `<~`, `~=`, `>=`, `<=`,
-   `>`, `<`), `isSuperpath`/`isSubpath`, `classify`/`KeyPathRelationship`, and `Hashable`
+   `>`, `<`), `isSuperpath`/`isSubpath`, `KeyPathRelationship`, and `Hashable`
    to accept `InductiveWritableKeyPathElement` (D4) — same spellings, same implementations
    keyed on `componentKeyPaths`.
 4. Confirm cross-family comparison works (a writable path vs a read-only path with the same
@@ -324,7 +330,7 @@ Phase 1 checklist all `[x]`.
 
 - [ ] `Getter`/`Setter`/`Lens` added; `InductiveKeyPath: Getter`, `InductiveWritableKeyPath: Lens`
 - [ ] All algebra operators accept the writable element; no new spellings introduced
-- [ ] Cross-family `~=`/`classify` verified
+- [ ] Cross-family `~=`/`KeyPathRelationship` verified
 - [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [ ] `swiftformat .` run; reformatted files staged
@@ -358,8 +364,12 @@ Phase 2 checklist all `[x]`.
         namespace: String = "InductiveWritableKeyPath")
    ```
 
-   Thread `namespace` through the `Leaf`/`Branch` member-access emission (currently hard-codes
-   `InductiveKeyPath`).
+   Thread `namespace` through the `Leaf`/`Branch` member-access emission. The literal
+   `"InductiveKeyPath"` is hard-coded one level deeper than the public initializer: in the
+   internal helpers `inductiveKeyPathLeaf` / `inductiveKeyPathBranch`
+   (`Sources/InductiveKeyPathSyntax/ExprSyntax+InductiveKeyPath.swift`), and the recursion
+   there currently drops any threaded argument. Thread `namespace` all the way down to those
+   helpers and through the recursive calls — not only at the public entry point.
 2. In `LensAttachedMacro`, parse `readOnly:` as a boolean **literal**; choose the namespace
    (`InductiveKeyPath` when `readOnly: true`, else `InductiveWritableKeyPath`). Add a
    `LensAttachedDiagnostic` case for a non-literal `readOnly:` argument.
@@ -451,7 +461,8 @@ Phase 4 checklist all `[x]`.
    `GeneralizedAlgebraicDataTypes.md` §5.4/§5.8/§5.11 to reflect the delivered API — in
    timeless present tense.
 4. Run `/context-review`; resolve Must-fix items.
-5. Add CHANGELOG entries for all Plan 3 phases; update the Evolution series progress table.
+5. Add CHANGELOG entries for all Plan 3 phases; update the Evolution series progress table
+   **and** the overall-progress table in `CHANGELOG.md` (advance the Plan 3 phase rows).
 6. Note bug `68da14b` (stale `vision-consistency-review` checklist) if the review surfaces it;
    do not block on it.
 
@@ -460,7 +471,12 @@ Phase 4 checklist all `[x]`.
 - [ ] All new public symbols have DocC comments
 - [ ] `Vision.md`/`GADT.md` reflect the shipped writable lens (present tense)
 - [ ] `/context-review` run; Must-fix items resolved
-- [ ] CHANGELOG entries added for all phases; Evolution table updated
+- [ ] CHANGELOG entries added for all phases; Evolution series progress table updated
+- [ ] Overall-progress table in `CHANGELOG.md` updated (Plan 3 phase rows advanced)
+- [ ] N/A — no new skills created (this plan introduces no skills; `skill-creator`/CLAUDE.md unaffected)
+- [ ] N/A — no stale skill references to remove from CLAUDE.md
+- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files (docs-only, but `public` audit touches source)
+- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [ ] `swiftformat .` run; reformatted files staged
 - [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run; violations fixed
@@ -495,12 +511,16 @@ Phase 5 checklist all `[x]`.
    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
    ```
 
-4. Tag via the merge flow (tags land on the master merge commit, not the worktree branch):
+4. Tag via the merge flow — the annotated `0.3.0` tag lands on the **master merge commit**,
+   never the worktree branch. Do **not** run a bare `git tag` in the worktree. Open the PR
+   (`/gh-pr-create`), gate it (`/gh-pr-review`), then land and tag in one step with
+   `/gh-pr-merge`, which merges to `master` and applies the `0.3.0` tag to the merge commit:
 
-   ```bash
-   git tag -a 0.3.0 -m "Plan 3 complete — InductiveWritableKeyPath read-write lenses"
-   git describe --tags HEAD   # confirm 0.3.0
+   ```text
+   /gh-pr-merge   # merges the PR to master and tags 0.3.0 on the merge commit
    ```
+
+   After the merge, `git describe --tags` on updated `master` reports `0.3.0`.
 
 ### Checklist
 
