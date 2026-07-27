@@ -239,13 +239,13 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `scripts/markdown-gate.sh` created; `set -euo pipefail`, `REPO` via `git rev-parse`, errors to stderr
-- [ ] `git-commit` Steps 8–9 trimmed to invoke the script; no inline lint/vale bash remains in SKILL.md
-- [ ] Test added under `git-commit/tests/`; passes
-- [ ] End-to-end `git-commit` re-run confirms identical observable behavior
-- [ ] `extract-recipe.md` before/after example completed
-- [ ] `/script-review` run on the new script; all blocking gates pass (shellcheck, shfmt, structure, tests)
-- [ ] `/markdown-review` clean on changed skill markdown
+- [x] `scripts/markdown-gate.sh` created; `set -euo pipefail`, `REPO` via `git rev-parse`, errors to stderr
+- [x] `git-commit` Steps 8–9 trimmed to invoke the script; no inline lint/vale bash remains in SKILL.md
+- [x] Test added under `git-commit/tests/`; passes
+- [x] End-to-end `git-commit` re-run confirms identical observable behavior
+- [x] `extract-recipe.md` before/after example completed
+- [x] `/script-review` run on the new script; all blocking gates pass (shellcheck, shfmt, structure, tests)
+- [x] `/markdown-review` clean on changed skill markdown
 
 ---
 

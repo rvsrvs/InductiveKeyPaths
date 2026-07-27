@@ -82,12 +82,31 @@ shellcheck-clean place; the skill keeps only discovery and the decision to run t
 
 ## Worked example — `git-commit` Steps 8–9
 
-<!-- PLACEHOLDER: filled in Plan 2.16 Phase 2, when git-commit Steps 8–9 (inline
-markdown-lint --fix + re-stage + vale) are extracted into scripts/markdown-gate.sh. This
-closes the loop the same way wrap-recipe.md's plan-implement example does for
-workflow-promote. Until Phase 2 lands, this section is intentionally a placeholder. -->
+The canonical before/after for this recipe, extracted in Plan 2.16 Phase 2 — the
+determinism mirror of `wrap-recipe.md`'s `plan-implement` reference pair.
 
-*To be completed in Phase 2 (Dogfood #1). It will show `git-commit` Steps 8–9 before
-extraction (inline `markdownlint-cli2 --fix` + re-stage + `vale`) and after (a single
-`scripts/markdown-gate.sh` invocation), as the canonical before/after for this recipe —
-the determinism mirror of `wrap-recipe.md`'s `plan-implement` reference pair.*
+**Before.** `git-commit` SKILL.md carried two inline bash blocks. Step 8 ran
+`markdownlint-cli2 --fix` on the staged markdown set, `git add`-ed the repaired files, then
+re-ran `markdownlint-cli2` (must exit 0 — remaining violations block). Step 9 ran
+`vale --output=JSON`, counted `error`-level findings with `jq`, and blocked (exit 1) on any.
+Both blocks re-derived the staged-markdown set, and both degraded to a Should-fix advisory
+when a tool was missing. The main agent executed this pure-mechanism run one command at a
+time on every commit — a live repeatable-process violation.
+
+Applying the recipe: no single brew CLI covers markdownlint-fix + re-stage + vale together
+(CLI-first decision order → write a script). No disqualifier is present — no MCP tool, no
+interleaved judgment, no consent gate — so the whole Steps 8–9 run extracts.
+
+**After.** The run is one script, `git-commit/scripts/markdown-gate.sh`, with the exact
+exit-code semantics preserved (fail-closed on unfixable markdownlint, block on any
+vale error-level finding, Should-fix advisory when a tool is absent). `git-commit` SKILL.md
+Steps 8–9 collapse to a single invocation plus a one-line description of the gate:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/skills/git-commit/scripts/markdown-gate.sh"
+```
+
+With no arguments the script gates the staged ACM markdown set; a file-list argument gates
+an explicit set (used by the test under `git-commit/tests/`). The mechanism now lives in one
+tested, shellcheck-clean place; the skill keeps only discovery and the decision to run the
+gate.

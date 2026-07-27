@@ -126,57 +126,24 @@ findings before proceeding.
 **Should fix** findings must be surfaced to the user but do not block the commit — note
 them in the completion report so they can be addressed in a follow-up.
 
-### 8. Markdown lint (when markdown files are in the staged set)
+### 8–9. Markdown gate — structure + prose (when markdown files are in the staged set)
 
-Trigger this step when the staged set includes any `.md` file. This is the deterministic
-gate — it runs on both the Swift and non-Swift paths. Rule config lives in
-`.markdownlint.json`; runner ignores live in `.markdownlint-cli2.jsonc`.
-
-```bash
-md_files=$(git diff --cached --name-only --diff-filter=ACM | grep '\.md$' || true)
-if [[ -n "$md_files" ]]; then
-    # shellcheck disable=SC2086
-    markdownlint-cli2 --fix $md_files    # auto-repairs style issues in place
-    # shellcheck disable=SC2086
-    git add $md_files                    # re-stage anything --fix rewrote
-    # shellcheck disable=SC2086
-    markdownlint-cli2 $md_files          # must exit 0 — remaining violations block
-fi
-```
-
-`--fix` repairs whitespace, heading style, and list markers automatically; re-stage the
-rewritten files. The final run must report zero violations — non-fixable violations block
-the commit. For a deeper link/prose pass, invoke `/markdown-review`.
-
-If `markdownlint-cli2` is not installed, report **Should fix** (`brew install
-markdownlint-cli2`) and continue without blocking.
-
-### 9. Vale prose lint — errors only (when markdown files are in the staged set)
-
-Trigger this step when the staged set includes any `.md` file. It complements
-step 8 (structure) with prose. Config lives in `.vale.ini`; styles under
-`.vale/styles/InductiveKeyPath/`. Only **error**-level findings (Terminology,
-AmbiguousRefs) block the commit; warnings and suggestions are advisory —
-surface them but do not fail.
+Trigger this gate when the staged set includes any `.md` file. It runs on both the Swift
+and non-Swift paths. The deterministic mechanism — markdownlint `--fix` + re-stage +
+fail-closed structure check (config `.markdownlint.json`, runner ignores
+`.markdownlint-cli2.jsonc`), then vale error-only prose check (config `.vale.ini`, styles
+`.vale/styles/InductiveKeyPath/`) — lives in one tested script:
 
 ```bash
-md_files=$(git diff --cached --name-only --diff-filter=ACM | grep '\.md$' || true)
-if [[ -n "$md_files" ]] && command -v vale >/dev/null 2>&1; then
-    # shellcheck disable=SC2086
-    json=$(vale --output=JSON $md_files 2>/dev/null || true)   # capture — vale exits non-zero on errors
-    errors=$(printf '%s' "$json" | jq '[.[][] | select(.Severity == "error")] | length' 2>/dev/null || echo 0)
-    if [[ "${errors:-0}" -gt 0 ]]; then
-        # shellcheck disable=SC2086
-        vale $md_files                                          # print findings for the report
-        echo "vale: $errors error-level finding(s) block the commit" >&2
-        exit 1
-    fi
-fi
+bash "$(git rev-parse --show-toplevel)/.claude/skills/git-commit/scripts/markdown-gate.sh"
 ```
 
-If `vale` (or `jq`) is not installed, report **Should fix** (`brew install vale
-jq`) and continue without blocking. For the full tiered prose review, invoke
-`/markdown-review`.
+With no arguments the script gates the staged ACM markdown set. It auto-repairs and
+re-stages fixable structure issues, then blocks (exit 1) on any remaining markdownlint
+violation or any **error**-level vale finding (Terminology, AmbiguousRefs); vale warnings
+and suggestions are advisory. Missing `markdownlint-cli2`, `vale`, or `jq` degrades to a
+**Should fix** advisory (`brew install …`) and does not block. A non-zero exit aborts the
+commit. For a deeper link/prose pass, invoke `/markdown-review`.
 
 ---
 
@@ -221,4 +188,4 @@ file is out-of-scope work that must be committed under its correct phase or dele
 
 For projects without `swiftformat` or `swiftlint`, skip those steps and note the omission.
 For projects without Swift Package Manager example executables, skip Step 3 and note the omission.
-For projects without `markdownlint-cli2`, skip Step 8 and note the omission.
+For projects without `markdownlint-cli2` or `vale`, the markdown gate (Steps 8–9) degrades to a Should-fix advisory automatically and does not block.

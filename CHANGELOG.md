@@ -4,6 +4,30 @@
 
 ---
 
+## [Plan 2.16 — Phase 2] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Extract `git-commit`'s inline markdown-lint (`--fix` + re-stage) and vale prose-check bash (Steps 8–9) into a script invoked by the skill — resolving the live repeatable-process violation — with byte-for-byte identical observable behavior.
+
+### Added
+
+- `.claude/skills/git-commit/scripts/markdown-gate.sh` — the extracted Steps 8–9 gate. `set -euo pipefail` on line 2, `REPO` via `git rev-parse`, errors to stderr, shellcheck/shfmt (`-i 4 -ci`) clean. Preserves the inline exit-code semantics exactly: markdownlint `--fix` + re-stage + fail-closed structure check, then vale error-level-only prose block; missing `markdownlint-cli2`/`vale`/`jq` degrades to a non-blocking Should-fix advisory. Gates the staged ACM markdown set with no args, or an explicit file list (used by the test).
+- `.claude/skills/git-commit/tests/markdown-gate.bats`, `tests/run-tests.sh`, `tests/lib/test-utils.bash` — bats suite (6/6 passing) exercising: no-markdown, a fixable structure violation (asserting the repaired file is re-staged), an unfixable structure violation (blocks), a vale error-level Terminology finding (blocks), and clean markdown. The fixture repo copies the real `.markdownlint*`, `.vale.ini`, and `.vale/styles/` so the gate resolves the same config.
+
+### Changed
+
+- `.claude/skills/git-commit/SKILL.md` — Steps 8–9 collapsed from two inline bash blocks into a single `markdown-gate.sh` invocation plus a one-line gate description; no inline lint/vale bash remains. The Portability note now points at the gate's graceful degradation instead of "skip Step 8".
+- `.claude/skills/script-extract/references/extract-recipe.md` — filled the `git-commit` Steps 8–9 worked before/after example (previously a placeholder), completing the recipe's canonical reference pair.
+- `plans/Plan2.16.md` — all seven Phase 2 checklist items marked `[x]`.
+
+### Build
+
+- N/A — bash + skills-only phase; no Swift source, `Package.swift`, or public API touched. Per the plan's Global Constraints, `/script-review` (shellcheck + shfmt + structural + tests) is the designated review gate for this dogfood phase and passed with zero Must/Should-fix; the Swift build and `code-review` gates are N/A. `/markdown-review` (markdownlint + vale error-level) is clean on both changed markdown files with zero warnings. End-to-end gate re-run on the real staged `git-commit/SKILL.md` reproduced the pre-extraction outcome (clean, exit 0). Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and `/script-review` were run inline against the embedded criteria and orientation corpus rather than via dispatched subagents; (3) `markdown-gate.sh` re-stages only files tracked in the index (guarded via `git ls-files --error-unmatch`) — a safe refinement over the inline prose's unconditional `git add`, since git-commit's staged markdown is always tracked, so the git-commit-path behavior is unchanged while ad-hoc test fixtures are not staged into the caller's index.
+
+---
+
 ## [Plan 2.16 — Phase 1] — 2026-07-26
 
 ### Context
