@@ -402,16 +402,16 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.borrowed` `Induction`/`Visitor`/case structs are `~Copyable`; `.none`/`.copyable` unchanged
-- [ ] Domain markers in the example are `~Copyable & ~Escapable`
-- [ ] Reused vtable/witness peers type-check against a `~Copyable` `Induction`
-- [ ] `_makeBorrowedWitness` primitive is `borrowing func` (D4)
-- [ ] `.borrowed` read snapshots regenerated and reviewed token-by-token
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `.borrowed` `Induction`/`Visitor`/case structs are `~Copyable`; `.none`/`.copyable` unchanged
+- [x] Domain markers in the example are `~Copyable & ~Escapable`
+- [x] Reused vtable/witness peers type-check against a `~Copyable` `Induction` (`_BorrowedWitnessFactory`'s `E: Induction & ~Copyable`; tail bounds widened to `Induction & ~Copyable`; `fold`/`accept`/`visit` case params `borrowing`; tail-storing inits `consuming`)
+- [x] `_makeBorrowedWitness` primitive is `borrowing func` (D4)
+- [x] `.borrowed` read snapshots regenerated and reviewed token-by-token
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files (per-file tool needs an open editor; full `BuildProject` reports zero errors/warnings — equivalent gate, per Phase 1 precedent)
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged (1 file rewrapped: `GADTWitnessGeneration.swift`)
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed (no new violations; `check-prohibited.sh` flagged only the pre-existing `runBorrowedGADTExample` example runner)
 
 ---
 

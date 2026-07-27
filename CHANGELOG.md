@@ -4,6 +4,26 @@
 
 ---
 
+## [Plan 3.1 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.1 (Non-Copyable `@GADT` Families — see plan overview).
+**Phase goal:** Make the `@GADT(witness: .borrowed)` read path emit `~Copyable` `Induction`/`Visitor`/case structs and a `~Copyable & ~Escapable` domain-marker refinement, and prove it on the read-only example.
+
+### Changed
+
+- `Sources/InductiveCasePathSyntax/GADTGeneration.swift` — `GADTGeneration` gains a `borrowedWitness: Bool` (default `false`), threaded through generation so the `.borrowed` path is `~Copyable` and the `.none`/`.copyable` paths stay byte-for-byte `Copyable`. On the `.borrowed` path: lifted `Inductive` tail generic bounds widen to `NS.Induction & ~Copyable` (`inductionBound`); every `fold`/`accept`/`visit` parameter taking a `~Copyable` case struct or `Self` is `borrowing` (`caseParamOwnership`); and tail-storing memberwise `init` parameters are `consuming` (`gadtInitBlock` gains a `consumingTypes` set). A `~Copyable` value passed by parameter must specify ownership; these read arms borrow and the inits move-in.
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — `augmentInduction` now stamps `~Copyable` on the generated `Induction` header (before `BorrowedWitnessProviding`); new `augmentVisitor` stamps `~Copyable` on the `Visitor` header; `augmentStruct` stamps `~Copyable` as the first conformance token of each case struct (via `suppressingCopyableOnHeader`) and its `_makeBorrowedWitness` primitive is now `borrowing func` (Plan 3.1 D4). The `_BorrowedWitnessFactory._makeBorrowedInduction` generic bound widens to `E: NS.Induction & ~Copyable` so it admits the now-`~Copyable` case structs.
+- `Sources/OpticsMacros/GADTMacro.swift` — the `.borrowed` switch arm rebuilds `GADTGeneration` with `borrowedWitness: true`, and the emitted `Visitor` peer is routed through `augmentVisitor`.
+- `Sources/GADTExamples/BorrowedGADTExample.swift` — `BorrowedChainAccessing`/`BorrowedTreeAccessing` domain markers widened to `~Copyable & ~Escapable` (a `~Copyable` generated `Induction` may only refine a `~Copyable` marker); `runBorrowedGADTExample()` now builds and *borrows* the `~Copyable` chain/tree (unchanged call shape, clarified doc).
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests+Witness.swift` — both `.borrowed` snapshots regenerated for the `~Copyable` headers, `& ~Copyable` tail bounds, `borrowing` fold/visit params, `consuming` tail inits, and `borrowing func _makeBorrowedWitness`.
+- `plans/Plan3.1.md` — Phase 2 checklist marked `[x]`.
+
+### Build
+
+- Clean build ✓ — `BuildProject` (and `buildForTesting`) report zero errors and zero warnings; all 151 tests pass, including both regenerated `.borrowed` snapshots and every unchanged `.none`-family snapshot (confirming the mode gate is byte-for-byte inert on the shipping families). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available, so the Phase Scout orientation corpus and the `code-review` dispatch were performed inline; `code-review` (low effort) plus `check-prohibited.sh` found no new violations (the only flag is the pre-existing `runBorrowedGADTExample` example runner, unchanged this phase). (3) Plan Step 1 says to thread suppression into `inductionProtocol`/`visitorProtocol`/`structDeclaration`; the `~Copyable` on the protocol/struct/visitor *headers* is injected post-hoc in the `.borrowed`-only `augment*` functions (already the mode boundary), while the suppression that must reach generated *bodies* (tail bounds, param ownership, init ownership) is threaded through the new `GADTGeneration.borrowedWitness` flag — both are `.borrowed`-gated, so `.none`/`.copyable` output is unchanged. (4) `~Copyable`-correctness forced three additional token classes the plan's Step 1 example did not spell out (widened tail bounds, `borrowing` case params, `consuming` tail inits); these are the minimal set required for the `~Copyable` example to compile and are covered by the regenerated snapshots.
+
 ## [Plan 3.1 — Phase 1] — 2026-07-27
 
 ### Context
@@ -3141,7 +3161,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–1 complete) |
+| Plan 3.1 | `0.3.1` | Non-Copyable `@GADT` Families | In progress (Phases 0–2 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

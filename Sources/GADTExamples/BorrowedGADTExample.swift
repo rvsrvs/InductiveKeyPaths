@@ -17,7 +17,12 @@ import TypeFamilies
 //
 
 /// Domain marker the generated `BorrowedChain.Induction` refines (mirrors `KeyPathAccessing`).
-public protocol BorrowedChainAccessing {}
+///
+/// `~Copyable & ~Escapable` (Plan 3.1 D2): the generated `.borrowed` `Induction` is `~Copyable`, and a
+/// `~Copyable` protocol may only refine a domain marker that is itself `~Copyable`, so the marker is
+/// widened. Suppressing `Copyable`/`Escapable` here *permits* the non-copyable generated conformers
+/// without forbidding a `Copyable & Escapable` conformer.
+public protocol BorrowedChainAccessing: ~Copyable & ~Escapable {}
 
 /// Caseless namespace holding the `.borrowed` single-recursive scaffolding.
 public enum BorrowedChain {
@@ -30,7 +35,10 @@ public enum BorrowedChain {
 }
 
 /// Domain marker the generated `BorrowedTree.Induction` refines.
-public protocol BorrowedTreeAccessing {}
+///
+/// `~Copyable & ~Escapable` for the same reason as ``BorrowedChainAccessing`` (Plan 3.1 D2): the
+/// generated `.borrowed` `Induction` is `~Copyable` and can only refine a `~Copyable` marker.
+public protocol BorrowedTreeAccessing: ~Copyable & ~Escapable {}
 
 /// Caseless namespace holding the `.borrowed` multi-recursive scaffolding.
 public enum BorrowedTree {
@@ -44,6 +52,10 @@ public enum BorrowedTree {
 
 /// Exercises the base-default `withBorrowedWitness` entry point on both `.borrowed` families,
 /// reading the witnessed `match` requirement through the borrowed witness.
+///
+/// The generated case structs are now `~Copyable` (Plan 3.1 D2), so the chain/tree are built and then
+/// *borrowed* — never copied — by `withBorrowedWitness` (a `borrowing` method): a long inductive chain
+/// is passed by borrow, not by wholesale copy, which is the reason the `.borrowed` mode exists.
 public func runBorrowedGADTExample() {
     let chain = BorrowedChain.Branch(
         head: "root",

@@ -33,13 +33,21 @@ public struct GADTGeneration {
     public let cases: [GADTCaseInfo]
     /// The spec generics that are family associated types, in written order.
     public let familyAssoc: [String]
+    /// `true` for the `@GADT(witness: .borrowed)` path: the generated `Induction`/`Visitor`/case
+    /// structs are `~Copyable` (Plan 3.1 D2), so long inductive chains are never passed by copy.
+    /// When set, tail generic constraints admit `~Copyable` conformers and every `fold`/`accept`/
+    /// `visit` parameter that takes a `~Copyable` case struct or `Self` is `borrowing`. The `.none`
+    /// (default) and `.copyable` paths leave this `false` and are byte-for-byte `Copyable`.
+    public let borrowedWitness: Bool
 
     public init(
         namespace: String,
         operations: String?,
-        enumDecl: EnumDeclSyntax
+        enumDecl: EnumDeclSyntax,
+        borrowedWitness: Bool = false
     ) {
         self.namespace = namespace
+        self.borrowedWitness = borrowedWitness
         domainProtocol = operations?.gadtBaseName ?? ""
         extraConformances = enumDecl.gadtExtraConformances
         let keyword = enumDecl.gadtAccessKeyword
@@ -55,6 +63,20 @@ public struct GADTGeneration {
                 .flatMap { $0.params.flatMap(\.typeIdentifierTokens) }
         )
         familyAssoc = enumGenericParams.filter { leafTokens.contains($0) }
+    }
+
+    /// The bound a lifted `Inductive` tail generic parameter is constrained to, e.g.
+    /// `InductiveKeyPath.Induction` — with `& ~Copyable` appended on the `.borrowed` path so the
+    /// tail admits the now-`~Copyable` generated case structs (Plan 3.1 D2).
+    var inductionBound: String {
+        borrowedWitness ? "\(namespace).Induction & ~Copyable" : "\(namespace).Induction"
+    }
+
+    /// The ownership prefix a `fold`/`accept`/`visit` parameter of a `~Copyable` case struct (or
+    /// `Self`) carries: `"borrowing "` on the `.borrowed` path, else `""`. A `~Copyable` value passed
+    /// by parameter must specify ownership; these arms only read the value, so they borrow it.
+    var caseParamOwnership: String {
+        borrowedWitness ? "borrowing " : ""
     }
 
     /// The generic-tail parameter name for one `Inductive` slot: PascalCase of the slot's label
@@ -73,8 +95,17 @@ public struct GADTGeneration {
     /// the case structs by name (`InductiveKeyPath.Leaf(step:name:)`). Emitting the memberwise init
     /// at the struct's own access makes that construction legal from any module. Trailing newline so
     /// it splices between the stored properties and `match`.
-    static func gadtInitBlock(pairs: [(name: String, type: String)], access: String) -> String {
-        let params = pairs.map { "\($0.name): \($0.type)" }.joined(separator: ", ")
+    /// - Parameter consumingTypes: parameter *types* (the lifted tail names) that are `~Copyable` on
+    ///   the `.borrowed` path and must therefore be `consuming` — the init stores them, moving them in.
+    static func gadtInitBlock(
+        pairs: [(name: String, type: String)],
+        access: String,
+        consumingTypes: Set<String> = []
+    ) -> String {
+        let params = pairs.map { pair in
+            let ownership = consumingTypes.contains(pair.type) ? "consuming " : ""
+            return "\(pair.name): \(ownership)\(pair.type)"
+        }.joined(separator: ", ")
         let assigns = pairs.map { "        self.\($0.name) = \($0.name)" }.joined(separator: "\n")
         let body = pairs.isEmpty ? "" : "\n\(assigns)\n    "
         return "    \(access)init(\(params)) {\(body)}\n"
@@ -171,7 +202,7 @@ struct GADTStructShape {
     ) -> [String] {
         let familyAssoc = generation.familyAssoc
         let intermediates = used.filter { !familyAssoc.contains($0) }
-        let inductionType = "\(generation.namespace).Induction"
+        let inductionType = generation.inductionBound
         var params = familyAssoc.filter { used.contains($0) && !slots.droppedFamilyIndices.contains($0) }
         params.append(contentsOf: intermediates)
         params.append(contentsOf: slots.tailNames.map { "\($0): \(inductionType)" })
@@ -297,14 +328,18 @@ public extension GADTGeneration {
             : extraConformances.joined(separator: ", ") + ", Induction"
         let typealiasBlock = shape.typealiases.isEmpty ? "" : shape.typealiases.joined(separator: "\n") + "\n"
         let propsBlock = shape.properties.isEmpty ? "" : shape.properties.joined(separator: "\n") + "\n"
+        // On the `.borrowed` path the lifted tails are `~Copyable`, so the init consumes them.
+        let consumingTypes = borrowedWitness ? Set(shape.tailParamNames) : []
         let initBlock = Self.gadtInitBlock(
-            pairs: caseInfo.gadtPropertyNameTypes(tailNames: shape.tailParamNames), access: access
+            pairs: caseInfo.gadtPropertyNameTypes(tailNames: shape.tailParamNames),
+            access: access,
+            consumingTypes: consumingTypes
         )
         let matchValue = caseInfo.name
         // Leaf arms take the concrete leaf struct; recursive arms take `Self` — matching the
         // `Induction` requirement so each struct's witness unifies without inference ambiguity.
         let foldArms = cases.map { armCase in
-            "        \(armCase.name): (\(foldArmType(for: armCase, selfType: "Self"))) -> R"
+            "        \(armCase.name): (\(caseParamOwnership)\(foldArmType(for: armCase, selfType: "Self"))) -> R"
         }.joined(separator: ",\n")
         let foldBody = "\(caseInfo.name)(self)"
         let usedAssoc = caseInfo.usedGenericParams(enumGenericParams)
@@ -346,9 +381,10 @@ private extension GADTGeneration {
 
     /// The `fold` arm label + closure type for a case, as seen from a conforming struct.
     ///
-    /// A leaf case's arm takes the concrete leaf struct; a recursive case's arm takes `Self`.
+    /// A leaf case's arm takes the concrete leaf struct; a recursive case's arm takes `Self`. On the
+    /// `.borrowed` path the arm parameter is `borrowing` (the case struct is `~Copyable`, Plan 3.1 D2).
     func foldArm(for caseInfo: GADTCaseInfo, selfType: String) -> String {
-        "\(caseInfo.name): (\(foldArmType(for: caseInfo, selfType: selfType))) -> R"
+        "\(caseInfo.name): (\(caseParamOwnership)\(foldArmType(for: caseInfo, selfType: selfType))) -> R"
     }
 
     /// The closure-parameter type for a case's `fold` arm.
@@ -371,14 +407,14 @@ private extension GADTGeneration {
         let name = visitMethodName(for: caseInfo)
         let paramName = caseInfo.name
         if caseInfo.kind == .leaf {
-            return "mutating func \(name)(_ \(paramName): \(structNameQualified(caseInfo))) -> Result"
+            return "mutating func \(name)(_ \(paramName): \(caseParamOwnership)\(structNameQualified(caseInfo))) -> Result"
         }
         let shape = GADTStructShape(caseInfo: caseInfo, generation: self)
         let used = caseInfo.usedGenericParams(enumGenericParams)
         let intermediates = used.filter { !familyAssoc.contains($0) }
         var methodGenerics = intermediates
         for tail in shape.tailParamNames {
-            methodGenerics.append("\(tail): \(namespace).Induction")
+            methodGenerics.append("\(tail): \(inductionBound)")
         }
         let genericClause = methodGenerics.isEmpty ? "" : "<\(methodGenerics.joined(separator: ", "))>"
 
@@ -400,7 +436,7 @@ private extension GADTGeneration {
             }
         }
         let whereClause = whereReqs.isEmpty ? "" : " where \(whereReqs.joined(separator: ", "))"
-        return "mutating func \(name)\(genericClause)(_ \(paramName): \(structType)) -> Result\(whereClause)"
+        return "mutating func \(name)\(genericClause)(_ \(paramName): \(caseParamOwnership)\(structType)) -> Result\(whereClause)"
     }
 
     /// The type arguments to spell a case's struct with inside a `Visitor` requirement: family

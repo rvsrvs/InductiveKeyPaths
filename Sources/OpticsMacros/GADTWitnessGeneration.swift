@@ -46,10 +46,13 @@ struct GADTWitnessAssembly {
     /// A `static` generic helper building a `BorrowedInduction` from an already-pinned pointer.
     ///
     /// This is the extension role's vtable-init assembly (`makeWithBorrowedWitnessExtension`),
-    /// lifted to a `static` generic function over `E: <NS>.Induction` and binding the *passed*
-    /// pointer (the base default has already pinned `self`) rather than pinning `self` here. It is
-    /// emitted as a peer into the namespace enum, so the generated case structs call it as
+    /// lifted to a `static` generic function over `E: <NS>.Induction & ~Copyable` and binding the
+    /// *passed* pointer (the base default has already pinned `self`) rather than pinning `self` here.
+    /// It is emitted as a peer into the namespace enum, so the generated case structs call it as
     /// `<NS>._makeBorrowedInduction(Self.self, at:)`.
+    ///
+    /// `E: ~Copyable` (Plan 3.1 D2): the generated case structs that call this are now `~Copyable`,
+    /// so the type parameter must admit them; the default `Copyable` bound would reject them.
     private func makeBorrowedInductionHelper() -> String {
         let vtableEntries = context.requirements.properties.map { prop in
             "        \(prop.name): { UnsafePointer<E>(OpaquePointer($0)).pointee.\(prop.name) }"
@@ -59,7 +62,7 @@ struct GADTWitnessAssembly {
         return """
         \(access)enum _BorrowedWitnessFactory {
             @_lifetime(borrow ptr)
-            \(access)static func _makeBorrowedInduction<E: \(namespace).Induction>(
+            \(access)static func _makeBorrowedInduction<E: \(namespace).Induction & ~Copyable>(
                 _: E.Type,
                 at ptr: UnsafeRawPointer
             ) -> \(namespace).BorrowedInduction<\(familyArgsE)> {
@@ -72,24 +75,32 @@ struct GADTWitnessAssembly {
 
     // MARK: Source augmentation
 
-    /// Rewrites the generated `Induction` protocol header so it refines `BorrowedWitnessProviding`
-    /// and binds `BorrowedWitness` to the generated `BorrowedInduction`.
+    /// Rewrites the generated `Induction` protocol header so it is `~Copyable`, refines
+    /// `BorrowedWitnessProviding`, and binds `BorrowedWitness` to the generated `BorrowedInduction`.
+    ///
+    /// The `~Copyable` suppression (Plan 3.1 D2) is injected here — on the `.borrowed` path only —
+    /// so a long inductive chain is never required to be passed by copy; the `.none`/`.copyable`
+    /// paths never reach this augmentation and stay byte-for-byte `Copyable`.
     func augmentInduction(_ inductionSource: String, inheritedClause: String) -> String {
         let oldHeader = ": \(inheritedClause) {"
-        let newHeader = ": \(inheritedClause), BorrowedWitnessProviding "
+        let newHeader = ": \(inheritedClause), ~Copyable, BorrowedWitnessProviding "
             + "where BorrowedWitness == \(borrowedWitnessType) {"
         return inductionSource.replacingFirst(oldHeader, with: newHeader)
     }
 
-    /// Appends the `_makeBorrowedWitness(_:)` primitive to a generated case-struct source.
+    /// Stamps `~Copyable` on a generated case-struct header and appends the `_makeBorrowedWitness(_:)`
+    /// primitive.
     ///
+    /// `~Copyable` (Plan 3.1 D2) is injected as the first conformance-clause token — on the
+    /// `.borrowed` path only — so a case value is never required to be passed by copy; the
+    /// `.none`/`.copyable` paths never reach this augmentation and stay byte-for-byte `Copyable`.
     /// The struct source ends with a bare closing brace on its own line; the primitive is inserted
     /// just before it. The primitive forwards to the free `_makeBorrowedInduction` helper, binding
     /// the pointer the base default supplies.
     func augmentStruct(_ structSource: String) -> String {
         let primitive = """
             @_lifetime(borrow ptr)
-            \(access)func _makeBorrowedWitness(_ ptr: UnsafeRawPointer) -> \(borrowedWitnessType) {
+            \(access)borrowing func _makeBorrowedWitness(_ ptr: UnsafeRawPointer) -> \(borrowedWitnessType) {
                 \(namespace)._BorrowedWitnessFactory._makeBorrowedInduction(Self.self, at: ptr)
             }
         """
@@ -97,7 +108,39 @@ struct GADTWitnessAssembly {
         // that final brace.
         guard structSource.hasSuffix("}") else { return structSource }
         let withoutLast = structSource.dropLast()
-        return "\(withoutLast)\(primitive)\n}"
+        return "\(suppressingCopyableOnHeader(structSource: structSource, body: withoutLast))\(primitive)\n}"
+    }
+
+    /// Stamps `~Copyable` on the generated `Visitor` protocol header (`.borrowed` path only).
+    ///
+    /// The `Visitor` visits `~Copyable` case structs, so it must itself be `~Copyable` (Plan 3.1 D2);
+    /// the `.none`/`.copyable` paths never reach this augmentation and keep a `Copyable` `Visitor`.
+    /// The generated header is `\(access)protocol Visitor {`; `~Copyable` is inserted as its sole
+    /// inheritance-clause entry.
+    func augmentVisitor(_ visitorSource: String) -> String {
+        visitorSource.replacingFirst("protocol Visitor {", with: "protocol Visitor: ~Copyable {")
+    }
+
+    /// Inserts `~Copyable, ` as the first token of a generated case struct's conformance clause.
+    ///
+    /// The conformance clause is on the struct's first line, which begins `\(access)struct <name>…: `.
+    /// A generic-parameter clause may itself contain a `: ` (e.g. `<Tail: NS.Induction>`), so the
+    /// conformance colon is located as the first `: ` that follows the struct's generic clause — i.e.
+    /// the first `: ` after the first `>` if a generic clause is present, else the first `: ` at all.
+    /// The `body` is the source with its trailing `}` already dropped.
+    private func suppressingCopyableOnHeader(structSource: String, body: Substring) -> String {
+        guard let newlineIndex = structSource.firstIndex(of: "\n") else { return String(body) }
+        let header = structSource[..<newlineIndex]
+        let searchStart = header.firstIndex(of: ">").map { header.index(after: $0) } ?? header.startIndex
+        guard let colonRange = header[searchStart...].firstRange(of: ": ") else {
+            return String(body)
+        }
+        // Offset the colon range into the `body` (a prefix of `structSource`) and splice `~Copyable, `.
+        let insertAt = body.index(
+            body.startIndex,
+            offsetBy: header.distance(from: header.startIndex, to: colonRange.upperBound)
+        )
+        return body[..<insertAt] + "~Copyable, " + body[insertAt...]
     }
 }
 

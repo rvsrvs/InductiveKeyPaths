@@ -100,7 +100,13 @@ public struct GADTMacro: PeerMacro {
                 )
                 return []
             case .borrowed:
-                return borrowedPeerDeclarations(for: generation)
+                // The `.borrowed` path emits `~Copyable` scaffolding (Plan 3.1 D2): rebuild the
+                // generation in borrowed-witness mode so tail bounds admit `~Copyable` conformers and
+                // `fold`/`accept`/`visit` case parameters borrow.
+                let borrowedGeneration = GADTGeneration(
+                    namespace: namespace, operations: operations, enumDecl: enumDecl, borrowedWitness: true
+                )
+                return borrowedPeerDeclarations(for: borrowedGeneration)
         }
     }
 
@@ -145,7 +151,7 @@ public struct GADTMacro: PeerMacro {
         var decls: [String] = [
             assembly.augmentInduction(inductionSource, inheritedClause: inheritedClause),
             generation.matchEnum,
-            generation.visitorProtocol,
+            assembly.augmentVisitor(generation.visitorProtocol),
         ]
         decls.append(contentsOf: generation.cases.map { assembly.augmentStruct(generation.structDeclaration(for: $0)) })
         decls.append(contentsOf: assembly.witnessPeerDecls)
