@@ -4,6 +4,32 @@
 
 ---
 
+## [Plan 3 — Phase 2] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Introduce `Getter`/`Setter`/`Lens`, conform the two product families, and extend the `componentKeyPaths` path algebra to the writable family without adding operator spellings.
+
+### Added
+
+- `Sources/InductiveKeyPath/OpticHierarchy.swift` — the `Getter` → `Setter: Getter` → `Lens: Setter` optic protocol hierarchy (D5 / `GeneralizedAlgebraicDataTypes.md` §5.8). The protocols carry no `Next`; they operate at the `(Root, Value)` level.
+- `Sources/InductiveKeyPath/OpticHierarchy+Conformances.swift` — `InductiveKeyPath.Leaf`/`Branch: Getter` (read-only) and `InductiveWritableKeyPath.Leaf`/`Branch: Lens` (read-write); requirement witnesses live beside each family's other domain operations.
+- `Sources/TypeFamilies/ComponentPathReflecting.swift` — the shared `componentKeyPaths` bound both `KeyPathOperations` and `WritableKeyPathOperations` refine. The path algebra is redefined over this single protocol (D4 / Q2), so one set of operator spellings covers both key-path families and cross-family comparison.
+- `Tests/KeyPathAlgebraTests/OpticProtocolTests.swift` — `OpticHierarchyTests` (Getter/Lens get/set/modify round-trip) and `CrossFamilyAlgebraTests` (a writable path and a read-only path with the same `componentKeyPaths` are `~=`, superpath/subpath, and classify `.equal`/`.superpath`/`.subpath`).
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath+Conformances.swift` — added the `get(_:)` witness to `InductiveKeyPath.Leaf`/`Branch` completing their `Getter` conformance.
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift`, `Sources/InductiveKeyPath/InductiveWritableKeyPathElement.swift` — both operations protocols now refine `ComponentPathReflecting`; `componentKeyPaths` is restated locally so the `@BorrowedWitness` vtable surface is unchanged.
+- `Sources/KeyPathAlgebra/InductiveKeyPath+Comparable.swift`, `Sources/KeyPathAlgebra/InductiveKeyPath+ExtensionalEquality.swift`, `Sources/KeyPathAlgebra/KeyPathRelationship.swift` — `isSuperpath`/`isSubpath`, `>=`/`<=`/`>`/`<`, `>=~`/`<=~`/`>~`/`<~`, `~=`, and the `KeyPathRelationship` init now range over `some ComponentPathReflecting` instead of `some InductiveKeyPathElement` — same spellings, keyed on `componentKeyPaths`, now covering the writable family and cross-family comparison. The same-type `~=` overload is constrained `ComponentPathReflecting & Equatable` so it still out-ranks the stdlib `~=<T: Equatable>`.
+
+### Build
+
+- Clean build ✓ — `swift build` reports zero errors and zero warnings; `swiftformat` and `swiftlint` clean; full test suite passes; low-effort code-review found no violations. Assumptions (conservative, unattended run): (1) the D4/Q2 algebra-generalization mechanism was implemented as a shared `ComponentPathReflecting` protocol bound (the plan's preferred "generalize over the shared requirement" option) rather than thin parallel conformances; (2) `ComponentPathReflecting` was placed in `TypeFamilies` (imported by every family and the algebra) so both operations protocols can refine it without a dependency cycle; (3) the read-only `get(_:)` witness was added to `InductiveKeyPath.Leaf`/`Branch` (the `Getter` requirement) — previously only `keyPath` existed; (4) the `check-prohibited.sh` "top-level free func" flags on the algebra operators are the sanctioned operator-overload exception (an operator cannot be an `init`/computed property) and pre-existed identically at HEAD — Phase 2 only re-typed their parameters; (5) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and code-review reviewer were run inline against the same corpus rather than via a dispatched agent.
+
+---
+
 ## [Plan 3 — Phase 1] — 2026-07-26
 
 ### Context
@@ -2982,7 +3008,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–1 complete) |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–2 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

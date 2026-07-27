@@ -1,3 +1,4 @@
+import InductiveKeyPath
 import KeyPathAlgebra
 import Testing
 @testable import TestFixtures
@@ -108,5 +109,72 @@ struct InductiveKeyPathAlgebraTests {
         // Neither is a prefix of the other → unrelated
         #expect(!lIsSuper)
         #expect(!rIsSuper)
+    }
+}
+
+// MARK: - Optic protocol hierarchy conformance tests
+
+/// A 3-hop writable path over Company, constructed directly (the @Lens(writable) macro is Phase 3).
+/// It shares componentKeyPaths ["division", "region", "hub"] with the read-only
+/// CompanyDivisionRegionHub.value, so the two are extensionally equal across families.
+private let writableHub = InductiveWritableKeyPath.Branch(
+    step: \Company.division, name: "division",
+    tail: InductiveWritableKeyPath.Branch(
+        step: \.region, name: "region",
+        tail: InductiveWritableKeyPath.Leaf(step: \.hub, name: "hub")
+    )
+)
+
+@Suite("Getter/Setter/Lens hierarchy")
+struct OpticHierarchyTests {
+    /// The read-only family conforms `Getter` and reads through `get`.
+    @Test
+    func readOnlyKeyPath_isGetter() {
+        let getter: any Getter<Company, Hub> = CompanyDivisionRegionHub.value
+        let company = Company(division: Division(region: Region(hub: Hub(city: "Kyoto"))))
+        #expect(getter.get(company).city == "Kyoto")
+    }
+
+    /// The writable family conforms `Lens` (Getter + Setter): get/set/modify round-trip.
+    @Test
+    func writableKeyPath_isLens() {
+        let lens: any Lens<Company, Hub> = writableHub
+        var company = Company(division: Division(region: Region(hub: Hub(city: "Osaka"))))
+        #expect(lens.get(company).city == "Osaka")
+        lens.set(&company, to: Hub(city: "Nara"))
+        #expect(company.division.region.hub.city == "Nara")
+        lens.modify(&company) { $0.city = "Kobe" }
+        #expect(company.division.region.hub.city == "Kobe")
+    }
+}
+
+@Suite("Cross-family path algebra")
+struct CrossFamilyAlgebraTests {
+    /// A writable path and a read-only path with the same componentKeyPaths are extensionally equal.
+    @Test
+    func writable_and_readOnly_areExtensionallyEqual() {
+        let readOnly = CompanyDivisionRegionHub.value
+        #expect(readOnly.componentKeyPaths == writableHub.componentKeyPaths)
+        #expect(readOnly ~= writableHub)
+        #expect(writableHub ~= readOnly)
+    }
+
+    /// A read-only prefix path is a superpath of a longer writable path across families.
+    @Test
+    func readOnly_isSuperpathOf_writable() {
+        let division = AlternateDivisionPath.value // read-only 1-hop Leaf (concrete)
+        #expect(division.isSuperpath(of: writableHub))
+        #expect(division >=~ writableHub)
+        #expect(writableHub <=~ division)
+    }
+
+    /// KeyPathRelationship classifies a mixed writable/read-only pair by their shared components.
+    @Test
+    func keyPathRelationship_acrossFamilies() {
+        let readOnly = CompanyDivisionRegionHub.value
+        let division = AlternateDivisionPath.value
+        #expect(KeyPathRelationship(readOnly, writableHub) == .equal)
+        #expect(KeyPathRelationship(division, writableHub) == .superpath)
+        #expect(KeyPathRelationship(writableHub, division) == .subpath)
     }
 }

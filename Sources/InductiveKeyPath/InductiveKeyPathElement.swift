@@ -12,13 +12,16 @@ import TypeFamilies
 /// family a zero-heap `withBorrowedWitness` entry point over exactly these requirements — the shape
 /// the `BorrowedWitnessExamples` call sites invoke.
 @BorrowedWitness
-public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
+public protocol KeyPathOperations<Root, Value>: ComponentPathReflecting, Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
 
     /// The fully composed key path from `Root` to `Value`.
     var keyPath: KeyPath<Root, Value> { get }
     /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
+    ///
+    /// Restated from ``TypeFamilies/ComponentPathReflecting`` so the ``BorrowedWitness`` surface still
+    /// exposes it in the generated vtable; the refinement supplies the shared algebra bound (D4).
     var componentKeyPaths: [String] { get }
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveKeyPath.Match { get }

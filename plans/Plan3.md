@@ -328,14 +328,14 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `Getter`/`Setter`/`Lens` added; `InductiveKeyPath: Getter`, `InductiveWritableKeyPath: Lens`
-- [ ] All algebra operators accept the writable element; no new spellings introduced
-- [ ] Cross-family `~=`/`KeyPathRelationship` verified
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `Getter`/`Setter`/`Lens` added; `InductiveKeyPath: Getter`, `InductiveWritableKeyPath: Lens`
+- [x] All algebra operators accept the writable element; no new spellings introduced
+- [x] Cross-family `~=`/`KeyPathRelationship` verified
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

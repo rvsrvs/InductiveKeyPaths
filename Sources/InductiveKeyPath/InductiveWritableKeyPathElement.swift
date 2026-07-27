@@ -18,13 +18,16 @@ import TypeFamilies
 /// supplied as concrete methods on the generated `Leaf`/`Branch` and exposed through the
 /// `Getter`/`Setter`/`Lens` hierarchy (Phase 2).
 @BorrowedWitness
-public protocol WritableKeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
+public protocol WritableKeyPathOperations<Root, Value>: ComponentPathReflecting, Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
 
     /// The fully composed writable key path from `Root` to `Value`.
     var keyPath: WritableKeyPath<Root, Value> { get }
     /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
+    ///
+    /// Restated from ``TypeFamilies/ComponentPathReflecting`` so the ``BorrowedWitness`` surface still
+    /// exposes it in the generated vtable; the refinement supplies the shared algebra bound (D4).
     var componentKeyPaths: [String] { get }
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveWritableKeyPath.Match { get }
