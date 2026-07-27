@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 3.3 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Confirm a clean ledger, enforce the `0.3.2` hard dependency (OQ1 resolved), acknowledge the two accepted-and-deferred design bugs, and record the bash/markdown code-review gate before any edits.
+
+### Changed
+
+- `plans/Plan3.3.md` — Phase 0 Checklist section marked complete `[x]` after verifying its four guards.
+- `CHANGELOG.md` — this Phase 0 entry; the Evolution-series overall-progress table gains a Plan 3.3 row (Phase 0 complete).
+
+### Build
+
+- N/A — verification/bookkeeping-only phase; no Swift source, `Package.swift`, bash script, skill, or public API was created or modified (Phase 0 is a pure housekeeping gate), so the Swift build/code-review/format/lint and the `/script-review`+`/markdown-review` gates are trivially satisfied (no script or skill markdown changed; only the plan checklist and CHANGELOG were edited). Guards run: working tree clean before edits; `git tag --list '0.3.*'` shows `0.3.0 0.3.1 0.3.2`, confirming the `0.3.2` hard dependency is present (OQ1 satisfied via PR #58); `git bug bug` shows the two accepted-and-deferred bugs `51366d1` (external-citation provenance) and `25ad4c3` (OQ2 JS route-helper coverage) open, with no new conflicting open bug against the seven recommendation areas (the only other open bugs, `50c1265` and `b0ae1ee`, are unrelated). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the pre-flight Phase Scout orientation was performed inline by reading `plans/Plan3.3.md` directly; (3) the plan's Step 3 references a `git bug bug status:open` filter, but the installed git-bug prints all bugs from `git bug bug` with an explicit `open`/`closed` status column, so the open set was read from that column — the intent (confirm the two deferred bugs are open and no new conflicting bug exists) is satisfied identically.
+
+---
+
 ## [Plan 3.2 — Phase 6] — 2026-07-27
 
 ### Context
@@ -3367,6 +3385,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phase 0 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

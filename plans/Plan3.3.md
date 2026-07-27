@@ -233,10 +233,10 @@ Plan 3.2 Phase (Commit & Tag) complete `[x]`; current max tag `0.3.2` (Plan 3.2 
 
 ### Checklist
 
-- [ ] Working tree clean (except `plans/Plan3.3.md`)
-- [ ] `0.3.2` tag confirmed present (hard dependency — already satisfied via PR #58); HALT-and-coordinate only if unexpectedly absent (OQ1)
-- [ ] Bugs `51366d1` and `25ad4c3` acknowledged as accepted-and-deferred; no *new* conflicting bug
-- [ ] Ledger notes the bash/markdown gate for this plan
+- [x] Working tree clean (except `plans/Plan3.3.md`)
+- [x] `0.3.2` tag confirmed present (hard dependency — already satisfied via PR #58); HALT-and-coordinate only if unexpectedly absent (OQ1)
+- [x] Bugs `51366d1` and `25ad4c3` acknowledged as accepted-and-deferred; no *new* conflicting bug
+- [x] Ledger notes the bash/markdown gate for this plan
 
 ---
 
