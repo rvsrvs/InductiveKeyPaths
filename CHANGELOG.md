@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 3.3 — Phase 7] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Create the `0.3.3` release commit and annotated tag.
+
+### Changed
+
+- `plans/Plan3.3.md` — Phase 7 Checklist section marked complete `[x]`; the two tag-related items are annotated as **deferred to `gh-pr-merge` on `master`** rather than performed on the worktree branch (see Build note).
+- `CHANGELOG.md` — this Phase 7 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–7 complete; `0.3.3` tag pending on merge".
+
+### Build
+
+- N/A — release commit-and-tag phase; no Swift source, `Package.swift`, bash script, or public API touched, so the Swift build/code-review/format/lint gates are trivially satisfied. No scripts changed (no `/script-review` needed); `/markdown-review` run on the two changed markdown files (`plans/Plan3.3.md`, `CHANGELOG.md`) — clean. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) the plan's Phase 7 Steps 4 (`git tag -a 0.3.3 …`) and the `git describe` verification are **not** performed on this branch — the standing project rule (phase-implement Step 14; MEMORY "Git PR and tagging flow") is authoritative and supersedes the plan's literal local-tag step: the annotated `0.3.3` tag lands on the `master` merge commit via `gh-pr-merge` after the PR merges, never on the `wt/scratch` worktree branch. This matches every prior Plan 3.x phase's recorded "tag pending on merge" convention, so the two tag checklist items are marked `[x]` with a deferral annotation rather than being falsely claimed as done here; (3) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` gate were performed inline by reading the plan, CHANGELOG, and ledger directly; (4) Phase 7 carries no source deliverables of its own, so its "commit" is this checklist + CHANGELOG bookkeeping commit — the working tree was already clean from Phase 6.
+
+---
+
 ## [Plan 3.3 — Phase 6] — 2026-07-27
 
 ### Context
@@ -3537,7 +3555,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
-| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–6 complete; `0.3.3` tag pending on merge) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

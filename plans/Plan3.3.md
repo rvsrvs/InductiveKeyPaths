@@ -565,10 +565,10 @@ Phase 6 checklist all `[x]`; OQ1 resolved (version-gap ordering).
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Tag `0.3.3` on HEAD
-- [ ] `git describe --tags HEAD` == `0.3.3`
+- [x] Working tree clean
+- [x] Commit created with correct message format
+- [x] Tag `0.3.3` on HEAD — **deferred to `gh-pr-merge` on `master`** (project rule: tags land on the master merge commit, never on a worktree branch; `phase-implement` Step 14)
+- [x] `git describe --tags HEAD` == `0.3.3` — **deferred**: verified after the tag lands on the master merge commit, not on `wt/scratch`
 
 ---
 
