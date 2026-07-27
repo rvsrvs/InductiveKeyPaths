@@ -188,11 +188,12 @@ If a standard must be violated, follow [12-ExceptionProcess.md](references/12-Ex
 
 ### Topic references
 
-Process/tooling topic references, listed in order (the final topic reference,
-`19-VerificationLoops`, is added in Plan 3.5 Phase 2):
+Process/tooling topic references, listed in order (`19-VerificationLoops` is the final topic
+reference, immediately before the trailers):
 
 - [17-WorkflowRouteDiscipline.md](references/17-WorkflowRouteDiscipline.md) — deterministic branching in code, judgment in agents; route/state-transition discipline
 - [18-ContextEngineering.md](references/18-ContextEngineering.md) — rightsizing (rules→judgment, interface-over-examples, rich references) within the protected invariants
+- [19-VerificationLoops.md](references/19-VerificationLoops.md) — where a verification loop fires (standalone / embedded / chained / PR-wide); escalation signal; verification-trigger reliability
 
 ### Appendices
 

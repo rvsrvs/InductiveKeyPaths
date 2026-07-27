@@ -127,6 +127,8 @@ Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and
 > scripts are bash only (`.sh`); Workflow orchestration `.js` files are the sole exception.
 > Rightsizing (rules→judgment, interface-over-examples, rich references) is bounded by the
 > protected invariants. See `coding-standards` → `references/18-ContextEngineering.md`.
+> Verification loops have a deliberate placement (standalone / embedded / chained / PR-wide) and
+> an escalation signal. See `coding-standards` → `references/19-VerificationLoops.md`.
 
 Two mirrored detect→transform→audit chains keep skills on the right side of this line. A skill
 that has grown too *graphy* (parallel fan-out) is flagged by `/skill-review`, promoted by

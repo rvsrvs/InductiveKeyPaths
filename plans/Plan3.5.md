@@ -460,12 +460,12 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `19-VerificationLoops.md` created; all four patterns defined, each with one project example
-- [ ] Escalation-signal subsection present and cross-linked to the Phase 3 rung + Repeatable-process principle
-- [ ] PR-wide decision framework + recorded verdict present; states `gh-pr-review` is unchanged
-- [ ] CLAUDE.md pointer ≤ 1 sentence + 1 link; map does not grow beyond ~2 lines
-- [ ] `17`/`18` ↔ `19` cross-links present; `SKILL.md` index lists `19` before the trailers
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `19-VerificationLoops.md` created; all four patterns defined, each with one project example
+- [x] Escalation-signal subsection present and cross-linked to the Phase 3 rung + Repeatable-process principle
+- [x] PR-wide decision framework + recorded verdict present; states `gh-pr-review` is unchanged
+- [x] CLAUDE.md pointer ≤ 1 sentence + 1 link; map does not grow beyond ~2 lines
+- [x] `17`/`18` ↔ `19` cross-links present; `SKILL.md` index lists `19` before the trailers
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 > **Template deviation (markdown/tooling-only phase).** The Swift gate items the plan-template
 > Phase-1+ checklist mandates — `BuildProject` zero-warnings, `XcodeRefreshCodeIssuesInFile`,

@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Lock the deployment-pattern vocabulary in a new reference, record the PR-wide decision framework and verdict (D2), and add a single CLAUDE.md pointer so every later phase cites one canonical source (recs #2, #4).
+
+### Added
+
+- `.claude/skills/coding-standards/references/19-VerificationLoops.md` — new canonical verification-loop-placement reference. Mirrors the format of `17`/`18` (Purpose / numbered TOC / `## NN.x` sections / Related Documents). §19.1 defines the four deployment patterns each anchored to exactly one concrete existing example (Standalone → `law-verify`; Embedded → `git-commit`'s lint gate; Chained → `phase-implement → code-review → git-commit → phase-review`; PR-wide → `gh-pr-review` CI + `/verify`). §19.2 records the escalation signal and its two-way judgment route (deterministic → `/script-extract`, judgment → a taxonomy-placed verification skill), cross-linked to the Phase 3 `learning-capture` rung and the Repeatable-process principle. §19.3 carries the PR-wide decision framework and records the D2 verdict verbatim (keep `law-verify`/`vision-consistency-review` at standalone/chained placement; document the escalation trigger; `gh-pr-review` unchanged). §19.4 states the verification-trigger reliability condition (reachability + surfacing) landing as an advisory `skill-review` finding in Phase 5.
+
+### Changed
+
+- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — Related Documents gains a back-link to `19-VerificationLoops.md` (its escalation signal reuses `17`'s deterministic-vs-judgment split).
+- `.claude/skills/coding-standards/references/18-ContextEngineering.md` — Related Documents gains a back-link to `19-VerificationLoops.md` (its verification-trigger finding mirrors `18`'s advisory-signal shape).
+- `.claude/skills/coding-standards/SKILL.md` — the `### Topic references` section (added Phase 1) now lists `19-VerificationLoops.md` as the final topic entry, immediately before the `97/98/99` trailers; the reserved-slot parenthetical updated to reflect `19` is now present.
+- `CLAUDE.md` — the Repeatable-process principle blockquote gains a two-line pointer to `references/19-VerificationLoops.md` (net growth 2 lines, within the ≤ 2-line budget).
+- `plans/Plan3.5.md` — Phase 2 Checklist section marked complete `[x]` (all six items).
+- `CHANGELOG.md` — this Phase 2 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–2 complete; `0.3.5` tag pending on merge".
+
+### Build
+
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the five changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings / 0 suggestions after two `Filler` "actually" substitutions in `19-VerificationLoops.md` were applied. The link/anchor pass confirms ref 19's numbered TOC anchors (`#191-deployment-patterns` … `#195-related-documents`) resolve to its `## 19.x` headings and every `references/NN-…` cross-link (05/17/18/19) resolves to an existing file. The prose pass verified the four project examples against reality (the phase-implement chain and `gh-pr-review`'s `/verify --effort low` step) and confirmed the D2 verdict is quoted verbatim. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `17`/`18`/`SKILL.md`/`gh-pr-review` files directly; (3) the CLAUDE.md pointer uses the plan's suggested wording verbatim (2 lines), interpreting the "≤ 2 lines" budget as the pointer sentence wrapped across two source lines; (4) the `17`↔`19` and `18`↔`19` cross-links are added as Related-Documents bullets in `17` and `18` (matching how `17`/`18` already cross-reference each other), since Step 6 says "cross-link `19` ↔ `17`/`18`" without prescribing the insertion point.
+
 ## [Plan 3.5 — Phase 1] — 2026-07-27
 
 ### Context
@@ -3748,7 +3772,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
-| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–1 complete; `0.3.5` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–2 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
