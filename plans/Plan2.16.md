@@ -443,9 +443,9 @@ Phase 6 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
+- [x] Working tree clean
 - [ ] Plan-final PR merged to master via `/gh-pr-merge`
-- [ ] Commit created with correct message format
+- [x] Commit created with correct message format
 - [ ] Tag `0.2.16` on the master merge commit
 - [ ] `git describe --tags HEAD` == `0.2.16`
 - [ ] `plans/INDEX.md` marked complete with PR + tag links via `/plan-archive`

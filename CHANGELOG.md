@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 2.16 — Phase 7] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Create the `0.2.16` release commit and annotated tag on the master merge commit.
+
+### Changed
+
+- `plans/Plan2.16.md` — Phase 7 checklist: the two items achievable at commit time (working tree clean; commit created with the correct message format) marked `[x]`; the four post-landing items (plan-final PR merged, `0.2.16` tag on the master merge commit, `git describe` verification, `plans/INDEX.md` archived) left `[ ]` because the orchestrating workflow performs the land/PR/merge/tag/archive steps after this commit, not this phase agent.
+
+### Build
+
+- N/A — release-commit phase; no Swift source, `Package.swift`, or public API touched. This commit closes Plan 2.16's per-phase work; the annotated `0.2.16` tag lands on the master merge commit via `/gh-pr-merge`, and `/plan-archive` marks `plans/INDEX.md` complete — both handled by the orchestrating workflow. Assumptions (conservative, unattended run): (1) per the explicit task exceptions, Step 14 (land the branch) and the plan's land/PR/merge/tag/archive steps (Steps 3, 5, 6) are deferred to the orchestrating workflow, so this agent produces only the release commit; (2) accordingly, the four post-landing checklist items are left `[ ]` rather than pre-marked, since asserting them here would claim work not yet done; (3) no Agent/subagent-dispatch tool is available in this environment, so pre-flight orientation was read inline rather than via a dispatched Phase Scout; (4) build and code-review gates are N/A as no Swift or bash changed.
+
+---
+
 ## [Plan 2.16 — Phase 6] — 2026-07-26
 
 ### Context
@@ -2928,7 +2945,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.13 | `0.2.13` | @GADT Macro Redesign: Induction Scaffolding Generation | ✓ Complete |
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
-| Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–6 complete; Phase 7 tag pending) |
+| Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
