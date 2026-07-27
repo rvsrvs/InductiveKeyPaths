@@ -266,13 +266,13 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `next-version.sh` created and executable
-- [ ] `--current` injection path deterministic (no git needed)
-- [ ] `major`/`minor`/`patch` bumps all verified, including `0.3.0 --bump major → 1.0.0`
-- [ ] Invalid `--bump` and unparseable `--current` exit non-zero with a message
-- [ ] `next-version.bats` passes
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` skill run; findings fixed
+- [x] `next-version.sh` created and executable
+- [x] `--current` injection path deterministic (no git needed)
+- [x] `major`/`minor`/`patch` bumps all verified, including `0.3.0 --bump major → 1.0.0`
+- [x] Invalid `--bump` and unparseable `--current` exit non-zero with a message
+- [x] `next-version.bats` passes
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` skill run; findings fixed
 
 ---
 

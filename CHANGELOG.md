@@ -132,6 +132,26 @@
 
 - N/A — housekeeping + risk-gate phase; no committed Swift source, `Package.swift`, or public API changed. The D3 gate was exercised with a throwaway one-file `swiftc -typecheck` (never committed, deleted after): the gate shape `protocol E: ~Copyable & ~Escapable {}` / `struct Carrier: ~Copyable { let child: any (E & ~Copyable) }` type-checks cleanly under the project flags (`-swift-version 6 -enable-experimental-feature Lifetimes`), as does a variadic `struct Inductive<each Index>: ~Copyable` carrier with a plain `consuming` init. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow. (2) No Agent/subagent-dispatch tool is available in this environment, so the Phase Scout orientation corpus (`CLAUDE.md`, `Plan3.1.md`, `.claude/learnings.md`, `CHANGELOG.md`) was read inline rather than via a dispatched scout. (3) The illustrative `@_lifetime(borrow child)` init in D3's snippet is rejected by Swift 6.4 (`invalid lifetime dependence on an Escapable result`; `invalid use of borrow dependence with consuming ownership`) because the existential result is Escapable and the param is `consuming`; this is treated as a Phase 1 init-spelling detail (the plan explicitly defers the `@_lifetime`/`consuming` spelling to `swift-ownership-expert` in Phase 1 Step 2), NOT a gate failure — the gate only asks whether the non-copyable existential type is accepted, and it is. The finding is recorded in D3's Outcome cell for Phase 1.
 
+## [Plan 3.2 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.2 (Land-Time Semantic Versioning: Decouple Version from Plan Number — see plan overview).
+**Phase goal:** Provide a pure, unit-testable command that computes the next semver tag from a declared bump kind and the current maximum tag.
+
+### Added
+
+- `.claude/skills/gh-pr-merge/scripts/next-version.sh` — computes the next semver tag from a bump kind and the current max tag; emits `VERSION_TAG=X.Y.Z` on stdout. Accepts `--bump major|minor|patch` and an optional `--current X.Y.Z` that injects the max tag for deterministic tests; when `--current` is absent it fetches tags and selects the max `X.Y.Z` by `sort -V`, falling back to `0.0.0` when none exist. `major` → `(X+1).0.0`, `minor` → `X.(Y+1).0`, `patch` → `X.Y.(Z+1)`; the first `major` bump from `0.3.0` cuts `1.0.0` (D4). Consumed by `tag-release.sh` in Phase 4.
+- `.claude/skills/gh-pr-merge/tests/next-version.bats` — 13-case bats suite: deterministic `--current` bumps (minor/patch/major of `0.3.0`), carry cases (`0.9.0 → 0.10.0`, `0.3.9 → 0.3.10`), component resets (minor/major zero the lower fields), the `--current`-absent git-tag path (empty-tag repo → `0.0.0` base → `0.1.0`; tagged repo picks the max), and non-zero exits for invalid/missing `--bump`, unparseable `--current`, and unknown arguments.
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/tests/run-tests.sh` — appends `next-version.bats` to the suite list.
+
+### Build
+
+- N/A — bash-only phase; no Swift source, `Package.swift`, or public API touched. Gates run: `shellcheck --severity=style` clean and `shfmt -d -i 4 -ci` clean on `next-version.sh` and `run-tests.sh`; `next-version.bats` passes (whole gh-pr-merge suite 19/19 green); `/script-review` reports no Must-fix or Should-fix findings. Per the plan's Global Constraints, `/script-review` is Phase 1's intentional code-review gate in place of the Swift `/code-review`. Deviation from the plan's canonical snippet: the max-tag detection line gained a trailing `|| true` (`... | tail -1 || true`) because, under `set -o pipefail`, `grep` matching no tags exits 1 and would abort the script via `set -e` before the documented `0.0.0` fallback could run — leaving the plan's own required empty-tag test case unsatisfiable. The output for every non-empty case is byte-for-byte identical to the snippet. Assumptions (conservative, unattended run): (1) Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow per the task exceptions; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation was performed inline; (3) the bats suite is placed in the existing `.claude/skills/gh-pr-merge/tests/` directory and wired into the existing `run-tests.sh` wrapper (the plan names `next-version.bats` without a directory, so the repo's established location is used rather than creating a new one).
+
 ## [Plan 3.2 — Phase 0] — 2026-07-27
 
 ### Context
@@ -3245,7 +3265,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
-| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phase 0 complete) |
+| Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–1 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
