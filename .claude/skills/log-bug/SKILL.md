@@ -31,13 +31,14 @@ File a deferred issue in git-bug. Use this whenever an agent notices something w
 ## Execution
 
 ```bash
-# File the bug and capture its ID
-OUTPUT=$(git bug add -t "TITLE" -m "BODY")
+# File the bug and capture its ID. Every bug command is namespaced under `git bug bug`.
+OUTPUT=$(git bug bug new -t "TITLE" -m "BODY")
 echo "$OUTPUT"
-BUG_ID=$(echo "$OUTPUT" | grep -oE '[0-9a-f]{8,}' | head -1)
+# `git bug bug new` prints a short 7-char id (e.g. `51366d1 created`), so match {6,}.
+BUG_ID=$(echo "$OUTPUT" | grep -oE '[0-9a-f]{6,}' | head -1)
 
-# Apply the label
-git bug label add "$BUG_ID" LABEL
+# Apply the label. `git bug label` alone only LISTS labels; the verb must follow `git bug bug label`.
+git bug bug label new "$BUG_ID" LABEL
 ```
 
 Report the bug ID and title to the user so it is visible in the session transcript.
@@ -47,6 +48,11 @@ Report the bug ID and title to the user so it is visible in the session transcri
 Any skill that identifies out-of-scope findings may call git-bug directly:
 
 ```bash
-git bug add -t "SHORT TITLE" -m "Context: noticed during [phase/review].\n\nFile: Sources/Foo.swift:42\nIssue: <description>\nDeferred because: <reason>"
-git bug label add <ID_PREFIX> <LABEL>
+git bug bug new -t "SHORT TITLE" -m "Context: noticed during [phase/review].\n\nFile: Sources/Foo.swift:42\nIssue: <description>\nDeferred because: <reason>"
+git bug bug label new <ID_PREFIX> <LABEL>
 ```
+
+> **git-bug CLI note.** Every subcommand is under `git bug bug`: create with `git bug bug new`,
+> list with `git bug bug` (filter via `git bug bug status:open`), label with
+> `git bug bug label new <id> <label>` (and `… label rm` to remove). There is no `git bug add`,
+> `git bug ls`, or `git bug label add` — those forms error on this version.
