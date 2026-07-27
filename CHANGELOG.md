@@ -4,6 +4,23 @@
 
 ---
 
+## [Plan 3 — Phase 0] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Confirm the reconciled reference docs and the design spec are present and consistent, and orient from the plan ledger — the Vision/GADT reconciliation is already committed, so this phase verifies rather than redoes it.
+
+### Changed
+
+- `plans/Plan3.md` — all three Phase 0 checklist items marked `[x]` after verification.
+
+### Build
+
+- N/A — verification-only housekeeping phase; no Swift source, `Package.swift`, or public API touched. Verified: (1) the reconciliation commits are present on `wt/vision` (`23e2030` reconciliation, `0223253` placeholder fixes — the rebased equivalents of the plan's referenced `bfed111`/`28a8a23`), and the design spec `docs/specs/2026-07-26-lens-writable-selection-design.md` exists; (2) `Vision.md` §"Plan 3" and `GeneralizedAlgebraicDataTypes.md` §5.4/§5.8/§5.11 carry the `@GADT`/`Signature`/`WritableKeyPathOperations` writable-lens form in timeless present tense, with no `OpticPathTypes`/`WritableLensTypes` residue and no `as of Plan N` markers (the one `OpticPathTypes` grep hit is a deliberate negative assertion that no such type-level hierarchy exists); (3) `plans/INDEX.md` has the Plan 3 row (in-progress, 0.3.0) and the Plan 2.16 row is complete and untouched. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so pre-flight orientation was read inline rather than via a dispatched Phase Scout; (3) the plan's prerequisite commit hashes are treated as content references (matched to their rebased equivalents) rather than literal SHAs, since the worktree was rebased onto latest `origin/master` at pre-flight; (4) build/code-review/format/lint gates are trivially N/A as no Swift or bash source changed.
+
+---
+
 ## [Plan 2.16 — Phase 7] — 2026-07-26
 
 ### Context
@@ -2946,7 +2963,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | Not started |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phase 0 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

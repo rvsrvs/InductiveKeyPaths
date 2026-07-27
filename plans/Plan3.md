@@ -216,9 +216,9 @@ on `wt/vision`.
 
 ### Checklist
 
-- [ ] Reconciliation commits present; design spec present
-- [ ] `Vision.md`/`GADT.md` Plan-3 sections consistent with the `@GADT` writable design
-- [ ] `INDEX.md` Plan 3 row present; `2.16` state untouched
+- [x] Reconciliation commits present; design spec present
+- [x] `Vision.md`/`GADT.md` Plan-3 sections consistent with the `@GADT` writable design
+- [x] `INDEX.md` Plan 3 row present; `2.16` state untouched
 
 ---
 
