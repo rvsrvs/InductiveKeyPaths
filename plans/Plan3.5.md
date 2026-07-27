@@ -766,10 +766,10 @@ Phase 7 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Release kind (`patch`) recorded; land-time tag computes to `0.3.5`
-- [ ] `git describe --tags HEAD` == `0.3.5` after land
+- [x] Working tree clean
+- [x] Commit created with correct message format
+- [x] Release kind (`patch`) recorded; land-time tag computes to `0.3.5`
+- [ ] `git describe --tags HEAD` == `0.3.5` after land — deferred: verified post-merge by `gh-pr-merge` when the land-time tag is created (Step 14 landing is out of scope for this unattended phase run)
 
 ---
 

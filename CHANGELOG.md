@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [Plan 3.5 — Phase 8] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.5 (Verification-Loop Patterns from the Anthropic Skills Paper — see plan overview).
+**Phase goal:** Create the release commit; the concrete `0.3.5` tag is computed at land from the declared release kind (`patch`) on top of the current max tag `0.3.4` (Plan 3.2 land-time versioning).
+
+### Changed
+
+- `plans/Plan3.5.md` — Phase 8 Checklist section marked: the working-tree-clean, commit-created, and release-kind-recorded items complete `[x]`; the `git describe --tags HEAD == 0.3.5` item left `[ ]` with a note, since it verifies the post-merge land-time tag created by `gh-pr-merge` (branch landing is out of scope for this unattended phase run).
+- `CHANGELOG.md` — this Phase 8 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–8 complete; `0.3.5` tag pending on merge".
+
+### Build
+
+- N/A — release-commit phase; no Swift source, `Package.swift`, public API, or bash script touched, and no skill/reference file changed (Phases 0–7 each committed their own deliverables, leaving a clean tree). The release kind (`patch`) is recorded in the plan header (`> **Release:** patch`), so the land-time tagger computes `0.3.5` on top of the current max tag `0.3.4` (`git tag --list '0.3.*'` confirms `0.3.4` present, no `0.3.5` yet). Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed): the two touched files are `plans/Plan3.5.md` (checklist marks) and `CHANGELOG.md` (this entry). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch — git-push → gh-pr-create → gh-pr-review → gh-pr-merge, including creation of the `0.3.5` tag on the master merge commit) is deferred entirely to the orchestrating workflow; (2) Phase 8 as written describes a "release commit", but since every Phase 0–7 deliverable was already committed under its own phase, there was no outstanding source to stage — this phase's commit carries only the Phase 8 checklist marks and this CHANGELOG entry, which is the conservative reading of a commit-only final phase; (3) no Agent/subagent-dispatch tool is available in this subagent, so pre-flight orientation (Phase Scout) and the markdown gate were performed inline rather than via a dispatched subagent.
+
 ## [Plan 3.5 — Phase 7] — 2026-07-27
 
 ### Context
@@ -3866,7 +3882,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
-| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–7 complete; `0.3.5` tag pending on merge) |
+| Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
