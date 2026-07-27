@@ -275,13 +275,13 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `scripts/plan-final-tag.sh` created; deterministic derivation only, actions left in skill
-- [ ] Emits machine-readable `IS_PLAN_FINAL` / `VERSION_TAG`; reuses `parse-plan-id.sh` for the id→file step only (title parsing is new)
-- [ ] `gh-pr-merge` steps trimmed to invoke + consume verdict; merge/tag/consent unchanged
-- [ ] Test covers mid-plan, plan-final, and Dewey sub-plan cases; passes
-- [ ] Reproduces `0.2.15` on the 2.15 final PR
-- [ ] `/script-review` run; all blocking gates pass
-- [ ] `/markdown-review` clean on changed skill markdown
+- [x] `scripts/plan-final-tag.sh` created; deterministic derivation only, actions left in skill
+- [x] Emits machine-readable `IS_PLAN_FINAL` / `VERSION_TAG`; reuses `parse-plan-id.sh` for the id→file step only (title parsing is new)
+- [x] `gh-pr-merge` steps trimmed to invoke + consume verdict; merge/tag/consent unchanged
+- [x] Test covers mid-plan, plan-final, and Dewey sub-plan cases; passes
+- [x] Reproduces `0.2.15` on the 2.15 final PR
+- [x] `/script-review` run; all blocking gates pass
+- [x] `/markdown-review` clean on changed skill markdown
 
 ---
 

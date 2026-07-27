@@ -27,26 +27,35 @@ Run `/gh-pr-review` and require a clean verdict (all CI checks green, no Must-fi
 
 ## Step 3 — Detect plan-final phase
 
-Before merging, check whether this PR completes the final phase of a plan.
+Before merging, check whether this PR completes the final phase of a plan. The
+deterministic detection + version-tag derivation is a script; the merge and tag
+**actions** stay in this skill (Steps 4 and 6).
 
-Fetch the PR title:
+Fetch the PR title and hand it to the derivation script, which reports a
+machine-readable verdict:
 
 ```bash
-gh pr view --json title --jq '.title'
+TITLE="$(gh pr view --json title --jq '.title')"
+bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" --title "$TITLE"
 ```
 
-Match against the pattern `Plan M · Phase N — <Phase Title>`. If matched:
+The script parses `Plan M · Phase N — <Phase Title>`, locates `plans/PlanM.md`,
+finds the highest-numbered phase, and emits `KEY=value` lines on stdout:
 
-1. Locate `plans/PlanM.md` (e.g. `plans/Plan2.2.md` for M = `2.2`).
-2. Find the highest-numbered phase in that file.
-3. If Phase N equals the highest phase number: this is a **plan-final merge**.
-4. Derive the version tag from `.claude/PROJECT.md`. If `.claude/PROJECT.md` does not exist, skip the version-tag step and note the omission to the user. Otherwise:
-   - plan `N` (integer) → `0.N.0`
-   - plan `N.M` (decimal sub-plan) → `0.N.M`
-   - plan `Na` (letter suffix) → `0.N.1`, `Nb` → `0.N.2`, etc.
-5. Note the one-line plan summary from the plan's overview section — used in the tag message.
+- `IS_PLAN_FINAL=true|false` — whether Phase N is the plan's final phase.
+- `VERSION_TAG=…` — the derived tag (per the Dewey rule in `.claude/PROJECT.md`),
+  present only when `IS_PLAN_FINAL=true`.
 
-If the PR title does not match the pattern, proceed without tagging (Step 6 is skipped).
+Consume the verdict:
+
+- `IS_PLAN_FINAL=true` → this is a **plan-final merge**; carry `VERSION_TAG`
+  forward to Step 6, and note the one-line plan summary from the plan's overview
+  section for the tag message.
+- `IS_PLAN_FINAL=false`, or a non-zero exit (title not matched, or plan file
+  missing) → proceed without tagging (Step 6 is skipped).
+
+If `.claude/PROJECT.md` does not exist the Dewey scheme is absent — skip the
+version-tag step and note the omission to the user.
 
 ---
 
@@ -125,20 +134,21 @@ git log --oneline -1
 
 ## Step 6 — Tag if plan-final
 
-If Step 3 identified this as a plan-final merge:
+If Step 3 reported `IS_PLAN_FINAL=true`, tag the master merge commit with the
+`VERSION_TAG` the script derived:
 
 ```bash
-git tag -a <version> -m "Plan M complete — <one-line summary from plan overview>"
-git push origin <version>
+git tag -a <VERSION_TAG> -m "Plan M complete — <one-line summary from plan overview>"
+git push origin <VERSION_TAG>
 ```
 
 Confirm the tag is on origin:
 
 ```bash
-git ls-remote --tags origin | grep <version>
+git ls-remote --tags origin | grep <VERSION_TAG>
 ```
 
-If `git push origin <version>` fails, report the exact error and provide the command for the user to run manually — do not silently skip.
+If `git push origin <VERSION_TAG>` fails, report the exact error and provide the command for the user to run manually — do not silently skip.
 
 > **No `plans/INDEX.md` step here.** The INDEX row is marked complete *before* the PR is opened
 > (by `plan-implement`'s final-phase step), so it rides in with the squash merge. This skill only

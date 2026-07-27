@@ -4,6 +4,29 @@
 
 ---
 
+## [Plan 2.16 — Phase 3] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Extract `gh-pr-merge`'s plan-final phase detection and Dewey version-tag derivation from skill prose into a script that reports its verdict for the skill to act on.
+
+### Added
+
+- `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` — the extracted Step 3 plan-final detection + version-tag derivation. `set -euo pipefail` on line 2, `REPO` via `git rev-parse`, errors to stderr, shellcheck (`--severity=style`) and shfmt (`-i 4 -ci`) clean. Deterministic derivation only: parses a PR title `Plan M · Phase N — <Title>` (or explicit `--plan`/`--phase`), resolves `plans/PlanM.md` (reusing `.claude/scripts/parse-plan-id.sh` for the Dewey id→file step; letter-suffixed ids resolved directly), finds the highest-numbered phase via `sort -V`, and emits `IS_PLAN_FINAL=true|false` and (when final) `VERSION_TAG` per the Dewey rule in `.claude/PROJECT.md` (integer `N`→`0.N.0`, decimal `N.M`→`0.N.M`, letter `Na`→`0.N.1`). Report-only — the `git tag`, squash merge, and any consent stay in the skill.
+- `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats`, `tests/run-tests.sh`, `tests/lib/test-utils.bash` — bats suite (6/6 passing) covering a mid-plan phase (not final, no `VERSION_TAG`), a plan-final integer plan (`0.2.0`), a plan-final Dewey sub-plan (`0.2.16`), PR-title parsing reproducing `0.2.15` on the 2.15 final, an unparseable title (exit 1), and a missing plan file (exit 1).
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/SKILL.md` — Step 3 trimmed from an inline title-fetch + five-item derivation list to a single `plan-final-tag.sh` invocation whose `IS_PLAN_FINAL`/`VERSION_TAG` verdict the skill consumes; Step 6 tags with the derived `VERSION_TAG`. The merge (Step 4) and tag (Step 6) actions and the consent/judgment gates are unchanged — only the deterministic derivation moved into the script.
+- `plans/Plan2.16.md` — all seven Phase 3 checklist items marked `[x]`.
+
+### Build
+
+- N/A — bash + skills-only phase; no Swift source, `Package.swift`, or public API touched. Per the plan's Global Constraints, `/script-review` (shellcheck + shfmt + structural + tests) is the designated review gate for this dogfood phase and passed with zero Must/Should-fix; the Swift build and `code-review` gates are N/A. `/markdown-review` (markdownlint + vale error-level) is clean on the changed `SKILL.md` with zero warnings. The derivation reproduces `0.2.15` on the 2.15 final PR title (Step 5). Assumptions (conservative, unattended run): (1) per the phase-implement exception, Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout and `/script-review` were run inline against the embedded criteria and orientation corpus; (3) the script supports both `--title` (production path) and `--plan`/`--phase` (test/direct path), a conservative superset of the plan's "input the PR title (or plan id)" wording; (4) tests exercise the real committed `Plan2.md` and `Plan2.16.md` for stable, non-fixture max-phase lookups.
+
+---
+
 ## [Plan 2.16 — Phase 2] — 2026-07-26
 
 ### Context
