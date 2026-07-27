@@ -524,8 +524,8 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
+- [x] Working tree clean
+- [x] Commit created with correct message format
 - [ ] Tag `0.3.0` on the master merge commit (per project tagging flow)
 - [ ] `plans/INDEX.md` Plan 3 row marked complete with PR + tag links
 

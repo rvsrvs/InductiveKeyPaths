@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 3 — Phase 6] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Create the `0.3.0` release commit and mark the plan ledger; the annotated `0.3.0` tag lands on the master merge commit via the merge flow.
+
+### Changed
+
+- `plans/Plan3.md` — Phase 6 checklist: "Working tree clean" and "Commit created with correct message format" marked `[x]`.
+- `CHANGELOG.md` — the Evolution-series overall-progress table advances the Plan 3 row to "Phases 0–6 complete".
+
+### Build
+
+- N/A — release-commit phase; no Swift source, `Package.swift`, or public API changed. `BuildProject` confirmed a clean, warning-free build of the release tree before committing. Assumptions (conservative, unattended run): (1) Step 14 of `phase-implement` (land the branch — push, PR, review, merge, tag) is handled by the orchestrating workflow, so this phase performs no push/PR/merge and creates no local tag; the annotated `0.3.0` tag lands on the master merge commit per the project tagging flow. (2) The Phase 6 checklist items "Tag `0.3.0` on the master merge commit" and "`plans/INDEX.md` Plan 3 row marked complete with PR + tag links" are left unchecked because they depend on that post-merge flow (`gh-pr-merge` / `plan-archive`), which runs after this commit; marking them now would record links that do not yet exist. (3) `plans/INDEX.md` is therefore left with the Plan 3 row status `in-progress` and tag `—`; `plan-archive` advances it to `complete` with PR + tag links after the merge.
+
+---
+
 ## [Plan 3 — Phase 5] — 2026-07-26
 
 ### Context
@@ -3082,7 +3100,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–5 complete) |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
