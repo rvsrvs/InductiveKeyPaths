@@ -48,6 +48,7 @@ Use the Agent tool with this prompt:
 > |---|---|
 > | Barrier justification | Every `parallel()` between stages must need all prior results at once (dedup/merge, count early-exit, cross-item comparison). A `parallel → transform → parallel` where the transform has no cross-item dependency is a pipeline; flag as **Should fix**. |
 > | Pipeline default | Multi-stage per-item work should use `pipeline()`; a hand-rolled barrier chain is **Should fix**. |
+> | Route functions stay small | Every route helper (the branch decision that selects the next step from state) must be small, pure, and free of embedded judgment — deterministic branching in code, judgment in agents (`references/17-WorkflowRouteDiscipline.md` §17.1). A route helper carrying judgment (scoring, content heuristics) is a **Should fix**. |
 >
 > **Step 4 — Robustness**
 >

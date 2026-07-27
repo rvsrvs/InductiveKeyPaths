@@ -4,6 +4,31 @@
 
 ---
 
+## [Plan 3.3 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.3 (Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling — see plan overview).
+**Phase goal:** Lock the paper-derived vocabulary, sharpen the Repeatable-process principle, and record the bash-only scripting mandate so every later phase cites a single canonical source (rec #2).
+
+### Added
+
+- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — the canonical route-discipline vocabulary reference (D2/D4/D5). Defines the six terms — route-functions-small (§17.1), decision signals (§17.2), fail-closed termination (§17.3), retry budget (§17.4), orchestration-vs-domain-logic (§17.5), when-not-to-use (§17.6) — each with a one-paragraph rationale and a bash/JS example, plus a Related Documents cross-link section (§17.7). Self-contained so later phases link rather than restate.
+
+### Changed
+
+- `CLAUDE.md` — the Repeatable-process principle blockquote gains a one-sentence route-functions-small sharpening with a pointer to `references/17-WorkflowRouteDiscipline.md`, plus the one-line bash-only mechanism-scripting mandate (Workflow `.js` orchestration files named as the sole exception). Net growth: 2 lines (131 → 133), within the ≤ 2-line map-growth budget.
+- `.claude/skills/coding-standards/references/05-ScriptDevelopment.md` — new §5.1.4 "Bash-Only Mechanism-Scripting Mandate" records bash `.sh` as the only permitted mechanism-scripting language, names the Workflow `.js` files as the sole exception, and cross-links to `17-WorkflowRouteDiscipline.md` (the `05` ↔ `17` cross-link pair).
+- `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) dispatch table gains a "Route functions stay small" review dimension: route helpers must be small, pure, and free of embedded judgment (scoring/heuristics = **Should fix**), citing `references/17-WorkflowRouteDiscipline.md` §17.1.
+- `plans/Plan3.3.md` — Phase 1 Checklist section marked complete `[x]`.
+- `CHANGELOG.md` — this Phase 1 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–1 complete".
+
+### Build
+
+- N/A — skill/reference-markdown-only phase; no Swift source, `Package.swift`, bash script, or public API was created or modified, so the Swift build/code-review/format/lint gates are trivially satisfied and no `/script-review` is needed (no script changed). Gate run per the plan's bash/markdown code-review discipline: `/markdown-review` on all four changed markdown files — `markdownlint-cli2` PASS (0 issues); `vale` PASS on all new/edited text (0 findings in the added §17 reference, the CLAUDE.md additions, the §5.1.4 addition, and the workflow-review table row); relative links and the `05`↔`17` cross-links resolve. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) and Step 14 (land the branch) are skipped/deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the pre-flight Phase Scout orientation was performed inline by reading `plans/Plan3.3.md`, `CLAUDE.md`, `05-ScriptDevelopment.md`, and `workflow-review/SKILL.md` directly; (3) the plan's "net ≤ 2 lines over its 128-line baseline" is treated as guidance and the explicit checklist requirements (sharpening + link AND bash-only mandate both present in CLAUDE.md) take precedence — both were folded into the existing Repeatable-process blockquote for exactly +2 lines; (4) pre-existing `vale` warnings/suggestions in unedited regions of `05-ScriptDevelopment.md` (lines 5, 32, 75, 100, 389) and `workflow-review/SKILL.md` (line 31) are out-of-scope cosmetic prose findings left untouched per "touch only what the task requires," not introduced by this phase's diff.
+
+---
+
 ## [Plan 3.3 — Phase 0] — 2026-07-27
 
 ### Context
@@ -3385,7 +3410,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–6 complete; tag pending on merge) |
 | Plan 3.2 | `0.3.2` (last legacy-derived tag) | Land-Time Semantic Versioning: Decouple Version from Plan Number | In progress (Phases 0–6 complete; `0.3.2` tag pending on merge) |
-| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phase 0 complete) |
+| Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–1 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

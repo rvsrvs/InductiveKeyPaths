@@ -290,12 +290,12 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `17-WorkflowRouteDiscipline.md` created; all six terms defined with examples
-- [ ] CLAUDE.md sharpening ≤ 1 sentence + 1 link; map does not grow (net ≤ 2 lines over its 128-line baseline)
-- [ ] Bash-only mandate recorded in CLAUDE.md and `05-ScriptDevelopment.md`
-- [ ] `workflow-review` gains the route-functions-small dimension, citing the reference
-- [ ] `05` ↔ `17` cross-links present
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `17-WorkflowRouteDiscipline.md` created; all six terms defined with examples
+- [x] CLAUDE.md sharpening ≤ 1 sentence + 1 link; map does not grow (net ≤ 2 lines over its 128-line baseline)
+- [x] Bash-only mandate recorded in CLAUDE.md and `05-ScriptDevelopment.md`
+- [x] `workflow-review` gains the route-functions-small dimension, citing the reference
+- [x] `05` ↔ `17` cross-links present
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 
