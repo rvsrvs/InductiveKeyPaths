@@ -167,10 +167,10 @@ Plan 2.15 Phase 9 (Commit & Tag) complete `[x]`; `plans/INDEX.md` shows 2.15 `co
 
 ### Checklist
 
-- [ ] Worktree pre-flight gate exits 0
-- [ ] Working tree clean
-- [ ] `0.2.15` tag present and `plans/INDEX.md` shows 2.15 complete
-- [ ] `.claude/learnings.md` read
+- [x] Worktree pre-flight gate exits 0
+- [x] Working tree clean
+- [x] `0.2.15` tag present and `plans/INDEX.md` shows 2.15 complete
+- [x] `.claude/learnings.md` read
 
 ---
 

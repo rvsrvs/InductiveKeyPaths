@@ -4,6 +4,24 @@
 
 ---
 
+## [Plan 2.16 — Phase 0] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 2.16 (Scriptability Review + `script-extract` Skill — see plan overview).
+**Phase goal:** Confirm Plan 2.15 landed and is tagged `0.2.15`, the working tree is clean, and the implementation learnings have been read before Phase 1 begins.
+
+### Changed
+
+- `plans/Plan2.16.md` — marked all four Phase 0 "Housekeeping" checklist items `[x]`: worktree pre-flight gate exited 0 (with `--rebase`, up to date with `origin/master`), the working tree was clean, the `0.2.15` tag is present and `plans/INDEX.md` shows Plan 2.15 `complete`, and `.claude/learnings.md` was read.
+- `CHANGELOG.md` — this entry.
+
+### Build
+
+- N/A — housekeeping/verification phase only; no Swift source, `Package.swift`, public API, scripts, or skill bodies touched, so Swift build, `script-review`, and `skill-review` gates are all N/A; `markdown-review` applies only to this CHANGELOG entry and the Plan2.16.md checklist edit. Assumptions (conservative, unattended run): (1) per the phase-implement exception for this run, Step 14 (land the branch) is deferred to the orchestrating workflow and not performed here; (2) no Agent/subagent-dispatch tool is available in this environment, so the Phase Scout was run inline against the embedded orientation corpus rather than via a dispatched subagent.
+
+---
+
 ## [Plan 2.15 — Phase 9] — 2026-07-26
 
 ### Context
