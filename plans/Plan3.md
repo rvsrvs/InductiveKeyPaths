@@ -427,16 +427,16 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `KeyPathExpansionTests` re-snapshotted; `readOnly:`/generic/`writable:` cases added and passing
-- [ ] Example/test `@Lens` sites compile under the writable default; read-only-intent sites use `readOnly: true`
-- [ ] Writable demo added; `swift run` of affected example executables succeeds
-- [ ] Lens-law tests pass; `/law-verify` clean for the lens laws
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `RunAllTests` — zero failures
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `KeyPathExpansionTests` re-snapshotted; `readOnly:`/generic/`writable:` cases added and passing
+- [x] Example/test `@Lens` sites compile under the writable default; read-only-intent sites use `readOnly: true`
+- [x] Writable demo added; `swift run` of affected example executables succeeds
+- [x] Lens-law tests pass; `/law-verify` clean for the lens laws
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `RunAllTests` — zero failures
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 

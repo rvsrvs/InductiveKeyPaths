@@ -24,11 +24,13 @@ import KeyPathAlgebra
 //       @Lens<Company>(keyPath: \.division.region.hub.department)
 
 /// Rooted form: root type is explicit in the key path literal.
-@Lens(keyPath: \Company.division.region.hub.department)
+/// Read-only intent — these fixtures feed the path-algebra operators, so they opt out of the
+/// writable default with `readOnly: true`.
+@Lens(keyPath: \Company.division.region.hub.department, readOnly: true)
 public struct CompanyToDept {}
 
 /// Generic form: root type supplied as a type argument; relative key path used.
-@Lens<Company>(keyPath: \.division.region)
+@Lens<Company>(keyPath: \.division.region, readOnly: true)
 public struct OrgToRegion {}
 
 // MARK: - Examples

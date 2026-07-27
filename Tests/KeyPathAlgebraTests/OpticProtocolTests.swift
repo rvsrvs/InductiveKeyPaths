@@ -114,9 +114,9 @@ struct InductiveKeyPathAlgebraTests {
 
 // MARK: - Optic protocol hierarchy conformance tests
 
-/// A 3-hop writable path over Company, constructed directly (the @Lens(writable) macro is Phase 3).
-/// It shares componentKeyPaths ["division", "region", "hub"] with the read-only
-/// CompanyDivisionRegionHub.value, so the two are extensionally equal across families.
+/// A 3-hop writable path over Company, constructed directly. It shares componentKeyPaths
+/// ["division", "region", "hub"] with the read-only CompanyDivisionRegionHub.value, so the two are
+/// extensionally equal across families. (Writable `@Lens` fixtures with laws live in RuntimeTests.)
 private let writableHub = InductiveWritableKeyPath.Branch(
     step: \Company.division, name: "division",
     tail: InductiveWritableKeyPath.Branch(

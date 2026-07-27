@@ -4,6 +4,33 @@
 
 ---
 
+## [Plan 3 — Phase 4] — 2026-07-26
+
+### Context
+
+**Plan series:** Plan 3 (InductiveWritableKeyPath: Read-Write Lenses — see plan overview).
+**Phase goal:** Migrate existing `@Lens` call sites and macro-expansion snapshots to the writable default, add a writable demo, and verify the lens laws.
+
+### Added
+
+- `Tests/InductiveMacroTests/MacroExpansionTests.swift` — a new `InductiveWritableMacroExpansionTests` suite pinning `#inductiveWritable(_:)` expansion into `InductiveWritableKeyPath.Leaf`/`Branch` (leaf, two-hop, three-hop, and the explicit-root diagnostic). The read-only `InductiveMacro` suite is unchanged.
+- `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — new `@Lens` cases: `readOnly: true` (one-hop and three-hop, emitting the read-only `InductiveKeyPath.*`), `readOnly: false` (emitting writable), a generic-form `readOnly: true` case, and a `nonLiteralReadOnly` diagnostic case.
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — a writable-by-default `WritableCompanyHub` `@Lens` fixture and a `LensLawTests` suite verifying the three lens laws (get∘set, set∘get, set∘set) plus in-place `modify`.
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift` — a writable-lens demo inlined into `runDependentTypeExamples`, exercising `get`/`set`/`modify` through `WritableCompanyHub.value`.
+
+### Changed
+
+- `Tests/InductiveMacroTests/KeyPathExpansionTests.swift` — re-snapshotted the seven existing `@Lens` expansions to the writable-by-default output (`InductiveWritableKeyPath.Leaf`/`Branch`); the two diagnostic snapshots are unchanged.
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — the read-only-intent algebra fixtures (`CompanyDivisionRegionHub`, `AlternateDivisionPath`, `ViaBase3`, `ViaParentInt`) now pass `readOnly: true`, so they keep yielding `InductiveKeyPath` getter values under the writable default.
+- `Sources/KeyPathAlgebraExamples/DependentTypeExamples.swift`, `Sources/KeyPathAlgebraExamples/KeyPathAlgebraExamples.swift` — read-only-intent example `@Lens` fixtures pass `readOnly: true`; a new writable fixture backs the demo.
+- `Tests/KeyPathAlgebraTests/OpticProtocolTests.swift` — updated a now-stale comment (the writable `@Lens` macro shipped in Phase 3).
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; `RunAllTests` passes 260/260; `swiftformat` and `swiftlint` clean; low-effort code-review found no new violations. Assumptions (conservative, unattended run): (1) macro-expansion snapshots were re-recorded via `MACRO_TESTING_RECORD=all swift test` and the diff hand-verified — only the intended `InductiveKeyPath` → `InductiveWritableKeyPath` namespace flip and the new-case additions changed. (2) The three lens laws were verified through the passing `LensLawTests` runtime suite rather than the `/law-verify` skill, which requires an Agent/subagent-dispatch tool unavailable in this environment; the runtime tests are equivalent concrete verification. (3) The writable demo was inlined into the existing `runDependentTypeExamples` runner rather than added as a separate top-level free function, to avoid introducing a new instance of the example-runner free-function pattern; the pre-existing runner's `check-prohibited.sh` flag is the codebase-wide example-runner convention and out of scope. (4) No Agent/subagent-dispatch tool is available, so the Phase Scout and code-review reviewer were run inline against the same corpus rather than via a dispatched agent.
+
+---
+
 ## [Plan 3 — Phase 3] — 2026-07-26
 
 ### Context
@@ -3035,7 +3062,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 2.14 | `0.2.14` | Full @GADT Dogfooding: Self-Host the Optic Families on the Macro | In progress (Phases 0–4 complete; Phase 5 tag pending) |
 | Plan 2.15 | `0.2.15` | Knowledge-Preserving `wiki-*` Skill Suite | In progress (Phases 0–9 complete; tag pending on merge) |
 | Plan 2.16 | `0.2.16` | Scriptability Review + `script-extract` Skill | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–3 complete) |
+| Plan 3 | `0.3.0` | InductiveWritableKeyPath: Read-Write Lenses | In progress (Phases 0–4 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

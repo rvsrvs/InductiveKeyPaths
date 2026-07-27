@@ -25,13 +25,19 @@ import KeyPathAlgebra
 //       @Lens<Company>(keyPath: \.division.region.hub)
 
 /// CompanyDivisionRegionHub.value is a 3-hop InductiveKeyPath.Branch GADT
-/// encoding the full \Company.division.region.hub path.
-@Lens(keyPath: \Company.division.region.hub)
+/// encoding the full \Company.division.region.hub path. Read-only intent (path algebra +
+/// navigation), so it opts out of the writable default with `readOnly: true`.
+@Lens(keyPath: \Company.division.region.hub, readOnly: true)
 public struct CompanyDivisionRegionHub {}
 
 /// Generic form: root type supplied as a type argument; relative key path used.
-@Lens<Company>(keyPath: \.division.region.hub.department.team.headcount)
+@Lens<Company>(keyPath: \.division.region.hub.department.team.headcount, readOnly: true)
 public struct CompanyToTeamHeadcount {}
+
+/// Writable-by-default `@Lens`: its `value` is an InductiveWritableKeyPath.Branch lens over
+/// \Company.division.region.hub (every hop is a `var`), exercised via get/set/modify below.
+@Lens(keyPath: \Company.division.region.hub)
+public struct WritableCompanyHub {}
 
 // MARK: -
 
@@ -68,5 +74,21 @@ public func runDependentTypeExamples() {
     // D is the GADT type inferred from static let value.
     print("Inductive structure (D type):")
     print("  CompanyDivisionRegionHub.D = \(CompanyDivisionRegionHub.D.self)")
+    print()
+
+    // Writable lens demo — WritableCompanyHub.value is an InductiveWritableKeyPath lens over
+    // \Company.division.region.hub, exercised via get / set / modify.
+    print("=== @Lens Writable Lens Demo (get / set / modify) ===")
+    print()
+    let lens = WritableCompanyHub.value
+    var mutableCompany = company
+    print("get:")
+    print("  hub.city = \(lens.get(mutableCompany).city)")
+    lens.set(&mutableCompany, to: Hub(city: "Tokyo", department: mutableCompany.division.region.hub.department))
+    print("set to Tokyo:")
+    print("  hub.city = \(lens.get(mutableCompany).city)")
+    lens.modify(&mutableCompany) { $0.city = $0.city.uppercased() }
+    print("modify uppercased:")
+    print("  hub.city = \(lens.get(mutableCompany).city)")
     print()
 }
