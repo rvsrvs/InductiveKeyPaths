@@ -90,3 +90,30 @@ commit_all() {
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
 }
+
+# A root-relative link written from a file in a subdirectory (dir-relative would
+# yield sub/sub/root.md) resolves against the repo root instead of dangling.
+@test "root-relative link from a subdirectory file → exit 0" {
+    mkdir -p sub
+    printf '# Root\n' >root.md
+    printf '# S\n\nSee [Root](root.md).\n' >sub/s.md
+    commit_all
+
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"all relative *.md links resolve"* ]]
+}
+
+# Link syntax appearing inside `inline code` or a fenced code block is a documented
+# example, not a real link, and must not be reported as dangling.
+@test "link syntax inside code is ignored → exit 0" {
+    {
+        printf '# A\n\n'
+        printf 'Example: `[text](missing.md)` in an inline span.\n\n'
+        printf '```\n[text](alsogone.md)\n```\n'
+    } >a.md
+    commit_all
+
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+}
