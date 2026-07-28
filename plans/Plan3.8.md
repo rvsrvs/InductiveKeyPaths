@@ -296,10 +296,10 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Dual-form resolution + malformed-input reject + deterministic `slugify` — **Verified by:** `tests/parse-plan-id.bats` (Dewey/slug forms, reject path, exact slugify cases; suite passes)
-- [ ] Output contract (`PLAN=` / `PLAN_FILE=`) unchanged for Dewey inputs
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` on changed scripts; `markdown-review` on any changed markdown; findings fixed
+- [x] Dual-form resolution + malformed-input reject + deterministic `slugify` — **Verified by:** `tests/parse-plan-id.bats` (Dewey/slug forms, reject path, exact slugify cases; suite passes)
+- [x] Output contract (`PLAN=` / `PLAN_FILE=`) unchanged for Dewey inputs
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` on changed scripts; `markdown-review` on any changed markdown; findings fixed
 
 ---
 

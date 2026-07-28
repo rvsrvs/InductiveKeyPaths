@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [Plan 3.8 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.8 (Date-Slug Plan Naming & Label↔Version Binding — see plan overview).
+**Phase goal:** Define the date-slug grammar and make the shared plan-id resolver dual-form, so every downstream consumer resolves either label form through one place.
+
+### Added
+
+- `.claude/scripts/tests/parse-plan-id.bats` — a bats suite for the dual-form resolver: Dewey forms (`3`, `2.2`, `3.5`, `2.1.3`) resolve to bare `PlanN.md` exactly as before; date-slug forms (`2026-07-27-affine-traversal`) resolve to a bare `<slug>.md`; malformed inputs (`3.x`, un-zero-padded `2026-7-1-x`, title-less `2026-07-27`, uppercase slug, `Plan3`, wrong arg count) are rejected with exit 1; and `--slugify` cases (spaces, punctuation runs, leading/trailing separators, internal digits) are asserted exactly. 18 tests, all pass.
+
+### Changed
+
+- `.claude/scripts/parse-plan-id.sh` — extended from Dewey-only to dual-form. Branches on two anchored, mutually-exclusive regexes: `^[0-9]+(\.[0-9]+)*$` (Dewey, deprecated) → `PlanN.md`, and `^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$` (date-slug) → `<slug>.md`; neither → the existing usage error. The `PLAN_FILE` output stays the **bare** filename (no `plans/` prefix) so the two existing callers (`plan-final-tag.sh`, `plan-review/SKILL.md`) that prepend `plans/` themselves are unbroken. Added a `slugify` helper exposed via a `--slugify <title>` mode — the deterministic title→kebab rule (lowercase, collapse non-alphanumeric runs to a single hyphen, trim leading/trailing hyphens) reused by the Phase 2 generator and the Phase 5 retrofit mapper. Added `set -euo pipefail`.
+- `.claude/scripts/tests/run-tests.sh` — registered the new `parse-plan-id.bats` suite in the shared-scripts runner.
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, public API, or `.swift` file touched (regression contract holds). Per the plan's Global Constraints the code-review gate is `/script-review` on the changed script: `shellcheck --severity=style` clean, `shfmt -d -i 4 -ci` no diff, structural checks pass (all error messages to stderr, `set -euo pipefail` present, no `cd`, no embedded interpreter, no decision function so route-verify is skipped), and the new bats suite ships in the same commit (18/18 pass; full shared-scripts runner 42/42). No markdown was changed beyond the plan checklist and CHANGELOG, so `/markdown-review` has no source-doc target. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) no Agent/subagent-dispatch tool is available to this per-phase run, so the pre-flight Phase Scout orientation was performed inline (plan file + CHANGELOG + learnings read directly) rather than via a dispatched subagent; (3) the new bats suite lives under the shared `.claude/scripts/tests/` directory (where `parse-plan-id.sh` lives) rather than a skill-local `tests/`, since the resolver is a shared repo script, not a skill script — the plan's `tests/parse-plan-id.bats` name is satisfied there and wired into the existing `run-tests.sh`; (4) `set -euo pipefail` was added to satisfy the `/script-review` structural Must-fix even though the resolver is invoked as a subprocess and its output `eval`'d by callers — it is harmless here because `${1:-}` is guarded and the script only reads args; (5) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the bash/markdown gate — the regression contract was verified via `git status` instead.
+
 ## [Plan 3.8 — Phase 0] — 2026-07-27
 
 ### Context
