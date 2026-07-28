@@ -1,0 +1,467 @@
+#!/opt/homebrew/bin/bash
+# plan-project.sh — the READ path over git-bug for the plan-tracking CRDT DAG
+# (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 3).
+#
+# Every human/tool-facing view is a PROJECTION of the git-bug graph, never stored
+# state (Decision Log D6): a plan is a `kind:plan` bug, each phase (DAG node) is a
+# comment whose write-once header encodes `node`/`deps`, and per-phase status is a
+# `phase/<slug>:<state>` label. This script reconstructs that graph from the bug
+# JSON and renders three views:
+#
+#   plan <id>   → plans/<slug>.md   — a topo-sorted phase-list with a
+#                                     Phases-at-a-glance table and per-phase
+#                                     sections; checklist markers derived from
+#                                     status. Byte-stable output (D6).
+#   index       → plans/INDEX.md    — one row per kind:plan bug (slug, title,
+#                                     version/tag from landed: + tag, status),
+#                                     replacing the hand-maintained table (D7).
+#   ready <id>  → stdout            — the READY set (a node is ready iff all its
+#                                     deps are complete) and the BLOCKED set
+#                                     (each with its first blocking dep).
+#
+# The grammar (labels + comment headers) is delegated to plan-labels.sh — this
+# script owns only the projection, never a second copy of the grammar. It reads
+# only `kind:plan` bugs, via the canonical filter blessed by the Phase 0 spike:
+#   git bug bug --format json | jq 'map(select(any(.labels[]?; . == "kind:plan")))'
+# The `.labels[]?` guard tolerates git-bug's null-labels shape for an unlabelled bug.
+#
+# Encoding uses labels + comments + status only — no git-bug metadata-set (D4).
+#
+# Usage
+# -----
+#   plan-project.sh plan <id> [--stdout]
+#       → render the plan's phase-list markdown. Writes plans/<slug>.md by
+#         default; --stdout prints it instead (so a diff/idempotency check needs
+#         no file). The <slug> is the bug's slug: label.
+#
+#   plan-project.sh index [--stdout]
+#       → render plans/INDEX.md from every kind:plan bug. --stdout prints instead.
+#
+#   plan-project.sh ready <id>
+#       → print the ready/blocked partition to stdout, one node per line:
+#           READY  <node>
+#           BLOCKED <node> (waiting on <dep>)
+#         plus a trailing summary count. Ordering is the topo order (stable).
+#
+# Exit: 0 on success; 1 on bad arguments or a bug that is not kind:plan.
+
+# This script emits MARKDOWN: every single-quoted printf-format below contains
+# literal backticks (markdown code spans like `kind:plan`), never a shell command
+# substitution. SC2016 (unexpanded expression in single quotes) is therefore a
+# file-wide false positive; the script never uses `…` for command substitution.
+# shellcheck disable=SC2016
+
+set -euo pipefail
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly LABELS="$DIR/plan-labels.sh"
+
+# The GitHub release-tag URL base for the INDEX Tag column (matches the existing
+# hand-maintained INDEX rows and plan-index.sh's tag_url convention).
+readonly TAG_URL_BASE="https://github.com/rvsrvs/InductiveKeyPaths/releases/tag"
+
+die() {
+    echo "Error: $1" >&2
+    exit 1
+}
+
+# --- git-bug reads ----------------------------------------------------------
+
+# plan_json <id> — the full `show --format json` for a bug, asserted kind:plan.
+# Exits 1 if the bug is missing its kind:plan discriminator (D3): the read path
+# never projects a non-plan bug.
+plan_json() {
+    local id="$1" json
+    json="$(git bug bug show "$id" --format json)" || die "no such bug: $id"
+    printf '%s' "$json" |
+        jq -e 'any(.labels[]?; . == "kind:plan")' >/dev/null ||
+        die "bug $id is not a kind:plan bug"
+    printf '%s' "$json"
+}
+
+# all_plan_ids — every kind:plan bug id, one per line (the canonical projector
+# filter). Empty output when no plan-bug exists.
+all_plan_ids() {
+    git bug bug --format json |
+        jq -r 'map(select(any(.labels[]?; . == "kind:plan"))) | .[].id'
+}
+
+# --- graph reconstruction ---------------------------------------------------
+# A plan's graph is reconstructed entirely from its bug JSON:
+#   - nodes + edges: every comment whose first line is a well-formed node header
+#     (the create-message overview, which has no header, is skipped).
+#   - status: the phase/<node>:<state> labels.
+# These functions read one plan's JSON (passed on stdin) so a single git-bug read
+# feeds the whole projection.
+
+# emit_bodies <<<json — every comment body, each terminated by a NUL, so a reader
+# can iterate whole multi-line bodies without ambiguity. A phase comment body is
+# multi-line, and `jq -r '.comments[].message'` would flatten the boundary between
+# comments; base64-encoding each message to a single token, decoding it, and
+# NUL-delimiting keeps each whole body intact for header parsing. Every body
+# consumer (node_slugs, node_deps, node_body) shares this one decode path.
+emit_bodies() {
+    jq -r '.comments[]?.message | @base64' |
+        while IFS= read -r b64; do
+            printf '%s' "$b64" | base64 --decode
+            printf '\0'
+        done
+}
+
+# node_slugs <<<json — every phase node's slug, in COMMENT order (git-bug returns
+# comments oldest-first), one per line. A comment with no valid header (e.g. the
+# create-message overview) is skipped.
+node_slugs() {
+    local json body slug
+    json="$(cat)"
+    while IFS= read -r -d '' body; do
+        [[ -n "$body" ]] || continue
+        slug="$(bash "$LABELS" parse-header --node "$body" 2>/dev/null)" || continue
+        printf '%s\n' "$slug"
+    done < <(printf '%s' "$json" | emit_bodies)
+}
+
+# split_deps <comma-list> — print each dep on its own line (empty input → no
+# output). Central so no caller re-implements the split; crucially it uses a
+# here-string, which guarantees the trailing newline `read` needs, so the LAST
+# dep in a newline-free comma list is never dropped.
+split_deps() {
+    local list="$1" d
+    [[ -n "$list" ]] || return 0
+    while IFS= read -r d; do
+        [[ -n "$d" ]] && printf '%s\n' "$d"
+    done < <(tr ',' '\n' <<<"$list")
+}
+
+# node_deps <<<json <node> — the comma-joined deps of <node> (empty if none or if
+# the node is absent).
+node_deps() {
+    local json="$1" node="$2" body deps
+    while IFS= read -r -d '' body; do
+        [[ "$(bash "$LABELS" parse-header --node "$body" 2>/dev/null)" == "$node" ]] || continue
+        deps="$(bash "$LABELS" parse-header --deps "$body" 2>/dev/null)" || deps=""
+        printf '%s' "$deps"
+        return 0
+    done < <(printf '%s' "$json" | emit_bodies)
+}
+
+# node_body <<<json <node> — the phase markdown of <node> (the comment with the
+# node's header stripped), or empty if absent.
+node_body() {
+    local json="$1" node="$2" body rest
+    while IFS= read -r -d '' body; do
+        [[ "$(bash "$LABELS" parse-header --node "$body" 2>/dev/null)" == "$node" ]] || continue
+        # Drop the first physical line (the write-once header) and the single
+        # newline that follows it, keeping the rest of the body verbatim. Pure
+        # parameter expansion — portable, no GNU-vs-BSD sed divergence.
+        rest="${body#*$'\n'}"
+        # If the body was header-only (no newline), the strip is a no-op and the
+        # remaining text is still the header — treat that as an empty body.
+        [[ "$rest" == "$body" ]] && rest=""
+        printf '%s' "$rest"
+        return 0
+    done < <(printf '%s' "$json" | emit_bodies)
+}
+
+# node_state <<<json <node> — the phase's status word (not-started by default when
+# no phase/<node>:* label exists).
+node_state() {
+    local json="$1" node="$2" state
+    state="$(printf '%s' "$json" |
+        jq -r --arg p "phase/$node:" '.labels[]? | select(startswith($p)) | sub("^" + $p; "")' |
+        head -n1)"
+    printf '%s' "${state:-not-started}"
+}
+
+# state_marker <state> — the plan-checklist marker for a status word.
+# not-started → [ ]   in-progress → [~]   complete → [x]   blocked → [!]
+state_marker() {
+    case "$1" in
+        complete) printf '[x]' ;;
+        in-progress) printf '[~]' ;;
+        blocked) printf '[!]' ;;
+        *) printf '[ ]' ;;
+    esac
+}
+
+# --- topological sort -------------------------------------------------------
+# Kahn's algorithm with a STABLE tie-break: whenever more than one node is ready,
+# the lexically-smallest slug is emitted next. This makes the order — and thus the
+# rendered markdown — deterministic and byte-stable regardless of comment order or
+# git-bug's internal ordering (D6 idempotency). A cycle (leftover nodes with a
+# non-zero in-degree) is a grammar error and aborts.
+#
+# Input: JSON on $1, and a newline list of all node slugs on $2.
+# Output: the nodes in topo order, one per line.
+topo_sort() {
+    local json="$1" nodes="$2"
+    local -a all=()
+    local n
+    while IFS= read -r n; do
+        [[ -n "$n" ]] && all+=("$n")
+    done <<<"$nodes"
+    ((${#all[@]} > 0)) || return 0
+
+    # Build the dep map (indegree + adjacency) from each node's deps. An edge
+    # dep → node means node depends on dep, so node's indegree counts its deps.
+    local -A indeg=() deps_of=()
+    for n in "${all[@]}"; do
+        deps_of["$n"]="$(node_deps "$json" "$n")"
+        indeg["$n"]=0
+    done
+    for n in "${all[@]}"; do
+        local d
+        while IFS= read -r d; do
+            # Only count deps that are real nodes in this plan; a dangling dep
+            # reference is ignored for ordering (round-trip validation, Phase 4,
+            # is where structural faithfulness is asserted).
+            [[ -n "${indeg[$d]+x}" ]] || continue
+            indeg["$n"]=$((indeg["$n"] + 1))
+        done < <(split_deps "${deps_of[$n]}")
+    done
+
+    # Kahn's loop with a lexical tie-break for determinism.
+    local -a emitted=()
+    local emitted_count=0 total=${#all[@]}
+    while ((emitted_count < total)); do
+        # Collect every zero-indegree, not-yet-emitted node, pick the smallest.
+        local -a ready=()
+        for n in "${all[@]}"; do
+            [[ "${indeg[$n]}" == "-1" ]] && continue # already emitted sentinel
+            ((indeg["$n"] == 0)) && ready+=("$n")
+        done
+        ((${#ready[@]} > 0)) || die "plan graph has a cycle (or an unsatisfiable dep); cannot topo-sort"
+        local next
+        next="$(printf '%s\n' "${ready[@]}" | LC_ALL=C sort | head -n1)"
+        emitted+=("$next")
+        emitted_count=$((emitted_count + 1))
+        indeg["$next"]=-1 # mark emitted
+        # Decrement the indegree of every node that depends on $next.
+        for n in "${all[@]}"; do
+            [[ "${indeg[$n]}" == "-1" ]] && continue
+            local d
+            while IFS= read -r d; do
+                [[ "$d" == "$next" ]] && indeg["$n"]=$((indeg["$n"] - 1))
+            done < <(split_deps "${deps_of[$n]}")
+        done
+    done
+    printf '%s\n' "${emitted[@]}"
+}
+
+# --- plan bug metadata ------------------------------------------------------
+
+# label_value <<<json <prefix> — the suffix of the first label starting with
+# <prefix> (e.g. slug: → the slug), or empty.
+label_value() {
+    local json="$1" prefix="$2"
+    printf '%s' "$json" |
+        jq -r --arg p "$prefix" '.labels[]? | select(startswith($p)) | sub("^" + $p; "")' |
+        head -n1
+}
+
+# --- plan <id> --------------------------------------------------------------
+render_plan() {
+    local json="$1"
+    local slug title release landed
+    slug="$(label_value "$json" "slug:")"
+    [[ -n "$slug" ]] || die "plan-bug has no slug: label; cannot name the projection"
+    title="$(printf '%s' "$json" | jq -r '.title')"
+    release="$(label_value "$json" "release:")"
+    landed="$(label_value "$json" "landed:")"
+
+    local nodes order
+    nodes="$(printf '%s' "$json" | node_slugs)"
+    order="$(topo_sort "$json" "$nodes")"
+
+    # H1 + release/landed header block.
+    printf '# %s\n\n' "$title"
+    printf '> **Release:** %s\n' "${release:-_unset_}"
+    if [[ -n "$landed" ]]; then
+        printf '> **Landed:** %s\n' "$landed"
+    else
+        printf '> **Landed:** _assigned at land_\n'
+    fi
+    printf '\n> Generated projection of the `kind:plan` git-bug graph — do not edit by hand.\n'
+    printf '> Regenerate with `plan-project.sh plan <id>`; edit the bug, not this file.\n\n'
+    printf -- '---\n\n'
+
+    # Phases-at-a-glance table.
+    printf '## Phases at a Glance\n\n'
+    printf '| Phase | Status |\n|---|---|\n'
+    local n state marker
+    while IFS= read -r n; do
+        [[ -n "$n" ]] || continue
+        state="$(node_state "$json" "$n")"
+        marker="$(state_marker "$state")"
+        printf '| %s | %s %s |\n' "$n" "$marker" "$state"
+    done <<<"$order"
+    printf '\n'
+
+    # Per-phase sections, in topo order.
+    while IFS= read -r n; do
+        [[ -n "$n" ]] || continue
+        state="$(node_state "$json" "$n")"
+        marker="$(state_marker "$state")"
+        local deps body
+        deps="$(node_deps "$json" "$n")"
+        body="$(node_body "$json" "$n")"
+        printf -- '---\n\n'
+        printf '## Phase `%s` — %s\n\n' "$n" "$marker"
+        if [[ -n "$deps" ]]; then
+            printf '> **Depends on:** %s\n\n' "$deps"
+        else
+            printf '> **Depends on:** _none (root)_\n\n'
+        fi
+        # The phase body is the comment markdown verbatim; trim a trailing blank.
+        printf '%s\n\n' "${body}"
+    done <<<"$order"
+}
+
+cmd_plan() {
+    local id="" to_stdout=false
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --stdout) to_stdout=true && shift ;;
+            -*) die "plan: unknown flag '$1'" ;;
+            *) id="$1" && shift ;;
+        esac
+    done
+    [[ -n "$id" ]] || die "plan: a plan-bug id is required"
+
+    local json out slug
+    json="$(plan_json "$id")"
+    slug="$(label_value "$json" "slug:")"
+    [[ -n "$slug" ]] || die "plan: plan-bug has no slug: label"
+    out="$(render_plan "$json")"
+
+    if $to_stdout; then
+        printf '%s' "$out"
+        printf '\n'
+    else
+        local repo dest
+        repo="$(git rev-parse --show-toplevel)"
+        dest="$repo/plans/$slug.md"
+        printf '%s' "$out" >"$dest"
+        printf '\n' >>"$dest"
+        echo "Wrote $dest" >&2
+    fi
+}
+
+# --- index ------------------------------------------------------------------
+render_index() {
+    printf '# InductiveKeyPath — Plans Index\n\n'
+    printf '> Generated projection of every `kind:plan` git-bug — do not edit by hand.\n'
+    printf '> Regenerate with `plan-project.sh index`.\n\n'
+    printf '| Plan | Title | Version | Status | Tag |\n'
+    printf '|---|---|---|---|---|\n'
+
+    # Collect (slug, title, version, status, tag-cell) per plan, then emit sorted
+    # by slug (date-slugs order chronologically by their leading date).
+    local -a rows=()
+    local id json slug title landed status version tagcell link
+    while IFS= read -r id; do
+        [[ -n "$id" ]] || continue
+        json="$(git bug bug show "$id" --format json)"
+        slug="$(label_value "$json" "slug:")"
+        [[ -n "$slug" ]] || continue
+        title="$(printf '%s' "$json" | jq -r '.title')"
+        landed="$(label_value "$json" "landed:")"
+        if [[ -n "$landed" ]]; then
+            status="complete"
+            version="$landed"
+            tagcell="[${landed}](${TAG_URL_BASE}/${landed})"
+        else
+            status="in-progress"
+            version="— (pending)"
+            tagcell="—"
+        fi
+        link="[${slug}](${slug}.md)"
+        # Store slug as a sort key prefix, tab-separated from the row text.
+        rows+=("${slug}"$'\t'"| ${link} | ${title} | ${version} | ${status} | ${tagcell} |")
+    done < <(all_plan_ids)
+
+    if ((${#rows[@]} > 0)); then
+        printf '%s\n' "${rows[@]}" | LC_ALL=C sort | cut -f2-
+    fi
+}
+
+cmd_index() {
+    local to_stdout=false
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --stdout) to_stdout=true && shift ;;
+            *) die "index: unknown argument '$1'" ;;
+        esac
+    done
+    local out
+    out="$(render_index)"
+    if $to_stdout; then
+        printf '%s\n' "$out"
+    else
+        local repo dest
+        repo="$(git rev-parse --show-toplevel)"
+        dest="$repo/plans/INDEX.md"
+        printf '%s\n' "$out" >"$dest"
+        echo "Wrote $dest" >&2
+    fi
+}
+
+# --- ready <id> -------------------------------------------------------------
+# A node is READY iff every one of its deps is `complete` and the node itself is
+# not yet complete. A not-complete node with an incomplete dep is BLOCKED (on the
+# first such dep, in topo order). Completed nodes appear in neither set.
+cmd_ready() {
+    local id="${1:-}"
+    [[ -n "$id" ]] || die "ready: a plan-bug id is required"
+    local json nodes order
+    json="$(plan_json "$id")"
+    nodes="$(printf '%s' "$json" | node_slugs)"
+    order="$(topo_sort "$json" "$nodes")"
+
+    local n state deps d dep_state blocking ready_count=0 blocked_count=0
+    while IFS= read -r n; do
+        [[ -n "$n" ]] || continue
+        state="$(node_state "$json" "$n")"
+        [[ "$state" == "complete" ]] && continue
+        deps="$(node_deps "$json" "$n")"
+        blocking=""
+        while IFS= read -r d; do
+            dep_state="$(node_state "$json" "$d")"
+            if [[ "$dep_state" != "complete" ]]; then
+                blocking="$d"
+                break
+            fi
+        done < <(split_deps "$deps")
+        if [[ -n "$blocking" ]]; then
+            printf 'BLOCKED %s (waiting on %s)\n' "$n" "$blocking"
+            blocked_count=$((blocked_count + 1))
+        else
+            printf 'READY %s\n' "$n"
+            ready_count=$((ready_count + 1))
+        fi
+    done <<<"$order"
+    printf '# %d ready, %d blocked\n' "$ready_count" "$blocked_count"
+}
+
+main() {
+    local sub="${1:-}"
+    shift || true
+    case "$sub" in
+        plan) cmd_plan "$@" ;;
+        index) cmd_index "$@" ;;
+        ready) cmd_ready "$@" ;;
+        "" | -h | --help)
+            sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
+            exit 1
+            ;;
+        *)
+            die "unknown subcommand '$sub' (expected: plan|index|ready)"
+            ;;
+    esac
+}
+
+# Run only when executed directly; a `source` (bats) leaves the functions
+# callable for direct unit testing (mirrors plan-bug.sh).
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi

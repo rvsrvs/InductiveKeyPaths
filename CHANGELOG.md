@@ -14,6 +14,26 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (git-bug CRDT DAG) — Phase 3] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Generate every human/tool-facing view from the git-bug graph — the per-plan phase-list markdown, the index, and a ready/blocked report — idempotently.
+
+### Added
+
+- `.claude/scripts/plan-project.sh` — the READ path (projector) over git-bug. Three subcommands, each a projection of the `kind:plan` graph (never stored state, D6), reusing the Phase 1 grammar (`plan-labels.sh`) instead of re-encoding it: `plan <id>` reconstructs nodes (comment headers), edges (`deps`), and status (`phase/<slug>:*` labels), **topologically sorts** them with a stable lexical tie-break (byte-stable output), and renders `plans/<slug>.md` — a Phases-at-a-glance table plus per-phase sections with `[ ]/[~]/[x]/[!]` markers derived from status; `index` renders `plans/INDEX.md` from every `kind:plan` bug with Version/Tag columns derived from the `landed:` label (D7); `ready <id>` prints the READY/BLOCKED partition (a node is ready iff every dep is `complete`). Reads only `kind:plan` bugs via the canonical filter blessed by the Phase 0 spike and rejects a non-plan bug. Multi-line phase-comment bodies are decoded through a shared NUL-delimited `emit_bodies` path (base64 round-trip) so each whole body survives header parsing; a `split_deps` helper guarantees the trailing newline `read` needs so the last comma-separated dep is never dropped. `--stdout` on `plan`/`index` prints instead of writing, making the idempotency diff file-free. Encoding uses labels + comments + status only (D4).
+- `.claude/scripts/tests/plan-project.bats` — 14 cases: argument/dispatch guards; the read-path discriminator (a `kind:bug` bug is rejected by `plan` and `ready`); **byte-idempotency** of `plan` and `index` across repeated runs (D6); the file-write path; the **ready-set partition** on a two-root fixture DAG (`route-verify`-style — asserts the exact READY/BLOCKED sets and that completing a phase unblocks its dependent); topo order respecting dependency edges; status-derived checklist markers (including `blocked` → `[!]`); and the pending-vs-landed INDEX row shape. The write path (`plan-bug.sh`) builds each fixture graph, so the suite exercises both scripts together; git-bug fixtures `skip` when git-bug is absent.
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-project.bats` suite (full harness 128/128 green).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck --severity=style` clean, `shfmt -i 4 -ci` clean, all bats suites pass (128/128). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) the topo-sort tie-break is the lexically-smallest ready node, chosen so the rendered markdown is deterministic regardless of git-bug's comment order; (4) the INDEX Tag-column URL base reuses the existing `https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/<version>` convention from the hand-maintained INDEX and `plan-index.sh`; (5) a resolved SC2016 file-wide false positive (single-quoted `printf` formats contain literal markdown backticks, never command substitution) is suppressed with one documented `# shellcheck disable`; (6) no matching prior-attempt stash existed, so the phase was implemented fresh; (7) no subagent-dispatch tool was available to this per-phase run, so the Phase Scout orientation was performed inline.
+
 ## [Plan (git-bug CRDT DAG) — Phase 2] — 2026-07-28
 
 ### Context
@@ -4403,7 +4423,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–2 complete) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–3 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -426,11 +426,11 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `plan-project.sh plan/index/ready` implemented; reads only `kind:plan` bugs
-- [ ] Phase-list `.md` and `INDEX.md` render from the graph; version/tag columns derived (D7)
-- [ ] Verified by — `plan-project.bats`: idempotent projection (byte-stable) + ready-set partition fixture (`route-verify`-style)
-- [ ] `shellcheck` clean; `shfmt` applied; bats suite passes
-- [ ] `script-review` on the script; `markdown-review` on any generated-doc conventions; findings fixed
+- [x] `plan-project.sh plan/index/ready` implemented; reads only `kind:plan` bugs
+- [x] Phase-list `.md` and `INDEX.md` render from the graph; version/tag columns derived (D7)
+- [x] Verified by — `plan-project.bats`: idempotent projection (byte-stable) + ready-set partition fixture (`route-verify`-style)
+- [x] `shellcheck` clean; `shfmt` applied; bats suite passes
+- [x] `script-review` on the script; `markdown-review` on any generated-doc conventions; findings fixed
 
 ---
 
