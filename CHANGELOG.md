@@ -14,6 +14,26 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (git-bug CRDT DAG) — Phase 2] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Provide the write path over `git bug` — create a plan-bug, add phase nodes, flip phase status, and land — each mutating call wrapped in a bounded lock-retry.
+
+### Added
+
+- `.claude/scripts/plan-bug.sh` — the WRITE path over git-bug. Four subcommands, each pure git-bug orchestration that reuses the Phase 1 grammar (`plan-labels.sh`) and land-time versioning (`tag-release.sh` → `next-version.sh`) rather than re-implementing them: `new` creates a `kind:plan` bug and stamps `slug:`/`type:` (default `swift-macro`)/`release:`; `phase-add` appends a phase-node comment whose write-once `<!-- node --><!-- deps -->` header is validated before write and stamps `phase/<slug>:not-started` (idempotent per plan+node); `phase-status` flips the status via a pure label op that keeps exactly one `phase/<slug>:*` label (idempotent — the current state is a no-op); `land` reads the `release:` label, computes+tags the version with a `plan:<bug-id>` trailer (D7), stamps `landed:<X.Y.Z>`, and closes the bug. Encoding uses labels + comments + status only (D4). Every mutating `git bug` call runs through `with_gitbug_lock`, a bounded retry that mirrors `tag-release.sh`'s collision-retry — retrying only the store-lock signature and failing fast on any other error (Risk-2, D5). A `BASH_SOURCE`/`$0` guard leaves the functions callable when sourced so the wrapper is tested in place.
+- `.claude/scripts/tests/plan-bug.bats` — 17 cases: argument/grammar guards; the `with_gitbug_lock` retry (retries a lock error then succeeds; does not retry a non-lock error); and the headline `new → phase-add → phase-status → land` round trip against a hermetic git-bug repo asserting the full resulting label set, the phase-node comment headers, the annotated tag with its `plan:<id>` trailer, and the closed status. git-bug fixtures `skip` when git-bug is absent; a local `git push`/`fetch` shim keeps `land` off the network.
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-bug.bats` suite (full harness 114/114 green).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck --severity=style` clean, `shfmt -i 4 -ci` clean, all bats suites pass (114/114). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) `land` delegates the concrete `git tag` to the reused `tag-release.sh` (compute → tag → push → retry), so the script is callable but its master-merge wiring is Phase 5's job — matching the "tags land on master merge commits, not worktree branches" rule; (4) no subagent-dispatch tool is available to this per-phase run, so the Phase Scout orientation was performed inline.
+
 ## [Plan (git-bug CRDT DAG) — Phase 1] — 2026-07-28
 
 ### Context
@@ -4383,7 +4403,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–1 complete) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–2 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

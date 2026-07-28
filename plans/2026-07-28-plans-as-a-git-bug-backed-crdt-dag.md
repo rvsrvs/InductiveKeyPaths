@@ -384,12 +384,12 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `new` / `phase-add` / `phase-status` / `land` implemented over `git bug`, labels/comments/status only
-- [ ] `land` reuses `next-version.sh`; tag carries `plan:<bug-id>` trailer; `landed:` stamped; bug closed
-- [ ] `with-gitbug-lock` retry wrapper wraps all mutating calls
-- [ ] Verified by — `plan-bug.bats` (create→phase-add→status→land round trip on a fixture repo asserts the resulting label/comment/tag set)
-- [ ] `shellcheck` clean; `shfmt` applied; bats suite passes
-- [ ] `script-review` on the scripts; findings fixed
+- [x] `new` / `phase-add` / `phase-status` / `land` implemented over `git bug`, labels/comments/status only
+- [x] `land` reuses `next-version.sh`; tag carries `plan:<bug-id>` trailer; `landed:` stamped; bug closed
+- [x] `with-gitbug-lock` retry wrapper wraps all mutating calls
+- [x] Verified by — `plan-bug.bats` (create→phase-add→status→land round trip on a fixture repo asserts the resulting label/comment/tag set)
+- [x] `shellcheck` clean; `shfmt` applied; bats suite passes
+- [x] `script-review` on the scripts; findings fixed
 
 ---
 
