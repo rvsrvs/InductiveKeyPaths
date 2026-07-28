@@ -1,5 +1,6 @@
 # Plan 2.11 — Standalone GitHub Wiki Repo
 
+> **Landed:** 0.2.11
 > **Version target:** `0.2.11`
 > **Depends on:** `0.2.10` *(version lineage only — see Phase 1 Prerequisites)*
 

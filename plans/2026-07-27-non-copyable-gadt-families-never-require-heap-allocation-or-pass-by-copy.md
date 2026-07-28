@@ -1,5 +1,6 @@
 # Plan 3.1 — Non-Copyable `@GADT` Families: Never Require Heap Allocation or Pass-by-Copy
 
+> **Landed:** 0.3.1
 > **Version target:** `0.3.1`
 > **Depends on:** `0.3.0`
 

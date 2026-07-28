@@ -1,5 +1,6 @@
 # InductiveKeyPath — Plan 2: InductiveCasePath + @Prism
 
+> **Landed:** 0.2.0
 > **Version target:** `0.2.0`
 > **Depends on:** `0.1.0`
 

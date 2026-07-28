@@ -1,5 +1,6 @@
 # Plan 3 — InductiveWritableKeyPath: Read-Write Lenses
 
+> **Landed:** 0.3.0
 > **Version target:** `0.3.0`
 > **Depends on:** `0.2.15` (series tip; library baseline `0.2.14`, the `@GADT` self-hosting release)
 

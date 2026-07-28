@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [Plan 3.8 — Phase 5] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan 3.8 (Date-Slug Plan Naming & Label↔Version Binding — see plan overview).
+**Phase goal:** Rename the historical plan files on this branch to date-slugs, stamp each with its historical `Landed:` version, and repair every cross-reference — with a gate proving nothing dangles. Tags are untouched.
+
+### Added
+
+- `.claude/scripts/retrofit-plan-names.sh` — deterministic retrofit mapper. For each `plans/Plan<ID>.md` present on this branch it derives `<tag-creation-date>-<slugify(H1-title)>`, where the date is the plan's version tag's `creatordate:short` and the version is the legacy binding `Plan N → 0.N.0` / `Plan N.M → 0.N.M`. Dry-run by default (prints the `old → new (version)` map); `--apply` performs `git mv` and stamps `> **Landed:** X.Y.Z` = the existing tag. `Plan3.8.md` (the Dewey boundary, D6) and any plan whose derived version has no tag (still unlanded) are skipped. The `Landed:` stamp has three anchor modes so it never splits a header blockquote (markdownlint MD028): after a `> **Release:**` line when present, else prepended into an existing header blockquote, else as its own blockquote after the H1.
+- `.claude/scripts/tests/retrofit-plan-names.bats` — 13-case bats suite over throwaway fixture repos with date-pinned annotated tags: deterministic dry-run mapping (integer / sub-plan / `InductiveKeyPath — Plan N:` prefix forms), skips (D6 boundary, non-Dewey DRAFT, untagged), and `--apply` (git mv + all three Landed anchor modes + MD028-avoidance + idempotent re-stamp). Registered in `.claude/scripts/tests/run-tests.sh`.
+
+### Changed
+
+- `plans/Plan1.md` … `plans/Plan3.7.md` (26 files) — renamed via `git mv` to their date-slug labels and stamped with `> **Landed:** X.Y.Z` equal to their existing version tag. Prose, titles, and `# Plan N` H1s are otherwise unchanged (historical record). Plans 3.6 and 3.7 are included: they have landed (tags `0.3.6`/`0.3.7`), so the retrofit scope covers them; only `plans/Plan3.8.md` keeps its Dewey name (D6).
+- `plans/INDEX.md` — every retrofitted row's label column and file link updated to the date-slug; the Version column and release-tag links are unchanged (immutable release record). The `Plan3.8.md` row stays Dewey. Rows are ordered chronologically by slug date, matching the Phase 2 comparator.
+- `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats` — the seven cases that resolved real committed plan files by Dewey id (`Plan2.md`, `Plan2.15.md`, `Plan2.16.md` — now renamed) were converted to hermetic `setup_plan_named` fixtures, so the suite no longer depends on which plan files exist in the real `plans/` dir. Behaviour and assertions are unchanged; only the fixture source changed.
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, public API, or `.swift` file touched (regression contract holds; `git status` shows zero `.swift` changes). Per the plan's Global Constraints the code-review gate is `/script-review` (changed scripts) + `/markdown-review` (changed markdown): `shellcheck --severity=style` clean on `retrofit-plan-names.sh` + both bats files + `run-tests.sh`; `shfmt -d -i 4 -ci` no diff; structural checks pass (`set -euo pipefail` as the first executable line after the header comment — the sibling `parse-plan-id.sh` convention; errors to stderr; `REPO` via `git rev-parse`; `git -C "$REPO"` throughout; no bare `cd`; no embedded interpreter; no decision function so route-verify is skipped). `markdownlint-cli2` reports 0 issues on `INDEX.md` and all 26 stamped plans; `vale` is 0/0/0 on `INDEX.md`. The full `.claude` bats sweep is 255/255; `check-doc-links.sh` and `check-agents-claude-sync.sh` pass; the dangling-link gate returns only intentional legacy mentions (the `Plan3.8.md` boundary, Dewey tooling fixtures/examples, and historical plan-body prose — the latter left as the historical record per the plan's Non-Goals). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) no subagent-dispatch tool is available to this per-phase run, so the Phase Scout orientation and the review passes were performed inline (plan file, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed scripts/tests read directly); (3) Plans 3.6 and 3.7 are in retrofit scope — the plan's original non-goal excluded them as in-flight worktrees, but they have since landed (tags `0.3.6`/`0.3.7`), and the operator explicitly directed that landed 3.6/3.7 be included; the Phase 5 checklist line was updated to record the corrected scope; (4) only `plans/INDEX.md` carried live markdown file-links to renamed files — the remaining `Plan[0-9]*.md` mentions are historical prose in plan bodies (checklist text, commit-log excerpts, cross-plan references), Dewey tooling fixtures/examples/docs, and the `PROJECT.md`/`markdown-review` example strings that Phase 6 owns — none are broken links, so per the Non-Goals ("does not rewrite historical bodies beyond the Landed stamp and link fixes") they are left unchanged; (5) the historical-body `vale` errors/warnings surfaced by the deterministic linter are pre-existing prose on lines this phase did not touch — out of scope per the Non-Goals, not filed as bugs; (6) the seven real-file-dependent `plan-final-tag.bats` cases were rewired to hermetic fixtures rather than repointed at surviving plan files, since the retrofit exposed their fragile dependence on which plan files exist — this keeps "every existing bats suite still passes" (Unchanged behaviors) true without weakening any assertion; (7) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the bash/markdown gate.
+
 ## [Plan 3.8 — Phase 4] — 2026-07-27
 
 ### Context
@@ -4279,7 +4301,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
-| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–4 complete) |
+| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–5 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

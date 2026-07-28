@@ -1,6 +1,7 @@
 # Plan 3.4 — Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling
 
 > **Release:** patch
+> **Landed:** 0.3.4
 > **Version target:** assigned at land (release: patch) — expected `0.3.4` on top of `0.3.3`
 > **Depends on:** `0.3.3` (Plan 3.3 implemented and tagged) — **hard dependency**. Plan 3.4
 > touches three of the same surfaces Plan 3.3 edits (`context-review`, the `coding-standards`

@@ -1,5 +1,6 @@
 # Plan 2.16 — Scriptability Review + `script-extract` Skill
 
+> **Landed:** 0.2.16
 > **Version target:** `0.2.16`
 > **Depends on:** `0.2.15`
 

@@ -1,5 +1,6 @@
 # Plan 3.3 — Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling
 
+> **Landed:** 0.3.3
 > **Version target:** `0.3.3`
 > **Depends on:** `0.3.2` (Plan 3.2 implemented and tagged) — **hard dependency, SATISFIED**
 > (OQ1 resolved: gapless sequence). `0.3.2` is tagged on `master` (Plan 3.2 landed via PR #58);

@@ -1,5 +1,6 @@
 # Plan 2.9 — Catamorphism, Visitor Protocol, and @BorrowedWitness
 
+> **Landed:** 0.2.9
 > **Version target:** `0.2.9`
 > **Depends on:** `0.2.8`
 

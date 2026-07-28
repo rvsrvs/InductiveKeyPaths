@@ -1,5 +1,6 @@
 # Plan 2.12 — Meta-skills: Graph-Driven Skill Orchestration
 
+> **Landed:** 0.2.12
 > **Version target:** `0.2.12`
 > **Depends on:** `0.2.9` (last tagged release; Plans 2.10–2.11 are skill-only and carry no version bump)
 

@@ -1,5 +1,6 @@
 # Plan 2.6 — GADT KeyPath and CasePath Constructors
 
+> **Landed:** 0.2.6
 > **Version target:** `0.2.6`
 > **Depends on:** `0.2.5`
 

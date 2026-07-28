@@ -2,17 +2,35 @@
 # Tests for gh-pr-merge/scripts/plan-final-tag.sh — the extracted Step 3
 # plan-final detection + version-tag derivation.
 #
-# The script resolves plan files from the real repo `plans/` dir, so these
-# cases exercise stable committed plans: Plan2.md (integer, 9 phases) and
-# Plan2.16.md (Dewey sub-plan, 7 phases).
+# The script resolves plan files from the repo's `plans/` dir. To stay hermetic
+# and independent of which plan files happen to exist (the Plan 3.8 Phase 5
+# retrofit renamed the historical Dewey files to date-slugs), every case builds
+# its own throwaway fixture repo via setup_plan / setup_plan_named rather than
+# leaning on a real committed plan file.
 load 'lib/test-utils.bash'
+
+# setup_plan / setup_plan_named / teardown are defined further down; bats hoists
+# @test bodies at run time, so the helpers are in scope for the cases above too.
+
+# run_in_fixture <plan-final-tag args...>
+# Run the fixture's copy of plan-final-tag.sh from inside $TMP.
+run_in_fixture() {
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' $*"
+}
 
 # ---------------------------------------------------------------------------
 # Mid-plan phase: not final, no VERSION_TAG
 # ---------------------------------------------------------------------------
 
+# three_phase_body / nine_phase_body / seven_phase_body — legacy plan bodies
+# (no Release header, so the legacy Dewey VERSION_TAG path runs).
+three_phase_body() { printf '# Plan X\n\n## Phase 1 — A\n\n## Phase 2 — B\n\n## Phase 3 — C\n'; }
+nine_phase_body() { printf '# Plan X\n\n## Phase 1\n\n## Phase 2\n\n## Phase 3\n\n## Phase 4\n\n## Phase 5\n\n## Phase 6\n\n## Phase 7\n\n## Phase 8\n\n## Phase 9\n'; }
+seven_phase_body() { printf '# Plan X\n\n## Phase 1\n\n## Phase 2\n\n## Phase 3\n\n## Phase 4\n\n## Phase 5\n\n## Phase 6\n\n## Phase 7\n'; }
+
 @test "mid-plan phase: IS_PLAN_FINAL=false, no VERSION_TAG" {
-    run bash "$PLAN_FINAL_TAG" --plan 2.16 --phase 3
+    setup_plan_named "Plan2.16.md" "$(seven_phase_body)"
+    run_in_fixture --plan 2.16 --phase 3
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" IS_PLAN_FINAL)" = "false" ]
     [ -z "$(emitted "$output" VERSION_TAG)" ]
@@ -23,7 +41,8 @@ load 'lib/test-utils.bash'
 # ---------------------------------------------------------------------------
 
 @test "plan-final integer plan: IS_PLAN_FINAL=true, VERSION_TAG=0.2.0" {
-    run bash "$PLAN_FINAL_TAG" --plan 2 --phase 9
+    setup_plan_named "Plan2.md" "$(nine_phase_body)"
+    run_in_fixture --plan 2 --phase 9
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
     [ "$(emitted "$output" VERSION_TAG)" = "0.2.0" ]
@@ -34,7 +53,8 @@ load 'lib/test-utils.bash'
 # ---------------------------------------------------------------------------
 
 @test "plan-final Dewey sub-plan: IS_PLAN_FINAL=true, VERSION_TAG=0.2.16" {
-    run bash "$PLAN_FINAL_TAG" --plan 2.16 --phase 7
+    setup_plan_named "Plan2.16.md" "$(seven_phase_body)"
+    run_in_fixture --plan 2.16 --phase 7
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
     [ "$(emitted "$output" VERSION_TAG)" = "0.2.16" ]
@@ -45,7 +65,8 @@ load 'lib/test-utils.bash'
 # ---------------------------------------------------------------------------
 
 @test "PR title of 2.15 final reproduces 0.2.15" {
-    run bash "$PLAN_FINAL_TAG" --title "Plan 2.15 · Phase 9 — Commit & Tag"
+    setup_plan_named "Plan2.15.md" "$(nine_phase_body)"
+    run_in_fixture --title "'Plan 2.15 · Phase 9 — Commit & Tag'"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" PLAN)" = "2.15" ]
     [ "$(emitted "$output" PHASE)" = "9" ]
@@ -60,7 +81,8 @@ load 'lib/test-utils.bash'
 # ---------------------------------------------------------------------------
 
 @test "plan-level PR title reproduces 0.2.16 without a phase number" {
-    run bash "$PLAN_FINAL_TAG" --title "Plan 2.16 — scriptability review and script-extract skill (0.2.16)"
+    setup_plan_named "Plan2.16.md" "$(seven_phase_body)"
+    run_in_fixture --title "'Plan 2.16 — scriptability review and script-extract skill (0.2.16)'"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" PLAN)" = "2.16" ]
     [ "$(emitted "$output" TITLE_FORM)" = "plan-level" ]
@@ -179,7 +201,8 @@ setup_plan_named() {
 }
 
 @test "PLAN_LABEL for a Dewey plan is the PlanN file stem" {
-    run bash "$PLAN_FINAL_TAG" --plan 2.16 --phase 7
+    setup_plan_named "Plan2.16.md" "$(seven_phase_body)"
+    run_in_fixture --plan 2.16 --phase 7
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" PLAN_LABEL)" = "Plan2.16" ]
 }
@@ -207,7 +230,8 @@ setup_plan_named() {
 }
 
 @test "Dewey phase-level PR title still parses (regression for shifted groups)" {
-    run bash "$PLAN_FINAL_TAG" --title "Plan 2.15 · Phase 9 — Commit & Tag"
+    setup_plan_named "Plan2.15.md" "$(nine_phase_body)"
+    run_in_fixture --title "'Plan 2.15 · Phase 9 — Commit & Tag'"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" PLAN)" = "2.15" ]
     [ "$(emitted "$output" PHASE)" = "9" ]

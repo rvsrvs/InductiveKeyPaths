@@ -494,12 +494,12 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `retrofit-plan-names.sh` produces a deterministic dry-run mapping — **Verified by:** `tests/retrofit-plan-names.bats`
-- [ ] Renames applied via `git mv`, scoped to this-branch plans (3.6/3.7 untouched)
-- [ ] Each renamed file stamped `Landed:` = its existing tag; tags themselves unchanged
-- [ ] `INDEX.md` rows + all cross-reference links updated to slugs
-- [ ] Dangling-link grep gate returns only intentional legacy mentions
-- [ ] `shellcheck` clean; `shfmt` applied; `script-review` + `markdown-review`; findings fixed
+- [x] `retrofit-plan-names.sh` produces a deterministic dry-run mapping — **Verified by:** `tests/retrofit-plan-names.bats`
+- [x] Renames applied via `git mv`, scoped to landed this-branch plans (3.6/3.7 now landed and in scope; only `Plan3.8.md` boundary kept Dewey)
+- [x] Each renamed file stamped `Landed:` = its existing tag; tags themselves unchanged
+- [x] `INDEX.md` rows + all cross-reference links updated to slugs
+- [x] Dangling-link grep gate returns only intentional legacy mentions
+- [x] `shellcheck` clean; `shfmt` applied; `script-review` + `markdown-review`; findings fixed
 
 ---
 

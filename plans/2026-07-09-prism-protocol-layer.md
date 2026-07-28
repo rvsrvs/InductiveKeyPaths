@@ -1,5 +1,7 @@
 # InductiveKeyPath — Plan 1: Prism Protocol Layer
 
+> **Landed:** 0.1.0
+
 ## Overview
 
 This plan introduces sum-type optics (prisms) to the `InductiveKeyPath` protocol stack.
