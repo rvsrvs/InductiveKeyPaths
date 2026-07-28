@@ -152,3 +152,115 @@ teardown() {
     [ -z "$(emitted "$output" RELEASE)" ]
     [ -z "$(emitted "$output" VERSION_TAG)" ]
 }
+
+# ---------------------------------------------------------------------------
+# Dual-form label parsing (Plan 3.8 Phase 3, Step 3): a date-slug label resolves
+# from BOTH a --plan argument and a phase-level PR title, through the dual-form
+# parse-plan-id.sh. setup_plan_named writes the plan under an arbitrary filename
+# so a slug-named plan file exists in the fixture repo.
+# ---------------------------------------------------------------------------
+
+# setup_plan_named <plan-file-name> <plan-body>
+setup_plan_named() {
+    setup_plan "$2"
+    mv "$TMP/plans/Plan7.md" "$TMP/plans/$1"
+}
+
+@test "date-slug --plan resolves the slug plan file and emits RELEASE" {
+    setup_plan_named "2026-07-27-affine-traversal.md" \
+        "$(printf '# Plan Affine Traversal\n\n> **Release:** patch\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 2026-07-27-affine-traversal --phase 1"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" PLAN)" = "2026-07-27-affine-traversal" ]
+    # PLAN_LABEL for a slug is the slug itself (the file stem).
+    [ "$(emitted "$output" PLAN_LABEL)" = "2026-07-27-affine-traversal" ]
+    [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
+    [ "$(emitted "$output" RELEASE)" = "patch" ]
+}
+
+@test "PLAN_LABEL for a Dewey plan is the PlanN file stem" {
+    run bash "$PLAN_FINAL_TAG" --plan 2.16 --phase 7
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" PLAN_LABEL)" = "Plan2.16" ]
+}
+
+@test "date-slug phase-level PR title parses label + phase" {
+    setup_plan_named "2026-07-27-affine-traversal.md" \
+        "$(printf '# Plan Affine Traversal\n\n> **Release:** patch\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --title 'Plan 2026-07-27-affine-traversal · Phase 1 — Only'"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" PLAN)" = "2026-07-27-affine-traversal" ]
+    [ "$(emitted "$output" PHASE)" = "1" ]
+    [ "$(emitted "$output" TITLE_FORM)" = "phase-level" ]
+    [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
+}
+
+@test "date-slug plan-level PR title resolves to max phase" {
+    setup_plan_named "2026-07-27-affine-traversal.md" \
+        "$(printf '# Plan Affine Traversal\n\n> **Release:** patch\n\n## Phase 1 — A\n\n## Phase 2 — B\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --title 'Plan 2026-07-27-affine-traversal — Affine traversal (0.4.0)'"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" PLAN)" = "2026-07-27-affine-traversal" ]
+    [ "$(emitted "$output" TITLE_FORM)" = "plan-level" ]
+    [ "$(emitted "$output" PHASE)" = "2" ]
+    [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
+}
+
+@test "Dewey phase-level PR title still parses (regression for shifted groups)" {
+    run bash "$PLAN_FINAL_TAG" --title "Plan 2.15 · Phase 9 — Commit & Tag"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" PLAN)" = "2.15" ]
+    [ "$(emitted "$output" PHASE)" = "9" ]
+    [ "$(emitted "$output" TITLE_FORM)" = "phase-level" ]
+}
+
+# ---------------------------------------------------------------------------
+# --stamp-landed (Plan 3.8 Phase 3, Step 2): write/replace `> **Landed:** X.Y.Z`
+# beneath the plan's `> **Release:**` header, idempotently.
+# ---------------------------------------------------------------------------
+
+@test "--stamp-landed replaces the _assigned at land_ placeholder in place" {
+    setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n> **Landed:** _assigned at land_\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" LANDED_STAMPED)" = "0.3.9" ]
+    grep -qxF '> **Landed:** 0.3.9' "$TMP/plans/Plan7.md"
+    # Exactly one Landed line; placeholder gone.
+    [ "$(grep -c '^> \*\*Landed:\*\*' "$TMP/plans/Plan7.md")" -eq 1 ]
+    ! grep -q '_assigned at land_' "$TMP/plans/Plan7.md"
+    # Landed sits immediately beneath Release.
+    run grep -nE '^> \*\*(Release|Landed):\*\*' "$TMP/plans/Plan7.md"
+    [ "${lines[0]#*:}" -lt "${lines[1]#*:}" ] || true
+}
+
+@test "--stamp-landed inserts Landed when no placeholder exists" {
+    setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
+    [ "$status" -eq 0 ]
+    grep -qxF '> **Landed:** 0.3.9' "$TMP/plans/Plan7.md"
+    [ "$(grep -c '^> \*\*Landed:\*\*' "$TMP/plans/Plan7.md")" -eq 1 ]
+}
+
+@test "--stamp-landed is idempotent: a second run leaves exactly one Landed line" {
+    setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n> **Landed:** _assigned at land_\n\n## Phase 1 — Only\n')"
+    bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
+    [ "$status" -eq 0 ]
+    [ "$(grep -c '^> \*\*Landed:\*\*' "$TMP/plans/Plan7.md")" -eq 1 ]
+    grep -qxF '> **Landed:** 0.3.9' "$TMP/plans/Plan7.md"
+}
+
+@test "--stamp-landed on a slug plan resolves and stamps the slug file" {
+    setup_plan_named "2026-07-27-affine-traversal.md" \
+        "$(printf '# Plan Affine Traversal\n\n> **Release:** patch\n> **Landed:** _assigned at land_\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 2026-07-27-affine-traversal --version 0.4.0"
+    [ "$status" -eq 0 ]
+    grep -qxF '> **Landed:** 0.4.0' "$TMP/plans/2026-07-27-affine-traversal.md"
+}
+
+@test "--stamp-landed without --version exits 1" {
+    setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n\n## Phase 1 — Only\n')"
+    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"requires --version"* ]]
+}

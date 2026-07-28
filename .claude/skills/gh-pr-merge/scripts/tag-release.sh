@@ -2,10 +2,16 @@
 set -euo pipefail
 # tag-release.sh — compute the next version from a bump kind, tag HEAD, push to origin,
 # retrying if another plan-final merge grabbed the version first.
-# Usage: tag-release.sh --bump major|minor|patch --message "MSG" [--max-retries N]
+# Usage: tag-release.sh --bump major|minor|patch --message "MSG" [--plan-label LABEL] [--max-retries N]
+#
+# --plan-label binds the annotated tag back to the plan that produced it (Plan 3.8
+# D2, tag→plan direction). When supplied, a trailing `plan: <label>` trailer is
+# appended to the tag message after a blank line, making the label greppable from
+# the immutable tag object. The label may be a Dewey id (Plan3.8) or a date-slug.
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUMP=""
 MSG=""
+PLAN_LABEL=""
 RETRIES=5
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -15,6 +21,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --message)
             MSG="${2:-}"
+            shift 2
+            ;;
+        --plan-label)
+            PLAN_LABEL="${2:-}"
             shift 2
             ;;
         --max-retries)
@@ -31,6 +41,12 @@ done
     echo "Error: --bump and --message required" >&2
     exit 1
 }
+
+# Bind the tag back to its plan (tag→plan). The `plan:` trailer sits below a blank
+# line so it reads as a git trailer and stays greppable from the tag object.
+if [[ -n "$PLAN_LABEL" ]]; then
+    MSG="${MSG}"$'\n\n'"plan: ${PLAN_LABEL}"
+fi
 
 attempt=0
 while ((attempt < RETRIES)); do

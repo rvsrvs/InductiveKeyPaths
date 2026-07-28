@@ -44,8 +44,11 @@ Inspect the parsed values:
 bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-implement/scripts/parse-args.sh" <args>
 ```
 
-Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`, `VERSION`,
-`END_PHASE`, `PAUSE_BEFORE_PR`, `PAUSE_BEFORE_MERGE`, `RESUME_RUN_ID`.
+Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`,
+`END_PHASE`, `PAUSE_BEFORE_PR`, `PAUSE_BEFORE_MERGE`, `RESUME_RUN_ID`. No
+`VERSION` is emitted: the concrete release version is computed at land from the
+plan's `> **Release:** <kind>` header (Plan 3.2 land-time versioning), not from
+the plan label.
 
 ## Bug triage
 
@@ -178,24 +181,13 @@ the plan's final "Commit & Tag" phase:
 
 **If `isFinalPhase` is true:**
 
-  **Mark the plan complete in `plans/INDEX.md` first — before the PR — so it lands in the
-  same squash merge and never becomes a separate post-merge commit.** The tag link is
-  deterministic (the tag name is `VERSION`; the tag itself is created on the master commit by
-  `gh-pr-merge` after the merge, but its URL resolves once pushed):
-
-  ```bash
-  REPO=$(git rev-parse --show-toplevel)
-  SLUG=$(git -C "$REPO" remote get-url origin | sed -E 's#.*github\.com[:/]([^/]+/[^/.]+)(\.git)?$#\1#')
-  bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
-      complete "$PLAN" "https://github.com/$SLUG/releases/tag/$VERSION"
-  ```
-
-  Then commit the INDEX update on the worktree branch (Markdown-only — no build/test gates):
-
-  ```bash
-  git add plans/INDEX.md
-  git commit -m "plans/INDEX.md: mark Plan $PLAN complete"
-  ```
+  **The concrete version is not known until land** (Plan 3.2/3.8 land-time versioning): it is
+  computed by `gh-pr-merge` from the plan's `> **Release:** <kind>` header on top of origin's max
+  tag. So the `plans/INDEX.md` row is left at its `— (pending)` version (written by
+  `plan-index.sh add` when the plan was created) through the PR; `gh-pr-merge` fills the concrete
+  tag URL at land via `plan-index.sh complete` (Step 6 of that skill), using the `TAGGED=` value it
+  computes. Do **not** fabricate a version here — there is no `VERSION` to embed, and inventing one
+  would record a tag URL that may not match the tag assigned at land.
 
   If `PAUSE_BEFORE_PR` is true (the user passed `--pause-before-pr`):
     Report: "All phases committed and INDEX marked complete. Run `/git-push` and `/gh-pr-create` when ready."

@@ -35,9 +35,17 @@ set -euo pipefail
 #   plan-final-tag.sh --title "Plan 2.16 · Phase 7 — Commit & Tag"
 #   plan-final-tag.sh --title "Plan 3.1 — non-copyable .borrowed @GADT families (0.3.1)"
 #   plan-final-tag.sh --plan 2.16 --phase 7
+#   plan-final-tag.sh --stamp-landed --plan <label> --version X.Y.Z   (plan→tag binding)
+#
+# --stamp-landed mode (Plan 3.8 D2, plan→tag direction): resolve the plan file for
+# <label> and write/replace `> **Landed:** X.Y.Z` immediately beneath its
+# `> **Release:** <kind>` header line. The stamp is IDEMPOTENT — a re-run leaves
+# exactly one Landed line — so the concrete landed version is recorded in the plan
+# body itself, mirroring the `plan:` trailer tag-release.sh writes into the tag.
 #
 # Output (machine-readable, on stdout):
 #   PLAN=<M>
+#   PLAN_LABEL=<plan-file stem: PlanN for Dewey, the slug for a date-slug>
 #   PHASE=<N>
 #   MAX_PHASE=<highest phase in plan file>
 #   TITLE_FORM=phase-level|plan-level|explicit    # how PLAN/PHASE were resolved
@@ -57,7 +65,31 @@ set -euo pipefail
 usage() {
     echo "Usage: plan-final-tag.sh --title \"Plan M · Phase N — <Title>\"" >&2
     echo "       plan-final-tag.sh --plan M --phase N" >&2
+    echo "       plan-final-tag.sh --stamp-landed --plan M --version X.Y.Z" >&2
     exit 1
+}
+
+# stamp_landed <plan-file> <version>
+# Write/replace `> **Landed:** <version>` immediately beneath the plan file's
+# `> **Release:** <kind>` header line. Idempotent: an existing `> **Landed:**`
+# line (the `_assigned at land_` placeholder or a prior stamp) is replaced in
+# place; otherwise the line is inserted right after the Release header. Requires
+# a `> **Release:**` line — that is the anchor the template guarantees.
+stamp_landed() {
+    local file="$1" version="$2"
+    grep -qE '^>[[:space:]]*\*\*Release:\*\*' "$file" || {
+        echo "Error: no '> **Release:**' header in $file to anchor the Landed stamp" >&2
+        return 1
+    }
+    local stamp="> **Landed:** ${version}"
+    local tmp
+    tmp="$(mktemp)"
+    awk -v stamp="$stamp" '
+        /^>[[:space:]]*\*\*Landed:\*\*/ { next }            # drop any existing Landed line
+        { print }
+        /^>[[:space:]]*\*\*Release:\*\*/ { print stamp }    # insert fresh stamp after Release
+    ' "$file" >"$tmp"
+    mv "$tmp" "$file"
 }
 
 REPO="$(git rev-parse --show-toplevel)"
@@ -66,6 +98,8 @@ PARSE_PLAN_ID="$REPO/.claude/scripts/parse-plan-id.sh"
 PLAN=""
 PHASE=""
 TITLE=""
+VERSION=""
+STAMP_LANDED=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -81,6 +115,14 @@ while [[ $# -gt 0 ]]; do
             PHASE="${2:-}"
             shift 2
             ;;
+        --version)
+            VERSION="${2:-}"
+            shift 2
+            ;;
+        --stamp-landed)
+            STAMP_LANDED=true
+            shift
+            ;;
         *)
             echo "Error: unknown argument '$1'" >&2
             usage
@@ -89,7 +131,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 # --- Title parsing (new work; parse-plan-id.sh parses a plan id, not a title) ---
-# Two accepted forms (M is a Dewey id with an optional letter suffix):
+# Two accepted forms; M is a plan label in EITHER form (Plan 3.8 dual-form):
+#   Dewey (deprecated): `[0-9]+(\.[0-9]+)*` with an optional `[a-z]` letter suffix.
+#   Date-slug:          `[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+`.
+# The label alternation lists the date-slug branch FIRST: both forms begin with
+# digits, and a slug (`2026-07-27-…`) must not be truncated to the Dewey `2026`.
 #   phase-level  `Plan M · Phase N — <Title>`  — middle dot U+00B7, em dash U+2014.
 #   plan-level   `Plan M — <Title> (VERSION)`  — whole-plan landing PR; carries no
 #     phase number, so N is resolved to the plan's max phase after the plan file
@@ -97,13 +143,14 @@ done
 # Try phase-level first (its ` · Phase N ` is the discriminator), then plan-level.
 # A title matching NEITHER is unparseable → exit 2 so the caller halts instead of
 # silently proceeding as "not plan-final" and dropping the release tag.
+label='([0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+|[0-9]+(\.[0-9]+)*[a-z]?)'
 TITLE_FORM="explicit"
 if [[ -n "$TITLE" ]]; then
-    if [[ "$TITLE" =~ Plan[[:space:]]+([0-9]+(\.[0-9]+)*[a-z]?)[[:space:]]+·[[:space:]]+Phase[[:space:]]+([0-9]+(\.[0-9]+)*) ]]; then
+    if [[ "$TITLE" =~ Plan[[:space:]]+${label}[[:space:]]+·[[:space:]]+Phase[[:space:]]+([0-9]+(\.[0-9]+)*) ]]; then
         PLAN="${BASH_REMATCH[1]}"
         PHASE="${BASH_REMATCH[3]}"
         TITLE_FORM="phase-level"
-    elif [[ "$TITLE" =~ ^Plan[[:space:]]+([0-9]+(\.[0-9]+)*[a-z]?)[[:space:]]+— ]]; then
+    elif [[ "$TITLE" =~ ^Plan[[:space:]]+${label}[[:space:]]+— ]]; then
         PLAN="${BASH_REMATCH[1]}"
         TITLE_FORM="plan-level"
     else
@@ -116,15 +163,24 @@ if [[ -z "$PLAN" ]]; then
     echo "Error: could not determine plan id (need --title or --plan/--phase)" >&2
     usage
 fi
-# A phase number is required for every path except a plan-level title, whose
-# phase is resolved to the plan's max phase once the plan file is read.
-if [[ -z "$PHASE" && "$TITLE_FORM" != "plan-level" ]]; then
+# --stamp-landed needs only the label + version — no phase, no is-final verdict.
+if [[ "$STAMP_LANDED" == true && -z "$VERSION" ]]; then
+    echo "Error: --stamp-landed requires --version X.Y.Z" >&2
+    usage
+fi
+# A phase number is required for every path except a plan-level title (phase
+# resolved to the plan's max phase after the plan file is read) and --stamp-landed
+# (which needs no phase at all).
+if [[ -z "$PHASE" && "$TITLE_FORM" != "plan-level" && "$STAMP_LANDED" != true ]]; then
     echo "Error: could not determine phase (need --title or --plan/--phase)" >&2
     usage
 fi
 
-# --- Resolve the plan file (reuse parse-plan-id.sh for the Dewey id→file step) ---
-if [[ "$PLAN" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+# --- Resolve the plan file (reuse the dual-form parse-plan-id.sh for id→file) ---
+# parse-plan-id.sh (Plan 3.8) resolves BOTH a Dewey id → PlanN.md and a date-slug
+# → <slug>.md, so route each through it. Letter-suffixed ids (4a) are not a form
+# parse-plan-id.sh accepts, so resolve those directly.
+if [[ "$PLAN" =~ ^[0-9]+(\.[0-9]+)*$ || "$PLAN" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$ ]]; then
     plan_file_name="$(bash "$PARSE_PLAN_ID" "$PLAN" | sed -n 's/^PLAN_FILE=//p')"
 elif [[ "$PLAN" =~ ^([0-9]+)([a-z])$ ]]; then
     # Letter-suffixed ids (e.g. 4a) are not Dewey-decimal; resolve directly.
@@ -138,6 +194,14 @@ PLAN_FILE="$REPO/plans/$plan_file_name"
 if [[ ! -f "$PLAN_FILE" ]]; then
     echo "Error: plan file not found: $PLAN_FILE" >&2
     exit 1
+fi
+
+# --- --stamp-landed: write the plan→tag binding, then exit (no is-final path) ---
+if [[ "$STAMP_LANDED" == true ]]; then
+    stamp_landed "$PLAN_FILE" "$VERSION"
+    echo "LANDED_STAMPED=${VERSION}"
+    echo "PLAN_FILE=${PLAN_FILE}"
+    exit 0
 fi
 
 # --- Find the highest-numbered phase (## Phase N — …) ---
@@ -203,7 +267,14 @@ read_release_kind() {
         tr '[:upper:]' '[:lower:]'
 }
 
+# PLAN_LABEL is the plan-file stem (Dewey → PlanN, slug → the slug), the canonical
+# label the land-time binding writes: tag-release.sh's `plan:` trailer (tag→plan)
+# and the --stamp-landed --plan argument (plan→tag) both consume it. Deriving it
+# here keeps the id→label mapping deterministic and in one place (Plan 3.8 D2).
+PLAN_LABEL="${plan_file_name%.md}"
+
 echo "PLAN=${PLAN}"
+echo "PLAN_LABEL=${PLAN_LABEL}"
 echo "PHASE=${PHASE}"
 echo "MAX_PHASE=${MAX_PHASE}"
 echo "TITLE_FORM=${TITLE_FORM}"

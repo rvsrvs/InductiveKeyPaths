@@ -401,12 +401,12 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `tag-release.sh` appends `plan: <label>` — **Verified by:** `tests/tag-release.bats` (exact message asserted)
-- [ ] `Landed:` header stamped at land, idempotently — **Verified by:** `plan-final-tag.sh` bats
-- [ ] `plan-final-tag.sh` parses + resolves both label forms
-- [ ] Dewey version-derivation removed from `plan-implement/parse-args.sh`; no caller breaks
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` + `markdown-review` on changed files; findings fixed
+- [x] `tag-release.sh` appends `plan: <label>` — **Verified by:** `tests/tag-release.bats` (exact message asserted)
+- [x] `Landed:` header stamped at land, idempotently — **Verified by:** `plan-final-tag.sh` bats
+- [x] `plan-final-tag.sh` parses + resolves both label forms
+- [x] Dewey version-derivation removed from `plan-implement/parse-args.sh`; no caller breaks
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` + `markdown-review` on changed files; findings fixed
 
 ---
 
