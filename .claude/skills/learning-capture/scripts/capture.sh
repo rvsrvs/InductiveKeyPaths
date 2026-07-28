@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 set -euo pipefail
 # learning-capture: append a one-line lesson to .claude/learnings.md.
 #

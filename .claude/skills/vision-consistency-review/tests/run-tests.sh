@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # run-tests.sh — smoke tests for consistency-greps.sh.
 #
 # Verifies the prohibition gate: passes on the live tree, fails on a planted

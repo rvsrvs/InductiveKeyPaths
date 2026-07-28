@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 set -euo pipefail
 # cli-preflight.sh — the shared CLI-only pre-flight gate for git-commit and git-push.
 #

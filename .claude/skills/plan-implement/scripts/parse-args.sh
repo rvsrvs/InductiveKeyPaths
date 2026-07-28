@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Usage: bash parse-args.sh <PLAN> [--end-phase N] [--pause-before-pr]
 #                           [--pause-before-merge] [--resume wf_ID]
 # Outputs PLAN, PLAN_FILE, VERSION, END_PHASE, PAUSE_BEFORE_PR,

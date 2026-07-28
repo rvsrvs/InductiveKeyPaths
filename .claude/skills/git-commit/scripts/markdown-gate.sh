@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 set -euo pipefail
 # markdown-gate.sh — the deterministic markdown gate for git-commit Steps 8–9.
 #

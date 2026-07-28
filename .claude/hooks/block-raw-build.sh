@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # block-raw-build.sh — Claude Code PreToolUse(Bash) guardrail.
 #
 # Denies raw command-line builds/tests (`xcodebuild`, `swift build`, `swift test`)

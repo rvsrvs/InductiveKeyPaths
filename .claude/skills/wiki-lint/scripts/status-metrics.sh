@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Emit wiki health/size metrics for the status mode. Read-only: never edits or
 # deletes a page (preservation invariant, stated once in
 # .claude/skills/wiki-standards/SKILL.md).

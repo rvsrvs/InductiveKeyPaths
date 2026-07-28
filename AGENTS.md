@@ -28,6 +28,9 @@ Reference documents (read at the start of a session when the task needs them):
 
 ## Hard constraints
 
+> Canonical source: `CLAUDE.md`; reproduced here for non-Claude tools. Kept in sync by
+> `.claude/scripts/check-agents-claude-sync.sh`.
+
 - **ZERO WARNINGS IS MANDATORY** — `Package.swift` treats warnings as errors. Fix all before
   marking a phase complete.
 - **`Package.swift` dependency changes require explicit user approval** before any edit.

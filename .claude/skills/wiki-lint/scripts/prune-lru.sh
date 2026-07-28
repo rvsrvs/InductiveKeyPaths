@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Emit LRU demote CANDIDATES for a wiki vault. Never deletes, never edits pages.
 #
 # PRESERVATION INVARIANT (canonical statement in

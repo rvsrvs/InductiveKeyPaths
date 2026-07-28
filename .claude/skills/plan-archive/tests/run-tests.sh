@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Run all plan-archive test suites.
 # Usage: ./run-tests.sh [bats options] [-- <filter>]
 #   ./run-tests.sh                    # run all suites

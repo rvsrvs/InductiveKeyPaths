@@ -64,6 +64,20 @@ Run these as part of pre-commit validation (via the `git-commit` skill):
 
 ---
 
+## Mechanism scripts
+
+Deterministic checks live under `.claude/scripts/` (the repo's mechanism-script home, per the
+repeatable-process principle). Beyond the pre-existing `enforce-worktree-branch.sh` and
+`parse-plan-id.sh`, Plan 3.6 added two doc-integrity guards (bash 5, `bats`-tested under
+`.claude/scripts/tests/`):
+
+| Script | Role |
+|---|---|
+| `check-doc-links.sh` | Fails on any dangling relative `*.md` link across tracked markdown; blocking after a redirect stub is placed |
+| `check-agents-claude-sync.sh` | Fails when the worktree→branch table or hard-constraint markers drift between `AGENTS.md` and the canonical `CLAUDE.md` |
+
+---
+
 ## Skill Configuration
 
 | Skill | Project-local setting |

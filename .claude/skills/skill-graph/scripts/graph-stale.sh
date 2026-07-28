@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Check whether a skill's local graph.mmd is current.
 # Prints one of: MISSING | STALE:<reason> | CURRENT
 #

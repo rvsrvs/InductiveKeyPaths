@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Run all .claude/scripts test suites.
 # Usage: ./run-tests.sh [bats options]
 #   ./run-tests.sh       # run all suites
@@ -16,4 +16,6 @@ fi
 
 exec bats "$@" \
     "$TESTS_DIR/cli-preflight.bats" \
-    "$TESTS_DIR/resync-worktree-after-squash.bats"
+    "$TESTS_DIR/resync-worktree-after-squash.bats" \
+    "$TESTS_DIR/check-doc-links.bats" \
+    "$TESTS_DIR/check-agents-claude-sync.bats"

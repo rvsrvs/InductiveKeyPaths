@@ -48,7 +48,8 @@ references named at each step.
 - Extract entities, facts, relationships, dates, and decisions.
 - Assign a page `type` and namespace per
   [`wiki-standards/references/schema.md`](../wiki-standards/references/schema.md)
-  (5 types, 8 namespaces).
+  (5 types, **7 vault namespaces**: Optics, TypeTheory, Content, People,
+  Learning, Reference, Tooling). Never create knowledge pages at the vault root.
 - Run the L1/L2 routing test above; stop here for anything that belongs in
   `MEMORY.md`.
 
@@ -89,12 +90,27 @@ Confirm before reporting:
 
 - Summarize pages created, pages updated, and cross-references added; list any
   warnings or skipped items.
-- If nested pages were added or moved, finish by running the slug-sync step so the
-  GitHub-wiki URLs resolve — invoke
-  [`wiki-maintenance`](../wiki-maintenance/SKILL.md) (which owns
-  `sync-github-wiki-slugs.sh`). Never hand-copy to the wiki repo or build a bespoke
-  publish; the folder→slug mechanics are in
+- If nested pages were added, moved, or renamed, finish with **slug-sync then
+  hide** so GitHub URLs can be published later while Obsidian File Explorer stays
+  clean. From vault root:
+
+  ```bash
+  bash .claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh
+  # default: regenerates root aliases, then hides them from the working tree
+  ```
+
+  Or via wrappers: `./scripts/sync-github-wiki-slugs.sh`.
+
+  Invoke [`wiki-maintenance`](../wiki-maintenance/SKILL.md) to run
+  `sync-github-wiki-slugs.sh`; never hand-copy aliases or invent a publish path. Folder→slug mechanics:
   [`github-wiki.md`](../wiki-standards/references/github-wiki.md).
+
+- **Do not leave generated root `Namespace-Page.md` files on disk** after a
+  non-publish ingest. The sync script hides them by default (`skip-worktree` +
+  delete from WT). They remain in git for the next `push-wiki.sh`.
+- **Publish is separate:** only when the user asks to push/publish, run
+  `push-wiki.sh` (restore → sync `--keep-slugs` → commit → push → hide).
+- Confirm no new knowledge `.md` at vault root (lint check `root-knowledge-page`).
 
 ## Batch import (import mode)
 
@@ -110,7 +126,7 @@ contract applied to many files at once, not a second workflow:
    properties and `[[cross-references]]`; create the namespace `hub` pages first,
    then the content pages, then set each hub `### Index` routing line.
 4. **Verify** — run `wiki-lint` over the imported set, report pages imported and
-   issues found, then run the Phase-5 slug-sync.
+   issues found, then run the Phase-5 slug-sync (**including post-sync hide**).
 
 Everything else — page types, routing-line format, cross-reference rules, GitHub
 slug flattening — is defined once in

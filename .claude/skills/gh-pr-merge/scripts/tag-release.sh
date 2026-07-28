@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 set -euo pipefail
 # tag-release.sh — compute the next version from a bump kind, tag HEAD, push to origin,
 # retrying if another plan-final merge grabbed the version first.

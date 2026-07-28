@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/opt/homebrew/bin/bash
 # Top-level script: grep Swift sources for prohibited patterns not enforced by swiftlint.
 # Usage: ./check-prohibited.sh [path]   (default: Sources/)
 # Run from the project root.
