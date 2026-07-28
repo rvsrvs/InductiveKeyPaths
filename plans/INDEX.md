@@ -28,3 +28,4 @@
 | [3.5](Plan3.5.md) | Verification-Loop Patterns from the Anthropic Skills Paper | 0.3.5 | complete | [0.3.5](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.5) |
 | [3.6](Plan3.6.md) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | 0.3.6 | complete | [0.3.6](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.6) |
 | [3.7](Plan3.7.md) | Non-Copyable Variants of the Three Shipping @GADT Families | 0.3.7 | complete | [0.3.7](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.7) |
+| [3.8](Plan3.8.md) | Date-Slug Plan Naming & Label↔Version Binding | — (pending) | in-progress | — |
