@@ -187,15 +187,22 @@ for (const p of remaining) {
     { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
   )
   if (!verify || !verify.committed) {
-    // The impl agent left the working tree dirty. Clean it up so that a retry
-    // or the next phase does not fail the clean-tree pre-flight check.
-    // Report untracked files first so the user can inspect them if needed.
-    await agent(
-      `Run the following and report the output:\n` +
+    // The impl agent left the working tree dirty. Stash it (including untracked
+    // files) so a retry or the next phase does not fail the clean-tree pre-flight
+    // check, WITHOUT destroying the partial work — the user can inspect or recover
+    // it via `git stash`. Never `git clean -fd` here: it deletes untracked files
+    // unrecoverably, discarding an entire phase's worth of agent output.
+    const stashMsg = `plan-implement WIP: Phase ${p.id} (${args.plan})`
+    const cleanup = await agent(
+      `Run the following and report the output verbatim:\n` +
       `1. git status --porcelain\n` +
-      `2. git restore --staged . 2>/dev/null; git restore . 2>/dev/null; git clean -fd 2>/dev/null\n` +
-      `Report what was cleaned up. Do not commit anything.`,
-      { label: `cleanup:${p.id}`, phase: 'Review' }
+      `2. git stash push -u -m "${stashMsg}"\n` +
+      `3. git stash list | head -1\n` +
+      `4. git status --porcelain\n` +
+      `The stash preserves all uncommitted work (tracked + untracked) and leaves the tree clean. ` +
+      `If step 2 reports "No local changes to save", there was nothing to preserve — report that. ` +
+      `Do not commit anything and do not run git clean.`,
+      { label: `stash:${p.id}`, phase: 'Review' }
     )
     return {
       status: 'STOPPED',
@@ -203,9 +210,9 @@ for (const p of remaining) {
       findings: [{
         category: 'completeness',
         severity: 'blocking',
-        description: `phase-implement agent completed but no commit or ledger entry was found for Phase ${p.id}. The working tree has been restored to clean state. Reason: ${verify?.reason ?? 'ledger/commit check failed'}.`,
+        description: `phase-implement agent completed but no commit or ledger entry was found for Phase ${p.id}. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'ledger/commit check failed'}.`,
         file: `.claude/progress/${planFile}`,
-        evidence: verify?.reason ?? 'ledger check returned committed=false',
+        evidence: `${verify?.reason ?? 'ledger check returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
       }],
     }
   }
