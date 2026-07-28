@@ -605,3 +605,19 @@ Phase 6 checklist all `[x]`.
   retrofit complete + no live Dewey reference." Open sub-question: encode that condition as a script
   gate (`grep` for live Dewey references returning empty) so the follow-on can assert readiness
   deterministically rather than by inspection.
+
+---
+
+## Implementation History
+
+- `8cf99dc` Plan 3.8 — register reviewed plan (plan-review passed)
+- `758e3a0` Plan 3.8 · Phase 0 — Housekeeping & gate
+- `fa2e5e1` Plan 3.8 · Phase 1 — Slug grammar & shared resolver
+- `f602af2` Plan 3.8 · Phase 2 — Creation & index
+- `4eced69` Plan 3.8 · Phase 3 — Land-time binding
+- `d86b8aa` Plan 3.8 · Phase 4 — Lifecycle resolvers dual-form
+- `fa8945d` Plan 3.8 · Phase 4 — fix plan-log.sh cross-plan grep anchoring
+- `6aef0a0` Plan 3.8 · Phase 5 — Historical filename retrofit
+- `08a48ec` Plan 3.8 · Phase 6 — Exports, Docs, CHANGELOG
+- `89a552d` Plan 3.8 · Phase 7 — Commit & Tag
+- `fcbf38d` Plan 3.8 · Phase 4 — align plan-index.sh to live 5-column INDEX schema
