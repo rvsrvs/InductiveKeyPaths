@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [Plan 3.8 — Phase 6] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan 3.8 (Date-Slug Plan Naming & Label↔Version Binding — see plan overview).
+**Phase goal:** Rewrite the numbering model in the standing docs, mark Dewey deprecated with a named removal follow-on, refresh examples, and record the CHANGELOG.
+
+### Changed
+
+- `.claude/PROJECT.md` — **Plan and Phase Numbering** section rewritten to the date-slug model: the label form `plans/YYYY-MM-DD-<kebab-title>.md` and its grammar `^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$`; the `Release:`→`Landed:` header pair plus the `plan: <label>` annotated-tag line documented as the label↔version **source of truth** (INDEX mirrors, never truth); the Dewey form marked **deprecated but still resolving** (every resolver is dual-form) with `Plan3.8.md` as the boundary marker (D6); the named Dewey-removal follow-on plan and its entry condition (3.6/3.7 landed + retrofit complete + no live Dewey reference). Also swept two stale `PlanN.md` mentions elsewhere in the file (the reference-documents "prior plan" row and the `plan-review` skill-config row) to form-neutral wording so nothing contradicts the new model.
+- `CLAUDE.md` — "Plan and phase numbering" paragraph rewritten as a lean map onto `PROJECT.md`: date-slug label form, the `Release:`/`Landed:`/`plan:` binding, Dewey deprecation, and the `Plan3.8.md` boundary; the stale `plans/PlanN.md` file-location line and the `/plan-review before starting a new PlanN.md` line swept to the slug model.
+- `AGENTS.md` — the vendor-neutral mirror's numbering section and its `plan-create` skill-map row synced to the same date-slug model in tool-agnostic terms, keeping AGENTS.md ⇆ CLAUDE.md shared law in agreement (`check-agents-claude-sync.sh` passes).
+- `.claude/skills/markdown-review/SKILL.md` — the reporting-format example filename updated from `plans/Plan3.md` to a real date-slug (`plans/2026-07-09-prism-protocol-layer.md`).
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, public API, or `.swift` file touched (regression contract holds). Per the plan's Global Constraints the code-review gate is `/markdown-review` on changed markdown (no scripts changed, so no `/script-review`): `markdownlint-cli2` reports 0 issues across the 5 changed files; `vale` is 0/0/0 on the four prose docs; `check-doc-links.sh` confirms all relative `*.md` links resolve; `check-agents-claude-sync.sh` passes; the new example filename resolves to a real plan file. `/context-review` was run inline (no subagent-dispatch tool available to this per-phase run): its AGENTS.md ⇆ CLAUDE.md numbering-law sync check was the one Must-fix risk from these edits and is resolved. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) no subagent-dispatch tool is available, so the Phase Scout orientation and the `context-review`/`markdown-review` gates were performed inline against the specific changed lines rather than fanned out; (3) CLAUDE.md is 148 lines (over the ≤100 context-review Should-fix target), but the overage predates this phase and is unrelated to the numbering edits, so it is left untouched per "touch only what the task requires"; (4) CHANGELOG.md prose is not vale-gated (matching the Phase 5 entry's scope), only markdownlint-gated.
+
 ## [Plan 3.8 — Phase 5] — 2026-07-28
 
 ### Context
@@ -4301,7 +4319,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
-| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–5 complete) |
+| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–6 complete; Phase 7 tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

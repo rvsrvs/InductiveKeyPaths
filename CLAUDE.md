@@ -23,7 +23,7 @@ Reference documents (read at the start of a session when the task needs them):
 
 ## Implementing a plan
 
-Use `/plan-implement` (all phases) or `/phase-implement` (single phase). Run `/plan-review` before starting a new `PlanN.md`.
+Use `/plan-implement` (all phases) or `/phase-implement` (single phase). Run `/plan-review` before starting a new plan file.
 
 ---
 
@@ -112,11 +112,11 @@ Run `/coding-standards` for all rules, rationale, and the exception process.
 
 ## Plan and phase numbering
 
-Plans numbered 1–6 (with 4a/4b); phases start at 1. Checklist markers: `[ ]` not started · `[x]` complete · `[~]` in progress · `[!]` blocked.
+Plan **labels** are date-prefixed slugs (`plans/YYYY-MM-DD-kebab-title.md`); phases stay Dewey-decimal and start at 1. Checklist markers: `[ ]` not started · `[x]` complete · `[~]` in progress · `[!]` blocked.
 
-Plan IDs are Dewey-decimal **labels**, not versions. A plan declares a **release kind** (`major`/`minor`/`patch`) at creation via a `> **Release:** <kind>` header; the concrete semver tag is **computed at land** from the current max tag plus that bump (Plan 3.2). Legacy plans with no `Release:` header still land via the old `Plan N → 0.N.0` path (`0.3.2` is the last). See `.claude/PROJECT.md` for the full model.
+A label is not a version. A plan declares a **release kind** (`major`/`minor`/`patch`) at creation via a `> **Release:** <kind>` header; at land the concrete semver tag is **computed** from the current max tag plus that bump (Plan 3.2) and the binding is stamped into two immutable places — a `> **Landed:** X.Y.Z` plan-header line and a `plan: <label>` line in the annotated tag (Plan 3.8). The legacy Dewey label form (`PlanN.md`) is **deprecated** but still resolves (every resolver is dual-form); `Plan3.8.md` is the last Dewey-created plan (the boundary marker). See `.claude/PROJECT.md` for the full model.
 
-Plan files live in `plans/PlanN.md`. The index of all plans with status, PR, and version tag links is `plans/INDEX.md`.
+The index of all plans with status, PR, and version tag links is `plans/INDEX.md`.
 
 ---
 

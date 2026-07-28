@@ -531,17 +531,17 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `PROJECT.md` numbering section rewritten: slug form + grammar + binding + Dewey-deprecation + named follow-on
-- [ ] `CLAUDE.md` numbering paragraph updated (lean; points at `PROJECT.md`); 3.8 boundary noted
-- [ ] `markdown-review` example updated to a date-slug
-- [ ] CHANGELOG entries added for all phases; Evolution table updated
-- [ ] Stale plan references removed from `CLAUDE.md` (the two `PlanN.md` mentions swept to the slug model)
-- [ ] Stale skill references removed from `CLAUDE.md` — **N/A** (this plan renames no skills; `/context-review` would catch any)
-- [ ] `/context-review` run with all Must-fix items resolved (CLAUDE.md is edited in Step 2)
-- [ ] Key reference documents in the CLAUDE.md overview table updated — **N/A** (no Swift API changed; overview-table rows unaffected)
-- [ ] All new public symbols have doc comments — **N/A** (no Swift; plan adds no public symbols)
-- [ ] New skills created (invoked `skill-creator`) — **N/A** (this plan edits existing skills/scripts, creates none)
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `PROJECT.md` numbering section rewritten: slug form + grammar + binding + Dewey-deprecation + named follow-on
+- [x] `CLAUDE.md` numbering paragraph updated (lean; points at `PROJECT.md`); 3.8 boundary noted
+- [x] `markdown-review` example updated to a date-slug
+- [x] CHANGELOG entries added for all phases; Evolution table updated
+- [x] Stale plan references removed from `CLAUDE.md` (the two `PlanN.md` mentions swept to the slug model)
+- [x] Stale skill references removed from `CLAUDE.md` — **N/A** (this plan renames no skills; `/context-review` would catch any)
+- [x] `/context-review` run with all Must-fix items resolved (CLAUDE.md is edited in Step 2)
+- [x] Key reference documents in the CLAUDE.md overview table updated — **N/A** (no Swift API changed; overview-table rows unaffected)
+- [x] All new public symbols have doc comments — **N/A** (no Swift; plan adds no public symbols)
+- [x] New skills created (invoked `skill-creator`) — **N/A** (this plan edits existing skills/scripts, creates none)
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 

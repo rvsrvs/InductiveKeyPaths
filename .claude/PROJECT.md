@@ -20,7 +20,7 @@ Read in this order before any plan creation, plan review, or phase implementatio
 | 1 | `VisionSupplement.md` | Category-theoretic foundations; Q-property requirements every new type must satisfy |
 | 2 | `Vision.md` | Cross-plan constraints, canonical Swift API examples, naming conventions, Implementation Roadmap |
 | 3 | `GeneralizedAlgebraicDataTypes.md` | GADT limitations in Swift that shape macro design requirements |
-| 4 | Most recent `PlanN-1.md` | Completed phase structure, architectural decisions, skills created in the prior plan |
+| 4 | Most recent prior plan file | Completed phase structure, architectural decisions, skills created in the prior plan |
 | 5 | `CHANGELOG.md` | Which phases are already recorded as complete |
 
 Derive all naming conventions, operator reservations, and type-hierarchy rules from these documents. Do not encode project-specific vocabulary into skills — read it here.
@@ -29,23 +29,41 @@ Derive all naming conventions, operator reservations, and type-hierarchy rules f
 
 ## Plan and Phase Numbering
 
-Both plans and phases use Dewey-decimal numbering. This allows ad-hoc interpolation of plans or phases discovered mid-stream without renumbering everything.
+Plan **labels** are date-prefixed slugs; **phases** stay Dewey-decimal (interpolatable). A label names the plan file and its cross-references — nothing more. It is deliberately unlike a semver so `0.3.7` is unambiguously a version everywhere it appears (Plan 3.8, D1).
 
-### Plan IDs and version tags
+### Plan labels (date-slug form)
 
-Plan IDs are Dewey-decimal **labels** only — they name the plan file and cross-references, nothing more. Interpolation (`2.2`, `4a`) is preserved.
+A new plan is `plans/YYYY-MM-DD-<kebab-title>.md`, where the date is the plan's creation date (`date -u +%F`) and the title is the H1 lowercased with non-alphanumerics collapsed to single hyphens. The grammar the resolvers enforce is:
 
-| Form | Example | File |
-|---|---|---|
-| Integer | `3` | `Plan3.md` |
-| Decimal sub-plan | `2.2` | `Plan2.2.md` |
-| Letter suffix | `4a`, `4b` | `Plan4a.md` |
+```text
+^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$
+```
 
-Version tags are **standard semver assigned at land**, decoupled from the plan ID (Plan 3.2, D1/D4). At creation a plan declares a **release kind** — `major`, `minor`, or `patch`; at land time the concrete version is computed from origin's current maximum semver tag plus that bump (`major → (X+1).0.0`, `minor → X.(Y+1).0`, `patch → X.Y.(Z+1)`). Because the version is read-then-bumped against live tags with a push-collision retry, parallel plans in separate worktrees land race-correctly regardless of merge order. The first plan to declare `major` cuts `1.0.0`.
+| Property | How the form delivers it |
+|---|---|
+| Chronological ordering | leading `YYYY-MM-DD` sorts lexically |
+| Collision-resistance | date + title; a genuine same-day, same-title clash appends `-2`, `-3`, … (D5) |
+| Readability | kebab title |
+| Cannot be mistaken for a version | nothing in the form resembles `X.Y.Z` |
 
-The release kind's authority is the plan file's greppable header line `> **Release:** <kind>` (D2); it rides inside the squash-merged plan file, so the land-time tagger always sees the kind the author chose. `plans/INDEX.md` mirrors it for at-a-glance status but is never the source of truth.
+Labels never interpolate: a split becomes a **new** dated slug carrying a `> **Refines:** <label>` header rather than a renumber.
 
-**Legacy fallback (D3):** a plan with no `> **Release:** <kind>` header lands via the old derive-from-number path (`Plan N → 0.N.0`, `N.M → 0.N.M`, `Na → 0.N.1`). Plan 3.2 is the **last** plan tagged this way (`0.3.2`); Plan 4+ carry a `Release:` header and use the land-time path. Existing tags `0.1.0`–`0.3.2` keep their assigned versions — no back-migration.
+### Version tags and the label↔version binding
+
+Version tags are **standard semver assigned at land**, decoupled from the label (Plan 3.2). At creation a plan declares a **release kind** — `major`, `minor`, or `patch` — via the greppable header line `> **Release:** <kind>` (D2); it rides inside the squash-merged plan file, so the land-time tagger always sees the kind the author chose. At land the concrete version is computed from origin's current maximum semver tag plus that bump (`major → (X+1).0.0`, `minor → X.(Y+1).0`, `patch → X.Y.(Z+1)`). Because the version is read-then-bumped against live tags with a push-collision retry, parallel plans in separate worktrees land race-correctly regardless of merge order. The first plan to declare `major` cuts `1.0.0`.
+
+The binding "this label shipped as this version" is stamped into **two immutable places at land** (Plan 3.8, D2), and these are the **source of truth**:
+
+1. **`> **Landed:** X.Y.Z`** — stamped into the plan file header directly beneath `> **Release:** <kind>` (plan→version). The `Release:`→`Landed:` pair reads as an audit trail: "declared a patch, shipped as `0.3.7`."
+2. **`plan: <label>`** — a line added to the annotated git tag message (version→plan).
+
+Both are greppable in git history in either direction. `plans/INDEX.md`'s Version column mirrors the binding for at-a-glance status but is **never** the source of truth.
+
+### Dewey labels — deprecated, still resolving
+
+The legacy Dewey label form (`PlanN.md`, e.g. `Plan3.md`, `Plan2.2.md`, `Plan4a.md`) is **deprecated** but continues to resolve: every resolver is **dual-form** (Plan 3.8, D3), branching on mutually-exclusive anchored regexes — Dewey `^[0-9]+(\.[0-9]+)*$` **or** the date-slug grammar above. Historical plan files on this branch were retrofitted to date-slugs (D4); `Plan3.8.md` keeps its Dewey name as the boundary marker (D6): it is the **last** plan created under Dewey, and every plan created after it is born a date-slug.
+
+Removing the Dewey branch is out of scope for Plan 3.8 and assigned to a named follow-on **Dewey-removal plan**, whose entry condition is: Plans 3.6 and 3.7 have landed **and** the filename retrofit is complete **and** a grep sweep finds no live Dewey reference. (Legacy semver fallback: a plan with no `> **Release:** <kind>` header lands via the old derive-from-number path, `Plan N → 0.N.0`; Plan 3.2 is the last plan tagged that way, `0.3.2`. Existing tags `0.1.0`–`0.3.2` keep their assigned versions — no back-migration.)
 
 ### Phase numbers
 
@@ -83,7 +101,7 @@ repeatable-process principle). Beyond the pre-existing `enforce-worktree-branch.
 | Skill | Project-local setting |
 |---|---|
 | `plan-create` | Template: `.claude/skills/plan-create/references/plan-template.md`; prefers code-based acceptance criteria (`law-verify`/snapshot/`Vision.md` example) over prose restating a testable property; template carries an optional "Verified by" reference line |
-| `plan-review` | Evaluates `PlanN.md` for structural conformance before Phase 1; flags a prose acceptance criterion that restates a `law-verify`/snapshot/example-checkable property (rich-reference dimension) |
+| `plan-review` | Evaluates a plan file for structural conformance before Phase 1; flags a prose acceptance criterion that restates a `law-verify`/snapshot/example-checkable property (rich-reference dimension) |
 | `phase-implement` | Drives a single phase end-to-end including build, format, lint, code-review, commit |
 | `phase-ledger` | Tracks and resumes multi-phase progress; invoke at start and after each commit |
 | `plan-implement` | Drives all phases of a plan end-to-end via Workflow; per-phase review gate |

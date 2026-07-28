@@ -67,11 +67,20 @@ handle repetition. Decision order: (1) use an existing brew-installable CLI if a
 
 ## Plan and phase numbering
 
-Plans numbered 1–6 (with 4a/4b); phases start at 1. Checklist markers: `[ ]` not started ·
-`[x]` complete · `[~]` in progress · `[!]` blocked. Plan files live in `plans/PlanN.md`.
+Plan **labels** are date-prefixed slugs (`plans/YYYY-MM-DD-kebab-title.md`); phases stay
+Dewey-decimal and start at 1. Checklist markers: `[ ]` not started · `[x]` complete ·
+`[~]` in progress · `[!]` blocked.
+
+A label is not a version. A plan declares a **release kind** (`major`/`minor`/`patch`) at creation
+via a `> **Release:** <kind>` header; at land the concrete semver tag is computed from the current
+max tag plus that bump, and the binding is stamped into two immutable places — a
+`> **Landed:** X.Y.Z` plan-header line and a `plan: <label>` line in the annotated tag. The legacy
+Dewey label form (`PlanN.md`) is **deprecated** but still resolves (every resolver is dual-form);
+`Plan3.8.md` is the last Dewey-created plan (the boundary marker). Full model in
+`.claude/PROJECT.md`.
 
 Use `plan-implement` (all phases) or `phase-implement` (single phase). Run `plan-review` before
-starting a new `PlanN.md`.
+starting a new plan file.
 
 ---
 
@@ -123,7 +132,7 @@ Skills grouped by category (canonical groupings in
 | Skill | When to invoke |
 |---|---|
 | `plan-brainstorm` | Ideation before drafting a plan; new type/protocol/approach not yet specified |
-| `plan-create` | Draft a new `PlanN.md` |
+| `plan-create` | Draft a new plan file (date-slug label) |
 | `plan-review` | Evaluate a plan before implementation begins |
 | `plan-implement` | Run all remaining phases of a plan end-to-end |
 | `plan-lifecycle` | Detect plan state and route to the right sub-skill |
