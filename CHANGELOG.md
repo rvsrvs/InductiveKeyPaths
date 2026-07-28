@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [Plan 3.8 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.8 (Date-Slug Plan Naming & Label↔Version Binding — see plan overview).
+**Phase goal:** Confirm a clean ledger and tag state, record the 3.6/3.7 in-flight constraint that mandates dual-form, and note the bash/markdown code-review gate before any edits.
+
+### Changed
+
+- `plans/Plan3.8.md` — marked the Phase 0 checklist complete: working tree clean; current branch max tag recorded as `0.3.7` (the plan text names `0.3.5`, but Plans 3.6 and 3.7 have since tagged `0.3.6` and `0.3.7` on this branch — Plan 3.7 landed via `#64` during this phase's own pre-flight rebase — and the plan explicitly asserts **no hard tag dependency**, so the current higher value is recorded, not treated as a mismatch); the 3.6/3.7 in-flight constraint (both under Dewey → mandates dual-form D3, scopes the Phase 5 retrofit to this branch; note 3.7 has now landed, so only 3.6 remains genuinely in flight) and the bash/markdown code-review gate (`/script-review` + `/markdown-review`, no Swift `/code-review`) both recorded in the phase ledger.
+- `CHANGELOG.md` — this Phase 0 entry; the Evolution-series overall-progress table gains a Plan 3.8 in-progress row.
+
+### Build
+
+- N/A — housekeeping/gate phase; no Swift source, `Package.swift`, public API, or bash script touched (regression contract holds: only the two markdown files above changed, both checklist/record edits). Per the plan's Global Constraints the code-review gate is `/script-review` + `/markdown-review`; no script changed and Phase 0 adds no new prose beyond checklist marks, so only the markdown lint gate is in scope. Open-bug review: no conflicting open git-bug against plan naming/numbering — the two Plan-3.8-adjacent bugs (`598fab7` Dewey-removal follow-on, `5301f62` Dewey→date-slug boundary enforcement) are supporting/deferred work this plan sets up, not conflicts. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch: push / PR / merge / tag) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) no Agent/subagent-dispatch tool is available to this per-phase run, so the pre-flight Phase Scout orientation was performed inline (plan file + CHANGELOG + learnings read directly) rather than via a dispatched subagent; (3) the checklist item "working tree clean (except `plans/Plan3.8.md`)" is satisfied by the plan file already being committed, leaving a fully clean tree; (4) the branch max tag `0.3.7` (not the plan-stated `0.3.5`) is recorded per the plan's explicit no-hard-tag-dependency clause — Plan 3.7 tagged `0.3.7` (`#64`) during this phase's pre-flight rebase, moving the max above the plan-drafted `0.3.5`/`0.3.6`; (5) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the markdown/bash gate — the regression contract was verified via `git status` instead.
+
 ## [Plan 3.6 — Phase 7] — 2026-07-27
 
 ### Context
@@ -147,6 +163,7 @@
 ### Build
 
 - N/A — housekeeping phase; no Swift source, `Package.swift`, public API, or library code touched. Provenance recorded: working tree clean at start; current max tag `0.3.5` (`git tag --list '0.3.*'` → `0.3.0`…`0.3.5`), so the land-time version is `0.3.6` (patch bump per `> **Release:** patch`); `$WIKI_ROOT` (`/Users/rvs/tmp/Typesafety/InductiveKeyPath_wiki`) is a git repo on `master` with `Optics/` + `TypeTheory/` present; no open git-bug conflicts with doc-organization. Per the Plan 3.6 Global Constraint the code-review gate is `/markdown-review` on the changed markdown + `/script-review` on the changed scripts (no Swift `/code-review`, by design): all 50 rewritten scripts stay `shellcheck`-clean and parse under brew bash 5.3, all 12 changed test suites pass unchanged, and `markdownlint-cli2` (0 issues) + `vale` (0/0/0) pass on `script-review/SKILL.md`. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) the plan's Step 6 names `#!/usr/bin/env bash` as the rewrite target, but the checklist and Global Constraint require *every* `.claude/**/*.sh` on the brew shebang, so the 4 `#!/bin/bash` scripts were also converted — the more dangerous 3.2 shebang the constraint exists to eliminate; (3) 14 changed scripts carry pre-existing `shfmt` diffs (a Should-fix per `/script-review`), left unreformatted since a one-line shebang swap cannot introduce a formatting diff and reformatting them would be out-of-scope churn; (4) `$WIKI_ROOT` currently has 19 dirty entries — Phase 0 performs only a read-only reachability/namespace check (no wiki writes until Phase 5, which re-confirms and stages the vault), so the dirty state is recorded here, not a Phase 0 blocker; (5) no Agent/subagent-dispatch tool is available to this subagent, so the Phase Scout orientation was performed inline by reading `Plan3.6.md`, `CLAUDE.md`, `CHANGELOG.md`, and the ledger directly rather than via a dispatched subagent.
+
 ## [Plan 3.7 — Phase 7] — 2026-07-27
 
 ### Context
@@ -4177,6 +4194,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
+| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phase 0 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

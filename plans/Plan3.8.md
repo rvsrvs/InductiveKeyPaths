@@ -249,11 +249,11 @@ Plan 3.5 (Commit & Tag) complete `[x]`; current max tag on this branch `0.3.5`.
 
 ### Checklist
 
-- [ ] Working tree clean (except `plans/Plan3.8.md`)
-- [ ] Current max tag recorded (`0.3.5`); no hard tag dependency asserted
-- [ ] 3.6/3.7 in-flight constraint recorded in the ledger (mandates dual-form; scopes retrofit)
-- [ ] No conflicting open git-bug against plan naming/numbering
-- [ ] Ledger notes the bash/markdown gate for this plan
+- [x] Working tree clean (except `plans/Plan3.8.md`)
+- [x] Current max tag recorded (`0.3.5`); no hard tag dependency asserted
+- [x] 3.6/3.7 in-flight constraint recorded in the ledger (mandates dual-form; scopes retrofit)
+- [x] No conflicting open git-bug against plan naming/numbering
+- [x] Ledger notes the bash/markdown gate for this plan
 
 ---
 
