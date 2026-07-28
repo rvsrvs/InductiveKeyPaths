@@ -58,34 +58,35 @@ teardown() { teardown_fixture; }
     grep -q "in-progress" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
-@test "add: row has 6 columns" {
+@test "add: row has 5 columns" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
     local row; row=$(grep "\[3\](Plan3.md)" "$FIXTURE_ROOT/plans/INDEX.md")
-    # Count pipes: a 6-column row has 7 pipes
+    # Count pipes: a 5-column row has 6 pipes
     local pipes; pipes=$(echo "$row" | tr -cd '|' | wc -c | tr -d ' ')
-    [ "$pipes" -eq 7 ]
+    [ "$pipes" -eq 6 ]
 }
 
 # ---------------------------------------------------------------------------
 # add — release kind (preferred form) + back-compat
 # ---------------------------------------------------------------------------
 
-@test "add --release: records pending version and the release kind" {
+@test "add --release: records a pending version (kind not stored in INDEX)" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 4 "Title" --release minor
     local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     [[ "$row" == *"— (pending)"* ]]
-    [[ "$row" == *"| minor |"* ]]
     [[ "$row" == *"in-progress"* ]]
+    # The release kind lives in the plan file header, not INDEX — no kind cell.
+    [[ "$row" != *"| minor |"* ]]
 }
 
-@test "add --release: each kind is accepted" {
+@test "add --release: each kind is accepted (pending row inserted)" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 4 "Maj" --release major
     bash "$PLAN_INDEX" add 5 "Pat" --release patch
-    grep -q "\[4\](Plan4.md).*| major |" "$FIXTURE_ROOT/plans/INDEX.md"
-    grep -q "\[5\](Plan5.md).*| patch |" "$FIXTURE_ROOT/plans/INDEX.md"
+    grep -q "\[4\](Plan4.md).*— (pending).*in-progress" "$FIXTURE_ROOT/plans/INDEX.md"
+    grep -q "\[5\](Plan5.md).*— (pending).*in-progress" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "add --release: invalid kind exits 1" {
@@ -94,12 +95,12 @@ teardown() { teardown_fixture; }
     [ "$status" -eq 1 ]
 }
 
-@test "add: back-compat literal version records Release —" {
+@test "add: back-compat literal version" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
     local row; row=$(grep "\[3\](Plan3.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     [[ "$row" == *"| 0.3.0 |"* ]]
-    [[ "$row" == *"| — |"* ]]
+    [[ "$row" == *"in-progress"* ]]
 }
 
 @test "add: missing version and release exits 1" {
@@ -179,13 +180,13 @@ teardown() { teardown_fixture; }
         "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
-@test "add: date-slug row records pending version + release kind" {
+@test "add: date-slug row records a pending version (kind not stored in INDEX)" {
     bash "$PLAN_INDEX" init
     bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine Traversal" --release patch
     local row; row=$(grep -F "2026-07-27-affine-traversal.md" "$FIXTURE_ROOT/plans/INDEX.md")
     [[ "$row" == *"— (pending)"* ]]
-    [[ "$row" == *"| patch |"* ]]
     [[ "$row" == *"in-progress"* ]]
+    [[ "$row" != *"| patch |"* ]]
 }
 
 @test "add: duplicate date-slug is a silent no-op" {
@@ -292,9 +293,9 @@ teardown() { teardown_fixture; }
     seed_index <<'INDEX'
 # Test Index
 
-| Plan | Title | Version | Release | Status | Tag |
-|---|---|---|---|---|---|
-| [4](Plan4.md) | Drifted | 0.3.0 | minor | complete | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [4](Plan4.md) | Drifted | 0.3.0 | complete | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
     run bash "$PLAN_INDEX" check
     [ "$status" -eq 1 ]
@@ -306,9 +307,9 @@ INDEX
     seed_index <<'INDEX'
 # Test Index
 
-| Plan | Title | Version | Release | Status | Tag |
-|---|---|---|---|---|---|
-| [4](Plan4.md) | Stale | 0.4.0 | minor | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [4](Plan4.md) | Stale | 0.4.0 | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
     run bash "$PLAN_INDEX" check
     [ "$status" -eq 1 ]
@@ -320,9 +321,9 @@ INDEX
     seed_index <<'INDEX'
 # Test Index
 
-| Plan | Title | Version | Release | Status | Tag |
-|---|---|---|---|---|---|
-| [4](Plan4.md) | Stale | 0.4.0 | minor | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [4](Plan4.md) | Stale | 0.4.0 | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
     run bash "$PLAN_INDEX" check
     local check_status="$status"
@@ -348,9 +349,9 @@ INDEX
     seed_index <<'INDEX'
 # Test Index
 
-| Plan | Title | Version | Release | Status | Tag |
-|---|---|---|---|---|---|
-| [4](Plan4.md) | Stale | 0.4.0 | minor | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [4](Plan4.md) | Stale | 0.4.0 | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
     bash "$PLAN_INDEX" repair
     grep -q "| \[4\].*| complete |" "$FIXTURE_ROOT/plans/INDEX.md"
@@ -361,9 +362,9 @@ INDEX
     seed_index <<'INDEX'
 # Test Index
 
-| Plan | Title | Version | Release | Status | Tag |
-|---|---|---|---|---|---|
-| [4](Plan4.md) | Drifted | 0.3.0 | minor | complete | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [4](Plan4.md) | Drifted | 0.3.0 | complete | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
     bash "$PLAN_INDEX" repair
     local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
@@ -376,9 +377,9 @@ INDEX
     seed_index <<'INDEX'
 # Test Index
 
-| Plan | Title | Version | Release | Status | Tag |
-|---|---|---|---|---|---|
-| [4](Plan4.md) | Stale | 0.4.0 | minor | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [4](Plan4.md) | Stale | 0.4.0 | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
     local before; before=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
 
