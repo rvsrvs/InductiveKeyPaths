@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [Plan 3.6 — Phase 1] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.6 (Root-Doc Regularization: Repo Canon vs. Wiki Knowledge — see plan overview).
+**Phase goal:** Lock the per-document disposition as a checked-in reference, define the redirect-stub format (D1), and add a bash link-checker that later phases use to prove no reference dangles.
+
+### Added
+
+- `.claude/references/doc-inventory.md` — the canonical, checked-in disposition for every root-level `.md` document: the keep/→wiki/reclassify table (with inbound-ref counts), the migrated-doc wiki targets (namespace, page type, `confidence`, stub-or-not), the verbatim redirect-stub template (Decision D1), and the link-check invariant. This is the single source of truth the later Plan 3.6 phases execute against.
+- `.claude/scripts/check-doc-links.sh` — bash-5 link-checker that scans tracked `*.md` for relative `*.md` links (inline `[text](file.md)` / `[text](file.md#anchor)` and reference-style `[ref]: file.md`), resolves each target relative to the containing file's directory, and exits non-zero on any dangling target. External schemes (`http`/`https`/`mailto`) and absolute paths are skipped. Advisory in most phases, blocking in Phases 4–5 after a stub is placed. `shellcheck`-clean, `shfmt -i 4 -ci` formatted, brew bash-5 shebang.
+- `.claude/scripts/tests/check-doc-links.bats` — 6-case `bats` suite over throwaway git fixtures proving the checker passes on a resolved link, a `#anchor` link, external/absolute links, and a subdirectory link, and fails (naming the dangling target) on a missing inline link and a missing reference-style definition.
+
+### Build
+
+- N/A — markdown/bash tooling phase; no Swift source, `Package.swift`, public API, or library code touched (regression contract: only the three files above changed). Per the Plan 3.6 Global Constraint the code-review gate is `/markdown-review` on the changed markdown + `/script-review` on the changed script (no Swift `/code-review`, by design): `check-doc-links.sh` is `shellcheck --severity=style`-clean and `shfmt -d -i 4 -ci`-clean, its `bats` suite passes 6/6, and the structural checks (`set -euo pipefail`, stderr for errors, `$REPO` via `git rev-parse`, no bare `cd`, no embedded interpreter, tests present) pass; `doc-inventory.md` passes `markdownlint-cli2` (0 issues) and `vale` (0/0/0) with no link or prose findings. The pre-migration baseline link check over the whole tree is clean (exit 0). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the markdown/bash gate — the regression contract (no `Sources/`/`Package.swift`/`.swift` change) was verified via `git status` instead; (3) the two new files live under `.claude/scripts/` (the repo's established mechanism-script home) with the `bats` suite at `.claude/scripts/tests/`, matching the plan's Interfaces section, and `/script-review` was invoked with the explicit script path since it is not under a skill's `scripts/`; (4) no Agent/subagent-dispatch tool is available to this subagent, so the Phase Scout orientation was performed inline by reading `Plan3.6.md`, `CLAUDE.md`, `CHANGELOG.md`, `learnings.md`, and existing script/test exemplars directly rather than via a dispatched subagent.
+
 ## [Plan 3.6 — Phase 0] — 2026-07-27
 
 ### Context
@@ -3899,7 +3916,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
-| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phase 0 complete; `0.3.6` tag pending on merge) |
+| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–1 complete; `0.3.6` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

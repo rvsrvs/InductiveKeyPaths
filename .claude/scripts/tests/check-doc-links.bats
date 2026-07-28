@@ -1,0 +1,92 @@
+#!/usr/bin/env bats
+# Tests for .claude/scripts/check-doc-links.sh — the dangling relative-Markdown-link
+# checker. Each test builds a throwaway git repo (the script resolves paths via
+# `git rev-parse --show-toplevel`) with real *.md fixtures, then asserts the checker
+# passes on resolved links and fails on a dangling one.
+
+setup() {
+    SCRIPT="$(git rev-parse --show-toplevel)/.claude/scripts/check-doc-links.sh"
+    FIXTURE="$(mktemp -d)"
+    git -C "$FIXTURE" init -q
+    git -C "$FIXTURE" config user.email test@example.com
+    git -C "$FIXTURE" config user.name test
+    ORIG_PWD="$PWD"
+    cd "$FIXTURE"
+}
+
+teardown() {
+    cd "$ORIG_PWD"
+    rm -rf "$FIXTURE"
+}
+
+commit_all() {
+    git -C "$FIXTURE" add -A
+    git -C "$FIXTURE" commit -qm fixture
+}
+
+# A file linking to a sibling that exists → passes.
+@test "resolved relative link → exit 0" {
+    printf '# A\n\nSee [B](b.md).\n' >a.md
+    printf '# B\n' >b.md
+    commit_all
+
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"all relative *.md links resolve"* ]]
+}
+
+# A file linking to a missing sibling → fails and names the dangling link.
+@test "dangling relative link → exit 1" {
+    printf '# A\n\nSee [Gone](missing.md).\n' >a.md
+    commit_all
+
+    run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"DANGLING: a.md -> missing.md"* ]]
+}
+
+# An inline link with a #anchor resolves against the file (anchor stripped).
+@test "link with #anchor to an existing file → exit 0" {
+    printf '# A\n\nSee [B](b.md#section).\n' >a.md
+    printf '# B\n\n## section\n' >b.md
+    commit_all
+
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+}
+
+# External schemes and absolute paths are never treated as dangling.
+@test "http/https/mailto/absolute links are ignored → exit 0" {
+    {
+        printf '# A\n\n'
+        printf '[x](https://example.com/page.md)\n'
+        printf '[y](http://example.com/page.md)\n'
+        printf '[z](mailto:someone@example.com)\n'
+        printf '[w](/absolute/path.md)\n'
+    } >a.md
+    commit_all
+
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+}
+
+# Reference-style link definitions are checked too.
+@test "reference-style definition to a missing file → exit 1" {
+    printf '# A\n\nSee [ref][r].\n\n[r]: gone.md\n' >a.md
+    commit_all
+
+    run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"DANGLING: a.md -> gone.md"* ]]
+}
+
+# A link into a subdirectory resolves relative to the containing file.
+@test "link into a subdirectory → exit 0" {
+    mkdir -p sub
+    printf '# A\n\nSee [C](sub/c.md).\n' >a.md
+    printf '# C\n' >sub/c.md
+    commit_all
+
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+}

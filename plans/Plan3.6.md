@@ -298,11 +298,11 @@ and add a bash link-checker that later phases use to prove no reference dangles.
 
 ### Checklist
 
-- [ ] `.claude/references/doc-inventory.md` created with the full disposition table + stub template
-- [ ] `check-doc-links.sh` added; detects dangling relative `*.md` links; exit non-zero on failure
-- [ ] `bats` suite passes; `shellcheck` clean; `shfmt` applied
-- [ ] Baseline link check over the current tree recorded (clean)
-- [ ] `/markdown-review` + `/script-review` run; findings fixed
+- [x] `.claude/references/doc-inventory.md` created with the full disposition table + stub template
+- [x] `check-doc-links.sh` added; detects dangling relative `*.md` links; exit non-zero on failure
+- [x] `bats` suite passes; `shellcheck` clean; `shfmt` applied
+- [x] Baseline link check over the current tree recorded (clean)
+- [x] `/markdown-review` + `/script-review` run; findings fixed
 
 ---
 
