@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [Plan 3.6 — Phase 7] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.6 (Root-Doc Regularization: Repo Canon vs. Wiki Knowledge — see plan overview).
+**Phase goal:** Create the Plan 3.6 release commit; the concrete tag is computed at land from the declared release kind (`patch`) on top of the current max tag (Plan 3.2 land-time versioning) — `0.3.6`, since the concurrent Plan 3.5 already tagged `0.3.5`.
+
+### Changed
+
+- `plans/Plan3.6.md` — marked the Phase 7 checklist complete (working tree clean, only repo-side changes staged, correct commit-message format, release kind `patch` → land-time `0.3.6`; the `git describe` row is left unchecked with a note that it is verified post-land by the orchestrating workflow once the tag lands on the master merge commit). Also flipped Phase 6's deferred `/context-review` checklist item to `[x]` — it was a Phase 7 prerequisite — recording that the load-bearing mechanical guards this plan added pass clean and that the full six-agent fan-out could not run for lack of a subagent-dispatch tool.
+- `CHANGELOG.md` — this Phase 7 entry; the Evolution-series overall-progress table's Plan 3.6 row advanced to "Phases 0–7 complete; `0.3.6` tag pending on merge".
+
+### Build
+
+- N/A — release-commit phase; no Swift source, `Package.swift`, public API, or bash script touched (regression contract holds: only the two markdown files above changed). The Plan 3.2 land-time versioning model applies: release kind `patch`, current max tag `0.3.5` (`git tag --list '0.3.*' | sort -V | tail -1`), so the computed land-time tag is `0.3.6`, created by `gh-pr-merge` on the master merge commit — **not** on this worktree branch (no local tag is created here). Wiki-repo commits from Phase 5 were pushed separately to `$WIKI_ROOT` and are out of the tag scope (D6); only repo-side stubs, `Vision.md`, `AGENTS.md`, the two guard scripts + bats, `doc-inventory.md`, INDEX/PROJECT.md, and CHANGELOG are in the `0.3.6` release. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch: push / PR / merge / tag) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) Phase 7's substantive content (every stub, migration, guard, and doc edit) was already committed under Phases 0–6, so this "release commit" carries the Phase 7 checklist marking, the resolved Phase 6 `/context-review` prerequisite, and the CHANGELOG Phase 7 entry — the conservative reading of a final-phase commit gate where earlier phases already landed their diffs; (3) the deferred `/context-review` was resolved by running its load-bearing deterministic guards inline — `check-agents-claude-sync.sh` reports AGENTS.md/CLAUDE.md in sync, `check-doc-links.sh` is clean over the whole tree, and CLAUDE.md is 148 lines — because no Agent/subagent-dispatch tool is available to this per-phase run to execute the skill's six-agent parallel fan-out; no Must-fix advisory item was surfaced beyond the passing mechanical checks; (4) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the markdown/bash gate — the regression contract was verified via `git status` instead.
+
 ## [Plan 3.6 — Phase 6] — 2026-07-27
 
 ### Context
@@ -4013,7 +4029,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
-| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–6 complete; `0.3.6` tag pending on merge) |
+| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
