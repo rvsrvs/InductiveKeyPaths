@@ -160,6 +160,13 @@ for (const p of remaining) {
     `- Skip Step 6 (Surface ambiguities): this is an unattended run. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous, and note any such assumption in the commit message body.\n` +
     `- Skip Step 14 (Land the branch): do not push, create a PR, or merge — the orchestrating workflow handles that.\n` +
     `\n` +
+    `RESUME CHECK — before you start, look for partial work a prior failed attempt at THIS phase left stashed. Run:\n` +
+    `  git stash list | grep -F 'plan-implement WIP: Phase ${p.id} (${args.plan})'\n` +
+    `If a matching stash exists, do NOT blindly start over. Inspect it first with 'git stash show -p <ref>' (the <ref> is the 'stash@{N}' at the start of the matching line) and compare it against Phase ${p.id}'s Steps in the plan. Then decide:\n` +
+    `- If the stashed work is a sound, on-scope start: apply it with 'git stash apply <ref>' and continue building from there.\n` +
+    `- If it is wrong, incomplete in a misleading way, or diverges from the plan: discard it and start fresh.\n` +
+    `Either way, state in the commit body which stash you found, whether you applied or discarded it, and why. If no matching stash exists, proceed normally.\n` +
+    `\n` +
     `IMPORTANT: You MUST complete through Step 13 (Commit) before returning. The workflow verifies your commit and ledger entry immediately after you return. Do not return early — if a build or review step fails, fix it and continue. Returning without a commit is always an error.\n` +
     `\n` +
     `Plan: ${args.plan}  Phase: ${p.id}`,
