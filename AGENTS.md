@@ -80,6 +80,13 @@ Dewey label form (`PlanN.md`) is **deprecated**; no plan file uses it any longer
 Dewey labels — e.g. the `plan: Plan3.8` trailer on the immutable `0.3.8` tag — still resolve. Full
 model in `.claude/PROJECT.md`.
 
+Plan/phase state lives in **git-bug** (`kind:plan` bug; each phase a comment node with `deps`;
+per-phase status a `phase/<slug>:<state>` label), out of the working tree so concurrent sessions on
+one worktree never contend. `plans/<slug>.md` and `plans/INDEX.md` are **generated projections**
+(`plan-project.sh`); the `.claude/progress/*` file ledger is **retired**. A not-yet-imported plan
+stays on the reversible file-checklist fallback (`plan-resolve.sh` emits `SOURCE=file`). Grammar and
+the refs-global rollback trade: `plan-archive` → `references/gitbug-plan-grammar.md`.
+
 Use `plan-implement` (all phases) or `phase-implement` (single phase). Run `plan-review` before
 starting a new plan file.
 

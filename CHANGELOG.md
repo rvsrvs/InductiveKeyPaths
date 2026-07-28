@@ -14,6 +14,47 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (git-bug CRDT DAG) — Phase 7] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Finalise documentation, refresh the skill graph, dogfood `/context-review`, and record the CHANGELOG.
+
+### Changed
+
+- `CLAUDE.md` — the **Plan and phase numbering** section gained a paragraph stating that plan/phase state lives in git-bug (`kind:plan` bug; each phase a comment node with `deps`; per-phase status a `phase/<slug>:<state>` label), `plans/<slug>.md` + `plans/INDEX.md` are generated projections (`plan-project.sh`), and the `.claude/progress/*` file ledger is retired — with the file-checklist fallback for a not-yet-imported plan (`plan-resolve.sh SOURCE=file`) and a pointer to the grammar reference. The `INDEX.md` mention is now "the generated `plans/INDEX.md`". A sweep confirmed no stale `.claude/progress/*` or old file-based-skill references remain.
+- `AGENTS.md` — the vendor-neutral mirror gained the identical git-bug plan/phase-model paragraph so it does not drift from `CLAUDE.md` (the AGENTS ⇆ CLAUDE.md hard-constraint sync).
+- `.claude/PROJECT.md` — the **Mechanism scripts** section gained a table for the git-bug plan-tracking suite (`plan-labels.sh`, `plan-bug.sh`, `plan-project.sh`, `plan-import.sh`, `plan-resolve.sh`) with the `with_store_lock` serialization note (D5); the **Skill Configuration** table's `phase-implement`/`phase-ledger`/`plan-implement`/`phase-review` rows were rewired to the git-bug source and rows added for `plan-lifecycle`, `plan-archive`, and `log-bug`.
+- `.claude/skills/skill-graph/references/skill-graph.{mmd,md,png}` — regenerated; the discovery added the one previously-missing edge `git-commit --> workflow-review` (git-commit's Step 6b/7 workflow parse gate). No new skills were added by this plan (it rewires existing skills and adds scripts), so no new node appears.
+- Memory `plan-tracking-git-bug-dag-evaluation` (+ `MEMORY.md` index line) — disposition advanced from "PLAN CREATED, awaiting review" to "IMPLEMENTED (Phases 0–7 committed)", recording the delivered scripts/skills, the generated-projection cutover, and the land-time D5 flock correction.
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`; this phase changed only markdown + memory, so `/markdown-review` (with the `skill-graph` re-render verified) is the gate. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift; (3) this plan resolves `SOURCE=file` (it builds git-bug tracking and was never self-imported), so the ledger/checklist operations use the reversible file-fallback path — the phase checklist is hand-marked in `plans/…md` per the Step 11 file-fallback rule; (4) `/context-review` and `/skill-graph` were run inline because no subagent-dispatch (Agent/Task) tool was available to this per-phase run — the context-review found one Must-fix (AGENTS ⇆ CLAUDE.md drift from the CLAUDE.md edit), resolved by mirroring the paragraph into `AGENTS.md`; CLAUDE.md's 154-line length exceeds the 100-line ceiling but that is the pre-existing bug `f4f3fc5`, not a Phase 7 regression (this phase added one net line of required content); (5) the Phase 6 CHANGELOG entry was missing (its commit added none) and is backfilled below alongside this entry.
+
+## [Plan (git-bug CRDT DAG) — Phase 6] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Demonstrate the headline win — two sessions on one worktree each advance a different ready phase with no lost update and no working-tree conflict — and document the refs-global rollback trade (D5).
+
+### Added
+
+- `.claude/scripts/tests/plan-concurrency.bats` — the headline concurrency acceptance suite (25/25): a fixture plan-bug with two independent ready phases; two concurrent writers each flipping a *different* phase to `complete` land both status labels with no lost update and no working-tree write; a same-phase-contention negative check resolves to a valid status-lattice value (no corruption).
+
+### Changed
+
+- `.claude/scripts/plan-bug.sh` — serialize every operation end-to-end behind one exclusive `flock` on `<git-common-dir>/plan-bug-store.lock` (`with_store_lock`). The acceptance suite uncovered a real defect: git-bug 0.10.1's read path (`git bug bug show`) BLOCKS on the bleve index under contention rather than failing fast, so two un-serialized flips deadlock (~13% measured) inside a read that never returns — a bounded retry cannot rescue it. Removed the futile `with_gitbug_lock_read` wrapper (reverting its three read sites to raw calls) and kept `with_gitbug_lock` as write defense-in-depth. The D5 win is preserved: concurrent *sessions* are safe because their store access is serialized; the promise is serialized-safe concurrency, not parallel commuting writes (flips are sub-second, so serialization is immaterial).
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — added the D5 § documenting the refs-global rollback trade and the serialized-store model, so the concurrency model is not mistaken for a branch-atomic-rollback model.
+- `CLAUDE.md` — the first-time-setup `brew install` line adds `flock` (which `plan-bug.sh`'s `with_store_lock` requires), with a note explaining the git-bug read-path deadlock and the one-store-lock serialization.
+- `plans/2026-07-28-plans-as-a-git-bug-backed-crdt-dag.md` — recorded the D5/Risk-2 land-time corrections in the plan body.
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: concurrency suite 25/25 with no hang, `plan-bug.bats` 17/17, `shellcheck`/`shfmt` clean, markdownlint 0. Fixes git-bug `978bcd2`. (Backfilled entry — the Phase 6 commit `be5bf74` added no CHANGELOG entry; recorded here in Phase 7 per the "backfill any missing entries" step.)
+
 ## [Plan (git-bug CRDT DAG) — Phase 5] — 2026-07-28
 
 ### Context
@@ -4479,7 +4520,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–4 complete) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–7 complete; Phase 8 land/tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

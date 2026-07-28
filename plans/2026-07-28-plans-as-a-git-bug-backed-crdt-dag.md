@@ -608,16 +608,16 @@ Phase 6 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `CLAUDE.md` plan/phase model updated; map stays lean
-- [ ] Stale skill/ledger references removed from `CLAUDE.md` (and `PROJECT.md`) — no pointer left to the retired `.claude/progress/*` convention or a rewired skill's old file-based behavior
-- [ ] `.claude/PROJECT.md` reflects rewired skill roles + new scripts
-- [ ] `/skill-graph` regenerated; new nodes/edges present
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] All new public symbols have doc comments — **N/A** (no Swift)
-- [ ] CLAUDE.md reference-document overview table needs no new row — **N/A** (the grammar reference lives under a skill's `references/`, not the root reference-doc set); confirm no root reference doc changed
-- [ ] New skills created (`skill-creator`) — **N/A** (rewires existing skills; adds scripts, not skills)
-- [ ] CHANGELOG entries verified for all prior phases and any missing entries backfilled; the CHANGELOG.md Evolution-series overall-progress table updated for this plan
-- [ ] `markdown-review` run on all changed markdown; findings fixed
+- [x] `CLAUDE.md` plan/phase model updated; map stays lean
+- [x] Stale skill/ledger references removed from `CLAUDE.md` (and `PROJECT.md`) — no pointer left to the retired `.claude/progress/*` convention or a rewired skill's old file-based behavior
+- [x] `.claude/PROJECT.md` reflects rewired skill roles + new scripts
+- [x] `/skill-graph` regenerated; new nodes/edges present
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] All new public symbols have doc comments — **N/A** (no Swift)
+- [x] CLAUDE.md reference-document overview table needs no new row — **N/A** (the grammar reference lives under a skill's `references/`, not the root reference-doc set); confirm no root reference doc changed
+- [x] New skills created (`skill-creator`) — **N/A** (rewires existing skills; adds scripts, not skills)
+- [x] CHANGELOG entries verified for all prior phases and any missing entries backfilled; the CHANGELOG.md Evolution-series overall-progress table updated for this plan
+- [x] `markdown-review` run on all changed markdown; findings fixed
 
 ---
 
