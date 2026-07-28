@@ -653,3 +653,10 @@ Phase 6 checklist all `[x]`.
 - **OQ3 — Future default flip.** Whether a still-later plan should make the non-copyable variant
   the default (and demote the Copyable family to an opt-in) is out of scope here; 3.7 only adds the
   siblings.
+
+---
+
+## Implementation History
+
+- `24c9b8d` Plan 3.7 — register reviewed plan (plan-review passed)
+- `560b30e` plans/INDEX.md: fix malformed Plan 3.7 row after rebase resolution
