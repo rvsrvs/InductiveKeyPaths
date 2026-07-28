@@ -287,13 +287,13 @@ Plan 3.8 Commit & Tag complete `[x]`; current max tag `0.3.8`.
 
 ### Checklist
 
-- [ ] Working tree clean (except this plan file)
-- [ ] `0.3.8` tag confirmed present (hard dependency); HALT-and-coordinate if absent
-- [ ] Canonical plan/bug filter query determined (`git bug bug --label` **or** `jq` fallback) and recorded
-- [ ] `refs/bugs/*` sync confirmed; throwaway spike bug deleted
-- [ ] Design provenance ingested to wiki + `/log-bug` filed (accepted-and-deferred)
-- [ ] Ledger notes the bash/markdown gate for this plan
-- [ ] `markdown-review` run on this plan file; findings fixed
+- [x] Working tree clean (except this plan file)
+- [x] `0.3.8` tag confirmed present (hard dependency); HALT-and-coordinate if absent
+- [x] Canonical plan/bug filter query determined (`git bug bug --label` **or** `jq` fallback) and recorded
+- [x] `refs/bugs/*` sync confirmed; throwaway spike bug deleted
+- [x] Design provenance ingested to wiki + `/log-bug` filed (accepted-and-deferred)
+- [x] Ledger notes the bash/markdown gate for this plan
+- [x] `markdown-review` run on this plan file; findings fixed
 
 ---
 
@@ -653,9 +653,13 @@ Phase 7 checklist all `[x]`.
 
 ## Open Questions
 
-- **OQ1 — git-bug label-filter capability.** Whether `git bug bug --label kind:plan` filters natively
-  or the projector must `jq`-filter `--format json` is resolved by the Phase 0 spike; the canonical
-  filter is recorded there and used everywhere.
+- **OQ1 — git-bug label-filter capability.** **Resolved (Phase 0 spike, git-bug v0.10.1).** Native
+  filtering works: `git bug bug --label <label>` isolates exactly the labelled bugs (the spike bug was
+  returned alone; a no-match label returned empty). The query-qualifier form `git bug bug label:<x>`
+  does **not** work (`Error: unknown qualifier`). **Canonical filters:** (a) for list-style isolation,
+  `git bug bug --label kind:plan` (native flag); (b) for the projector, which needs full comment/node
+  bodies anyway, `git bug bug --format json | jq 'select(any(.labels[]?; . == "kind:plan"))'` over the
+  flat `.labels` string array. Both key on the exact label string; use everywhere.
 - **OQ2 — Plan-type templating (deferred, D8).** This plan reserves and stamps the
   `type:swift-macro|tooling` label but does **not** build the template machinery. A follow-up plan
   should add `references/plan-template-tooling.md` (formalising the Plan 3.3/3.4 tooling structure —

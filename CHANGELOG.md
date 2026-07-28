@@ -14,6 +14,21 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (git-bug CRDT DAG) — Phase 0] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Confirm a clean ledger and the `0.3.8` hard dependency, file the design provenance as a git-bug, and spike git-bug's label-filter capability so Phases 1–3 know whether to rely on `git bug bug --label` or a `jq` fallback.
+
+### Changed
+
+- `plans/2026-07-28-plans-as-a-git-bug-backed-crdt-dag.md` — Phase 0 checklist marked complete; **OQ1 resolved in place** with the recorded canonical filter decision (native `git bug bug --label <label>` for list isolation; `git bug bug --format json | jq 'select(any(.labels[]?; . == "<label>"))'` for the projector). No file-based tracking artifact was created or removed (migration stays additive until the Phase 5 cutover gate).
+
+### Build
+
+- N/A — housekeeping/spike phase; no Swift source, `Package.swift`, public API, `.swift` file, or `.claude/` script was touched (the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` (no scripts changed → not applicable) + `/markdown-review` on the changed markdown (`markdownlint-cli2` reports 0 issues). Phase-0 spike results, verified against git-bug v0.10.1: (1) **0.3.8 tag confirmed present** (hard dependency satisfied); (2) **label filter** — the native `--label` flag isolates exactly the labelled bugs (spike bug returned alone; no-match label returned empty) and the query-qualifier form `label:<x>` errors, so the native flag is canonical for lists and the `jq` form over `--format json` is canonical for the projector; (3) **`refs/bugs/*` sync confirmed** — 40 local vs 39 remote refs differed by exactly the one just-created spike bug, and lefthook drives sync via `git bug pull`/`git bug push` hooks; the throwaway spike bug was deleted (ref count restored to 39); (4) **design provenance filed** as git-bug `734974e` (`deferred` + `design` labels) recording the accepted git-bug-CRDT-DAG design and the rejected Dolt/beads/hand-rolled/Swift-Go/process-kzb alternatives. Assumptions (conservative, unattended run): (a) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow — this phase completes through the commit only; (b) the Xcode `BuildProject` step was skipped because Phase 0 touches no Swift and the Global Constraints declare the bash/markdown gate; (c) the **wiki-ingest half of Step 5 is deferred** because the wiki Obsidian vault is not checked out on the `wt/claude` worktree (it lives on the `wt/wiki` branch) and crossing worktree/branch boundaries is forbidden by worktree discipline — the git-bug provenance record is the durable artifact (refs are shared across all worktrees) and wiki ingestion can be run from the `wt/wiki` session; (d) the scratch ledger under `.claude/progress/` is gitignored, so its gate note is recorded but not part of the commit.
+
 ## [Plan 3.8 — Phase 7] — 2026-07-28
 
 ### Context
