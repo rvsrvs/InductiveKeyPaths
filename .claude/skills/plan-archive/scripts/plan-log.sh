@@ -53,15 +53,25 @@ if grep -q "^## Implementation History" "$plan_file"; then
 fi
 
 # Collect all commits between base and HEAD, oldest first.
-# The ·· (U+00B7 middle dots) in the grep pattern catch bullet-separated title styles.
-# Dual-form (Plan 3.8): the Dewey subject reads `Plan <id> · Phase N …`, while a
-# date-slug subject leads with the bare slug label `<slug> · Phase N …` (the slug
-# IS the label, no `Plan ` prefix). Make the `Plan ` prefix optional so one grep
-# matches both forms; the id is regex-escaped so slug/Dewey dots are literal.
+# `git log --oneline` emits `<short-sha> <subject>`; the plan label always leads
+# the subject. Anchor the match to the start-of-subject position (after the SHA
+# and its separating space) so a bare Dewey id can never match inside the leading
+# short SHA — an un-anchored match captured a wrong-plan commit whenever an
+# interfering SHA ended in the plan-id's terminal digit (Plan 3.8 Phase 4 fix).
+# The ·· (U+00B7 middle dots) catch bullet-separated title styles.
+# Dual-form (Plan 3.8): the Dewey subject reads `Plan <id> · Phase N …`, so require
+# the literal `Plan ` prefix; a date-slug subject leads with the bare slug label
+# `<slug> · Phase N …` (the slug IS the label, no prefix). Form detection mirrors
+# the shared resolver; the id is regex-escaped so slug/Dewey dots are literal.
 esc_id="${plan_id//\./\\.}"
+if [[ "$plan_id" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+    subject_pattern="Plan[[:space:]]+${esc_id}[[:space:]··]"
+else
+    subject_pattern="${esc_id}[[:space:]··]"
+fi
 phase_commits=$(
     git -C "$REPO" log --reverse --oneline "${base}..HEAD" 2>/dev/null |
-        grep -iE "(Plan[[:space:]]+)?${esc_id}[[:space:]··]" ||
+        grep -iE "^[0-9a-f]+[[:space:]]+${subject_pattern}" ||
         true
 )
 
