@@ -14,6 +14,22 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (git-bug CRDT DAG) — Phase 8] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Create the release commit; the concrete `0.3.9` tag is computed at land from the declared release kind (`patch`) on top of the current max tag `0.3.8`.
+
+### Changed
+
+- `plans/2026-07-28-plans-as-a-git-bug-backed-crdt-dag.md` — Phase 8 Checklist section marked: the working-tree-clean, commit-created, and release-kind-recorded items complete `[x]`; the `git describe --tags HEAD == 0.3.9` item left `[ ]` with a note, since it verifies the post-merge land-time tag created on the master merge commit (branch landing is Step 14, deferred to the orchestrating workflow).
+- `CHANGELOG.md` — this Phase 8 entry; the Evolution-series overall-progress table's row for this plan advanced to "Phases 0–8 complete; `0.3.9` tag pending on merge".
+
+### Build
+
+- N/A — release-commit phase; no Swift source, `Package.swift`, public API, or bash script touched, and no skill/reference file changed (Phases 0–7 each committed their own deliverables, leaving a clean tree). Per the plan's Global Constraints the code-review gate is `/script-review` + `/markdown-review`; this phase changed only the two markdown files above, so `/markdown-review` is the gate. The release kind (`patch`) is declared in the plan header (`> **Release:** patch`), so the land-time tagger computes `0.3.9` on top of the current max tag `0.3.8` (`git tag --list '0.3.*' | sort -V | tail -1` confirms `0.3.8` present, no `0.3.9` yet), created on the master merge commit — not on this worktree branch (no local tag is created here). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch — push / PR / merge / tag) is deferred entirely to the orchestrating workflow, so the `git describe` checklist item remains `[ ]`; (2) Phase 8 as written describes a "release commit", but since every Phase 0–7 deliverable was already committed under its own phase, there was no outstanding source to stage — this phase's commit carries only the Phase 8 checklist marks and this CHANGELOG entry, the conservative reading of a commit-only final phase; (3) this plan resolves `SOURCE=file` (`plan-resolve.sh` returns no `kind:plan` bug — it builds the git-bug tracking machinery but was never self-imported), so the Step 11 checklist mark and the Step 13 ledger both use the reversible file-fallback path (`plans/…md` markers + `git log`), not a `phase/<slug>:complete` label flip; (4) no matching prior-attempt stash existed (`git stash list` for this phase was empty), so the phase was implemented fresh; (5) no Agent/subagent-dispatch tool is available to this per-phase run, so the Phase Scout orientation and the markdown gate were performed inline rather than via a dispatched subagent.
+
 ## [Plan (git-bug CRDT DAG) — Phase 7] — 2026-07-28
 
 ### Context
@@ -4520,7 +4536,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–7 complete; Phase 8 land/tag pending on merge) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–8 complete; `0.3.9` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

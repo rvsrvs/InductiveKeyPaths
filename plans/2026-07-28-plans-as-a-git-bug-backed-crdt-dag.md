@@ -656,10 +656,10 @@ Phase 7 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Release kind (`patch`) recorded; land-time tag computes to `0.3.9`
-- [ ] `git describe --tags HEAD` == `0.3.9` after land
+- [x] Working tree clean
+- [x] Commit created with correct message format
+- [x] Release kind (`patch`) recorded; land-time tag computes to `0.3.9`
+- [ ] `git describe --tags HEAD` == `0.3.9` after land — verified post-merge when the land-time tag is created on the master merge commit (Step 14, deferred to the orchestrating workflow)
 
 ---
 
