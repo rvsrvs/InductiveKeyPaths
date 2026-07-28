@@ -1,5 +1,6 @@
 # Plan 2.1 — Macro Compliance: SwiftSyntax-Native Code Generation
 
+> **Landed:** 0.2.1
 > **Version target:** `0.2.1`
 > **Depends on:** `0.2.0`
 

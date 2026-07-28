@@ -2,12 +2,16 @@
 # Tests for plan-create/scripts/parse-args.sh
 load 'lib/test-utils.bash'
 
-# parse-args has no git dependency — no fixture needed.
+# Plan 3.8: parse-args mints a date-slug from a title and checks the fixture's
+# plans/ for same-day collisions, so a hermetic git fixture is used.
+setup()    { setup_fixture; }
+teardown() { teardown_fixture; }
 
 # ---------------------------------------------------------------------------
 # Output format helpers
 # ---------------------------------------------------------------------------
 _field() { echo "$output" | grep "^${1}=" | cut -d= -f2-; }
+_today()  { date -u +%F; }
 
 # ---------------------------------------------------------------------------
 # Integer plan IDs
@@ -139,6 +143,49 @@ _field() { echo "$output" | grep "^${1}=" | cut -d= -f2-; }
 }
 
 # ---------------------------------------------------------------------------
+# Date-slug labels (Plan 3.8) — a title (non-Dewey) mints a date-slug
+# ---------------------------------------------------------------------------
+
+@test "slug: a title mints PLAN=<today>-<kebab> and FILE=plans/<slug>.md" {
+    run bash "$PARSE_ARGS" "Affine Traversal"
+    [ "$status" -eq 0 ]
+    [ "$(_field PLAN)" = "$(_today)-affine-traversal" ]
+    [ "$(_field FILE)" = "plans/$(_today)-affine-traversal.md" ]
+}
+
+@test "slug: punctuation and mixed case are kebabed" {
+    run bash "$PARSE_ARGS" "Prism/Lens Algebra!"
+    [ "$status" -eq 0 ]
+    [ "$(_field PLAN)" = "$(_today)-prism-lens-algebra" ]
+}
+
+@test "slug: description and release parse alongside a title" {
+    run bash "$PARSE_ARGS" "Add traversals" "Fold and traverse" --release patch
+    [ "$status" -eq 0 ]
+    [ "$(_field PLAN)" = "$(_today)-add-traversals" ]
+    [ "$(_field DESCRIPTION)" = "Fold and traverse" ]
+    [ "$(_field RELEASE)" = "patch" ]
+}
+
+@test "slug: same-day + same-title clash appends -2 (D5)" {
+    # Pre-create the base slug file in the fixture so the generator must bump.
+    local base; base="$(_today)-affine-traversal"
+    touch "$FIXTURE_ROOT/plans/${base}.md"
+    run bash "$PARSE_ARGS" "Affine Traversal"
+    [ "$status" -eq 0 ]
+    [ "$(_field PLAN)" = "${base}-2" ]
+    [ "$(_field FILE)" = "plans/${base}-2.md" ]
+}
+
+@test "slug: a second clash appends -3" {
+    local base; base="$(_today)-affine-traversal"
+    touch "$FIXTURE_ROOT/plans/${base}.md" "$FIXTURE_ROOT/plans/${base}-2.md"
+    run bash "$PARSE_ARGS" "Affine Traversal"
+    [ "$status" -eq 0 ]
+    [ "$(_field PLAN)" = "${base}-3" ]
+}
+
+# ---------------------------------------------------------------------------
 # Error cases
 # ---------------------------------------------------------------------------
 
@@ -147,8 +194,8 @@ _field() { echo "$output" | grep "^${1}=" | cut -d= -f2-; }
     [ "$status" -eq 1 ]
 }
 
-@test "invalid format: exits 1" {
-    run bash "$PARSE_ARGS" "foo"
+@test "empty-slug title (all punctuation): exits 1" {
+    run bash "$PARSE_ARGS" "!!!"
     [ "$status" -eq 1 ]
 }
 

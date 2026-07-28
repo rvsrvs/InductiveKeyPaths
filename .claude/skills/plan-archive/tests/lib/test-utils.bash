@@ -11,6 +11,11 @@ PLAN_LOG="${_ARCHIVE_DIR}/scripts/plan-log.sh"
 _PLAN_CREATE_DIR="$(cd "${_ARCHIVE_DIR}/../plan-create" && pwd)"
 PARSE_ARGS="${_PLAN_CREATE_DIR}/scripts/parse-args.sh"
 
+# The shared dual-form resolver (Plan 3.8). plan-log.sh resolves its plan file
+# through it, so setup_fixture copies it into the fixture repo.
+_REPO_ROOT="$(cd "${_ARCHIVE_DIR}/../../.." && pwd)"
+PARSE_PLAN_ID="${_REPO_ROOT}/.claude/scripts/parse-plan-id.sh"
+
 # ---------------------------------------------------------------------------
 # setup_fixture / teardown_fixture
 #
@@ -36,6 +41,11 @@ setup_fixture() {
 
     git -C "$FIXTURE_ROOT" commit --allow-empty -q -m "Initial commit"
     git -C "$FIXTURE_ROOT" update-ref refs/remotes/origin/master HEAD
+
+    # plan-log.sh resolves its plan file through the shared dual-form resolver
+    # (Plan 3.8), so the fixture repo must carry a copy of it.
+    mkdir -p "$FIXTURE_ROOT/.claude/scripts"
+    cp "$PARSE_PLAN_ID" "$FIXTURE_ROOT/.claude/scripts/parse-plan-id.sh"
 
     cd "$FIXTURE_ROOT"
 }
@@ -91,9 +101,9 @@ seed_standard_index() {
     seed_index <<'INDEX'
 # Test Index
 
-| Plan | Title | Version | Release | Status | Tag |
-|---|---|---|---|---|---|
-| [1](Plan1.md) | First Plan | 0.1.0 | — | complete | [0.1.0](https://github.com/test/testrepo/releases/tag/0.1.0) |
-| [2.5](Plan2.5.md) | Latest Plan | 0.2.5 | — | complete | [0.2.5](https://github.com/test/testrepo/releases/tag/0.2.5) |
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [1](Plan1.md) | First Plan | 0.1.0 | complete | [0.1.0](https://github.com/test/testrepo/releases/tag/0.1.0) |
+| [2.5](Plan2.5.md) | Latest Plan | 0.2.5 | complete | [0.2.5](https://github.com/test/testrepo/releases/tag/0.2.5) |
 INDEX
 }

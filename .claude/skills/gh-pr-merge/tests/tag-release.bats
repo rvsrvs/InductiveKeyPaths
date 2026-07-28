@@ -95,6 +95,32 @@ teardown() {
 }
 
 # ---------------------------------------------------------------------------
+# --plan-label: the annotated tag message carries a `plan: <label>` trailer
+# (Plan 3.8 D2, tag→plan binding). The shim's push succeeds, so the annotated
+# tag object persists locally and its message is asserted exactly.
+# ---------------------------------------------------------------------------
+
+@test "--plan-label appends the exact 'plan: <label>' tag-message trailer" {
+    setup_repo 0.3.0 0
+    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan 3.8 complete — date-slug naming' --plan-label Plan3.8"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" TAGGED)" = "0.4.0" ]
+    # Read the annotated tag's message body from the local tag object.
+    local msg
+    msg="$(cd "$TMP" && "$REAL_GIT" tag -l --format='%(contents)' 0.4.0)"
+    [ "$msg" = "$(printf 'Plan 3.8 complete — date-slug naming\n\nplan: Plan3.8\n')" ]
+}
+
+@test "no --plan-label: tag message has no 'plan:' trailer" {
+    setup_repo 0.3.0 0
+    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
+    [ "$status" -eq 0 ]
+    local msg
+    msg="$(cd "$TMP" && "$REAL_GIT" tag -l --format='%(contents)' 0.4.0)"
+    [[ "$msg" != *"plan:"* ]]
+}
+
+# ---------------------------------------------------------------------------
 # Retry budget exhausted: non-zero exit with a message
 # ---------------------------------------------------------------------------
 

@@ -1,6 +1,7 @@
 # Plan 3.6 — Root-Doc Regularization: Repo Canon vs. Wiki Knowledge
 
 > **Release:** patch
+> **Landed:** 0.3.6
 > **Version target:** assigned at land (release: patch) from the current max tag + a patch bump
 > (Plan 3.2 land-time versioning) — expected `0.3.6` if the concurrent Plan 3.5 tags `0.3.5` first,
 > otherwise the next patch above the current max tag. The Dewey label `3.6` does not force `0.3.6`.

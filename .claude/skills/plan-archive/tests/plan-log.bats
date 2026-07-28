@@ -94,6 +94,45 @@ _create_plan_file() {
 }
 
 # ---------------------------------------------------------------------------
+# Date-slug labels (Plan 3.8 dual-form)
+#
+# A slug plan's file is named <slug>.md and its phase commit subjects lead with
+# the bare slug label — `<slug> · Phase N — Title` — with no `Plan ` prefix.
+# ---------------------------------------------------------------------------
+
+_slug="2026-07-27-affine-traversal"
+
+_create_slug_plan_file() {
+    printf "# Plan %s — Test\n\nOverview.\n" "$_slug" > "$FIXTURE_ROOT/plans/${_slug}.md"
+}
+
+_add_slug_phase_commit() {
+    local phase_num="$1" title="$2"
+    git -C "$FIXTURE_ROOT" commit --allow-empty -q \
+        -m "${_slug} · Phase ${phase_num} — ${title}"
+}
+
+@test "date-slug: resolves <slug>.md and appends Implementation History" {
+    _create_slug_plan_file
+    _add_slug_phase_commit 1 "Foundation"
+    bash "$PLAN_LOG" "$_slug" --base HEAD~1
+    grep -q "## Implementation History" "$FIXTURE_ROOT/plans/${_slug}.md"
+    grep -q "Foundation"                "$FIXTURE_ROOT/plans/${_slug}.md"
+}
+
+@test "date-slug: bare-slug commit subject is captured (no Plan prefix)" {
+    _create_slug_plan_file
+    _add_slug_phase_commit 2 "SlugBodyWork"
+    bash "$PLAN_LOG" "$_slug" --base HEAD~1
+    grep -q "SlugBodyWork" "$FIXTURE_ROOT/plans/${_slug}.md"
+}
+
+@test "date-slug: missing slug plan file exits 1" {
+    run bash "$PLAN_LOG" "$_slug"
+    [ "$status" -eq 1 ]
+}
+
+# ---------------------------------------------------------------------------
 # Idempotency
 # ---------------------------------------------------------------------------
 

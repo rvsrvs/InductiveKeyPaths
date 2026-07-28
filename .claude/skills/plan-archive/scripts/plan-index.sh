@@ -1,16 +1,19 @@
 #!/opt/homebrew/bin/bash
 # plan-index.sh — Manage plans/INDEX.md
 #
-# INDEX.md columns: | Plan | Title | Version | Release | Status | Tag |
-# A plan ID is a Dewey-decimal LABEL; its version is data written on completion,
-# NOT derived from the ID (see Plan 3.2, D1/D4). The Release column records the
-# declared bump kind; Version is "— (pending)" until the plan lands.
+# INDEX.md columns: | Plan | Title | Version | Status | Tag |
+# A plan ID is a LABEL — a date-slug (YYYY-MM-DD-kebab, Plan 3.8) or a Dewey id
+# (deprecated). Its version is data written on completion, NOT derived from the ID
+# (see Plan 3.2, D1/D4). Version is "— (pending)" until the plan lands; the declared
+# release bump kind lives in the plan file's `> **Release:**` header, not in INDEX.
+# Rows are ordered mixed-form: date-slugs chronologically, residual Dewey ids by
+# ordinal after all dated slugs (OQ2).
 #
 # Commands:
 #   init                                   Create plans/INDEX.md if missing
-#   add <id> <title> --release <kind>      Insert an in-progress row (Dewey-sorted),
-#                                          Version "— (pending)", Release <kind>
-#   add <id> <title> <version>             Back-compat form: literal version, Release "—"
+#   add <id> <title> --release <kind>      Insert an in-progress row (sorted),
+#                                          Version "— (pending)" (kind → plan file)
+#   add <id> <title> <version>             Back-compat form: literal version
 #   complete <id> <tag_url>                Fill Version from the tag URL, mark complete
 #   check                                  Exit 0 if each tagged row's Version matches its
 #                                          tag URL and status is complete; exit 1 with diff
@@ -25,6 +28,37 @@ PLANS_DIR="$REPO/plans"
 
 cmd="${1:-}"
 shift || true
+
+# A date-slug label matches YYYY-MM-DD-<kebab>; anything else is treated as Dewey.
+SLUG_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$'
+
+# is_slug <id>  → 0 (true) if $id is a date-slug label.
+is_slug() { [[ "$1" =~ $SLUG_RE ]]; }
+
+# ---------------------------------------------------------------------------
+# entry_lt <a> <b>   (Plan 3.8 mixed-form comparator)
+# Returns 0 (true) if plan label $a sorts before $b in INDEX order.
+#
+# Two date-slugs order chronologically (lexical compare works: the leading
+# YYYY-MM-DD makes the string comparison a date comparison, ties broken by the
+# rest of the slug). Two Dewey ids order by ordinal via dewey_lt. A Dewey id has
+# no derivable date, so it sorts AFTER every dated slug — residual Dewey rows
+# (e.g. 3.6/3.7/3.8) group at the end, retrofitted slugs come first (OQ2).
+# ---------------------------------------------------------------------------
+entry_lt() {
+    local a="$1" b="$2"
+    if is_slug "$a" && is_slug "$b"; then
+        [[ "$a" < "$b" ]] && return 0
+        return 1
+    fi
+    if is_slug "$a" && ! is_slug "$b"; then
+        return 0 # slug (dated) before Dewey (undated)
+    fi
+    if ! is_slug "$a" && is_slug "$b"; then
+        return 1 # Dewey after slug
+    fi
+    dewey_lt "$a" "$b"
+}
 
 # ---------------------------------------------------------------------------
 # dewey_lt <a> <b>
@@ -68,8 +102,8 @@ do_init() {
     cat >"$INDEX" <<'HEADER'
 # InductiveKeyPath — Plans Index
 
-| Plan | Title | Version | Release | Status | Tag |
-|---|---|---|---|---|---|
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
 HEADER
     echo "Created plans/INDEX.md" >&2
 }
@@ -78,19 +112,21 @@ HEADER
 # add <id> <title> --release <kind>   (preferred)
 # add <id> <title> <version>          (back-compat)
 #
-# Insert an in-progress row in Dewey-sorted order. No-op if already present.
-# Preferred form records Version "— (pending)" and Release <kind>; the concrete
-# version is filled by `complete` at land time (Plan 3.2, D1/D4). The back-compat
-# form takes a literal version and records Release "—".
+# Insert an in-progress row in mixed-form sorted order (entry_lt). No-op if
+# already present. A date-slug id writes link [<slug>](<slug>.md); a Dewey id
+# writes [<id>](Plan<id>.md).
+# Preferred form records Version "— (pending)"; the concrete version is filled by
+# `complete` at land time (Plan 3.2, D1/D4). The release <kind> is validated but
+# not stored in INDEX — it lives in the plan file's `> **Release:**` header. The
+# back-compat form takes a literal version.
 # ---------------------------------------------------------------------------
 do_add() {
     local id="$1" title="$2" third="${3:-}" fourth="${4:-}"
-    local version release
+    local version
 
     case "$third" in
         --release)
-            release="$fourth"
-            case "$release" in
+            case "$fourth" in
                 major | minor | patch) ;;
                 *)
                     echo "ERROR: --release must be major|minor|patch" >&2
@@ -105,18 +141,25 @@ do_add() {
             ;;
         *)
             version="$third"
-            release="—"
             ;;
     esac
 
     do_init
 
-    if grep -qF "[${id}](Plan${id}.md)" "$INDEX" 2>/dev/null; then
+    # A date-slug label's file link is <slug>.md; a Dewey label's is Plan<N>.md.
+    local link
+    if is_slug "$id"; then
+        link="[${id}](${id}.md)"
+    else
+        link="[${id}](Plan${id}.md)"
+    fi
+
+    if grep -qF "$link" "$INDEX" 2>/dev/null; then
         echo "Plan ${id} already in INDEX.md" >&2
         return 0
     fi
 
-    local new_row="| [${id}](Plan${id}.md) | ${title} | ${version} | ${release} | in-progress | — |"
+    local new_row="| ${link} | ${title} | ${version} | in-progress | — |"
 
     # Walk the file and find the first data row whose plan ID sorts after $id.
     local tmp insert_done=false row_id
@@ -126,7 +169,7 @@ do_add() {
     while IFS= read -r line; do
         if ! $insert_done && [[ "$line" =~ ^\|\ \[([^]]+)\]\( ]]; then
             row_id="${BASH_REMATCH[1]}"
-            if dewey_lt "$id" "$row_id"; then
+            if entry_lt "$id" "$row_id"; then
                 printf '%s\n' "$new_row" >>"$tmp"
                 insert_done=true
             fi
@@ -146,7 +189,7 @@ do_add() {
 # Update an existing row: fill Version from the tag URL, status → complete,
 # tag link. The version is the tag URL's basename — the row no longer derives
 # anything from the plan id (Plan 3.2, D1). Columns (FS="|"): $4 Version,
-# $6 Status, $7 Tag. Uses awk (FS=OFS="|") for reliable column-oriented update.
+# $5 Status, $6 Tag. Uses awk (FS=OFS="|") for reliable column-oriented update.
 # ---------------------------------------------------------------------------
 do_complete() {
     local id="$1" tag_url="$2"
@@ -156,7 +199,13 @@ do_complete() {
     local tag_cell
     tag_cell=" [${version}](${tag_url}) "
 
-    if ! grep -qF "[${id}](Plan${id}.md)" "$INDEX" 2>/dev/null; then
+    local link
+    if is_slug "$id"; then
+        link="[${id}](${id}.md)"
+    else
+        link="[${id}](Plan${id}.md)"
+    fi
+    if ! grep -qF "$link" "$INDEX" 2>/dev/null; then
         echo "ERROR: Plan ${id} not found in INDEX.md" >&2
         return 1
     fi
@@ -166,7 +215,7 @@ do_complete() {
     trap 'rm -f "${tmp:-}"' RETURN
     if awk -v id="$id" -v ver=" ${version} " -v tag="$tag_cell" \
         'BEGIN { FS = OFS = "|" }
-         $2 ~ "\\[" id "\\]\\(" { $4 = ver; $6 = " complete "; $7 = tag; found=1 }
+         $2 ~ "\\[" id "\\]\\(" { $4 = ver; $5 = " complete "; $6 = tag; found=1 }
          { print }
          END { exit (found ? 0 : 1) }' \
         "$INDEX" >"$tmp"; then
@@ -204,7 +253,7 @@ do_repair() {
 
     # Emit one "id<TAB>version<TAB>status<TAB>tagurl" record per row that has a
     # tag URL, reading the row's own columns — never git. Columns (FS="|"):
-    # $2 Plan, $4 Version, $6 Status, $7 Tag.
+    # $2 Plan, $4 Version, $5 Status, $6 Tag.
     local -a stale_ids=() stale_urls=() stale_reasons=()
     local line row_id ver status tag_url tag_ver
     while IFS=$'\t' read -r row_id ver status tag_url; do
@@ -222,11 +271,11 @@ do_repair() {
         fi
     done < <(awk '
         BEGIN { FS = "|" }
-        $2 ~ /\[[^]]+\]\(Plan[^)]+\.md\)/ {
+        $2 ~ /\[[^]]+\]\([^)]+\.md\)/ {
             id = $2; gsub(/^[[:space:]]*\[/, "", id); sub(/\].*/, "", id)
             ver = $4; gsub(/^[[:space:]]+|[[:space:]]+$/, "", ver)
-            st = $6; gsub(/^[[:space:]]+|[[:space:]]+$/, "", st)
-            tag = $7
+            st = $5; gsub(/^[[:space:]]+|[[:space:]]+$/, "", st)
+            tag = $6
             if (match(tag, /\(https?:\/\/[^)]+\)/)) {
                 url = substr(tag, RSTART + 1, RLENGTH - 2)
                 printf "%s\t%s\t%s\t%s\n", id, ver, st, url
@@ -272,7 +321,7 @@ Usage: plan-index.sh <command> [args]
 Commands:
   init                                   Create plans/INDEX.md if missing
   add <id> <title> --release <kind>      Insert in-progress row (pending version)
-  add <id> <title> <version>             Back-compat: literal version, Release —
+  add <id> <title> <version>             Back-compat: literal version
   complete <id> <tag_url>                Fill Version from tag URL, mark complete
   check                                  Verify each tagged row matches its tag URL
   repair [--dry-run]                     Fix stale rows (--dry-run to preview)

@@ -140,6 +140,7 @@ carries no such line so the legacy path applies per D3):
 
 ```markdown
 > **Release:** <kind>
+> **Landed:** 0.3.2
 ```
 
 `plan-create` writes it; `plan-final-tag.sh` reads it at land. `plans/INDEX.md` mirrors the kind

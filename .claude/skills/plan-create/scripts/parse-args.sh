@@ -1,34 +1,45 @@
 #!/opt/homebrew/bin/bash
 set -euo pipefail
 # Parse plan identifier, description, and release kind from plan-create arguments.
-# Plan number is a Dewey-decimal LABEL; description is a quoted string.
+# Plan 3.8: new plans are minted as DATE-SLUG labels; a Dewey id is still accepted
+# for back-compat (dual-form invocation).
 #
-# Accepts:  PLAN ["description"] [--release major|minor|patch]
-#   PLAN         Dewey-decimal plan label (integer 3, decimal 2.2, letter-suffix 4a).
+# Accepts:  TITLE-OR-DEWEY ["description"] [--release major|minor|patch]
+#   TITLE-OR-DEWEY
+#     - a plan TITLE (any string) → minted as a date-slug label
+#       $(date -u +%F)-$(slugify "TITLE"), e.g. 2026-07-27-affine-traversal.
+#       If plans/<slug>.md already exists (same-day + same-title clash, D5),
+#       a -2, -3, … suffix is appended until the target file is free.
+#     - a Dewey-decimal id (3, 2.2, 4a) → kept as a Dewey label (deprecated).
 #   description  optional quoted string (must be asked if omitted).
 #   --release    optional bump kind; default minor. Validated against major|minor|patch.
 #
-# Plan number examples (label only — no version is derived here):
-#   2       → PLAN=2   FILE=plans/Plan2.md
-#   2.1     → PLAN=2.1 FILE=plans/Plan2.1.md
-#   4a      → PLAN=4a  FILE=plans/Plan4a.md   (letter suffix retained as a label)
+# The version is NEVER derived from the plan label. Plan labels are date-slugs
+# (or, deprecated, Dewey); the concrete semver version is computed at land time
+# from the declared release kind (see Plan 3.2, D1/D4). This script only records
+# the declared kind.
 #
-# The version is NO LONGER derived from the plan number. Plan IDs are Dewey
-# labels; the concrete semver version is computed at land time from the declared
-# release kind (see Plan 3.2, D1/D4). This script only records the declared kind.
-#
-# Prints:  PLAN=...  PLAN_DIR=plans  FILE=plans/Plan<N>.md  RELEASE=<kind>  DESCRIPTION=...
+# Prints:  PLAN=...  PLAN_DIR=plans  FILE=plans/<label>.md  RELEASE=<kind>  DESCRIPTION=...
+#   For a date-slug label FILE=plans/<slug>.md; for a Dewey label FILE=plans/Plan<N>.md.
 # Exits 0 on success, 1 on parse failure.
+
+REPO=$(git rev-parse --show-toplevel)
+# Resolve the shared slug/resolver helper relative to THIS script's location
+# (…/.claude/skills/plan-create/scripts/ → …/.claude/scripts/), not via $REPO —
+# the collision check below uses $REPO's plans/ dir, but the helper always lives
+# alongside the checked-out skill tree.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PARSE_PLAN_ID="$SCRIPT_DIR/../../../scripts/parse-plan-id.sh"
 
 DEWEY_INT='^[0-9]+$'
 DEWEY_DEC='^([0-9]+)\.([0-9]+)$'
 DEWEY_LET='^([0-9]+)([a-z])$'
 
 usage() {
-    echo "Usage: parse-args.sh PLAN [\"description\"] [--release major|minor|patch]" >&2
-    echo "  e.g. parse-args.sh 3 \"Add traversals\"" >&2
-    echo "  e.g. parse-args.sh 2.2 \"Interpolated sub-plan\" --release patch" >&2
-    echo "  e.g. parse-args.sh 4a \"First half of plan 4\" --release major" >&2
+    echo "Usage: parse-args.sh TITLE-OR-DEWEY [\"description\"] [--release major|minor|patch]" >&2
+    echo "  e.g. parse-args.sh \"Add traversals\"                    → PLAN=<date>-add-traversals" >&2
+    echo "  e.g. parse-args.sh \"Affine traversal\" --release patch  → PLAN=<date>-affine-traversal" >&2
+    echo "  e.g. parse-args.sh 2.2 \"Interpolated sub-plan\"         → PLAN=2.2 (Dewey, deprecated)" >&2
     exit 1
 }
 
@@ -64,19 +75,29 @@ fi
 PLAN_RAW="${POSITIONAL[0]}"
 DESCRIPTION="${POSITIONAL[1]:-}"
 
-if [[ "$PLAN_RAW" =~ $DEWEY_INT ]]; then
-    PLAN="$PLAN_RAW"
-elif [[ "$PLAN_RAW" =~ $DEWEY_DEC ]]; then
-    PLAN="$PLAN_RAW"
-elif [[ "$PLAN_RAW" =~ $DEWEY_LET ]]; then
-    PLAN="$PLAN_RAW"
-else
-    echo "Error: plan number must be an integer (3), decimal (2.2), or letter-suffix (4a)" >&2
-    usage
-fi
-
 PLAN_DIR="plans"
-FILE="${PLAN_DIR}/Plan${PLAN}.md"
+
+if [[ "$PLAN_RAW" =~ $DEWEY_INT || "$PLAN_RAW" =~ $DEWEY_DEC || "$PLAN_RAW" =~ $DEWEY_LET ]]; then
+    # Dewey-decimal label (deprecated; still accepted for back-compat).
+    PLAN="$PLAN_RAW"
+    FILE="${PLAN_DIR}/Plan${PLAN}.md"
+else
+    # Any other string is a plan TITLE → mint a date-slug label (D1/D5).
+    slug_title="$(bash "$PARSE_PLAN_ID" --slugify "$PLAN_RAW")"
+    if [ -z "$slug_title" ]; then
+        echo "Error: title '${PLAN_RAW}' produced an empty slug" >&2
+        usage
+    fi
+    base="$(date -u +%F)-${slug_title}"
+    PLAN="$base"
+    # Same-day + same-title clash → append -2, -3, … until the file is free (D5).
+    suffix=2
+    while [ -e "${REPO}/${PLAN_DIR}/${PLAN}.md" ]; do
+        PLAN="${base}-${suffix}"
+        suffix=$((suffix + 1))
+    done
+    FILE="${PLAN_DIR}/${PLAN}.md"
+fi
 
 echo "PLAN=${PLAN}"
 echo "PLAN_DIR=${PLAN_DIR}"

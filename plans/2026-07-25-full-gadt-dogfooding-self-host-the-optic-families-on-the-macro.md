@@ -1,5 +1,6 @@
 # Plan 2.14 — Full `@GADT` Dogfooding: Self-Host the Optic Families on the Macro
 
+> **Landed:** 0.2.14
 > **Version target:** `0.2.14`
 > **Depends on:** `0.2.13`
 

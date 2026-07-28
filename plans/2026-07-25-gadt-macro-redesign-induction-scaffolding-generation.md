@@ -1,5 +1,6 @@
 # Plan 2.13 — @GADT Macro Redesign: Induction Scaffolding Generation
 
+> **Landed:** 0.2.13
 > **Version target:** `0.2.13`
 > **Depends on:** `0.2.12` (last Swift-source change: `0.2.10`)
 > **Design source:** `docs/specs/2026-07-24-gadt-macro-design.md` (approved; Phase 1 feasibility spike PASSED — see §10.1)

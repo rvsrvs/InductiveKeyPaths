@@ -1,5 +1,6 @@
 # Plan 2.10 — @BorrowedWitness Feature Completion and @GADT Macro
 
+> **Landed:** 0.2.10
 > **Version target:** `0.2.10`
 > **Depends on:** `0.2.9`
 

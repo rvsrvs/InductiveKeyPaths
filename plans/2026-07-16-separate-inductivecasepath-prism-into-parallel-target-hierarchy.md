@@ -1,5 +1,6 @@
 # Plan 2.3 — Separate InductiveCasePath/Prism into Parallel Target Hierarchy
 
+> **Landed:** 0.2.3
 > **Version target:** `0.2.3`
 > **Depends on:** `0.2.2`
 

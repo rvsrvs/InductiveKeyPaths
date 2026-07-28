@@ -1,5 +1,6 @@
 # Plan 2.2 — String-keyed Component Paths
 
+> **Landed:** 0.2.2
 > **Version target:** `0.2.2`
 > **Depends on:** `0.2.1`
 

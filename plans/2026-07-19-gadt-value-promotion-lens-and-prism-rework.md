@@ -1,5 +1,6 @@
 # Plan 2.8 — GADT Value Promotion: `@Lens` and `@Prism` Rework
 
+> **Landed:** 0.2.8
 > **Version target:** `0.2.8`
 > **Depends on:** `0.2.7`
 

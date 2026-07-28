@@ -18,4 +18,6 @@ exec bats "$@" \
     "$TESTS_DIR/cli-preflight.bats" \
     "$TESTS_DIR/resync-worktree-after-squash.bats" \
     "$TESTS_DIR/check-doc-links.bats" \
-    "$TESTS_DIR/check-agents-claude-sync.bats"
+    "$TESTS_DIR/check-agents-claude-sync.bats" \
+    "$TESTS_DIR/parse-plan-id.bats" \
+    "$TESTS_DIR/retrofit-plan-names.bats"

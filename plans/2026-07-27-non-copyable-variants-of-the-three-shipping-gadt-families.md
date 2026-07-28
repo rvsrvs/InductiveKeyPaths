@@ -1,6 +1,7 @@
 # Plan 3.7 — Non-Copyable Variants of the Three Shipping `@GADT` Families
 
 > **Release:** patch
+> **Landed:** 0.3.7
 > **Version target:** assigned at land (release: patch)
 > **Depends on:** `0.3.1`
 

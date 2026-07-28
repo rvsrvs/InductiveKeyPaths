@@ -19,7 +19,20 @@ audit trail (what happened, at which commit) and the resume index (where to pick
 
 ## Ledger location
 
-`.claude/progress/PlanN.md` at the repo root, where `N` matches the plan in progress (e.g. `.claude/progress/Plan2.md`).
+`.claude/progress/<file>.md` at the repo root, where `<file>` is the plan's **file stem** —
+the same bare name `.claude/scripts/parse-plan-id.sh` resolves. The ledger name is therefore
+dual-form (Plan 3.8):
+
+- Dewey label `N` → `.claude/progress/PlanN.md` (e.g. `.claude/progress/Plan2.md`) — unchanged.
+- Date-slug label `<slug>` → `.claude/progress/<slug>.md`
+  (e.g. `.claude/progress/2026-07-27-affine-traversal.md`).
+
+Resolve the stem once via the shared resolver so both forms land in the right file:
+
+```bash
+REPO="$(git rev-parse --show-toplevel)"
+LEDGER="$REPO/.claude/progress/$(bash "$REPO/.claude/scripts/parse-plan-id.sh" "<plan-id>" | sed -n 's/^PLAN_FILE=//p')"
+```
 
 Add this path to `.gitignore`:
 
@@ -32,20 +45,19 @@ The ledger is scratch — it survives compaction but not `git clean -fdx`. If mi
 ## On plan start — check before doing anything
 
 ```bash
-cat "$(git rev-parse --show-toplevel)/.claude/progress/PlanN.md" 2>/dev/null || echo "(no ledger)"
+cat "$LEDGER" 2>/dev/null || echo "(no ledger)"
 ```
 
 Any phase listed as `complete` is already in git. Resume at the first phase not in the ledger. Do not re-read, re-implement, or re-commit completed phases.
 
 ## After Step 8 (Commit) — record the phase
 
-After `git commit` succeeds, append one line:
+After `git commit` succeeds, append one line to the label-derived `$LEDGER` (resolved above):
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
 mkdir -p "$REPO/.claude/progress"
 echo "Phase N: complete — <Phase Title> ($(git rev-parse --short HEAD~1)..$(git rev-parse --short HEAD), build clean)" \
-  >> "$REPO/.claude/progress/PlanN.md"
+  >> "$LEDGER"
 ```
 
 For Phase 1 (no prior commit in the plan), use the commit hash before Phase 1 began as the base — record it at plan start:

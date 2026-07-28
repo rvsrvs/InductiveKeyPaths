@@ -1,5 +1,6 @@
 # Plan 2.5 — plan-implement workflow and phase-review skill
 
+> **Landed:** 0.2.5
 > **Version target:** `0.2.5`
 > **Depends on:** `0.2.4`
 

@@ -1,6 +1,7 @@
 # Plan 3.5 — Verification-Loop Patterns from the Anthropic Skills Paper
 
 > **Release:** patch
+> **Landed:** 0.3.5
 > **Version target:** assigned at land (release: patch) — expected `0.3.5` on top of `0.3.4`
 > **Depends on:** `0.3.4` (Plan 3.4 implemented and tagged) — **hard dependency**. Plan 3.5
 > touches several of the same surfaces Plan 3.4 edits (`skill-creator`, `skill-review`, the

@@ -47,6 +47,9 @@ The script accepts **either** PR-title form — the phase-level
 on stdout:
 
 - `IS_PLAN_FINAL=true|false` — whether Phase N is the plan's final phase.
+- `PLAN_LABEL=…` — the plan-file stem (`PlanM` for a Dewey id, the slug for a
+  date-slug). Feed it to `tag-release.sh --plan-label` and to `--stamp-landed
+  --plan` in Step 6 to bind label↔version both ways (Plan 3.8 D2).
 - `RELEASE=major|minor|patch` — the plan's declared release kind, present only
   when `IS_PLAN_FINAL=true` **and** the plan file carries a `> **Release:** <kind>`
   header (the land-time path — Plan 3.2 D2).
@@ -165,11 +168,14 @@ Step 3 emitted decides the path:
 
 **Land-time path (`RELEASE=<kind>` emitted).** The concrete version is not known
 until land — it is the current max origin tag bumped by `<kind>`. Delegate the
-compute → tag → push → retry to `tag-release.sh`:
+compute → tag → push → retry to `tag-release.sh`, passing `--plan-label` (the
+`PLAN_LABEL=` value Step 3 emitted) so the annotated tag carries a `plan: <label>`
+trailer binding the tag back to its plan (Plan 3.8 D2, tag→plan):
 
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/tag-release.sh" \
-    --bump <RELEASE> --message "Plan M complete — <one-line summary from plan overview>"
+    --bump <RELEASE> --plan-label <PLAN_LABEL> \
+    --message "Plan M complete — <one-line summary from plan overview>"
 ```
 
 The script prints `TAGGED=<X.Y.Z>` on success. It reads the current max semver
@@ -191,10 +197,11 @@ git push origin <X.Y.Z>
 ```
 
 **Legacy path (`VERSION_TAG=<tag>` emitted).** The version is the derived Dewey
-tag; tag and push it directly:
+tag; tag and push it directly. Include the `plan: <PLAN_LABEL>` trailer for the
+same tag→plan binding (Plan 3.8 D2):
 
 ```bash
-git tag -a <VERSION_TAG> -m "Plan M complete — <one-line summary from plan overview>"
+git tag -a <VERSION_TAG> -m "$(printf 'Plan M complete — <summary>\n\nplan: <PLAN_LABEL>')"
 git push origin <VERSION_TAG>
 ```
 
@@ -207,10 +214,44 @@ git ls-remote --tags origin | grep <tag>
 If the push fails on the legacy path, report the exact error and provide the
 command for the user to run manually — do not silently skip.
 
-> **No `plans/INDEX.md` step here.** The INDEX row is marked complete *before* the PR is opened
-> (by `plan-implement`'s final-phase step), so it rides in with the squash merge. This skill only
-> creates the tag — it never edits or pushes `plans/INDEX.md`, avoiding a trailing archive commit.
-> If an INDEX row was missed, repair it out-of-band with `/plan-archive` (see its Repair workflow).
+**Stamp the landed version into the plan file (plan→tag, both paths).** Once the
+tag exists, record the concrete version in the plan body so the binding is
+greppable from the plan too — the mirror of the tag's `plan:` trailer. Use the
+`TAGGED=` value (land-time path) or `<VERSION_TAG>` (legacy path) as `<X.Y.Z>`:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    --stamp-landed --plan <PLAN_LABEL> --version <X.Y.Z>
+```
+
+This writes/replaces `> **Landed:** <X.Y.Z>` beneath the plan's `> **Release:**`
+header, idempotently.
+
+**Fill the `plans/INDEX.md` version at land (both paths).** The concrete version
+is known only now, so the plan's INDEX row — left at `— (pending)` since it was
+created — is completed here with the real tag URL:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+SLUG=$(git -C "$REPO" remote get-url origin | sed -E 's#.*github\.com[:/]([^/]+/[^/.]+)(\.git)?$#\1#')
+bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
+    complete "$PLAN" "https://github.com/$SLUG/releases/tag/<X.Y.Z>"
+```
+
+The `Landed:` stamp and this INDEX fill both edit files already squash-merged to
+`master`, so commit them together as a single land-time follow-up on `master` and
+push:
+
+```bash
+git add plans/INDEX.md "plans/<plan file>"
+git commit -m "Land Plan <PLAN_LABEL> as <X.Y.Z>: stamp Landed: header + fill INDEX version"
+git push origin HEAD:master
+```
+
+> **Why the version is filled here, not pre-PR.** Under land-time versioning (Plan 3.2/3.8) the
+> concrete version does not exist until this step computes it, so the row rides in as `— (pending)`
+> and is completed now — it is no longer possible to fabricate the version before the PR. If an
+> INDEX row was missed, repair it out-of-band with `/plan-archive` (see its Repair workflow).
 
 ---
 

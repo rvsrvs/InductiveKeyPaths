@@ -1,5 +1,6 @@
 # Plan 2.15 — Knowledge-Preserving `wiki-*` Skill Suite (Obsidian + GitHub Wiki)
 
+> **Landed:** 0.2.15
 > **Version target:** `0.2.15`
 > **Depends on:** `0.2.14`
 

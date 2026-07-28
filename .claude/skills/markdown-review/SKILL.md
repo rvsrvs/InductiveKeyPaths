@@ -113,7 +113,7 @@ Read each file and evaluate. Report findings as **Must fix**, **Should fix**, or
 ## Reporting format
 
 ```text
-File: plans/Plan3.md
+File: plans/2026-07-09-prism-protocol-layer.md
 markdownlint-cli2: PASS (0 violations)
 vale: 1 error, 1 warning
 Links: PASS

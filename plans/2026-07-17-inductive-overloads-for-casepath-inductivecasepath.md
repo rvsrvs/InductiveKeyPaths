@@ -1,5 +1,6 @@
 # Plan 2.4 — `#inductive` Overloads for CasePath → InductiveCasePath
 
+> **Landed:** 0.2.4
 > **Version target:** `0.2.4`
 > **Depends on:** `0.2.3`
 

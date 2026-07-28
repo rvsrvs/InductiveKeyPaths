@@ -1,5 +1,6 @@
 # Plan 2.7 — GADT Constructor Namespacing and Pattern Matching
 
+> **Landed:** 0.2.7
 > **Version target:** `0.2.7`
 > **Depends on:** `0.2.6`
 
