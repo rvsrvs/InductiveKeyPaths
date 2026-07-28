@@ -11,6 +11,11 @@ PLAN_LOG="${_ARCHIVE_DIR}/scripts/plan-log.sh"
 _PLAN_CREATE_DIR="$(cd "${_ARCHIVE_DIR}/../plan-create" && pwd)"
 PARSE_ARGS="${_PLAN_CREATE_DIR}/scripts/parse-args.sh"
 
+# The shared dual-form resolver (Plan 3.8). plan-log.sh resolves its plan file
+# through it, so setup_fixture copies it into the fixture repo.
+_REPO_ROOT="$(cd "${_ARCHIVE_DIR}/../../.." && pwd)"
+PARSE_PLAN_ID="${_REPO_ROOT}/.claude/scripts/parse-plan-id.sh"
+
 # ---------------------------------------------------------------------------
 # setup_fixture / teardown_fixture
 #
@@ -36,6 +41,11 @@ setup_fixture() {
 
     git -C "$FIXTURE_ROOT" commit --allow-empty -q -m "Initial commit"
     git -C "$FIXTURE_ROOT" update-ref refs/remotes/origin/master HEAD
+
+    # plan-log.sh resolves its plan file through the shared dual-form resolver
+    # (Plan 3.8), so the fixture repo must carry a copy of it.
+    mkdir -p "$FIXTURE_ROOT/.claude/scripts"
+    cp "$PARSE_PLAN_ID" "$FIXTURE_ROOT/.claude/scripts/parse-plan-id.sh"
 
     cd "$FIXTURE_ROOT"
 }

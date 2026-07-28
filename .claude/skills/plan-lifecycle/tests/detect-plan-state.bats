@@ -12,6 +12,10 @@ setup() {
     cd "$TMP_REPO"
     git init -q
     mkdir plans
+    # detect-plan-state.sh resolves the plan file through the shared dual-form
+    # resolver (Plan 3.8), so the fixture repo must carry a copy of it.
+    mkdir -p .claude/scripts
+    cp "$PARSE_PLAN_ID" .claude/scripts/parse-plan-id.sh
 }
 
 teardown() {
@@ -95,8 +99,37 @@ teardown() {
 }
 
 # ---------------------------------------------------------------------------
+# Date-slug plan ids resolve to <slug>.md (Plan 3.8 dual-form)
+# ---------------------------------------------------------------------------
+
+@test "MISSING: date-slug with no plan file" {
+    run bash "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
+    [ "$status" -eq 0 ]
+    [ "$output" = "MISSING" ]
+}
+
+@test "IN_PROGRESS: date-slug resolves to <slug>.md" {
+    printf -- '- [x] done\n- [ ] todo\n' > plans/2026-07-27-affine-traversal.md
+    run bash "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
+    [ "$status" -eq 0 ]
+    [ "$output" = "IN_PROGRESS" ]
+}
+
+@test "COMPLETE: date-slug resolves to <slug>.md" {
+    printf -- '- [x] one\n- [x] two\n' > plans/2026-07-27-affine-traversal.md
+    run bash "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
+    [ "$status" -eq 0 ]
+    [ "$output" = "COMPLETE" ]
+}
+
+# ---------------------------------------------------------------------------
 # Bad input
 # ---------------------------------------------------------------------------
+
+@test "malformed plan id: resolver rejects, exits non-zero" {
+    run bash "$DETECT_PLAN_STATE" 2026-7-1-x
+    [ "$status" -ne 0 ]
+}
 
 @test "no argument: exits 1" {
     run bash "$DETECT_PLAN_STATE"

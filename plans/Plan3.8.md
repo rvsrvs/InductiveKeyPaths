@@ -446,11 +446,11 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `detect-plan-state.sh` + `check-plan-exists.sh` resolve both forms, outputs unchanged in shape — **Verified by:** `detect-plan-state.bats` (slug fixtures)
-- [ ] `phase-ledger` progress path is label-derived; existing `PlanN.md` ledgers still resolve
-- [ ] `plan-log.sh` greps both commit-subject forms — **Verified by:** `plan-log.bats` (slug fixtures)
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` + `markdown-review` on changed files; findings fixed
+- [x] `detect-plan-state.sh` + `check-plan-exists.sh` resolve both forms, outputs unchanged in shape — **Verified by:** `detect-plan-state.bats` (slug fixtures)
+- [x] `phase-ledger` progress path is label-derived; existing `PlanN.md` ledgers still resolve
+- [x] `plan-log.sh` greps both commit-subject forms — **Verified by:** `plan-log.bats` (slug fixtures)
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` + `markdown-review` on changed files; findings fixed
 
 ---
 

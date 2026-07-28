@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [Plan 3.8 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.8 (Date-Slug Plan Naming & Label↔Version Binding — see plan overview).
+**Phase goal:** Make every remaining plan-file consumer accept both label forms, so state detection, existence checks, the progress ledger, and the commit-log append all work on date-slugs and Dewey ids alike.
+
+### Changed
+
+- `.claude/skills/plan-lifecycle/scripts/detect-plan-state.sh` — resolves its plan file through the shared dual-form `parse-plan-id.sh` (Plan 3.8) instead of hardcoding `plans/Plan<N>.md`, so a Dewey id (`2.16 → Plan2.16.md`) or a date-slug (`2026-07-27-affine-traversal → 2026-07-27-affine-traversal.md`) both map to the right file. A malformed id propagates the resolver's exit 1. The four-state output (`MISSING`/`UNREVIEWED`/`IN_PROGRESS`/`COMPLETE`) is unchanged.
+- `.claude/skills/verify/scripts/check-plan-exists.sh` — resolves the plan id (the part of `PLAN-PHASE` before the first `/`, so a slug's internal hyphens are preserved) through the shared dual-form resolver. A malformed id has no resolvable file and yields `MISSING`, matching the existing OK/MISSING contract (the resolver's exit 1 is swallowed rather than propagated).
+- `.claude/skills/plan-archive/scripts/plan-log.sh` — resolves its plan file via the shared dual-form resolver; the commit-subject grep makes the leading `Plan` word optional so it captures both a Dewey subject (`Plan <id> · Phase N …`) and a bare date-slug subject (`<slug> · Phase N …`, the slug being the label); the "already present" and "appended" messages now name the resolved file rather than `Plan<id>.md`.
+- `.claude/skills/phase-ledger/SKILL.md` — the ledger path is label-derived: `.claude/progress/<file>.md` where `<file>` is the plan's file stem from `parse-plan-id.sh` (Dewey → `PlanN.md`, slug → `<slug>.md`). The prose resolves a `$LEDGER` variable once via the shared resolver and uses it in both the plan-start check and the after-commit record snippets; existing `PlanN.md` ledgers keep resolving.
+- `.claude/skills/plan-lifecycle/tests/detect-plan-state.bats` + `tests/lib/test-utils.bash` — the fixture repo now carries a copy of `parse-plan-id.sh` (exposed as `PARSE_PLAN_ID`); added date-slug fixtures (MISSING, IN_PROGRESS, COMPLETE resolving `<slug>.md`) and a malformed-id reject.
+- `.claude/skills/plan-archive/tests/plan-log.bats` + `tests/lib/test-utils.bash` — `setup_fixture` copies `parse-plan-id.sh` into the fixture repo (exposed as `PARSE_PLAN_ID`); added date-slug fixtures (slug plan file resolves and the bare-slug commit subject with no leading `Plan` word is captured; missing slug file exits 1).
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, public API, or `.swift` file touched (regression contract holds). Per the plan's Global Constraints the code-review gate is `/script-review` (on the three changed scripts) + `/markdown-review` (on the one changed skill-markdown file): `shellcheck --severity=style` clean on all three scripts, `shfmt -d -i 4 -ci` no diff, structural checks pass (`set -euo pipefail` on all three, all errors to stderr, `REPO` via `git rev-parse`, no bare `cd`, no embedded interpreter, no decision function so route-verify is skipped); the affected bats suites are green (`detect-plan-state.bats`, `plan-log.bats`, `plan-index.bats`, `parse-plan-id.bats`) and the full `.claude` bats sweep is 239/239; `markdownlint-cli2` reports 0 issues and `vale` 0 errors/0 warnings on `phase-ledger/SKILL.md`. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) no Agent/subagent-dispatch tool is available to this per-phase run, so the Phase Scout orientation and the `/script-review` + `/markdown-review` passes were performed inline (plan file, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed script/SKILL/bats/lib files read directly) rather than via dispatched subagents; (3) `check-plan-exists.sh` swallows the resolver's exit 1 on a malformed id and returns `MISSING` — chosen to preserve its OK/MISSING contract (Step 1's "preserve their existing state/OK outputs") rather than propagate a new failure mode; (4) the `plan-log.sh` dual-form grep makes the leading `Plan` word optional (the slug commit subject omits it, per Step 3's `<slug> ·` form) rather than running two greps — a minimal single-pattern widening bounded to the plan's own branch commit range; (5) `check-plan-exists.sh` ships no bats suite — this is a pre-existing gap the phase does not create (the `verify` SKILL exercises it), and its four resolution paths (Dewey OK/MISSING, slug OK/MISSING, malformed MISSING) were verified by manual smoke test; (6) `plan-log.sh` was reformatted by the canonical `shfmt -i 4 -ci` (its pre-existing body used a non-`-ci` compact style), touching a few untouched lines to satisfy the format gate; (7) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the bash/markdown gate — the regression contract was verified via `git status` instead.
+
 ## [Plan 3.8 — Phase 3] — 2026-07-27
 
 ### Context
@@ -4259,7 +4279,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
-| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–3 complete) |
+| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–4 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
