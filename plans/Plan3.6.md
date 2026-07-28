@@ -415,10 +415,10 @@ future plan draft and leave a redirect stub at the old path (D3), breaking no hi
 
 ### Checklist
 
-- [ ] Open upgrade items captured in a future plan draft (or wiki `project` page per user choice)
-- [ ] Redirect stub placed at `BorrowedWitnessFeatures.md`
-- [ ] `check-doc-links.sh` passes (all 3 inbound refs resolve to the stub); no plan file edited
-- [ ] `/markdown-review` run; findings fixed
+- [x] Open upgrade items captured in a future plan draft (or wiki `project` page per user choice)
+- [x] Redirect stub placed at `BorrowedWitnessFeatures.md`
+- [x] `check-doc-links.sh` passes (all 3 inbound refs resolve to the stub); no plan file edited
+- [x] `/markdown-review` run; findings fixed
 
 ---
 

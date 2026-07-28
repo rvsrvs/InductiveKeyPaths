@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [Plan 3.6 — Phase 4] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.6 (Root-Doc Regularization: Repo Canon vs. Wiki Knowledge — see plan overview).
+**Phase goal:** Treat `BorrowedWitnessFeatures.md` as the roadmap it is: lift its unimplemented upgrade items into a future plan draft and leave a redirect stub at the old path (Decision D3), breaking no historical reference.
+
+### Added
+
+- `plans/PlanBorrowedWitnessUpgrades-DRAFT.md` — a queued, **unnumbered** plan draft reclassifying the open `@BorrowedWitness` upgrade items out of the retired roadmap document (D3). It records the shipped items (all catalogued sections through `0.2.10` / `0.3.1`) as explicit out-of-scope context, then captures the four genuinely-open items as an Open-items table + a proposed phase list: O1 `async` requirement support (the one item §10 deferred **by design** — the macro emits an error today; reopening it means an additive `withAsyncBorrowedWitness` peer, not making the existing synchronous entry point async — recorded as Decision D1), and O2/O3/O4 (full `init`-factory forwarding, full static-requirement `StaticVTable` support, and compiler-plugin inheritance resolution — each explicitly "not planned" in the original document, so recorded but not scheduled, per Open Question OQ1). The draft claims no Dewey label and no version; the user assigns a `PlanN.md` label via `/plan-create` when scheduling (OQ2).
+
+### Changed
+
+- `BorrowedWitnessFeatures.md` — replaced its 614 lines of roadmap (coverage table, per-feature §0–§10 upgrade plan, implementation-order table) with a redirect stub pointing at `plans/PlanBorrowedWitnessUpgrades-DRAFT.md` (D1/D3). The stub notes that every catalogued feature except `async` shipped in `0.2.10` (Plan 2.10) and `0.3.1` (Plan 3.1), and is kept at the old path so the three inbound references (CHANGELOG, `plans/Plan2.10.md`, `plans/Plan3.1.md` — all bare-filename mentions, none edited) still resolve.
+
+### Build
+
+- N/A — documentation/reclassification phase; no Swift source, `Package.swift`, public API, or bash script touched (regression contract: only the two files above changed — one modified stub, one added draft). Per the Plan 3.6 Global Constraint the Phase 4 code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed; no Swift `/code-review`, by design): `markdownlint-cli2` (0 issues) and `vale` (0 errors) pass on both files after fixing one vale `AmbiguousRefs` error (draft line 3 "This file" → the named file), and the blocking `check-doc-links.sh` is clean over the whole tree — the stub's new relative link to the draft resolves and no inbound reference dangles. No `plans/Plan*.md` numbered file was edited (verified via `git diff --name-only`). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) the plan mandates the draft stay "unnumbered/queued until the user schedules it", but `/plan-create` requires a numeric Dewey label to write `plans/PlanN.md` and no queued-plan naming convention exists in the repo — so the draft was written to a clearly-marked non-Dewey path `plans/PlanBorrowedWitnessUpgrades-DRAFT.md` that claims no numbered slot and no version, the most conservative reading that satisfies both "future plan draft" and "unnumbered/queued"; INDEX registration is deferred to Phase 6 (plan Step 2), so no `plans/INDEX.md` row is added here; (3) the "open upgrade items" are narrow — the implementation-order table shows every item Done except `async` (deferred by design) — so the draft scopes O1 (`async`) as the one live item and records O2–O4 (the original document's explicitly-unplanned long-term extensions) as unscheduled so they are not lost, rather than inventing new scope; (4) the redirect-stub D1 template is wiki-oriented (`[[Page]]` + a GitHub wiki URL), so for this reclassify-to-plan-series case it was adapted to point at the plan draft via a normal relative markdown link, preserving D1's intent (inbound refs resolve, nothing deleted, root decluttered); (5) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the markdown gate — the regression contract (no `Sources/`/`Package.swift`/`.swift` change) was verified via `git status` instead; (6) no Agent/subagent-dispatch tool is available to this subagent, so the `/markdown-review` deterministic sweep (`run-linters.sh`) was run directly and its link/prose LLM passes performed inline against the diff.
+
 ## [Plan 3.6 — Phase 3] — 2026-07-27
 
 ### Context
