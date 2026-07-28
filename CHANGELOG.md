@@ -14,6 +14,27 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (git-bug CRDT DAG) — Phase 1] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Lock the reserved git-bug label vocabulary and the phase-node/dependency comment-header grammar, and prove — with a fixture — that plans and real bugs never cross-contaminate (Emphasis A).
+
+### Added
+
+- `.claude/scripts/plan-labels.sh` — the single source for the plan-tracking grammar. `emit` composes each reserved label (`kind:plan|bug`, `type:swift-macro|tooling`, `slug:<date-slug>`, `release:<kind>`, `landed:<X.Y.Z>`, `phase/<slug>:<state>`); `validate-label` accepts exactly those forms; `header`/`parse-header`/`validate-comment` emit and parse the write-once phase-comment block `<!-- node: <slug> --><!-- deps: … -->`. Per D4 the per-phase status is a label, never in the comment body. Pure function of its arguments (location-independent); no git or working-tree side effects.
+- `.claude/scripts/tests/plan-labels.bats` — 36 cases: full emit/validate/header/parse grammar coverage plus a **discriminator fixture** that builds a hermetic git-bug repo (one `kind:plan` bug, one `kind:bug` bug) and asserts both canonical Phase-0 filters — the native `git bug bug --label` flag and the `jq` projector filter — return exactly the matching entity and never the other (Emphasis A). Fixture tests `skip` when git-bug is absent.
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — the canonical grammar reference (the single doc the Phase 6 documentation step writes to): entity table, reserved label vocabulary, the write-once header grammar, the status-in-a-label rule (D4), and the discriminator invariant with both canonical filters.
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-labels.bats` suite (full harness 91/91 green).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck` clean, `shfmt -i 4 -ci` clean, all bats suites pass (91/91), `markdownlint-cli2` 0 issues, `vale` 0 findings. Assumptions (conservative, unattended run): (1) Step 6 (surface ambiguities) skipped and Step 14 (land) deferred to the orchestrating workflow — this phase completes through the commit only; (2) `BuildProject` skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) the plan file is a date-slug (not `PlanN.md`), so the pre-flight plan-presence check resolved it by slug; (4) the Phase Scout dispatch was performed inline (no subagent-dispatch tool available to this per-phase run); (5) the grammar reference was placed at the single canonical target named in the plan's Interfaces (`plan-archive/references/`), creating that `references/` dir.
+
 ## [Plan (git-bug CRDT DAG) — Phase 0] — 2026-07-28
 
 ### Context
@@ -4362,6 +4383,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–1 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

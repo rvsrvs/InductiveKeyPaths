@@ -337,12 +337,12 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Reserved label vocabulary documented in one grammar reference
-- [ ] Comment-header grammar (`node`/`deps` write-once; status in labels) documented
-- [ ] `plan-labels.sh` emits/validates every label form and parses the comment header
-- [ ] Verified by — `plan-labels.bats` (grammar) + the discriminator fixture (plan never in bug view, bug never in plan view)
-- [ ] `shellcheck` clean; `shfmt` applied; bats suite passes
-- [ ] `script-review` on the script; `markdown-review` on the grammar doc; findings fixed
+- [x] Reserved label vocabulary documented in one grammar reference
+- [x] Comment-header grammar (`node`/`deps` write-once; status in labels) documented
+- [x] `plan-labels.sh` emits/validates every label form and parses the comment header
+- [x] Verified by — `plan-labels.bats` (grammar) + the discriminator fixture (plan never in bug view, bug never in plan view)
+- [x] `shellcheck` clean; `shfmt` applied; bats suite passes
+- [x] `script-review` on the script; `markdown-review` on the grammar doc; findings fixed
 
 ---
 
