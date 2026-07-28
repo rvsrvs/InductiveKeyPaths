@@ -469,12 +469,12 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `plan-import.sh` imports a plan file → plan-bug (idempotent, `--dry-run`, files untouched)
-- [ ] All existing real bugs retro-labelled `kind:bug`; `/log-bug` stamps `kind:bug` on new issues
-- [ ] Round-trip validation report produced for every imported plan (feeds the Phase 5 gate)
-- [ ] Verified by — `plan-import.bats`: importer fixture + retro-label invariant + empty round-trip diff
-- [ ] `shellcheck` clean; `shfmt` applied; bats suite passes
-- [ ] `script-review` on the scripts; `markdown-review` on the report format; findings fixed
+- [x] `plan-import.sh` imports a plan file → plan-bug (idempotent, `--dry-run`, files untouched)
+- [x] All existing real bugs retro-labelled `kind:bug`; `/log-bug` stamps `kind:bug` on new issues
+- [x] Round-trip validation report produced for every imported plan (feeds the Phase 5 gate)
+- [x] Verified by — `plan-import.bats`: importer fixture + retro-label invariant + empty round-trip diff
+- [x] `shellcheck` clean; `shfmt` applied; bats suite passes
+- [x] `script-review` on the scripts; `markdown-review` on the report format; findings fixed
 
 ---
 

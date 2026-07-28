@@ -14,6 +14,27 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (git-bug CRDT DAG) — Phase 4] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Import existing `plans/*.md` into plan-bugs, retro-label existing real bugs `kind:bug`, and prove the round-trip before any cutover — additively (Emphasis B).
+
+### Added
+
+- `.claude/scripts/plan-import.sh` — the MIGRATION path over git-bug, delegating all writes to `plan-bug.sh` and all reads to `plan-project.sh` (it owns only the file→bug parsing, the `kind:bug` retro-label, and the round-trip comparison; the grammar single-source stays `plan-labels.sh`). Three subcommands: `import` walks each `plans/*.md`, parses the H1 title, the `> **Release:**`/`> **Landed:**` headers, and each `## Phase N` section into a `kind:plan` bug with one phase-comment per phase (linear deps — each phase depends on the previous) and a `phase/<node>:<state>` label derived from that section's checklist markers (any `[!]` → blocked, any `[~]` → in-progress, all `[x]` → complete, else not-started); it is idempotent per slug (a re-run finds the existing `slug:` bug and adds no duplicate), `--dry-run`-able, and **leaves every file in place** (additive migration, D9). `retro-label` stamps `kind:bug` on every existing bug carrying no `kind:*` label — idempotent, never touching a plan-bug (the D3 symmetry invariant), with a `--dry-run` count. `round-trip` regenerates each imported plan's projection via `plan-project.sh` and semantically diffs it (title + phase set + per-phase state) against the original file, printing one `PLAN <slug>: OK|MISMATCH` line and exiting non-zero on any mismatch — the pre-cutover gate feeding Phase 5. Plan class is inferred (D8): an explicit `> **Type:**` header, else the "tooling/meta plan" self-description → `tooling`, else `swift-macro`. Encoding uses labels + comments + status only (D4).
+- `.claude/scripts/tests/plan-import.bats` — 19 cases: argument guards; the `checklist_state` status-lattice derivation and `phase_node_slug` kebab mapping (unit-tested directly); `import --dry-run` writes no bug but prints the parsed plan; `import` produces the expected label set + linear deps + per-phase status labels, leaves the file in place, is idempotent per slug, infers `type:tooling` from a self-description and defaults `type:swift-macro` otherwise, and stamps `landed:` from a concrete `Landed:` header; `retro-label` labels every real bug `kind:bug` while skipping plan-bugs, is idempotent, and `--dry-run` lists without labelling; `round-trip` reports OK on a faithful import, MISMATCH (non-zero) for an un-imported plan, and detects an injected state drift. git-bug fixtures `skip` when git-bug is absent.
+
+### Changed
+
+- `.claude/skills/log-bug/SKILL.md` — both bug-filing snippets now stamp `kind:bug` alongside the chosen label so every new real bug carries the discriminator (D3), keeping the plan/bug split symmetric with `plan-import.sh retro-label`.
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-import.bats` suite (full harness 147/147 green).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck --severity=style` clean, `shfmt -i 4 -ci` clean, all bats suites pass (147/147). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) phases are modelled with **linear deps** at import (each `## Phase N` depends on the previous), the conservative faithful reproduction of a file-based plan's implicit Dewey order — the DAG model supports richer edges but the source files encode only sequence; (4) per-phase status is derived from the section's checklist markers using the D4 lattice with `blocked`/`in-progress` taking precedence over `complete`/`not-started`; (5) plan class is inferred from the "tooling/meta plan" self-description (or an explicit `> **Type:**` header) rather than a hard-coded 3.2–3.8 list, since the historical files are now date-slugs and self-identify — defaulting to `swift-macro` per D8; (6) the round-trip diff is **semantic** (title + phase set + state), not byte-level, because the projection is a regenerated normalised view, not a copy of the source file; (7) no matching prior-attempt stash existed, so the phase was implemented fresh; (8) no subagent-dispatch tool was available to this per-phase run, so the Phase Scout orientation was performed inline.
+
 ## [Plan (git-bug CRDT DAG) — Phase 3] — 2026-07-28
 
 ### Context
@@ -4423,7 +4444,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–3 complete) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–4 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

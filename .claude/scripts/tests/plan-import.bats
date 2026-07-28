@@ -1,0 +1,371 @@
+#!/usr/bin/env bats
+# Tests for .claude/scripts/plan-import.sh — the MIGRATION path (importer +
+# retro-labeler + round-trip gate) for the plan-tracking CRDT DAG
+# (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 4).
+#
+# Three headline properties Phase 4 requires, as executable fixtures:
+#
+#   IMPORT       — a fixture plans/*.md → a plan-bug carrying the expected labels
+#                  (kind:plan, slug:, release:, type:) with one phase-node per
+#                  `## Phase N` section and a phase/<node>:<state> label derived
+#                  from that section's checklist markers. Import is idempotent per
+#                  slug (a re-run creates no duplicate) and --dry-run writes nothing.
+#   RETRO-LABEL  — every existing real bug ends carrying kind:bug and no plan-bug
+#                  ever does (the D3 invariant), idempotently.
+#   ROUND-TRIP   — the imported bug's projection semantically matches the original
+#                  file (title + phase set + per-phase state) — an empty diff; this
+#                  is the pre-cutover gate feeding Phase 5.
+#
+# The write path (plan-bug.sh) and read path (plan-project.sh) do the real work, so
+# this suite exercises the migration exactly as the tooling uses it. The whole suite
+# skips cleanly on a host without git-bug.
+
+setup() {
+    ROOT="$(git rev-parse --show-toplevel)"
+    IMPORT="$ROOT/.claude/scripts/plan-import.sh"
+    LABELS="$ROOT/.claude/scripts/plan-labels.sh"
+    SLUG="2026-07-28-a-fixture-plan"
+}
+
+gitbug_available() {
+    command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
+}
+
+# A hermetic repo with a configured git-bug user and a plans/ dir (mirrors the
+# other two suites).
+setup_repo() {
+    TMP="$(mktemp -d)"
+    OLD_PWD="$PWD"
+    REAL_GIT="$(command -v git)"
+    (
+        cd "$TMP" || exit 1
+        "$REAL_GIT" init -q
+        "$REAL_GIT" config user.email t@t.local
+        "$REAL_GIT" config user.name "Test Suite"
+        "$REAL_GIT" config commit.gpgsign false
+        "$REAL_GIT" commit -q --allow-empty -m init
+        git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
+    )
+    mkdir -p "$TMP/plans"
+    cd "$TMP" || return 1
+}
+
+teardown_repo() {
+    cd "$OLD_PWD" || return 1
+    rm -rf "$TMP"
+    unset TMP OLD_PWD REAL_GIT
+}
+
+# write_fixture_plan — a date-slug plan file with a title, a Release/Type header,
+# and three phases whose checklists encode: phase 0 complete, phase 1 in-progress,
+# phase 2 not-started. The importer must reproduce exactly those states.
+write_fixture_plan() {
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Phase 0 — Housekeeping
+
+### Checklist
+
+- [x] Working tree clean
+- [x] Gate recorded
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [x] Vocabulary documented
+- [~] Script implemented
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Projector implemented
+- [ ] Fixtures pass
+MD
+}
+
+# labels_of <id> — newline-joined label set of a bug.
+labels_of() {
+    git bug bug show "$1" --format json | jq -r '.labels[]?'
+}
+
+# plan_id_for <slug> — the id of the plan-bug carrying slug:<slug>.
+plan_id_for() {
+    git bug bug --format json |
+        jq -r --arg s "slug:$1" 'map(select(any(.labels[]?; . == $s))) | .[].id' | head -n1
+}
+
+# =========================================================================
+# Argument / dispatch guards (no git-bug needed)
+# =========================================================================
+
+@test "no subcommand → usage, exit 1" {
+    run bash "$IMPORT"
+    [ "$status" -eq 1 ]
+}
+
+@test "unknown subcommand → exit 1" {
+    run bash "$IMPORT" frobnicate
+    [ "$status" -eq 1 ]
+}
+
+@test "import --file on a missing file → exit 1" {
+    run bash "$IMPORT" import --file /nonexistent/plan.md
+    [ "$status" -eq 1 ]
+}
+
+# =========================================================================
+# checklist_state — the status-lattice derivation, unit-tested directly
+# =========================================================================
+
+@test "checklist_state derives complete / in-progress / not-started / blocked" {
+    # shellcheck source=/dev/null
+    source "$IMPORT"
+    [ "$(checklist_state "$(printf -- '- [x] a\n- [x] b')")" = "complete" ]
+    [ "$(checklist_state "$(printf -- '- [x] a\n- [~] b')")" = "in-progress" ]
+    [ "$(checklist_state "$(printf -- '- [x] a\n- [ ] b')")" = "not-started" ]
+    [ "$(checklist_state "$(printf -- '- [x] a\n- [!] b')")" = "blocked" ]
+    [ "$(checklist_state "no checklist here")" = "not-started" ]
+}
+
+@test "phase_node_slug maps a Dewey number to a kebab node slug" {
+    # shellcheck source=/dev/null
+    source "$IMPORT"
+    [ "$(phase_node_slug 1.2)" = "phase-1-2" ]
+    [ "$(phase_node_slug 0)" = "phase-0" ]
+}
+
+# =========================================================================
+# import --dry-run writes nothing but prints the parsed plan
+# =========================================================================
+
+@test "import --dry-run prints the plan and its phases without writing a bug" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    run bash "$IMPORT" import --dry-run --file "plans/$SLUG.md"
+    before="$(git bug bug --format json | jq 'length')"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PLAN $SLUG"* ]]
+    [[ "$output" == *"release: patch"* ]]
+    [[ "$output" == *"type:    tooling"* ]]
+    [[ "$output" == *"node=phase-0 deps=— state=complete"* ]]
+    [[ "$output" == *"node=phase-1 deps=phase-0 state=in-progress"* ]]
+    [[ "$output" == *"node=phase-2 deps=phase-1 state=not-started"* ]]
+    [ "$before" -eq 0 ]
+}
+
+# =========================================================================
+# import creates a plan-bug with the expected labels + phase nodes + states
+# =========================================================================
+
+@test "import creates a plan-bug with kind:plan/slug/type/release and per-phase state labels" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [ -n "$id" ]
+    [[ "$labels" == *"kind:plan"* ]]
+    [[ "$labels" == *"slug:$SLUG"* ]]
+    [[ "$labels" == *"type:tooling"* ]]
+    [[ "$labels" == *"release:patch"* ]]
+    [[ "$labels" == *"phase/phase-0:complete"* ]]
+    [[ "$labels" == *"phase/phase-1:in-progress"* ]]
+    [[ "$labels" == *"phase/phase-2:not-started"* ]]
+}
+
+@test "import records linear deps (each phase depends on the previous)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    body1="$(git bug bug show "$id" --format json | jq -r '.comments[].message' | grep -F 'node: phase-1')"
+    deps1="$(bash "$LABELS" parse-header --deps "$body1")"
+    teardown_repo
+    [ "$deps1" = "phase-0" ]
+}
+
+@test "import leaves the plan file in place (additive migration)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    present=0
+    [ -f "$TMP/plans/$SLUG.md" ] && present=1
+    teardown_repo
+    [ "$present" -eq 1 ]
+}
+
+@test "import is idempotent per slug (no duplicate plan-bug on a re-run)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    n="$(git bug bug --format json | jq --arg s "slug:$SLUG" '[.[] | select(any(.labels[]?; . == $s))] | length')"
+    teardown_repo
+    [ "$n" -eq 1 ]
+}
+
+@test "import infers type:tooling from a tooling/meta plan's self-description (no explicit header)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A meta plan
+
+> **Release:** patch
+
+## Overview
+
+This is a tooling/meta plan: it modifies the `.claude/` infrastructure only.
+
+## Phase 0 — Only
+
+### Checklist
+
+- [x] Done
+MD
+    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [[ "$labels" == *"type:tooling"* ]]
+}
+
+@test "import defaults type:swift-macro for a plan with neither header nor self-description" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A library plan
+
+> **Release:** minor
+
+## Overview
+
+Adds a new optic family to the Swift library.
+
+## Phase 0 — Only
+
+### Checklist
+
+- [x] Done
+MD
+    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [[ "$labels" == *"type:swift-macro"* ]]
+}
+
+@test "import stamps landed: for a plan file carrying a concrete Landed: version" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A shipped plan
+
+> **Release:** patch
+> **Landed:** 0.3.7
+
+## Phase 0 — Only
+
+### Checklist
+
+- [x] Done
+MD
+    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [[ "$labels" == *"landed:0.3.7"* ]]
+}
+
+# =========================================================================
+# retro-label — every real bug ends kind:bug; no plan-bug does (D3 invariant)
+# =========================================================================
+
+@test "retro-label stamps kind:bug on kind-less bugs and skips plan-bugs" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    # A real (kind-less) bug and an imported plan-bug.
+    realbug="$(git bug bug new --non-interactive -t "a real defect" -m x | head -n1 | awk '{print $1}')"
+    planid="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    bash "$IMPORT" retro-label
+    real_labels="$(labels_of "$realbug")"
+    plan_labels="$(labels_of "$planid")"
+    teardown_repo
+    # Every real bug carries kind:bug …
+    [[ "$real_labels" == *"kind:bug"* ]]
+    # … and no plan-bug ever does (it stays kind:plan only).
+    [[ "$plan_labels" != *"kind:bug"* ]]
+    [[ "$plan_labels" == *"kind:plan"* ]]
+}
+
+@test "retro-label is idempotent (no second kind:bug on a re-run)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    realbug="$(git bug bug new --non-interactive -t "a real defect" -m x | head -n1 | awk '{print $1}')"
+    bash "$IMPORT" retro-label
+    bash "$IMPORT" retro-label
+    count="$(git bug bug show "$realbug" --format json | jq -r '[.labels[] | select(. == "kind:bug")] | length')"
+    teardown_repo
+    [ "$count" -eq 1 ]
+}
+
+@test "retro-label --dry-run lists but does not label" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    realbug="$(git bug bug new --non-interactive -t "a real defect" -m x | head -n1 | awk '{print $1}')"
+    run bash "$IMPORT" retro-label --dry-run
+    labels="$(labels_of "$realbug")"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WOULD-LABEL"* ]]
+    [[ "$labels" != *"kind:bug"* ]]
+}
+
+# =========================================================================
+# round-trip — the projection semantically matches the file (empty diff gate)
+# =========================================================================
+
+@test "round-trip reports OK when the projection matches the imported file" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    run bash "$IMPORT" round-trip --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PLAN $SLUG: OK"* ]]
+    [[ "$output" == *"1 OK, 0 mismatch"* ]]
+}
+
+@test "round-trip reports MISMATCH (non-zero) for an un-imported plan file" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    run bash "$IMPORT" round-trip --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"MISMATCH (not imported)"* ]]
+}
+
+@test "round-trip detects a state drift between file and projection" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    # Drift the projection: flip phase-2 to complete in the bug only.
+    bash "$ROOT/.claude/scripts/plan-bug.sh" phase-status --plan "$id" --node phase-2 --state complete
+    run bash "$IMPORT" round-trip --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"PLAN $SLUG: MISMATCH"* ]]
+}
