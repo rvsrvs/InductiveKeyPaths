@@ -935,127 +935,16 @@ The library grows one optic at a time. Every optic follows the same construction
 3. **A macro** — generates the `DependentTypes` conformance (and, for enums, the
    `CasePathable` normalization) from a single annotation.
 
-The product-path lens (`InductiveKeyPath`) and the prism (`InductiveCasePath`) described
-above are the two optics that exist today. The plans below extend the hierarchy.
+Three optics exist today — the read-only product-path lens (`InductiveKeyPath`), the prism
+(`InductiveCasePath`), and the read-write lens (`InductiveWritableKeyPath`) — each the *same*
+`@GADT` construction over its own step type. The remaining optics (the collection traversal
+and the mixed-path affine traversal) and the full composition lattice extend the hierarchy by
+naming a new step type and its per-hop semantics; each is one more instance of the construction
+above, never a re-derivation of the inductive machinery.
+
+The plan-by-plan roadmap — which optic each plan ships, its version tag, and its status — is
+tracked in [`plans/INDEX.md`](plans/INDEX.md), the living single source of truth.
 
 ---
 
 > **Future plan: `@InductiveEnum`** — A macro that, given any Swift enum declaration, generates the caseless namespace enum, nested constructor structs conforming to a user-defined protocol, a `Match` enum, and a `fold` catamorphism. This technique is illustrated in the GADT design documents. Deferred until the core optics hierarchy (Lens, Prism, Traversal, AffineTraversal) is complete.
-
----
-
-### Plan 3 — InductiveWritableKeyPath: Read-Write Lenses  (`0.3.0`)
-
-**Goal**: Extend the product-type optic to support mutation, completing the full lens
-(Getter + Setter) from the current read-only Getter — the *same* `@GADT` construction as
-`InductiveKeyPath`, over a `WritableKeyPath<Root, Next>` step.
-
-Following the "same GADT, new step type" pattern (see *Optics as Instances of a Single
-GADT*), this plan adds **no new inductive machinery**. The `Leaf`/`Branch` structs, the
-`Induction` family bound, `Match`, the `Visitor`, `fold`/`accept`, and the whole
-`componentKeyPaths` path algebra are all reused. The plan supplies only what is
-step-specific:
-
-- **A `Signature` enum** in an `InductiveWritableKeyPath` namespace enum, whose `step`
-  carries a `WritableKeyPath` instead of a `KeyPath`:
-
-  ```swift
-  public enum InductiveWritableKeyPath {
-      @GADT(namespace: InductiveWritableKeyPath.self, operations: WritableKeyPathOperations.self)
-      public enum Signature<Root, Next, Value> {
-          case leaf(step: WritableKeyPath<Root, Value>, name: String)
-          case branch(step: WritableKeyPath<Root, Next>, name: String, tail: Inductive<Next, Value>)
-      }
-  }
-  // Generates InductiveWritableKeyPath.{Induction, Match, Visitor, Leaf, Branch} —
-  // exactly parallel to the two shipped families.
-  ```
-
-- **A `WritableKeyPathOperations` operations protocol** (the `operations:` argument)
-  carrying the observable requirements `keyPath`, `componentKeyPaths`, `match`, plus the
-  read-side `get(_:)`, and decorated with `@BorrowedWitness` for the zero-heap
-  `withBorrowedWitness` entry point. The generated `Induction` refines it, exactly as
-  `KeyPathOperations`/`CasePathOperations` do today. The write-side `set(_:to:)` and
-  `modify(_:_:)` take `inout Root`, which a borrowed witness (an immutable pointer) cannot
-  hold, so they live as concrete methods on the generated `Leaf`/`Branch` and are exposed
-  through the `Getter`/`Setter`/`Lens` hierarchy rather than on the operations protocol.
-
-- **`@Lens` defaults to the read-write family.** `@Lens(keyPath:)` emits an
-  `InductiveWritableKeyPath` `DependentTypes` conformance; a `readOnly: Bool = false`
-  argument opts back into the read-only `InductiveKeyPath` family. The macro emits
-  `WritableKeyPath` step literals by default, so the Swift type-checker rejects a `let` hop
-  at the generated `value` and directs the caller to `readOnly: true` — the macro never
-  needs to inspect the `Root`'s property mutability. (See
-  `docs/specs/2026-07-26-lens-writable-selection-design.md`.)
-
-- **Hand-written residue**: the value-semantics witnesses (`Sendable`/`Hashable`/`Equatable`)
-  and the domain operations that complete the generated conformance — the same limited
-  hand-written surface as the shipped families.
-
-The path algebra (`componentKeyPaths`, `~=`, `classify`, the `>=~` family) is inherited
-unchanged: it is defined over the `componentKeyPaths` normal form, which is
-step-type-agnostic.
-
----
-
-### Plan 4 — InductiveTraversal: Collection Focus  (`0.4.0`)
-
-**Goal**: Introduce the traversal optic for 0-or-more targets — the optic produced when
-the focused type is a collection.
-
-Traversal introduces **fan-out**, so unlike the lens/prism/writable families it is not a
-drop-in new step type over `Leaf`/`Branch`: a hop may focus 0-or-more elements. The plan
-follows the established shape as far as it fits and supplies:
-
-- **An operations protocol** (`TraversalOperations`) carrying `componentKeyPaths`, `match`,
-  and the traversal semantics `getAll(_:)`, `setAll(_:_:)`, `over(_:_:)`, `@BorrowedWitness`-
-  decorated as with the other families.
-- **`InductiveTraversal.{Leaf, Branch}`** — `@GADT`-generated where the fan-out shape admits
-  it, over a collection-focusing step; the element/collection types are recorded in the type
-  parameters. Any fan-out structure that the plain `Signature` shape cannot express is
-  called out as a Plan 4 design question.
-- **Composition**: `* ∘ InductiveTraversal → InductiveTraversal` and vice versa.
-- **`@Traversal` macro** on collection-typed properties, emitting the `DependentTypes`
-  conformance.
-
-The `componentKeyPaths` path algebra is inherited unchanged.
-
----
-
-### Plan 5 — InductiveAffineTraversal: Mixed-Path Optics  (`0.5.0`)
-
-**Goal**: Introduce the optic produced by composing a lens with a prism — the affine
-traversal — and the `then(_:)` composition operators that build it.
-
-The affine traversal is a **mixed-step** path: its hops cross struct fields (`KeyPath`
-steps) and enum cases (`CasePath` steps), so its `componentKeyPaths` sequence is
-heterogeneous. Because the step type changes at the composition boundary, it is not built
-from a single `Signature`; it is *produced by composition*. The plan supplies:
-
-- **An operations protocol** (`AffineOperations`) carrying `componentKeyPaths`, `match`,
-  and the affine semantics — the path collapses to a partial function `Root → Value?`
-  (`preview`) plus `set`.
-- **`InductiveAffineTraversal`** — the mixed-step carrier, holding a sequence of `KeyPath`
-  and `CasePath` steps; `componentKeyPaths` stays a uniform `[String]`, so the existing
-  `~=`/`>=~`/`classify` algebra applies unchanged to mixed paths.
-- **`then(_:)`** on `InductiveKeyPath` and `InductiveCasePath` returning
-  `InductiveAffineTraversal` (composition lattice, see GADT.md §5.7):
-  - `InductiveKeyPath ∘ InductiveCasePath → InductiveAffineTraversal`
-  - `InductiveCasePath ∘ InductiveKeyPath → InductiveAffineTraversal`
-  - `InductiveCasePath ∘ InductiveCasePath → InductiveAffineTraversal`
-
----
-
-### Plan 6 — Composition Lattice + Package Rename  (`0.6.0`)
-
-**Goal**: Implement all cross-optic `then(_:)` compositions and rename the package
-to `InductiveOptics`.
-
-- All 9 composition combinations from the full lattice (GADT.md §5.7)
-- `@Lens(casePath:)` macro form (prefix hierarchy for prism paths)
-- Package rename: `InductiveKeyPath → InductiveOptics`
-- `StructuralProduct/Sum/Exponential` integration (see GADT.md Part VI)
-- Generate the `Visitor`-conformer interpreter surface (getter/setter/classify folds)
-  alongside the 9 combinators — the eliminator half of interpreter-polymorphism, built on
-  the existing `@GADT` `Visitor`/`accept`/`fold` (VisionSupplement §14.5–§14.6).
-  Effect-/index-parameterized interpreters are deferred to the §15.3 horizon (HKT wall).

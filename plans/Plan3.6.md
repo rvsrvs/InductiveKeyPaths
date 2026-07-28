@@ -338,10 +338,10 @@ living single source of truth), while preserving all timeless design narrative (
 
 ### Checklist
 
-- [ ] Timeless construction narrative + `@InductiveEnum` note preserved verbatim
-- [ ] Per-plan enumeration replaced by a pointer to `plans/INDEX.md`
-- [ ] `/vision-consistency-review` confirms design content unchanged
-- [ ] `/markdown-review` run; findings fixed
+- [x] Timeless construction narrative + `@InductiveEnum` note preserved verbatim
+- [x] Per-plan enumeration replaced by a pointer to `plans/INDEX.md`
+- [x] `/vision-consistency-review` confirms design content unchanged
+- [x] `/markdown-review` run; findings fixed
 
 ---
 

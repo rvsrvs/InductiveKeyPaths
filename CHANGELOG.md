@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [Plan 3.6 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.6 (Root-Doc Regularization: Repo Canon vs. Wiki Knowledge — see plan overview).
+**Phase goal:** Replace `Vision.md`'s stale per-plan roadmap enumeration with a pointer to `plans/INDEX.md` (the living single source of truth), while preserving all timeless design narrative (Decision D4).
+
+### Changed
+
+- `Vision.md` — §"Implementation Roadmap": the per-plan `0.3.0`…`0.6.0` enumeration (Plan 3/4/5/6 headings, goals, version tags, and the stale "the plans below extend the hierarchy" transition) was removed and replaced by a two-paragraph summary — which three optics have shipped today (`InductiveKeyPath`, `InductiveCasePath`, `InductiveWritableKeyPath`) and how the remaining optics extend the same construction — followed by a pointer to [`plans/INDEX.md`](plans/INDEX.md), the living single source of truth for per-plan status/tags (D4). The timeless 3-step construction pattern and the `@InductiveEnum` future-plan note are preserved verbatim (the `@InductiveEnum` note moved out of the removed enumeration block, byte-for-byte unchanged).
+
+### Build
+
+- N/A — documentation phase; no Swift source, `Package.swift`, public API, or bash script touched (regression contract: only `Vision.md` changed). Per the Plan 3.6 Global Constraint the code-review gate is `/markdown-review` on the changed markdown plus `/vision-consistency-review` (no Swift `/code-review`, by design): `markdownlint-cli2` (0 issues) and `vale` (0/0/0) pass on `Vision.md`, the advisory `check-doc-links.sh` is clean over the whole tree (the new `plans/INDEX.md` link resolves), and the vision-consistency deterministic prohibition/shape sweep (`consistency-greps.sh`) reports all prohibitions hold — the diff removes only the plan-status enumeration and alters no canonical design statement. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) the stale one-line transition "The product-path lens … and the prism … are the two optics that exist today. The plans below extend the hierarchy." was treated as part of the plan-status enumeration (it under-counts the shipped optics and forward-references the removed plan list) and rewritten in the shipped-optics summary, not preserved verbatim; the `@InductiveEnum` note and the numbered construction pattern are the two blocks kept verbatim; (3) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the markdown/vision gate — the regression contract (no `Sources/`/`Package.swift`/`.swift` change) was verified via `git status` instead; (4) `/vision-consistency-review` and `/markdown-review` both dispatch a fresh-context agent, but no Agent/subagent-dispatch tool is available to this subagent, so their deterministic sweeps (`consistency-greps.sh`, `run-linters.sh`) were run directly and the link/prose LLM passes performed inline against the diff.
+
 ## [Plan 3.6 — Phase 1] — 2026-07-27
 
 ### Context
@@ -3916,7 +3931,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
-| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–1 complete; `0.3.6` tag pending on merge) |
+| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–2 complete; `0.3.6` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
