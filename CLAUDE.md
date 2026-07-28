@@ -54,6 +54,17 @@ the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).
 
 Skills are project-local: use `.claude/skills/`, never `~/.claude/skills/`.
 
+> **Bash-5 everywhere; the Bash tool runs in zsh.** Every script — in a skill or freshly
+> generated — MUST start with `#!/opt/homebrew/bin/bash` (brew bash 5). Stock macOS
+> `/bin/bash` is 3.2 and lacks `mapfile`/`readarray` and other bash-5 builtins. The Claude
+> `Bash` tool executes in **zsh**, which has no `mapfile` at all: writing `mapfile -t ARR < f`
+> in a raw Bash-tool command silently yields an **empty array** (no error), and a following
+> `tool "${ARR[@]}"` then runs unscoped — a destructive glob/`--fix`/`rm` over the whole tree.
+> So: put array/loop logic in a bash-5 **script**, never inline in a Bash-tool command; in raw
+> Bash-tool commands use `while IFS= read -r x; do arr+=("$x"); done < <(…)` (or
+> `/opt/homebrew/bin/bash -c '…'`); and always guard a non-empty list before expanding it into
+> any mutating command.
+
 **Build and test only via the Xcode MCP tools** — `BuildProject` to build, `RunAllTests`
 to run tests. Raw command-line builds (`xcodebuild`, `swift build`, `swift test`) are blocked
 by a `PreToolUse` hook (`.claude/hooks/block-raw-build.sh`) and are not on the unattended
