@@ -16,6 +16,14 @@ const LEDGER_SCHEMA = {
   required: ['completedPhases'],
 }
 
+const PLAN_FILE_SCHEMA = {
+  type: 'object',
+  properties: {
+    planFile: { type: 'string' },
+  },
+  required: ['planFile'],
+}
+
 const PHASES_SCHEMA = {
   type: 'object',
   properties: {
@@ -70,19 +78,38 @@ const REVIEW_SCHEMA = {
   required: ['verdict', 'findings'],
 }
 
-// Discover: read ledger and plan file in parallel (barrier justified —
-// both results needed before the loop can start).
+// Discover: resolve the plan file name once, then read ledger and plan file.
 phase('Discover')
+
+// Resolve the plan's file stem through the canonical dual-form resolver
+// (parse-plan-id.sh): Dewey label N → PlanN.md, date-slug label → <slug>.md
+// (Plan 3.8). Never hardcode a "Plan" prefix — it is invalid for date-slug
+// plans and would point every ledger/plan-file read at a nonexistent path,
+// silently resetting progress on resume. A label that fails to resolve fails
+// loudly here as DISCOVER_ERROR rather than being masked downstream.
+const resolved = await agent(
+  `Run this exactly and report ONLY the raw stdout, nothing else:\n` +
+  `REPO="$(git rev-parse --show-toplevel)"; bash "$REPO/.claude/scripts/parse-plan-id.sh" '${args.plan}' | sed -n 's/^PLAN_FILE=//p'\n` +
+  `Return the single filename it prints as planFile. If it prints nothing (the resolver rejected the label), return planFile: "".`,
+  { schema: PLAN_FILE_SCHEMA, label: 'resolve-plan-file', phase: 'Discover' }
+)
+if (!resolved || !resolved.planFile) {
+  return { status: 'DISCOVER_ERROR', plan: args.plan }
+}
+const planFile = resolved.planFile
+
+// Read ledger and plan file in parallel (barrier justified — both results
+// needed before the loop can start).
 const [ledger, planData] = await parallel([
   () => agent(
-    `Run: cat "$(git rev-parse --show-toplevel)/.claude/progress/Plan${args.plan}.md" 2>/dev/null || echo "[]"\n` +
+    `Run: cat "$(git rev-parse --show-toplevel)/.claude/progress/${planFile}" 2>/dev/null || echo "[]"\n` +
     `Parse the output as a list of completed phase IDs.\n` +
     `Each line beginning with "Phase " records a completed phase. Extract just the ordinal after "Phase " and before ":" or any other character — for example "Phase 1: ..." → "1", "Phase 2.1: ..." → "2.1".\n` +
     `Return those ordinals as completedPhases. If the file is absent or empty, return completedPhases: [].`,
     { schema: LEDGER_SCHEMA, label: 'ledger', phase: 'Discover' }
   ),
   () => agent(
-    `Read Plan${args.plan}.md at the repo root.\n` +
+    `Read plans/${planFile} at the repo root.\n` +
     `Return the ordered list of ALL phases (including Exports and Commit & Tag).\n` +
     `For each phase, provide its id, title, and isFinal: true only for the last phase (Commit & Tag).\n` +
     `The id must be exactly the ordinal from the "## Phase N:" header — for example "## Phase 1:" → id "1", "## Phase 2.1:" → id "2.1". Never prepend the plan number or use "/" separators.`,
@@ -148,13 +175,13 @@ for (const p of remaining) {
   phase('Review')
   const verify = await agent(
     `Run these commands and report the raw output:\n` +
-    `1. cat "$(git rev-parse --show-toplevel)/.claude/progress/Plan${args.plan}.md" 2>/dev/null\n` +
+    `1. cat "$(git rev-parse --show-toplevel)/.claude/progress/${planFile}" 2>/dev/null\n` +
     `2. git log --oneline -1\n` +
     `3. git status --porcelain\n` +
     `Return committed=true only when ALL hold:\n` +
     `- The ledger file contains a line that includes "Phase ${p.id}"\n` +
     `- The git log line includes "Phase ${p.id}"\n` +
-    `- git status --porcelain shows no untracked or modified files, EXCEPT a modification to ".claude/progress/Plan${args.plan}.md" is acceptable (phase-ledger writes it after the commit; it is committed separately)\n` +
+    `- git status --porcelain shows no untracked or modified files, EXCEPT a modification to ".claude/progress/${planFile}" is acceptable (phase-ledger writes it after the commit; it is committed separately)\n` +
     `Return the commit message in commitMessage. If committed=false, explain why in reason. ` +
     `If git status shows unexpected untracked or modified files (other than the ledger), include their paths in reason.`,
     { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
@@ -177,7 +204,7 @@ for (const p of remaining) {
         category: 'completeness',
         severity: 'blocking',
         description: `phase-implement agent completed but no commit or ledger entry was found for Phase ${p.id}. The working tree has been restored to clean state. Reason: ${verify?.reason ?? 'ledger/commit check failed'}.`,
-        file: `.claude/progress/Plan${args.plan}.md`,
+        file: `.claude/progress/${planFile}`,
         evidence: verify?.reason ?? 'ledger check returned committed=false',
       }],
     }
