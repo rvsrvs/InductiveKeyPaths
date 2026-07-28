@@ -376,11 +376,11 @@ a bash guard, without stripping the text AGENTS.md needs for non-Claude readers 
 
 ### Checklist
 
-- [ ] `check-agents-claude-sync.sh` added; fails on divergence, passes when in sync
-- [ ] `bats` passes; `shellcheck` clean; `shfmt` applied
-- [ ] `AGENTS.md` gains the one-line "canonical: CLAUDE.md + guard" note; full law text retained
-- [ ] Guard passes against the current tree
-- [ ] `/markdown-review` + `/script-review` run; findings fixed
+- [x] `check-agents-claude-sync.sh` added; fails on divergence, passes when in sync
+- [x] `bats` passes; `shellcheck` clean; `shfmt` applied
+- [x] `AGENTS.md` gains the one-line "canonical: CLAUDE.md + guard" note; full law text retained
+- [x] Guard passes against the current tree
+- [x] `/markdown-review` + `/script-review` run; findings fixed
 
 ---
 

@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [Plan 3.6 — Phase 3] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.6 (Root-Doc Regularization: Repo Canon vs. Wiki Knowledge — see plan overview).
+**Phase goal:** Establish `CLAUDE.md` as the single canonical source for the shared law blocks and catch drift with a bash guard, without stripping the text `AGENTS.md` needs for non-Claude readers (Decision D2).
+
+### Added
+
+- `.claude/scripts/check-agents-claude-sync.sh` — bash-5 drift guard that fails when the two blocks `AGENTS.md` reproduces from `CLAUDE.md` diverge. It (1) extracts the worktree→branch table rows from both files (normalized: backticks stripped, whitespace collapsed, sorted) and fails if the two row sets differ, and (2) checks that each canonical hard-constraint marker (`ZERO WARNINGS IS MANDATORY`, `require explicit user approval`, `git rev-parse --show-toplevel`, `wt/vision`) is present in both files, failing if a marker appears in only one. Per D2 it deliberately does **not** compare prose verbatim (the two files phrase the same law differently — e.g. `AGENTS.md` wraps `Package.swift` in backticks); it keys on decoration-free tokens both files share, so real drift (a constraint or table row added to one file but not the other) fails while intentional wording differences pass. `CLAUDE.md` is treated as canonical. `shellcheck`-clean, `shfmt -i 4 -ci` formatted, brew bash-5 shebang. Passes against the current tree.
+- `.claude/scripts/tests/check-agents-claude-sync.bats` — 6-case `bats` suite over throwaway canonical/reproduction fixtures: passes on identical blocks with differing prose (the D2 case), and fails on a diverging worktree row, a missing worktree row, and a constraint marker present in only one file; also asserts the real repo `CLAUDE.md`/`AGENTS.md` pair is in sync and that a missing file errors.
+
+### Changed
+
+- `AGENTS.md` — added a one-line note atop the `## Hard constraints` section: *"Canonical source: `CLAUDE.md`; reproduced here for non-Claude tools. Kept in sync by `.claude/scripts/check-agents-claude-sync.sh`."* The full reproduced law text is retained unchanged — offline/non-Claude readers still get it (D2); only the canonical-source pointer and guard reference are added.
+- `.claude/scripts/tests/run-tests.sh` — registered the new `check-agents-claude-sync.bats` suite in the runner, and also registered the previously-orphaned `check-doc-links.bats` (added in Phase 1 but never wired into the runner), so all four `.claude/scripts` suites run together (24/24 pass).
+
+### Build
+
+- N/A — markdown/bash tooling phase; no Swift source, `Package.swift`, public API, or library code touched (regression contract: only the four files above changed). Per the Plan 3.6 Global Constraint the code-review gate is `/markdown-review` on the changed markdown + `/script-review` on the changed scripts (no Swift `/code-review`, by design): `check-agents-claude-sync.sh` is `shellcheck --severity=style`-clean and `shfmt -d -i 4 -ci`-clean, its `bats` suite passes 6/6, the full `run-tests.sh` passes 24/24, and the structural checks (`set -euo pipefail`, stderr for errors, `$REPO` via `git rev-parse`, no bare `cd`, no embedded interpreter, tests present) pass; the guard passes against the current tree (exit 0, "in sync"); `AGENTS.md` passes `markdownlint-cli2` (0 issues) and `vale` (0/0/0) with no link or prose findings. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) because `CLAUDE.md` and `AGENTS.md` phrase the shared hard constraints in different prose by design (D2), a verbatim comparison would always report drift — the guard therefore compares the worktree→branch table exactly and, for the hard constraints, asserts each canonical decoration-free marker is present-or-absent identically across both files (the conservative reading of "the hard-constraint bullets… fail if they diverge" that survives the intentional wording differences); (3) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the markdown/bash gate — the regression contract (no `Sources/`/`Package.swift`/`.swift` change) was verified via `git status` instead; (4) the OQ2 question of where the guard runs (standalone vs. `context-review` gate vs. lefthook hook) is left as a standalone script, matching the plan's Interfaces ("Produces: `.claude/scripts/check-agents-claude-sync.sh`") — wiring it into a gate is out of scope for this phase; (5) the orphaned `check-doc-links.bats` was wired into `run-tests.sh` as an in-scope hardening of the test runner this phase already edits, rather than left as a latent gap where a committed suite never runs; (6) no Agent/subagent-dispatch tool is available to this subagent, so the Phase Scout orientation and the `/script-review` + `/markdown-review` gates were performed inline (running `shellcheck`/`shfmt`/`bats`/`markdownlint-cli2`/`vale` directly and the LLM passes against the diff) rather than via a dispatched subagent.
+
 ## [Plan 3.6 — Phase 2] — 2026-07-27
 
 ### Context
@@ -3931,7 +3952,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
-| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–2 complete; `0.3.6` tag pending on merge) |
+| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–3 complete; `0.3.6` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
