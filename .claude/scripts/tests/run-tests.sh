@@ -21,4 +21,5 @@ exec bats "$@" \
     "$TESTS_DIR/check-agents-claude-sync.bats" \
     "$TESTS_DIR/parse-plan-id.bats" \
     "$TESTS_DIR/retrofit-plan-names.bats" \
-    "$TESTS_DIR/plan-labels.bats"
+    "$TESTS_DIR/plan-labels.bats" \
+    "$TESTS_DIR/js-syntax-gate.bats"

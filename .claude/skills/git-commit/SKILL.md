@@ -39,7 +39,7 @@ For ad-hoc commits, use a clear imperative title with no prefix:
 
 Run these steps in order. Abort and report on any failure — do not stage or commit.
 
-**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged; run steps 8–9 if any `.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
+**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/workflows/*.js` files are staged; run step 8 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged; run steps 9–10 if any `.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
 
 ### 0. Worktree branch gate
 
@@ -102,7 +102,24 @@ not block.
 zero **Must fix** findings before proceeding. **Should fix** findings are surfaced but
 do not block.
 
-### 7. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
+### 7. Workflow parse gate (when workflow scripts are in the staged set)
+
+Trigger this step when the staged set includes any file matching
+`.claude/workflows/*.js`. Workflow orchestration scripts are a bespoke dialect no
+off-the-shelf JS linter can parse (module-level `export const meta` + a function-body of
+top-level `return`/`await` and harness-injected globals); `node --check` accepts them
+as-authored and is the parse gate:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/js-syntax-gate.sh"
+```
+
+With no arguments it gates the staged `.claude/workflows/*.js` set. A non-zero exit aborts
+the commit: a workflow failed `node --check`, or `node` is unavailable. This gate is
+**blocking, not degrade-to-advisory** — `node` is a required dependency (see CLAUDE.md
+first-time setup). For a deeper structural pass, invoke `/workflow-review`.
+
+### 8. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
 
 Trigger this step when the staged set includes any of:
 
@@ -118,7 +135,7 @@ findings before proceeding.
 **Should fix** findings must be surfaced to the user but do not block the commit — note
 them in the completion report so they can be addressed in a follow-up.
 
-### 8–9. Markdown gate — structure + prose (when markdown files are in the staged set)
+### 9–10. Markdown gate — structure + prose (when markdown files are in the staged set)
 
 Trigger this gate when the staged set includes any `.md` file. It runs on both the Swift
 and non-Swift paths. The deterministic mechanism — markdownlint `--fix` + re-stage +
@@ -179,4 +196,5 @@ file is out-of-scope work that must be committed under its correct phase or dele
 ## Portability
 
 For projects without `swiftformat` or `swiftlint`, the CLI pre-flight (Steps 3–5) skips those steps automatically and notes the omission. For projects without Swift Package Manager example executables, it skips the examples step.
-For projects without `markdownlint-cli2` or `vale`, the markdown gate (Steps 8–9) degrades to a Should-fix advisory automatically and does not block.
+For projects without `markdownlint-cli2` or `vale`, the markdown gate (Steps 9–10) degrades to a Should-fix advisory automatically and does not block.
+The workflow parse gate (Step 7) only runs when `.claude/workflows/*.js` files are staged; unlike the other gates it does **not** degrade — `node` is required and its absence blocks the commit.

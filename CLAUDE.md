@@ -33,7 +33,7 @@ After cloning, run once:
 
 ```bash
 brew install lefthook git-bug
-brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2 vale
+brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2 vale node
 brew install mermaid-cli
 lefthook install
 git bug user new
@@ -41,8 +41,9 @@ git bug user new
 
 Line 1 installs git hooks that keep bug refs in sync on push/pull. Line 2 installs the
 linters `git-commit` and the review skills assume on `PATH` (`vale` uses vendored styles
-under `.vale/styles/`, no `vale sync`). Line 3 installs `mmdc` for `/skill-graph` and
-`/mermaid-diagram`.
+under `.vale/styles/`, no `vale sync`); `node` backs the blocking workflow parse gate
+(`node --check` on `.claude/workflows/*.js`, run by `git-commit` Step 6b and
+`workflow-review`). Line 3 installs `mmdc` for `/skill-graph` and `/mermaid-diagram`.
 
 ---
 
