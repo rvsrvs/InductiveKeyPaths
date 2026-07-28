@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Retired the Dewey filename boundary — converted the last Dewey plan to a date-slug.** `plans/Plan3.8.md` → `plans/2026-07-28-date-slug-plan-naming-label-version-binding.md` (via the retrofit mapper; `> **Landed:** 0.3.8` stamped). This reverses the "keep 3.8 Dewey" half of Plan 3.8 D6, which is now documented in the plan body as a boundary that was kept during the transition and removed once Dewey had no live reference. No plan file retains a Dewey name.
+- `.claude/scripts/retrofit-plan-names.sh` — generalized: removed the hard-coded `Plan3.8.md` skip (D6 boundary) so the mapper renames every landed `Plan<ID>.md`; header comments updated. `.claude/scripts/tests/retrofit-plan-names.bats` — the "3.8 is never renamed" case became "3.8 is now retrofitted like any other" (13/13 pass; shellcheck/shfmt clean).
+- `plans/INDEX.md` — the `3.8` row relabelled from the Dewey link to the date-slug and re-sorted into chronological order (before the same-day `plans-as-a-git-bug-backed-crdt-dag` row).
+- `CLAUDE.md`, `AGENTS.md`, `.claude/PROJECT.md` — swept the "`Plan3.8.md` is the last Dewey-created plan (the boundary marker)" claims to "no plan file retains a Dewey name; resolvers stay dual-form only so historical Dewey labels — e.g. the `plan: Plan3.8` trailer on the immutable `0.3.8` tag — still resolve."
+- `.claude/skills/plan-review/SKILL.md` — swept stale `PlanN.md` prose (description + error text), added a date-slug row to the resolve-examples table, and fixed the omitted-argument fallback to pick the most recent un-landed plan regardless of naming scheme (no longer assumes `PlanN.md`).
+
+### Notes
+
+- The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
+
 ## [Plan 3.8 — Phase 7] — 2026-07-28
 
 ### Context

@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: This skill should be used when asked to review or evaluate a PlanN.md plan before implementation begins.
+description: This skill should be used when asked to review or evaluate a plan file before implementation begins.
 ---
 
 # Review Plan
@@ -38,11 +38,13 @@ echo "$REPO/plans/$PLAN_FILE"                                    # absolute plan
 
 | You type | Resolves to |
 |---|---|
-| `2` | `Plan2.md` |
-| `2.1` | `Plan2.1.md` |
+| `2026-07-28-date-slug-plan-naming-label-version-binding` | `2026-07-28-date-slug-plan-naming-label-version-binding.md` (date-slug — current form) |
+| `2` | `Plan2.md` (deprecated Dewey — still resolves) |
+| `2.1` | `Plan2.1.md` (deprecated Dewey) |
 | `Plan2.1.md` | `Plan2.1.md` (pass through) |
 
-If the argument is omitted, use the highest-numbered `plans/PlanN.md` not yet tagged.
+If the argument is omitted, use the most recent un-landed plan in `plans/INDEX.md` (its last
+`in-progress` row), regardless of naming scheme — do not assume a Dewey `PlanN.md`.
 
 ## Invoke the workflow
 
@@ -63,7 +65,7 @@ The workflow returns a status object with `status`, `verdict`, `findings`, and
 ### `DISCOVER_ERROR`
 
 The plan path was empty or unreadable. Ask the user to confirm the plan identifier and that
-`plans/PlanN.md` exists. Do not proceed.
+the plan file exists in `plans/`. Do not proceed.
 
 ### `COMPLETE`
 

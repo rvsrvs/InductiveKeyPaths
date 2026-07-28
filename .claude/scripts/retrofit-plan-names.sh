@@ -8,15 +8,15 @@
 # shared slugify helper in parse-plan-id.sh. The version tag is the legacy binding
 # `Plan N → 0.N.0`, `Plan N.M → 0.N.M` (the immutable pre-3.8 scheme).
 #
-# Two immutable non-goals from Plan 3.8:
-#   - Plan3.8.md is the Dewey boundary marker (D6) and is NEVER renamed.
+# Immutable non-goal from Plan 3.8:
 #   - Tags are never created, moved, or rewritten — only file names change, and
 #     each renamed file is stamped `> **Landed:** X.Y.Z` = its EXISTING tag.
 #
 # Any Plan<ID>.md whose derived version has no matching tag (an unlanded, still
 # in-flight plan) is skipped: only landed plans carry a `Landed:` version, so
-# only they are retrofitted. Plans 3.6 and 3.7 have landed (tags 0.3.6/0.3.7) and
-# are therefore in scope; only the 3.8 boundary keeps its Dewey name.
+# only they are retrofitted. The Dewey scheme is now fully retired — no plan
+# retains a Dewey name (the former 3.8 boundary was converted to a date-slug),
+# so this mapper renames every landed Plan<ID>.md it finds.
 #
 # Modes:
 #   retrofit-plan-names.sh            # dry-run: print the `old → new (version)` map
@@ -116,11 +116,6 @@ status=0
 for file in "$REPO"/plans/Plan*.md; do
     [ -e "$file" ] || continue
     base="$(basename "$file")"
-
-    # D6: the boundary plan keeps its Dewey name.
-    if [[ "$base" == "Plan3.8.md" ]]; then
-        continue
-    fi
 
     # Extract the Dewey id from the file stem (Plan<ID>.md). A non-Dewey stem
     # (e.g. PlanBorrowedWitnessUpgrades-DRAFT) does not match and is skipped.
