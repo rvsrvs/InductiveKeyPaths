@@ -1,7 +1,7 @@
 # Plans as a git-bug-backed CRDT DAG
 
 > **Release:** patch
-> **Landed:** _assigned at land_
+> **Landed:** 0.3.9
 > **Version target:** assigned at land (release: patch) — expected `0.3.9` on top of `0.3.8`, staying in the 0.3 series (per user).
 > **Depends on:** `0.3.8` (Plan 3.8 implemented and tagged) — **hard dependency**. This plan builds
 > directly on Plan 3.8's date-slug scheme (the slug becomes a plan-bug label) and its annotated-tag
