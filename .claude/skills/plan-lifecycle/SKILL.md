@@ -8,6 +8,11 @@ allowed-tools: [Bash, Skill]
 
 Classify a plan's state and route to the matching sub-skill. All state detection
 is performed by `scripts/detect-plan-state.sh` — no AI involvement in branching logic.
+Post-cutover (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, Phase 5)
+`detect-plan-state.sh` routes through `.claude/scripts/plan-resolve.sh`: it derives the state from the
+`kind:plan` bug's phase status labels when a plan-bug exists, and from the `plans/*.md`
+checklist markers otherwise (the reversible file fallback, D9). Both paths emit the same
+four states.
 
 ## Invocation
 
@@ -50,11 +55,13 @@ Example:
 
 ## State detection rules
 
-The script applies these rules in order:
+The script applies these rules in order (a "phase" is a `kind:plan` bug's phase status
+label when a plan-bug exists, else a `plans/*.md` checklist item):
 
-1. `MISSING` — `plans/Plan<N>.md` does not exist.
-2. `UNREVIEWED` — plan file exists; zero checklist items have `[x]`.
-3. `IN_PROGRESS` — at least one `[x]` exists and at least one `[ ]` or `[~]` exists.
-4. `COMPLETE` — every checklist item is `[x]`; none are `[ ]` or `[~]`.
+1. `MISSING` — no plan-bug for the label AND the resolved `plans/*.md` does not exist.
+2. `UNREVIEWED` — the plan exists; no phase is complete.
+3. `IN_PROGRESS` — at least one phase is complete and at least one is not.
+4. `COMPLETE` — every phase is complete.
 
-State detection is deterministic and grep-based — not LLM judgement.
+State detection is deterministic — a git-bug label read (or a grep fallback), not LLM
+judgement.

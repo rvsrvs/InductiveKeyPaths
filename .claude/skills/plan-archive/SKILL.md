@@ -12,6 +12,44 @@ PR is opened (by `plan-implement`'s final-phase step), so it lands in the squash
 is no post-merge archive step. Use this skill only to repair a **missed or drifted** `INDEX.md`
 row: a plan whose tag exists but whose row still says `in-progress`, or a manual fix-up.
 
+**Post-cutover (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, Phase 5, D6):** when a
+`kind:plan` bug exists, `plans/INDEX.md` is a **generated projection** of the git-bug graph.
+`plan-index.sh` then delegates every command to `plan-project.sh index` — a "repair" is just a
+regeneration, never a hand-edited row. The file-based row surgery in the steps below is the
+reversible fallback (D9) that still runs for a store with no plan-bugs.
+
+## Cutover gate (D9)
+
+The rewire from the file-based tracking path to git-bug is guarded by a single, explicit,
+reversible **cutover gate**: before the tooling is switched to read/write git-bug, the Phase 4
+round-trip report must be **clean for every plan** (each imported plan's projection semantically
+matches its original `plans/*.md`). Confirm it with:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-import.sh" round-trip
+```
+
+Exit 0 (every plan `OK`) → the gate is passed; the tooling may source state from git-bug. Any
+`MISMATCH` → **HALT**; do not rely on the git-bug path until the mismatch is resolved. Until the
+gate passes for a given plan, that plan's `plan-resolve.sh` route stays on the file path, so the
+tooling keeps working unchanged (the migration is additive, D9).
+
+## Reversibility (D5/D9)
+
+Cutover is revertible because the file path is never destroyed — `plans/*.md` and `INDEX.md`
+remain as committed projections. To fall back to the file path if a defect surfaces post-cutover:
+
+1. Stop stamping the git-bug graph (do not run `plan-bug.sh phase-status` / `plan-import.sh`).
+2. Resume hand-maintaining the checklist markers in `plans/*.md` and the `INDEX.md` rows — the
+   file-based commands of `plan-index.sh` run whenever no `kind:plan` bug exists for a label
+   (`plan-resolve.sh` reports `SOURCE=file`), so the old path is already the live fallback.
+3. The git-bug refs are left in place (they are global, D5) and cause no harm; re-enabling
+   cutover is simply resuming the git-bug writes.
+
+Note the conscious storage trade (D5): git-bug refs are global to the repo, so plan/phase state
+does **not** roll back with a code `git reset`. The coordination layer is not code; the
+multi-session, contention-free win is the priority.
+
 Because a repair edits `plans/INDEX.md`, treat it like any other change: make it on a worktree
 branch and land it through a PR. **Never push `plans/INDEX.md` directly to `master`** — and never
 check out `master` from a worktree (the primary clone owns it).

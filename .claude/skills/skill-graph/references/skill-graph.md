@@ -95,6 +95,7 @@ flowchart LR
     git-commit --> markdown-review
     git-commit --> script-review
     git-commit --> skill-review
+    git-commit --> workflow-review
     git-push --> gh-pr-create
     git-worktree --> gh-pr-create
     git-worktree --> git-commit

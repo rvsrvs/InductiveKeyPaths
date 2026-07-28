@@ -12,10 +12,15 @@ setup() {
     cd "$TMP_REPO"
     git init -q
     mkdir plans
-    # detect-plan-state.sh resolves the plan file through the shared dual-form
-    # resolver (Plan 3.8), so the fixture repo must carry a copy of it.
-    mkdir -p .claude/scripts
-    cp "$PARSE_PLAN_ID" .claude/scripts/parse-plan-id.sh
+    # detect-plan-state.sh routes through the shared resolver (plan-resolve.sh),
+    # which resolves the plan file via parse-plan-id.sh and — post-cutover (Plan
+    # 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5) — the git-bug graph.
+    # Symlink the real scripts dir so every sibling the script sources is present.
+    # With no git-bug store in this throwaway repo, plan-resolve.sh reports
+    # SOURCE=file, so these tests exercise the reversible file-checklist fallback
+    # exactly as before the rewire.
+    mkdir -p .claude
+    ln -s "$(dirname "$PARSE_PLAN_ID")" .claude/scripts
 }
 
 teardown() {

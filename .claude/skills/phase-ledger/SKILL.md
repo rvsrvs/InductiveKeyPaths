@@ -5,67 +5,74 @@ description: This skill should be used when the user asks which phases are compl
 
 # Phase Ledger
 
-Maintains a durable scratch record of completed phases so multi-phase runs can survive context compaction without re-implementing work already in git.
+Maintains the durable, cross-session record of completed phases so a multi-phase run
+survives context compaction, a crash, or a fresh session without re-implementing work
+already in git.
+
+## The ledger is the git-bug graph (post-cutover)
+
+Since Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Phase 5) the plan/phase
+state lives in **git-bug**, out of the working tree (Decision Log D5/D6). A plan is a
+`kind:plan` bug; each phase (a DAG node) is a comment; **per-phase status is a
+`phase/<slug>:<state>` label**. That label set — not a `.claude/progress/*` file — is
+the durable audit/resume trace. Because it is stored in `refs/bugs/*` (global to the
+repo, synced by lefthook), it survives compaction and `git clean -fdx`, and multiple
+sessions on one worktree read/write it without contending on the tree.
+
+> The former `.claude/progress/<file>.md` ledger is **retired**. Do not create, read, or
+> write it. A resumed run reconstructs progress from the phase status labels.
 
 ## Role — the durable audit/resume trace
 
-The ledger is the **durable audit/resume trace** for a plan-implement run (`coding-standards` →
-`references/17-WorkflowRouteDiscipline.md`, checkpoint/resume discipline). Together with the
-phase commit it records, each ledger line is a checkpoint: it persists the route-relevant fact
-"Phase N is done" so a resumed run — after compaction, a crash, or a fresh session —
-reconstructs progress and skips completed phases without re-running any agent. It is both the
-audit trail (what happened, at which commit) and the resume index (where to pick up). See
+Together with the phase commit it records, each `phase/<slug>:complete` label is a
+checkpoint: it persists the route-relevant fact "this phase is done" so a resumed run —
+after compaction, a crash, or a fresh session — reconstructs progress and skips completed
+phases without re-running any agent (`coding-standards` →
+`references/17-WorkflowRouteDiscipline.md`, checkpoint/resume discipline). See
 `plan-implement` → Checkpoint/resume discipline for how the run consumes this trace.
-
-## Ledger location
-
-`.claude/progress/<file>.md` at the repo root, where `<file>` is the plan's **file stem** —
-the same bare name `.claude/scripts/parse-plan-id.sh` resolves. The ledger name is therefore
-dual-form (Plan 3.8):
-
-- Dewey label `N` → `.claude/progress/PlanN.md` (e.g. `.claude/progress/Plan2.md`) — unchanged.
-- Date-slug label `<slug>` → `.claude/progress/<slug>.md`
-  (e.g. `.claude/progress/2026-07-27-affine-traversal.md`).
-
-Resolve the stem once via the shared resolver so both forms land in the right file:
-
-```bash
-REPO="$(git rev-parse --show-toplevel)"
-LEDGER="$REPO/.claude/progress/$(bash "$REPO/.claude/scripts/parse-plan-id.sh" "<plan-id>" | sed -n 's/^PLAN_FILE=//p')"
-```
-
-Add this path to `.gitignore`:
-
-```text
-.claude/progress/
-```
-
-The ledger is scratch — it survives compaction but not `git clean -fdx`. If missing, recover from `git log --oneline`.
 
 ## On plan start — check before doing anything
 
-```bash
-cat "$LEDGER" 2>/dev/null || echo "(no ledger)"
-```
-
-Any phase listed as `complete` is already in git. Resume at the first phase not in the ledger. Do not re-read, re-implement, or re-commit completed phases.
-
-## After Step 8 (Commit) — record the phase
-
-After `git commit` succeeds, append one line to the label-derived `$LEDGER` (resolved above):
+Resolve the plan-bug and read the ready/blocked partition. Any phase already
+`complete` is in git; resume at the first not-complete phase in dependency order:
 
 ```bash
-mkdir -p "$REPO/.claude/progress"
-echo "Phase N: complete — <Phase Title> ($(git rev-parse --short HEAD~1)..$(git rev-parse --short HEAD), build clean)" \
-  >> "$LEDGER"
+REPO="$(git rev-parse --show-toplevel)"
+eval "$(bash "$REPO/.claude/scripts/plan-resolve.sh" "<plan-id>")"   # SOURCE, PLAN_BUG_ID
+if [[ "$SOURCE" == "gitbug" ]]; then
+  bash "$REPO/.claude/scripts/plan-project.sh" ready "$PLAN_BUG_ID"  # READY / BLOCKED
+else
+  echo "(no plan-bug — file fallback; read plans/$PLAN_FILE checklist markers)"
+fi
 ```
 
-For Phase 1 (no prior commit in the plan), use the commit hash before Phase 1 began as the base — record it at plan start:
+Do not re-read, re-implement, or re-commit a phase whose status label is already
+`complete`.
+
+## After Step 13 (Commit) — record the phase
+
+After `git commit` succeeds, flip the phase's status label to `complete` (a pure label
+op — conflict-free with a concurrent flip on a different phase, D4):
 
 ```bash
-git rev-parse --short HEAD  # run before implementing Phase 1; save this as BASE
+bash "$REPO/.claude/scripts/plan-bug.sh" phase-status \
+  --plan "$PLAN_BUG_ID" --node "<phase-slug>" --state complete
 ```
+
+Then regenerate the committed projection so `plans/<slug>.md` reflects the new marker
+(the file is a projection, D6):
+
+```bash
+bash "$REPO/.claude/scripts/plan-project.sh" plan "$PLAN_BUG_ID" >/dev/null
+```
+
+**File-fallback (no plan-bug yet):** for a not-yet-imported plan, `SOURCE=file` — the
+reversible path still applies: mark the phase's checklist items `[x]` in `plans/<file>`
+and rely on the commit + `git log` as the resume trace (D9).
 
 ## After compaction
 
-Trust the ledger and `git log` over context memory. The commit hashes in the ledger are authoritative — use them to orient even when the session has no recollection of writing them.
+Trust the git-bug status labels and `git log` over context memory. The
+`phase/<slug>:complete` labels are authoritative — use them to orient even when the
+session has no recollection of writing them. If git-bug is somehow unavailable, recover
+from `git log --oneline` and the file projection.

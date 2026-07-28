@@ -1,0 +1,255 @@
+#!/usr/bin/env bats
+# Tests for .claude/scripts/plan-project.sh — the READ path (projector) over
+# git-bug for the plan-tracking CRDT DAG
+# (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 3).
+#
+# Two headline properties the phase requires, expressed as executable fixtures:
+#
+#   IDEMPOTENCY   — `plan <id>` and `index` produce byte-identical output on a
+#                   repeated run against an unchanged graph (D6). A projection
+#                   diff is only meaningful if regeneration is stable.
+#   READY-SET     — on a fixture DAG, `ready <id>` partitions the not-complete
+#                   nodes into exactly the expected READY / BLOCKED sets: a node
+#                   is READY iff every one of its deps is `complete`. This is the
+#                   route-verify-style assertion for the read path.
+#
+# Plus: topo order respects dependency edges, checklist markers derive from
+# status, the projector reads ONLY kind:plan bugs (a kind:bug bug is rejected),
+# and the argument guards fire.
+#
+# The write path (plan-bug.sh) builds the fixture graph, so this suite exercises
+# the two scripts together exactly as the tooling uses them. The whole suite
+# skips cleanly on a host without git-bug.
+
+setup() {
+    ROOT="$(git rev-parse --show-toplevel)"
+    PROJECT="$ROOT/.claude/scripts/plan-project.sh"
+    PLANBUG="$ROOT/.claude/scripts/plan-bug.sh"
+    SLUG="2026-07-28-a-fixture-plan"
+}
+
+gitbug_available() {
+    command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
+}
+
+# A hermetic repo with a configured git-bug user (mirrors plan-bug.bats).
+setup_repo() {
+    TMP="$(mktemp -d)"
+    OLD_PWD="$PWD"
+    REAL_GIT="$(command -v git)"
+    (
+        cd "$TMP" || exit 1
+        "$REAL_GIT" init -q
+        "$REAL_GIT" config user.email t@t.local
+        "$REAL_GIT" config user.name "Test Suite"
+        "$REAL_GIT" config commit.gpgsign false
+        "$REAL_GIT" commit -q --allow-empty -m init
+        git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
+    )
+    mkdir -p "$TMP/plans"
+    cd "$TMP" || return 1
+}
+
+teardown_repo() {
+    cd "$OLD_PWD" || return 1
+    rm -rf "$TMP"
+    unset TMP OLD_PWD REAL_GIT
+}
+
+# build_fixture_dag — create a plan-bug with a two-root DAG:
+#   housekeeping → label-grammar → crud → projector      (a chain)
+#   docs                                                 (an independent root)
+# and set housekeeping/label-grammar complete, crud in-progress. Echoes the id.
+# The resulting ready-set is then deterministic:
+#   READY  : crud (both deps complete), docs (a root)
+#   BLOCKED: projector (dep crud is in-progress)
+build_fixture_dag() {
+    local id
+    id="$(bash "$PLANBUG" new --slug "$SLUG" --title "A fixture plan" \
+        --type tooling --release patch --body "overview")"
+    bash "$PLANBUG" phase-add --plan "$id" --node housekeeping --body "## Goal"$'\n'"Guard."
+    bash "$PLANBUG" phase-add --plan "$id" --node label-grammar --deps housekeeping --body "## Goal"$'\n'"Grammar."
+    bash "$PLANBUG" phase-add --plan "$id" --node crud --deps label-grammar --body "## Goal"$'\n'"CRUD."
+    bash "$PLANBUG" phase-add --plan "$id" --node projector --deps crud --body "## Goal"$'\n'"Project."
+    bash "$PLANBUG" phase-add --plan "$id" --node docs --body "## Goal"$'\n'"Docs."
+    bash "$PLANBUG" phase-status --plan "$id" --node housekeeping --state complete
+    bash "$PLANBUG" phase-status --plan "$id" --node label-grammar --state complete
+    bash "$PLANBUG" phase-status --plan "$id" --node crud --state in-progress
+    printf '%s' "$id"
+}
+
+# =========================================================================
+# Argument / dispatch guards (no git-bug needed)
+# =========================================================================
+
+@test "no subcommand → usage, exit 1" {
+    run bash "$PROJECT"
+    [ "$status" -eq 1 ]
+}
+
+@test "unknown subcommand → exit 1" {
+    run bash "$PROJECT" frobnicate
+    [ "$status" -eq 1 ]
+}
+
+@test "plan without an id → exit 1" {
+    run bash "$PROJECT" plan
+    [ "$status" -eq 1 ]
+}
+
+@test "ready without an id → exit 1" {
+    run bash "$PROJECT" ready
+    [ "$status" -eq 1 ]
+}
+
+# =========================================================================
+# Read-path discriminator: only kind:plan bugs are projected (Emphasis A / D3)
+# =========================================================================
+
+@test "plan rejects a kind:bug bug" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(git bug bug new --non-interactive -t realbug -m x | head -n1 | awk '{print $1}')"
+    git bug bug label new "$id" kind:bug >/dev/null
+    run bash "$PROJECT" plan "$id"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not a kind:plan"* ]]
+}
+
+@test "ready rejects a kind:bug bug" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(git bug bug new --non-interactive -t realbug -m x | head -n1 | awk '{print $1}')"
+    git bug bug label new "$id" kind:bug >/dev/null
+    run bash "$PROJECT" ready "$id"
+    teardown_repo
+    [ "$status" -eq 1 ]
+}
+
+# =========================================================================
+# Idempotency — byte-stable projection (D6)
+# =========================================================================
+
+@test "plan <id> is byte-idempotent across two runs" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    a="$(bash "$PROJECT" plan "$id" --stdout)"
+    b="$(bash "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    [ "$a" = "$b" ]
+    [ -n "$a" ]
+}
+
+@test "index is byte-idempotent across two runs" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    build_fixture_dag >/dev/null
+    a="$(bash "$PROJECT" index --stdout)"
+    b="$(bash "$PROJECT" index --stdout)"
+    teardown_repo
+    [ "$a" = "$b" ]
+}
+
+@test "plan writes plans/<slug>.md when not --stdout" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    bash "$PROJECT" plan "$id" >/dev/null
+    present=0
+    [ -f "$TMP/plans/$SLUG.md" ] && present=1
+    teardown_repo
+    [ "$present" -eq 1 ]
+}
+
+# =========================================================================
+# Ready-set partition — route-verify-style fixture assertion
+# =========================================================================
+
+@test "ready partitions the fixture DAG into the expected READY / BLOCKED sets" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    out="$(bash "$PROJECT" ready "$id")"
+    teardown_repo
+    # crud: both deps complete → READY. docs: a root → READY.
+    [[ "$out" == *"READY crud"* ]]
+    [[ "$out" == *"READY docs"* ]]
+    # projector: dep crud is in-progress → BLOCKED on crud.
+    [[ "$out" == *"BLOCKED projector (waiting on crud)"* ]]
+    # completed phases appear in neither set.
+    [[ "$out" != *"housekeeping"* ]]
+    [[ "$out" != *"label-grammar"* ]]
+    # summary line.
+    [[ "$out" == *"2 ready, 1 blocked"* ]]
+}
+
+@test "completing a phase unblocks its dependent (ready set is recomputed from status)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    bash "$PLANBUG" phase-status --plan "$id" --node crud --state complete
+    out="$(bash "$PROJECT" ready "$id")"
+    teardown_repo
+    # crud now complete → projector becomes READY, and crud drops out.
+    [[ "$out" == *"READY projector"* ]]
+    [[ "$out" == *"READY docs"* ]]
+    [[ "$out" != *"crud"* ]]
+    [[ "$out" == *"2 ready, 0 blocked"* ]]
+}
+
+# =========================================================================
+# Topo order + status-derived checklist markers
+# =========================================================================
+
+@test "plan renders phases in dependency (topo) order, not comment order" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    md="$(bash "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    # In the per-phase sections a dependency must appear before its dependent.
+    # shellcheck disable=SC2016  # backticks are literal markdown code spans in the heading pattern, not shell
+    hk="$(grep -n '^## Phase `housekeeping`' <<<"$md" | head -1 | cut -d: -f1)"
+    # shellcheck disable=SC2016
+    lg="$(grep -n '^## Phase `label-grammar`' <<<"$md" | head -1 | cut -d: -f1)"
+    # shellcheck disable=SC2016
+    cr="$(grep -n '^## Phase `crud`' <<<"$md" | head -1 | cut -d: -f1)"
+    # shellcheck disable=SC2016
+    pr="$(grep -n '^## Phase `projector`' <<<"$md" | head -1 | cut -d: -f1)"
+    [ "$hk" -lt "$lg" ]
+    [ "$lg" -lt "$cr" ]
+    [ "$cr" -lt "$pr" ]
+}
+
+@test "checklist markers derive from status labels" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    bash "$PLANBUG" phase-status --plan "$id" --node docs --state blocked
+    md="$(bash "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    # complete → [x], in-progress → [~], not-started → [ ], blocked → [!].
+    [[ "$md" == *"| housekeeping | [x] complete |"* ]]
+    [[ "$md" == *"| crud | [~] in-progress |"* ]]
+    [[ "$md" == *"| projector | [ ] not-started |"* ]]
+    [[ "$md" == *"| docs | [!] blocked |"* ]]
+}
+
+# =========================================================================
+# index row shape — version/tag derived from landed: (D7)
+# =========================================================================
+
+@test "index renders a pending row for an un-landed plan and a versioned row after landed:" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    pending="$(bash "$PROJECT" index --stdout)"
+    # Stamp a landed: label directly (land's tag path is tested in plan-bug.bats).
+    git bug bug label new "$id" "landed:0.3.9" >/dev/null
+    landed="$(bash "$PROJECT" index --stdout)"
+    teardown_repo
+    [[ "$pending" == *"| [$SLUG]($SLUG.md) | A fixture plan | — (pending) | in-progress | — |"* ]]
+    [[ "$landed" == *"| A fixture plan | 0.3.9 | complete | [0.3.9]("* ]]
+}

@@ -61,7 +61,7 @@ Both are greppable in git history in either direction. `plans/INDEX.md`'s Versio
 
 ### Dewey labels — deprecated, still resolving
 
-The legacy Dewey label form (`PlanN.md`, e.g. `Plan3.md`, `Plan2.2.md`, `Plan4a.md`) is **deprecated** but continues to resolve: every resolver is **dual-form** (Plan 3.8, D3), branching on mutually-exclusive anchored regexes — Dewey `^[0-9]+(\.[0-9]+)*$` **or** the date-slug grammar above. Historical plan files on this branch were retrofitted to date-slugs (D4); `Plan3.8.md` keeps its Dewey name as the boundary marker (D6): it is the **last** plan created under Dewey, and every plan created after it is born a date-slug.
+The legacy Dewey label form (`PlanN.md`, e.g. `Plan3.md`, `Plan2.2.md`, `Plan4a.md`) is **deprecated** but continues to resolve: every resolver is **dual-form** (Plan 3.8, D3), branching on mutually-exclusive anchored regexes — Dewey `^[0-9]+(\.[0-9]+)*$` **or** the date-slug grammar above. Historical plan files on this branch were retrofitted to date-slugs (D4), **including the former `Plan3.8.md` boundary (D6, later reversed) — no plan file retains a Dewey name.** The dual-form resolvers remain solely so historical Dewey labels still resolve — most importantly the `plan: Plan3.8` trailer on the immutable `0.3.8` tag, which is never rewritten.
 
 Removing the Dewey branch is out of scope for Plan 3.8 and assigned to a named follow-on **Dewey-removal plan**, whose entry condition is: Plans 3.6 and 3.7 have landed **and** the filename retrofit is complete **and** a grep sweep finds no live Dewey reference. (Legacy semver fallback: a plan with no `> **Release:** <kind>` header lands via the old derive-from-number path, `Plan N → 0.N.0`; Plan 3.2 is the last plan tagged that way, `0.3.2`. Existing tags `0.1.0`–`0.3.2` keep their assigned versions — no back-migration.)
 
@@ -94,6 +94,19 @@ repeatable-process principle). Beyond the pre-existing `enforce-worktree-branch.
 | `check-doc-links.sh` | Fails on any dangling relative `*.md` link across tracked markdown; blocking after a redirect stub is placed |
 | `check-agents-claude-sync.sh` | Fails when the worktree→branch table or hard-constraint markers drift between `AGENTS.md` and the canonical `CLAUDE.md` |
 
+Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` added the git-bug plan-tracking suite
+(bash 5, `jq`, `bats`-tested; grammar reference: `plan-archive` →
+`references/gitbug-plan-grammar.md`). Every plan-bug mutation runs under one exclusive
+`flock` (`with_store_lock`) because git-bug's read path deadlocks under contention (D5).
+
+| Script | Role |
+|---|---|
+| `plan-labels.sh` | Single source for the reserved label vocabulary (`kind:plan`/`kind:bug`, `type:`, `slug:`, `release:`, `landed:`, `phase/<slug>:<state>`) and the phase-comment `node`/`deps` header grammar (emit/validate/parse) |
+| `plan-bug.sh` | Write path over `git bug`: `new`/`phase-add`/`phase-status`/`land`; store-serialized (`with_store_lock`) with a `with_gitbug_lock` write-retry |
+| `plan-project.sh` | Read path (projector): `plan <id>` → `plans/<slug>.md`, `index` → `plans/INDEX.md`, `ready <id>` → ready/blocked report; byte-stable idempotent output |
+| `plan-import.sh` | One-time additive migration: `import` (file → plan-bug), `retro-label` (stamp `kind:bug`), `round-trip` (semantic pre-cutover gate); `--dry-run`-able, leaves files in place |
+| `plan-resolve.sh` | Single cutover routing point: resolves a label to `SOURCE=gitbug\|file` + `PLAN_BUG_ID`; a not-yet-imported (or Dewey) plan routes `SOURCE=file`, the reversible fallback |
+
 ---
 
 ## Skill Configuration
@@ -102,10 +115,13 @@ repeatable-process principle). Beyond the pre-existing `enforce-worktree-branch.
 |---|---|
 | `plan-create` | Template: `.claude/skills/plan-create/references/plan-template.md`; prefers code-based acceptance criteria (`law-verify`/snapshot/`Vision.md` example) over prose restating a testable property; template carries an optional "Verified by" reference line |
 | `plan-review` | Evaluates a plan file for structural conformance before Phase 1; flags a prose acceptance criterion that restates a `law-verify`/snapshot/example-checkable property (rich-reference dimension) |
-| `phase-implement` | Drives a single phase end-to-end including build, format, lint, code-review, commit |
-| `phase-ledger` | Tracks and resumes multi-phase progress; invoke at start and after each commit |
-| `plan-implement` | Drives all phases of a plan end-to-end via Workflow; per-phase review gate |
-| `phase-review` | Verifies a committed phase delivered exactly what was planned (scope, completeness, test validity) |
+| `phase-implement` | Drives a single phase end-to-end including build, format, lint, code-review, commit; reads completion and flips per-phase status via the git-bug `phase/<slug>:<state>` label (file-checklist fallback for an un-imported plan) |
+| `phase-ledger` | The durable audit/resume trace is the git-bug `phase/<slug>:complete` label set (in `refs/bugs/*`), not a `.claude/progress/*` file; plan-start reads `plan-project.sh ready`, post-commit flips the label + regenerates the projection |
+| `plan-implement` | Drives all phases of a plan end-to-end via Workflow; per-phase review gate; reads completion from git-bug status labels |
+| `phase-review` | Verifies a committed phase delivered exactly what was planned (scope, completeness, test validity) against the projected view; the projected `plans/<slug>.md`/`INDEX.md` are always-exempt regenerated artifacts |
+| `plan-lifecycle` | Detects plan state from the `kind:plan` bug's phase status labels (via `plan-resolve.sh` → `detect-plan-state.sh`), with the `plans/*.md` checklist as the reversible fallback |
+| `plan-archive` | Owns the git-bug grammar reference (`references/gitbug-plan-grammar.md`); `plan-index.sh`/`plan-log.sh` delegate to `plan-project.sh` (INDEX/history are generated projections) when a plan-bug exists; documents the reversible cutover gate + refs-global rollback trade (D5) |
+| `log-bug` | Stamps `kind:bug` on every new real bug alongside the chosen label so the plan/bug split stays symmetric with `plan-import.sh retro-label` (D3) |
 | `route-verify` | Verifies route/state-transition contracts against fixtures — which branch a route function emits for a given state, not agent-answer quality (mirrors `law-verify`) |
 | `context-review` | The `/doctor` analog; Agent F classifies each standing rule `load-bearing`/`soften-to-principle`/`delete-as-obvious` (bounded by the protected-invariants allowlist), and an optional rightsizing mode quotes `scripts/context-size.sh` line/token estimates + poses the 80%-cut question |
 | `skill-creator` | Authors WHEN-only descriptions; prefers an expressive `description:` + clear parameter/field naming over embedded usage examples (interface-over-examples); carries a verification-loop placement lens + five-step loop-creation checklist + `/verify`-first anti-proliferation nudge, all citing `coding-standards` → `references/19-VerificationLoops.md` |

@@ -1,0 +1,268 @@
+#!/usr/bin/env bats
+# Tests for .claude/scripts/plan-bug.sh — the WRITE path over git-bug for the
+# plan-tracking CRDT DAG (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag,
+# Phase 2).
+#
+# The headline test is the create → phase-add → phase-status → land ROUND TRIP
+# against a hermetic git-bug repo: it asserts the resulting label set (kind:plan,
+# slug:, type:, release:, phase/<slug>:<state>, landed:), the phase-node comment
+# bodies (write-once node/deps headers), the annotated tag with its plan:<bug-id>
+# trailer, and the closed status — i.e. every artifact Phase 2 produces.
+#
+# Every mutating git-bug op runs through with_gitbug_lock; the retry wrapper is
+# exercised directly with a scripted-failure command shim. `land` delegates the
+# tag to the reused tag-release.sh, so a `git` PATH shim makes `push`/`fetch`
+# local (no network), exactly as tag-release.bats does.
+#
+# The whole suite skips cleanly on a host without git-bug.
+
+setup() {
+    ROOT="$(git rev-parse --show-toplevel)"
+    SCRIPT="$ROOT/.claude/scripts/plan-bug.sh"
+    LABELS="$ROOT/.claude/scripts/plan-labels.sh"
+    SLUG="2026-07-28-a-fixture-plan"
+}
+
+gitbug_available() {
+    command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
+}
+
+# A hermetic repo with a configured git-bug user and a `git` shim on PATH whose
+# `push`/`fetch` are local no-ops (so land's tag-release.sh call never touches a
+# network). The shim forwards every other subcommand — including all `git bug`
+# calls — to the real git.
+setup_repo() {
+    TMP="$(mktemp -d)"
+    OLD_PWD="$PWD"
+    OLD_PATH="$PATH"
+    REAL_GIT="$(command -v git)"
+    (
+        cd "$TMP" || exit 1
+        "$REAL_GIT" init -q
+        "$REAL_GIT" config user.email t@t.local
+        "$REAL_GIT" config user.name "Test Suite"
+        "$REAL_GIT" config commit.gpgsign false
+        "$REAL_GIT" commit -q --allow-empty -m init
+        "$REAL_GIT" tag 0.3.8
+        git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
+    )
+    mkdir "$TMP/bin"
+    cat >"$TMP/bin/git" <<SHIM
+#!/usr/bin/env bash
+# Forward to the real git except make 'push' and 'fetch' local no-ops so the
+# land test never reaches a network — the local annotated tag is what we assert.
+if [[ "\$1" == push || "\$1" == fetch ]]; then exit 0; fi
+exec "$REAL_GIT" "\$@"
+SHIM
+    chmod +x "$TMP/bin/git"
+    PATH="$TMP/bin:$OLD_PATH"
+    cd "$TMP" || return 1
+}
+
+teardown_repo() {
+    cd "$OLD_PWD" || return 1
+    PATH="$OLD_PATH"
+    rm -rf "$TMP"
+    unset TMP OLD_PWD OLD_PATH REAL_GIT
+}
+
+# labels_of <id> — newline-joined label set of a bug.
+labels_of() {
+    git bug bug show "$1" --format json | jq -r '.labels[]?'
+}
+
+# =========================================================================
+# Argument / grammar guards (no git-bug needed)
+# =========================================================================
+
+@test "no subcommand → usage, exit 1" {
+    run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+}
+
+@test "unknown subcommand → exit 1" {
+    run bash "$SCRIPT" frobnicate
+    [ "$status" -eq 1 ]
+}
+
+@test "new requires --slug/--title/--release" {
+    run bash "$SCRIPT" new --title t --release patch
+    [ "$status" -eq 1 ]
+    run bash "$SCRIPT" new --slug "$SLUG" --release patch
+    [ "$status" -eq 1 ]
+    run bash "$SCRIPT" new --slug "$SLUG" --title t
+    [ "$status" -eq 1 ]
+}
+
+@test "new rejects a non-date slug before any write" {
+    run bash "$SCRIPT" new --slug not-a-date --title t --release patch --body x
+    [ "$status" -eq 1 ]
+}
+
+@test "new rejects a bad --type" {
+    run bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --type widget --body x
+    [ "$status" -eq 1 ]
+}
+
+@test "phase-add requires --plan and --node" {
+    run bash "$SCRIPT" phase-add --node x --body y
+    [ "$status" -eq 1 ]
+    run bash "$SCRIPT" phase-add --plan deadbeef --body y
+    [ "$status" -eq 1 ]
+}
+
+@test "phase-status requires --plan/--node/--state" {
+    run bash "$SCRIPT" phase-status --node x --state complete
+    [ "$status" -eq 1 ]
+    run bash "$SCRIPT" phase-status --plan p --node x
+    [ "$status" -eq 1 ]
+}
+
+# =========================================================================
+# with_gitbug_lock retry wrapper — exercised directly with a scripted command.
+# =========================================================================
+
+@test "with_gitbug_lock retries a lock failure then succeeds" {
+    # Source the REAL script (guarded main → functions callable) and drive the
+    # actual with_gitbug_lock: a command that emits a 'lock' error twice, then
+    # succeeds, must return 0 after retrying — not a reimplementation of it.
+    STATE="$(mktemp)"
+    printf '0' >"$STATE"
+    run env GITBUG_LOCK_SLEEP=0 STATE="$STATE" bash -c '
+        source "'"$SCRIPT"'"
+        flaky() {
+            local n; n="$(cat "$STATE")"
+            if ((n < 2)); then echo $((n + 1)) >"$STATE"; echo "cannot lock the index" >&2; return 1; fi
+            return 0
+        }
+        with_gitbug_lock flaky
+    '
+    rm -f "$STATE"
+    [ "$status" -eq 0 ]
+}
+
+@test "with_gitbug_lock does NOT retry a non-lock failure" {
+    run env GITBUG_LOCK_SLEEP=0 bash -c '
+        source "'"$SCRIPT"'"
+        boom() { echo "bad bug id" >&2; return 3; }
+        with_gitbug_lock boom
+    '
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"bad bug id"* ]]
+}
+
+# =========================================================================
+# Round trip: new → phase-add → phase-status → land
+# =========================================================================
+
+@test "new creates a plan-bug with kind/slug/type/release labels" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title "A fixture plan" \
+        --type tooling --release patch --body "overview body")"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [ -n "$id" ]
+    [[ "$labels" == *"kind:plan"* ]]
+    [[ "$labels" == *"slug:$SLUG"* ]]
+    [[ "$labels" == *"type:tooling"* ]]
+    [[ "$labels" == *"release:patch"* ]]
+}
+
+@test "new defaults --type to swift-macro" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release minor --body b)"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [[ "$labels" == *"type:swift-macro"* ]]
+}
+
+@test "phase-add writes a node comment and a not-started status label" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    bash "$SCRIPT" phase-add --plan "$id" --node label-grammar --body "## Goal"$'\n'"Lock the grammar."
+    bash "$SCRIPT" phase-add --plan "$id" --node plan-crud --deps label-grammar \
+        --body "## Goal"$'\n'"CRUD scripts."
+    labels="$(labels_of "$id")"
+    # Pull the second comment's header back and parse it.
+    body="$(git bug bug show "$id" --format json | jq -r '.comments[] | .message' | grep -F 'node: plan-crud')"
+    node="$(bash "$LABELS" parse-header --node "$body")"
+    deps="$(bash "$LABELS" parse-header --deps "$body")"
+    teardown_repo
+    [[ "$labels" == *"phase/label-grammar:not-started"* ]]
+    [[ "$labels" == *"phase/plan-crud:not-started"* ]]
+    [ "$node" = "plan-crud" ]
+    [ "$deps" = "label-grammar" ]
+}
+
+@test "phase-add is idempotent per (plan,node)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    bash "$SCRIPT" phase-add --plan "$id" --node projector --body "first"
+    bash "$SCRIPT" phase-add --plan "$id" --node projector --body "second"
+    count="$(git bug bug show "$id" --format json |
+        jq -r '[.comments[] | .message | select(contains("node: projector"))] | length')"
+    teardown_repo
+    [ "$count" -eq 1 ]
+}
+
+@test "phase-status flips the label, keeping exactly one phase/<node>:* label" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    bash "$SCRIPT" phase-add --plan "$id" --node projector --body "body"
+    bash "$SCRIPT" phase-status --plan "$id" --node projector --state in-progress
+    bash "$SCRIPT" phase-status --plan "$id" --node projector --state complete
+    mapcount="$(git bug bug show "$id" --format json |
+        jq -r '[.labels[] | select(startswith("phase/projector:"))] | length')"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [ "$mapcount" -eq 1 ]
+    [[ "$labels" == *"phase/projector:complete"* ]]
+    [[ "$labels" != *"phase/projector:in-progress"* ]]
+    [[ "$labels" != *"phase/projector:not-started"* ]]
+}
+
+@test "phase-status setting the current state is a no-op (idempotent)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    bash "$SCRIPT" phase-add --plan "$id" --node projector --body "body"
+    run bash "$SCRIPT" phase-status --plan "$id" --node projector --state not-started
+    st="$status"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$labels" == *"phase/projector:not-started"* ]]
+}
+
+@test "land computes the version, tags with a plan:<id> trailer, stamps landed:, closes the bug" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    bash "$SCRIPT" phase-add --plan "$id" --node only-phase --body "body"
+    bash "$SCRIPT" phase-status --plan "$id" --node only-phase --state complete
+    out="$(bash "$SCRIPT" land --plan "$id" --max-retries 1)"
+    labels="$(labels_of "$id")"
+    tagmsg="$(git for-each-ref --format='%(contents)' "refs/tags/0.3.9")"
+    st="$(git bug bug show "$id" --field status)"
+    teardown_repo
+    [ "$out" = "LANDED=0.3.9" ]
+    [[ "$labels" == *"landed:0.3.9"* ]]
+    [[ "$tagmsg" == *"plan: $id"* ]]
+    [ "$st" = "closed" ]
+}
+
+@test "land fails when the plan-bug has no release: label" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    # A bare bug with only kind:plan — no release: label.
+    id="$(git bug bug new --non-interactive -t t -m b | head -n1 | awk '{print $1}')"
+    git bug bug label new "$id" "kind:plan" >/dev/null
+    run bash "$SCRIPT" land --plan "$id" --max-retries 1
+    teardown_repo
+    [ "$status" -eq 1 ]
+}

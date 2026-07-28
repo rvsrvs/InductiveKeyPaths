@@ -2,6 +2,207 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Retired the Dewey filename boundary — converted the last Dewey plan to a date-slug.** `plans/Plan3.8.md` → `plans/2026-07-28-date-slug-plan-naming-label-version-binding.md` (via the retrofit mapper; `> **Landed:** 0.3.8` stamped). This reverses the "keep 3.8 Dewey" half of Plan 3.8 D6, which is now documented in the plan body as a boundary that was kept during the transition and removed once Dewey had no live reference. No plan file retains a Dewey name.
+- `.claude/scripts/retrofit-plan-names.sh` — generalized: removed the hard-coded `Plan3.8.md` skip (D6 boundary) so the mapper renames every landed `Plan<ID>.md`; header comments updated. `.claude/scripts/tests/retrofit-plan-names.bats` — the "3.8 is never renamed" case became "3.8 is now retrofitted like any other" (13/13 pass; shellcheck/shfmt clean).
+- `plans/INDEX.md` — the `3.8` row relabelled from the Dewey link to the date-slug and re-sorted into chronological order (before the same-day `plans-as-a-git-bug-backed-crdt-dag` row).
+- `CLAUDE.md`, `AGENTS.md`, `.claude/PROJECT.md` — swept the "`Plan3.8.md` is the last Dewey-created plan (the boundary marker)" claims to "no plan file retains a Dewey name; resolvers stay dual-form only so historical Dewey labels — e.g. the `plan: Plan3.8` trailer on the immutable `0.3.8` tag — still resolve."
+- `.claude/skills/plan-review/SKILL.md` — swept stale `PlanN.md` prose (description + error text), added a date-slug row to the resolve-examples table, and fixed the omitted-argument fallback to pick the most recent un-landed plan regardless of naming scheme (no longer assumes `PlanN.md`).
+
+### Notes
+
+- The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
+
+## [Plan (git-bug CRDT DAG) — Phase 8] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Create the release commit; the concrete `0.3.9` tag is computed at land from the declared release kind (`patch`) on top of the current max tag `0.3.8`.
+
+### Changed
+
+- `plans/2026-07-28-plans-as-a-git-bug-backed-crdt-dag.md` — Phase 8 Checklist section marked: the working-tree-clean, commit-created, and release-kind-recorded items complete `[x]`; the `git describe --tags HEAD == 0.3.9` item left `[ ]` with a note, since it verifies the post-merge land-time tag created on the master merge commit (branch landing is Step 14, deferred to the orchestrating workflow).
+- `CHANGELOG.md` — this Phase 8 entry; the Evolution-series overall-progress table's row for this plan advanced to "Phases 0–8 complete; `0.3.9` tag pending on merge".
+
+### Build
+
+- N/A — release-commit phase; no Swift source, `Package.swift`, public API, or bash script touched, and no skill/reference file changed (Phases 0–7 each committed their own deliverables, leaving a clean tree). Per the plan's Global Constraints the code-review gate is `/script-review` + `/markdown-review`; this phase changed only the two markdown files above, so `/markdown-review` is the gate. The release kind (`patch`) is declared in the plan header (`> **Release:** patch`), so the land-time tagger computes `0.3.9` on top of the current max tag `0.3.8` (`git tag --list '0.3.*' | sort -V | tail -1` confirms `0.3.8` present, no `0.3.9` yet), created on the master merge commit — not on this worktree branch (no local tag is created here). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch — push / PR / merge / tag) is deferred entirely to the orchestrating workflow, so the `git describe` checklist item remains `[ ]`; (2) Phase 8 as written describes a "release commit", but since every Phase 0–7 deliverable was already committed under its own phase, there was no outstanding source to stage — this phase's commit carries only the Phase 8 checklist marks and this CHANGELOG entry, the conservative reading of a commit-only final phase; (3) this plan resolves `SOURCE=file` (`plan-resolve.sh` returns no `kind:plan` bug — it builds the git-bug tracking machinery but was never self-imported), so the Step 11 checklist mark and the Step 13 ledger both use the reversible file-fallback path (`plans/…md` markers + `git log`), not a `phase/<slug>:complete` label flip; (4) no matching prior-attempt stash existed (`git stash list` for this phase was empty), so the phase was implemented fresh; (5) no Agent/subagent-dispatch tool is available to this per-phase run, so the Phase Scout orientation and the markdown gate were performed inline rather than via a dispatched subagent.
+
+## [Plan (git-bug CRDT DAG) — Phase 7] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Finalise documentation, refresh the skill graph, dogfood `/context-review`, and record the CHANGELOG.
+
+### Changed
+
+- `CLAUDE.md` — the **Plan and phase numbering** section gained a paragraph stating that plan/phase state lives in git-bug (`kind:plan` bug; each phase a comment node with `deps`; per-phase status a `phase/<slug>:<state>` label), `plans/<slug>.md` + `plans/INDEX.md` are generated projections (`plan-project.sh`), and the `.claude/progress/*` file ledger is retired — with the file-checklist fallback for a not-yet-imported plan (`plan-resolve.sh SOURCE=file`) and a pointer to the grammar reference. The `INDEX.md` mention is now "the generated `plans/INDEX.md`". A sweep confirmed no stale `.claude/progress/*` or old file-based-skill references remain.
+- `AGENTS.md` — the vendor-neutral mirror gained the identical git-bug plan/phase-model paragraph so it does not drift from `CLAUDE.md` (the AGENTS ⇆ CLAUDE.md hard-constraint sync).
+- `.claude/PROJECT.md` — the **Mechanism scripts** section gained a table for the git-bug plan-tracking suite (`plan-labels.sh`, `plan-bug.sh`, `plan-project.sh`, `plan-import.sh`, `plan-resolve.sh`) with the `with_store_lock` serialization note (D5); the **Skill Configuration** table's `phase-implement`/`phase-ledger`/`plan-implement`/`phase-review` rows were rewired to the git-bug source and rows added for `plan-lifecycle`, `plan-archive`, and `log-bug`.
+- `.claude/skills/skill-graph/references/skill-graph.{mmd,md,png}` — regenerated; the discovery added the one previously-missing edge `git-commit --> workflow-review` (git-commit's Step 6b/7 workflow parse gate). No new skills were added by this plan (it rewires existing skills and adds scripts), so no new node appears.
+- Memory `plan-tracking-git-bug-dag-evaluation` (+ `MEMORY.md` index line) — disposition advanced from "PLAN CREATED, awaiting review" to "IMPLEMENTED (Phases 0–7 committed)", recording the delivered scripts/skills, the generated-projection cutover, and the land-time D5 flock correction.
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`; this phase changed only markdown + memory, so `/markdown-review` (with the `skill-graph` re-render verified) is the gate. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift; (3) this plan resolves `SOURCE=file` (it builds git-bug tracking and was never self-imported), so the ledger/checklist operations use the reversible file-fallback path — the phase checklist is hand-marked in `plans/…md` per the Step 11 file-fallback rule; (4) `/context-review` and `/skill-graph` were run inline because no subagent-dispatch (Agent/Task) tool was available to this per-phase run — the context-review found one Must-fix (AGENTS ⇆ CLAUDE.md drift from the CLAUDE.md edit), resolved by mirroring the paragraph into `AGENTS.md`; CLAUDE.md's 154-line length exceeds the 100-line ceiling but that is the pre-existing bug `f4f3fc5`, not a Phase 7 regression (this phase added one net line of required content); (5) the Phase 6 CHANGELOG entry was missing (its commit added none) and is backfilled below alongside this entry.
+
+## [Plan (git-bug CRDT DAG) — Phase 6] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Demonstrate the headline win — two sessions on one worktree each advance a different ready phase with no lost update and no working-tree conflict — and document the refs-global rollback trade (D5).
+
+### Added
+
+- `.claude/scripts/tests/plan-concurrency.bats` — the headline concurrency acceptance suite (25/25): a fixture plan-bug with two independent ready phases; two concurrent writers each flipping a *different* phase to `complete` land both status labels with no lost update and no working-tree write; a same-phase-contention negative check resolves to a valid status-lattice value (no corruption).
+
+### Changed
+
+- `.claude/scripts/plan-bug.sh` — serialize every operation end-to-end behind one exclusive `flock` on `<git-common-dir>/plan-bug-store.lock` (`with_store_lock`). The acceptance suite uncovered a real defect: git-bug 0.10.1's read path (`git bug bug show`) BLOCKS on the bleve index under contention rather than failing fast, so two un-serialized flips deadlock (~13% measured) inside a read that never returns — a bounded retry cannot rescue it. Removed the futile `with_gitbug_lock_read` wrapper (reverting its three read sites to raw calls) and kept `with_gitbug_lock` as write defense-in-depth. The D5 win is preserved: concurrent *sessions* are safe because their store access is serialized; the promise is serialized-safe concurrency, not parallel commuting writes (flips are sub-second, so serialization is immaterial).
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — added the D5 § documenting the refs-global rollback trade and the serialized-store model, so the concurrency model is not mistaken for a branch-atomic-rollback model.
+- `CLAUDE.md` — the first-time-setup `brew install` line adds `flock` (which `plan-bug.sh`'s `with_store_lock` requires), with a note explaining the git-bug read-path deadlock and the one-store-lock serialization.
+- `plans/2026-07-28-plans-as-a-git-bug-backed-crdt-dag.md` — recorded the D5/Risk-2 land-time corrections in the plan body.
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: concurrency suite 25/25 with no hang, `plan-bug.bats` 17/17, `shellcheck`/`shfmt` clean, markdownlint 0. Fixes git-bug `978bcd2`. (Backfilled entry — the Phase 6 commit `be5bf74` added no CHANGELOG entry; recorded here in Phase 7 per the "backfill any missing entries" step.)
+
+## [Plan (git-bug CRDT DAG) — Phase 5] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Behind an explicit, reversible cutover gate, switch the plan/phase tooling to read/write git-bug and retire the file-based ledger — keeping the file projection as the rollback path (Emphasis B).
+
+### Added
+
+- `.claude/scripts/plan-resolve.sh` — the single **cutover routing point** (Repeatable-process principle): given a dual-form plan label it resolves the git-bug path (a `kind:plan` bug carrying `slug:<label>`) and the file path, then emits `SOURCE=gitbug|file` + `PLAN_BUG_ID`. Every rewired consumer branches on that one decision, so the resolver/land route is asserted from one place. Only a date-slug carries a plan-bug (the `slug:` grammar requires the date form), so a Dewey label always routes `SOURCE=file` — the reversible fallback for the residual, never-migrated Dewey plans. It guards git-bug availability and swallows errors to empty → `SOURCE=file`, so a host without git-bug or a not-yet-populated store keeps the tooling working (additive + reversible, D9).
+- `.claude/scripts/tests/plan-resolve.bats` — 10 `route-verify`-style cases asserting which BRANCH a given store state selects (not answer content): resolver arg guards; a Dewey id always → `SOURCE=file`; the cutover flip (`SOURCE=file` before a plan-bug exists, `SOURCE=gitbug` after); `detect-plan-state.sh` uses the file checklist with no plan-bug and the git-bug status labels once one exists; and the LAND route — `plan-final-tag.sh` reads the `release:` **label** when a plan-bug exists (label `patch` wins over a header `major`), falls back to the `> **Release:**` header for an un-imported plan, and `--stamp-landed` stamps the `landed:` label on the plan-bug while keeping the file header current. git-bug fixtures `skip` when git-bug is absent.
+
+### Changed
+
+- `.claude/skills/plan-lifecycle/scripts/detect-plan-state.sh` — routes through `plan-resolve.sh`: derives `MISSING/UNREVIEWED/IN_PROGRESS/COMPLETE` from the `kind:plan` bug's phase status labels (via the projector's Phases-at-a-glance markers) when a plan-bug exists, else from the `plans/*.md` checklist markers (the reversible file fallback). Both paths converge on one `derive_state` classifier.
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — when any `kind:plan` bug exists, `plans/INDEX.md` is a **generated projection**: `init`/`add`/`complete`/`repair` delegate to `plan-project.sh index` (a regeneration, never a hand-inserted row) and `check` diffs the committed file against the regeneration. The file-based row surgery stays as the reversible fallback for a store with no plan-bugs (D6/D9).
+- `.claude/skills/plan-archive/scripts/plan-log.sh` — routes through `plan-resolve.sh`: when a plan-bug exists the plan file is a projection (phase comments are the durable history) so it regenerates via `plan-project.sh plan` instead of appending a commit list; the commit-scraping path is the file fallback.
+- `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` — `read_release_kind` prefers the plan-bug's `release:` **label** (the authoritative land-time input, D7) with the `> **Release:**` header as the fallback for un-imported plans (then the legacy Dewey rule); `--stamp-landed` now stamps the `landed:` label on the plan-bug (git-bug half of the D7 binding) in addition to the `> **Landed:**` file header (the reversible half). Land-time versioning (`next-version.sh`/`tag-release.sh`) is reused unchanged; the tag's `plan:<label>` trailer and "tags land on the master merge commit" rule are untouched.
+- `.claude/skills/phase-ledger/SKILL.md` — the ledger IS the git-bug graph: the durable audit/resume trace is the `phase/<slug>:complete` label set (in `refs/bugs/*`, surviving compaction and `git clean -fdx`), not a `.claude/progress/*` file. Plan-start reads `plan-project.sh ready`; post-commit flips the status label and regenerates the projection. The `.claude/progress/*` ledger is **retired**; the file-checklist path remains only as the un-imported-plan fallback.
+- `.claude/skills/phase-implement/SKILL.md` — Step 3 reads completion from status labels (ledger = git-bug); Step 11 no longer hand-edits the projected checklist (the label flip + regeneration in the ledger step renders `[x]` automatically), with the file-checklist edit kept only for an un-imported plan; Step 13 records completion via the label flip + projection regen and folds any regenerated projection into the phase commit.
+- `.claude/skills/phase-review/SKILL.md` — the always-exempt post-flight artifacts are now the projected `plans/<slug>.md` + `plans/INDEX.md` (regenerated projections) instead of `.claude/progress/PlanN.md`; Check 2 reads the phase's status marker from the projected view (`plan-project.sh plan … --stdout`) with the `plans/PlanN.md` file path as the un-imported fallback.
+- `.claude/skills/plan-lifecycle/SKILL.md` — state-detection prose and rules describe the git-bug-label source with the file-checklist fallback; a "phase" is a status label or a checklist item.
+- `.claude/skills/plan-archive/SKILL.md` — documents the explicit, reversible **cutover gate** (`plan-import.sh round-trip` must be clean for every plan before the tooling relies on git-bug) and the reversibility procedure (files remain; `plan-resolve.sh SOURCE=file` keeps the old path live) plus the conscious refs-global storage trade (D5). The generated-projection behavior of `plan-index.sh` is noted.
+- `.claude/skills/plan-archive/tests/lib/test-utils.bash` — `setup_fixture` also stages `plan-resolve.sh` (which `plan-index.sh`/`plan-log.sh` now route through) into the fixture repo; with no git-bug store the fixtures exercise the reversible file path unchanged.
+- `.claude/skills/plan-lifecycle/tests/detect-plan-state.bats` — `setup` symlinks the real scripts dir so the resolver's siblings resolve; the throwaway repo has no git-bug store, so the suite exercises the file-checklist fallback exactly as before (14/14).
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-resolve.bats` suite (full scripts harness 157/157 green).
+
+### Removed
+
+- The `.claude/progress/*` file ledger convention — retired as the durable audit/resume trace in favour of the git-bug `phase/<slug>:<state>` labels (D5/D6). Residual local ledger files stay `.gitignore`d and untracked; no tracked file is deleted (the migration is additive).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck --severity=style` clean and `shfmt -i 4 -ci` clean on all five changed scripts; every bats suite passes (scripts harness 157/157, plan-archive 78/78, plan-lifecycle 14/14, gh-pr-merge `plan-final-tag.bats` 21/21); markdownlint 0 issues and vale clean on the changed skills after fixing one `AmbiguousRefs` error (`plan-lifecycle` "that script" → `detect-plan-state.sh`). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) **the cutover was NOT executed against the live store** — the live `plan-import.sh round-trip` correctly reports "not imported" for all 28 plans, so the gate is not yet passed for any live plan; running the live importer + flipping the whole repo's tracking mid-phase would be a non-`git-reset`-reversible mutation of the shared git-bug refs (D5), so it is left as the deliberate gated operational step the plan specifies. The Phase 5 deliverable is the rewire MECHANISM + gate + reversibility, verified against fixtures; every plan stays on the file path (`plan-resolve.sh SOURCE=file`) until its gate passes, so the tooling is unchanged today (additive + reversible, D9); (4) a shared `plan-resolve.sh` was introduced as the single routing point (Repeatable-process principle) rather than duplicating the git-bug-vs-file branch across four consumers — the route-verify fixture then asserts the contract from one place; (5) the Phase 5 checklist's first item ("Cutover gate passed … or HALTed") is marked done on the "gate delivered + HALT/file-fallback semantics wired and proven" reading, not on a live cutover; (6) `.gitignore`'s `.claude/progress/` line is left in place (harmless; keeps any residual local ledger untracked) — the CLAUDE.md/PROJECT.md prose sweep for the retired convention is Phase 7's explicit step; (7) no matching prior-attempt stash existed (`git stash list` for this phase was empty), so the phase was implemented fresh; (8) no subagent-dispatch tool was available to this per-phase run, so the Phase Scout orientation was performed inline by reading the plan and the rewired scripts/skills directly.
+
+## [Plan (git-bug CRDT DAG) — Phase 4] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Import existing `plans/*.md` into plan-bugs, retro-label existing real bugs `kind:bug`, and prove the round-trip before any cutover — additively (Emphasis B).
+
+### Added
+
+- `.claude/scripts/plan-import.sh` — the MIGRATION path over git-bug, delegating all writes to `plan-bug.sh` and all reads to `plan-project.sh` (it owns only the file→bug parsing, the `kind:bug` retro-label, and the round-trip comparison; the grammar single-source stays `plan-labels.sh`). Three subcommands: `import` walks each `plans/*.md`, parses the H1 title, the `> **Release:**`/`> **Landed:**` headers, and each `## Phase N` section into a `kind:plan` bug with one phase-comment per phase (linear deps — each phase depends on the previous) and a `phase/<node>:<state>` label derived from that section's checklist markers (any `[!]` → blocked, any `[~]` → in-progress, all `[x]` → complete, else not-started); it is idempotent per slug (a re-run finds the existing `slug:` bug and adds no duplicate), `--dry-run`-able, and **leaves every file in place** (additive migration, D9). `retro-label` stamps `kind:bug` on every existing bug carrying no `kind:*` label — idempotent, never touching a plan-bug (the D3 symmetry invariant), with a `--dry-run` count. `round-trip` regenerates each imported plan's projection via `plan-project.sh` and semantically diffs it (title + phase set + per-phase state) against the original file, printing one `PLAN <slug>: OK|MISMATCH` line and exiting non-zero on any mismatch — the pre-cutover gate feeding Phase 5. Plan class is inferred (D8): an explicit `> **Type:**` header, else the "tooling/meta plan" self-description → `tooling`, else `swift-macro`. Encoding uses labels + comments + status only (D4).
+- `.claude/scripts/tests/plan-import.bats` — 19 cases: argument guards; the `checklist_state` status-lattice derivation and `phase_node_slug` kebab mapping (unit-tested directly); `import --dry-run` writes no bug but prints the parsed plan; `import` produces the expected label set + linear deps + per-phase status labels, leaves the file in place, is idempotent per slug, infers `type:tooling` from a self-description and defaults `type:swift-macro` otherwise, and stamps `landed:` from a concrete `Landed:` header; `retro-label` labels every real bug `kind:bug` while skipping plan-bugs, is idempotent, and `--dry-run` lists without labelling; `round-trip` reports OK on a faithful import, MISMATCH (non-zero) for an un-imported plan, and detects an injected state drift. git-bug fixtures `skip` when git-bug is absent.
+
+### Changed
+
+- `.claude/skills/log-bug/SKILL.md` — both bug-filing snippets now stamp `kind:bug` alongside the chosen label so every new real bug carries the discriminator (D3), keeping the plan/bug split symmetric with `plan-import.sh retro-label`.
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-import.bats` suite (full harness 147/147 green).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck --severity=style` clean, `shfmt -i 4 -ci` clean, all bats suites pass (147/147). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) phases are modelled with **linear deps** at import (each `## Phase N` depends on the previous), the conservative faithful reproduction of a file-based plan's implicit Dewey order — the DAG model supports richer edges but the source files encode only sequence; (4) per-phase status is derived from the section's checklist markers using the D4 lattice with `blocked`/`in-progress` taking precedence over `complete`/`not-started`; (5) plan class is inferred from the "tooling/meta plan" self-description (or an explicit `> **Type:**` header) rather than a hard-coded 3.2–3.8 list, since the historical files are now date-slugs and self-identify — defaulting to `swift-macro` per D8; (6) the round-trip diff is **semantic** (title + phase set + state), not byte-level, because the projection is a regenerated normalised view, not a copy of the source file; (7) no matching prior-attempt stash existed, so the phase was implemented fresh; (8) no subagent-dispatch tool was available to this per-phase run, so the Phase Scout orientation was performed inline.
+
+## [Plan (git-bug CRDT DAG) — Phase 3] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Generate every human/tool-facing view from the git-bug graph — the per-plan phase-list markdown, the index, and a ready/blocked report — idempotently.
+
+### Added
+
+- `.claude/scripts/plan-project.sh` — the READ path (projector) over git-bug. Three subcommands, each a projection of the `kind:plan` graph (never stored state, D6), reusing the Phase 1 grammar (`plan-labels.sh`) instead of re-encoding it: `plan <id>` reconstructs nodes (comment headers), edges (`deps`), and status (`phase/<slug>:*` labels), **topologically sorts** them with a stable lexical tie-break (byte-stable output), and renders `plans/<slug>.md` — a Phases-at-a-glance table plus per-phase sections with `[ ]/[~]/[x]/[!]` markers derived from status; `index` renders `plans/INDEX.md` from every `kind:plan` bug with Version/Tag columns derived from the `landed:` label (D7); `ready <id>` prints the READY/BLOCKED partition (a node is ready iff every dep is `complete`). Reads only `kind:plan` bugs via the canonical filter blessed by the Phase 0 spike and rejects a non-plan bug. Multi-line phase-comment bodies are decoded through a shared NUL-delimited `emit_bodies` path (base64 round-trip) so each whole body survives header parsing; a `split_deps` helper guarantees the trailing newline `read` needs so the last comma-separated dep is never dropped. `--stdout` on `plan`/`index` prints instead of writing, making the idempotency diff file-free. Encoding uses labels + comments + status only (D4).
+- `.claude/scripts/tests/plan-project.bats` — 14 cases: argument/dispatch guards; the read-path discriminator (a `kind:bug` bug is rejected by `plan` and `ready`); **byte-idempotency** of `plan` and `index` across repeated runs (D6); the file-write path; the **ready-set partition** on a two-root fixture DAG (`route-verify`-style — asserts the exact READY/BLOCKED sets and that completing a phase unblocks its dependent); topo order respecting dependency edges; status-derived checklist markers (including `blocked` → `[!]`); and the pending-vs-landed INDEX row shape. The write path (`plan-bug.sh`) builds each fixture graph, so the suite exercises both scripts together; git-bug fixtures `skip` when git-bug is absent.
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-project.bats` suite (full harness 128/128 green).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck --severity=style` clean, `shfmt -i 4 -ci` clean, all bats suites pass (128/128). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) the topo-sort tie-break is the lexically-smallest ready node, chosen so the rendered markdown is deterministic regardless of git-bug's comment order; (4) the INDEX Tag-column URL base reuses the existing `https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/<version>` convention from the hand-maintained INDEX and `plan-index.sh`; (5) a resolved SC2016 file-wide false positive (single-quoted `printf` formats contain literal markdown backticks, never command substitution) is suppressed with one documented `# shellcheck disable`; (6) no matching prior-attempt stash existed, so the phase was implemented fresh; (7) no subagent-dispatch tool was available to this per-phase run, so the Phase Scout orientation was performed inline.
+
+## [Plan (git-bug CRDT DAG) — Phase 2] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Provide the write path over `git bug` — create a plan-bug, add phase nodes, flip phase status, and land — each mutating call wrapped in a bounded lock-retry.
+
+### Added
+
+- `.claude/scripts/plan-bug.sh` — the WRITE path over git-bug. Four subcommands, each pure git-bug orchestration that reuses the Phase 1 grammar (`plan-labels.sh`) and land-time versioning (`tag-release.sh` → `next-version.sh`) rather than re-implementing them: `new` creates a `kind:plan` bug and stamps `slug:`/`type:` (default `swift-macro`)/`release:`; `phase-add` appends a phase-node comment whose write-once `<!-- node --><!-- deps -->` header is validated before write and stamps `phase/<slug>:not-started` (idempotent per plan+node); `phase-status` flips the status via a pure label op that keeps exactly one `phase/<slug>:*` label (idempotent — the current state is a no-op); `land` reads the `release:` label, computes+tags the version with a `plan:<bug-id>` trailer (D7), stamps `landed:<X.Y.Z>`, and closes the bug. Encoding uses labels + comments + status only (D4). Every mutating `git bug` call runs through `with_gitbug_lock`, a bounded retry that mirrors `tag-release.sh`'s collision-retry — retrying only the store-lock signature and failing fast on any other error (Risk-2, D5). A `BASH_SOURCE`/`$0` guard leaves the functions callable when sourced so the wrapper is tested in place.
+- `.claude/scripts/tests/plan-bug.bats` — 17 cases: argument/grammar guards; the `with_gitbug_lock` retry (retries a lock error then succeeds; does not retry a non-lock error); and the headline `new → phase-add → phase-status → land` round trip against a hermetic git-bug repo asserting the full resulting label set, the phase-node comment headers, the annotated tag with its `plan:<id>` trailer, and the closed status. git-bug fixtures `skip` when git-bug is absent; a local `git push`/`fetch` shim keeps `land` off the network.
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-bug.bats` suite (full harness 114/114 green).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck --severity=style` clean, `shfmt -i 4 -ci` clean, all bats suites pass (114/114). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) the Xcode `BuildProject` step was skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) `land` delegates the concrete `git tag` to the reused `tag-release.sh` (compute → tag → push → retry), so the script is callable but its master-merge wiring is Phase 5's job — matching the "tags land on master merge commits, not worktree branches" rule; (4) no subagent-dispatch tool is available to this per-phase run, so the Phase Scout orientation was performed inline.
+
+## [Plan (git-bug CRDT DAG) — Phase 1] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Lock the reserved git-bug label vocabulary and the phase-node/dependency comment-header grammar, and prove — with a fixture — that plans and real bugs never cross-contaminate (Emphasis A).
+
+### Added
+
+- `.claude/scripts/plan-labels.sh` — the single source for the plan-tracking grammar. `emit` composes each reserved label (`kind:plan|bug`, `type:swift-macro|tooling`, `slug:<date-slug>`, `release:<kind>`, `landed:<X.Y.Z>`, `phase/<slug>:<state>`); `validate-label` accepts exactly those forms; `header`/`parse-header`/`validate-comment` emit and parse the write-once phase-comment block `<!-- node: <slug> --><!-- deps: … -->`. Per D4 the per-phase status is a label, never in the comment body. Pure function of its arguments (location-independent); no git or working-tree side effects.
+- `.claude/scripts/tests/plan-labels.bats` — 36 cases: full emit/validate/header/parse grammar coverage plus a **discriminator fixture** that builds a hermetic git-bug repo (one `kind:plan` bug, one `kind:bug` bug) and asserts both canonical Phase-0 filters — the native `git bug bug --label` flag and the `jq` projector filter — return exactly the matching entity and never the other (Emphasis A). Fixture tests `skip` when git-bug is absent.
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — the canonical grammar reference (the single doc the Phase 6 documentation step writes to): entity table, reserved label vocabulary, the write-once header grammar, the status-in-a-label rule (D4), and the discriminator invariant with both canonical filters.
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — registered the new `plan-labels.bats` suite (full harness 91/91 green).
+
+### Build
+
+- N/A — bash/markdown-only phase (no Swift, `Package.swift`, or `.swift` touched; regression contract holds). Per the plan's Global Constraints the gate is `/script-review` + `/markdown-review`: `shellcheck` clean, `shfmt -i 4 -ci` clean, all bats suites pass (91/91), `markdownlint-cli2` 0 issues, `vale` 0 findings. Assumptions (conservative, unattended run): (1) Step 6 (surface ambiguities) skipped and Step 14 (land) deferred to the orchestrating workflow — this phase completes through the commit only; (2) `BuildProject` skipped because the phase touches no Swift and the Global Constraints declare the bash/markdown gate; (3) the plan file is a date-slug (not `PlanN.md`), so the pre-flight plan-presence check resolved it by slug; (4) the Phase Scout dispatch was performed inline (no subagent-dispatch tool available to this per-phase run); (5) the grammar reference was placed at the single canonical target named in the plan's Interfaces (`plan-archive/references/`), creating that `references/` dir.
+
+## [Plan (git-bug CRDT DAG) — Phase 0] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (Plans as a git-bug-backed CRDT DAG — see plan overview).
+**Phase goal:** Confirm a clean ledger and the `0.3.8` hard dependency, file the design provenance as a git-bug, and spike git-bug's label-filter capability so Phases 1–3 know whether to rely on `git bug bug --label` or a `jq` fallback.
+
+### Changed
+
+- `plans/2026-07-28-plans-as-a-git-bug-backed-crdt-dag.md` — Phase 0 checklist marked complete; **OQ1 resolved in place** with the recorded canonical filter decision (native `git bug bug --label <label>` for list isolation; `git bug bug --format json | jq 'select(any(.labels[]?; . == "<label>"))'` for the projector). No file-based tracking artifact was created or removed (migration stays additive until the Phase 5 cutover gate).
+
+### Build
+
+- N/A — housekeeping/spike phase; no Swift source, `Package.swift`, public API, `.swift` file, or `.claude/` script was touched (the regression contract holds). Per the plan's Global Constraints the gate is `/script-review` (no scripts changed → not applicable) + `/markdown-review` on the changed markdown (`markdownlint-cli2` reports 0 issues). Phase-0 spike results, verified against git-bug v0.10.1: (1) **0.3.8 tag confirmed present** (hard dependency satisfied); (2) **label filter** — the native `--label` flag isolates exactly the labelled bugs (spike bug returned alone; no-match label returned empty) and the query-qualifier form `label:<x>` errors, so the native flag is canonical for lists and the `jq` form over `--format json` is canonical for the projector; (3) **`refs/bugs/*` sync confirmed** — 40 local vs 39 remote refs differed by exactly the one just-created spike bug, and lefthook drives sync via `git bug pull`/`git bug push` hooks; the throwaway spike bug was deleted (ref count restored to 39); (4) **design provenance filed** as git-bug `734974e` (`deferred` + `design` labels) recording the accepted git-bug-CRDT-DAG design and the rejected Dolt/beads/hand-rolled/Swift-Go/process-kzb alternatives. Assumptions (conservative, unattended run): (a) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow — this phase completes through the commit only; (b) the Xcode `BuildProject` step was skipped because Phase 0 touches no Swift and the Global Constraints declare the bash/markdown gate; (c) the **wiki-ingest half of Step 5 is deferred** because the wiki Obsidian vault is not checked out on the `wt/claude` worktree (it lives on the `wt/wiki` branch) and crossing worktree/branch boundaries is forbidden by worktree discipline — the git-bug provenance record is the durable artifact (refs are shared across all worktrees) and wiki ingestion can be run from the `wt/wiki` session; (d) the scratch ledger under `.claude/progress/` is gitignored, so its gate note is recorded but not part of the commit.
+
 ## [Plan 3.8 — Phase 7] — 2026-07-28
 
 ### Context
@@ -4335,6 +4536,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–8 complete; `0.3.9` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

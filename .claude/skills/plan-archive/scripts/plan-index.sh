@@ -9,6 +9,13 @@
 # Rows are ordered mixed-form: date-slugs chronologically, residual Dewey ids by
 # ordinal after all dated slugs (OQ2).
 #
+# Post-cutover (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5, D6):
+# when any `kind:plan` bug exists, INDEX.md is a GENERATED PROJECTION — every
+# command delegates to .claude/scripts/plan-project.sh index (which renders every
+# kind:plan row from labels + tags), so INDEX is never hand-maintained. The
+# file-based commands below stay as the reversible fallback (D9) for a store with
+# no plan-bugs (a fresh clone, or the residual Dewey plans never migrated).
+#
 # Commands:
 #   init                                   Create plans/INDEX.md if missing
 #   add <id> <title> --release <kind>      Insert an in-progress row (sorted),
@@ -25,9 +32,65 @@ set -euo pipefail
 REPO=$(git rev-parse --show-toplevel)
 INDEX="$REPO/plans/INDEX.md"
 PLANS_DIR="$REPO/plans"
+PROJECT="$REPO/.claude/scripts/plan-project.sh"
+
+# gitbug_is_source — 0 (true) when at least one `kind:plan` bug exists, so INDEX
+# is a generated projection and every command delegates to the projector. Empty
+# store, or a host without git-bug, → false → the file-based fallback runs (D9).
+gitbug_is_source() {
+    command -v git-bug >/dev/null 2>&1 ||
+        { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||
+        return 1
+    local n
+    n="$(git bug bug --format json 2>/dev/null |
+        jq -r 'map(select(any(.labels[]?; . == "kind:plan"))) | length' 2>/dev/null || echo 0)"
+    [[ "${n:-0}" -gt 0 ]]
+}
 
 cmd="${1:-}"
 shift || true
+
+# --- generated-projection short-circuit (D6) --------------------------------
+# When git-bug is the source of truth, INDEX.md is regenerated wholesale from the
+# graph. init/add/complete become no-ops on the file (the row is derived, never
+# hand-inserted); check/repair regenerate and compare. A single regenerate covers
+# every command, so the file-based row surgery below runs only in the fallback.
+if gitbug_is_source; then
+    case "$cmd" in
+        init | add)
+            bash "$PROJECT" index >/dev/null
+            echo "plans/INDEX.md regenerated from the kind:plan git-bug graph" >&2
+            exit 0
+            ;;
+        complete)
+            # Landing stamps landed: on the plan-bug (plan-bug.sh land); the row's
+            # version/tag are then derived. Regenerate to reflect it.
+            bash "$PROJECT" index >/dev/null
+            echo "plans/INDEX.md regenerated (version/tag derived from landed: label)" >&2
+            exit 0
+            ;;
+        check)
+            # Consistent by construction: the projection IS the source. A drifted
+            # committed file is repaired by regenerating; check reports the diff.
+            local_tmp="$(mktemp)"
+            bash "$PROJECT" index --stdout >"$local_tmp"
+            if [[ -f "$INDEX" ]] && diff -q "$INDEX" "$local_tmp" >/dev/null 2>&1; then
+                rm -f "$local_tmp"
+                echo "plans/INDEX.md matches the kind:plan projection"
+                exit 0
+            fi
+            rm -f "$local_tmp"
+            echo "plans/INDEX.md drifted from the projection; run 'plan-index.sh repair'" >&2
+            exit 1
+            ;;
+        repair)
+            bash "$PROJECT" index >/dev/null
+            echo "plans/INDEX.md regenerated from the kind:plan git-bug graph"
+            exit 0
+            ;;
+        *) : ;; # fall through to usage below
+    esac
+fi
 
 # A date-slug label matches YYYY-MM-DD-<kebab>; anything else is treated as Dewey.
 SLUG_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$'

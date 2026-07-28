@@ -75,9 +75,17 @@ A label is not a version. A plan declares a **release kind** (`major`/`minor`/`p
 via a `> **Release:** <kind>` header; at land the concrete semver tag is computed from the current
 max tag plus that bump, and the binding is stamped into two immutable places — a
 `> **Landed:** X.Y.Z` plan-header line and a `plan: <label>` line in the annotated tag. The legacy
-Dewey label form (`PlanN.md`) is **deprecated** but still resolves (every resolver is dual-form);
-`Plan3.8.md` is the last Dewey-created plan (the boundary marker). Full model in
-`.claude/PROJECT.md`.
+Dewey label form (`PlanN.md`) is **deprecated**; no plan file uses it any longer (the former
+`Plan3.8.md` boundary was converted to a date-slug), but every resolver stays dual-form so historical
+Dewey labels — e.g. the `plan: Plan3.8` trailer on the immutable `0.3.8` tag — still resolve. Full
+model in `.claude/PROJECT.md`.
+
+Plan/phase state lives in **git-bug** (`kind:plan` bug; each phase a comment node with `deps`;
+per-phase status a `phase/<slug>:<state>` label), out of the working tree so concurrent sessions on
+one worktree never contend. `plans/<slug>.md` and `plans/INDEX.md` are **generated projections**
+(`plan-project.sh`); the `.claude/progress/*` file ledger is **retired**. A not-yet-imported plan
+stays on the reversible file-checklist fallback (`plan-resolve.sh` emits `SOURCE=file`). Grammar and
+the refs-global rollback trade: `plan-archive` → `references/gitbug-plan-grammar.md`.
 
 Use `plan-implement` (all phases) or `phase-implement` (single phase). Run `plan-review` before
 starting a new plan file.

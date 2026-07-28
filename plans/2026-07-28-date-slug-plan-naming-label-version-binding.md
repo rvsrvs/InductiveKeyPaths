@@ -1,6 +1,7 @@
 # Plan 3.8 — Date-Slug Plan Naming & Label↔Version Binding
 
 > **Release:** patch
+> **Landed:** 0.3.8
 > **Version target:** assigned at land — computed from origin's max tag via a patch bump. The
 > concrete version is deliberately **not** stated here: a plan label is not a version, and pinning a
 > look-alike semver in the header would model the very confusion this plan removes (D1/D2).
@@ -46,8 +47,12 @@ semver, and by stamping the label↔version binding into two immutable places at
    date-slugs (dated from each plan's land date), and each is stamped with a `Landed:` header equal
    to its **existing** tag. Tags themselves are never rewritten.
 
-Plan 3.8 is, by construction, the **last plan created under the Dewey scheme** (D6): it keeps its own
-`Plan3.8.md` name, and every plan after it is born a date-slug.
+Plan 3.8 was, by construction, the **last plan created under the Dewey scheme** (D6). It was
+initially kept as `Plan3.8.md` to serve as a clean boundary marker; it has **since been converted to
+a date-slug** (`2026-07-28-date-slug-plan-naming-label-version-binding.md`) when the Dewey scheme was
+fully retired, so no plan retains a Dewey name. Its `0.3.8` release tag keeps its original
+`plan: Plan3.8` trailer as an immutable historical pointer (the dual-form resolver still resolves the
+Dewey label). See D6 for the reversal.
 
 ### Delivered vs. deferred
 
@@ -168,7 +173,7 @@ Explicit regression contract — must be identical after this plan:
 | D3 | Tooling is dual-form; Dewey deprecated, removal deferred | 3.6/3.7 land under Dewey; historical labels exist; a hard cutover is impossible while any Dewey label is in flight | (a) hard cutover; (b) permanent dual-form; (c) deprecate + scheduled removal | Deprecate + scheduled removal via a named follow-on plan gated on 3.6/3.7 landing + retrofit complete |
 | D4 | Retrofit historical plan **filenames**, not tags | Uniform readable labels desired; tags are the immutable release record | (a) no retrofit; (b) rename files + rewrite tags; (c) rename files only | Rename files only (`git mv`), scoped to this branch; stamp each with `Landed:` = its existing tag; tags untouched |
 | D5 | Same-day disambiguation by title, `-2` suffix on genuine clash | Two plans can share a creation date | (a) mandatory numeric suffix; (b) title-only; (c) title + suffix-on-collision | Title disambiguates; the generator appends `-2`, `-3`, … only when the target file already exists |
-| D6 | Plan 3.8 is the last Dewey-created plan; keeps `Plan3.8.md` | The scheme change must have a clean boundary | (a) rename 3.8 to a slug too; (b) keep 3.8 Dewey as the boundary marker | Keep `Plan3.8.md`; every plan created after it is a date-slug |
+| D6 | Plan 3.8 is the last Dewey-created plan; **initially** kept `Plan3.8.md`, **later converted to a date-slug** | The scheme change needed a clean boundary at first; once Dewey was fully retired the boundary itself was removed | (a) rename 3.8 to a slug immediately; (b) keep 3.8 Dewey as a boundary marker; (c) keep Dewey as boundary, then convert once Dewey is retired | (b) then (c): kept `Plan3.8.md` as the boundary during the transition, then renamed it to a date-slug when no live Dewey reference remained; the immutable `0.3.8` tag retains its `plan: Plan3.8` trailer as a legacy pointer |
 
 ### D1 — Date-prefixed slug labels
 
@@ -214,11 +219,21 @@ The kebab title normally makes same-day plans distinct. The slug generator check
 `plans/<slug>.md` already exists and, only on a genuine same-day + same-title collision, appends
 `-2` (then `-3`, …). No mandatory ordinal is imposed on the common case.
 
-### D6 — Plan 3.8 is the Dewey boundary marker
+### D6 — Plan 3.8 is the Dewey boundary marker (later converted)
 
-Plan 3.8 keeps its `Plan3.8.md` name — it is the plan that *introduces* the slug scheme and therefore
-the last one created under Dewey. Its own `INDEX.md` row and file link stay Dewey; every plan created
-after it (via the Phase 2 `plan-create` change) is born a date-slug.
+Plan 3.8 is the plan that *introduces* the slug scheme and therefore the last one created under Dewey.
+During the transition it **kept** its `Plan3.8.md` name as a clean boundary marker: while any Dewey
+label was still live, keeping the introducing plan Dewey avoided a confusing self-reference, and its
+`INDEX.md` row and file link stayed Dewey. Every plan created after it (via the Phase 2 `plan-create`
+change) is born a date-slug.
+
+**Post-landing update:** once the Dewey scheme was fully retired (no live Dewey reference remained),
+the boundary itself was removed — `Plan3.8.md` was renamed to
+`2026-07-28-date-slug-plan-naming-label-version-binding.md` via the same retrofit mapper (which no
+longer special-cases 3.8), stamped `Landed: 0.3.8`, and its `INDEX.md` row switched to the slug. The
+`0.3.8` release tag is immutable and keeps its original `plan: Plan3.8` trailer as a legacy pointer;
+the dual-form resolver still resolves that Dewey label, so the tag→plan binding is not broken, only
+historical. This reverses the original "keep Dewey" half of the decision.
 
 ---
 

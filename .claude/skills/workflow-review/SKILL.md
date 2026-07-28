@@ -8,6 +8,24 @@ allowed-tools: [Agent, Bash, Skill]
 
 Dispatch workflow review to a fresh-context agent — do not run the review inline.
 
+## Pre-flight — parse gate
+
+Before dispatching the review, run the blocking parse gate on the target workflow — a
+script that does not parse cannot be meaningfully reviewed. Workflow scripts are a bespoke
+dialect (module-level `export const meta` + a function-body of top-level `return`/`await`
+and harness-injected globals) that no off-the-shelf JS linter can parse; `node --check`
+accepts them as-authored. First resolve the argument to a path — a bare name like
+`plan-implement` becomes `.claude/workflows/plan-implement.js`; a path is used as-is (see
+Arguments):
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/js-syntax-gate.sh" <resolved-workflow-path>
+```
+
+If it exits non-zero, **HALT and report the parse failure** — do not dispatch the review
+agent until the workflow is `node --check` clean. This gate is blocking; `node` is a
+required dependency (see CLAUDE.md first-time setup).
+
 ## Dispatch
 
 Use the Agent tool with this prompt:

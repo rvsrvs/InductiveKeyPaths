@@ -101,14 +101,14 @@ run_retrofit() {
     ! grep -q 'Landed:' "$TMP/plans/Plan3.md"
 }
 
-# --- Skips: boundary, in-flight, non-Dewey, untagged -----------------------
+# --- Skips: in-flight, non-Dewey, untagged ---------------------------------
 
-@test "Plan3.8.md (Dewey boundary, D6) is never renamed" {
+@test "Plan3.8.md (former Dewey boundary) is now retrofitted like any other" {
     write_plan "Plan3.8.md" "# Plan 3.8 — Date-Slug Plan Naming"
     tag_dated "0.3.8" "2026-07-28"
     run_retrofit
     [ "$status" -eq 0 ]
-    [[ "$output" != *"Plan3.8.md ->"* ]]
+    [[ "$output" == *"plans/Plan3.8.md -> plans/2026-07-28-date-slug-plan-naming.md  (0.3.8)"* ]]
 }
 
 @test "landed Plans 3.6 and 3.7 are in scope (retrofitted)" {

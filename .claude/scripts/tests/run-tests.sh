@@ -20,4 +20,11 @@ exec bats "$@" \
     "$TESTS_DIR/check-doc-links.bats" \
     "$TESTS_DIR/check-agents-claude-sync.bats" \
     "$TESTS_DIR/parse-plan-id.bats" \
-    "$TESTS_DIR/retrofit-plan-names.bats"
+    "$TESTS_DIR/retrofit-plan-names.bats" \
+    "$TESTS_DIR/plan-labels.bats" \
+    "$TESTS_DIR/plan-bug.bats" \
+    "$TESTS_DIR/plan-project.bats" \
+    "$TESTS_DIR/plan-import.bats" \
+    "$TESTS_DIR/plan-resolve.bats" \
+    "$TESTS_DIR/plan-concurrency.bats" \
+    "$TESTS_DIR/js-syntax-gate.bats"
