@@ -25,4 +25,5 @@ exec bats "$@" \
     "$TESTS_DIR/plan-bug.bats" \
     "$TESTS_DIR/plan-project.bats" \
     "$TESTS_DIR/plan-import.bats" \
+    "$TESTS_DIR/plan-resolve.bats" \
     "$TESTS_DIR/js-syntax-gate.bats"

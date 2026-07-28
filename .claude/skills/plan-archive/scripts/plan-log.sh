@@ -6,6 +6,13 @@
 # date-slug plans/<slug>.md). Call this BEFORE the squash merge so the history
 # survives into the final commit.
 #
+# Post-cutover (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5, D6):
+# when a `kind:plan` bug exists for the label, the plan file is a GENERATED
+# projection — the per-phase comment nodes are the durable history, so this
+# script regenerates the projection via .claude/scripts/plan-project.sh instead
+# of appending a commit list to the file. The commit-scraping path below stays as
+# the reversible fallback (D9) for a label with no plan-bug.
+#
 # Usage: plan-log.sh <plan-id> [--base <commit-ish>]
 #   <plan-id>   Dual-form plan label (Plan 3.8): a Dewey-decimal id (e.g. 2.5) or
 #               a date-slug (e.g. 2026-07-27-affine-traversal)
@@ -38,8 +45,20 @@ done
     exit 1
 }
 
-# Resolve the plan file (Dewey or date-slug) via the shared dual-form resolver.
-plan_file_name="$(bash "$REPO/.claude/scripts/parse-plan-id.sh" "$plan_id" | sed -n 's/^PLAN_FILE=//p')"
+# Route: git-bug graph when a plan-bug exists, else the commit-scraping fallback.
+resolve="$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$plan_id")"
+source="$(sed -n 's/^SOURCE=//p' <<<"$resolve")"
+plan_bug_id="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$resolve")"
+plan_file_name="$(sed -n 's/^PLAN_FILE=//p' <<<"$resolve")"
+
+if [[ "$source" == "gitbug" ]]; then
+    # The plan file is a projection; the phase comments are the history. Regenerate
+    # so the committed file reflects the graph — no hand-appended commit list.
+    bash "$REPO/.claude/scripts/plan-project.sh" plan "$plan_bug_id" >/dev/null
+    echo "plans/${plan_file_name} regenerated from the kind:plan git-bug graph (history = phase nodes)"
+    exit 0
+fi
+
 plan_file="$REPO/plans/${plan_file_name}"
 [[ -f "$plan_file" ]] || {
     echo "ERROR: $plan_file not found" >&2

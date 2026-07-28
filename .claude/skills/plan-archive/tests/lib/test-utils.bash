@@ -42,10 +42,14 @@ setup_fixture() {
     git -C "$FIXTURE_ROOT" commit --allow-empty -q -m "Initial commit"
     git -C "$FIXTURE_ROOT" update-ref refs/remotes/origin/master HEAD
 
-    # plan-log.sh resolves its plan file through the shared dual-form resolver
-    # (Plan 3.8), so the fixture repo must carry a copy of it.
+    # plan-log.sh / plan-index.sh route through the shared resolver
+    # (plan-resolve.sh), which itself sources the dual-form parse-plan-id.sh as a
+    # sibling (Plan 3.8 + Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag,
+    # Phase 5). The fixture repo has no git-bug store, so plan-resolve.sh reports
+    # SOURCE=file — these suites exercise the reversible file path unchanged.
     mkdir -p "$FIXTURE_ROOT/.claude/scripts"
     cp "$PARSE_PLAN_ID" "$FIXTURE_ROOT/.claude/scripts/parse-plan-id.sh"
+    cp "$(dirname "$PARSE_PLAN_ID")/plan-resolve.sh" "$FIXTURE_ROOT/.claude/scripts/plan-resolve.sh"
 
     cd "$FIXTURE_ROOT"
 }

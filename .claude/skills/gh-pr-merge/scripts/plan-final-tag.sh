@@ -197,7 +197,22 @@ if [[ ! -f "$PLAN_FILE" ]]; then
 fi
 
 # --- --stamp-landed: write the plan→tag binding, then exit (no is-final path) ---
+# The plan→tag binding lives in TWO places after cutover (D7): the `landed:` label
+# on the plan-bug (authoritative) and the `> **Landed:**` file header (the
+# reversible projection half). Stamp the label when a plan-bug exists; always keep
+# the file header current so a rollback to the file path stays lossless (D9).
 if [[ "$STAMP_LANDED" == true ]]; then
+    resolve="$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN" 2>/dev/null || true)"
+    landed_source="$(sed -n 's/^SOURCE=//p' <<<"$resolve")"
+    landed_bug_id="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$resolve")"
+    if [[ "$landed_source" == "gitbug" && -n "$landed_bug_id" ]]; then
+        landed_label="$(bash "$REPO/.claude/scripts/plan-labels.sh" emit landed "$VERSION")" ||
+            {
+                echo "Error: '$VERSION' is not a valid semver for a landed: label" >&2
+                exit 1
+            }
+        git bug bug label new "$landed_bug_id" "$landed_label" >/dev/null 2>&1 || true
+    fi
     stamp_landed "$PLAN_FILE" "$VERSION"
     echo "LANDED_STAMPED=${VERSION}"
     echo "PLAN_FILE=${PLAN_FILE}"
@@ -255,12 +270,28 @@ derive_version_tag() {
     fi
 }
 
-# --- Release-kind header (Plan 3.2 D2): `> **Release:** <kind>` in the plan file ---
-# The header is the authority for the land-time bump kind; it rides in the squash
-# merge. When present we hand the kind to the caller (tag-release.sh computes the
-# concrete version at land). When absent we fall back to the legacy Dewey rule (D3),
-# so any in-flight legacy plan — including Plan 3.2 itself — lands unchanged.
+# --- Release kind: the `release:` LABEL, header fallback (Plan 3.2 D2 → CRDT D7) ---
+# Post-cutover (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5) the
+# release kind is a `release:<kind>` label on the plan-bug — the authoritative
+# land-time input. When a plan-bug exists (plan-resolve.sh SOURCE=gitbug), read
+# the label; otherwise fall back to the plan file's `> **Release:**` header, which
+# still rides the squash merge for any not-yet-imported plan (the reversible D9
+# path). Header-absent then falls to the legacy Dewey rule below, unchanged.
 read_release_kind() {
+    local resolve source bug_id kind
+    resolve="$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN" 2>/dev/null || true)"
+    source="$(sed -n 's/^SOURCE=//p' <<<"$resolve")"
+    bug_id="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$resolve")"
+    if [[ "$source" == "gitbug" && -n "$bug_id" ]]; then
+        kind="$(git bug bug show "$bug_id" --format json 2>/dev/null |
+            jq -r '.labels[]? | select(startswith("release:")) | sub("^release:"; "")' |
+            head -n1)"
+        if [[ "$kind" =~ ^(major|minor|patch)$ ]]; then
+            printf '%s' "$kind"
+            return 0
+        fi
+    fi
+    # Header fallback (un-imported plan): `> **Release:** <kind>` in the plan file.
     grep -oiE '^>[[:space:]]*\*\*Release:\*\*[[:space:]]*(major|minor|patch)' "$PLAN_FILE" |
         grep -oiE '(major|minor|patch)$' |
         head -1 |

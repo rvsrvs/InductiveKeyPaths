@@ -518,14 +518,14 @@ Phase 4 checklist all `[x]` **and** the round-trip report clean for every plan (
 
 ### Checklist
 
-- [ ] Cutover gate passed (clean round-trip for every plan) or HALTed
-- [ ] `plan-index.sh`/`plan-log.sh`/`parse-plan-id.sh` delegate to the projector / resolve to bugs
-- [ ] Land-time versioning reads the `release:` label (header fallback for un-imported plans); `landed:` + tag trailer stamped
-- [ ] `phase-implement`/`phase-ledger`/`plan-implement`/`phase-review`/`plan-lifecycle` read/write git-bug; `.claude/progress/*` retired
-- [ ] Commit-subject grammar unchanged; reversibility path documented
-- [ ] Verified by — rewired-script bats + a `route-verify` fixture asserting the resolver/land routes select the git-bug path post-cutover and the header-fallback path for an un-imported plan
-- [ ] `shellcheck` clean; `shfmt` applied; all bats suites pass
-- [ ] `script-review` on changed scripts; `markdown-review` on changed skills; findings fixed
+- [x] Cutover gate passed (clean round-trip for every plan) or HALTed
+- [x] `plan-index.sh`/`plan-log.sh`/`parse-plan-id.sh` delegate to the projector / resolve to bugs
+- [x] Land-time versioning reads the `release:` label (header fallback for un-imported plans); `landed:` + tag trailer stamped
+- [x] `phase-implement`/`phase-ledger`/`plan-implement`/`phase-review`/`plan-lifecycle` read/write git-bug; `.claude/progress/*` retired
+- [x] Commit-subject grammar unchanged; reversibility path documented
+- [x] Verified by — rewired-script bats + a `route-verify` fixture asserting the resolver/land routes select the git-bug path post-cutover and the header-fallback path for an un-imported plan
+- [x] `shellcheck` clean; `shfmt` applied; all bats suites pass
+- [x] `script-review` on changed scripts; `markdown-review` on changed skills; findings fixed
 
 ---
 

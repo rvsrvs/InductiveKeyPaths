@@ -87,8 +87,11 @@ If the plan file is absent, stop immediately. The plan file missing means this s
 
 ### 3. Check the ledger
 
-Invoke the `phase-ledger` skill. Any phase recorded there is already in git — skip it.
-Resume at the first phase not in the ledger.
+Invoke the `phase-ledger` skill. The ledger is the **git-bug graph** (Plan
+`2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, Phase 5): any phase whose
+`phase/<slug>:<state>` label is already `complete` is in git — skip it. Resume at the
+first not-complete phase in dependency order (the `phase-ledger` skill shows the
+`plan-project.sh ready` read). The `.claude/progress/*` file ledger is retired.
 
 ### 4. Dispatch the Phase Scout
 
@@ -238,8 +241,15 @@ commit — do not let formatting changes bleed into the next phase.
 
 ### 11. Mark the checklist
 
-In PlanM.md, change every `[ ]` in Phase N's **Checklist** section to `[x]`.
-Do not alter any other phase's checklist.
+Post-cutover the phase checklist is a **projection** of the phase's status label, not
+hand-edited state (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, D6). The
+`phase-ledger` skill (Step 13) flips the `phase/<slug>:complete` label and regenerates
+`plans/<slug>.md`, so the `[x]` marker appears there automatically — do **not** hand-edit
+the projected file.
+
+**File-fallback only** (a not-yet-imported plan, `SOURCE=file`): change every `[ ]` in
+Phase N's **Checklist** section to `[x]` in `plans/<file>`, altering no other phase's
+checklist.
 
 ### 12. Update CHANGELOG.md
 
@@ -291,7 +301,11 @@ Any file that was created or modified during the phase but not in the explicit f
 is out-of-scope work — commit it under its correct phase or delete it. Do not proceed
 to the ledger step until the tree is clean.
 
-Then invoke the `phase-ledger` skill to append a completion record.
+Then invoke the `phase-ledger` skill to record completion. It flips the phase's
+`phase/<slug>:complete` status label in git-bug and regenerates the projected
+`plans/<slug>.md` (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, D4/D6) — the
+durable, cross-session resume trace. If that regeneration changed the projected file,
+include it in this phase's commit (amend or fold it in) so the tree stays clean.
 
 ### 14. Land the branch and tag if this is the final phase
 
