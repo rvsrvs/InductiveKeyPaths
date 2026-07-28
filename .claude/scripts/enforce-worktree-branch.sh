@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Keeps each working tree locked to its assigned branch, so a directory's name always
 # means what it is for. The primary clone is pinned to master; each linked worktree is
 # pinned by its directory name.

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Scan a wiki vault and emit structured lint findings, one per line.
 #
 # The skill (wiki-lint) interprets these findings and, on --fix, applies

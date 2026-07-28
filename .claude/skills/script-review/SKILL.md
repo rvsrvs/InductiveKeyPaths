@@ -61,6 +61,7 @@ For each script, verify:
 
 | Check | Requirement | Blocking? |
 |---|---|---|
+| Brew bash-5 shebang | Line 1 must be exactly `#!/opt/homebrew/bin/bash`. Stock macOS `/bin/bash` is 3.2 and `#!/usr/bin/env bash` resolves to it under a bare `PATH`, so both `#!/bin/bash` and `#!/usr/bin/env bash` are flagged (see `CLAUDE.md` → "Bash-5 everywhere") | Must fix |
 | `set -euo pipefail` | Must appear within the first 5 lines | Must fix |
 | Error messages to stderr | All `echo "Error:..."` or `echo "ERROR:..."` lines use `>&2` | Must fix |
 | `REPO=$(git rev-parse --show-toplevel)` | Scripts that use `$REPO` must derive it this way, not from a hardcoded path | Must fix |

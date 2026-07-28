@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 set -euo pipefail
 # pr-preflight.sh — the deterministic derivation behind gh-pr-create Steps 2–5.
 #

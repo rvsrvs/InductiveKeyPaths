@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Commit and push all wiki changes to the GitHub project wiki.
 #
 # Canonical location (wiki-maintenance skill):

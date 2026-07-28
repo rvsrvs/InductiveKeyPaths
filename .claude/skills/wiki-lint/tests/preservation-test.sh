@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Preservation fixture test for prune-lru.sh.
 #
 # Asserts the knowledge-preservation invariant (canonical in

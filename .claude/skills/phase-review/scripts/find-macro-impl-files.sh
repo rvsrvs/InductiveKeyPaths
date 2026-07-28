@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Prints the list of macro implementation source files touched by HEAD~1..HEAD.
 # Exits with no output (and status 0) when the check should be skipped.
 

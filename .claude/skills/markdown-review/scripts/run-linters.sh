@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # run-linters.sh — deterministic markdown structure + prose lint.
 #
 # Resolves target files (explicit args, else the staged .md set), then runs the

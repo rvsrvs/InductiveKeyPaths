@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 set -euo pipefail
 # resync-worktree-after-squash.sh — realign a worktree branch onto origin/master
 # after its PR has been squash-merged.

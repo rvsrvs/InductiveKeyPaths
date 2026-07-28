@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Run all gh-pr-merge test suites.
 # Usage: ./run-tests.sh [bats options]
 #   ./run-tests.sh       # run all suites

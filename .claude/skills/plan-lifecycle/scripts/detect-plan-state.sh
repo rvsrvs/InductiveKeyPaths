@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Usage: detect-plan-state.sh <PLAN_NUMBER>
 # Outputs: MISSING | UNREVIEWED | IN_PROGRESS | COMPLETE
 #

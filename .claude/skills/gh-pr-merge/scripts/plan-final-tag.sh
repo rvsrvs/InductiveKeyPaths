@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 set -euo pipefail
 # plan-final-tag.sh — the deterministic plan-final detection + version-tag
 # derivation for gh-pr-merge Step 3.

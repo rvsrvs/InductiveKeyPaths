@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Emit the five advisory decision signals for one skill and a promote|extract|keep
 # recommendation. Advisory only (D3): prints matched signals + a recommendation and
 # exits 0 — it never blocks a build or a commit, mirroring skill-signals.sh.

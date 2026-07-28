@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/opt/homebrew/bin/bash
 # Resolve a Dewey-decimal plan identifier to a plan file name.
 # Accepts:  N         (e.g. 2      → Plan2.md)
 #           N.M       (e.g. 2.1    → Plan2.1.md)

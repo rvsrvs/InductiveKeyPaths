@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Emit an advisory standing-context size estimate for one file or line range.
 # Rightsizing (coding-standards -> references/18-ContextEngineering.md, §18.4) needs a
 # per-item cost estimate ("removing this saves ~N lines / ~M tokens") to rank cut

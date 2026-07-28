@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Route-contract harness (Plan 3.3 rec #3, D4).
 #
 # Verifies a *route/state-transition contract*: given a state, does a target

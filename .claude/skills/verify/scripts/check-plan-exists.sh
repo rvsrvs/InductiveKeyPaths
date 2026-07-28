@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Usage: check-plan-exists.sh PLAN-PHASE
 # Outputs: OK if the plan file exists, MISSING if not.
 # Example: check-plan-exists.sh 2.12/2 → checks plans/Plan2.12.md

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Emit deterministic skill-review signals for one skill as KEY=VALUE lines.
 # The judgment dimensions in references/criteria.md consume these objective facts;
 # an agent applies the thresholds and judges only the ambiguous residue. This is the

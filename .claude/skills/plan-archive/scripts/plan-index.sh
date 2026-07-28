@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # plan-index.sh — Manage plans/INDEX.md
 #
 # INDEX.md columns: | Plan | Title | Version | Release | Status | Tag |

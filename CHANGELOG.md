@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [Plan 3.6 — Phase 0] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.6 (Root-Doc Regularization: Repo Canon vs. Wiki Knowledge — see plan overview).
+**Phase goal:** Confirm a clean ledger, record the current max tag (to compute the land-time version), confirm `$WIKI_ROOT` is set and reachable, record the markdown/bash code-review gate, and standardize every project script on the brew bash-5 shebang before any edits.
+
+### Changed
+
+- `.claude/**/*.sh` (50 scripts) — line 1 rewritten to the brew bash-5 shebang `#!/opt/homebrew/bin/bash`. This swept the 46 scripts on `#!/usr/bin/env bash` (the plan's named target) plus the 4 on `#!/bin/bash` (`parse-plan-id.sh`, `code-review/check-prohibited.sh`, `phase-implement/parse-args.sh`, `plan-create/parse-args.sh`), which stock macOS resolves to bash 3.2 — the exact hazard the sweep exists to remove — so both bash shebangs were converted to satisfy the checklist item "All `.claude/**/*.sh` on `#!/opt/homebrew/bin/bash`" and the Global Constraint that *every* script begins with the brew shebang. Only line 1 changed; every script body is byte-for-byte unchanged (git diff: 50 files, +50/-50, all on the shebang line).
+- `.claude/skills/script-review/SKILL.md` — added a "Brew bash-5 shebang" row to the Step 2 structural-checks table (Must fix): line 1 must be exactly `#!/opt/homebrew/bin/bash`; both `#!/bin/bash` and `#!/usr/bin/env bash` are flagged, since the latter resolves to stock 3.2 under a bare `PATH`. This makes the standard enforceable going forward (repeatable-process principle).
+
+### Build
+
+- N/A — housekeeping phase; no Swift source, `Package.swift`, public API, or library code touched. Provenance recorded: working tree clean at start; current max tag `0.3.5` (`git tag --list '0.3.*'` → `0.3.0`…`0.3.5`), so the land-time version is `0.3.6` (patch bump per `> **Release:** patch`); `$WIKI_ROOT` (`/Users/rvs/tmp/Typesafety/InductiveKeyPath_wiki`) is a git repo on `master` with `Optics/` + `TypeTheory/` present; no open git-bug conflicts with doc-organization. Per the Plan 3.6 Global Constraint the code-review gate is `/markdown-review` on the changed markdown + `/script-review` on the changed scripts (no Swift `/code-review`, by design): all 50 rewritten scripts stay `shellcheck`-clean and parse under brew bash 5.3, all 12 changed test suites pass unchanged, and `markdownlint-cli2` (0 issues) + `vale` (0/0/0) pass on `script-review/SKILL.md`. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) the plan's Step 6 names `#!/usr/bin/env bash` as the rewrite target, but the checklist and Global Constraint require *every* `.claude/**/*.sh` on the brew shebang, so the 4 `#!/bin/bash` scripts were also converted — the more dangerous 3.2 shebang the constraint exists to eliminate; (3) 14 changed scripts carry pre-existing `shfmt` diffs (a Should-fix per `/script-review`), left unreformatted since a one-line shebang swap cannot introduce a formatting diff and reformatting them would be out-of-scope churn; (4) `$WIKI_ROOT` currently has 19 dirty entries — Phase 0 performs only a read-only reachability/namespace check (no wiki writes until Phase 5, which re-confirms and stages the vault), so the dirty state is recorded here, not a Phase 0 blocker; (5) no Agent/subagent-dispatch tool is available to this subagent, so the Phase Scout orientation was performed inline by reading `Plan3.6.md`, `CLAUDE.md`, `CHANGELOG.md`, and the ledger directly rather than via a dispatched subagent.
+
 ## [Plan 3.5 — Phase 8] — 2026-07-27
 
 ### Context
@@ -3883,6 +3899,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
+| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phase 0 complete; `0.3.6` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

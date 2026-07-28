@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Run all context-review test suites.
 # Usage: ./run-tests.sh [bats options]
 

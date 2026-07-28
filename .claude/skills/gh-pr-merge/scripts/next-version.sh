@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 set -euo pipefail
 # next-version.sh — compute the next semver tag from the current max tag + a bump kind.
 # Usage: next-version.sh --bump major|minor|patch [--current X.Y.Z]

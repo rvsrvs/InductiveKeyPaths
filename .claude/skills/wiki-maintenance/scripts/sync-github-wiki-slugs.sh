@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Generate root-level GitHub wiki page files for every nested vault page.
 #
 # Problem: Obsidian uses folders (Optics/Foo.md). GitHub wiki URLs flatten the

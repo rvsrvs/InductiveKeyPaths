@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # consistency-greps.sh — deterministic confirmations for vision-consistency-review.
 #
 # Backs the manual review in references/dispatch-prompt.md with fast, greppable

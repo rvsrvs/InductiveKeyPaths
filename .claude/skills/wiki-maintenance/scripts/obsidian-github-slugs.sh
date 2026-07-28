@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Keep generated GitHub root aliases out of the Obsidian File Explorer.
 #
 # Why: this vault is also the GitHub wiki repo. Nested paths are the Obsidian

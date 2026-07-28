@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/opt/homebrew/bin/bash
 # Parse plan and phase identifiers from phase-implement arguments.
 # Both plan and phase are Dewey-decimal numbers separated by a hyphen.
 #

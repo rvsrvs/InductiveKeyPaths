@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Discovers invocation edges among skills.
 # Prints one "SOURCE --> TARGET" line per edge found.
 set -euo pipefail

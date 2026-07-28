@@ -257,12 +257,12 @@ project script on the brew bash-5 shebang before any edits.
 
 ### Checklist
 
-- [ ] Working tree clean (except `plans/Plan3.6.md`)
-- [ ] Current max tag recorded (≥ `0.3.4`); land-time version = max tag + patch bump
-- [ ] `$WIKI_ROOT` reachable, clean, with `Optics/` + `TypeTheory/` present; HALT-and-request if not
-- [ ] No conflicting open git-bug against doc-organization
-- [ ] Ledger notes the markdown/bash/vision gate for this plan
-- [ ] All `.claude/**/*.sh` on `#!/opt/homebrew/bin/bash`; `script-review` enforces it; shellcheck clean
+- [x] Working tree clean (except `plans/Plan3.6.md`)
+- [x] Current max tag recorded (≥ `0.3.4`); land-time version = max tag + patch bump
+- [x] `$WIKI_ROOT` reachable, clean, with `Optics/` + `TypeTheory/` present; HALT-and-request if not
+- [x] No conflicting open git-bug against doc-organization
+- [x] Ledger notes the markdown/bash/vision gate for this plan
+- [x] All `.claude/**/*.sh` on `#!/opt/homebrew/bin/bash`; `script-review` enforces it; shellcheck clean
 
 ---
 

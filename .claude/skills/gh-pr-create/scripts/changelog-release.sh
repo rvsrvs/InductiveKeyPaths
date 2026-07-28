@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # changelog-release.sh — Cut a versioned release section into CHANGELOG.md.
 #
 # Stamps a `## [<version>] — <date>` marker heading immediately above the existing

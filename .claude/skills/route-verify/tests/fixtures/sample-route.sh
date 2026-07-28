@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Checked-in sample route function for the route-verify harness self-test.
 # It is the canonical §17.1 example: a small, pure route function of state that
 # emits a label and holds no judgment. The bats suite asserts its contract via

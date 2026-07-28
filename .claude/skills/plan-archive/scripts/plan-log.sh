@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # plan-log.sh — Append an Implementation History section to a plan file.
 #
 # Captures phase commits from the current branch and writes them as a

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Usage: get-verify-files.sh [--phase PLAN-PHASE]
 # Outputs: newline-separated list of files to verify, or an error message to stderr with exit 1.
 #
