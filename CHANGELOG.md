@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [Plan 3.6 — Phase 6] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.6 (Root-Doc Regularization: Repo Canon vs. Wiki Knowledge — see plan overview).
+**Phase goal:** Finalise repo-side documentation: reference-doc tables, INDEX/PROJECT.md, CHANGELOG, and the Evolution progress table.
+
+### Changed
+
+- `plans/INDEX.md` — registered the Phase 4 queued draft (`PlanBorrowedWitnessUpgrades-DRAFT.md`) as a new `— / queued / —` row (no Dewey label, no version, per D3). Appending the row surfaced the pre-existing malformed Plan 3.5 row (6 cells vs the table's 5, and a missing closing pipe) as a hard `MD056` table-column-count error that blocks the markdown gate, so the Plan 3.5 row was normalized to a valid 5-column row — the stray `in-progress` cell dropped, its `complete` status and `0.3.5` tag retained (matching every landed plan's row). Concurrent-track defect filed and resolution recorded on out-of-scope bug `eda3982`.
+- `.claude/PROJECT.md` — added a "Mechanism scripts" section noting the two doc-integrity guards this plan added (`check-doc-links.sh`, `check-agents-claude-sync.sh`) alongside the pre-existing `enforce-worktree-branch.sh` / `parse-plan-id.sh`; no skill role changed (none expected).
+- `CHANGELOG.md` — this Phase 6 entry; the Evolution-series overall-progress table's Plan 3.6 row advanced to "Phases 0–6 complete; `0.3.6` tag pending on merge".
+
+### Build
+
+- N/A — documentation-finalisation phase; no Swift source, `Package.swift`, public API, or bash script touched (regression contract: only the three markdown files above changed). Per the Plan 3.6 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed; no Swift `/code-review`, by design): `markdownlint-cli2` (0 issues) and `vale` (0/0/0) pass on the three changed files, the **blocking** `check-doc-links.sh` is clean over the whole tree, and the Phase 3 `check-agents-claude-sync.sh` drift guard still passes (Step 1 required no `CLAUDE.md`/`AGENTS.md` reference-table edit — no migrated doc appeared in either 5-row reference table, and no stale doc/skill reference was left by the migrations, verified by grep). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) plan Step 1's "if a doc left the root, update the reference-doc tables in `CLAUDE.md` and `AGENTS.md`" was a no-op because the migrated/reclassified docs were never in those 5-row canonical tables — the tables already reflect the correct set, so no edit was made and the Phase 3 drift guard was left untouched; (3) plan Step 2 (INDEX row) was executed because Phase 4 did produce a queued draft; the draft is registered with an em-dash version/tag and `queued` status since it claims no Dewey label or version; (4) plan Step 3's "note the two new scripts" was satisfied by adding a small "Mechanism scripts" table to `.claude/PROJECT.md`, which previously indexed only skills/reference-docs and had no script section; (5) the malformed Plan 3.5 INDEX row (extra `in-progress` column, missing closing pipe) is concurrent-track data, but appending the queued-draft row turned it into a hard `MD056` lint error that blocks the markdown gate — so it was normalized to a valid 5-column row (stray cell dropped, `complete` status + `0.3.5` tag preserved) as the minimal fix that clears the gate, with the resolution recorded on bug `eda3982` rather than left broken; (6) plan Step 8 (`/context-review`) is deferred to Phase 7 in this per-phase run — it is a plan-level Must-fix gate before the release commit, and no Agent/subagent-dispatch tool is available to this subagent to run the fan-out review; the deterministic drift guard (`check-agents-claude-sync.sh`) and link checker were run inline instead, and `/context-review` remains a Phase 7 prerequisite; (7) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the markdown gate — the regression contract (no `Sources/`/`Package.swift`/`.swift` change) was verified via `git status` instead.
+
 ## [Plan 3.6 — Phase 5] — 2026-07-27
 
 ### Context
@@ -3996,7 +4013,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
-| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–5 complete; `0.3.6` tag pending on merge) |
+| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–6 complete; `0.3.6` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

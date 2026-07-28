@@ -499,16 +499,16 @@ Finalise repo-side documentation: reference-doc tables, INDEX/PROJECT.md, CHANGE
 
 ### Checklist
 
-- [ ] `CLAUDE.md` + `AGENTS.md` reference tables updated and in sync (drift guard passes)
-- [ ] `plans/INDEX.md` updated if a future plan draft was created
-- [ ] `.claude/PROJECT.md` notes the two new scripts (if applicable)
-- [ ] CHANGELOG entries added for all phases; Evolution table updated
-- [ ] `check-doc-links.sh` clean over the whole tree
-- [ ] All new public symbols have doc comments — **N/A** (no Swift)
-- [ ] New skills created — **N/A** (no new skills; two bash scripts only)
-- [ ] Stale skill references removed from `CLAUDE.md` (reference-doc table sweep after the migrations)
-- [ ] `/context-review` run; all Must-fix items resolved (this plan edits `CLAUDE.md`, `AGENTS.md`, and `.claude/PROJECT.md`)
-- [ ] `/markdown-review` + `/script-review` run; findings fixed
+- [x] `CLAUDE.md` + `AGENTS.md` reference tables updated and in sync (drift guard passes) — no edit needed; no migrated doc was in either 5-row reference table, and the drift guard passes
+- [x] `plans/INDEX.md` updated if a future plan draft was created
+- [x] `.claude/PROJECT.md` notes the two new scripts (if applicable)
+- [x] CHANGELOG entries added for all phases; Evolution table updated
+- [x] `check-doc-links.sh` clean over the whole tree
+- [x] All new public symbols have doc comments — **N/A** (no Swift)
+- [x] New skills created — **N/A** (no new skills; two bash scripts only)
+- [x] Stale skill references removed from `CLAUDE.md` (reference-doc table sweep after the migrations) — none present (verified by grep)
+- [ ] `/context-review` run; all Must-fix items resolved (this plan edits `CLAUDE.md`, `AGENTS.md`, and `.claude/PROJECT.md`) — deferred to Phase 7 (its plan-level gate before the release commit; no subagent-dispatch tool available to this unattended per-phase run)
+- [x] `/markdown-review` + `/script-review` run; findings fixed — `/markdown-review` gate (markdownlint 0 issues, vale 0/0/0) run on the 3 changed markdown files; `/script-review` N/A (no script changed)
 
 ---
 
