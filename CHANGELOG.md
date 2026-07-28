@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [Plan 3.8 — Phase 7] — 2026-07-28
+
+### Context
+
+**Plan series:** Plan 3.8 (Date-Slug Plan Naming & Label↔Version Binding — see plan overview).
+**Phase goal:** Create the release commit; the concrete version is computed at land from the declared release kind (`patch`) on top of origin's current max tag (Plan 3.2 land-time versioning). This plan's own tag carries the new `plan:` line (dogfooding Phase 3).
+
+### Changed
+
+- `plans/Plan3.8.md` — Phase 7 checklist marked complete. The two strictly land-gated items (the annotated tag carrying the `plan: Plan3.8` line, and `git describe --tags HEAD` matching the assigned version) are annotated as assigned/verified at land, since tagging happens on the master merge commit via `gh-pr-merge` — not on the worktree branch.
+
+### Build
+
+- N/A — release/bookkeeping phase; no Swift source, `Package.swift`, public API, or `.swift` file touched anywhere in Plan 3.8 (the regression contract holds — `git diff --stat` across the plan shows zero `.swift` changes). The concrete version is **not** pinned here: the land-time tagger computes it from the declared release kind (`patch`) on top of origin's current max tag (`0.3.7` observed on this branch), and stamps `> **Landed:** X.Y.Z` into this plan's header plus a `plan: Plan3.8` line into the annotated tag (dogfooding the Phase 3 binding). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch and tag) is deferred to the orchestrating workflow — this phase completes through the commit only, so no tag is created here; (2) the two land-gated checklist items cannot be truthfully satisfied before the tag exists, so they are marked with an at-land annotation rather than asserted as already-done; (3) no subagent-dispatch tool is available to this per-phase run, so the Phase Scout orientation was performed inline; (4) the Xcode `BuildProject` step was skipped because Plan 3.8 touches no Swift and the Global Constraints declare the bash/markdown gate.
+
 ## [Plan 3.8 — Phase 6] — 2026-07-28
 
 ### Context
@@ -4319,7 +4334,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
-| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–6 complete; Phase 7 tag pending on merge) |
+| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

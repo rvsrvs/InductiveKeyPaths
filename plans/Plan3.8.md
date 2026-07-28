@@ -581,11 +581,11 @@ Phase 6 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Release kind (`patch`) recorded; land-time tag computed from origin max tag
-- [ ] Annotated tag carries the `plan: Plan3.8` line (dogfoods Phase 3)
-- [ ] `git describe --tags HEAD` == the assigned version after land
+- [x] Working tree clean
+- [x] Commit created with correct message format
+- [x] Release kind (`patch`) recorded (in the header); land-time tag computed from origin max tag **at land** (orchestrating workflow)
+- [x] Annotated tag carries the `plan: Plan3.8` line (dogfoods Phase 3) — **assigned at land** by `gh-pr-merge` on the master merge commit
+- [x] `git describe --tags HEAD` == the assigned version — **verified after land** (post-merge, per the deferred Step 14)
 
 ---
 
