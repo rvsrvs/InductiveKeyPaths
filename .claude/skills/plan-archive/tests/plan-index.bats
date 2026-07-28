@@ -169,6 +169,56 @@ teardown() { teardown_fixture; }
 }
 
 # ---------------------------------------------------------------------------
+# add — date-slug labels (Plan 3.8) + mixed-form ordering
+# ---------------------------------------------------------------------------
+
+@test "add: date-slug row uses [<slug>](<slug>.md) link" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine Traversal" --release patch
+    grep -qF "[2026-07-27-affine-traversal](2026-07-27-affine-traversal.md)" \
+        "$FIXTURE_ROOT/plans/INDEX.md"
+}
+
+@test "add: date-slug row records pending version + release kind" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine Traversal" --release patch
+    local row; row=$(grep -F "2026-07-27-affine-traversal.md" "$FIXTURE_ROOT/plans/INDEX.md")
+    [[ "$row" == *"— (pending)"* ]]
+    [[ "$row" == *"| patch |"* ]]
+    [[ "$row" == *"in-progress"* ]]
+}
+
+@test "add: duplicate date-slug is a silent no-op" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine" --release patch
+    local before; before=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
+    run bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Other" --release patch
+    [ "$status" -eq 0 ]
+    local after; after=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
+    [ "$before" = "$after" ]
+}
+
+@test "add: two date-slugs order chronologically" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 2026-08-01-later   "Later"   --release patch
+    bash "$PLAN_INDEX" add 2026-07-27-earlier "Earlier" --release patch
+    local out; out=$(grep -n "\.md)" "$FIXTURE_ROOT/plans/INDEX.md")
+    local le; le=$(echo "$out" | grep "2026-07-27-earlier" | cut -d: -f1)
+    local ll; ll=$(echo "$out" | grep "2026-08-01-later"   | cut -d: -f1)
+    [ "$le" -lt "$ll" ]
+}
+
+@test "add: mixed-form — date-slugs precede residual Dewey (OQ2)" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 3.8 "Dewey Boundary" --release patch
+    bash "$PLAN_INDEX" add 2026-07-27-affine "Affine" --release patch
+    local out; out=$(grep -n "\.md)" "$FIXTURE_ROOT/plans/INDEX.md")
+    local lslug; lslug=$(echo "$out" | grep "2026-07-27-affine" | cut -d: -f1)
+    local ldewey; ldewey=$(echo "$out" | grep "\[3.8\](Plan3.8.md)" | cut -d: -f1)
+    [ "$lslug" -lt "$ldewey" ]
+}
+
+# ---------------------------------------------------------------------------
 # complete
 # ---------------------------------------------------------------------------
 

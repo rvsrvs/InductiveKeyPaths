@@ -1,7 +1,7 @@
 # Plan N — Title
 
-> **Version target:** `0.N.0`
-> **Depends on:** `0.(N-1).0`
+> **Release:** <kind>
+> **Landed:** _assigned at land_
 
 ---
 
@@ -92,7 +92,7 @@
 
 ---
 
-## Phase 0 — Housekeeping *(omit if not needed)*
+## Phase 0 — Housekeeping _(omit if not needed)_
 
 ### Goal
 

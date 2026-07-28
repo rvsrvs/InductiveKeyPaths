@@ -8,15 +8,20 @@ description: This skill should be used when the user asks to create or draft a n
 ## Invocation
 
 ```text
-/plan-create <N> "<one-line description>" [--release major|minor|patch]
+/plan-create "<plan title>" "<one-line description>" [--release major|minor|patch]
 ```
 
-- `N` — Dewey-decimal plan **label**. Both plans and phases use this scheme to allow ad-hoc interpolation:
-  - `3` — whole-plan: `Plan3.md`
-  - `2.2` — sub-plan discovered mid-stream: `Plan2.2.md`
-  - `4a` / `4b` — letter-suffix split: `Plan4a.md` / `Plan4b.md`
-  - Phases within a plan are also Dewey-decimal (`1`, `1.2`, `2`, …); a phase `1.2` is an interpolated step added when a phase needs splitting after the plan was written.
-  - The label is **not** a version. Concrete semver versions are computed at land time from the declared release kind (Plan 3.2, D1/D4) — never derived from the plan number.
+- `"<plan title>"` — the plan's **title**. New plans are minted as a **date-slug**
+  label `YYYY-MM-DD-<kebab-title>` (Plan 3.8, D1), e.g. `2026-07-27-affine-traversal`,
+  stored as `plans/<slug>.md`. The date is the creation date (`date -u +%F`); the kebab
+  comes from the title. On a genuine same-day + same-title clash the generator appends
+  `-2`, `-3`, … (D5). The label is deliberately **not** a version: concrete semver
+  versions are computed at land time from the declared release kind (Plan 3.2, D1/D4).
+  - **Dewey (deprecated, back-compat):** a Dewey-decimal id (`3`, `2.2`, `4a`) is still
+    accepted and kept as a `Plan<N>.md` label. New plans should use a title/date-slug;
+    Dewey resolves only for in-flight/historical labels (Plan 3.8, D3).
+  - Phases within a plan remain Dewey-decimal (`1`, `1.2`, `2`, …); a phase `1.2` is an
+    interpolated step added when a phase needs splitting after the plan was written.
 - `"<one-line description>"` — user's initial intent; seeds the Overview and title, but the interview may refine it.
 - `--release major|minor|patch` — the plan's release kind (default `minor`). This is the authoritative bump magnitude the land-time tagger applies; it is written into the plan header (Step 4) and mirrored into the index (Step 5).
 
@@ -24,11 +29,11 @@ Parse arguments by running:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-bash "$REPO/.claude/skills/plan-create/scripts/parse-args.sh" <N> ["description"] [--release <kind>]
-# outputs: PLAN=...  PLAN_DIR=...  FILE=...  RELEASE=<kind>  DESCRIPTION=...
+bash "$REPO/.claude/skills/plan-create/scripts/parse-args.sh" "<plan title>" ["description"] [--release <kind>]
+# outputs: PLAN=<date-slug>  PLAN_DIR=plans  FILE=plans/<slug>.md  RELEASE=<kind>  DESCRIPTION=...
 ```
 
-If the plan number or description is missing, ask for it before running the script. If `--release` is omitted the interview (Group C) settles the kind before the plan is written.
+If the title or description is missing, ask for it before running the script. If `--release` is omitted the interview (Group C) settles the kind before the plan is written.
 
 ---
 
@@ -168,7 +173,9 @@ Load `references/plan-template.md` for the canonical plan structure. Load `refer
 
 Use the template path from `.claude/PROJECT.md` (Skill Configuration → `plan-create`).
 
-Write the plan to `plans/Plan<N>.md` (the `FILE` variable from `parse-args.sh` already includes the `plans/` prefix).
+Write the plan to the `FILE` path from `parse-args.sh` (`plans/<slug>.md` for a date-slug
+label, or `plans/Plan<N>.md` for a deprecated Dewey label — the value already includes the
+`plans/` prefix).
 
 Fill every placeholder from the interview answers — **no `<!-- placeholder -->`-style comments may remain**. All four sections must be populated:
 
@@ -182,11 +189,12 @@ canonical, authoritative source of the bump magnitude the land-time tagger reads
 
 ```markdown
 > **Release:** <RELEASE>
+> **Landed:** _assigned at land_
 ```
 
-Use the `RELEASE` value from `parse-args.sh` (or the interview's Group B answer). Write the
-version-target line as `> **Version target:** assigned at land (release: <RELEASE>)` — do **not**
-hard-code a `0.N.0` version, which is no longer derived from the plan number.
+Use the `RELEASE` value from `parse-args.sh` (or the interview's Group B answer). The `Landed:`
+line is a placeholder the land-time tagger fills with the concrete version at land (Plan 3.8,
+D2) — do **not** hard-code a `0.N.0` version, which is no longer derived from the plan label.
 
 Every phase must include:
 

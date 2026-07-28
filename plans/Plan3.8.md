@@ -345,12 +345,12 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `plan-create` emits a date-slug label + `plans/<slug>.md`; same-day `-2` collision handled
-- [ ] Dewey invocation still accepted (dual-form) for back-compat
-- [ ] `plan-template.md` header uses `Release:` + `Landed:` placeholder; stale lines removed
-- [ ] `plan-index.sh` adds slug rows, orders mixed-form entries, keeps `--release`/pending behavior — **Verified by:** `tests/plan-index.bats` (mixed-form fixture)
-- [ ] `shellcheck` clean; `shfmt` applied
-- [ ] `script-review` + `markdown-review` on changed files; findings fixed
+- [x] `plan-create` emits a date-slug label + `plans/<slug>.md`; same-day `-2` collision handled
+- [x] Dewey invocation still accepted (dual-form) for back-compat
+- [x] `plan-template.md` header uses `Release:` + `Landed:` placeholder; stale lines removed
+- [x] `plan-index.sh` adds slug rows, orders mixed-form entries, keeps `--release`/pending behavior — **Verified by:** `tests/plan-index.bats` (mixed-form fixture)
+- [x] `shellcheck` clean; `shfmt` applied
+- [x] `script-review` + `markdown-review` on changed files; findings fixed
 
 ---
 

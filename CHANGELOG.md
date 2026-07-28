@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [Plan 3.8 — Phase 2] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.8 (Date-Slug Plan Naming & Label↔Version Binding — see plan overview).
+**Phase goal:** Make `plan-create` mint a date-slug label, update the plan template header to the `Release:`/`Landed:` model, and teach `plan-index.sh` to add and order both label forms.
+
+### Changed
+
+- `.claude/skills/plan-create/scripts/parse-args.sh` — a non-Dewey first positional argument is now treated as a plan **title** and minted into a date-slug label `$(date -u +%F)-$(slugify "$title")` (e.g. `2026-07-27-affine-traversal`) written to `plans/<slug>.md`; on a genuine same-day + same-title clash the generator bumps a `-2`, `-3`, … suffix until the target file is free (D5). A Dewey id (`3`, `2.2`, `4a`) is still accepted and kept as a `Plan<N>.md` label for back-compat (dual-form invocation). The `slugify` rule is reused from the Phase 1 `parse-plan-id.sh --slugify` helper, resolved by the script's own directory (`…/skills/plan-create/scripts/ → …/scripts/parse-plan-id.sh`) so it resolves regardless of `$REPO` (the collision check uses `$REPO/plans`). An empty slug (all-punctuation title) is rejected with exit 1. The existing variable contract (`PLAN`, `PLAN_DIR`, `FILE`, `RELEASE`, `DESCRIPTION`) is preserved and no `VERSION=` is emitted.
+- `.claude/skills/plan-create/references/plan-template.md` — the header block's stale `> **Version target:** 0.N.0` / `> **Depends on:** 0.(N-1).0` lines are replaced with `> **Release:** <kind>` and a `> **Landed:** _assigned at land_` placeholder (the Phase 3 land-time stamp fills the latter); fixes the pre-3.2 staleness.
+- `.claude/skills/plan-create/SKILL.md` — the invocation prose now documents the `"<plan title>"` → date-slug minting (with same-day `-2` handling, D5) and the deprecated Dewey back-compat form; Step 4 writes both the `Release:` line and the `Landed:` placeholder into the header instead of the old `Version target:` line, and points at the `FILE` value (`plans/<slug>.md` or `plans/Plan<N>.md`).
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — `add`/`complete` now write and match a date-slug row's link as `[<slug>](<slug>.md)` (vs the Dewey `[<id>](Plan<id>.md)`), and a new mixed-form comparator `entry_lt` orders two date-slugs chronologically (the leading `YYYY-MM-DD` makes a lexical compare a date compare), two Dewey ids by ordinal via `dewey_lt`, and sorts any undated Dewey id after every dated slug (OQ2 — retrofitted slugs first, residual Dewey grouped at the end). The `check`/`repair` row filter is broadened to any `[label](file.md)` data row so slug rows are consistency-checked too. `--release` and pending-version behavior are unchanged.
+- `.claude/skills/plan-archive/tests/parse-args.bats` — added date-slug fixtures (title → `<today>-<kebab>`; punctuation/mixed-case kebabing; description + `--release` alongside a title; `-2`/`-3` same-day collision bumping) and a hermetic git fixture (`setup_fixture`/`teardown_fixture`) since minting now checks `plans/` for collisions; the old `"foo" → exit 1` case is replaced by an all-punctuation empty-slug reject.
+- `.claude/skills/plan-archive/tests/plan-index.bats` — added a mixed-form fixture group: slug row link format, slug pending-version/release recording, duplicate-slug no-op, two-slug chronological order, and slug-before-residual-Dewey ordering (OQ2).
+
+### Build
+
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, public API, or `.swift` file touched (regression contract holds). Per the plan's Global Constraints the code-review gate is `/script-review` (on the two changed scripts) + `/markdown-review` (on the two changed skill-markdown files): `shellcheck --severity=style` clean on both scripts, `shfmt -d -i 4 -ci` no diff, structural checks pass (`set -euo pipefail`, errors to stderr, `REPO` via `git rev-parse`, `cd` only inside a `$(cd … && pwd)` subshell, awk-only — no embedded interpreter, no decision function so route-verify is skipped); the plan-archive bats runner is 75/75 and the shared-scripts runner 42/42; `markdownlint-cli2` reports 0 issues (one in-place emphasis-style `--fix` on the template re-staged) and `vale` 0 errors/0 warnings on both markdown files; links resolve. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow — this phase completes through the commit only; (2) no Agent/subagent-dispatch tool is available to this per-phase run, so the Phase Scout orientation and the `/script-review` + `/markdown-review` passes were performed inline (plan file, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed script/template/bats files read directly) rather than via dispatched subagents; (3) `parse-args.sh` keeps the back-compat Dewey path per Step 1's "keep accepting a Dewey id for back-compat", so both label forms are accepted; (4) `plan-index.sh`'s `entry_lt` places an undated Dewey id after every dated slug (OQ2's judgment call resolved toward "dated slugs first, residual Dewey last") since a Dewey label carries no derivable date; (5) `do_complete` and the `check`/`repair` filter were made dual-form as a minimal, sound extension (a slug plan that lands must resolve and be consistency-checked) even though no slug row is completed until Phase 3/5 — no behavior changes for existing Dewey rows; (6) the `plan-template.md` Phase N tag prose (`0.N.0 annotated tag`) is left untouched — the numbering-model doc rewrite is Phase 6's scope, and Step 2 scopes this phase's template edit to the header block only; (7) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the bash/markdown gate — the regression contract was verified via `git status` instead.
+
 ## [Plan 3.8 — Phase 1] — 2026-07-27
 
 ### Context
@@ -4214,7 +4234,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
-| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phase 0 complete) |
+| Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–2 complete) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
