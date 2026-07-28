@@ -1085,6 +1085,17 @@ library's first substructural citizens — today only making the borrowed-existe
 may walk once*; the residual `M ⊗ –` of §14 becomes an honest linear tensor rather than a
 duplicable cartesian product.
 
+Plan 3.7 (`0.3.6`) takes the first concrete step down that axis: each of the three shipped
+optics gains a **non-copyable sibling** (`NonCopyableInductiveKeyPath`,
+`NonCopyableInductiveCasePath`, `NonCopyableInductiveWritableKeyPath`) whose `Leaf`/`Branch`
+case chain is `~Copyable` — an *affine* path (used at most once, never duplicated) built by
+applying `@GADT(witness: .borrowed)` to the same `Signature`. The sibling reads/writes
+through the borrowed witness and compares through the borrowing-receiver `~=` / prefix
+operators over `componentKeyPaths`; it forgoes `Hashable`/`Equatable` precisely because
+contraction is withdrawn. The Copyable families remain the duplicable default (additive),
+so a caller chooses the cartesian value-algebra or the affine, never-copied chain at the
+point of use.
+
 ### 15.3 The Horizon: Indexed and Effectful Optics
 
 The coend definition (§14.1) lives in an *arbitrary* monoidal category. Changing that
