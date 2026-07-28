@@ -463,12 +463,12 @@ them, and leave stubs where inbound refs exist — losing no content and breakin
 
 ### Checklist
 
-- [ ] Three `knowledge` pages created in `$WIKI_ROOT` with valid frontmatter + hub routing lines
-- [ ] Wiki published via `/wiki-maintenance`; published URLs recorded; commit is out-of-tag
-- [ ] `HistoryOfProtocols.md` + `WhenToUseAGADT.md` removed (no stub; no real refs)
-- [ ] `GADTImplementationNotes.md` replaced by a redirect stub with its wiki URL
-- [ ] `check-doc-links.sh` passes (blocking); all inbound refs resolve; no plan file edited
-- [ ] `/markdown-review` run on the stub + wiki pages; `wiki-standards` satisfied
+- [x] Three `knowledge` pages created in `$WIKI_ROOT` with valid frontmatter + hub routing lines
+- [x] Wiki published via `/wiki-maintenance`; published URLs recorded; commit is out-of-tag
+- [x] `HistoryOfProtocols.md` + `WhenToUseAGADT.md` removed (no stub; no real refs)
+- [x] `GADTImplementationNotes.md` replaced by a redirect stub with its wiki URL
+- [x] `check-doc-links.sh` passes (blocking); all inbound refs resolve; no plan file edited
+- [x] `/markdown-review` run on the stub + wiki pages; `wiki-standards` satisfied
 
 ---
 

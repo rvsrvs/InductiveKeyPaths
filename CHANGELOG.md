@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+## [Plan 3.6 — Phase 5] — 2026-07-27
+
+### Context
+
+**Plan series:** Plan 3.6 (Root-Doc Regularization: Repo Canon vs. Wiki Knowledge — see plan overview).
+**Phase goal:** Move the expository/historical essays into the project wiki (`$WIKI_ROOT`) as `knowledge` pages, publish them, and leave stubs where inbound refs exist — losing no content and breaking no reference (Decisions D5, D6).
+
+### Added
+
+- `$WIKI_ROOT/TypeTheory/HistoryOfProtocols.md` — the root essay ingested as a `knowledge` page (`confidence: high`) into the `TypeTheory` namespace, with a routing line added to `TypeTheory/_index.md` `### Index` and cross-references to `[[TypeTheory/Swift-Existential-Evolution]]`, `[[TypeTheory/Existential-Types]]`, and `[[TypeTheory/GADT]]`. Wiki-repo change only — out of the `0.3.6` tag scope (D6). Published at <https://github.com/rvsrvs/InductiveKeyPaths/wiki/TypeTheory-HistoryOfProtocols>.
+- `$WIKI_ROOT/TypeTheory/WhenToUseAGADT.md` — ingested as a `knowledge` page (`confidence: high`) into `TypeTheory`, routed in the hub `### Index`, cross-linked to `[[TypeTheory/GADT]]`, `[[Optics/InductiveKeyPath]]`, `[[Optics/InductiveCasePath]]`, and `[[Optics/GADTImplementationNotes]]`. Out of tag scope (D6). Published at <https://github.com/rvsrvs/InductiveKeyPaths/wiki/TypeTheory-WhenToUseAGADT>.
+- `$WIKI_ROOT/Optics/GADTImplementationNotes.md` — ingested as a `knowledge` page marked `confidence: stale` (most sections annotated *implemented in 0.2.9–0.2.14*) into the `Optics` namespace, routed in `Optics/_index.md` `### Index`, cross-linked to `[[Optics/InductiveKeyPath]]`, `[[Optics/MacroSystem]]`, `[[TypeTheory/GADT]]`, `[[TypeTheory/WhenToUseAGADT]]`. Out of tag scope (D6). Published at <https://github.com/rvsrvs/InductiveKeyPaths/wiki/Optics-GADTImplementationNotes>.
+
+### Changed
+
+- `GADTImplementationNotes.md` — replaced the 352-line historical essay with a 5-line redirect stub (D1) pointing at the published wiki page, so all 8 inbound references (`.claude/learnings.md` §11.1/§11.2, `CHANGELOG.md`, `docs/specs/…`, and `plans/Plan2.9/2.10/2.13/2.14/3.1.md` bare-filename mentions — none edited) still resolve.
+
+### Removed
+
+- `HistoryOfProtocols.md`, `WhenToUseAGADT.md` — deleted from the package root with **no** stub (D5): neither has a real relative-markdown-link inbound reference (their few mentions are bare naming examples, verified: no `](…HistoryOfProtocols.md)` / `](…WhenToUseAGADT.md)` link exists in the tree), and the knowledge is preserved in the wiki.
+
+### Build
+
+- N/A — documentation/migration phase; no Swift source, `Package.swift`, public API, or bash script touched (regression contract: only the three repo-side markdown changes above — one modified stub, two deletions — are staged for the `0.3.6` tag; the three new wiki pages + two hub edits are a separate, out-of-tag commit in `$WIKI_ROOT`, D6). Per the Plan 3.6 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed; no Swift `/code-review`, by design): `markdownlint-cli2` (0 issues) and `vale` (0/0/0) pass on the repo stub and all three wiki pages, every wiki cross-reference target exists, and the **blocking** `check-doc-links.sh` is clean over the whole tree (the stub resolves; no inbound reference dangles; no `plans/Plan*.md` file edited). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) **`$WIKI_ROOT` was not clean** — it carried uncommitted work from a concurrent `wt/wiki` session (modified `Content/`, `People/`, `Tooling/` pages + untracked pages) — so the plan's Step 2 publish via `push-wiki.sh` (which runs `git add -A`) could not be used without bundling that foreign, unverifiable work; the conservative resolution published by committing **only** the three new pages + their two hub `_index.md` routing edits + generated root-slug aliases via a path-scoped `git add` (wiki commit `6530215`, pushed to wiki `origin/master`), leaving the concurrent session's dirty files untouched (filed as out-of-scope bug `a20a8a3`); (3) the three new pages were **not** added to the wiki `Home.md` root catalog because `Home.md` was dirty from the concurrent session and out of scope — hub `### Index` routing (the authoritative page table) was set for all three, which satisfies routability; a later wiki session should backfill the catalog rows (noted in `a20a8a3`); (4) the Xcode `BuildProject` step was skipped because this plan touches no Swift and the Global Constraints declare the markdown gate — the regression contract (no `Sources/`/`Package.swift`/`.swift` change) was verified via `git status` instead; (5) no Agent/subagent-dispatch tool is available to this subagent, so the Phase Scout orientation and the `/wiki-ingest` + `/markdown-review` gates were performed inline (reading the orientation corpus directly and running `markdownlint-cli2`/`vale`/`check-doc-links.sh` with the link/prose LLM passes against the diff) rather than via a dispatched subagent.
+
 ## [Plan 3.6 — Phase 4] — 2026-07-27
 
 ### Context
@@ -3971,7 +3996,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.3 | `0.3.3` | Paper-Derived Workflow-Route Discipline for the Skill/Workflow/Script Tooling | In progress (Phases 0–7 complete; `0.3.3` tag pending on merge) |
 | Plan 3.4 | `0.3.4` (target) | Anthropic Context-Engineering Rightsizing for the Skill/CLAUDE.md/Plan Tooling | In progress (Phases 0–7 complete; `0.3.4` tag pending on merge) |
 | Plan 3.5 | `0.3.5` (target) | Verification-Loop Patterns from the Anthropic Skills Paper | In progress (Phases 0–8 complete; `0.3.5` tag pending on merge) |
-| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–3 complete; `0.3.6` tag pending on merge) |
+| Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–5 complete; `0.3.6` tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
