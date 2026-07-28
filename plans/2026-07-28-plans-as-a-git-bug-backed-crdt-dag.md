@@ -103,7 +103,7 @@ Explicit regression contract — must be identical after this plan:
 | Risk | Likelihood | Mitigation |
 |---|---|---|
 | git-bug CLI cannot filter by label (`git bug bug --label kind:plan`), so plan/bug separation can't be queried cleanly | Med (High impact) | **Phase 0 spike** confirms the flag; if it fails, the projector filters `--format json` output with `jq` on the `labels` array. Either path keys on `kind:plan`. |
-| Two sessions writing the **same** plan-bug race on git-bug's local store lock | Med | Partition work by _phase_ (distinct `phase/<slug>` labels, distinct comment adds → commute); wrap every mutating `git bug` call in a bounded **retry wrapper** (mirrors `tag-release.sh`'s collision-retry). |
+| Two sessions writing the **same** plan-bug race on git-bug's local store lock | Med | Partition work by _phase_ (distinct `phase/<slug>` labels, distinct comment adds → commute); wrap every mutating `git bug` call in a bounded **retry wrapper** (mirrors `tag-release.sh`'s collision-retry). **Superseded at Phase 6:** git-bug's read path _blocks_ under contention (deadlock, not fail-fast), so retry cannot rescue it — every `plan-bug.sh` op now serializes behind one `flock` (`with_store_lock`); see the D5 land-time correction. |
 | Projector round-trip is lossy — generated `.md` doesn't faithfully represent the imported plan | Med (High impact) | **Dual-run validation gate (Phase 4)** semantically diffs imported-bug→projected-`.md` against the original before any cutover; files remain until it passes. |
 | Rewiring land-time versioning / `phase-implement` mid-stream breaks an in-flight plan | Med | Additive until the **explicit cutover gate (Phase 5)**; old file path stays live and reversible; cutover is one gated, revertible step. |
 | Retro-labelling ~40 existing bugs `kind:bug` mislabels or double-labels | Low | Idempotent labeler with a `--dry-run` that prints the plan and a count; re-runnable; a bats/route-verify fixture asserts every non-plan bug ends `kind:bug` and no plan-bug does. |
@@ -214,6 +214,18 @@ sessions do not contend on the working tree — the primary requirement. The con
 a `beads`-style working-tree store, is that plan/issue state does **not** roll back with a code
 `git reset`. Because this is a coordination layer (not code), that trade is correct; Phase 6's
 acceptance test validates the intended concurrent model rather than a rollback model.
+
+> **Update (Phase 6, land-time correction).** The acceptance test uncovered that git-bug's local
+> store is _not_ safe for parallel access: on v0.10.1 the read path (`git bug bug show`) BLOCKS on the
+> bleve index under contention rather than failing fast, so two un-serialized `plan-bug.sh` operations
+> deadlock (~13% of concurrent flips) — the "partition by phase → commute" + bounded-retry mitigation
+> in Risk-2 below cannot rescue a read that never returns. Resolution: every `plan-bug.sh` operation
+> now runs end-to-end under one exclusive `flock` on `<git-common-dir>/plan-bug-store.lock`
+> (`with_store_lock`), so store access is **serialized, not parallel**. The D5 win is preserved —
+> concurrent _sessions_ are safe (no lost update, no working-tree write) because their store access is
+> serialized — but the promise is serialized-safe concurrency, not parallel commuting writes. Flips are
+> sub-second, so serialization is immaterial. Canonical detail: `plan-archive` →
+> `references/gitbug-plan-grammar.md` § "Concurrency & the refs-global rollback trade (D5)".
 
 ### D6 — `plans/*.md` and `INDEX.md` are generated projections
 
@@ -560,11 +572,11 @@ Phase 5 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Fixture plan-bug with two independent ready phases
-- [ ] Verified by — concurrency bats: two writers on different ready phases → both land, no lost update, no working-tree write; same-phase contention resolves to a valid lattice value (no corruption)
-- [ ] Refs-global rollback trade documented (D5)
-- [ ] `shellcheck` clean; `shfmt` applied; bats suite passes
-- [ ] `script-review` + `markdown-review` on changes; findings fixed
+- [x] Fixture plan-bug with two independent ready phases
+- [x] Verified by — concurrency bats: two writers on different ready phases → both land, no lost update, no working-tree write; same-phase contention resolves to a valid lattice value (no corruption)
+- [x] Refs-global rollback trade documented (D5)
+- [x] `shellcheck` clean; `shfmt` applied; bats suite passes
+- [x] `script-review` + `markdown-review` on changes; findings fixed
 
 ---
 

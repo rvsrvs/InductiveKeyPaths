@@ -95,3 +95,38 @@ Two canonical filters (both blessed by the Phase 0 spike, git-bug v0.10.1):
 
 The query-qualifier form `git bug bug label:<x>` is **not** valid (`unknown
 qualifier`); use the two forms above.
+
+## Concurrency & the refs-global rollback trade (D5)
+
+Plan state lives in `refs/bugs/*`, **out of the working tree**. That is the whole
+point of the substrate: two sessions in one worktree can each advance the plan
+without colliding on shared files or `HEAD`, because a status flip is a ref write,
+not a file edit. The headline acceptance test (`plan-concurrency.bats`) pins this —
+two sessions flip two different phases, both land, and the working tree is
+byte-identical before and after.
+
+**The trade (D5).** Because refs are global, plan state does **not** revert with a
+code-level `git reset`/branch discard. Rolling a Swift change back does not roll the
+plan's phase status back. This is a conscious choice: the coordination layer is not
+code, and the multi-session win outweighs branch-atomic rollback. The generated
+`plans/*.md` projection remains as the rollback/inspection surface.
+
+**Store access is serialized, not parallel.** git-bug's local store is *not* safe
+for concurrent access: on v0.10.1 the **read** path (`git bug bug show`) BLOCKS on
+the bleve index under contention rather than failing fast, so two un-coordinated
+`plan-bug.sh` operations against one store can **deadlock** (measured ~13% of
+concurrent flips) inside a read that never returns — and a bounded retry cannot
+rescue a call that never comes back. Therefore every `plan-bug.sh` operation runs
+end-to-end under **one exclusive `flock`** on a repo-common lockfile
+(`<git-common-dir>/plan-bug-store.lock`, via `with_store_lock`): at most one plan-bug
+op touches the store at a time. `flock` is required on `PATH` (`brew install flock`)
+and releases the lock automatically when the holding process exits, so an
+interrupted or killed session cannot strand it.
+
+The safety the concurrency test demonstrates is therefore **concurrent sessions,
+serialized store access** — the sessions fire in parallel and each completes intact
+(no lost update, no partial read-modify-write, no working-tree write); they do not
+access git-bug in parallel. Flips are sub-second, so serialization is immaterial in
+practice. As defense-in-depth against a git-bug process *outside* `plan-bug.sh`
+(e.g. the lefthook ref-sync) touching the store, mutating writes additionally pass
+through the bounded `with_gitbug_lock` retry.

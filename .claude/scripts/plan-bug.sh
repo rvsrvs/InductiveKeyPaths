@@ -17,11 +17,18 @@
 # to next-version.sh / tag-release.sh — this script owns only the git-bug
 # orchestration, never a second copy of a grammar or the versioning rule.
 #
-# Concurrency (Risk-2, D5): every mutating `git bug` call is wrapped in
-# `with_gitbug_lock`, a bounded retry that mirrors tag-release.sh's
-# collision-retry so two same-bug writers succeed after a retry instead of one
-# losing its write. Work is partitioned by phase (distinct phase/<slug> labels,
-# distinct comment adds) so concurrent writers on different phases commute.
+# Concurrency (Risk-2, D5): every plan-bug operation runs end-to-end under one
+# exclusive `flock` on a repo-common lockfile (`with_store_lock`), so at most one
+# plan-bug mutation touches the git-bug store at a time. This is required, not
+# merely defensive: git-bug 0.10.1's READ path (`git bug bug show`) BLOCKS under
+# concurrent store access rather than failing fast, so two un-serialized flips
+# deadlock (~13% measured) inside a read that never returns — a bounded retry
+# cannot rescue a call that never comes back. Serializing makes each flip atomic
+# (no lost update, no partial read-modify-write) and sidesteps the deadlock; the
+# flock releases automatically when the process exits, so a killed holder can
+# never strand it. Writes additionally pass through `with_gitbug_lock` as
+# defense-in-depth against a git-bug process OUTSIDE this script (e.g. the
+# lefthook ref-sync) contending for the same store.
 #
 # Encoding uses labels + comments + status only — no git-bug metadata-set (D4).
 #
@@ -91,6 +98,36 @@ with_gitbug_lock() {
     done
     echo "Error: git-bug store stayed locked after $GITBUG_LOCK_RETRIES attempts" >&2
     return 1
+}
+
+# with_store_lock <cmd...> — run <cmd> while holding one exclusive flock on a
+# repo-common lockfile, so every plan-bug operation (and every git-bug call it
+# makes, read or write) serializes against every other. This is the fix for the
+# git-bug read-path deadlock (see the Concurrency note in the file header): with
+# at most one plan-bug op touching the store at a time, two `git bug bug show`
+# reads never run concurrently, so neither can block on the other's bleve index
+# lock. The lock file lives under the COMMON git dir, so sessions in different
+# worktrees of the same clone serialize on the one shared store; flock frees the
+# lock automatically when this process exits (fd 9 closes), so an interrupted or
+# killed holder cannot leave a stale lock behind — the failure mode a hand-rolled
+# lockfile would reintroduce. The path is overridable via GITBUG_STORE_LOCK so a
+# test fixture can point every writer at one shared lock.
+with_store_lock() {
+    command -v flock >/dev/null ||
+        die "flock not found (brew install flock) — required to serialize the plan-bug store"
+    local lock="${GITBUG_STORE_LOCK:-}"
+    if [[ -z "$lock" ]]; then
+        local common
+        # `|| true` keeps a failing rev-parse (not a git repo) from tripping
+        # `set -e` on the assignment, so the clear die below is actually reached.
+        common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null ||
+            git rev-parse --git-common-dir 2>/dev/null || true)"
+        [[ -n "$common" ]] || die "not inside a git repository (needed for the plan-bug store lock)"
+        lock="$common/plan-bug-store.lock"
+    fi
+    exec 9>"$lock" || die "cannot open the plan-bug store lock at $lock"
+    flock 9 || die "cannot acquire the plan-bug store lock at $lock"
+    "$@"
 }
 
 # require_body <body-file> <body-text> — echo a message body to stdout from
@@ -301,11 +338,15 @@ cmd_land() {
 main() {
     local sub="${1:-}"
     shift || true
+    # Each mutating subcommand runs end-to-end under one store lock (see
+    # with_store_lock): this serializes all git-bug access and is what makes the
+    # read path safe under concurrency. Usage/help take no lock — they never
+    # touch the store (and must work outside a git repo).
     case "$sub" in
-        new) cmd_new "$@" ;;
-        phase-add) cmd_phase_add "$@" ;;
-        phase-status) cmd_phase_status "$@" ;;
-        land) cmd_land "$@" ;;
+        new) with_store_lock cmd_new "$@" ;;
+        phase-add) with_store_lock cmd_phase_add "$@" ;;
+        phase-status) with_store_lock cmd_phase_status "$@" ;;
+        land) with_store_lock cmd_land "$@" ;;
         "" | -h | --help)
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1

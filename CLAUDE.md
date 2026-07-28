@@ -32,14 +32,17 @@ Use `/plan-implement` (all phases) or `/phase-implement` (single phase). Run `/p
 After cloning, run once:
 
 ```bash
-brew install lefthook git-bug
+brew install lefthook git-bug flock
 brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2 vale node
 brew install mermaid-cli
 lefthook install
 git bug user new
 ```
 
-Line 1 installs git hooks that keep bug refs in sync on push/pull. Line 2 installs the
+Line 1 installs git hooks that keep bug refs in sync on push/pull, plus `flock`, which
+`plan-bug.sh` requires to serialize git-bug store access (git-bug's read path deadlocks
+under concurrent access, so every plan-bug op runs under one store `flock`; see
+`plan-archive` → `references/gitbug-plan-grammar.md` § D5). Line 2 installs the
 linters `git-commit` and the review skills assume on `PATH` (`vale` uses vendored styles
 under `.vale/styles/`, no `vale sync`); `node` backs the blocking workflow parse gate
 (`node --check` on `.claude/workflows/*.js`, run by `git-commit` Step 6b and
