@@ -718,7 +718,7 @@ importable so callers take on only the dependencies they need.
 
 | Target | Contents | Import when you need |
 |:--|:--|:--|
-| `InductiveKeyPath` | `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveKeyPathElement`, `InductiveKeyPathVisitor`, `BorrowedInductiveKeyPathElement` | Read-only struct lenses |
+| `InductiveKeyPath` | `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveKeyPathElement`, `InductiveKeyPathVisitor`, `BorrowedInductiveKeyPathElement`; the `~Copyable` siblings `NonCopyableInductiveKeyPath`, `NonCopyableInductiveCasePath`, `NonCopyableInductiveWritableKeyPath` and the `NonCopyableInductivePath` bound | Read-only struct lenses; non-copyable variants of all three shipped optics |
 | `InductiveCasePath` | `InductiveCasePath.Leaf`, `InductiveCasePath.Branch`, `InductiveCasePathElement`, `InductiveCasePathVisitor`, `BorrowedInductiveCasePathElement` | Enum case paths (prisms) |
 | `KeyPathAlgebra` | `~=`, `Hashable`, `Comparable` conformances; subpath/superpath ordering | Path algebra operators on lenses |
 | `CasePathAlgebra` | Same operators applied to `InductiveCasePath` | Path algebra operators on prisms |
@@ -894,6 +894,19 @@ new step type and its per-hop semantics:
 | `InductiveWritableKeyPath` (lens) | `WritableKeyPath<Root, Next>` | **Swft** + Store | shipped |
 | `InductiveTraversal` | collection step | fan-out | Plan 4 |
 | `InductiveAffineTraversal` | mixed steps | **Kleisli(Maybe)** | Plan 5 |
+
+Each of the three shipped optics also has a **non-copyable sibling** —
+`NonCopyableInductiveKeyPath`, `NonCopyableInductiveCasePath`,
+`NonCopyableInductiveWritableKeyPath` — added in Plan 3.7 (`0.3.6`). Each is the *same*
+GADT over the *same* step type, produced by applying `@GADT(witness: .borrowed)` to the
+shipping family's `Signature`, so its `Leaf`/`Branch` case chain is `~Copyable` and is
+never copied wholesale: reads/writes go through the borrowed witness and path comparison
+goes through the borrowing-receiver `~=` / prefix operators over `componentKeyPaths`. This
+is purely additive — the Copyable families above remain the default and are unchanged. The
+non-copyable variants trade `Hashable`/`Equatable` and `Set`/`Dictionary` storage (which a
+`~Copyable` type cannot provide) for a chain that is never copied; they carry only borrowing
+comparison, never hashing. Callers reach a variant by naming its `Leaf`/`Branch` directly;
+`#inductive` cannot produce one (its `any …Element` return type requires `Copyable`).
 
 `VisionSupplement.md` §14 makes this precise and relates it to the profunctor-optics
 encoding; Part IIa of `GeneralizedAlgebraicDataTypes.md` gives the generic `InductiveStep`

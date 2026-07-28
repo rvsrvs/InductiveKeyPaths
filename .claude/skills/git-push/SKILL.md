@@ -123,7 +123,7 @@ and the target branch is not main/master.
 
 ---
 
-## Step 7a — Push bug refs
+## Step 8 — Push bug refs
 
 ```bash
 git bug push
@@ -133,7 +133,7 @@ Push git-bug issue refs to the remote alongside the code. A failure here is non-
 
 ---
 
-## Step 8 — Confirm
+## Step 9 — Confirm
 
 ```bash
 git log --oneline origin/$(git rev-parse --abbrev-ref HEAD) -5

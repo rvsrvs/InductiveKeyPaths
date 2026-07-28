@@ -75,3 +75,10 @@ deterministic signals both modes consume. The Complexity dimension reports both 
 skill can over-mechanize: graphy-ness recommends `/workflow-promote`, its dual scriptability
 (`SCRIPTABILITY_RUN`) recommends `/script-extract`. To change any criterion, edit
 `criteria.md` or the script only.
+
+The sibling `scripts/decision-signals.sh` is the advisory transform-direction detector this
+skill owns: it scans a skill body for the five workflow-route signals of
+`coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.2 and emits a
+`RECOMMENDATION` of `promote` / `extract` / `keep`. It is consumed by `/workflow-promote`
+and `/script-extract` (each quotes it to confirm its own candidate) rather than by the
+review modes above; it is advisory only and never blocks.

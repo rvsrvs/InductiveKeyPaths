@@ -120,3 +120,28 @@ the case value (Plan 3.1 D2/D6). This also **repeals Plan 2.14 OQ1 finding #2**
 (`BorrowedWitnessProviding` was pinned `Copyable`); see Plan 3.1 Decision Log D4.
 
 ---
+
+## Non-Copyable Sibling Families (0.3.6 — Plan 3.7) — additive, no prohibition
+
+Plan 3.7 adds a **non-copyable sibling** for each of the three shipping optics —
+`NonCopyableInductiveKeyPath`, `NonCopyableInductiveCasePath`,
+`NonCopyableInductiveWritableKeyPath`, plus the shared `NonCopyableInductivePath` borrowing-comparison
+bound. This change is **purely additive**: it introduces new symbols and **prohibits no construct**.
+Nothing valid in `0.3.5` becomes a build error in `0.3.6`.
+
+- The three shipping families (`InductiveKeyPath`, `InductiveWritableKeyPath`, `InductiveCasePath`)
+  keep their `Copyable & Escapable` shape, their `@unchecked Sendable, Hashable, Equatable`
+  conformances, their value-algebra (`~=`, prefix/comparison operators, `Set`/`Dictionary` storage),
+  and their by-value call sites **byte-for-byte**.
+- `#inductive`, `#inductiveWritable`, `#keypath`, `@Lens`, `@Prism`, `@GADT`, and `@BorrowedWitness`
+  are unchanged for every existing spelling. The non-copyable variants are reached only by naming a
+  `NonCopyable*` namespace's `Leaf`/`Branch` directly.
+
+**No migration is required.** The siblings are `~Copyable` (an affine path, never copied wholesale):
+reads/writes go through the borrowed witness and path comparison through the borrowing-receiver
+`~=` / prefix operators over `componentKeyPaths`. They deliberately do **not** conform to
+`Hashable`/`Equatable` and cannot be stored in a `Set`/`Dictionary` — a `~Copyable` type cannot
+satisfy those protocols; use the Copyable shipping family when value-algebra or collection storage
+is needed. See Plan 3.7 Decision Log D1/D2/D5.
+
+---

@@ -27,4 +27,4 @@
 | [3.4](Plan3.4.md) | Anthropic Context-Engineering Rightsizing for the Skill / CLAUDE.md / Plan Tooling | 0.3.4 | complete | [0.3.4](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.4) |
 | [3.5](Plan3.5.md) | Verification-Loop Patterns from the Anthropic Skills Paper | 0.3.5 | complete | [0.3.5](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.5) |
 | [3.6](Plan3.6.md) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | 0.3.6 | complete | [0.3.6](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.6) |
-| [draft](PlanBorrowedWitnessUpgrades-DRAFT.md) | @BorrowedWitness Remaining Upgrades (reclassified from `BorrowedWitnessFeatures.md`, Plan 3.6 D3) | — | queued | — |
+| [3.7](Plan3.7.md) | Non-Copyable Variants of the Three Shipping @GADT Families | 0.3.7 | in-progress | complete | [0.3.7](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.7) 
