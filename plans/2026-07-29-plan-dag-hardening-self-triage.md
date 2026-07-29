@@ -496,15 +496,15 @@ Phase 7 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] PROJECT.md mechanism/skill tables reflect the shared lock, cutover, and self-triage
-- [ ] CLAUDE.md key-reference-documents overview table reviewed — N/A (no reference-doc set changed; no new API)
-- [ ] Stale skill references pruned from CLAUDE.md (none expected — confirm)
-- [ ] Changed skills updated; `skill-review` clean on every changed skill
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] CHANGELOG per-phase entries added; **both** the Evolution table AND the Evolution-series overall-progress table row advanced
-- [ ] "All new public symbols have doc comments" — N/A (no Swift / public API touched)
-- [ ] `markdownlint` clean; `check-doc-links.sh` passes; `shellcheck`/`shfmt`/`bats`/`script-review` green on any script touched this phase
-- [ ] `check-agents-claude-sync.sh` passes (if CLAUDE.md/AGENTS.md touched)
+- [x] PROJECT.md mechanism/skill tables reflect the shared lock, cutover, and self-triage
+- [x] CLAUDE.md key-reference-documents overview table reviewed — N/A (no reference-doc set changed; no new API)
+- [x] Stale skill references pruned from CLAUDE.md (none expected — confirmed; CLAUDE.md untouched this phase)
+- [x] Changed skills updated; `skill-review` clean on every changed skill (`gh-pr-merge`, `plan-archive`, `plan-create` — signals clean)
+- [x] `/context-review` run; all Must-fix items resolved (CLAUDE.md unchanged at 154 lines — the >100 finding is pre-existing bug `f4f3fc5`; descriptions stay WHEN-only)
+- [x] CHANGELOG per-phase entries added; **both** the Evolution table AND the Evolution-series overall-progress table row advanced
+- [x] "All new public symbols have doc comments" — N/A (no Swift / public API touched)
+- [x] `markdownlint` clean; `check-doc-links.sh` passes; `shellcheck`/`shfmt`/`bats`/`script-review` green on any script touched this phase (no script touched — docs only)
+- [x] `check-agents-claude-sync.sh` passes (if CLAUDE.md/AGENTS.md touched) — passes; neither file changed
 
 ---
 

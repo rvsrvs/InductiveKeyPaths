@@ -14,6 +14,26 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 8] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Update project documentation, the mechanism-script and skill-configuration tables, and record the CHANGELOG entry so the shared store-lock helper, the live-import cutover, and the stop-cause self-triage are discoverable from `.claude/PROJECT.md`.
+
+### Changed
+
+- `.claude/PROJECT.md` — Mechanism-scripts table: added rows for `lib/gitbug-store-lock.sh` (the single sourced `with_store_lock`/`with_gitbug_lock` definition every plan-tracking script now sources, D1), `plan-cutover.sh` (the store-ignition step wired into the land path, D2), and `plan-stop-triage.sh` (the `plan-implement` self-triage mechanism, D3); noted the `priority:high|med|low` label in the `plan-labels.sh` vocabulary and the `with_store_lock`-under-read annotations on `plan-project.sh`/`plan-resolve.sh`/`plan-import.sh`; rewrote the suite's intro paragraph to state that **every** git-bug access (read and write) routes through the shared helper. Skill-configuration table: expanded the `plan-create` row (Dewey→date-slug authoring guard + `--allow-dewey`, D4), the `plan-implement` row (retired-ledger repoint `af2bd3c` + handoff capture `d9d2614` + `stopWithTriage` auto-filing `5eddbb1`), and the `plan-archive` row (grammar-doc cross-link `bf87a3d`); added a `gh-pr-merge` row noting the land-path `plan-cutover.sh` ignition.
+
+### Notes
+
+- **No `Evolution.md` entry:** `Evolution.md` records only hard Swift migration constraints (constructs that became build errors). This is a tooling/meta plan touching no Swift, `Package.swift`, or public API, so it prohibits no construct and adds no migration row — the phase's Evolution obligation is discharged by advancing the "Evolution series — overall progress" table row (below), the sole plan-progress table.
+- `/context-review` run this phase: CLAUDE.md stays a map (154 lines; the >100-line finding is the pre-existing tracked bug `f4f3fc5`, not introduced or worsened here — this phase touched neither CLAUDE.md nor AGENTS.md); no skill description changed to non-WHEN form; no stale skill reference introduced.
+
+### Build
+
+- N/A (tooling/meta phase — documentation only: `.claude/PROJECT.md` + `CHANGELOG.md`; no Swift, `Package.swift`, scripts, or public API). Gates: `markdownlint` clean on the changed markdown; `check-doc-links.sh` passes (no dangling relative `*.md` link); `check-agents-claude-sync.sh` N/A (neither CLAUDE.md nor AGENTS.md changed). `skill-review` on the three skills whose bodies changed earlier in this plan (`gh-pr-merge`, `plan-archive`, `plan-create`) confirmed clean this phase. No `.sh`/`.bats`/`.js` changed this phase, so `shellcheck`/`shfmt`/`bats`/`script-review`/`node --check`/`workflow-review` are N/A. `code-review` (Swift-scoped) is N/A.
+
 ## [Plan (DAG hardening & self-triage) — Phase 7] — 2026-07-29
 
 ### Context
@@ -4696,7 +4716,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–8 complete; `0.3.9` tag pending on merge) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | `0.3.9` | Plans as a git-bug-backed CRDT DAG | ✓ Complete |
+| Plan `2026-07-29-plan-dag-hardening-self-triage` | assigned at land (patch, ≥ `0.3.10`) | Plan-DAG hardening & self-triage | In progress (Phases 0–8 complete; patch tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
