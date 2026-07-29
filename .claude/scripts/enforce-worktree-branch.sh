@@ -71,7 +71,10 @@ else
     # Linked worktree — pinned by directory name.
     case "$(basename "$REPO")" in
         claude)  EXPECTED="wt/claude"  ;;
+        slot1)   EXPECTED="wt/slot1"   ;;
         slot2)   EXPECTED="wt/slot2"   ;;
+        slot3)   EXPECTED="wt/slot3"   ;;
+        slot4)   EXPECTED="wt/slot4"   ;;
         *)
             if [[ "$MODE" == "preflight" ]]; then
                 echo "❌ HALT: '$(basename "$REPO")' is a linked worktree with no assigned branch in the map." >&2
