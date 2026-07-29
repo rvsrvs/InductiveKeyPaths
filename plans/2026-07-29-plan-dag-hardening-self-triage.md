@@ -1,7 +1,7 @@
 # Plan-DAG hardening & self-triage
 
 > **Release:** patch
-> **Landed:** _assigned at land_
+> **Landed:** 0.3.10
 
 ---
 
