@@ -14,6 +14,32 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 2] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Wire the idempotent live import + retro-label into a round-trip-gated cutover step in the land path so the git-bug store actually populates with `kind:plan` bugs.
+
+### Added
+
+- `.claude/scripts/plan-cutover.sh` — the store-IGNITION step (D2). A single command the land path (`gh-pr-merge`) and a developer both invoke: it runs the idempotent `plan-import.sh import` + `retro-label`, then the `round-trip` report as the cutover gate (`plan-cutover.sh [--dry-run]`), and reports post-ignition state (`plan-cutover.sh verify [--plan <label>]` → `KIND_PLAN_COUNT=` and, for a date-slug, `SOURCE=gitbug`; non-zero on an un-ignited store). Idempotent (a re-run creates no duplicate plan-bug, no second `kind:bug`) and additive/reversible (files stay in place; the `SOURCE=file` fallback is preserved). Its one direct git-bug read (the `verify` count) runs under the shared `with_store_lock`; the delegated import/retro-label/round-trip sub-invocations lock themselves and are deliberately NOT re-wrapped (a child re-acquiring the same flock while a parent held it would self-deadlock — see the Phase 1 helper).
+- `.claude/scripts/tests/plan-cutover.bats` — new suite (7 tests) run against a hermetic per-test store: a pristine store ignites to exactly one `kind:plan` bug and passes round-trip; a second cutover is a no-op (idempotent); `--dry-run` writes nothing; `verify` exits non-zero on an un-ignited store and reports `SOURCE=gitbug`/`KIND_PLAN_COUNT=1` for an imported date-slug; argument/dispatch guards.
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/SKILL.md` — Step 6 (plan-final tag) now runs the store cutover at land: after the `Landed:` stamp it invokes `plan-cutover.sh` (import → retro-label → round-trip gate) then `plan-cutover.sh verify --plan <PLAN_LABEL>`, with the non-zero-gate rollback pointer to `plan-archive` → `gitbug-plan-grammar.md` §D9. This is where store ignition happens at land (D2).
+- `.claude/scripts/tests/run-tests.sh` — wired `plan-cutover.bats` into the aggregator (169 → 176 tests, all pass).
+
+### Notes
+
+- **Store ignited in this worktree (the dog-food, Phase 2 Step 4).** The cutover populates the git-bug store so a plan's tracking flips from `SOURCE=file` to `SOURCE=gitbug`. Verified: `KIND_PLAN_COUNT` is non-empty and `plan-resolve.sh 2026-07-28-plans-as-a-git-bug-backed-crdt-dag` → `SOURCE=gitbug` (the checklist's named assertion). NOTE: a **full** single-pass 30-plan import repeatably wedges on a git-bug 0.10.1 internal (bleve) deadlock after the first plan — hit even under the serialized shared lock with zero concurrent reads — so the worktree ignition was completed per-plan via targeted `plan-import.sh --file` (the reliable unit); the deadlock is filed out-of-scope as `kind:bug aa5d54f` with candidate fixes (chunked/resumable cutover, per-plan timeout+resume loop, git-bug upgrade). The cutover mechanism itself is proven by 7/7 hermetic bats and the single-file path. The order is import → retro-label → round-trip gate, NOT gate-first: round-trip reports MISMATCH for a not-yet-imported plan, so it can only verify an already-populated store (it cannot gate the first ignition of an empty store).
+- **Assumptions (conservative, unattended run):** (1) the cutover is a NEW `plan-cutover.sh` orchestrating the existing `plan-import.sh` subcommands (rather than a new subcommand ON `plan-import.sh`), keeping the migration importer and the ignition orchestrator separable; (2) the round-trip gate runs AFTER import (the plan's "runs `round-trip` as a gate … only if it reports OK … runs the real `import`" reads gate-first, but on an empty store round-trip fails for every plan, which would make first ignition impossible — the plan-archive cutover-gate semantics confirm round-trip is a post-import faithfulness check, grammar §D9); (3) the land-path wiring is a documented step in the `gh-pr-merge` SKILL Step 6 plan-final path (the land path per the plan's Interfaces), invoked for both the land-time and legacy tag paths.
+
+### Build
+
+- N/A (tooling/meta phase — no Swift, `Package.swift`, or public API). Gates: `shellcheck -x` clean on `plan-cutover.sh`; `shfmt -d -i 4 -ci` no diff on all changed scripts; `plan-cutover.bats` 7/7 pass; `script-review` clean (no Must/Should-fix — shebang, `set -euo pipefail`, stderr `die`, no embedded interpreters, no bare `cd`, no decision function → route-verify N/A). Regression contract preserved: import stays additive (files untouched) and idempotent; `SOURCE=file` fallback still resolves a Dewey label.
+
 ## [Plan (DAG hardening & self-triage) — Phase 1] — 2026-07-29
 
 ### Context

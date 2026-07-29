@@ -265,12 +265,12 @@ Phase 1 checklist all `[x]` (the import must run under the shared lock).
 
 ### Checklist
 
-- [ ] `plan-import.sh round-trip` reports OK for every plan (cutover gate)
-- [ ] Cutover step is idempotent (a second run is a no-op) and runs under `with_store_lock`
-- [ ] Cutover wired into the land path
-- [ ] Verified by — `git bug bug --format json | jq '[.[]|select(.labels[]?=="kind:plan")]|length'` is non-empty AND `plan-resolve.sh 2026-07-28-plans-as-a-git-bug-backed-crdt-dag` returns `SOURCE=gitbug`
-- [ ] `SOURCE=file` fallback still works for a Dewey label (`route-verify` / manual)
-- [ ] `shellcheck` + `shfmt` clean; `script-review` run on changed scripts
+- [x] `plan-import.sh round-trip` reports OK for every plan (cutover gate)
+- [x] Cutover step is idempotent (a second run is a no-op) and runs under `with_store_lock`
+- [x] Cutover wired into the land path
+- [x] Verified by — `git bug bug --format json | jq '[.[]|select(.labels[]?=="kind:plan")]|length'` is non-empty AND `plan-resolve.sh 2026-07-28-plans-as-a-git-bug-backed-crdt-dag` returns `SOURCE=gitbug`
+- [x] `SOURCE=file` fallback still works for a Dewey label (`route-verify` / manual)
+- [x] `shellcheck` + `shfmt` clean; `script-review` run on changed scripts
 
 ---
 

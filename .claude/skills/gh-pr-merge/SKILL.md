@@ -227,6 +227,32 @@ bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/plan-f
 This writes/replaces `> **Landed:** <X.Y.Z>` beneath the plan's `> **Release:**`
 header, idempotently.
 
+**Ignite the git-bug store at land (store cutover, both paths).** A plan-final
+land is where the plan-tracking CRDT DAG store is populated: run the idempotent
+cutover so the store holds a `kind:plan` bug per plan and `plans/INDEX.md` becomes
+a true projection (Plan `2026-07-29-plan-dag-hardening-self-triage`, D2). The
+cutover runs the idempotent `import` + `retro-label`, then a round-trip gate:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-cutover.sh"
+```
+
+It is idempotent (a re-run is a no-op — no duplicate plan-bug, no second
+`kind:bug`) and additive/reversible (files stay in place; the `SOURCE=file`
+fallback is preserved). If it exits non-zero the round-trip gate found a
+projection drift — **report it and do not treat the store as authoritative**;
+the tooling keeps working on the file path until the drift is resolved
+(see `plan-archive` → `references/gitbug-plan-grammar.md` §D9). Then confirm the
+ignition:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-cutover.sh" \
+    verify --plan <PLAN_LABEL>
+```
+
+`verify` prints `KIND_PLAN_COUNT=<n>` and, for a date-slug label, `SOURCE=gitbug`;
+it exits non-zero if the store holds no `kind:plan` bug.
+
 **Fill the `plans/INDEX.md` version at land (both paths).** The concrete version
 is known only now, so the plan's INDEX row — left at `— (pending)` since it was
 created — is completed here with the real tag URL:
