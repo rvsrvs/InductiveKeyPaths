@@ -383,10 +383,10 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `plan-archive/SKILL.md` references `references/gitbug-plan-grammar.md`
-- [ ] `check-doc-links.sh` passes (no dangling `*.md` link)
-- [ ] `markdownlint` clean on the changed markdown
-- [ ] `skill-review` run on `plan-archive`
+- [x] `plan-archive/SKILL.md` references `references/gitbug-plan-grammar.md`
+- [x] `check-doc-links.sh` passes (no dangling `*.md` link)
+- [x] `markdownlint` clean on the changed markdown
+- [x] `skill-review` run on `plan-archive`
 
 ---
 

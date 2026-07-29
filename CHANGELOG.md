@@ -14,6 +14,21 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 5] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Make `gitbug-plan-grammar.md` reachable from a SKILL body so it is no longer an orphan (`bf87a3d`).
+
+### Changed
+
+- `.claude/skills/plan-archive/SKILL.md` — added a cross-link from the Reversibility (D5/D9) section, where the refs-global rollback trade is explained, to `references/gitbug-plan-grammar.md#concurrency--the-refs-global-rollback-trade-d5`. `plan-archive` owns the grammar reference (per PROJECT.md Skill Configuration), so the link makes the previously orphaned doc reachable from its owner's SKILL body.
+
+### Build
+
+- N/A (tooling/meta phase — markdown-only, one SKILL body). Gates: `check-doc-links.sh` passes (all relative `*.md` links resolve, including the new anchored link) on both the changed file and a full repo sweep; `markdownlint` clean on the changed SKILL. `skill-review` run on `plan-archive` → Ready (all signals clean: third-person description 106 chars, 0 second-person hits, 0 Vale errors/warnings, no unreferenced resources); the single-line cross-link introduces no new finding. `code-review` (Swift-scoped) is N/A — no Swift/`.sh` files changed. Deferred observation (out of Phase 5 scope, not filed): `plan-archive` has no `graph.md`, so skill-review's post-step reports the local invocation graph MISSING — a pre-existing gap unrelated to this cross-link; regenerating it would be out-of-scope file creation for this phase.
+
 ## [Plan (DAG hardening & self-triage) — Phase 4] — 2026-07-29
 
 ### Context

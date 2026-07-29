@@ -48,7 +48,10 @@ remain as committed projections. To fall back to the file path if a defect surfa
 
 Note the conscious storage trade (D5): git-bug refs are global to the repo, so plan/phase state
 does **not** roll back with a code `git reset`. The coordination layer is not code; the
-multi-session, contention-free win is the priority.
+multi-session, contention-free win is the priority. The full grammar — the reserved label
+vocabulary, the phase-comment header format, the discriminator invariant, and this refs-global
+rollback trade — is specified in
+[references/gitbug-plan-grammar.md](references/gitbug-plan-grammar.md#concurrency--the-refs-global-rollback-trade-d5).
 
 Because a repair edits `plans/INDEX.md`, treat it like any other change: make it on a worktree
 branch and land it through a PR. **Never push `plans/INDEX.md` directly to `master`** — and never
