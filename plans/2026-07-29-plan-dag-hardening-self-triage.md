@@ -229,12 +229,12 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `lib/gitbug-store-lock.sh` created; single definition of `with_store_lock`
-- [ ] All five plan-tracking scripts route git-bug access through the shared helper (grep: no second inline `flock` on the store)
-- [ ] `bats` suite (incl. the new concurrency assertion) passes; aggregator still wired
-- [ ] `shellcheck` clean on all changed scripts
-- [ ] `shfmt -d` reports no diff on changed scripts
-- [ ] `script-review` skill run on changed scripts; findings fixed
+- [x] `lib/gitbug-store-lock.sh` created; single definition of `with_store_lock`
+- [x] All five plan-tracking scripts route git-bug access through the shared helper (grep: no second inline `flock` on the store)
+- [x] `bats` suite (incl. the new concurrency assertion) passes; aggregator still wired
+- [x] `shellcheck` clean on all changed scripts
+- [x] `shfmt -d` reports no diff on changed scripts
+- [x] `script-review` skill run on changed scripts; findings fixed
 
 ---
 

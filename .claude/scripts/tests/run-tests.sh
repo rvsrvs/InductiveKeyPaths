@@ -27,4 +27,5 @@ exec bats "$@" \
     "$TESTS_DIR/plan-import.bats" \
     "$TESTS_DIR/plan-resolve.bats" \
     "$TESTS_DIR/plan-concurrency.bats" \
+    "$TESTS_DIR/plan-store-lock.bats" \
     "$TESTS_DIR/js-syntax-gate.bats"

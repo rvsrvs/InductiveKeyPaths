@@ -14,6 +14,30 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 1] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Extract `with_store_lock` into a single sourced helper and route every git-bug store access (read and write) through it.
+
+### Added
+
+- `.claude/scripts/lib/gitbug-store-lock.sh` — the one shared, sourceable definition of `with_store_lock` and the write-retry `with_gitbug_lock` (plus their `GITBUG_LOCK_*` knobs), replacing plan-bug.sh's inline copies (D1). It is a library, not an executable: an idempotent source guard, a non-clobbering `die` (defined only if the caller has not), and deliberately no `set -euo pipefail` so it never mutates the sourcing shell's options.
+- `.claude/scripts/tests/plan-store-lock.bats` — new suite (8 tests): asserts the single `with_store_lock`/`with_gitbug_lock` definition lives in the helper, no consumer carries a second inline `flock`, all four consumers source it, the source guard is idempotent, the extracted retry wrapper still retries lock-contention but not other failures, and a concurrent projector READ + status-flip WRITE both complete under a timeout with the write landing intact (the 0.3.9 D5 read-path-deadlock the shared lock closes).
+
+### Changed
+
+- `.claude/scripts/plan-bug.sh` — removed the inline `with_store_lock`/`with_gitbug_lock`/knob definitions; now sources the shared helper (after its own `die`, which the helper preserves). Write-path behavior unchanged.
+- `.claude/scripts/plan-project.sh` — sources the helper; every read subcommand (`plan`/`index`/`ready`) now runs end-to-end under `with_store_lock` (the read path was previously unlocked and could deadlock against a concurrent write).
+- `.claude/scripts/plan-resolve.sh` — sources the helper; the single git-bug read (`plan_bug_for`) now runs under `with_store_lock`, with the git-bug-availability guard kept outside the lock so a host without git-bug never blocks.
+- `.claude/scripts/plan-import.sh` — sources the helper; its four direct git-bug accesses (the `existing_plan_id`/`kindless_ids` reads and the two `git bug bug label new` writes) now run under `with_store_lock`. The delegated `plan-bug.sh`/`plan-project.sh` subprocesses lock themselves and are deliberately NOT re-wrapped (a child re-acquiring the same flock while this process holds it would self-deadlock); `retro-label` drains its read into an array before writing so the read-lock is released first.
+- `.claude/scripts/tests/run-tests.sh` — wired `plan-store-lock.bats` into the aggregator (161 → 169 tests, all pass).
+
+### Build
+
+- N/A (tooling/meta phase — no Swift, `Package.swift`, or public API). Gates: `shellcheck --severity=style` clean on all five scripts; `shfmt -d -i 4 -ci` no diff; full bats aggregator 169/169 pass; `script-review` clean (no Must/Should-fix). Regression contract verified: `plan-resolve.sh` still returns `SOURCE=file` for the un-imported date-slug and for a Dewey label. Assumptions (conservative, unattended run): (1) helper path/name taken verbatim from the plan's Interfaces/D1 (`.claude/scripts/lib/gitbug-store-lock.sh`), and `lib/` created; (2) the helper also owns the `GITBUG_LOCK_*` knob defaults and a guarded `die` so sourcing scripts keep their own; (3) read scripts wrap git-bug access at whole-command granularity (per-op serialization, matching plan-bug.sh's model) rather than one lock around the whole process; (4) `# shellcheck source-path=SCRIPTDIR` + a scoped `disable=SC1091` on each source line so the plain-gate `shellcheck` (no `-x`) stays exit-clean while `-x` still follows the helper.
+
 ## [Plan (DAG hardening & self-triage) — Phase 0] — 2026-07-29
 
 ### Context

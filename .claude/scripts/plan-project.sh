@@ -65,6 +65,16 @@ die() {
     exit 1
 }
 
+# This READ path serializes on the SAME shared store lock as the write path
+# (with_store_lock): git-bug 0.10.1's read blocks under concurrent store access,
+# so a projector read running against a plan-bug.sh write can deadlock. Every
+# subcommand runs end-to-end under the lock (see main) — Plan
+# 2026-07-29-plan-dag-hardening-self-triage, Phase 1, D1. Sourced AFTER die so the
+# helper keeps this script's own die.
+# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
+# shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
+source "$DIR/lib/gitbug-store-lock.sh"
+
 # --- git-bug reads ----------------------------------------------------------
 
 # plan_json <id> — the full `show --format json` for a bug, asserted kind:plan.
@@ -446,10 +456,13 @@ cmd_ready() {
 main() {
     local sub="${1:-}"
     shift || true
+    # Each read subcommand runs end-to-end under the shared store lock: this is what
+    # makes the read path safe against a concurrent write (D1). Usage/help take no
+    # lock — they never touch the store (and must work outside a git repo).
     case "$sub" in
-        plan) cmd_plan "$@" ;;
-        index) cmd_index "$@" ;;
-        ready) cmd_ready "$@" ;;
+        plan) with_store_lock cmd_plan "$@" ;;
+        index) with_store_lock cmd_index "$@" ;;
+        ready) with_store_lock cmd_ready "$@" ;;
         "" | -h | --help)
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
