@@ -1,0 +1,239 @@
+#!/usr/bin/env bats
+# Tests for .claude/scripts/plan-tag-on-merge.sh — the bot's post-merge land step
+# (Plan 2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity, Phase 5).
+#
+# The properties Phase 5 requires, as executable fixtures:
+#
+#   MERGED-GATE   — the script HALTs (exit 1) unless the PR reports state == MERGED;
+#                   Claude never merges, so an OPEN PR is not tag-able (I2/D5).
+#   ASSERT        — actual == prospective is asserted: a matching version tags
+#                   cleanly (DRIFT=false, STATUS=tagged); a stale prospective takes
+#                   the drift branch (DRIFT=true, STATUS=drift-correction, D6).
+#   TAG-REF-ONLY  — every `git push` the script (via tag-release.sh) issues is a TAG
+#                   ref push — never a branch push to master. A push shim records the
+#                   full refspec of each push and the matrix asserts they are all
+#                   tag refs.
+#   DRIFT-CORR-PR — the post-merge drift path prepares a CORRECTION BRANCH and STOPs
+#                   for a correction PR; it NEVER pushes master (D6).
+#
+# Hermetic, mirroring plan-land-prep.bats: a throwaway git repo whose
+# .claude/{scripts,skills} are symlinked to the real tree; a `git` PATH shim that
+# no-ops fetch and RECORDS every push refspec (so tag-ref-only is checkable) while
+# letting `git tag`/checkout run for real; a `gh` PATH shim that returns a scripted
+# PR state+mergeCommit JSON. No git-bug needed (--no-cutover keeps the store out).
+
+setup() {
+    ROOT="$(git rev-parse --show-toplevel)"
+    SLUG="2026-07-30-a-fixture-landing-plan"
+    TAGSCRIPT="$ROOT/.claude/scripts/plan-tag-on-merge.sh"
+}
+
+# setup_repo — a hermetic repo with a base commit on master tagged $BASE_TAG so
+# next-version.sh has a max tag to bump, plus git/gh shims. $PUSH_LOG records every
+# push refspec; $GH_STATE / $GH_MERGE drive the gh shim's PR verdict.
+setup_repo() {
+    TMP="$(mktemp -d)"
+    OLD_PWD="$PWD"
+    OLD_PATH="$PATH"
+    REAL_GIT="$(command -v git)"
+    BASE_TAG="0.3.10"
+    PUSH_LOG="$TMP/push.log"
+    : >"$PUSH_LOG"
+
+    "$REAL_GIT" init -q "$TMP"
+    "$REAL_GIT" -C "$TMP" config user.email t@t.local
+    "$REAL_GIT" -C "$TMP" config user.name "Test Suite"
+    "$REAL_GIT" -C "$TMP" config commit.gpgsign false
+
+    mkdir -p "$TMP/.claude" "$TMP/plans"
+    ln -s "$ROOT/.claude/scripts" "$TMP/.claude/scripts"
+    ln -s "$ROOT/.claude/skills" "$TMP/.claude/skills"
+
+    echo base >"$TMP/base.txt"
+    "$REAL_GIT" -C "$TMP" add base.txt
+    "$REAL_GIT" -C "$TMP" commit -q -m base
+    "$REAL_GIT" -C "$TMP" branch -M master
+    "$REAL_GIT" -C "$TMP" tag "$BASE_TAG"
+    "$REAL_GIT" -C "$TMP" update-ref refs/remotes/origin/master master
+    # A distinct "merge commit" on master to tag (what gh reports as mergeCommit).
+    echo merged >"$TMP/merged.txt"
+    "$REAL_GIT" -C "$TMP" add merged.txt
+    "$REAL_GIT" -C "$TMP" commit -q -m "squash merge of the fixture plan"
+    MERGE_SHA="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    # A worktree-like branch to run from, so the script has a symbolic HEAD to restore.
+    "$REAL_GIT" -C "$TMP" checkout -q -b wt/fixture
+
+    # git shim: no-op fetch; RECORD push refspecs (and no-op the network); else real.
+    mkdir "$TMP/bin"
+    cat >"$TMP/bin/git" <<SHIM
+#!/usr/bin/env bash
+if [[ "\$1" == fetch ]]; then exit 0; fi
+if [[ "\$1" == push ]]; then
+  # record everything after 'push' (flags + remote + refspec) verbatim.
+  shift
+  printf '%s\n' "\$*" >>"$PUSH_LOG"
+  exit 0
+fi
+exec "$REAL_GIT" "\$@"
+SHIM
+    chmod +x "$TMP/bin/git"
+
+    # gh shim: `gh pr view --json state,mergeCommit` → scripted JSON from env.
+    GH_STATE="MERGED"
+    GH_MERGE="$MERGE_SHA"
+    cat >"$TMP/bin/gh" <<'SHIM'
+#!/usr/bin/env bash
+if [[ "$1" == pr && "$2" == view ]]; then
+  jq -cn --arg s "${GH_STATE:-MERGED}" --arg m "${GH_MERGE:-}" \
+    '{state:$s, mergeCommit:($m|if .=="" then null else {oid:.} end)}'
+  exit 0
+fi
+exit 0
+SHIM
+    chmod +x "$TMP/bin/gh"
+
+    PATH="$TMP/bin:$OLD_PATH"
+    export GH_STATE GH_MERGE
+    cd "$TMP" || return 1
+}
+
+teardown_repo() {
+    cd "$OLD_PWD" || return 1
+    PATH="$OLD_PATH"
+    rm -rf "$TMP"
+    unset TMP OLD_PWD OLD_PATH REAL_GIT BASE_TAG PUSH_LOG MERGE_SHA GH_STATE GH_MERGE
+}
+
+write_plan() {
+    cat >"$TMP/plans/$1.md" <<MD
+# $1 fixture
+
+A fixture landing plan for the post-merge tag step.
+
+> **Release:** $2
+> **Landed:** _assigned at land_
+
+---
+
+## Phase 0 — Only
+
+### Goal
+
+Only phase.
+
+### Checklist
+
+- [x] done
+MD
+}
+
+# every recorded push must be a tag ref (bare X.Y.Z or refs/tags/*), never a branch.
+assert_all_pushes_are_tag_refs() {
+    [ -s "$PUSH_LOG" ]   # at least one push happened
+    local line
+    while IFS= read -r line; do
+        [[ "$line" == *"refs/tags/"* || "$line" =~ (^|[[:space:]])[0-9]+\.[0-9]+\.[0-9]+([[:space:]]|$) ]] || {
+            echo "non-tag push recorded: '$line'" >&2
+            return 1
+        }
+        [[ "$line" != *master* ]] || {
+            echo "master push recorded: '$line'" >&2
+            return 1
+        }
+    done <"$PUSH_LOG"
+}
+
+# =========================================================================
+# MERGED-GATE — an un-merged PR is not tag-able (I2/D5)
+# =========================================================================
+
+@test "HALTs when the PR is not merged (state=OPEN)" {
+    setup_repo
+    write_plan "$SLUG" patch
+    GH_STATE="OPEN" GH_MERGE=""
+    export GH_STATE GH_MERGE
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover
+    push_count="$(wc -l <"$PUSH_LOG" | tr -d ' ')"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not merged"* ]]
+    [ "$push_count" -eq 0 ]   # nothing pushed on a non-merged PR
+}
+
+@test "HALTs on missing --plan / --prospective" {
+    setup_repo
+    write_plan "$SLUG" patch
+    run bash "$TAGSCRIPT" --prospective 0.3.11
+    st1=$status
+    run bash "$TAGSCRIPT" --plan "$SLUG"
+    st2=$status
+    teardown_repo
+    [ "$st1" -eq 1 ]
+    [ "$st2" -eq 1 ]
+}
+
+# =========================================================================
+# ASSERT + TAG-REF-ONLY — matching version tags the merge commit, tag ref only
+# =========================================================================
+
+@test "actual == prospective: tags the merge commit, DRIFT=false, tag-ref push only" {
+    setup_repo
+    write_plan "$SLUG" patch
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover
+    st=$status
+    out="$output"   # save before the second `run` overwrites $output
+    # the tag was created on the merge commit
+    tag_on_merge="$("$REAL_GIT" -C "$TMP" tag --points-at "$MERGE_SHA" | grep -c '^0.3.11$' || true)"
+    run assert_all_pushes_are_tag_refs
+    push_ok=$status
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"ACTUAL_VERSION=0.3.11"* ]]
+    [[ "$out" == *"DRIFT=false"* ]]
+    [[ "$out" == *"TAGGED=0.3.11"* ]]
+    [[ "$out" == *"STATUS=tagged"* ]]
+    [ "$tag_on_merge" -eq 1 ]
+    [ "$push_ok" -eq 0 ]
+}
+
+@test "the annotated tag carries the plan: trailer (tag->plan binding)" {
+    setup_repo
+    write_plan "$SLUG" patch
+    bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover >/dev/null
+    trailer="$("$REAL_GIT" -C "$TMP" cat-file -p 0.3.11 | grep -c "^plan: $SLUG$" || true)"
+    teardown_repo
+    [ "$trailer" -eq 1 ]
+}
+
+# =========================================================================
+# DRIFT-CORR-PR — stale prospective → correction branch, never a master push (D6)
+# =========================================================================
+
+@test "actual != prospective: DRIFT=true, prepares a correction branch, no master push" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # prospective is stale (a parallel plan-final bumped past it): actual = 0.3.11
+    # but the squash baked 0.3.10 (< actual). The drift path must engage.
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.10 --no-cutover
+    st=$status
+    out="$output"   # save before the second `run` overwrites $output
+    correction_exists="$("$REAL_GIT" -C "$TMP" branch --list 'correction/*' | wc -l | tr -d ' ')"
+    run assert_all_pushes_are_tag_refs
+    push_ok=$status
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"DRIFT=true"* ]]
+    [[ "$out" == *"STATUS=drift-correction"* ]]
+    [[ "$out" == *"CORRECTION_BRANCH=correction/${SLUG}-0.3.11"* ]]
+    [ "$correction_exists" -eq 1 ]
+    [ "$push_ok" -eq 0 ]   # even on drift, only tag refs were pushed — never master
+}
+
+@test "drift path still tags the ACTUAL version on the merge commit" {
+    setup_repo
+    write_plan "$SLUG" patch
+    bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.10 --no-cutover >/dev/null
+    tag_on_merge="$("$REAL_GIT" -C "$TMP" tag --points-at "$MERGE_SHA" | grep -c '^0.3.11$' || true)"
+    teardown_repo
+    [ "$tag_on_merge" -eq 1 ]
+}

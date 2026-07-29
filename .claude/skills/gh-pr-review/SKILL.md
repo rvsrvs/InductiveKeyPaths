@@ -66,7 +66,9 @@ Report a summary table:
 | Verification | GO / NO-GO |
 | Ready to merge | Yes / No |
 
-If ready, advise: "Run `/gh-pr-merge` to land this PR."
+If ready, advise: "The PR is **merge-ready**. The maintainer merges — Claude never merges or
+pushes `master`. After the merge, the bot runs `plan-tag-on-merge.sh` to push only the
+annotated tag ref on the merge commit."
 
 ---
 

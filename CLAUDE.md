@@ -103,6 +103,16 @@ Assigned branches:
 | `.worktrees/vision` | `wt/vision` |
 | `.worktrees/scratch` | `wt/scratch` |
 
+> **NEVER push to `master`; NEVER merge (HARD RULE).** Claude/the bot must never push
+> `master` and never merge a PR — only the maintainer merges. Claude's land path ends at a
+> merge-ready PR and STOPs. Claude commits and opens PRs as the non-admin bot
+> `rvsrvs-reduced` (repo-local `user.name`/`user.email` + `gh` auth), which cannot bypass the
+> `master` ruleset. Three layers enforce it: the non-admin identity, the `block-master-push.sh`
+> `PreToolUse` hook, and a narrowed push allow-list (worktree-branch and tag pushes only).
+> After the maintainer merges, the bot pushes only the annotated **tag ref** (a tag is not a
+> branch push, so the ruleset permits it) via `plan-tag-on-merge.sh`. See `.claude/PROJECT.md`
+> for the master-safe land model.
+
 ---
 
 ## Code conventions

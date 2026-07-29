@@ -72,25 +72,58 @@ if grep -q "^## Implementation History" "$plan_file"; then
 fi
 
 # Collect all commits between base and HEAD, oldest first.
-# `git log --oneline` emits `<short-sha> <subject>`; the plan label always leads
-# the subject. Anchor the match to the start-of-subject position (after the SHA
-# and its separating space) so a bare Dewey id can never match inside the leading
-# short SHA — an un-anchored match captured a wrong-plan commit whenever an
-# interfering SHA ended in the plan-id's terminal digit (Plan 3.8 Phase 4 fix).
-# The ·· (U+00B7 middle dots) catch bullet-separated title styles.
-# Dual-form (Plan 3.8): the Dewey subject reads `Plan <id> · Phase N …`, so require
-# the literal `Plan ` prefix; a date-slug subject leads with the bare slug label
-# `<slug> · Phase N …` (the slug IS the label, no prefix). Form detection mirrors
-# the shared resolver; the id is regex-escaped so slug/Dewey dots are literal.
-esc_id="${plan_id//\./\\.}"
-if [[ "$plan_id" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
-    subject_pattern="Plan[[:space:]]+${esc_id}[[:space:]··]"
-else
-    subject_pattern="${esc_id}[[:space:]··]"
-fi
+# `git log --oneline` emits `<short-sha> <subject>`; a phase subject reads
+# `Plan <label> · Phase N — <Phase Title>` (the git-commit / phase-implement
+# template). Anchor the match to the start-of-subject position (after the SHA and
+# its separating space) so a bare Dewey id can never match inside the leading short
+# SHA — an un-anchored match captured a wrong-plan commit whenever an interfering
+# SHA ended in the plan-id's terminal digit (Plan 3.8 Phase 4 fix). The ·· (U+00B7
+# middle dots) catch bullet-separated title styles.
+#
+# HARDENED anchor (Plan 2026-07-29-scripted-master-safe-pr-landing, Phase 3, D-plan
+# Step 5): the subject label is frequently a SHORT TITLE — a *prefix* of the full
+# date-slug — not the full slug (e.g. commits read `Plan
+# 2026-07-29-scripted-master-safe-pr-landing · Phase 2 …` while the label is
+# `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity`). The old
+# anchor required the FULL slug immediately followed by a space/dot, so every such
+# `Plan (short title) · Phase N` commit failed to match and the append silently
+# no-op'd (0 commits). The hardened anchor therefore (a) requires the literal
+# `Plan ` prefix for BOTH forms — the template always prints it — and (b) matches a
+# slug PREFIX up to the ` · Phase N` marker rather than the exact full slug. A
+# Dewey id keeps its exact `Plan <id> · Phase` match (no prefix ambiguity there).
+# A phase subject reads `Plan <label> · Phase N — <Title>`. Both forms carry the
+# literal `Plan ` prefix (the git-commit / phase-implement template), and both use
+# the U+00B7 middle-dot ` · ` separator before `Phase`. To stay locale-independent
+# — a bracketed multibyte `·` under bash ERE misbehaves in a byte (C) locale — the
+# label token is isolated with GLOB parameter expansion, not a regex, then matched:
+#
+#   Dewey  → the token must EQUAL the id exactly (no prefix ambiguity for ids).
+#   Slug   → the token must be a PREFIX of the full slug: subjects routinely carry a
+#            SHORT TITLE (a leading run of the slug), e.g. `Plan
+#            2026-07-29-scripted-master-safe-pr-landing · Phase 2` for the label
+#            `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity`.
+#            Requiring the full slug made every such commit miss → silent 0-commit
+#            no-op (the bug this hardening fixes). Prefix-anchoring to the slug's
+#            start still rejects a different plan's slug.
+is_dewey=false
+[[ "$plan_id" =~ ^[0-9]+(\.[0-9]+)*$ ]] && is_dewey=true
 phase_commits=$(
     git -C "$REPO" log --reverse --oneline "${base}..HEAD" 2>/dev/null |
-        grep -iE "^[0-9a-f]+[[:space:]]+${subject_pattern}" ||
+        while IFS= read -r line; do
+            rest="${line#* }" # drop the leading short sha
+            # Require the `Plan <label> · Phase ` shape; skip anything else.
+            case "$rest" in
+                "Plan "*" · Phase "*) ;;
+                *) continue ;;
+            esac
+            mid="${rest#Plan }"        # strip `Plan `
+            token="${mid%% · Phase *}" # label token, up to ` · Phase `
+            if $is_dewey; then
+                [[ "$token" == "$plan_id" ]] && printf '%s\n' "$line"
+            else
+                [[ "$plan_id" == "$token"* ]] && printf '%s\n' "$line"
+            fi
+        done ||
         true
 )
 

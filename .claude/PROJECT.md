@@ -115,6 +115,21 @@ child re-acquiring the same `flock` self-deadlocks).
 | `plan-resolve.sh` | Single cutover routing point: resolves a label to `SOURCE=gitbug\|file` + `PLAN_BUG_ID`; a not-yet-imported (or Dewey) plan routes `SOURCE=file`, the reversible fallback; store read under `with_store_lock` |
 | `plan-stop-triage.sh` | `plan-implement` self-triage (D3): on a genuine STOP, maps the stop-cause class → `priority:high\|med\|low`, computes a stable `plan+phase+class` signature, and files exactly one de-duplicated `kind:bug` carrying the captured handoff — never on clean completion; all git-bug access under `with_store_lock` |
 
+Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` added the
+**master-safe land spine** (bash 5, `bats`-tested). The land is now fully scripted and Claude
+never reaches `master`: the concrete version is computed **on the branch** (max origin tag +
+declared bump) and baked into the PR squash commit before merge (D1); the maintainer is the
+only party that merges (D5); after merge the bot pushes only the annotated **tag ref** (I6 —
+a tag targets `refs/tags/*`, never `refs/heads/master`, so the ruleset permits it). Design
+spec: `docs/specs/2026-07-29-scripted-master-safe-pr-landing-design.md`.
+
+| Script | Role |
+|---|---|
+| `assert-bot-identity.sh` | Land-preflight: reads `gh api user --jq .login` + the repo `permissions.admin` and HALTs unless the active identity is the non-admin bot `rvsrvs-reduced` (`login == bot && admin == false`) — mechanical proof Claude has no `master`-bypass permission (D2) |
+| `hooks/block-master-push.sh` | `PreToolUse` `Bash` hook (modelled on `block-raw-build.sh`): denies any `git push` whose refspec resolves to `master` (`:master`, `HEAD:master`, `origin … master`, force + `refs/heads/master` variants); allows `wt/*` branch and tag pushes (D3, defense-in-depth alongside the narrowed push allow-list) |
+| `plan-land-prep.sh` | On-branch PR prep (D1/D4): takes the plan label + final phase as **explicit** args (no title parse, kills the `9bdba6a` class), computes the prospective version (`next-version.sh --bump <kind>`), stamps `> **Landed:**` (`plan-final-tag.sh --stamp-landed`), fills the `plans/INDEX.md` row **additively** (single-row edit, never the `plan-index.sh` whole-file regen that dropped 28 rows in `0.3.10`, `8b0f94a`), appends history (hardened `plan-log.sh` anchor), and squashes the branch to one reviewable commit; idempotent/re-runnable (D6 pre-merge reconcile) |
+| `plan-tag-on-merge.sh` | The bot's post-merge step (D5/D6), run **only when told the merge is done**: verifies the PR is `MERGED` (`gh pr view --json state,mergeCommit`), recomputes the **actual** version, **asserts `actual == prospective`**, pushes only the annotated tag ref (`tag-release.sh`, collision retry + `plan:` trailer) on the merge commit, then runs `plan-cutover.sh`; on drift it opens a correction PR and never pushes `master` |
+
 ---
 
 ## Skill Configuration
@@ -129,7 +144,10 @@ child re-acquiring the same `flock` self-deadlocks).
 | `phase-review` | Verifies a committed phase delivered exactly what was planned (scope, completeness, test validity) against the projected view; the projected `plans/<slug>.md`/`INDEX.md` are always-exempt regenerated artifacts |
 | `plan-lifecycle` | Detects plan state from the `kind:plan` bug's phase status labels (via `plan-resolve.sh` → `detect-plan-state.sh`), with the `plans/*.md` checklist as the reversible fallback |
 | `plan-archive` | Owns the git-bug grammar reference (`references/gitbug-plan-grammar.md`) and cross-links it from the SKILL body (`bf87a3d`); `plan-index.sh`/`plan-log.sh` delegate to `plan-project.sh` (INDEX/history are generated projections) when a plan-bug exists; documents the reversible cutover gate + refs-global rollback trade (D5) |
-| `gh-pr-merge` | Merges a plan-final PR and tags the computed semver on the master merge commit; the land path runs `plan-cutover.sh` (store ignition, D2) so the git-bug store populates with `kind:plan` bugs at land |
+| `gh-pr-merge` | **Claude never merges** (`2026-07-29-scripted-master-safe-pr-landing`, D5): the Claude-facing path is a `/gh-pr-review` gate then **STOP** at a merge-ready PR. The maintainer merges; the bot's post-merge step (`plan-tag-on-merge.sh`) then verifies the merge, pushes only the annotated tag ref, and runs `plan-cutover.sh` (store ignition, D2) |
+| `gh-pr-create` | For a plan-final PR emits the **canonical explicit** title `Plan <label> · Phase <N> — land <version>` (reused verbatim from `plan-land-prep.sh`, so nothing downstream parses a free-text title, I5) and a body stating the prospective version + "merge is the maintainer's action" |
+| `land-branch` | Claude's orchestrated land path ends at a merge-ready PR (push → PR create → PR review → **STOP**); it no longer merges and never pushes `master`. The `--pause-before-merge`/`--resume-after-review` flags are retired (a supplied flag reports a removal notice and continues) |
+| `gh-pr-review` | Review-gate advice ends at "the PR is merge-ready; the maintainer merges — Claude never merges or pushes `master`; the bot pushes only the tag ref post-merge" |
 | `log-bug` | Stamps `kind:bug` on every new real bug alongside the chosen label so the plan/bug split stays symmetric with `plan-import.sh retro-label` (D3) |
 | `route-verify` | Verifies route/state-transition contracts against fixtures — which branch a route function emits for a given state, not agent-answer quality (mirrors `law-verify`) |
 | `context-review` | The `/doctor` analog; Agent F classifies each standing rule `load-bearing`/`soften-to-principle`/`delete-as-obvious` (bounded by the protected-invariants allowlist), and an optional rightsizing mode quotes `scripts/context-size.sh` line/token estimates + poses the 80%-cut question |
