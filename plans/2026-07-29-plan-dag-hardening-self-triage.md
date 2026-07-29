@@ -462,12 +462,12 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Existing file-level guard (lines 38-41) confirmed to fire on both paths; not duplicated
-- [ ] Belt-and-suspenders guard wraps the `--fix` call site so a future refactor cannot reintroduce the repo-wide-glob vector
-- [ ] zsh/`mapfile` caller caveat documented in the runner header (CLAUDE.md hard-rule cross-ref)
-- [ ] `bats` case covers empty-list (no `--fix`, exit 0) and non-empty-list (lints as before)
-- [ ] `shellcheck` clean; `shfmt -d` no diff
-- [ ] `script-review` run on `run-linters.sh`
+- [x] Existing file-level guard (lines 38-41) confirmed to fire on both paths; not duplicated
+- [x] Belt-and-suspenders guard wraps the `--fix` call site so a future refactor cannot reintroduce the repo-wide-glob vector
+- [x] zsh/`mapfile` caller caveat documented in the runner header (CLAUDE.md hard-rule cross-ref)
+- [x] `bats` case covers empty-list (no `--fix`, exit 0) and non-empty-list (lints as before)
+- [x] `shellcheck` clean; `shfmt -d` no diff
+- [x] `script-review` run on `run-linters.sh`
 
 ---
 

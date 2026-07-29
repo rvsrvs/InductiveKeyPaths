@@ -14,6 +14,22 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 7] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Guarantee `run-linters.sh` can never invoke a repo-wide `markdownlint --fix` from an empty file list, close the caller-side zsh/`mapfile` footgun (bug root cause #1), and pin both with a regression test (`ea4be97`).
+
+### Changed
+
+- `.claude/skills/markdown-review/scripts/run-linters.sh` — added a belt-and-suspenders `[[ ${#files[@]} -gt 0 ]]` guard at the mutating `markdownlint-cli2 --fix` call site (folded into the `if command -v … && [[ … -gt 0 ]]` head), so a future refactor that drops or bypasses the existing early guard (lines 38-41, the `c503e5e` file-level `exit 0`) still cannot reintroduce a repo-wide-glob `--fix` from an empty expansion. The former `else` "not installed" branch became an `elif ! command -v …` so the not-installed message only fires when the tool is genuinely absent — never as a silent fall-through on an empty list. Also documented the zsh/`mapfile`-empty-array caller caveat in the runner's header comment, cross-referencing the CLAUDE.md hard rule (the Bash tool runs in zsh, which has no `mapfile`; a caller MUST build the file list with `while IFS= read -r`, never `mapfile`). Per `/plan-review`, the existing file-level guard already closes the corruption vector on both the explicit-args and staged-fallback paths, so it was **not** duplicated; the legitimate zero-args = lint-the-staged-set `exit 0` no-op mode was deliberately kept.
+- `.claude/skills/markdown-review/tests/run-linters.bats` — added two regression cases pinning bug `ea4be97`: (1) an empty file list (via a shimmed `markdownlint-cli2` on `PATH` in a throwaway empty git repo) never invokes `--fix` and exits 0 with the "No markdown files to lint." message; (2) a non-empty explicit list still lints normally (the guard does not block real work). 5/5 pass.
+
+### Build
+
+- N/A (tooling/meta phase — one bash script, one bats suite; no Swift, `Package.swift`, or public API). Gates: `shellcheck --severity=style` clean on `run-linters.sh`; `shfmt -i 4 -ci -d` no diff (the project's canonical bash-format invocation, as used by every prior phase); the markdown-review `run-linters.bats` suite 5/5. `script-review` on `run-linters.sh` → PASS (brew bash-5 shebang, `set -euo pipefail`, stderr for all diagnostics, `$REPO` via `git rev-parse`, read-only/idempotent linter, no route function). `code-review` (Swift-scoped) is N/A — only `.sh`/`.bats` files changed.
+
 ## [Plan (DAG hardening & self-triage) — Phase 6] — 2026-07-29
 
 ### Context
