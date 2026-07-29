@@ -30,4 +30,8 @@ exec bats "$@" \
     "$TESTS_DIR/plan-concurrency.bats" \
     "$TESTS_DIR/plan-store-lock.bats" \
     "$TESTS_DIR/plan-stop-triage.bats" \
-    "$TESTS_DIR/js-syntax-gate.bats"
+    "$TESTS_DIR/js-syntax-gate.bats" \
+    "$TESTS_DIR/assert-bot-identity.bats" \
+    "$TESTS_DIR/block-master-push.bats" \
+    "$TESTS_DIR/plan-land-prep.bats" \
+    "$TESTS_DIR/plan-tag-on-merge.bats"

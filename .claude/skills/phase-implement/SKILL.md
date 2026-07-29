@@ -307,10 +307,11 @@ Then invoke the `phase-ledger` skill to record completion. It flips the phase's
 durable, cross-session resume trace. If that regeneration changed the projected file,
 include it in this phase's commit (amend or fold it in) so the tree stays clean.
 
-### 14. Land the branch and tag if this is the final phase
+### 14. Land the branch to a merge-ready PR
 
-Do **not** create a local tag here. Tagging happens after the PR merges on `master`,
-so the tag lands on the master merge commit — not on the worktree branch.
+Do **not** create a local tag here, do **not** merge, and do **not** push `master`. Claude's
+landing path ends at a merge-ready PR; the maintainer merges, and only then does the bot push
+the annotated tag ref on the master merge commit (`plan-tag-on-merge.sh`, `gh-pr-merge` Step 4).
 
 After recording the phase-ledger entry, invoke `/land-branch`:
 
@@ -321,12 +322,15 @@ After recording the phase-ledger entry, invoke `/land-branch`:
 Pass flags derived from the arguments supplied to this phase-implement invocation:
 
 - `--pause-before-pr` — if the user requested a pause before PR creation
-- `--pause-before-merge` — if the user requested a pause before merge
 - `--pr-title TEXT` — if a custom PR title was requested
 - `--pr-body TEXT` — if a custom PR body was requested
 
-`/land-branch` handles the full pipeline: git-push → gh-pr-create → gh-pr-review → gh-pr-merge.
-If this is the final phase, `gh-pr-merge` creates the annotated tag on the master merge commit.
+(`--pause-before-merge` has been retired: `/land-branch` no longer merges, so it always STOPs at
+a merge-ready PR — the natural stop that flag once requested. If it is supplied, `/land-branch`
+reports the removal notice and continues.)
+
+`/land-branch` handles the pipeline: git-push → gh-pr-create → gh-pr-review → **STOP at a
+merge-ready PR**. It does not merge and does not push `master`.
 
 ### 15. Stop
 

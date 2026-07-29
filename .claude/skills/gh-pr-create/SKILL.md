@@ -39,6 +39,45 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
 
 ## Step 3 — Draft the PR title and body
 
+### Plan-final PR — canonical explicit form (no free-text parse)
+
+If this PR lands a plan (the branch carries `plan-land-prep.sh`'s squash commit), the title is
+**not** drafted or parsed — it is the canonical explicit plan-final form emitted by
+`plan-land-prep.sh`. Reuse the `plan-land-prep.sh` `KEY=value` block (`PLAN_LABEL`, `FINAL_PHASE`,
+`PROSPECTIVE_VERSION`) directly:
+
+**Title** — exactly:
+
+```text
+Plan <PLAN_LABEL> · Phase <FINAL_PHASE> — land <PROSPECTIVE_VERSION>
+```
+
+This matches the squash subject `plan-land-prep.sh` writes, so no downstream step ever parses a
+free-text title to detect the plan or release (kills the `9bdba6a` AI-title-parse class).
+
+**Body** — state the prospective version and that merge is the maintainer's action:
+
+```markdown
+## Summary
+- Lands plan `<PLAN_LABEL>` (final phase <FINAL_PHASE>).
+- <bullet — the primary change this plan delivered>
+
+## Release
+- Prospective version: **<PROSPECTIVE_VERSION>** (computed from `max origin tag + declared bump`,
+  baked into this squash: `Landed:` header, `plans/INDEX.md` row, implementation history).
+- **Merge is the maintainer's action.** Claude does not merge and does not push to `master`.
+  After the maintainer squash-merges, the bot pushes only the annotated tag ref
+  (`plan-tag-on-merge.sh`).
+
+## Test plan
+- [ ] <how to verify the primary change>
+- [ ] <edge case or regression check>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+```
+
+### Non-plan-final PR — drafted form
+
 From the `===COMMITS===`, `===MESSAGES===`, and `===RECENT BASE===` sections the script printed
 (the last shows the repository's recent title style), draft:
 

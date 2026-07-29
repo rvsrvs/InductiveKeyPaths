@@ -163,8 +163,8 @@ Skills grouped by category (canonical groupings in
 | `git-worktree` | Create/manage isolated worktrees for parallel work |
 | `gh-pr-create` | Open a pull request |
 | `gh-pr-review` | Gate CI status and code quality before merge |
-| `gh-pr-merge` | Merge a reviewed PR; tags land on the master merge commit |
-| `land-branch` | Push → PR → review → merge in one pipeline (final-phase landing) |
+| `gh-pr-merge` | Gate a plan-final PR to merge-ready then STOP (Claude never merges); post-merge, the bot pushes only the annotated tag ref on the master merge commit |
+| `land-branch` | Push → PR → review → STOP at a merge-ready PR (final-phase landing; Claude never merges or pushes `master`) |
 
 ### review — Verification
 

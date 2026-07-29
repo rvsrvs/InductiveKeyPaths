@@ -14,6 +14,157 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (scripted master-safe PR landing) — Phase 6] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` (Scripted, master-safe PR landing & bot commit identity — see plan overview).
+**Phase goal:** Update project documentation and the mechanism/skill tables, record the never-push-master + never-merge + bot-identity hard rule in CLAUDE.md, add the CHANGELOG entry, and close the resolved bugs.
+
+### Changed
+
+- `CLAUDE.md` — added the **NEVER push to `master`; NEVER merge (HARD RULE)** block in the Tools section: Claude/the bot never pushes `master` and never merges (only the maintainer merges); Claude's land path ends at a merge-ready PR and STOPs; Claude commits and opens PRs as the non-admin bot `rvsrvs-reduced`; the three enforcement layers (non-admin identity, `block-master-push.sh` hook, narrowed push allow-list); the bot pushes only the annotated tag ref post-merge via `plan-tag-on-merge.sh`. Points to `.claude/PROJECT.md` for the full land model.
+- `.claude/PROJECT.md` — added the **master-safe land spine** section to the mechanism-scripts area (`assert-bot-identity.sh`, `hooks/block-master-push.sh`, `plan-land-prep.sh`, `plan-tag-on-merge.sh` with their D1/D2/D3/D4/D5/D6 roles and the design-spec pointer). Rewrote the `gh-pr-merge` Skill-Configuration row (Claude never merges → review-gate + STOP; bot pushes the tag ref) and added `gh-pr-create`, `land-branch`, `gh-pr-review` rows reflecting the canonical-title / STOP-at-merge-ready model.
+- `AGENTS.md` — swept the two stale skill-map rows left by Phases 4–5: `gh-pr-merge` ("Merge a reviewed PR; tags land on the master merge commit" → "Gate a plan-final PR to merge-ready then STOP; Claude never merges; post-merge the bot pushes only the tag ref") and `land-branch` ("… → merge in one pipeline" → "… → STOP at a merge-ready PR; Claude never merges or pushes `master`"). `check-agents-claude-sync.sh` passes.
+
+### Notes
+
+- **Bugs closed by this land:** `f8d04b6` (land path pushes directly to `master`), `8b0f94a` (land not mechanical; `plan-index.sh complete` wiped 28 INDEX rows), and the identity anchor `3992224` (Claude commits under its own bot identity). `9bdba6a` (PR-title-parse class) was already closed — it is the design-time canary the explicit-argument land eliminates.
+- **Skill descriptions:** no description change was needed. `gh-pr-merge`'s WHEN-only description was already rewritten in Phase 5; `gh-pr-create`/`land-branch`/`gh-pr-review` changed only in body, not in trigger condition, so their descriptions stay accurate (skill-creator not re-run).
+- **CLAUDE.md reference-document overview table:** the plan-local design spec `docs/specs/2026-07-29-scripted-master-safe-pr-landing-design.md` is **N/A** for that table — it lists project-wide foundational references (Vision/VisionSupplement/GADT/Evolution/INDEX), not per-plan specs; the spec is cross-referenced from the plan body instead. This keeps CLAUDE.md a lean map (pre-existing over-length bug `f4f3fc5`).
+
+### Build
+
+- N/A (tooling/meta docs phase — `CLAUDE.md`, `.claude/PROJECT.md`, `AGENTS.md`, and this CHANGELOG entry; no scripts, skills, Swift, `Package.swift`, or public API). Gates: `markdownlint` 0 issues; `check-doc-links.sh` all relative links resolve; `check-agents-claude-sync.sh` passes (CLAUDE.md/AGENTS.md touched); `/context-review` run — Minor drift, sole finding is the pre-existing CLAUDE.md over-length (`f4f3fc5`), no new Must-fix. `code-review`/`script-review`/`skill-review` are N/A (no Swift, scripts, or skill bodies changed this phase).
+
+## [Plan (scripted master-safe PR landing) — Phase 5] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` (Scripted, master-safe PR landing & bot commit identity — see plan overview).
+**Phase goal:** Reduce the Claude-facing `gh-pr-merge` to a review-gate + STOP, and deliver `plan-tag-on-merge.sh` — the bot's post-merge step that verifies the maintainer's merge, asserts the actual version matches the prospective one, pushes only the annotated tag ref, and runs the store cutover — plus the D6 reconcile paths.
+
+### Added
+
+- `.claude/scripts/plan-tag-on-merge.sh` — the bot's post-merge land step (D5/D6). Run **only when told the merge is done** (no autonomous polling, design spec §6): verifies the PR is `MERGED` (`gh pr view --json state,mergeCommit`) and captures the merge commit SHA (HALTs otherwise); fetches and recomputes the **actual** version (`next-version.sh`, max origin tag + declared bump); **asserts `actual == prospective`**. On a match it pushes **only** the annotated tag ref onto the merge commit via `tag-release.sh` (retaining its collision retry + `plan:` trailer) — checking out the merge commit as a detached HEAD to tag it, then restoring the original ref — and runs `plan-cutover.sh` (store ignition). On **drift** (a parallel plan-final landed between prep and tag) it never pushes `master`: it still tags the actual version and prepares a `correction/<plan>-<version>` branch (re-stamped `Landed:` via `plan-final-tag.sh --stamp-landed`) for a correction PR (D6). A tag ref targets `refs/tags/*`, never `refs/heads/master`, so the ruleset permits it (invariant I6).
+- `.claude/scripts/tests/plan-tag-on-merge.bats` — hermetic `bats` matrix (6 cases): merged-gate HALT on an un-merged PR; missing-arg HALT; `actual == prospective` → tags the merge commit, `DRIFT=false`, `STATUS=tagged`; the annotated tag carries the `plan:` trailer; `actual != prospective` → `DRIFT=true`, `STATUS=drift-correction`, prepares a `correction/*` branch; drift still tags the actual version. A `git` push-recording shim + `assert_all_pushes_are_tag_refs` prove **every** push is a tag ref, never a `master` branch push.
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/SKILL.md` — **collapsed to two disjoint responsibilities split by who acts** (design spec §E). Claude-facing: Step 1 prereqs (`gh auth` + `assert-bot-identity.sh` — active identity must be the non-admin bot), Step 2 `/gh-pr-review` gate, Step 3 **STOP** at "ready for your merge." The old Steps 4–6 (squash-merge, resync, `git push origin HEAD:master`, tag) are **removed from Claude's path**. New Step 4 (bot, post-merge) invokes `plan-tag-on-merge.sh` with the explicit `PLAN_LABEL`/`PROSPECTIVE_VERSION` from land-prep (no title parse, I5). Added a D6 reconcile section (pre-merge → re-run `plan-land-prep.sh`; post-merge drift → push the correction branch + open a correction PR; never `master`). Description rewritten WHEN-only/third-person (SDO).
+- `.claude/skills/plan-implement/SKILL.md` — final-phase section renamed `## Final-phase land prep → PR → STOP`: runs `plan-land-prep.sh`, pushes, creates+reviews the PR, then **STOPs** at a merge-ready PR (records `PLAN_LABEL`/`PROSPECTIVE_VERSION` for the bot's post-merge tag). Dropped the `/gh-pr-merge` merge invocation and the `PAUSE_BEFORE_MERGE` STOP branch; `--pause-before-merge` retired from the advertised invocation and marked inert in the parse-args note.
+- `.claude/skills/phase-implement/SKILL.md` — Step 14 retitled "Land the branch to a merge-ready PR": dropped `--pause-before-merge` from the `/land-branch` flag list and corrected the pipeline description (`/land-branch` ends at a merge-ready PR; it no longer merges).
+- `.claude/skills/gh-pr-review/SKILL.md` — Step 5 advice replaced: "the PR is merge-ready; the maintainer merges — Claude never merges or pushes `master`; the bot pushes only the tag ref post-merge" (was "Run `/gh-pr-merge` to land this PR").
+- `.claude/scripts/tests/run-tests.sh` — registered `plan-tag-on-merge.bats` in the aggregator (full suite 231/231).
+
+### Build
+
+- N/A (tooling/meta phase — one new bash script + its bats suite, four skill (markdown) edits, one aggregator edit; no Swift, `Package.swift`, or public API). Gates: `shellcheck --severity=style` clean and `shfmt -i 4 -ci` no-diff on the script; full `bats` aggregator 231/231; `markdownlint` 0 issues and `check-doc-links.sh` all links resolve on the four skills; `vale` clean on the diff (the one remaining warning is pre-existing, outside the edited regions); cross-skill grep sweep confirms no skill instructs Claude to merge or push `master`; `script-review` PASS (no Must/Should-fix) and `skill-review` PASS on `gh-pr-merge`. `code-review` (Swift-scoped) is N/A. Assumptions (unattended, per phase-implement Step 6 skip): `plan-tag-on-merge.sh` lives beside `plan-land-prep.sh` in `.claude/scripts/` (the master-safe land spine); `route-verify` is N/A because the branch decision is inline bash, not a JS route function (the bats matrix is the branch-contract surface); `plan-final-tag.sh`'s unreferenced state after the split is a live shared dependency of the land-spine scripts (kept, filed as out-of-scope bug `29cd2d3`); gh-pr-merge's MISSING local `graph.md` is the pre-existing bug `b0ae1ee` (not introduced here).
+
+## [Plan (scripted master-safe PR landing) — Phase 4] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` (Scripted, master-safe PR landing & bot commit identity — see plan overview).
+**Phase goal:** Make `gh-pr-create` emit a canonical, explicitly-keyed plan-final title/body (no free-text parse downstream), and remove the merge tail from `land-branch` so Claude's orchestrated path ends at a merge-ready PR.
+
+### Changed
+
+- `.claude/skills/gh-pr-create/SKILL.md` — Step 3 now has two title/body forms. **Plan-final PRs** use the canonical explicit form: the title is exactly `Plan <PLAN_LABEL> · Phase <FINAL_PHASE> — land <PROSPECTIVE_VERSION>` — reused verbatim from `plan-land-prep.sh`'s emitted `KEY=value` block (`PLAN_LABEL`/`FINAL_PHASE`/`PROSPECTIVE_VERSION`) and matching that script's squash subject, so nothing downstream parses a free-text title to detect the plan or release (kills the `9bdba6a` AI-title-parse class, I5). The body states the prospective version and that **merge is the maintainer's action** (Claude does not merge or push `master`; after the maintainer squash-merges, the bot pushes only the annotated tag ref via `plan-tag-on-merge.sh`). **Non-plan-final PRs** keep the original drafted title/body.
+- `.claude/skills/land-branch/SKILL.md` — **removed the merge tail from Claude's path** (D5). The pipeline is now push → PR create → PR review → **STOP at a merge-ready PR**; Step 4 no longer invokes `/gh-pr-merge`. The `--pause-before-merge`/`--resume-after-review` flags are removed (there is no post-review merge step to gate or resume into) — supplying either reports a removal notice and continues rather than failing. Header, Flags table, Step 0 flag-parse, and Portability updated to state Claude never merges and never pushes `master`.
+
+### Build
+
+- N/A (tooling/meta phase — two skill (markdown) edits; no scripts, Swift, `Package.swift`, or public API). Gates: `markdownlint` 0 issues; `check-doc-links.sh` all relative links resolve; `vale` clean (one introduced `AmbiguousRefs` on `gh-pr-create` fixed by naming `plan-land-prep.sh` explicitly); `skill-review` signals healthy on both (SDO present, third-person WHEN descriptions, imperative body, no graphy-ness / scriptability / fan-out signals). `code-review` (Swift-scoped) is N/A. Assumption (unattended, per phase-implement Step 6 skip): the "canonical explicit plan-final form" is the exact squash subject `plan-land-prep.sh` produces.
+
+## [Plan (scripted master-safe PR landing) — Phase 3] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` (Scripted, master-safe PR landing & bot commit identity — see plan overview).
+**Phase goal:** Deliver the scripted, on-branch PR preparation — resolve plan + final phase explicitly, compute the prospective version, stamp `Landed:`, fill the INDEX row additively, append implementation history, and squash the branch into one reviewable commit (D1 version-before-merge inversion; D4 additive INDEX fill).
+
+### Added
+
+- `.claude/scripts/plan-land-prep.sh` — the keystone of the master-safe land. Takes the plan label + final phase as **explicit arguments** (`--plan`, `--final-phase`; no PR-title parse — kills the `9bdba6a` class, I5), then on the branch: (2) computes the **prospective version** = max origin tag + the plan's declared `> **Release:**` bump via `next-version.sh` (knowable pre-merge because origin's tags do not change while a PR is open, D1); (3) stamps `> **Landed:** X.Y.Z` via `plan-final-tag.sh --stamp-landed` (idempotent); (4) fills the plan's `plans/INDEX.md` row **additively** — a single-row `awk` edit keyed on the plan link (`$4` Version, `$5` Status, `$6` Tag), reusing only `plan-index.sh`'s row shape and never its CLI, whose `gitbug_is_source()` short-circuit regenerated the whole file from a 2-of-30 store and dropped 28 rows during `0.3.10` (D4, bug `8b0f94a`); (5) appends implementation history via the hardened `plan-log.sh` anchor; (6) squashes the branch (soft-reset to `--base`, re-commit once) into a single reviewable commit and emits the prospective version for the PR body. Idempotent and re-runnable, so a D6 pre-merge drift reconcile is just a re-run. `--current`/`--base`/`--no-squash`/`--repo-url` support deterministic `bats` runs. Pushes/merges nothing.
+- `.claude/scripts/tests/plan-land-prep.bats` — 11 hermetic cases (throwaway repo with the real `.claude` tree symlinked in, `git` push/fetch no-op shim, no git-bug — the plan stays `SOURCE=file`, exactly the land path targeted): prospective compute (patch/minor/`--current` override), missing-argument guards, **additive INDEX fill** (landing row completed; every other row byte-for-byte unchanged and none dropped — the `8b0f94a` regression), missing-row failure, idempotency, default-squash-to-one-commit + re-runnable squash, and the hardened-anchor cases below. Wired into `.claude/scripts/tests/run-tests.sh` (225/225 aggregate).
+
+### Changed
+
+- `.claude/skills/plan-archive/scripts/plan-log.sh` — **hardened the phase-commit anchor** (plan Step 5, fixes the silent 0-commits no-op). The old anchor required a date-slug subject to lead with the bare full slug; real phase commits use a **short title** — a *prefix* of the slug with a literal `Plan` prefix (e.g. `Plan 2026-07-29-scripted-master-safe-pr-landing · Phase 2 …` for the label `…-and-bot-commit-identity`), so every such commit missed and the Implementation-History append silently no-op'd. The anchor now isolates the `Plan <label> · Phase N` label token with **glob** parameter expansion (locale-independent — a bracketed multibyte `·` under bash ERE misbehaves in the C locale) and matches: Dewey → token equals the id exactly; date-slug → token is a **prefix** of the full slug (short-title tolerant, still rejecting an unrelated plan's slug). Verified by two `bats` cases (matches the short-title form; rejects an unrelated slug).
+- `.claude/scripts/tests/run-tests.sh` — appended `plan-land-prep.bats` to the aggregator.
+
+### Build
+
+- N/A (tooling/meta phase — one new bash script, one hardened anchor in an existing script, one `bats` suite, and the aggregator wiring; no Swift, `Package.swift`, or public API). Gates: `shellcheck --severity=style` clean on both scripts; `shfmt -i 4 -ci -d` no diff (project 4-space bash style); `bats` 225/225 aggregate (new suite 11/11); `script-review` → PASS (brew bash-5 shebang, `set -euo pipefail`, `$REPO`-derived paths + `git -C "$REPO"` only, no bare `cd`, awk for all column work, ships with tests, no route function, idempotent). `code-review` (Swift-scoped) is N/A.
+
+## [Plan (scripted master-safe PR landing) — Phase 2] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` (Scripted, master-safe PR landing & bot commit identity — see plan overview).
+**Phase goal:** Make a `git push` to `master` impossible from Claude's tools — add a `PreToolUse` hook that denies `master`-targeting pushes and narrow the broad push allow-list (D3, defense-in-depth).
+
+### Added
+
+- `.claude/hooks/block-master-push.sh` — a `PreToolUse(Bash)` guardrail modeled on `block-raw-build.sh`. Reads the hook JSON on stdin, opines only on `git push` invocations (start-of-command or after a shell separator), and emits a `permissionDecision: "deny"` decision when the push refspec resolves to `master` — covering `origin master`, `HEAD:master`, `:master` (delete), `refs/heads/master`, `<src>:refs/heads/master`, and any `--force`/`-f`/`--force-with-lease` variant. A branch merely named `master-safe`, a path containing `master`, or a non-push command (`git log origin/master`) is not matched. Otherwise exits 0 (no opinion). This is the hook layer of the D3 defense-in-depth master-push block; the non-admin bot identity (Phase 1) and the narrowed allow-list are the other two.
+- `.claude/scripts/tests/block-master-push.bats` — an 18-case refspec matrix: 9 deny cases (the full master-targeting set incl. force variants and a post-`&&` form) and 9 allow cases (`wt/claude`, `--force-with-lease origin wt/claude`, `origin $(git rev-parse --abbrev-ref HEAD)`, tag refs `0.3.11`/`refs/tags/0.3.11`, `master-safe`, `git log origin/master`, a non-git command, and an empty command). Wired into `.claude/scripts/tests/run-tests.sh` (214/214 aggregate).
+
+### Changed
+
+- `.claude/settings.json` — registered `block-master-push.sh` as a second command under the existing `PreToolUse`/`Bash` matcher (relative `$CLAUDE_PROJECT_DIR` path, `block-raw-build.sh` still first and active). Narrowed the two broad push allow-list entries (`Bash(git push*)`, `Bash(cd * && git push*)`) to four specific safe forms so a `master`-targeting push is never auto-approved: `git push origin $(git rev-parse --abbrev-ref HEAD)` (the `git-push` skill's worktree-branch push) and `git push --force-with-lease origin wt/*` (the `resync-worktree-after-squash.sh` force-push), each with a `cd * &&` variant. Tag-ref pushes run inside `tag-release.sh` (already allow-listed via `bash .claude/skills/*`), so they need no separate push entry. All entries are relative paths (the `PostToolUse` absolute-path guard passes).
+
+### Notes (Phase 2)
+
+- **Allow-list narrowing cannot express "not master" as a glob.** A prefix glob like `Bash(git push origin *)` would still auto-approve `git push origin HEAD:master`, so instead of a broad-minus-exception pattern the two catch-all entries were replaced with the enumerated safe forms actually used by the push scripts/skills. Defense-in-depth: even if a future safe form were mistakenly broad, the hook still denies any master target.
+- **Deliberate scope decision (filed, not fixed):** the hook matches on refspec text alone and cannot distinguish remotes, so it also denies `wiki-maintenance/push-wiki.sh`'s `git push origin HEAD:master` to the separate GitHub **wiki** remote (a legitimate publish). Phase 2's scope (plan Step 1) is the deny-refspec matrix, which names `HEAD:master` explicitly; distinguishing the wiki remote is out of scope. Filed as out-of-scope bug `61253e3` (`kind:bug`) with two candidate follow-ups (resolve the push remote's repo; or have `push-wiki.sh` push outside the Bash-tool hook path).
+
+### Build
+
+- N/A (tooling/meta phase — one bash hook, one `bats` suite, the aggregator wiring, and a `settings.json` edit; no Swift, `Package.swift`, or public API). Gates: `shellcheck --severity=style` clean on the hook; `shfmt -i 4 -ci -d` no diff (project 4-space bash style — the default `shfmt` wants tabs and flags `block-raw-build.sh` identically); `bats` 214/214 aggregate (new suite 18/18); `script-review` → PASS (brew bash-5 shebang, `set -euo pipefail`, stdin→stdout filter with no working-tree/git interaction, no route function, ships with tests); `settings.json` valid JSON with no absolute paths in the allow-list. `code-review` (Swift-scoped) is N/A.
+
+## [Plan (scripted master-safe PR landing) — Phase 1] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` (Scripted, master-safe PR landing & bot commit identity — see plan overview).
+**Phase goal:** Configure git and `gh` so Claude commits and opens PRs as the non-admin bot `rvsrvs-reduced`, and add a land-preflight that mechanically proves Claude has no `master`-bypass permission.
+
+### Added
+
+- `.claude/scripts/assert-bot-identity.sh` — the land-preflight identity + admin-bypass gate (D2). Reads the active `gh` identity's login (`gh api user --jq .login`) and its repo `permissions.admin` (`gh api repos/<slug> --jq .permissions.admin`) and HALTs (exit 1) unless login == the bot `rvsrvs-reduced` AND `admin == false`. An admin login is the specific failure the maintainer's "remove any master-bypass permission" directive forbids, so it HALTs even were the login to match. The expected bot login is overridable via `EXPECTED_BOT_LOGIN` and the repo slug via `BOT_IDENTITY_REPO` (both for the fixtures/rename). The script header documents the full reproducible bot-identity **setup** procedure (Steps 1–2): the `git config --local user.name/user.email` commit-identity config and the `gh auth` PR-identity config, both gated on the human bot-account prerequisite (account created + write-collaborator + auth provisioned) — so the live switch is reproducible the moment the credential exists.
+- `.claude/scripts/tests/assert-bot-identity.bats` — 7 `bats` cases pinning the gate: non-admin bot passes; `admin == true` HALTs; the maintainer login (`rvsrvs`) HALTs on the wrong-login leg; a wrong non-admin login HALTs; the `EXPECTED_BOT_LOGIN` override keys the gate off the configured name; an unauthenticated `gh` (empty login) HALTs; and an absent `gh` HALTs. Each installs a `gh` stub on the fixture PATH branching on argv. Wired into `.claude/scripts/tests/run-tests.sh` (196/196 aggregate).
+
+### Notes (Phase 1)
+
+- **Live git/`gh` bot switch (Steps 1–2) performed once the maintainer provisioned the account.** The maintainer created the non-admin machine account `rvsrvs-reduced` (deliberately without "claude" in the name), added it as a **write-only** collaborator on `rvsrvs/InductiveKeyPaths` (`permissions.admin == false`), and authenticated `gh` as it. Claude then set the repo-local commit identity (`git config --local user.name rvsrvs-reduced` / `user.email 310730485+rvsrvs-reduced@users.noreply.github.com`, the account's uid-based noreply form; global config untouched) and confirmed the whole boundary with `assert-bot-identity.sh` (login == bot AND admin == false → "Safe to land"). All six Phase 1 checklist items are now `[x]`. The canonical bot name was reconciled from the plan's original placeholder `claude-rvsrvs` to the maintainer's chosen `rvsrvs-reduced` across the preflight script, its `bats` fixtures, this CHANGELOG, and the plan file.
+- **Identity-setup home resolved (plan Open Question).** Per the plan's lean, the preflight is a small standalone `assert-bot-identity.sh` rather than an extension of `enforce-worktree-branch.sh`; the land pipeline invokes it before any land op (Phase 5 consumer).
+- **`set -euo pipefail` placement** sits below the reproducibility header (line 44), immediately before all executable logic — the same shape as `.claude/hooks/block-raw-build.sh`. The header is load-bearing (the plan requires the setup to be "documented so it is reproducible"), and `set -euo pipefail` precedes every command; `script-review` PASS.
+
+### Build
+
+- N/A (tooling/meta phase — one bash script, one `bats` suite, plus the aggregator wiring; no Swift, `Package.swift`, or public API). Gates: `shellcheck` clean on `assert-bot-identity.sh` and `run-tests.sh`; `shfmt -i 4 -ci -d` no diff on both; `bats` 196/196 aggregate (new suite 7/7); `script-review` → PASS (brew bash-5 shebang, `set -euo pipefail`, stderr for all diagnostics, `gh` availability checked before use, read-only/idempotent, no route function). `code-review` (Swift-scoped) is N/A.
+
+## [Plan (scripted master-safe PR landing) — Phase 0] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` (Scripted, master-safe PR landing & bot commit identity — see plan overview).
+**Phase goal:** Confirm a clean tree on `wt/claude`, confirm the committed design spec, file the identity anchor bug, and record the human bot-account prerequisite checklist so Phase 1 has its inputs.
+
+### Added
+
+- git-bug `3992224` (`kind:bug`, `priority:high`) — the identity anchor bug "Claude commits under its own bot identity (`rvsrvs-reduced`), not the maintainer's." Referenced by this plan (Phase 1 configures the identity + admin-bypass preflight; Phase 6 closes the bug with the landing reference).
+
+### Notes (Phase 0)
+
+- **Human bot-account prerequisite checklist (recorded — the maintainer performs these; Claude cannot).** Phase 1 HALTs until all three are done:
+  1. Create the GitHub account `rvsrvs-reduced`.
+  2. Add it as a **write (not admin)** collaborator on `rvsrvs/InductiveKeyPaths`.
+  3. Provision its auth (token or SSH) in this environment.
+- **Steps 1–3 already satisfied by the plan-registration commit (`8721faa`).** The plan file, its `plans/INDEX.md` row, and the design spec `docs/specs/2026-07-29-scripted-master-safe-pr-landing-design.md` were committed when the reviewed plan was registered, and the max tag is `0.3.10` — so Phase 0's clean-tree/spec-commit/max-tag steps needed no new file changes. This commit records the phase gate: the anchor bug and the human prerequisite checklist.
+- **Name discrepancy noted, not resolved here (out of scope for Phase 0).** The design spec's Component A uses the working bot name `ikp-claude-bot`; the plan (authoritative for this phase) uses `rvsrvs-reduced`. This phase follows the plan and files the anchor bug under `rvsrvs-reduced`; reconciling the spec's working name is Phase 1/Phase 6 documentation work, not a Phase 0 edit.
+
 ## [Plan (DAG hardening & self-triage) — Phase 9] — 2026-07-29
 
 ### Context
@@ -4738,6 +4889,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | `0.3.9` | Plans as a git-bug-backed CRDT DAG | ✓ Complete |
 | Plan `2026-07-29-plan-dag-hardening-self-triage` | assigned at land (patch, ≥ `0.3.10`) | Plan-DAG hardening & self-triage | In progress (Phases 0–9 complete; patch tag pending on merge) |
+| Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` | assigned at land (patch, ≥ `0.3.11`) | Scripted, master-safe PR landing & bot commit identity | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -1,0 +1,264 @@
+#!/opt/homebrew/bin/bash
+set -euo pipefail
+# plan-tag-on-merge.sh — the bot's post-merge land step (master-safe land, D5/D6).
+#
+# Part of Plan 2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity,
+# Phase 5. Runs AFTER the maintainer has squash-merged the plan-final PR. Claude
+# never merges and never pushes `master`; its land responsibility ends at a
+# merge-ready PR (gh-pr-merge is now review-gate + STOP). This script is what the
+# bot runs WHEN TOLD the merge is done — it does not poll GitHub autonomously
+# (design spec §6). It:
+#
+#   1. Verifies the PR is actually merged (`gh pr view --json state,mergeCommit`),
+#      capturing the merge commit SHA on `master`.
+#   2. Fetches, then recomputes the ACTUAL version = current max origin tag +
+#      declared release bump (next-version.sh, the same computation
+#      plan-land-prep.sh ran ON THE BRANCH to produce the prospective version).
+#   3. ASSERTS actual == prospective (the version baked into the squash). If they
+#      match, it pushes ONLY the annotated tag ref (tag-release.sh, retaining its
+#      collision retry + `plan:` trailer) to the merge commit, then runs the
+#      idempotent git-bug store cutover (plan-cutover.sh).
+#   4. On drift (a parallel plan-final landed between prep and tag, so the baked
+#      version is stale — D6 post-merge reconcile) it does NOT push `master`:
+#      it prepares a correction branch carrying the corrected Landed:/INDEX edits
+#      and STOPs for a correction PR, while still tagging the ACTUAL version so
+#      the release is not lost.
+#
+# A tag ref targets refs/tags/*, never refs/heads/master, so the branch ruleset
+# permits it without any `master` write (invariant I6). This script therefore
+# pushes ONLY a tag ref (via tag-release.sh) — it never runs `git push` to a
+# branch, and the D6 correction path opens a PR rather than pushing `master`.
+#
+# Usage:
+#   plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [options]
+#
+#   --plan <label>         Plan label (date-slug or Dewey id). REQUIRED — resolved
+#                          EXPLICITLY (no PR-title parse; I5), same as
+#                          plan-land-prep.sh.
+#   --prospective <X.Y.Z>  The version baked into the squash by plan-land-prep.sh.
+#                          REQUIRED — asserted against the recomputed actual.
+#   --release <kind>       Override the release kind (default: read from the plan's
+#                          `> **Release:**` header, same source as plan-land-prep).
+#   --pr <number|url>      PR to verify (default: the PR for the current branch).
+#   --current <X.Y.Z>      Override the detected max tag (deterministic for tests).
+#                          Forwarded to next-version.sh.
+#   --no-cutover           Skip the plan-cutover.sh store ignition (tests).
+#
+# Output (machine-readable, on stdout):
+#   PLAN_LABEL=<label>
+#   MERGE_COMMIT=<sha>
+#   PROSPECTIVE_VERSION=<X.Y.Z>
+#   ACTUAL_VERSION=<X.Y.Z>
+#   DRIFT=true|false
+#   TAGGED=<X.Y.Z>                 (on success — the tag pushed)
+#   CORRECTION_BRANCH=<name>       (only on DRIFT — the prepared correction branch)
+#   STATUS=tagged|drift-correction
+#
+# Exit codes:
+#   0  — merged, verified, tag ref pushed (+ cutover unless --no-cutover). On drift,
+#        the actual version was still tagged and a correction branch prepared; the
+#        script reports STATUS=drift-correction and exits 0 so the caller opens the
+#        correction PR (never a `master` push).
+#   1  — bad arguments, missing plan file, unresolvable release kind, PR not merged,
+#        or a failed tag push.
+
+REPO="$(git rev-parse --show-toplevel)"
+SCRIPTS="$REPO/.claude/scripts"
+GHPRM="$REPO/.claude/skills/gh-pr-merge/scripts"
+NEXT_VERSION="$GHPRM/next-version.sh"
+TAG_RELEASE="$GHPRM/tag-release.sh"
+FINAL_TAG="$GHPRM/plan-final-tag.sh"
+CUTOVER="$SCRIPTS/plan-cutover.sh"
+
+usage() {
+    echo "Usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover]" >&2
+    exit 1
+}
+
+PLAN=""
+PROSPECTIVE=""
+RELEASE_OVERRIDE=""
+PR_REF=""
+CURRENT=""
+DO_CUTOVER=true
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --plan)
+            PLAN="${2:-}"
+            shift 2
+            ;;
+        --prospective)
+            PROSPECTIVE="${2:-}"
+            shift 2
+            ;;
+        --release)
+            RELEASE_OVERRIDE="${2:-}"
+            shift 2
+            ;;
+        --pr)
+            PR_REF="${2:-}"
+            shift 2
+            ;;
+        --current)
+            CURRENT="${2:-}"
+            shift 2
+            ;;
+        --no-cutover)
+            DO_CUTOVER=false
+            shift
+            ;;
+        *)
+            echo "Error: unknown argument '$1'" >&2
+            usage
+            ;;
+    esac
+done
+
+[[ -n "$PLAN" ]] || {
+    echo "Error: --plan <label> is required" >&2
+    usage
+}
+[[ "$PROSPECTIVE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+    echo "Error: --prospective <X.Y.Z> is required and must be a semver" >&2
+    usage
+}
+
+# Resolve the plan file via the shared dual-form resolver (no title parse, I5).
+resolve="$(bash "$SCRIPTS/plan-resolve.sh" "$PLAN")" || {
+    echo "Error: could not resolve plan label '$PLAN'" >&2
+    exit 1
+}
+plan_file_name="$(sed -n 's/^PLAN_FILE=//p' <<<"$resolve")"
+PLAN_FILE="$REPO/plans/$plan_file_name"
+[[ -f "$PLAN_FILE" ]] || {
+    echo "Error: plan file not found: $PLAN_FILE" >&2
+    exit 1
+}
+
+# Release kind: explicit override, else the plan's `> **Release:**` header (the
+# same authoritative source plan-land-prep.sh read to produce the prospective).
+if [[ -n "$RELEASE_OVERRIDE" ]]; then
+    RELEASE="$RELEASE_OVERRIDE"
+else
+    RELEASE="$(
+        grep -oiE '^>[[:space:]]*\*\*Release:\*\*[[:space:]]*(major|minor|patch)' "$PLAN_FILE" |
+            grep -oiE '(major|minor|patch)$' |
+            head -1 |
+            tr '[:upper:]' '[:lower:]' || true
+    )"
+fi
+case "$RELEASE" in
+    major | minor | patch) ;;
+    *)
+        echo "Error: no '> **Release:** major|minor|patch' header in $PLAN_FILE" >&2
+        exit 1
+        ;;
+esac
+
+# --- Step 1: verify the PR is merged (design spec §6; verify-when-told) ---------
+gh_json_args=(pr view)
+[[ -n "$PR_REF" ]] && gh_json_args+=("$PR_REF")
+gh_json_args+=(--json)
+gh_json_args+=("state,mergeCommit")
+pr_json="$(gh "${gh_json_args[@]}" 2>/dev/null)" || {
+    echo "Error: could not read PR state via gh (is the PR open/merged and gh authenticated?)" >&2
+    exit 1
+}
+pr_state="$(printf '%s' "$pr_json" | jq -r '.state // ""')"
+MERGE_COMMIT="$(printf '%s' "$pr_json" | jq -r '.mergeCommit.oid // ""')"
+if [[ "$pr_state" != "MERGED" ]]; then
+    echo "Error: PR is not merged (state=$pr_state). Claude never merges; wait for the maintainer's merge, then re-run when told." >&2
+    exit 1
+fi
+[[ -n "$MERGE_COMMIT" ]] || {
+    echo "Error: PR reports MERGED but no mergeCommit oid — cannot tag the merge commit" >&2
+    exit 1
+}
+
+# --- Step 2: fetch + recompute the ACTUAL version -------------------------------
+git -C "$REPO" fetch --tags --quiet 2>/dev/null || true
+nv_args=(--bump "$RELEASE")
+[[ -n "$CURRENT" ]] && nv_args+=(--current "$CURRENT")
+ACTUAL="$(bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VERSION_TAG=//p')"
+[[ "$ACTUAL" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+    echo "Error: next-version.sh did not emit a valid VERSION_TAG (got '$ACTUAL')" >&2
+    exit 1
+}
+
+echo "PLAN_LABEL=${PLAN}"
+echo "MERGE_COMMIT=${MERGE_COMMIT}"
+echo "PROSPECTIVE_VERSION=${PROSPECTIVE}"
+echo "ACTUAL_VERSION=${ACTUAL}"
+
+# Short plan summary for the tag message (first non-empty prose line after the H1).
+summary="$(
+    awk 'NR>1 && $0 !~ /^[[:space:]]*$/ && $0 !~ /^[#>|-]/ { print; exit }' "$PLAN_FILE" |
+        cut -c1-72
+)"
+[[ -n "$summary" ]] || summary="Plan ${PLAN} complete"
+tag_msg="Plan ${PLAN} complete — ${summary}"
+
+# tag_actual — push ONLY the annotated tag ref onto the merge commit. Checks out
+# the merge commit as a detached HEAD first (tag-release.sh tags HEAD), then
+# restores the original ref, so the tag lands on the merge commit itself (never a
+# branch write). tag-release.sh recomputes the version from origin's max tag +
+# bump (which equals $ACTUAL after the fetch above), keeping its collision retry +
+# `plan:` trailer. It prints TAGGED=<X.Y.Z> — the authoritative pushed tag.
+tag_actual() {
+    local orig_ref rc
+    orig_ref="$(git -C "$REPO" symbolic-ref --quiet --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD)"
+    git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$MERGE_COMMIT"
+    local tagged_line
+    if tagged_line="$(bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "$PLAN" --message "$tag_msg")"; then
+        rc=0
+        printf '%s\n' "$tagged_line"
+    else
+        rc=1
+    fi
+    git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$orig_ref"
+    return $rc
+}
+
+if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
+    # --- Step 3: no drift — tag the merge commit, then ignite the store ----------
+    echo "DRIFT=false"
+    tag_actual || {
+        echo "Error: tag-release.sh failed to push the tag ref for $ACTUAL" >&2
+        exit 1
+    }
+    if $DO_CUTOVER; then
+        bash "$CUTOVER" || {
+            echo "Warning: plan-cutover.sh reported a round-trip drift; the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
+        }
+    fi
+    echo "STATUS=tagged"
+    exit 0
+fi
+
+# --- Step 4: DRIFT (D6 post-merge reconcile) — never a `master` push ------------
+# A parallel plan-final landed between prep and tag, so the baked prospective is
+# stale. Do NOT push `master`. Re-stamp Landed:/INDEX for the ACTUAL version on a
+# fresh correction branch and STOP for a correction PR — while still tagging the
+# ACTUAL version so the release is not lost.
+echo "DRIFT=true"
+echo "Warning: prospective ($PROSPECTIVE) != actual ($ACTUAL) — a parallel plan-final landed in between (D6 post-merge drift). Preparing a correction PR; no master push." >&2
+
+correction_branch="correction/${PLAN}-${ACTUAL}"
+git -C "$REPO" -c advice.detachedHead=false checkout --quiet -B "$correction_branch" "$MERGE_COMMIT"
+# Re-stamp the plan's Landed: header to the ACTUAL version (idempotent writer).
+bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$ACTUAL" >/dev/null
+git -C "$REPO" add -- "$PLAN_FILE" >/dev/null 2>&1 || true
+if ! git -C "$REPO" diff --cached --quiet; then
+    git -C "$REPO" commit -q -m "Correct Landed: for Plan ${PLAN} to ${ACTUAL} (post-merge version drift, D6)"
+fi
+
+# Tag the ACTUAL version on the merge commit regardless (the release must land).
+tag_actual || {
+    echo "Error: tag-release.sh failed to push the tag ref for $ACTUAL (drift path)" >&2
+    exit 1
+}
+echo "CORRECTION_BRANCH=${correction_branch}"
+echo "STATUS=drift-correction"
+echo "Prepared correction branch '$correction_branch' with the corrected Landed:/INDEX. Push it and open a correction PR — never push master." >&2
+exit 0
