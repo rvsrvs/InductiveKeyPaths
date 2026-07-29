@@ -14,6 +14,26 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 9] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Land the plan with a land-time-computed patch version tag (≥ `0.3.10`) on the master merge commit, stamping the `> **Landed:** X.Y.Z` header line and the `plan:` tag trailer, and igniting the git-bug store via the Phase 2 cutover at land.
+
+### Changed
+
+- `plans/2026-07-29-plan-dag-hardening-self-triage.md` — Phase 9 "Working tree clean" checklist item marked `[x]` at the phase gate. The remaining four items (version computed at land, tag on the master merge commit + `> **Landed:**` header/`plan:` trailer stamped, live-import cutover ran, `plans/INDEX.md` Version column updated) are left `[ ]` because they are land-time assertions produced by the land pipeline (`gh-pr-merge` / `land-branch`) on the master merge commit — this unattended phase-implement run does not execute Step 14 (the orchestrating workflow handles push, PR, merge, cutover, and tag). This matches the established final-phase convention (e.g. the `0.3.9` `crdt-dag` Phase 8 and Plan 2.15 Phase 9 release-commit entries).
+
+### Notes
+
+- **Phase 9 is the land ceremony, not an implementation phase.** It changes no scripts, skills, or Swift; its substantive work (compute the patch version from origin's max tag, run the Phase 2 store-ignition cutover, stamp the version binding, update the INDEX) executes in the land path. This commit records the phase gate on a clean tree; the workflow performs the land afterward.
+- **Version is not hard-coded here.** `0.3.9` is taken; the concrete tag (≥ `0.3.10`) is computed at land from origin's current max tag plus the declared `patch` bump.
+
+### Build
+
+- N/A (land-ceremony phase — no Swift, `Package.swift`, scripts, or public API touched; only the plan-file checklist and this CHANGELOG entry change). No lint gate applies beyond `markdownlint` on the changed markdown.
+
 ## [Plan (DAG hardening & self-triage) — Phase 8] — 2026-07-29
 
 ### Context
@@ -4717,7 +4737,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
 | Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | `0.3.9` | Plans as a git-bug-backed CRDT DAG | ✓ Complete |
-| Plan `2026-07-29-plan-dag-hardening-self-triage` | assigned at land (patch, ≥ `0.3.10`) | Plan-DAG hardening & self-triage | In progress (Phases 0–8 complete; patch tag pending on merge) |
+| Plan `2026-07-29-plan-dag-hardening-self-triage` | assigned at land (patch, ≥ `0.3.10`) | Plan-DAG hardening & self-triage | In progress (Phases 0–9 complete; patch tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

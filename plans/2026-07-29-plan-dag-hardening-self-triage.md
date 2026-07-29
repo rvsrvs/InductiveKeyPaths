@@ -529,7 +529,7 @@ Phase 8 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Working tree clean
+- [x] Working tree clean
 - [ ] Version computed at land (patch bump ≥ `0.3.10`); not hard-coded
 - [ ] Tag on the master merge commit; `> **Landed:**` header + `plan:` tag trailer stamped
 - [ ] Live-import cutover ran at land; store populated (`kind:plan` non-empty; `SOURCE=gitbug`)
