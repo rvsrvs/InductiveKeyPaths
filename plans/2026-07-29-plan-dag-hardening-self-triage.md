@@ -314,13 +314,13 @@ Phase 0 checklist all `[x]` (independent of Phases 1–2).
 
 ### Checklist
 
-- [ ] `af2bd3c` repoint present: no `.claude/progress` reference in `plan-implement.js`; Discover uses the plan-file checklist; commit-verify gates on the `Phase N` commit + clean tree
-- [ ] Verified by — a `route-verify` fixture (or workflow parse check) asserts the STOP branch's output carries the phase agent's final handoff message
-- [ ] Verified by — a fixture/parse check asserts Discover marks a fully-`[x]` phase complete (skips it) and a not-fully-`[x]` phase incomplete
-- [ ] If a workflow `.js` changed: `node --check` passes (blocking parse gate)
-- [ ] `workflow-review` run on the changed workflow `.js` (unconditional code-review-category gate whenever a `.js` changes)
-- [ ] `shellcheck`/`shfmt` clean on any changed scripts
-- [ ] `skill-review` run if the `plan-implement` skill body changed
+- [x] `af2bd3c` repoint present: no `.claude/progress` reference in `plan-implement.js`; Discover uses the plan-file checklist; commit-verify gates on the `Phase N` commit + clean tree
+- [x] Verified by — a `route-verify` fixture (or workflow parse check) asserts the STOP branch's output carries the phase agent's final handoff message
+- [x] Verified by — a fixture/parse check asserts Discover marks a fully-`[x]` phase complete (skips it) and a not-fully-`[x]` phase incomplete
+- [x] If a workflow `.js` changed: `node --check` passes (blocking parse gate)
+- [x] `workflow-review` run on the changed workflow `.js` (unconditional code-review-category gate whenever a `.js` changes)
+- [x] `shellcheck`/`shfmt` clean on any changed scripts
+- [x] `skill-review` run if the `plan-implement` skill body changed
 
 ---
 

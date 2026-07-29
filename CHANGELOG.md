@@ -14,6 +14,25 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 3] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Two coupled fixes to `plan-implement`'s resume/STOP path — verify the retired-ledger repoint (`af2bd3c`) and surface the phase agent's final handoff message in the STOPPED output (`d9d2614`) instead of dropping it.
+
+### Changed
+
+- `.claude/workflows/plan-implement.js` — capture the phase agent's free-form return as `const handoff = String(impl)` (guarded — `impl` is null-checked immediately above) and thread that `handoff` field into both STOPPED returns in the phase loop (the commit-verify STOP and the phase-review STOP), so the stop-cause message is no longer dropped (`d9d2614`). This is also the field Phase 4 self-triage will key the stop-cause signature off. The `af2bd3c` repoint (Discover keys off the plan-file checklist `[x]` marks, commit-verify gates on the `Phase N` commit + clean tree, no code access to the retired `.claude/progress` ledger) was already landed as a Phase 0 triage hotfix (commit `11cc1c4`); this phase verifies it is present.
+
+### Added
+
+- `.claude/workflows/tests/run-tests.sh` — two static workflow parse-check contracts over `plan-implement.js`, run by the existing workflows test entrypoint alongside the `node --check` parse gate. Contract 1 asserts the `af2bd3c` repoint: Discover keys completion off the `### Checklist` `[x]` marks AND no `.claude/progress` reference appears in a code position (a surviving mention is permitted only inside a `//` comment or an agent-prose template literal). Contract 2 asserts the `d9d2614` capture: `const handoff = String(impl)` is present and the count of `handoff,` fields equals the count of STOPPED returns (every STOP surfaces the handoff). These are source assertions, honouring the route-verify D5 bash-only mandate (a `.js` workflow gets no JS runtime harness; the general logic/coverage suite is the deferred workflow-testing plan, bug `f38d50b`).
+
+### Build
+
+- N/A (tooling/meta phase — no Swift, `Package.swift`, or public API). Gates: `node --check` clean on all four workflows (blocking parse gate); the two new STOP-path contracts pass (`handoff` 2/2 for two STOPPED returns; no code access to the retired ledger); `shellcheck` clean and `shfmt -d` no diff on `run-tests.sh`. Inline workflow-review of the `.js` change (no general agent-dispatch tool available in this subagent context): no new `parallel`/`pipeline`/route helper, no forbidden API (`String()` is a pure global, `impl` null-guarded), no schema regression — no Must/Should fixes. `plan-implement` skill body unchanged, so `skill-review` is N/A. Assumption (conservative, unattended run): the checklist's "fixture/parse check asserts Discover marks a fully-`[x]` phase complete" is satisfied by the static Discover-contract parse-check (keys on the `[x]` marks; no retired-ledger code access) — the D5 mandate forbids a `.js` runtime harness that would exercise the completedPhases branch dynamically.
+
 ## [Plan (DAG hardening & self-triage) — Phase 2] — 2026-07-29
 
 ### Context

@@ -187,6 +187,12 @@ for (const p of remaining) {
     return { status: 'AGENT_ERROR', phase: p.id, stage: 'implement' }
   }
 
+  // Capture the phase agent's final handoff message (the free-form return text
+  // of the impl agent — it has no schema, so its whole return IS the handoff).
+  // Every STOP below carries it so the stop-cause is never dropped (d9d2614);
+  // Phase 4 self-triage consumes this same field.
+  const handoff = String(impl)
+
   // Verify commit actually landed before handing off to review.
   // If the implement agent reported success but forgot to commit, review
   // would examine the previous phase's diff and block on every check.
@@ -225,6 +231,9 @@ for (const p of remaining) {
     return {
       status: 'STOPPED',
       phase: p.id,
+      // The phase agent's final handoff message — surfaced, not dropped
+      // (d9d2614). Phase 4 self-triage keys the stop-cause signature off it.
+      handoff,
       findings: [{
         category: 'completeness',
         severity: 'blocking',
@@ -244,6 +253,9 @@ for (const p of remaining) {
     return {
       status: 'STOPPED',
       phase: p.id,
+      // The phase agent's final handoff message — surfaced, not dropped
+      // (d9d2614). Phase 4 self-triage keys the stop-cause signature off it.
+      handoff,
       findings: review?.findings ?? [],
     }
   }
