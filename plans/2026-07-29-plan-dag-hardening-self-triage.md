@@ -30,6 +30,7 @@ Each work item traces to a bug filed during the `0.3.9` triage:
 | `591b43b` (lead) | Wire the live `plan-import` into a round-trip-gated cutover/land step so the store populates at land |
 | `809dfaf` | Route ALL git-bug store access through a shared `with_store_lock` helper |
 | `d9d2614` | Capture the phase agent's final handoff message into `plan-implement`'s STOPPED output |
+| `af2bd3c` | Repoint `plan-implement.js` off the retired `.claude/progress` ledger (Discover skip + commit-verify gate) so date-slug plans stop false-STOPping every phase |
 | `5eddbb1` | `plan-implement` auto-triages stop-causes into prioritized bugs |
 | `bf87a3d` | Make `gitbug-plan-grammar.md` reachable from a SKILL |
 | `5301f62` + `598fab7` | `plan-create` guard for the Dewey→date-slug boundary; track the dual-form-removal follow-on |
@@ -111,7 +112,7 @@ Project-wide invariants every phase must respect (adapted for a tooling/meta pla
 | 0 | Housekeeping | Clean tree, orient from ledger, confirm `0.3.9` tag |
 | 1 | Shared store-lock helper (`809dfaf`) | One sourced `with_store_lock`; all git-bug access routed through it |
 | 2 | Live import cutover/land ignition (`591b43b`) | Round-trip-gated live import; store populated; `SOURCE=gitbug` provable |
-| 3 | STOPPED handoff capture (`d9d2614`) | Phase agent's final handoff message surfaced in `plan-implement` STOPPED output |
+| 3 | `plan-implement.js` STOP-path hardening (`af2bd3c`, `d9d2614`) | Retired-ledger repoint (Discover + commit-verify off `.claude/progress`) + phase agent's handoff surfaced in STOPPED output |
 | 4 | Stop-cause self-triage (`5eddbb1`) | Auto-file prioritized `kind:bug` from stop-causes; `priority:` taxonomy |
 | 5 | Grammar-doc reachability (`bf87a3d`) | `gitbug-plan-grammar.md` linked from a SKILL body |
 | 6 | Dewey→date-slug boundary guard (`5301f62` + `598fab7`) | `plan-create` guard; dual-form-removal follow-on tracked |
@@ -273,17 +274,32 @@ Phase 1 checklist all `[x]` (the import must run under the shared lock).
 
 ---
 
-## Phase 3 — STOPPED handoff capture (`d9d2614`)
+## Phase 3 — `plan-implement.js` STOP-path hardening: retired-ledger repoint + handoff capture (`af2bd3c`, `d9d2614`)
 
 ### Goal
 
-Surface the phase agent's final handoff message in `plan-implement`'s STOPPED output instead of
-dropping it.
+Two coupled fixes to the `plan-implement` workflow's resume/STOP path:
+
+1. **`af2bd3c` — retired-ledger repoint.** `plan-implement.js` still read/expected the retired
+   `.claude/progress/<slug>.md` ledger at two sites — the Discover completed-phase read and the
+   commit-verify gate — so it always saw zero completed phases (resume never skipped) and every
+   phase false-STOPped at the commit-verify gate. Repoint both to the post-`0.3.9` `phase-ledger`
+   trace: the plan file's per-phase checklist `[x]` marks for Discover (per-plan, committed;
+   correct for `SOURCE=file` and, via the projection, `SOURCE=gitbug`), and "the `Phase N` commit
+   landed + clean tree" for commit-verify.
+2. **`d9d2614` — handoff capture.** Surface the phase agent's final handoff message in the STOPPED
+   output instead of dropping it.
+
+> **Fix 1 landed early (Phase 0 triage):** `af2bd3c` false-STOPped this plan's own Phase 0, so the
+> Discover + commit-verify + STOPPED-finding repoint was landed as a triage hotfix during Phase 0
+> to unblock the run (it is a prerequisite for the workflow to reach any later phase). When this
+> phase runs, its `phase-implement` verifies that repoint is present and completes the handoff
+> capture (Fix 2) + the verification fixtures below.
 
 ### Interfaces
 
-- **Consumes:** the phase agent's final message in the `plan-implement` workflow/skill STOP path.
-- **Produces:** a STOPPED output block that includes the captured handoff message.
+- **Consumes:** the `plan-implement.js` Discover ledger read, commit-verify gate, and STOP-path emit; the phase agent's final message in that STOP path.
+- **Produces:** Discover + commit-verify keyed to the plan-file checklist / phase commit (no `.claude/progress` dependency); a STOPPED output block that includes the captured handoff message.
 
 ### Prerequisites
 
@@ -291,13 +307,16 @@ Phase 0 checklist all `[x]` (independent of Phases 1–2).
 
 ### Steps
 
-1. Locate where `plan-implement` (workflow `.js` and/or skill) emits its STOPPED report.
-2. Thread the phase agent's final return text into the STOPPED output (labelled clearly).
-3. Add a `route-verify` fixture (or workflow parse check) asserting the STOP branch includes the handoff field.
+1. Confirm the `af2bd3c` repoint (Discover checklist read, commit-verify `Phase N` + clean-tree gate, STOPPED-finding `file` field) is present and no `.claude/progress` reference remains in `plan-implement.js`.
+2. Locate where `plan-implement` (workflow `.js` and/or skill) emits its STOPPED report.
+3. Thread the phase agent's final return text into the STOPPED output (labelled clearly).
+4. Add `route-verify` fixtures (or workflow parse checks) asserting the STOP branch includes the handoff field AND that Discover treats a fully-`[x]` phase as complete (the `af2bd3c` regression).
 
 ### Checklist
 
+- [ ] `af2bd3c` repoint present: no `.claude/progress` reference in `plan-implement.js`; Discover uses the plan-file checklist; commit-verify gates on the `Phase N` commit + clean tree
 - [ ] Verified by — a `route-verify` fixture (or workflow parse check) asserts the STOP branch's output carries the phase agent's final handoff message
+- [ ] Verified by — a fixture/parse check asserts Discover marks a fully-`[x]` phase complete (skips it) and a not-fully-`[x]` phase incomplete
 - [ ] If a workflow `.js` changed: `node --check` passes (blocking parse gate)
 - [ ] `workflow-review` run on the changed workflow `.js` (unconditional code-review-category gate whenever a `.js` changes)
 - [ ] `shellcheck`/`shfmt` clean on any changed scripts

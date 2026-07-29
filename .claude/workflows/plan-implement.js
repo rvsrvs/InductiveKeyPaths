@@ -2,7 +2,7 @@ export const meta = {
   name: 'plan-implement',
   description: 'Run all remaining phases of a plan unattended with per-phase review gate',
   phases: [
-    { title: 'Discover', detail: 'read ledger and plan file to find remaining phases' },
+    { title: 'Discover', detail: 'read plan-file checklist + phase list to find remaining phases' },
     { title: 'Implement', detail: 'phase-implement subagent for each phase' },
     { title: 'Review', detail: 'phase-review subagent verifies each commit' },
   ],
@@ -98,14 +98,25 @@ if (!resolved || !resolved.planFile) {
 }
 const planFile = resolved.planFile
 
-// Read ledger and plan file in parallel (barrier justified — both results
-// needed before the loop can start).
+// Read the completion trace and the plan file in parallel (barrier justified —
+// both results needed before the loop can start).
+//
+// The completion trace is the plan file's own per-phase checklist, NOT the
+// retired `.claude/progress/<slug>.md` ledger (that path was retired in the
+// 0.3.9 git-bug CRDT-DAG cutover; see the phase-ledger skill — "Do not create,
+// read, or write it"). For a SOURCE=file plan the committed checklist marks are
+// the durable per-plan resume trace; for a SOURCE=gitbug plan the projected
+// plan file reflects the phase-status labels, so the same read works in both
+// modes. Reading git log for "Phase N" would be unsafe here — every prior plan
+// also has "Phase 1"/"Phase 2" commits, so an unscoped log scan would wrongly
+// mark this plan's phases complete. The plan file is per-plan and unambiguous.
 const [ledger, planData] = await parallel([
   () => agent(
-    `Run: cat "$(git rev-parse --show-toplevel)/.claude/progress/${planFile}" 2>/dev/null || echo "[]"\n` +
-    `Parse the output as a list of completed phase IDs.\n` +
-    `Each line beginning with "Phase " records a completed phase. Extract just the ordinal after "Phase " and before ":" or any other character — for example "Phase 1: ..." → "1", "Phase 2.1: ..." → "2.1".\n` +
-    `Return those ordinals as completedPhases. If the file is absent or empty, return completedPhases: [].`,
+    `Read plans/${planFile} at the repo root.\n` +
+    `A phase is COMPLETE when EVERY item under its "### Checklist" is marked "[x]" (none left as "[ ]", "[~]", or "[!]").\n` +
+    `Return the ordinals of all complete phases as completedPhases. Extract the ordinal from each "## Phase N" header — for example "## Phase 0 — Housekeeping" → "0", "## Phase 2.1 — ..." → "2.1".\n` +
+    `This is the SOURCE=file resume trace: a phase's checklist marks are committed together with that phase, so committed "[x]" marks are the durable record of completion (the retired .claude/progress ledger is no longer used).\n` +
+    `If no phase is fully checked, return completedPhases: [].`,
     { schema: LEDGER_SCHEMA, label: 'ledger', phase: 'Discover' }
   ),
   () => agent(
@@ -180,17 +191,17 @@ for (const p of remaining) {
   // If the implement agent reported success but forgot to commit, review
   // would examine the previous phase's diff and block on every check.
   phase('Review')
+  // Completion trace is the phase commit + the plan-file checklist (phase-ledger
+  // skill, file fallback), NOT the retired `.claude/progress/<slug>.md` ledger.
   const verify = await agent(
     `Run these commands and report the raw output:\n` +
-    `1. cat "$(git rev-parse --show-toplevel)/.claude/progress/${planFile}" 2>/dev/null\n` +
-    `2. git log --oneline -1\n` +
-    `3. git status --porcelain\n` +
-    `Return committed=true only when ALL hold:\n` +
-    `- The ledger file contains a line that includes "Phase ${p.id}"\n` +
-    `- The git log line includes "Phase ${p.id}"\n` +
-    `- git status --porcelain shows no untracked or modified files, EXCEPT a modification to ".claude/progress/${planFile}" is acceptable (phase-ledger writes it after the commit; it is committed separately)\n` +
+    `1. git log --oneline -1\n` +
+    `2. git status --porcelain\n` +
+    `Return committed=true only when BOTH hold:\n` +
+    `- The git log line includes "Phase ${p.id}" (the phase commit landed)\n` +
+    `- git status --porcelain shows a clean tree (no untracked or modified files)\n` +
     `Return the commit message in commitMessage. If committed=false, explain why in reason. ` +
-    `If git status shows unexpected untracked or modified files (other than the ledger), include their paths in reason.`,
+    `If git status shows unexpected untracked or modified files, include their paths in reason.`,
     { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
   )
   if (!verify || !verify.committed) {
@@ -217,9 +228,9 @@ for (const p of remaining) {
       findings: [{
         category: 'completeness',
         severity: 'blocking',
-        description: `phase-implement agent completed but no commit or ledger entry was found for Phase ${p.id}. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'ledger/commit check failed'}.`,
-        file: `.claude/progress/${planFile}`,
-        evidence: `${verify?.reason ?? 'ledger check returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
+        description: `phase-implement agent completed but no "Phase ${p.id}" commit landed on a clean tree. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'commit check failed'}.`,
+        file: `plans/${planFile}`,
+        evidence: `${verify?.reason ?? 'commit-verify returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
       }],
     }
   }
