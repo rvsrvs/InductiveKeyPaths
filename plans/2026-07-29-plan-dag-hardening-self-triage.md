@@ -192,10 +192,10 @@ the current max before starting work.
 
 ### Checklist
 
-- [ ] Worktree pre-flight passed on `wt/claude`
-- [ ] Working tree clean apart from this plan's own files
-- [ ] Max tag is `0.3.9`
-- [ ] No other in-progress plan on this branch
+- [x] Worktree pre-flight passed on `wt/claude`
+- [x] Working tree clean apart from this plan's own files
+- [x] Max tag is `0.3.9`
+- [x] No other in-progress plan on this branch
 
 ---
 

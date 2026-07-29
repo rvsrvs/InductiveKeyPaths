@@ -14,6 +14,22 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 0] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Confirm a clean tree on `wt/claude`, orient from the plan ledger, and verify the `0.3.9` tag is the current max before starting work.
+
+### Changed
+
+- `plans/2026-07-29-plan-dag-hardening-self-triage.md` — Phase 0 Checklist section marked all `[x]` (file-fallback path): worktree pre-flight passed on `wt/claude`, working tree clean apart from this plan's own files, max tag is `0.3.9`, and no other in-progress plan on this branch.
+- `CHANGELOG.md` — this Phase 0 entry.
+
+### Build
+
+- N/A — housekeeping/verification phase; no Swift source, `Package.swift`, public API, or bash script touched, and no skill/reference file changed. Verification results: `enforce-worktree-branch.sh --preflight --rebase` passed (branch `wt/claude`, up to date, rebased onto `origin/master`); `git status --porcelain` empty; `git tag --sort=-v:refname | head -1` == `0.3.9`; and the only in-progress `plans/INDEX.md` row is this plan itself (the three other `[~]`-matching plan files are landed — `0.2.12`/`0.2.11`/`0.3.9` — and their `[~]` hits are marker-legend prose, not unfinished checklists). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred entirely to the orchestrating workflow; (2) this plan resolves `SOURCE=file` (`plan-resolve.sh` returns `SOURCE=file`, empty `PLAN_BUG_ID` — the git-bug store holds zero `kind:plan` bugs, exactly the spine-only state this plan will ignite in Phase 2), so the Step 11 checklist mark uses the reversible file-fallback path (`plans/…md` markers), not a `phase/<slug>:complete` label flip, and `plan-project.sh ready` cannot orient without an id so orientation used the file/INDEX read; (3) the phase-implement skill's Step 2 plan-file check hardcodes `plans/Plan${PLAN}.md`, which does not match this date-slug plan — the actual file `plans/2026-07-29-plan-dag-hardening-self-triage.md` was confirmed present via its git-rev-parse-toplevel absolute path; (4) no matching prior-attempt stash existed (`git stash list` grep for this phase was empty), so the phase was implemented fresh; (5) Steps 7-8 (build / code-review) are N/A as no code or script changed.
+
 ## [Plan (git-bug CRDT DAG) — Phase 8] — 2026-07-28
 
 ### Context
