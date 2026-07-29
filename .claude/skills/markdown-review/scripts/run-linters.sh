@@ -20,6 +20,15 @@
 # from the repo root (worktrees appear as .worktrees/<name>/...); it does NOT
 # ignore files linted from within a worktree (their paths start .claude/...,
 # plans/..., etc.), so this runner lints normally inside a worktree.
+#
+# CALLER CAVEAT (CLAUDE.md hard rule — repeated corruption vector): the Claude
+# Bash tool runs in zsh, which has no `mapfile`/`readarray`. Building this
+# runner's argument list with `mapfile -t files < <(...)` in a raw Bash-tool
+# call silently yields an EMPTY array (no error); a following
+# `run-linters.sh "${files[@]}"` then expands to zero args, drops to the staged
+# fallback, and — absent the guards below — could feed a repo-wide `--fix`. Any
+# caller MUST build the list with `while IFS= read -r f; do files+=("$f"); done`
+# (or invoke a bash-5 script), never `mapfile`, in a raw Bash-tool command.
 set -euo pipefail
 
 REPO=$(git rev-parse --show-toplevel)
@@ -43,13 +52,17 @@ fi
 status=0
 
 # --- markdownlint (structure) -------------------------------------------------
-if command -v markdownlint-cli2 >/dev/null 2>&1; then
+# Belt-and-suspenders: the early guard (above) already exits on an empty list,
+# so `files` is non-empty here. Re-assert it at the mutating `--fix` call site
+# regardless, so a future refactor that drops or bypasses the early guard cannot
+# silently reintroduce a repo-wide-glob `--fix` from an empty expansion.
+if command -v markdownlint-cli2 >/dev/null 2>&1 && [[ ${#files[@]} -gt 0 ]]; then
     markdownlint-cli2 --fix "${files[@]}" >/dev/null 2>&1 || true
     if ! markdownlint-cli2 "${files[@]}"; then
         echo "markdownlint: violations remain (above)" >&2
         status=1
     fi
-else
+elif ! command -v markdownlint-cli2 >/dev/null 2>&1; then
     echo "markdownlint-cli2 not installed (brew install markdownlint-cli2) — skipping structure lint" >&2
 fi
 

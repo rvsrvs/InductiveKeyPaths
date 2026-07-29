@@ -47,3 +47,31 @@ teardown() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"No markdown files to lint."* ]]
 }
+
+@test "empty file list never invokes markdownlint --fix" {
+    # Regression pin (bug ea4be97): the early guard must short-circuit BEFORE the
+    # markdownlint --fix call site, so a zero-arg / empty-expansion invocation can
+    # never feed a repo-wide-glob --fix. Shim markdownlint-cli2 onto PATH and fail
+    # the test if it is ever called on the empty-set path.
+    tmp="$BATS_TMPDIR/nofix-$$"
+    mkdir -p "$tmp/bin"
+    git -C "$tmp" init -q
+    cat >"$tmp/bin/markdownlint-cli2" <<'EOF'
+#!/opt/homebrew/bin/bash
+echo "MARKDOWNLINT_INVOKED $*" >&2
+exit 0
+EOF
+    chmod +x "$tmp/bin/markdownlint-cli2"
+    run bash -c "cd '$tmp' && PATH='$tmp/bin:$PATH' bash '$SCRIPT'"
+    rm -rf "$tmp"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"No markdown files to lint."* ]]
+    [[ "$output" != *"MARKDOWNLINT_INVOKED"* ]]
+}
+
+@test "non-empty list still lints normally" {
+    # A clean file with an explicit arg still passes (guard does not block work).
+    run bash "$SCRIPT" "$FIXDIR/clean.md"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"No markdown files to lint."* ]]
+}

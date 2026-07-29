@@ -61,6 +61,15 @@ setup() {
     [ "$output" = "landed:0.3.9" ]
 }
 
+@test "emit priority high/med/low" {
+    run bash "$SCRIPT" emit priority high
+    [ "$output" = "priority:high" ]
+    run bash "$SCRIPT" emit priority med
+    [ "$output" = "priority:med" ]
+    run bash "$SCRIPT" emit priority low
+    [ "$output" = "priority:low" ]
+}
+
 @test "emit phase composes phase/<slug>:<state>" {
     run bash "$SCRIPT" emit phase label-grammar in-progress
     [ "$status" -eq 0 ]
@@ -99,6 +108,11 @@ setup() {
     [ "$status" -eq 1 ]
 }
 
+@test "emit priority with a bad level → exit 1" {
+    run bash "$SCRIPT" emit priority urgent
+    [ "$status" -eq 1 ]
+}
+
 @test "emit phase rejects a bad state → exit 1" {
     run bash "$SCRIPT" emit phase x frozen
     [ "$status" -eq 1 ]
@@ -121,6 +135,7 @@ setup() {
 @test "validate-label accepts every well-formed reserved label" {
     for l in kind:plan kind:bug type:swift-macro type:tooling \
         slug:2026-07-28-a-plan release:patch landed:1.2.3 \
+        priority:high priority:med priority:low \
         phase/label-grammar:not-started phase/x:in-progress \
         phase/y:complete phase/z:blocked; do
         run bash "$SCRIPT" validate-label "$l"
@@ -133,7 +148,7 @@ setup() {
 
 @test "validate-label rejects malformed labels" {
     for l in "" kind:widget type:swift slug:not-a-date release:hotfix \
-        landed:0.3 "phase/Bad:complete" "phase/x:frozen" "phase/x" \
+        landed:0.3 priority:urgent "phase/Bad:complete" "phase/x:frozen" "phase/x" \
         "unknown:thing" "plain-label"; do
         run bash "$SCRIPT" validate-label "$l"
         [ "$status" -eq 1 ] || {

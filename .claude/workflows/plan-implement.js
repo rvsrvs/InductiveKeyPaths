@@ -2,7 +2,7 @@ export const meta = {
   name: 'plan-implement',
   description: 'Run all remaining phases of a plan unattended with per-phase review gate',
   phases: [
-    { title: 'Discover', detail: 'read ledger and plan file to find remaining phases' },
+    { title: 'Discover', detail: 'read plan-file checklist + phase list to find remaining phases' },
     { title: 'Implement', detail: 'phase-implement subagent for each phase' },
     { title: 'Review', detail: 'phase-review subagent verifies each commit' },
   ],
@@ -78,6 +78,44 @@ const REVIEW_SCHEMA = {
   required: ['verdict', 'findings'],
 }
 
+// stopWithTriage — build a STOPPED return and, on a GENUINE stop, auto-triage the
+// stop-cause into a prioritized, de-duplicated kind:bug (Plan
+// 2026-07-29-plan-dag-hardening-self-triage, Phase 4, D3). Every STOP path routes
+// through here so triage fires exactly once per genuine STOP — and NEVER on clean
+// completion (the COMPLETE return below does not call this). The deterministic
+// mechanism (priority mapping, signature, de-dup, filing) lives in the
+// plan-stop-triage.sh script under the shared store lock (D1); this helper only
+// supplies the stop-cause class (the first finding's category) and the captured
+// handoff, honouring "mechanism in scripts, judgment in agents".
+async function stopWithTriage(phaseId, findings, handoff) {
+  const stopClass = (findings && findings[0] && findings[0].category) || 'completeness'
+  // Fire-and-record: the triage agent writes the handoff to a temp file and runs
+  // the mechanism script, which prints FILED=<id> (new bug) or DEDUP=<id> (an open
+  // bug with this stop-cause signature already exists — no second bug is filed).
+  const triage = await agent(
+    `Auto-triage this plan-implement STOP into a prioritized, de-duplicated bug.\n` +
+    `Run the deterministic mechanism script and report its single-line output verbatim:\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `HF="$(mktemp)"\n` +
+    `cat > "$HF" <<'PLAN_IMPLEMENT_HANDOFF_EOF'\n` +
+    `${handoff}\n` +
+    `PLAN_IMPLEMENT_HANDOFF_EOF\n` +
+    `bash "$REPO/.claude/scripts/plan-stop-triage.sh" --plan '${args.plan}' --phase '${phaseId}' --class '${stopClass}' --handoff-file "$HF"\n` +
+    `rm -f "$HF"\n` +
+    `The script files exactly one kind:bug on a new stop-cause (prints FILED=<id>) or none on a duplicate signature (prints DEDUP=<id>). Report the FILED=/DEDUP= line. Do not file any bug yourself.`,
+    { label: `triage:${phaseId}`, phase: 'Review' }
+  )
+  return {
+    status: 'STOPPED',
+    phase: phaseId,
+    // The phase agent's final handoff message — surfaced, not dropped (d9d2614)
+    // and consumed by the triage above (5eddbb1).
+    handoff,
+    triage: triage != null ? String(triage) : '(triage agent returned no output)',
+    findings: findings ?? [],
+  }
+}
+
 // Discover: resolve the plan file name once, then read ledger and plan file.
 phase('Discover')
 
@@ -98,14 +136,25 @@ if (!resolved || !resolved.planFile) {
 }
 const planFile = resolved.planFile
 
-// Read ledger and plan file in parallel (barrier justified — both results
-// needed before the loop can start).
+// Read the completion trace and the plan file in parallel (barrier justified —
+// both results needed before the loop can start).
+//
+// The completion trace is the plan file's own per-phase checklist, NOT the
+// retired `.claude/progress/<slug>.md` ledger (that path was retired in the
+// 0.3.9 git-bug CRDT-DAG cutover; see the phase-ledger skill — "Do not create,
+// read, or write it"). For a SOURCE=file plan the committed checklist marks are
+// the durable per-plan resume trace; for a SOURCE=gitbug plan the projected
+// plan file reflects the phase-status labels, so the same read works in both
+// modes. Reading git log for "Phase N" would be unsafe here — every prior plan
+// also has "Phase 1"/"Phase 2" commits, so an unscoped log scan would wrongly
+// mark this plan's phases complete. The plan file is per-plan and unambiguous.
 const [ledger, planData] = await parallel([
   () => agent(
-    `Run: cat "$(git rev-parse --show-toplevel)/.claude/progress/${planFile}" 2>/dev/null || echo "[]"\n` +
-    `Parse the output as a list of completed phase IDs.\n` +
-    `Each line beginning with "Phase " records a completed phase. Extract just the ordinal after "Phase " and before ":" or any other character — for example "Phase 1: ..." → "1", "Phase 2.1: ..." → "2.1".\n` +
-    `Return those ordinals as completedPhases. If the file is absent or empty, return completedPhases: [].`,
+    `Read plans/${planFile} at the repo root.\n` +
+    `A phase is COMPLETE when EVERY item under its "### Checklist" is marked "[x]" (none left as "[ ]", "[~]", or "[!]").\n` +
+    `Return the ordinals of all complete phases as completedPhases. Extract the ordinal from each "## Phase N" header — for example "## Phase 0 — Housekeeping" → "0", "## Phase 2.1 — ..." → "2.1".\n` +
+    `This is the SOURCE=file resume trace: a phase's checklist marks are committed together with that phase, so committed "[x]" marks are the durable record of completion (the retired .claude/progress ledger is no longer used).\n` +
+    `If no phase is fully checked, return completedPhases: [].`,
     { schema: LEDGER_SCHEMA, label: 'ledger', phase: 'Discover' }
   ),
   () => agent(
@@ -176,21 +225,27 @@ for (const p of remaining) {
     return { status: 'AGENT_ERROR', phase: p.id, stage: 'implement' }
   }
 
+  // Capture the phase agent's final handoff message (the free-form return text
+  // of the impl agent — it has no schema, so its whole return IS the handoff).
+  // Every STOP below carries it so the stop-cause is never dropped (d9d2614);
+  // Phase 4 self-triage consumes this same field.
+  const handoff = String(impl)
+
   // Verify commit actually landed before handing off to review.
   // If the implement agent reported success but forgot to commit, review
   // would examine the previous phase's diff and block on every check.
   phase('Review')
+  // Completion trace is the phase commit + the plan-file checklist (phase-ledger
+  // skill, file fallback), NOT the retired `.claude/progress/<slug>.md` ledger.
   const verify = await agent(
     `Run these commands and report the raw output:\n` +
-    `1. cat "$(git rev-parse --show-toplevel)/.claude/progress/${planFile}" 2>/dev/null\n` +
-    `2. git log --oneline -1\n` +
-    `3. git status --porcelain\n` +
-    `Return committed=true only when ALL hold:\n` +
-    `- The ledger file contains a line that includes "Phase ${p.id}"\n` +
-    `- The git log line includes "Phase ${p.id}"\n` +
-    `- git status --porcelain shows no untracked or modified files, EXCEPT a modification to ".claude/progress/${planFile}" is acceptable (phase-ledger writes it after the commit; it is committed separately)\n` +
+    `1. git log --oneline -1\n` +
+    `2. git status --porcelain\n` +
+    `Return committed=true only when BOTH hold:\n` +
+    `- The git log line includes "Phase ${p.id}" (the phase commit landed)\n` +
+    `- git status --porcelain shows a clean tree (no untracked or modified files)\n` +
     `Return the commit message in commitMessage. If committed=false, explain why in reason. ` +
-    `If git status shows unexpected untracked or modified files (other than the ledger), include their paths in reason.`,
+    `If git status shows unexpected untracked or modified files, include their paths in reason.`,
     { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
   )
   if (!verify || !verify.committed) {
@@ -211,17 +266,13 @@ for (const p of remaining) {
       `Do not commit anything and do not run git clean.`,
       { label: `stash:${p.id}`, phase: 'Review' }
     )
-    return {
-      status: 'STOPPED',
-      phase: p.id,
-      findings: [{
-        category: 'completeness',
-        severity: 'blocking',
-        description: `phase-implement agent completed but no commit or ledger entry was found for Phase ${p.id}. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'ledger/commit check failed'}.`,
-        file: `.claude/progress/${planFile}`,
-        evidence: `${verify?.reason ?? 'ledger check returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
-      }],
-    }
+    return await stopWithTriage(p.id, [{
+      category: 'completeness',
+      severity: 'blocking',
+      description: `phase-implement agent completed but no "Phase ${p.id}" commit landed on a clean tree. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'commit check failed'}.`,
+      file: `plans/${planFile}`,
+      evidence: `${verify?.reason ?? 'commit-verify returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
+    }], handoff)
   }
 
   const review = await agent(
@@ -230,11 +281,7 @@ for (const p of remaining) {
     { schema: REVIEW_SCHEMA, label: `review:${p.id}` }
   )
   if (!review || review.verdict !== 'PASS') {
-    return {
-      status: 'STOPPED',
-      phase: p.id,
-      findings: review?.findings ?? [],
-    }
+    return await stopWithTriage(p.id, review?.findings ?? [], handoff)
   }
 
   log(`Phase ${p.id} PASS — ${p.title}`)

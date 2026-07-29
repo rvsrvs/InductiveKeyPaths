@@ -14,6 +14,206 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 9] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Land the plan with a land-time-computed patch version tag (≥ `0.3.10`) on the master merge commit, stamping the `> **Landed:** X.Y.Z` header line and the `plan:` tag trailer, and igniting the git-bug store via the Phase 2 cutover at land.
+
+### Changed
+
+- `plans/2026-07-29-plan-dag-hardening-self-triage.md` — Phase 9 "Working tree clean" checklist item marked `[x]` at the phase gate. The remaining four items (version computed at land, tag on the master merge commit + `> **Landed:**` header/`plan:` trailer stamped, live-import cutover ran, `plans/INDEX.md` Version column updated) are left `[ ]` because they are land-time assertions produced by the land pipeline (`gh-pr-merge` / `land-branch`) on the master merge commit — this unattended phase-implement run does not execute Step 14 (the orchestrating workflow handles push, PR, merge, cutover, and tag). This matches the established final-phase convention (e.g. the `0.3.9` `crdt-dag` Phase 8 and Plan 2.15 Phase 9 release-commit entries).
+
+### Notes
+
+- **Phase 9 is the land ceremony, not an implementation phase.** It changes no scripts, skills, or Swift; its substantive work (compute the patch version from origin's max tag, run the Phase 2 store-ignition cutover, stamp the version binding, update the INDEX) executes in the land path. This commit records the phase gate on a clean tree; the workflow performs the land afterward.
+- **Version is not hard-coded here.** `0.3.9` is taken; the concrete tag (≥ `0.3.10`) is computed at land from origin's current max tag plus the declared `patch` bump.
+
+### Build
+
+- N/A (land-ceremony phase — no Swift, `Package.swift`, scripts, or public API touched; only the plan-file checklist and this CHANGELOG entry change). No lint gate applies beyond `markdownlint` on the changed markdown.
+
+## [Plan (DAG hardening & self-triage) — Phase 8] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Update project documentation, the mechanism-script and skill-configuration tables, and record the CHANGELOG entry so the shared store-lock helper, the live-import cutover, and the stop-cause self-triage are discoverable from `.claude/PROJECT.md`.
+
+### Changed
+
+- `.claude/PROJECT.md` — Mechanism-scripts table: added rows for `lib/gitbug-store-lock.sh` (the single sourced `with_store_lock`/`with_gitbug_lock` definition every plan-tracking script now sources, D1), `plan-cutover.sh` (the store-ignition step wired into the land path, D2), and `plan-stop-triage.sh` (the `plan-implement` self-triage mechanism, D3); noted the `priority:high|med|low` label in the `plan-labels.sh` vocabulary and the `with_store_lock`-under-read annotations on `plan-project.sh`/`plan-resolve.sh`/`plan-import.sh`; rewrote the suite's intro paragraph to state that **every** git-bug access (read and write) routes through the shared helper. Skill-configuration table: expanded the `plan-create` row (Dewey→date-slug authoring guard + `--allow-dewey`, D4), the `plan-implement` row (retired-ledger repoint `af2bd3c` + handoff capture `d9d2614` + `stopWithTriage` auto-filing `5eddbb1`), and the `plan-archive` row (grammar-doc cross-link `bf87a3d`); added a `gh-pr-merge` row noting the land-path `plan-cutover.sh` ignition.
+
+### Notes
+
+- **No `Evolution.md` entry:** `Evolution.md` records only hard Swift migration constraints (constructs that became build errors). This is a tooling/meta plan touching no Swift, `Package.swift`, or public API, so it prohibits no construct and adds no migration row — the phase's Evolution obligation is discharged by advancing the "Evolution series — overall progress" table row (below), the sole plan-progress table.
+- `/context-review` run this phase: CLAUDE.md stays a map (154 lines; the >100-line finding is the pre-existing tracked bug `f4f3fc5`, not introduced or worsened here — this phase touched neither CLAUDE.md nor AGENTS.md); no skill description changed to non-WHEN form; no stale skill reference introduced.
+
+### Build
+
+- N/A (tooling/meta phase — documentation only: `.claude/PROJECT.md` + `CHANGELOG.md`; no Swift, `Package.swift`, scripts, or public API). Gates: `markdownlint` clean on the changed markdown; `check-doc-links.sh` passes (no dangling relative `*.md` link); `check-agents-claude-sync.sh` N/A (neither CLAUDE.md nor AGENTS.md changed). `skill-review` on the three skills whose bodies changed earlier in this plan (`gh-pr-merge`, `plan-archive`, `plan-create`) confirmed clean this phase. No `.sh`/`.bats`/`.js` changed this phase, so `shellcheck`/`shfmt`/`bats`/`script-review`/`node --check`/`workflow-review` are N/A. `code-review` (Swift-scoped) is N/A.
+
+## [Plan (DAG hardening & self-triage) — Phase 7] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Guarantee `run-linters.sh` can never invoke a repo-wide `markdownlint --fix` from an empty file list, close the caller-side zsh/`mapfile` footgun (bug root cause #1), and pin both with a regression test (`ea4be97`).
+
+### Changed
+
+- `.claude/skills/markdown-review/scripts/run-linters.sh` — added a belt-and-suspenders `[[ ${#files[@]} -gt 0 ]]` guard at the mutating `markdownlint-cli2 --fix` call site (folded into the `if command -v … && [[ … -gt 0 ]]` head), so a future refactor that drops or bypasses the existing early guard (lines 38-41, the `c503e5e` file-level `exit 0`) still cannot reintroduce a repo-wide-glob `--fix` from an empty expansion. The former `else` "not installed" branch became an `elif ! command -v …` so the not-installed message only fires when the tool is genuinely absent — never as a silent fall-through on an empty list. Also documented the zsh/`mapfile`-empty-array caller caveat in the runner's header comment, cross-referencing the CLAUDE.md hard rule (the Bash tool runs in zsh, which has no `mapfile`; a caller MUST build the file list with `while IFS= read -r`, never `mapfile`). Per `/plan-review`, the existing file-level guard already closes the corruption vector on both the explicit-args and staged-fallback paths, so it was **not** duplicated; the legitimate zero-args = lint-the-staged-set `exit 0` no-op mode was deliberately kept.
+- `.claude/skills/markdown-review/tests/run-linters.bats` — added two regression cases pinning bug `ea4be97`: (1) an empty file list (via a shimmed `markdownlint-cli2` on `PATH` in a throwaway empty git repo) never invokes `--fix` and exits 0 with the "No markdown files to lint." message; (2) a non-empty explicit list still lints normally (the guard does not block real work). 5/5 pass.
+
+### Build
+
+- N/A (tooling/meta phase — one bash script, one bats suite; no Swift, `Package.swift`, or public API). Gates: `shellcheck --severity=style` clean on `run-linters.sh`; `shfmt -i 4 -ci -d` no diff (the project's canonical bash-format invocation, as used by every prior phase); the markdown-review `run-linters.bats` suite 5/5. `script-review` on `run-linters.sh` → PASS (brew bash-5 shebang, `set -euo pipefail`, stderr for all diagnostics, `$REPO` via `git rev-parse`, read-only/idempotent linter, no route function). `code-review` (Swift-scoped) is N/A — only `.sh`/`.bats` files changed.
+
+## [Plan (DAG hardening & self-triage) — Phase 6] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Add a `plan-create` guard steering new plans to date-slug labels, and track the dual-form-removal follow-on plan (`5301f62` + `598fab7`, D4).
+
+### Changed
+
+- `.claude/skills/plan-create/scripts/parse-args.sh` — added the Dewey→date-slug boundary guard (`5301f62`, D4). Plan 3.8 (D6) was the boundary: a Dewey-decimal label (`3`, `2.2`, `4a`) supplied for a **new** plan is now **blocked** (exit 2) with a message steering the author to a plan title (minted as a date-slug), unless the new `--allow-dewey` escape hatch is passed to resurrect an in-flight historical Dewey plan. The guard fires at **authoring only** — the dual-form resolvers (`parse-plan-id.sh` etc.) are deliberately untouched, so historical Dewey labels (e.g. the immutable `plan: Plan3.8` tag trailer) still resolve everywhere. `shellcheck --severity=style` clean; `shfmt -i 4 -ci` no diff.
+- `.claude/skills/plan-create/SKILL.md` — documented the guard and the `--allow-dewey` flag in the invocation contract and the deprecated-Dewey bullet, with cross-references to Plan 3.8 D3/D6 and this plan's D4.
+- `.claude/skills/plan-archive/tests/parse-args.bats` — updated the existing Dewey-authoring cases to pass `--allow-dewey` (they now exercise the escape hatch) and added the Phase 6 guard fixtures: a date-slug title is accepted (exit 0); an integer / decimal / letter-suffix Dewey id is rejected (exit 2); `--allow-dewey` re-enables Dewey authoring; and a regression case asserting historical Dewey (`3.8`) STILL resolves through the untouched `parse-plan-id.sh` resolver (31/31 pass).
+
+### Notes
+
+- **Follow-on tracked (`598fab7`):** added an entry-condition comment to the dual-form-removal follow-on bug restating its gating conditions (a clean grep sweep for live Dewey references; the filename retrofit complete; no runtime dependence on the resolver's Dewey branch) so dual-form support does not become permanent by neglect. This phase enforces the boundary for **new** plans only; the resolver removal remains a separate follow-on.
+
+### Build
+
+- N/A (tooling/meta phase — one bash script, one SKILL body, one bats suite; no Swift, `Package.swift`, or public API). Gates: `shellcheck` + `shfmt -i 4 -ci` clean on `parse-args.sh`; `markdownlint` clean on the changed SKILL; the plan-create `parse-args.bats` suite 31/31 (route-verify form: `parse-args.sh` is an arg parser, not a `route_after_*` decision function, so the guard/regression contracts are asserted as bats fixtures — the same idiom `parse-plan-id.bats` uses). `script-review` on `parse-args.sh` → PASS (brew bash-5 shebang, `set -euo pipefail`, stderr errors, `$REPO` via `git rev-parse`, idempotent pure guard, no route function). `skill-review` on `plan-create` → PASS (signals clean: third-person WHEN-only description 96 chars, 0 second-person/nuance hits, no unreferenced resources, Vale 0/0/0). Deferred bug `85c2956` filed: `plan-archive` test-utils `setup_fixture` omits `lib/gitbug-store-lock.sh`, so 12 `plan-log.bats` cases fail — verified **pre-existing on clean HEAD** (a Phase 1 fixture-setup gap), NOT introduced by this phase and out of Phase 6 scope. Pre-existing observation (not filed): `plan-create` has no `graph.md`, so skill-review's post-step reports the local invocation graph MISSING; this phase added no new skill cross-invocation, so the gap is not made staler.
+
+## [Plan (DAG hardening & self-triage) — Phase 5] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Make `gitbug-plan-grammar.md` reachable from a SKILL body so it is no longer an orphan (`bf87a3d`).
+
+### Changed
+
+- `.claude/skills/plan-archive/SKILL.md` — added a cross-link from the Reversibility (D5/D9) section, where the refs-global rollback trade is explained, to `references/gitbug-plan-grammar.md#concurrency--the-refs-global-rollback-trade-d5`. `plan-archive` owns the grammar reference (per PROJECT.md Skill Configuration), so the link makes the previously orphaned doc reachable from its owner's SKILL body.
+
+### Build
+
+- N/A (tooling/meta phase — markdown-only, one SKILL body). Gates: `check-doc-links.sh` passes (all relative `*.md` links resolve, including the new anchored link) on both the changed file and a full repo sweep; `markdownlint` clean on the changed SKILL. `skill-review` run on `plan-archive` → Ready (all signals clean: third-person description 106 chars, 0 second-person hits, 0 Vale errors/warnings, no unreferenced resources); the single-line cross-link introduces no new finding. `code-review` (Swift-scoped) is N/A — no Swift/`.sh` files changed. Deferred observation (out of Phase 5 scope, not filed): `plan-archive` has no `graph.md`, so skill-review's post-step reports the local invocation graph MISSING — a pre-existing gap unrelated to this cross-link; regenerating it would be out-of-scope file creation for this phase.
+
+## [Plan (DAG hardening & self-triage) — Phase 4] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Have `plan-implement` auto-triage a genuine stop-cause into a prioritized, de-duplicated `kind:bug`, using the captured handoff from Phase 3 (`5eddbb1`, D3).
+
+### Added
+
+- `.claude/scripts/plan-stop-triage.sh` — the deterministic self-triage mechanism (mechanism in scripts, judgment in agents). Maps the stop-cause class → a bounded `priority:high|med|low` (`test-failure`/`test-validity`/`completeness` → high; `scope` → med; else low), computes a stable stop-cause signature (`plan+phase+class`), and files exactly one `kind:bug` carrying the mapped priority label — or de-duplicates (files none) when an open bug with the same signature already exists. De-dup keys off the bug title (a 1:1 function of the signature), the only per-bug field the `git bug bug --format json` list view exposes, so the scan is one list read — never a per-bug `show`. All git-bug access (dedup read + create + label writes) runs under the shared `with_store_lock` (Phase 1, D1). Exposes `signature` and `priority` subcommands for inspection/testing.
+- `.claude/scripts/tests/plan-stop-triage.bats` — 11 cases: the pure class→priority mapping (all branches), the stable signature, and, against a hermetic git-bug repo, FILED-once / DEDUP-on-repeat / distinct-bug-on-different-class. Wired into the `.claude/scripts/tests/run-tests.sh` aggregator (now 189 total, up from 172).
+
+### Changed
+
+- `.claude/workflows/plan-implement.js` — new `stopWithTriage(phaseId, findings, handoff)` helper that both builds the STOPPED return and, on a genuine STOP, invokes `plan-stop-triage.sh` (via an `agent()` that writes the captured handoff to a temp file and passes `--handoff-file`) to auto-file the prioritized, de-duplicated bug. Both former inline STOP returns in the phase loop (commit-verify failure, review FAIL) now `return await stopWithTriage(...)`, so triage fires exactly once per genuine STOP and NEVER on clean completion (the `COMPLETE` return does not call it). The stop-cause class is the first finding's `category`; the mechanism (mapping/signature/dedup/filing) stays in the script.
+- `.claude/scripts/plan-labels.sh` — added `priority:high|med|low` to the reserved-label grammar (`emit priority` + `validate-label`) as the single grammar source for the new triage label. `.claude/scripts/tests/plan-labels.bats` — added emit/reject and validate-label coverage for the new form.
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — documented the `priority:` label and a "Stop-cause self-triage" subsection: the class→priority mapping table and the de-dup signature; noted the mechanism lives in `plan-stop-triage.sh` and runs only on a genuine STOP.
+- `.claude/workflows/tests/run-tests.sh` — Contract 3 (`5eddbb1`): asserts every STOP routes through `stopWithTriage` (exactly one surviving `status:'STOPPED'` literal — the helper's own; two `return await stopWithTriage(` call sites) and that clean completion does not triage. These are source assertions, honouring the route-verify D5 bash-only mandate.
+
+### Build
+
+- N/A (tooling/meta phase — no Swift, `Package.swift`, or public API). Gates: `node --check` clean on all four workflows; the three STOP-path contracts pass; `shellcheck` clean and `shfmt -i 4 -ci` no diff on the changed scripts (`shfmt` default/tab for `workflows/tests/run-tests.sh`); `markdownlint` clean and `check-doc-links.sh` passes on the grammar doc; full bats aggregator 189/189. `script-review` (structural + shellcheck/shfmt + coverage) clean on the changed scripts; inline `workflow-review` of the `.js` (no general agent-dispatch tool in this subagent context) → Ready, no Must/Should fixes (one Informational: the handoff heredoc uses a unique sentinel — early-termination only if the handoff literally contained that sentinel line). `plan-implement` skill body unchanged, so `skill-review` is N/A. `code-review` (Swift-scoped) is N/A — no Swift files changed. Assumption (conservative, unattended run): the "STOP / clean / duplicate" fixtures are realized as the source-contract + bats split above (the D5 mandate forbids a `.js` runtime harness that would dynamically exercise the STOP branch); the duplicate/clean branches are proven at the mechanism-script level in `plan-stop-triage.bats`, and the STOP-routing + no-triage-on-clean invariants at the workflow-source level in `run-tests.sh`.
+
+## [Plan (DAG hardening & self-triage) — Phase 3] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Two coupled fixes to `plan-implement`'s resume/STOP path — verify the retired-ledger repoint (`af2bd3c`) and surface the phase agent's final handoff message in the STOPPED output (`d9d2614`) instead of dropping it.
+
+### Changed
+
+- `.claude/workflows/plan-implement.js` — capture the phase agent's free-form return as `const handoff = String(impl)` (guarded — `impl` is null-checked immediately above) and thread that `handoff` field into both STOPPED returns in the phase loop (the commit-verify STOP and the phase-review STOP), so the stop-cause message is no longer dropped (`d9d2614`). This is also the field Phase 4 self-triage will key the stop-cause signature off. The `af2bd3c` repoint (Discover keys off the plan-file checklist `[x]` marks, commit-verify gates on the `Phase N` commit + clean tree, no code access to the retired `.claude/progress` ledger) was already landed as a Phase 0 triage hotfix (commit `11cc1c4`); this phase verifies it is present.
+
+### Added
+
+- `.claude/workflows/tests/run-tests.sh` — two static workflow parse-check contracts over `plan-implement.js`, run by the existing workflows test entrypoint alongside the `node --check` parse gate. Contract 1 asserts the `af2bd3c` repoint: Discover keys completion off the `### Checklist` `[x]` marks AND no `.claude/progress` reference appears in a code position (a surviving mention is permitted only inside a `//` comment or an agent-prose template literal). Contract 2 asserts the `d9d2614` capture: `const handoff = String(impl)` is present and the count of `handoff,` fields equals the count of STOPPED returns (every STOP surfaces the handoff). These are source assertions, honouring the route-verify D5 bash-only mandate (a `.js` workflow gets no JS runtime harness; the general logic/coverage suite is the deferred workflow-testing plan, bug `f38d50b`).
+
+### Build
+
+- N/A (tooling/meta phase — no Swift, `Package.swift`, or public API). Gates: `node --check` clean on all four workflows (blocking parse gate); the two new STOP-path contracts pass (`handoff` 2/2 for two STOPPED returns; no code access to the retired ledger); `shellcheck` clean and `shfmt -d` no diff on `run-tests.sh`. Inline workflow-review of the `.js` change (no general agent-dispatch tool available in this subagent context): no new `parallel`/`pipeline`/route helper, no forbidden API (`String()` is a pure global, `impl` null-guarded), no schema regression — no Must/Should fixes. `plan-implement` skill body unchanged, so `skill-review` is N/A. Assumption (conservative, unattended run): the checklist's "fixture/parse check asserts Discover marks a fully-`[x]` phase complete" is satisfied by the static Discover-contract parse-check (keys on the `[x]` marks; no retired-ledger code access) — the D5 mandate forbids a `.js` runtime harness that would exercise the completedPhases branch dynamically.
+
+## [Plan (DAG hardening & self-triage) — Phase 2] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Wire the idempotent live import + retro-label into a round-trip-gated cutover step in the land path so the git-bug store actually populates with `kind:plan` bugs.
+
+### Added
+
+- `.claude/scripts/plan-cutover.sh` — the store-IGNITION step (D2). A single command the land path (`gh-pr-merge`) and a developer both invoke: it runs the idempotent `plan-import.sh import` + `retro-label`, then the `round-trip` report as the cutover gate (`plan-cutover.sh [--dry-run]`), and reports post-ignition state (`plan-cutover.sh verify [--plan <label>]` → `KIND_PLAN_COUNT=` and, for a date-slug, `SOURCE=gitbug`; non-zero on an un-ignited store). Idempotent (a re-run creates no duplicate plan-bug, no second `kind:bug`) and additive/reversible (files stay in place; the `SOURCE=file` fallback is preserved). Its one direct git-bug read (the `verify` count) runs under the shared `with_store_lock`; the delegated import/retro-label/round-trip sub-invocations lock themselves and are deliberately NOT re-wrapped (a child re-acquiring the same flock while a parent held it would self-deadlock — see the Phase 1 helper).
+- `.claude/scripts/tests/plan-cutover.bats` — new suite (7 tests) run against a hermetic per-test store: a pristine store ignites to exactly one `kind:plan` bug and passes round-trip; a second cutover is a no-op (idempotent); `--dry-run` writes nothing; `verify` exits non-zero on an un-ignited store and reports `SOURCE=gitbug`/`KIND_PLAN_COUNT=1` for an imported date-slug; argument/dispatch guards.
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/SKILL.md` — Step 6 (plan-final tag) now runs the store cutover at land: after the `Landed:` stamp it invokes `plan-cutover.sh` (import → retro-label → round-trip gate) then `plan-cutover.sh verify --plan <PLAN_LABEL>`, with the non-zero-gate rollback pointer to `plan-archive` → `gitbug-plan-grammar.md` §D9. This is where store ignition happens at land (D2).
+- `.claude/scripts/tests/run-tests.sh` — wired `plan-cutover.bats` into the aggregator (169 → 176 tests, all pass).
+
+### Notes
+
+- **Store ignited in this worktree (the dog-food, Phase 2 Step 4).** The cutover populates the git-bug store so a plan's tracking flips from `SOURCE=file` to `SOURCE=gitbug`. Verified: `KIND_PLAN_COUNT` is non-empty and `plan-resolve.sh 2026-07-28-plans-as-a-git-bug-backed-crdt-dag` → `SOURCE=gitbug` (the checklist's named assertion). NOTE: a **full** single-pass 30-plan import repeatably wedges on a git-bug 0.10.1 internal (bleve) deadlock after the first plan — hit even under the serialized shared lock with zero concurrent reads — so the worktree ignition was completed per-plan via targeted `plan-import.sh --file` (the reliable unit); the deadlock is filed out-of-scope as `kind:bug aa5d54f` with candidate fixes (chunked/resumable cutover, per-plan timeout+resume loop, git-bug upgrade). The cutover mechanism itself is proven by 7/7 hermetic bats and the single-file path. The order is import → retro-label → round-trip gate, NOT gate-first: round-trip reports MISMATCH for a not-yet-imported plan, so it can only verify an already-populated store (it cannot gate the first ignition of an empty store).
+- **Assumptions (conservative, unattended run):** (1) the cutover is a NEW `plan-cutover.sh` orchestrating the existing `plan-import.sh` subcommands (rather than a new subcommand ON `plan-import.sh`), keeping the migration importer and the ignition orchestrator separable; (2) the round-trip gate runs AFTER import (the plan's "runs `round-trip` as a gate … only if it reports OK … runs the real `import`" reads gate-first, but on an empty store round-trip fails for every plan, which would make first ignition impossible — the plan-archive cutover-gate semantics confirm round-trip is a post-import faithfulness check, grammar §D9); (3) the land-path wiring is a documented step in the `gh-pr-merge` SKILL Step 6 plan-final path (the land path per the plan's Interfaces), invoked for both the land-time and legacy tag paths.
+
+### Build
+
+- N/A (tooling/meta phase — no Swift, `Package.swift`, or public API). Gates: `shellcheck -x` clean on `plan-cutover.sh`; `shfmt -d -i 4 -ci` no diff on all changed scripts; `plan-cutover.bats` 7/7 pass; `script-review` clean (no Must/Should-fix — shebang, `set -euo pipefail`, stderr `die`, no embedded interpreters, no bare `cd`, no decision function → route-verify N/A). Regression contract preserved: import stays additive (files untouched) and idempotent; `SOURCE=file` fallback still resolves a Dewey label.
+
+## [Plan (DAG hardening & self-triage) — Phase 1] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Extract `with_store_lock` into a single sourced helper and route every git-bug store access (read and write) through it.
+
+### Added
+
+- `.claude/scripts/lib/gitbug-store-lock.sh` — the one shared, sourceable definition of `with_store_lock` and the write-retry `with_gitbug_lock` (plus their `GITBUG_LOCK_*` knobs), replacing plan-bug.sh's inline copies (D1). It is a library, not an executable: an idempotent source guard, a non-clobbering `die` (defined only if the caller has not), and deliberately no `set -euo pipefail` so it never mutates the sourcing shell's options.
+- `.claude/scripts/tests/plan-store-lock.bats` — new suite (8 tests): asserts the single `with_store_lock`/`with_gitbug_lock` definition lives in the helper, no consumer carries a second inline `flock`, all four consumers source it, the source guard is idempotent, the extracted retry wrapper still retries lock-contention but not other failures, and a concurrent projector READ + status-flip WRITE both complete under a timeout with the write landing intact (the 0.3.9 D5 read-path-deadlock the shared lock closes).
+
+### Changed
+
+- `.claude/scripts/plan-bug.sh` — removed the inline `with_store_lock`/`with_gitbug_lock`/knob definitions; now sources the shared helper (after its own `die`, which the helper preserves). Write-path behavior unchanged.
+- `.claude/scripts/plan-project.sh` — sources the helper; every read subcommand (`plan`/`index`/`ready`) now runs end-to-end under `with_store_lock` (the read path was previously unlocked and could deadlock against a concurrent write).
+- `.claude/scripts/plan-resolve.sh` — sources the helper; the single git-bug read (`plan_bug_for`) now runs under `with_store_lock`, with the git-bug-availability guard kept outside the lock so a host without git-bug never blocks.
+- `.claude/scripts/plan-import.sh` — sources the helper; its four direct git-bug accesses (the `existing_plan_id`/`kindless_ids` reads and the two `git bug bug label new` writes) now run under `with_store_lock`. The delegated `plan-bug.sh`/`plan-project.sh` subprocesses lock themselves and are deliberately NOT re-wrapped (a child re-acquiring the same flock while this process holds it would self-deadlock); `retro-label` drains its read into an array before writing so the read-lock is released first.
+- `.claude/scripts/tests/run-tests.sh` — wired `plan-store-lock.bats` into the aggregator (161 → 169 tests, all pass).
+
+### Build
+
+- N/A (tooling/meta phase — no Swift, `Package.swift`, or public API). Gates: `shellcheck --severity=style` clean on all five scripts; `shfmt -d -i 4 -ci` no diff; full bats aggregator 169/169 pass; `script-review` clean (no Must/Should-fix). Regression contract verified: `plan-resolve.sh` still returns `SOURCE=file` for the un-imported date-slug and for a Dewey label. Assumptions (conservative, unattended run): (1) helper path/name taken verbatim from the plan's Interfaces/D1 (`.claude/scripts/lib/gitbug-store-lock.sh`), and `lib/` created; (2) the helper also owns the `GITBUG_LOCK_*` knob defaults and a guarded `die` so sourcing scripts keep their own; (3) read scripts wrap git-bug access at whole-command granularity (per-op serialization, matching plan-bug.sh's model) rather than one lock around the whole process; (4) `# shellcheck source-path=SCRIPTDIR` + a scoped `disable=SC1091` on each source line so the plain-gate `shellcheck` (no `-x`) stays exit-clean while `-x` still follows the helper.
+
+## [Plan (DAG hardening & self-triage) — Phase 0] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Confirm a clean tree on `wt/claude`, orient from the plan ledger, and verify the `0.3.9` tag is the current max before starting work.
+
+### Changed
+
+- `plans/2026-07-29-plan-dag-hardening-self-triage.md` — Phase 0 Checklist section marked all `[x]` (file-fallback path): worktree pre-flight passed on `wt/claude`, working tree clean apart from this plan's own files, max tag is `0.3.9`, and no other in-progress plan on this branch.
+- `CHANGELOG.md` — this Phase 0 entry.
+
+### Build
+
+- N/A — housekeeping/verification phase; no Swift source, `Package.swift`, public API, or bash script touched, and no skill/reference file changed. Verification results: `enforce-worktree-branch.sh --preflight --rebase` passed (branch `wt/claude`, up to date, rebased onto `origin/master`); `git status --porcelain` empty; `git tag --sort=-v:refname | head -1` == `0.3.9`; and the only in-progress `plans/INDEX.md` row is this plan itself (the three other `[~]`-matching plan files are landed — `0.2.12`/`0.2.11`/`0.3.9` — and their `[~]` hits are marker-legend prose, not unfinished checklists). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred entirely to the orchestrating workflow; (2) this plan resolves `SOURCE=file` (`plan-resolve.sh` returns `SOURCE=file`, empty `PLAN_BUG_ID` — the git-bug store holds zero `kind:plan` bugs, exactly the spine-only state this plan will ignite in Phase 2), so the Step 11 checklist mark uses the reversible file-fallback path (`plans/…md` markers), not a `phase/<slug>:complete` label flip, and `plan-project.sh ready` cannot orient without an id so orientation used the file/INDEX read; (3) the phase-implement skill's Step 2 plan-file check hardcodes `plans/Plan${PLAN}.md`, which does not match this date-slug plan — the actual file `plans/2026-07-29-plan-dag-hardening-self-triage.md` was confirmed present via its git-rev-parse-toplevel absolute path; (4) no matching prior-attempt stash existed (`git stash list` grep for this phase was empty), so the phase was implemented fresh; (5) Steps 7-8 (build / code-review) are N/A as no code or script changed.
+
 ## [Plan (git-bug CRDT DAG) — Phase 8] — 2026-07-28
 
 ### Context
@@ -4536,7 +4736,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan 3.6 | `0.3.6` (target) | Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | In progress (Phases 0–7 complete; `0.3.6` tag pending on merge) |
 | Plan 3.7 | `0.3.6` (target, release: patch) | Non-Copyable Variants of the Three Shipping `@GADT` Families | In progress (Phases 0–7 complete; patch tag pending on merge) |
 | Plan 3.8 | assigned at land (patch) | Date-Slug Plan Naming & Label↔Version Binding | In progress (Phases 0–7 complete; tag pending on merge) |
-| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | assigned at land (patch) | Plans as a git-bug-backed CRDT DAG | In progress (Phases 0–8 complete; `0.3.9` tag pending on merge) |
+| Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | `0.3.9` | Plans as a git-bug-backed CRDT DAG | ✓ Complete |
+| Plan `2026-07-29-plan-dag-hardening-self-triage` | assigned at land (patch, ≥ `0.3.10`) | Plan-DAG hardening & self-triage | In progress (Phases 0–9 complete; patch tag pending on merge) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

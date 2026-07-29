@@ -66,69 +66,19 @@ readonly LABELS="$DIR/plan-labels.sh"
 # Land-time versioning lives with gh-pr-merge (reused, not re-implemented).
 readonly TAG_RELEASE="$DIR/../skills/gh-pr-merge/scripts/tag-release.sh"
 
-# Bounded-retry knobs for the git-bug lock wrapper (Risk-2). Overridable by the
-# environment so a bats fixture can drive the retry deterministically.
-: "${GITBUG_LOCK_RETRIES:=8}"
-: "${GITBUG_LOCK_SLEEP:=0.2}"
-
 die() {
     echo "Error: $1" >&2
     exit 1
 }
 
-# with_gitbug_lock <cmd...> — run a mutating git-bug command, retrying on the
-# transient local-store lock contention two concurrent writers can hit. Mirrors
-# tag-release.sh's push-collision retry: bounded attempts, short backoff, and the
-# command's own stderr surfaced on the final failure. Non-lock failures (bad id,
-# grammar reject) are NOT retried — they fail fast.
-with_gitbug_lock() {
-    local attempt=0 err rc
-    while ((attempt < GITBUG_LOCK_RETRIES)); do
-        attempt=$((attempt + 1))
-        err="$("$@" 2>&1 >/dev/null)" && return 0
-        rc=$?
-        # Retry only the store-contention signature; everything else is a hard
-        # error the caller must see immediately.
-        if [[ "$err" == *"lock"* || "$err" == *"index"* ]]; then
-            sleep "$GITBUG_LOCK_SLEEP"
-            continue
-        fi
-        printf '%s\n' "$err" >&2
-        return "$rc"
-    done
-    echo "Error: git-bug store stayed locked after $GITBUG_LOCK_RETRIES attempts" >&2
-    return 1
-}
-
-# with_store_lock <cmd...> — run <cmd> while holding one exclusive flock on a
-# repo-common lockfile, so every plan-bug operation (and every git-bug call it
-# makes, read or write) serializes against every other. This is the fix for the
-# git-bug read-path deadlock (see the Concurrency note in the file header): with
-# at most one plan-bug op touching the store at a time, two `git bug bug show`
-# reads never run concurrently, so neither can block on the other's bleve index
-# lock. The lock file lives under the COMMON git dir, so sessions in different
-# worktrees of the same clone serialize on the one shared store; flock frees the
-# lock automatically when this process exits (fd 9 closes), so an interrupted or
-# killed holder cannot leave a stale lock behind — the failure mode a hand-rolled
-# lockfile would reintroduce. The path is overridable via GITBUG_STORE_LOCK so a
-# test fixture can point every writer at one shared lock.
-with_store_lock() {
-    command -v flock >/dev/null ||
-        die "flock not found (brew install flock) — required to serialize the plan-bug store"
-    local lock="${GITBUG_STORE_LOCK:-}"
-    if [[ -z "$lock" ]]; then
-        local common
-        # `|| true` keeps a failing rev-parse (not a git repo) from tripping
-        # `set -e` on the assignment, so the clear die below is actually reached.
-        common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null ||
-            git rev-parse --git-common-dir 2>/dev/null || true)"
-        [[ -n "$common" ]] || die "not inside a git repository (needed for the plan-bug store lock)"
-        lock="$common/plan-bug-store.lock"
-    fi
-    exec 9>"$lock" || die "cannot open the plan-bug store lock at $lock"
-    flock 9 || die "cannot acquire the plan-bug store lock at $lock"
-    "$@"
-}
+# The store lock (with_store_lock) and the write-retry wrapper (with_gitbug_lock)
+# plus their GITBUG_LOCK_* knobs now live in ONE shared, sourceable definition so
+# every git-bug access — write path here, and the read scripts — serializes on the
+# same lock (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 1, D1). Sourced
+# AFTER die so the helper keeps this script's own die.
+# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
+# shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
+source "$DIR/lib/gitbug-store-lock.sh"
 
 # require_body <body-file> <body-text> — echo a message body to stdout from
 # whichever of the two forms was supplied (exactly one). Dies if both or neither.

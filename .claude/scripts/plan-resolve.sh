@@ -37,6 +37,15 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly PARSE_PLAN_ID="$DIR/parse-plan-id.sh"
 
+# The single git-bug read below serializes on the SAME shared store lock as the
+# write path (with_store_lock): git-bug 0.10.1's read blocks under concurrent
+# store access, so an unlocked resolve running against a plan-bug.sh write can
+# deadlock (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 1, D1). This
+# script defines no die of its own, so the helper's die is used.
+# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
+# shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
+source "$DIR/lib/gitbug-store-lock.sh"
+
 if [[ $# -ne 1 || -z "${1:-}" ]]; then
     echo "Usage: plan-resolve.sh <plan-id>" >&2
     exit 1
@@ -52,15 +61,25 @@ PLAN_FILE="$(bash "$PARSE_PLAN_ID" "$PLAN_ID" | sed -n 's/^PLAN_FILE=//p')"
 # whose slug: label matches. git-bug being absent, or the store empty, both
 # yield empty — SOURCE then falls back to file, keeping the tooling working on a
 # host with no git-bug or a not-yet-populated store.
-plan_bug_for() {
+# _read_plan_bug <slug> — the raw git-bug read, factored out so it can run under
+# with_store_lock. Never called except through plan_bug_for's lock wrapper.
+_read_plan_bug() {
     local slug="$1"
-    command -v git-bug >/dev/null 2>&1 ||
-        { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||
-        return 0
     git bug bug --format json 2>/dev/null |
         jq -r --arg s "slug:$slug" \
             'map(select(any(.labels[]?; . == "kind:plan") and any(.labels[]?; . == $s))) | .[].id' \
             2>/dev/null | head -n1 || true
+}
+
+plan_bug_for() {
+    local slug="$1"
+    # git-bug being absent (or the store empty) yields empty → SOURCE falls back to
+    # file. This availability guard runs OUTSIDE the lock so a host with no git-bug
+    # never blocks on flock over a store it cannot read.
+    command -v git-bug >/dev/null 2>&1 ||
+        { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||
+        return 0
+    with_store_lock _read_plan_bug "$slug"
 }
 
 # The slug: label is exactly the date-slug label; a Dewey label has no slug form,

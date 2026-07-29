@@ -14,22 +14,22 @@ _field() { echo "$output" | grep "^${1}=" | cut -d= -f2-; }
 _today()  { date -u +%F; }
 
 # ---------------------------------------------------------------------------
-# Integer plan IDs
+# Integer plan IDs (Dewey — now gated behind --allow-dewey, Phase 6)
 # ---------------------------------------------------------------------------
 
 @test "integer: PLAN is set" {
-    run bash "$PARSE_ARGS" 3
+    run bash "$PARSE_ARGS" 3 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "3" ]
 }
 
 @test "integer: FILE has plans/ prefix" {
-    run bash "$PARSE_ARGS" 3
+    run bash "$PARSE_ARGS" 3 --allow-dewey
     [ "$(_field FILE)" = "plans/Plan3.md" ]
 }
 
 @test "integer: PLAN_DIR is plans" {
-    run bash "$PARSE_ARGS" 3
+    run bash "$PARSE_ARGS" 3 --allow-dewey
     [ "$(_field PLAN_DIR)" = "plans" ]
 }
 
@@ -38,15 +38,15 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "no VERSION= line is emitted" {
-    run bash "$PARSE_ARGS" 3
+    run bash "$PARSE_ARGS" 3 --allow-dewey
     [ "$status" -eq 0 ]
     ! echo "$output" | grep -q "^VERSION="
 }
 
 @test "no VERSION= line for decimal or letter-suffix IDs either" {
-    run bash "$PARSE_ARGS" 2.3
+    run bash "$PARSE_ARGS" 2.3 --allow-dewey
     ! echo "$output" | grep -q "^VERSION="
-    run bash "$PARSE_ARGS" 4a
+    run bash "$PARSE_ARGS" 4a --allow-dewey
     ! echo "$output" | grep -q "^VERSION="
 }
 
@@ -55,14 +55,14 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "decimal: PLAN=2.3 FILE=plans/Plan2.3.md" {
-    run bash "$PARSE_ARGS" 2.3
+    run bash "$PARSE_ARGS" 2.3 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "2.3" ]
     [ "$(_field FILE)" = "plans/Plan2.3.md" ]
 }
 
 @test "decimal: double-digit sub-plan 2.10" {
-    run bash "$PARSE_ARGS" 2.10
+    run bash "$PARSE_ARGS" 2.10 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "2.10" ]
     [ "$(_field FILE)" = "plans/Plan2.10.md" ]
@@ -73,14 +73,14 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "letter-a: PLAN and FILE preserve the label" {
-    run bash "$PARSE_ARGS" 4a
+    run bash "$PARSE_ARGS" 4a --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "4a" ]
     [ "$(_field FILE)" = "plans/Plan4a.md" ]
 }
 
 @test "letter-b: PLAN and FILE preserve the label" {
-    run bash "$PARSE_ARGS" 4b
+    run bash "$PARSE_ARGS" 4b --allow-dewey
     [ "$(_field PLAN)" = "4b" ]
     [ "$(_field FILE)" = "plans/Plan4b.md" ]
 }
@@ -90,31 +90,31 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "release defaults to minor when omitted" {
-    run bash "$PARSE_ARGS" 3
+    run bash "$PARSE_ARGS" 3 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field RELEASE)" = "minor" ]
 }
 
 @test "release: explicit major parses" {
-    run bash "$PARSE_ARGS" 3 --release major
+    run bash "$PARSE_ARGS" 3 --release major --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field RELEASE)" = "major" ]
 }
 
 @test "release: explicit minor parses" {
-    run bash "$PARSE_ARGS" 3 --release minor
+    run bash "$PARSE_ARGS" 3 --release minor --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field RELEASE)" = "minor" ]
 }
 
 @test "release: explicit patch parses" {
-    run bash "$PARSE_ARGS" 3 --release patch
+    run bash "$PARSE_ARGS" 3 --release patch --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field RELEASE)" = "patch" ]
 }
 
 @test "release: works with a description present" {
-    run bash "$PARSE_ARGS" 2 "Add traversals" --release patch
+    run bash "$PARSE_ARGS" 2 "Add traversals" --release patch --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "2" ]
     [ "$(_field DESCRIPTION)" = "Add traversals" ]
@@ -122,7 +122,7 @@ _today()  { date -u +%F; }
 }
 
 @test "release: invalid kind exits 1" {
-    run bash "$PARSE_ARGS" 3 --release huge
+    run bash "$PARSE_ARGS" 3 --release huge --allow-dewey
     [ "$status" -eq 1 ]
 }
 
@@ -131,13 +131,13 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "description is captured when provided" {
-    run bash "$PARSE_ARGS" 2 "Add traversals"
+    run bash "$PARSE_ARGS" 2 "Add traversals" --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field DESCRIPTION)" = "Add traversals" ]
 }
 
 @test "description is empty when omitted" {
-    run bash "$PARSE_ARGS" 2
+    run bash "$PARSE_ARGS" 2 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field DESCRIPTION)" = "" ]
 }
@@ -202,4 +202,52 @@ _today()  { date -u +%F; }
 @test "too many arguments: exits 1" {
     run bash "$PARSE_ARGS" 3 "title" "extra"
     [ "$status" -eq 1 ]
+}
+
+# ---------------------------------------------------------------------------
+# Dewey→date-slug boundary guard (Plan 2026-07-29-plan-dag-hardening, Phase 6,
+# D4). Plan 3.8 D6 was the boundary: a Dewey label supplied for a NEW plan is
+# blocked (exit 2) unless --allow-dewey is passed. The guard fires at AUTHORING
+# only — the dual-form resolvers stay untouched (asserted below).
+# ---------------------------------------------------------------------------
+
+@test "guard: a date-slug title is accepted (exit 0)" {
+    run bash "$PARSE_ARGS" "Affine Traversal"
+    [ "$status" -eq 0 ]
+    [ "$(_field PLAN)" = "$(_today)-affine-traversal" ]
+}
+
+@test "guard: an integer Dewey id is rejected (exit 2)" {
+    run bash "$PARSE_ARGS" 3
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"Dewey"* ]]
+}
+
+@test "guard: a decimal Dewey id is rejected (exit 2)" {
+    run bash "$PARSE_ARGS" 2.3
+    [ "$status" -eq 2 ]
+}
+
+@test "guard: a letter-suffix Dewey id is rejected (exit 2)" {
+    run bash "$PARSE_ARGS" 4a
+    [ "$status" -eq 2 ]
+}
+
+@test "guard: --allow-dewey escape hatch re-enables Dewey authoring" {
+    run bash "$PARSE_ARGS" 2.3 --allow-dewey
+    [ "$status" -eq 0 ]
+    [ "$(_field FILE)" = "plans/Plan2.3.md" ]
+}
+
+# ---------------------------------------------------------------------------
+# Regression contract: the dual-form RESOLVER is untouched — historical Dewey
+# labels still resolve. The guard is authoring-only; parse-plan-id.sh (the
+# resolver every land-time/tag/review caller uses) must still map a Dewey label
+# to its PlanN.md file.
+# ---------------------------------------------------------------------------
+
+@test "regression: historical Dewey still resolves via parse-plan-id.sh" {
+    run bash "$PARSE_PLAN_ID" 3.8
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PLAN_FILE=Plan3.8.md"* ]]
 }

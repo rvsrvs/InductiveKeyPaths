@@ -61,6 +61,19 @@ die() {
     exit 1
 }
 
+# Every DIRECT git-bug access this script makes (the two reads existing_plan_id /
+# kindless_ids and the two `git bug bug label new` writes) runs under the SAME
+# shared store lock as the write path (D1) — git-bug's read blocks under
+# concurrent access, so an unlocked import read against a plan-bug.sh write can
+# deadlock (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 1). Note: the
+# delegated `plan-bug.sh` / `plan-project.sh` subprocesses acquire the lock
+# THEMSELVES; those calls are deliberately NOT wrapped here, because re-acquiring
+# the same flock from a child process while this one holds it would self-deadlock.
+# Sourced AFTER die so the helper keeps this script's own die.
+# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
+# shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
+source "$DIR/lib/gitbug-store-lock.sh"
+
 # --- plan-file parsing ------------------------------------------------------
 # The file format (Plan 3.8 slug plans and their Dewey predecessors) is stable:
 #   # <title>                                  — the sole H1
@@ -170,11 +183,15 @@ checklist_state() {
 
 # existing_plan_id <slug> — the id of a plan-bug already carrying slug:<slug>, or
 # empty. Makes import idempotent per slug (a re-run skips an already-imported plan).
-existing_plan_id() {
+# The git-bug read runs under the shared store lock (D1).
+_read_existing_plan_id() {
     local slug="$1"
     git bug bug --format json |
         jq -r --arg s "slug:$slug" \
             'map(select(any(.labels[]?; . == $s))) | .[].id' | head -n1
+}
+existing_plan_id() {
+    with_store_lock _read_existing_plan_id "$1"
 }
 
 # --- import -----------------------------------------------------------------
@@ -255,7 +272,7 @@ import_one() {
     if [[ -n "$landed" ]]; then
         local landed_label
         landed_label="$(bash "$LABELS" emit landed "$landed")"
-        git bug bug label new "$id" "$landed_label" >/dev/null 2>&1 || true
+        with_store_lock git bug bug label new "$id" "$landed_label" >/dev/null 2>&1 || true
     fi
     printf '%s\n' "$id"
 }
@@ -292,10 +309,14 @@ cmd_import() {
 # every bug that carries NEITHER kind:plan NOR kind:bug — idempotent, and it never
 # touches a plan-bug.
 
-# kindless_ids — every bug id that carries no kind:* label, one per line.
-kindless_ids() {
+# kindless_ids — every bug id that carries no kind:* label, one per line. The
+# git-bug read runs under the shared store lock (D1).
+_read_kindless_ids() {
     git bug bug --format json |
         jq -r 'map(select(all(.labels[]?; (startswith("kind:") | not)))) | .[].id'
+}
+kindless_ids() {
+    with_store_lock _read_kindless_ids
 }
 
 cmd_retro_label() {
@@ -309,16 +330,21 @@ cmd_retro_label() {
 
     local kind_bug count=0 id
     kind_bug="$(bash "$LABELS" emit kind bug)"
+    # Drain the read (under its lock) into an array FIRST so the read-lock is fully
+    # released before any per-id write reacquires it — no self-deadlock window.
+    local ids=()
     while IFS= read -r id; do
-        [[ -n "$id" ]] || continue
+        [[ -n "$id" ]] && ids+=("$id")
+    done < <(kindless_ids)
+    for id in ${ids[@]+"${ids[@]}"}; do
         if [[ "$dry" == true ]]; then
             printf 'WOULD-LABEL %s → %s\n' "$id" "$kind_bug"
         else
-            git bug bug label new "$id" "$kind_bug" >/dev/null ||
+            with_store_lock git bug bug label new "$id" "$kind_bug" >/dev/null ||
                 die "retro-label: labelling $id failed"
         fi
         count=$((count + 1))
-    done < <(kindless_ids)
+    done
     printf '# %d bug(s) %s kind:bug\n' "$count" \
         "$([[ "$dry" == true ]] && printf 'would get' || printf 'labelled')"
 }

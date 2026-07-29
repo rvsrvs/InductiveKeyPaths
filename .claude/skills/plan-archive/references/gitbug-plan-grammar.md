@@ -42,7 +42,27 @@ Plan 3.8 **date-slug** form `^[0-9]{4}-[0-9]{2}-[0-9]{2}-<kebab>$`.
 | `slug:<YYYY-MM-DD-kebab>` | date-slug | The human plan label (Plan 3.8 slug). |
 | `release:<major\|minor\|patch>` | fixed set | Declared release kind; the land-time versioning input. |
 | `landed:<X.Y.Z>` | semver | Stamped at land; the plan→tag half of the version binding (D7). |
+| `priority:<high\|med\|low>` | fixed set | Stop-cause triage priority. Carried **only** by an auto-filed `kind:bug` (never a plan). Set by `plan-stop-triage.sh` from the stop-cause class (see below). |
 | `phase/<slug>:<state>` | phase-slug + state | Per-phase status (D4), where `<state>` ∈ `not-started`, `in-progress`, `complete`, `blocked`. |
+
+### Stop-cause self-triage (`priority:`)
+
+When the `plan-implement` workflow STOPs on a genuine failure, it auto-files one
+`kind:bug` carrying a `priority:` label so the stop-cause is triaged, not dropped
+(Plan `2026-07-29-plan-dag-hardening-self-triage`, D3). The deterministic mechanism —
+priority mapping, a stable de-dup signature, and the filing itself under the shared
+`with_store_lock` — lives in `.claude/scripts/plan-stop-triage.sh`; the workflow only
+supplies the stop-cause class and the captured handoff. The class → priority mapping is:
+
+| Stop-cause class | Priority |
+|---|---|
+| `test-failure` / `test-validity` / `completeness` (a broken or incomplete gate) | `high` |
+| `scope` (drifted from the phase spec) | `med` |
+| anything else (including a bare warning) | `low` |
+
+The de-dup signature is `stop-cause: plan=<label> phase=<id> class=<class>` — the same
+failure class at the same phase of the same plan is one stop-cause, so a re-run files no
+second bug. Triage runs **only** on a genuine STOP, never on clean completion.
 
 `plan-labels.sh emit <kind> <parts…>` produces each label; `plan-labels.sh
 validate-label <label>` accepts exactly the forms above and rejects everything else.
