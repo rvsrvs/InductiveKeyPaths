@@ -8,7 +8,7 @@ description: This skill should be used when the user asks to create or draft a n
 ## Invocation
 
 ```text
-/plan-create "<plan title>" "<one-line description>" [--release major|minor|patch]
+/plan-create "<plan title>" "<one-line description>" [--release major|minor|patch] [--allow-dewey]
 ```
 
 - `"<plan title>"` — the plan's **title**. New plans are minted as a **date-slug**
@@ -17,9 +17,14 @@ description: This skill should be used when the user asks to create or draft a n
   comes from the title. On a genuine same-day + same-title clash the generator appends
   `-2`, `-3`, … (D5). The label is deliberately **not** a version: concrete semver
   versions are computed at land time from the declared release kind (Plan 3.2, D1/D4).
-  - **Dewey (deprecated, back-compat):** a Dewey-decimal id (`3`, `2.2`, `4a`) is still
-    accepted and kept as a `Plan<N>.md` label. New plans should use a title/date-slug;
-    Dewey resolves only for in-flight/historical labels (Plan 3.8, D3).
+  - **Dewey (deprecated) — blocked for new plans:** Plan 3.8 (D6) was the
+    Dewey→date-slug boundary, so a Dewey-decimal id (`3`, `2.2`, `4a`) supplied for
+    a **new** plan is now **rejected** by `parse-args.sh` (exit 2), steering the
+    author to a date-slug (Plan `2026-07-29-plan-dag-hardening-self-triage`, Phase 6,
+    D4). The rare legitimate case — resurrecting an in-flight historical Dewey plan —
+    uses the `--allow-dewey` escape hatch. This guard fires at **authoring only**; the
+    dual-form **resolvers are untouched**, so historical Dewey labels (e.g. the
+    immutable `plan: Plan3.8` tag trailer) still resolve everywhere (Plan 3.8, D3).
   - Phases within a plan remain Dewey-decimal (`1`, `1.2`, `2`, …); a phase `1.2` is an
     interpolated step added when a phase needs splitting after the plan was written.
 - `"<one-line description>"` — user's initial intent; seeds the Overview and title, but the interview may refine it.

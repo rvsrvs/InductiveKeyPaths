@@ -14,6 +14,27 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 6] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Add a `plan-create` guard steering new plans to date-slug labels, and track the dual-form-removal follow-on plan (`5301f62` + `598fab7`, D4).
+
+### Changed
+
+- `.claude/skills/plan-create/scripts/parse-args.sh` — added the Dewey→date-slug boundary guard (`5301f62`, D4). Plan 3.8 (D6) was the boundary: a Dewey-decimal label (`3`, `2.2`, `4a`) supplied for a **new** plan is now **blocked** (exit 2) with a message steering the author to a plan title (minted as a date-slug), unless the new `--allow-dewey` escape hatch is passed to resurrect an in-flight historical Dewey plan. The guard fires at **authoring only** — the dual-form resolvers (`parse-plan-id.sh` etc.) are deliberately untouched, so historical Dewey labels (e.g. the immutable `plan: Plan3.8` tag trailer) still resolve everywhere. `shellcheck --severity=style` clean; `shfmt -i 4 -ci` no diff.
+- `.claude/skills/plan-create/SKILL.md` — documented the guard and the `--allow-dewey` flag in the invocation contract and the deprecated-Dewey bullet, with cross-references to Plan 3.8 D3/D6 and this plan's D4.
+- `.claude/skills/plan-archive/tests/parse-args.bats` — updated the existing Dewey-authoring cases to pass `--allow-dewey` (they now exercise the escape hatch) and added the Phase 6 guard fixtures: a date-slug title is accepted (exit 0); an integer / decimal / letter-suffix Dewey id is rejected (exit 2); `--allow-dewey` re-enables Dewey authoring; and a regression case asserting historical Dewey (`3.8`) STILL resolves through the untouched `parse-plan-id.sh` resolver (31/31 pass).
+
+### Notes
+
+- **Follow-on tracked (`598fab7`):** added an entry-condition comment to the dual-form-removal follow-on bug restating its gating conditions (a clean grep sweep for live Dewey references; the filename retrofit complete; no runtime dependence on the resolver's Dewey branch) so dual-form support does not become permanent by neglect. This phase enforces the boundary for **new** plans only; the resolver removal remains a separate follow-on.
+
+### Build
+
+- N/A (tooling/meta phase — one bash script, one SKILL body, one bats suite; no Swift, `Package.swift`, or public API). Gates: `shellcheck` + `shfmt -i 4 -ci` clean on `parse-args.sh`; `markdownlint` clean on the changed SKILL; the plan-create `parse-args.bats` suite 31/31 (route-verify form: `parse-args.sh` is an arg parser, not a `route_after_*` decision function, so the guard/regression contracts are asserted as bats fixtures — the same idiom `parse-plan-id.bats` uses). `script-review` on `parse-args.sh` → PASS (brew bash-5 shebang, `set -euo pipefail`, stderr errors, `$REPO` via `git rev-parse`, idempotent pure guard, no route function). `skill-review` on `plan-create` → PASS (signals clean: third-person WHEN-only description 96 chars, 0 second-person/nuance hits, no unreferenced resources, Vale 0/0/0). Deferred bug `85c2956` filed: `plan-archive` test-utils `setup_fixture` omits `lib/gitbug-store-lock.sh`, so 12 `plan-log.bats` cases fail — verified **pre-existing on clean HEAD** (a Phase 1 fixture-setup gap), NOT introduced by this phase and out of Phase 6 scope. Pre-existing observation (not filed): `plan-create` has no `graph.md`, so skill-review's post-step reports the local invocation graph MISSING; this phase added no new skill cross-invocation, so the gap is not made staler.
+
 ## [Plan (DAG hardening & self-triage) — Phase 5] — 2026-07-29
 
 ### Context

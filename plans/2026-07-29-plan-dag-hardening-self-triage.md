@@ -414,11 +414,11 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `plan-create` guard warns/blocks a Dewey label for a new plan
-- [ ] Resolvers untouched; historical Dewey resolution asserted by `route-verify`
-- [ ] Dual-form-removal follow-on (`598fab7`) tracked (bug updated or follow-on stub filed)
-- [ ] `shellcheck`/`shfmt` clean; `script-review` run on changed scripts
-- [ ] `skill-review` run on `plan-create`
+- [x] `plan-create` guard warns/blocks a Dewey label for a new plan
+- [x] Resolvers untouched; historical Dewey resolution asserted by `route-verify`
+- [x] Dual-form-removal follow-on (`598fab7`) tracked (bug updated or follow-on stub filed)
+- [x] `shellcheck`/`shfmt` clean; `script-review` run on changed scripts
+- [x] `skill-review` run on `plan-create`
 
 ---
 

@@ -4,15 +4,23 @@ set -euo pipefail
 # Plan 3.8: new plans are minted as DATE-SLUG labels; a Dewey id is still accepted
 # for back-compat (dual-form invocation).
 #
-# Accepts:  TITLE-OR-DEWEY ["description"] [--release major|minor|patch]
+# Accepts:  TITLE-OR-DEWEY ["description"] [--release major|minor|patch] [--allow-dewey]
 #   TITLE-OR-DEWEY
 #     - a plan TITLE (any string) → minted as a date-slug label
 #       $(date -u +%F)-$(slugify "TITLE"), e.g. 2026-07-27-affine-traversal.
 #       If plans/<slug>.md already exists (same-day + same-title clash, D5),
 #       a -2, -3, … suffix is appended until the target file is free.
-#     - a Dewey-decimal id (3, 2.2, 4a) → kept as a Dewey label (deprecated).
-#   description  optional quoted string (must be asked if omitted).
-#   --release    optional bump kind; default minor. Validated against major|minor|patch.
+#     - a Dewey-decimal id (3, 2.2, 4a) → BLOCKED by default (Plan
+#       2026-07-29 Phase 6, D4). Plan 3.8 D6 made 3.8 the Dewey→date-slug
+#       boundary: every plan after it is born a date-slug. Supplying a Dewey
+#       label for a NEW plan now exits 2 with a message steering the author to
+#       a date-slug. The dual-form RESOLVERS are untouched — historical Dewey
+#       labels (e.g. the immutable `plan: Plan3.8` tag trailer) still resolve.
+#   description   optional quoted string (must be asked if omitted).
+#   --release     optional bump kind; default minor. Validated against major|minor|patch.
+#   --allow-dewey escape hatch for the rare legitimate case (resurrecting an
+#                 in-flight historical Dewey plan): keeps the deprecated Dewey
+#                 authoring path.
 #
 # The version is NEVER derived from the plan label. Plan labels are date-slugs
 # (or, deprecated, Dewey); the concrete semver version is computed at land time
@@ -36,14 +44,15 @@ DEWEY_DEC='^([0-9]+)\.([0-9]+)$'
 DEWEY_LET='^([0-9]+)([a-z])$'
 
 usage() {
-    echo "Usage: parse-args.sh TITLE-OR-DEWEY [\"description\"] [--release major|minor|patch]" >&2
+    echo "Usage: parse-args.sh TITLE-OR-DEWEY [\"description\"] [--release major|minor|patch] [--allow-dewey]" >&2
     echo "  e.g. parse-args.sh \"Add traversals\"                    → PLAN=<date>-add-traversals" >&2
     echo "  e.g. parse-args.sh \"Affine traversal\" --release patch  → PLAN=<date>-affine-traversal" >&2
-    echo "  e.g. parse-args.sh 2.2 \"Interpolated sub-plan\"         → PLAN=2.2 (Dewey, deprecated)" >&2
+    echo "  e.g. parse-args.sh 2.2 --allow-dewey                   → PLAN=2.2 (Dewey, deprecated)" >&2
     exit 1
 }
 
 RELEASE="minor"
+ALLOW_DEWEY=0
 POSITIONAL=()
 
 while [ $# -gt 0 ]; do
@@ -51,6 +60,10 @@ while [ $# -gt 0 ]; do
         --release)
             RELEASE="${2:-}"
             shift 2
+            ;;
+        --allow-dewey)
+            ALLOW_DEWEY=1
+            shift
             ;;
         *)
             POSITIONAL+=("$1")
@@ -78,7 +91,19 @@ DESCRIPTION="${POSITIONAL[1]:-}"
 PLAN_DIR="plans"
 
 if [[ "$PLAN_RAW" =~ $DEWEY_INT || "$PLAN_RAW" =~ $DEWEY_DEC || "$PLAN_RAW" =~ $DEWEY_LET ]]; then
-    # Dewey-decimal label (deprecated; still accepted for back-compat).
+    # Dewey-decimal label. Plan 3.8 D6 made 3.8 the last plan born under the
+    # Dewey scheme; every later plan is a date-slug. Block a Dewey label for a
+    # NEW plan (Plan 2026-07-29 Phase 6, D4) unless --allow-dewey is passed.
+    # This guard fires at AUTHORING only; the dual-form resolvers are untouched,
+    # so historical Dewey references still resolve (regression contract).
+    if [ "$ALLOW_DEWEY" -ne 1 ]; then
+        echo "Error: '${PLAN_RAW}' is a Dewey-decimal label. Plan 3.8 was the" >&2
+        echo "       Dewey→date-slug boundary (D6): new plans must be date-slugs." >&2
+        echo "       Pass a plan TITLE instead — it is minted as" >&2
+        echo "       $(date -u +%F)-<kebab-title>. Use --allow-dewey only to" >&2
+        echo "       resurrect an in-flight historical Dewey plan." >&2
+        exit 2
+    fi
     PLAN="$PLAN_RAW"
     FILE="${PLAN_DIR}/Plan${PLAN}.md"
 else
