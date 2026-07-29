@@ -78,6 +78,44 @@ const REVIEW_SCHEMA = {
   required: ['verdict', 'findings'],
 }
 
+// stopWithTriage — build a STOPPED return and, on a GENUINE stop, auto-triage the
+// stop-cause into a prioritized, de-duplicated kind:bug (Plan
+// 2026-07-29-plan-dag-hardening-self-triage, Phase 4, D3). Every STOP path routes
+// through here so triage fires exactly once per genuine STOP — and NEVER on clean
+// completion (the COMPLETE return below does not call this). The deterministic
+// mechanism (priority mapping, signature, de-dup, filing) lives in the
+// plan-stop-triage.sh script under the shared store lock (D1); this helper only
+// supplies the stop-cause class (the first finding's category) and the captured
+// handoff, honouring "mechanism in scripts, judgment in agents".
+async function stopWithTriage(phaseId, findings, handoff) {
+  const stopClass = (findings && findings[0] && findings[0].category) || 'completeness'
+  // Fire-and-record: the triage agent writes the handoff to a temp file and runs
+  // the mechanism script, which prints FILED=<id> (new bug) or DEDUP=<id> (an open
+  // bug with this stop-cause signature already exists — no second bug is filed).
+  const triage = await agent(
+    `Auto-triage this plan-implement STOP into a prioritized, de-duplicated bug.\n` +
+    `Run the deterministic mechanism script and report its single-line output verbatim:\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `HF="$(mktemp)"\n` +
+    `cat > "$HF" <<'PLAN_IMPLEMENT_HANDOFF_EOF'\n` +
+    `${handoff}\n` +
+    `PLAN_IMPLEMENT_HANDOFF_EOF\n` +
+    `bash "$REPO/.claude/scripts/plan-stop-triage.sh" --plan '${args.plan}' --phase '${phaseId}' --class '${stopClass}' --handoff-file "$HF"\n` +
+    `rm -f "$HF"\n` +
+    `The script files exactly one kind:bug on a new stop-cause (prints FILED=<id>) or none on a duplicate signature (prints DEDUP=<id>). Report the FILED=/DEDUP= line. Do not file any bug yourself.`,
+    { label: `triage:${phaseId}`, phase: 'Review' }
+  )
+  return {
+    status: 'STOPPED',
+    phase: phaseId,
+    // The phase agent's final handoff message — surfaced, not dropped (d9d2614)
+    // and consumed by the triage above (5eddbb1).
+    handoff,
+    triage: triage != null ? String(triage) : '(triage agent returned no output)',
+    findings: findings ?? [],
+  }
+}
+
 // Discover: resolve the plan file name once, then read ledger and plan file.
 phase('Discover')
 
@@ -228,20 +266,13 @@ for (const p of remaining) {
       `Do not commit anything and do not run git clean.`,
       { label: `stash:${p.id}`, phase: 'Review' }
     )
-    return {
-      status: 'STOPPED',
-      phase: p.id,
-      // The phase agent's final handoff message — surfaced, not dropped
-      // (d9d2614). Phase 4 self-triage keys the stop-cause signature off it.
-      handoff,
-      findings: [{
-        category: 'completeness',
-        severity: 'blocking',
-        description: `phase-implement agent completed but no "Phase ${p.id}" commit landed on a clean tree. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'commit check failed'}.`,
-        file: `plans/${planFile}`,
-        evidence: `${verify?.reason ?? 'commit-verify returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
-      }],
-    }
+    return await stopWithTriage(p.id, [{
+      category: 'completeness',
+      severity: 'blocking',
+      description: `phase-implement agent completed but no "Phase ${p.id}" commit landed on a clean tree. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'commit check failed'}.`,
+      file: `plans/${planFile}`,
+      evidence: `${verify?.reason ?? 'commit-verify returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
+    }], handoff)
   }
 
   const review = await agent(
@@ -250,14 +281,7 @@ for (const p of remaining) {
     { schema: REVIEW_SCHEMA, label: `review:${p.id}` }
   )
   if (!review || review.verdict !== 'PASS') {
-    return {
-      status: 'STOPPED',
-      phase: p.id,
-      // The phase agent's final handoff message — surfaced, not dropped
-      // (d9d2614). Phase 4 self-triage keys the stop-cause signature off it.
-      handoff,
-      findings: review?.findings ?? [],
-    }
+    return await stopWithTriage(p.id, review?.findings ?? [], handoff)
   }
 
   log(`Phase ${p.id} PASS — ${p.title}`)

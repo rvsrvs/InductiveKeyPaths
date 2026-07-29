@@ -14,6 +14,29 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (DAG hardening & self-triage) — Phase 4] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-plan-dag-hardening-self-triage` (Plan-DAG hardening & self-triage — see plan overview).
+**Phase goal:** Have `plan-implement` auto-triage a genuine stop-cause into a prioritized, de-duplicated `kind:bug`, using the captured handoff from Phase 3 (`5eddbb1`, D3).
+
+### Added
+
+- `.claude/scripts/plan-stop-triage.sh` — the deterministic self-triage mechanism (mechanism in scripts, judgment in agents). Maps the stop-cause class → a bounded `priority:high|med|low` (`test-failure`/`test-validity`/`completeness` → high; `scope` → med; else low), computes a stable stop-cause signature (`plan+phase+class`), and files exactly one `kind:bug` carrying the mapped priority label — or de-duplicates (files none) when an open bug with the same signature already exists. De-dup keys off the bug title (a 1:1 function of the signature), the only per-bug field the `git bug bug --format json` list view exposes, so the scan is one list read — never a per-bug `show`. All git-bug access (dedup read + create + label writes) runs under the shared `with_store_lock` (Phase 1, D1). Exposes `signature` and `priority` subcommands for inspection/testing.
+- `.claude/scripts/tests/plan-stop-triage.bats` — 11 cases: the pure class→priority mapping (all branches), the stable signature, and, against a hermetic git-bug repo, FILED-once / DEDUP-on-repeat / distinct-bug-on-different-class. Wired into the `.claude/scripts/tests/run-tests.sh` aggregator (now 189 total, up from 172).
+
+### Changed
+
+- `.claude/workflows/plan-implement.js` — new `stopWithTriage(phaseId, findings, handoff)` helper that both builds the STOPPED return and, on a genuine STOP, invokes `plan-stop-triage.sh` (via an `agent()` that writes the captured handoff to a temp file and passes `--handoff-file`) to auto-file the prioritized, de-duplicated bug. Both former inline STOP returns in the phase loop (commit-verify failure, review FAIL) now `return await stopWithTriage(...)`, so triage fires exactly once per genuine STOP and NEVER on clean completion (the `COMPLETE` return does not call it). The stop-cause class is the first finding's `category`; the mechanism (mapping/signature/dedup/filing) stays in the script.
+- `.claude/scripts/plan-labels.sh` — added `priority:high|med|low` to the reserved-label grammar (`emit priority` + `validate-label`) as the single grammar source for the new triage label. `.claude/scripts/tests/plan-labels.bats` — added emit/reject and validate-label coverage for the new form.
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — documented the `priority:` label and a "Stop-cause self-triage" subsection: the class→priority mapping table and the de-dup signature; noted the mechanism lives in `plan-stop-triage.sh` and runs only on a genuine STOP.
+- `.claude/workflows/tests/run-tests.sh` — Contract 3 (`5eddbb1`): asserts every STOP routes through `stopWithTriage` (exactly one surviving `status:'STOPPED'` literal — the helper's own; two `return await stopWithTriage(` call sites) and that clean completion does not triage. These are source assertions, honouring the route-verify D5 bash-only mandate.
+
+### Build
+
+- N/A (tooling/meta phase — no Swift, `Package.swift`, or public API). Gates: `node --check` clean on all four workflows; the three STOP-path contracts pass; `shellcheck` clean and `shfmt -i 4 -ci` no diff on the changed scripts (`shfmt` default/tab for `workflows/tests/run-tests.sh`); `markdownlint` clean and `check-doc-links.sh` passes on the grammar doc; full bats aggregator 189/189. `script-review` (structural + shellcheck/shfmt + coverage) clean on the changed scripts; inline `workflow-review` of the `.js` (no general agent-dispatch tool in this subagent context) → Ready, no Must/Should fixes (one Informational: the handoff heredoc uses a unique sentinel — early-termination only if the handoff literally contained that sentinel line). `plan-implement` skill body unchanged, so `skill-review` is N/A. `code-review` (Swift-scoped) is N/A — no Swift files changed. Assumption (conservative, unattended run): the "STOP / clean / duplicate" fixtures are realized as the source-contract + bats split above (the D5 mandate forbids a `.js` runtime harness that would dynamically exercise the STOP branch); the duplicate/clean branches are proven at the mechanism-script level in `plan-stop-triage.bats`, and the STOP-routing + no-triage-on-clean invariants at the workflow-source level in `run-tests.sh`.
+
 ## [Plan (DAG hardening & self-triage) — Phase 3] — 2026-07-29
 
 ### Context

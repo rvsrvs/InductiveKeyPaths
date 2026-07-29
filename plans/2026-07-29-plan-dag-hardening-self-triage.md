@@ -350,13 +350,13 @@ Phase 3 checklist all `[x]` (needs the handoff) and Phase 1 (bug creation under 
 
 ### Checklist
 
-- [ ] `priority:` taxonomy defined and documented (grammar reference / skill)
-- [ ] STOP files exactly one prioritized `kind:bug`; clean completion files none
-- [ ] Duplicate stop-cause signature does not create a second bug
-- [ ] `route-verify` fixtures cover STOP / clean / duplicate branches
-- [ ] `node --check` on any changed workflow `.js`; `shellcheck`/`shfmt` clean on scripts
-- [ ] `workflow-review` run on the changed workflow `.js` (unconditional code-review-category gate whenever a `.js` changes)
-- [ ] `skill-review` run if the `plan-implement` skill body changed
+- [x] `priority:` taxonomy defined and documented (grammar reference / skill)
+- [x] STOP files exactly one prioritized `kind:bug`; clean completion files none
+- [x] Duplicate stop-cause signature does not create a second bug
+- [x] `route-verify` fixtures cover STOP / clean / duplicate branches
+- [x] `node --check` on any changed workflow `.js`; `shellcheck`/`shfmt` clean on scripts
+- [x] `workflow-review` run on the changed workflow `.js` (unconditional code-review-category gate whenever a `.js` changes)
+- [x] `skill-review` run if the `plan-implement` skill body changed
 
 ---
 

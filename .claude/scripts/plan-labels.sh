@@ -24,6 +24,9 @@
 #   slug:<YYYY-MM-DD-kebab>                     — the human plan label (Plan 3.8 slug)
 #   release:<major|minor|patch>                — declared release kind (land input)
 #   landed:<X.Y.Z>                             — stamped at land
+#   priority:high | med | low                  — stop-cause triage priority (D3 of
+#                                                the plan-DAG-hardening plan); carried
+#                                                by an auto-filed kind:bug only
 #   phase/<slug>:<state>                       — per-node status (D4), where
 #                                                <state> ∈ not-started | in-progress
 #                                                        | complete | blocked
@@ -37,6 +40,7 @@
 #   plan-labels.sh emit slug <YYYY-MM-DD-kebab>
 #   plan-labels.sh emit release major|minor|patch
 #   plan-labels.sh emit landed <X.Y.Z>
+#   plan-labels.sh emit priority high|med|low
 #   plan-labels.sh emit phase <phase-slug> <state>
 #       → prints the well-formed label to stdout; exits 1 on a bad part.
 #
@@ -108,6 +112,10 @@ cmd_emit() {
             [[ "${1:-}" =~ $SEMVER_RE ]] || die "landed must be a semver X.Y.Z, got '${1:-}'"
             printf 'landed:%s\n' "$1"
             ;;
+        priority)
+            [[ "${1:-}" =~ ^(high|med|low)$ ]] || die "priority must be 'high', 'med', or 'low', got '${1:-}'"
+            printf 'priority:%s\n' "$1"
+            ;;
         phase)
             local slug="${1:-}" state="${2:-}"
             [[ "$slug" =~ $PHASE_SLUG_RE ]] || die "phase slug must be a kebab token, got '$slug'"
@@ -115,7 +123,7 @@ cmd_emit() {
             printf 'phase/%s:%s\n' "$slug" "$state"
             ;;
         *)
-            die "unknown emit kind '$kind' (expected: kind|type|slug|release|landed|phase)"
+            die "unknown emit kind '$kind' (expected: kind|type|slug|release|landed|priority|phase)"
             ;;
     esac
 }
@@ -131,6 +139,7 @@ cmd_validate_label() {
         slug:*) [[ "${label#slug:}" =~ $DATE_SLUG_RE ]] ;;
         release:*) [[ "${label#release:}" =~ ^(major|minor|patch)$ ]] ;;
         landed:*) [[ "${label#landed:}" =~ $SEMVER_RE ]] ;;
+        priority:*) [[ "${label#priority:}" =~ ^(high|med|low)$ ]] ;;
         phase/*)
             # phase/<slug>:<state>
             local rest="${label#phase/}"

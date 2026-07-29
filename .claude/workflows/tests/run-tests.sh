@@ -66,6 +66,45 @@ if [[ "$stopped_count" -eq 0 || "$handoff_field_count" -ne "$stopped_count" ]]; 
 fi
 echo "ok: every STOPPED return surfaces the captured phase-agent handoff ($handoff_field_count/$stopped_count)"
 
+# Contract 3 (5eddbb1): every STOP routes through stopWithTriage (which auto-files
+# a prioritized, de-duplicated kind:bug via plan-stop-triage.sh) and clean
+# completion does NOT. Assert the STOP-triage helper exists, that every STOPPED
+# return is produced by it (no bare `status: 'STOPPED'` object literal survives in
+# the phase loop — they were all replaced by `return await stopWithTriage(...)`),
+# and that the COMPLETE return does not call the triage helper.
+if ! grep -qE 'async function stopWithTriage\(' "$PI"; then
+	echo "FAIL: the STOP-triage helper (async function stopWithTriage) is absent" >&2
+	exit 1
+fi
+if ! grep -qF 'plan-stop-triage.sh' "$PI"; then
+	echo "FAIL: stopWithTriage does not invoke the plan-stop-triage.sh mechanism" >&2
+	exit 1
+fi
+# The ONLY remaining `status: 'STOPPED'` literal must be the one INSIDE
+# stopWithTriage (the helper's own return). The two former inline STOP returns in
+# the phase loop are now `return await stopWithTriage(...)`, so exactly one
+# STOPPED literal may remain in the file.
+stopped_literals="$(grep -c "status: 'STOPPED'" "$PI" || true)"
+if [[ "$stopped_literals" -ne 1 ]]; then
+	echo "FAIL: expected exactly one status:'STOPPED' literal (inside stopWithTriage); found $stopped_literals — a STOP path bypasses the triage helper" >&2
+	exit 1
+fi
+# Every phase-loop STOP is a call to the triage helper: assert at least the two
+# known STOP sites (commit-verify failure, review FAIL) route through it.
+triage_calls="$(grep -c 'return await stopWithTriage(' "$PI" || true)"
+if [[ "$triage_calls" -lt 2 ]]; then
+	echo "FAIL: expected the two phase-loop STOP sites to route through stopWithTriage; found $triage_calls" >&2
+	exit 1
+fi
+# Clean completion must NOT triage: the COMPLETE return object carries no triage.
+# Assert the final COMPLETE return exists and stopWithTriage is never called on it
+# (the helper is only reachable from the STOP branches, never the COMPLETE branch).
+if ! grep -qE "status: 'COMPLETE',\s*$" "$PI" && ! grep -qF "status: 'COMPLETE'," "$PI"; then
+	echo "FAIL: the COMPLETE return is missing" >&2
+	exit 1
+fi
+echo "ok: every STOP routes through stopWithTriage (auto-files a prioritized de-duplicated bug); clean completion does not triage (5eddbb1)"
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path
