@@ -14,6 +14,7 @@ struct BorrowedWitnessExpansionTests {
     /// Generic requirements (fold, accept) are excluded and a note is emitted for each.
     /// The protocol is internal — generated declarations carry no explicit access modifier.
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_generatesVTableBorrowedAndExtension() {
         assertMacro {
             """
@@ -98,6 +99,7 @@ struct BorrowedWitnessExpansionTests {
     /// Verifies that a non-generic function requirement is included in the vtable and
     /// generates a forwarding method with the correct parameter labels.
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_nonGenericFunction_includedInVTable() {
         assertMacro {
             """
@@ -163,6 +165,7 @@ struct BorrowedWitnessExpansionTests {
     /// Verifies that a `throws` function requirement generates a slot typed
     /// `(UnsafeRawPointer) throws -> Int` and a `try`-prefixed forwarding method.
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_throwsFunction_includedInVTable() {
         assertMacro {
             """
@@ -229,6 +232,7 @@ struct BorrowedWitnessExpansionTests {
     /// generated declarations. A public protocol produces public struct, public init,
     /// public var, and public func withBorrowedWitness.
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_publicProtocol_propagatesPublicAccessLevel() {
         assertMacro {
             """

@@ -53,6 +53,7 @@ enum LensAttachedDiagnostic: DiagnosticMessage {
 public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
     // MARK: ExtensionMacro
 
+    // swiftlint:disable:next function_body_length
     public static func expansion(
         of node: AttributeSyntax,
         attachedTo declaration: some DeclGroupSyntax,

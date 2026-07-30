@@ -35,6 +35,7 @@ public extension ProtocolDeclSyntax {
             .filter { !systemProtocols.contains($0) }
     }
 
+    // swiftlint:disable:next function_body_length
     func borrowedWitnessRequirements() -> CollectedRequirements {
         var properties: [PropertyRequirement] = []
         var functions: [FunctionRequirement] = []

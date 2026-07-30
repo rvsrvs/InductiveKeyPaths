@@ -147,6 +147,7 @@ struct PrismMacroMultiValueExpansionTests {
 )
 struct PrismMacroMixedShapeExpansionTests {
     @Test
+    // swiftlint:disable:next function_body_length
     func allThreeCaseShapes() {
         assertMacro {
             """

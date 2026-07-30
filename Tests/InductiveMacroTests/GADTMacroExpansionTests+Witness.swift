@@ -1,3 +1,4 @@
+// swiftlint:disable function_body_length file_length
 import MacroTesting
 import MacroTestUtils
 import OpticsMacros
@@ -498,3 +499,5 @@ extension GADTMacroExpansionTests {
         }
     }
 }
+
+// swiftlint:enable function_body_length file_length

@@ -4,17 +4,33 @@
 # Inherit from parent configuration
 parent_config: ../.swiftlint.yml
 
-# Override function body length for tests
-function_body_length:
-  warning: 200
-  error: 300
+# Phase 5 — inherit root function_body_length (warning 40 / error 60).
+# Prior Tests override was 200/300; removed so tests share the coarse root net (D4).
 
 # Override type body length for tests
 type_body_length:
   warning: 500
   error: 700
 
-# Override file length for tests
+# Phase 6 — tighten Tests file_length (warning 400 / error 500)
 file_length:
-  warning: 500
-  error: 700
+  warning: 400
+  error: 500
+
+# Phase 4 — Swift Testing only (coding-standards: swift/testing)
+custom_rules:
+  no_xctest_import:
+    name: "No import XCTest"
+    regex: '^import\s+XCTest\b'
+    message: "XCTest is prohibited in Tests. Use Swift Testing (import Testing, @Test, #expect). (coding-standards: swift/testing)"
+    severity: error
+
+  no_xctassert:
+    name: "No XCTAssert family"
+    regex: '\bXCTAssert\w*\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "XCTAssert* is prohibited in Tests. Use #expect / #require. (coding-standards: swift/testing)"
+    severity: error

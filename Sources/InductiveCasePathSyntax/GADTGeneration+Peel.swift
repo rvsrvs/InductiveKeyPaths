@@ -67,6 +67,7 @@ extension GADTGeneration {
     /// (`DropFirst = Self`, `_dropFirstThen` re-hands `self`) with a length-≤1 prefix check; a branch
     /// peels to its concrete `Tail` field and recurses. The identity marker `"self"` is cut-eliminated
     /// on either operand, exactly as `componentKeyPaths` does.
+    // swiftlint:disable:next function_body_length
     func peelImplementation(for caseInfo: GADTCaseInfo) -> String {
         let shape = GADTStructShape(caseInfo: caseInfo, generation: self)
         if caseInfo.kind == .leaf {

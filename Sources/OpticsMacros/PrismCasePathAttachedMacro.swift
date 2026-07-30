@@ -48,6 +48,7 @@ enum PrismCasePathAttachedDiagnostic: DiagnosticMessage {
 public struct PrismCasePathAttachedMacro: ExtensionMacro, MemberMacro {
     // MARK: ExtensionMacro
 
+    // swiftlint:disable:next function_body_length
     public static func expansion(
         of node: AttributeSyntax,
         attachedTo declaration: some DeclGroupSyntax,

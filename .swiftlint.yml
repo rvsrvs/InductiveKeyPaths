@@ -10,6 +10,12 @@ excluded:
   - DerivedData
   - .git
   - Playgrounds
+  # D7 — Example / ExampleModels demo targets (teaching surfaces; not production lint law)
+  - Sources/ExampleModels
+  - Sources/GADTExamples
+  - Sources/InductiveCasePathExamples
+  - Sources/InductiveKeyPathExamples
+  - Sources/KeyPathAlgebraExamples
 
 # Rules to disable (these don't match your project's style)
 disabled_rules:
@@ -40,7 +46,6 @@ disabled_rules:
   - xct_specific_matcher
   - large_tuple
   - opening_brace
-  - function_body_length
 
 # Keep important rules enabled
 opt_in_rules:
@@ -111,6 +116,143 @@ custom_rules:
       - keyword
     message: "deinit is prohibited. Use ~Copyable or consume patterns. (Evolution constraint)"
     severity: error
+
+  # Phase 2 — Evolution.md residue denylist (stringly hard errors)
+  no_inductive_keypath_macros_import:
+    name: "No import InductiveKeyPathMacros"
+    regex: '^import\s+InductiveKeyPathMacros\b'
+    message: "InductiveKeyPathMacros was renamed to OpticsMacros. Use import OpticsMacros. (Evolution.md)"
+    severity: error
+
+  no_flat_gadt_constructor_names:
+    name: "No flat GADT constructor type names"
+    regex: '\b(InductiveKeyPathLeaf|InductiveKeyPathBranch|InductiveCasePathLeaf|InductiveCasePathBranch)\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Flat GADT constructor names are prohibited since 0.2.7. Use InductiveKeyPath.Leaf / .Branch or InductiveCasePath.Leaf / .Branch. (Evolution.md)"
+    severity: error
+
+  no_removed_optic_protocol_types:
+    name: "No removed optic protocol types"
+    regex: '\b(LensTypes|PrismTypes|OpticPathTypes|OpticTypes)\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "LensTypes/PrismTypes/OpticPathTypes/OpticTypes were removed in 0.2.8. Use DependentTypes or GADT element protocols. (Evolution.md)"
+    severity: error
+
+  # Phase 3 — Embedded / runtime token bans (coding-standards swift/embedded)
+  no_mirror_reflection:
+    name: "No Mirror reflection"
+    regex: '\bMirror\s*\('
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Mirror is prohibited under Embedded/runtime standards. Prefer typed APIs. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_type_of_reflection:
+    name: "No type(of:) reflection"
+    regex: '\btype\s*\(\s*of\s*:'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "type(of:) reflection is prohibited under Embedded/runtime standards. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_objc_attribute:
+    name: "No @objc"
+    regex: '@objc\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "@objc is prohibited under Embedded/runtime standards. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_nsobject:
+    name: "No NSObject"
+    regex: '\bNSObject\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "NSObject is prohibited under Embedded/runtime standards. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_selector:
+    name: "No #selector"
+    regex: '#selector\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "#selector is prohibited under Embedded/runtime standards. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_dynamic_member_lookup:
+    name: "No @dynamicMemberLookup"
+    regex: '@dynamicMemberLookup\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "@dynamicMemberLookup is prohibited under Embedded/runtime standards. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_dynamic_callable:
+    name: "No @dynamicCallable"
+    regex: '@dynamicCallable\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "@dynamicCallable is prohibited under Embedded/runtime standards. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_gcd_and_locks:
+    name: "No GCD / OperationQueue / NSLock / Thread.detach"
+    regex: '\b(DispatchQueue|DispatchSemaphore|OperationQueue|NSLock|Thread\.detach)\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "GCD, OperationQueue, NSLock, and Thread.detach are prohibited. Prefer structured concurrency. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_type_erasers:
+    name: "No common type-eraser types"
+    regex: '\b(AnyHashable|AnySequence|AnyCollection|AnyIterator)\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Common type-eraser types are prohibited under Embedded/runtime standards. Prefer concrete generics. (coding-standards: swift/embedded)"
+    severity: error
+
+  no_static_syntax_tab:
+    name: "No .tab in macro/syntax sources"
+    regex: '\.tab\b'
+    included:
+      - Sources/OpticsMacros
+      - Sources/InductiveKeyPathSyntax
+      - Sources/InductiveCasePathSyntax
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Prefer indentation APIs over .tab in macro/syntax emission. (coding-standards: macros / static syntax)"
+    severity: error
+
+# Phase 5 / D4 — stock function_body_length (line count ≠ coding-standards §2.1 executable lines)
+function_body_length:
+  warning: 40
+  error: 60
 
 # File length (macro files can be longer)
 file_length:
