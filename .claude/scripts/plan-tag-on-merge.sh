@@ -178,6 +178,21 @@ fi
 
 # --- Step 2: fetch + recompute the ACTUAL version -------------------------------
 git -C "$REPO" fetch --tags --quiet 2>/dev/null || true
+# The `gh` API can report `mergeCommit` before this repo's default-refspec fetch has
+# the object locally (a race right after the merge). Guarantee the merge commit is
+# present before tag_actual checks it out — fetch the specific SHA if missing, then
+# HALT loudly if it is still absent. Without this, tag_actual's checkout fails-OPEN
+# (`set -e` is neutralized inside a function invoked in an `||` context, so a failed
+# `git checkout "$MERGE_COMMIT"` does not abort), and tag-release.sh would tag the
+# fallen-through HEAD — the branch tip — instead of the master merge commit.
+if ! git -C "$REPO" cat-file -e "${MERGE_COMMIT}^{commit}" 2>/dev/null; then
+    git -C "$REPO" fetch --quiet origin "$MERGE_COMMIT" 2>/dev/null ||
+        git -C "$REPO" fetch --quiet origin 2>/dev/null || true
+fi
+git -C "$REPO" cat-file -e "${MERGE_COMMIT}^{commit}" 2>/dev/null || {
+    echo "Error: merge commit ${MERGE_COMMIT} is not available locally after fetch — refusing to tag (would otherwise land the tag on the wrong commit)." >&2
+    exit 1
+}
 nv_args=(--bump "$RELEASE")
 [[ -n "$CURRENT" ]] && nv_args+=(--current "$CURRENT")
 ACTUAL="$(bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VERSION_TAG=//p')"
@@ -208,7 +223,18 @@ tag_msg="Plan ${PLAN} complete — ${summary}"
 tag_actual() {
     local orig_ref rc
     orig_ref="$(git -C "$REPO" symbolic-ref --quiet --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD)"
-    git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$MERGE_COMMIT"
+    # `set -e` is neutralized in this function (it is called as `tag_actual || …`), so
+    # guard the checkout explicitly — never fall through to tag a stale HEAD. Then
+    # confirm HEAD really is the merge commit before handing off to tag-release.sh.
+    if ! git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$MERGE_COMMIT"; then
+        echo "Error: could not checkout merge commit ${MERGE_COMMIT}; refusing to tag the wrong commit." >&2
+        return 1
+    fi
+    if [[ "$(git -C "$REPO" rev-parse HEAD)" != "$(git -C "$REPO" rev-parse "${MERGE_COMMIT}^{commit}")" ]]; then
+        echo "Error: HEAD is not the merge commit after checkout; refusing to tag." >&2
+        git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$orig_ref" 2>/dev/null || true
+        return 1
+    fi
     local tagged_line
     if tagged_line="$(bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "$PLAN" --message "$tag_msg")"; then
         rc=0
