@@ -21,17 +21,22 @@ extension InductiveCasePath.Leaf: Equatable {
 
 extension InductiveCasePath.Leaf: Hashable {
     public func hash(into hasher: inout Hasher) {
-        for keyPath in componentKeyPaths {
-            hasher.combine(keyPath)
-        }
+        name.hashName(into: &hasher)
     }
 }
 
+// The leaf hashes its own `StaticString` name directly (heap-free); the branch composes its name
+// hash with the tail's. The tail is only bound to `Induction` (not `Hashable`), so a branch cannot
+// hash its tail structurally without the `#if !EMBEDDED_SWIFT` `componentKeyPaths` normal form — see
+// the branch's `hash(into:)` below.
+
 public extension InductiveCasePath.Leaf {
-    /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
-    var componentKeyPaths: [String] {
-        name == "self" ? [] : [name]
-    }
+    #if !EMBEDDED_SWIFT
+        /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
+        var componentKeyPaths: [String] {
+            name == "self" ? [] : [name.nameString]
+        }
+    #endif
 
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
         guard let other = other as? Self else { return false }
@@ -68,10 +73,12 @@ extension InductiveCasePath.Branch: Hashable {
 }
 
 public extension InductiveCasePath.Branch {
-    /// This branch's own component name (identity-eliminated) followed by the tail's components.
-    var componentKeyPaths: [String] {
-        (name == "self" ? [] : [name]) + tail.componentKeyPaths
-    }
+    #if !EMBEDDED_SWIFT
+        /// This branch's own component name (identity-eliminated) followed by the tail's components.
+        var componentKeyPaths: [String] {
+            (name == "self" ? [] : [name.nameString]) + tail.componentKeyPaths
+        }
+    #endif
 
     func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool {
         guard let other = other as? Self else { return false }

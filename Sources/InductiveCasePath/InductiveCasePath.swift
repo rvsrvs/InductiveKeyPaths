@@ -18,7 +18,7 @@ public enum InductiveCasePath {
     /// family-wide.
     @GADT(namespace: InductiveCasePath.self, operations: CasePathOperations.self)
     public enum Signature<Root, Next, Value> {
-        case leaf(casePath: CasePath<Root, Value>, name: String)
-        case branch(casePath: CasePath<Root, Next>, name: String, tail: Inductive<Next, Value>)
+        case leaf(casePath: CasePath<Root, Value>, name: StaticString)
+        case branch(casePath: CasePath<Root, Next>, name: StaticString, tail: Inductive<Next, Value>)
     }
 }

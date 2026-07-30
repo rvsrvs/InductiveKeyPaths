@@ -21,7 +21,7 @@ public enum InductiveWritableKeyPath {
     /// the borrowed witness are family-wide.
     @GADT(namespace: InductiveWritableKeyPath.self, operations: WritableKeyPathOperations.self)
     public enum Signature<Root, Next, Value> {
-        case leaf(step: WritableKeyPath<Root, Value>, name: String)
-        case branch(step: WritableKeyPath<Root, Next>, name: String, tail: Inductive<Next, Value>)
+        case leaf(step: WritableKeyPath<Root, Value>, name: StaticString)
+        case branch(step: WritableKeyPath<Root, Next>, name: StaticString, tail: Inductive<Next, Value>)
     }
 }

@@ -145,3 +145,33 @@ satisfy those protocols; use the Copyable shipping family when value-algebra or 
 is needed. See Plan 3.7 Decision Log D1/D2/D5.
 
 ---
+
+## Existential-Free, Zero-Heap GADT Substrate (0.3.12 — Plan `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`)
+
+The `@GADT` specification substrate was made existential-free and zero-heap. Three constructs that
+were valid in 0.3.11 are now build errors. (Version is the computed `patch` bump of the current max
+tag; see the plan's `> **Release:** patch` header.)
+
+| Construct (valid in 0.3.11) | Prohibited since | Use instead |
+|---|---|---|
+| `Inductive.child` — a stored `any (InductiveElement & Copyable)` on the erased-spec-walk marker | 0.3.12 | The marker is a **fieldless phantom** `struct Inductive<each Index> {}`; the macro reads it syntactically. The concrete tail on the generated case struct is the walk — no stored existential (D1) |
+| The `any`-boxing ergonomic `fold(leaf:branch: (any …Element<Root,Value>) -> R)` overload (and its `FoldVisitor` adapter) | 0.3.12 | The generic `Visitor`/`accept` walk or the structural `fold(leaf:branch: (Self) -> R)` + the `_dropFirstThen`/`_firstComponent` peel — each takes the concrete node, no `any`, no heap (D4) |
+| Component `name` stored as `String` in a `Leaf`/`Branch` case struct | 0.3.12 | Component `name` is `StaticString` (a compile-time constant, zero-heap) across all six families; the `[String]` `componentKeyPaths` normal form survives only gated `#if !EMBEDDED_SWIFT` (D3) |
+
+**Do not** add a stored `child` (or any `any …` payload) to `Inductive` — it is phantom; the Plan 3.1
+D3 split-base confinement machinery that constrained the child to `Copyable` was deleted with it.
+**Do not** call an ergonomic `fold` that boxes each branch node into `any …Element` — it no longer
+exists; a heterogeneous non-generic closure cannot receive branch nodes without erasure, so the whole
+overload retired rather than being gated. **Do not** store a component `name` as `String` — the
+stored field is `StaticString`; a `String` literal will still bridge at the `#inductive`/`@Lens`/
+`@Prism` term-former call sites, but the stored representation is zero-heap.
+
+The peel primitive (`_firstComponent`/`_dropFirstThen`/`_checkPrefix`) is the existential-free
+demand-driven erased walk that replaces the boxed carrier; it rides only the three Copyable linear
+path families (`InductiveKeyPath`, `InductiveWritableKeyPath`, `InductiveCasePath`). The `.borrowed`
+families keep their borrowed-witness walk unchanged (plan Non-Goals). The `Components` type-level
+path-length encoding (`StructuralProduct`) was **deferred** — the `compositional-ai-macros` dependency
+could not be integrated under the current `swift-syntax` pin (see the plan's Phase 0 resolution); no
+`Components` associated type ships, and this is additive-when-it-lands, not a prohibition.
+
+---

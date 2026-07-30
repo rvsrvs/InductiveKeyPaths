@@ -180,8 +180,11 @@ Three complementary elimination forms are available:
 
 - `match: InductiveKeyPath.Match` — a pure boolean discriminator (`enum Match { case leaf; case branch }`) for exhaustive `switch` without a `default` clause.
 - `fold<R>(leaf:branch:(Self)->R)` — structural catamorphism; the `branch` arm receives concrete `Self`, not an existential. Non-escaping closures; no heap allocation.
-- `fold<R>(leaf:branch:(any InductiveKeyPathElement<Root,Value>)->R)` — ergonomic catamorphism via `FoldVisitor`; use when the branch type is unknown at the call site.
 - `accept<V: InductiveKeyPathVisitor>(_ visitor: inout V)` — allocation-free visitor dispatch via static monomorphization; the preferred form for Embedded Swift or performance-critical contexts.
+
+> **Retired (0.3.12).** An ergonomic `fold<R>(leaf:branch:(any InductiveKeyPathElement<Root,Value>)->R)` overload — backed by a private `FoldVisitor` that boxed each branch node into `any …Element` — was removed. A heterogeneous non-generic closure cannot receive branch nodes without that erasure, so the whole overload retired rather than being gated behind `#if !EMBEDDED_SWIFT`. Use the generic `Visitor`/`accept` walk, the structural `fold(leaf:branch:(Self)->R)`, or the peel primitive below; all take the concrete node with no `any` and no heap.
+
+For an existential-free, demand-driven walk over the erased structure of a path, the three Copyable linear families (`InductiveKeyPath`, `InductiveWritableKeyPath`, `InductiveCasePath`) also expose a **peel primitive** — `_firstComponent: StaticString` (the head component's zero-heap name) and `_dropFirstThen<R>(_:)` (hands the *concrete* remainder to a generic continuation, peeling one hop with no `any` and no heap). The structural path algebra (`isSuperpath`/`isSubpath`, `~=`, `>=~`, `<=~`) recurses through `_dropFirstThen` via `_checkPrefix`, so a superpath test never materialises a `[String]` array. Component names are stored as `StaticString`, not `String`, so a constructed path allocates no heap for its labels; the `[String]` `componentKeyPaths` normal form survives only gated `#if !EMBEDDED_SWIFT` for the cross-family operators.
 
 ### The `InductiveKeyPathElement` protocol
 

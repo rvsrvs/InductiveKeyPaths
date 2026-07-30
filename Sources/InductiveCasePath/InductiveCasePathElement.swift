@@ -20,6 +20,9 @@ public protocol CasePathOperations<Root, Value> {
     associatedtype Root
     associatedtype Value
 
+    /// Not `#if !EMBEDDED_SWIFT`-gated: the `@BorrowedWitness` macro does not evaluate `#if`, so a gated
+    /// member would drop from the generated vtable in every build. The gate for the `[String]` normal
+    /// form lives on the base `ComponentPathReflecting` requirement and the concrete witnesses/algebra.
     var componentKeyPaths: [String] { get }
 
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).

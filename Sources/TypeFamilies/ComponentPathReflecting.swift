@@ -12,6 +12,15 @@ public protocol ComponentPathReflecting<Root, Value> {
     associatedtype Root
     associatedtype Value
 
-    /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
-    var componentKeyPaths: [String] { get }
+    #if !EMBEDDED_SWIFT
+        /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
+        ///
+        /// Gated `#if !EMBEDDED_SWIFT` (Plan
+        /// `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`, D3): the `[String]`
+        /// normal form allocates heap, so the embedded path rides the structural `StaticString` peel
+        /// algebra (`_firstComponent`/`_dropFirstThen`/`_checkPrefix`) instead.
+        var componentKeyPaths: [String] {
+            get
+        }
+    #endif
 }

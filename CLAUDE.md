@@ -102,6 +102,10 @@ Assigned branches:
 | `.worktrees/docc` | `wt/docc` |
 | `.worktrees/vision` | `wt/vision` |
 | `.worktrees/scratch` | `wt/scratch` |
+| `.worktrees/slot1` | `wt/slot1` |
+| `.worktrees/slot2` | `wt/slot2` |
+| `.worktrees/slot3` | `wt/slot3` |
+| `.worktrees/slot4` | `wt/slot4` |
 
 > **NEVER push to `master`; NEVER merge (HARD RULE).** Claude/the bot must never push
 > `master` and never merge a PR — only the maintainer merges. Claude's land path ends at a

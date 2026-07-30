@@ -96,7 +96,7 @@ struct InductiveKeyPathFoldAcceptEquivalenceTests {
     }
 
     @Test
-    func leaf_acceptAndErgonomicFold_produceIdenticalResults() {
+    func leaf_acceptAndStructuralFold_produceIdenticalResults() {
         let leaf = InductiveKeyPath.Leaf(step: \Parent1.i, name: "i")
         var visitor = ComponentsVisitor()
         let fromAccept = leaf.accept(&visitor)
@@ -109,7 +109,7 @@ struct InductiveKeyPathFoldAcceptEquivalenceTests {
     }
 
     @Test
-    func branch_acceptAndErgonomicFold_produceIdenticalResults() {
+    func branch_acceptAndStructuralFold_produceIdenticalResults() {
         let branch = InductiveKeyPath.Branch(
             step: \Parent1.base1, name: "base1",
             tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
@@ -189,23 +189,21 @@ struct InductiveKeyPathFoldCatamorphismLawTests {
         #expect(branchArmCalled)
     }
 
-    /// Law 3 — Structural fold and ergonomic fold agree on componentKeyPaths.
+    /// Law 3 — Structural fold and the `accept`/`Visitor` walk agree on componentKeyPaths.
     @Test
-    func structuralAndErgonomicFold_agreeOnLeaf() {
+    func structuralFoldAndVisitor_agreeOnLeaf() {
         let leaf = InductiveKeyPath.Leaf(step: \Base1.s, name: "s")
         let fromStructural = leaf.fold(
             leaf: { $0.componentKeyPaths },
             branch: { $0.componentKeyPaths }
         )
-        let fromErgonomic = leaf.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
-        )
-        #expect(fromStructural == fromErgonomic)
+        var visitor = ComponentsLeafVisitor()
+        let fromVisitor = leaf.accept(&visitor)
+        #expect(fromStructural == fromVisitor)
     }
 
     @Test
-    func structuralAndErgonomicFold_agreeOnBranch() {
+    func structuralFoldAndVisitor_agreeOnBranch() {
         let branch = InductiveKeyPath.Branch(
             step: \Parent1.base1, name: "base1",
             tail: InductiveKeyPath.Leaf(step: \Base1.s, name: "s")
@@ -214,10 +212,42 @@ struct InductiveKeyPathFoldCatamorphismLawTests {
             leaf: { $0.componentKeyPaths },
             branch: { $0.componentKeyPaths }
         )
-        let fromErgonomic = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
-        )
-        #expect(fromStructural == fromErgonomic)
+        var visitor = ComponentsBranchVisitor()
+        let fromVisitor = branch.accept(&visitor)
+        #expect(fromStructural == fromVisitor)
+    }
+
+    /// Root = Base1 visitor computing componentKeyPaths — for the leaf-path Law 3 case.
+    private struct ComponentsLeafVisitor: InductiveKeyPathVisitor {
+        typealias Root = Base1
+        typealias Value = String
+        typealias Result = [String]
+
+        mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Base1, String>) -> [String] {
+            leaf.componentKeyPaths
+        }
+
+        mutating func visitBranch<Next, Tail: InductiveKeyPathElement>(
+            _ branch: InductiveKeyPath.Branch<Base1, Next, Tail>
+        ) -> [String] where Tail.Root == Next, Tail.Value == String {
+            branch.componentKeyPaths
+        }
+    }
+
+    /// Root = Parent1 visitor computing componentKeyPaths — for the branch-path Law 3 case.
+    private struct ComponentsBranchVisitor: InductiveKeyPathVisitor {
+        typealias Root = Parent1
+        typealias Value = String
+        typealias Result = [String]
+
+        mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Parent1, String>) -> [String] {
+            leaf.componentKeyPaths
+        }
+
+        mutating func visitBranch<Next, Tail: InductiveKeyPathElement>(
+            _ branch: InductiveKeyPath.Branch<Parent1, Next, Tail>
+        ) -> [String] where Tail.Root == Next, Tail.Value == String {
+            branch.componentKeyPaths
+        }
     }
 }

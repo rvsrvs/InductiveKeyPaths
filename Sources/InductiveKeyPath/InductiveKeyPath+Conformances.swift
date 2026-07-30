@@ -21,10 +21,12 @@ public extension InductiveKeyPath.Leaf {
         step
     }
 
-    /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
-    var componentKeyPaths: [String] {
-        name == "self" ? [] : [name]
-    }
+    #if !EMBEDDED_SWIFT
+        /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
+        var componentKeyPaths: [String] {
+            name == "self" ? [] : [name.nameString]
+        }
+    #endif
 
     /// Reads the focused `Value` out of `root` (the ``Getter`` requirement).
     func get(_ root: Root) -> Value {
@@ -37,7 +39,7 @@ public extension InductiveKeyPath.Leaf {
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(step)
-        hasher.combine(name)
+        name.hashName(into: &hasher)
     }
 }
 
@@ -49,10 +51,12 @@ public extension InductiveKeyPath.Branch {
         step.appending(path: tail.keyPath)
     }
 
-    /// This branch's own component name (identity-eliminated) followed by the tail's components.
-    var componentKeyPaths: [String] {
-        (name == "self" ? [] : [name]) + tail.componentKeyPaths
-    }
+    #if !EMBEDDED_SWIFT
+        /// This branch's own component name (identity-eliminated) followed by the tail's components.
+        var componentKeyPaths: [String] {
+            (name == "self" ? [] : [name.nameString]) + tail.componentKeyPaths
+        }
+    #endif
 
     /// Reads the focused `Value` out of `root` (the ``Getter`` requirement).
     func get(_ root: Root) -> Value {
@@ -65,7 +69,7 @@ public extension InductiveKeyPath.Branch {
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(step)
-        hasher.combine(name)
+        name.hashName(into: &hasher)
         hasher.combine(tail)
     }
 }

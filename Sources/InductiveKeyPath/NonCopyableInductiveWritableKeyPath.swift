@@ -23,8 +23,12 @@ public protocol NonCopyableWritableKeyPathAccessing<Root, Value>: ~Copyable & ~E
 
     /// The fully composed writable key path from `Root` to `Value`.
     var keyPath: WritableKeyPath<Root, Value> { borrowing get }
-    /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
-    var componentKeyPaths: [String] { borrowing get }
+    #if !EMBEDDED_SWIFT
+        /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
+        var componentKeyPaths: [String] {
+            borrowing get
+        }
+    #endif
 }
 
 // MARK: - NonCopyableInductiveWritableKeyPath namespace
@@ -54,8 +58,8 @@ public enum NonCopyableInductiveWritableKeyPath {
         witness: .borrowed
     )
     public enum Signature<Root, Next, Value> {
-        case leaf(step: WritableKeyPath<Root, Value>, name: String)
-        case branch(step: WritableKeyPath<Root, Next>, name: String, tail: Inductive<Next, Value>)
+        case leaf(step: WritableKeyPath<Root, Value>, name: StaticString)
+        case branch(step: WritableKeyPath<Root, Next>, name: StaticString, tail: Inductive<Next, Value>)
     }
 }
 
@@ -78,10 +82,12 @@ public extension NonCopyableInductiveWritableKeyPath.Leaf {
         step
     }
 
-    /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
-    var componentKeyPaths: [String] {
-        name == "self" ? [] : [name]
-    }
+    #if !EMBEDDED_SWIFT
+        /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
+        var componentKeyPaths: [String] {
+            name == "self" ? [] : [name.nameString]
+        }
+    #endif
 
     /// Reads the focused `Value` out of `root` without copying the chain (a `borrowing` read).
     borrowing func get(_ root: Root) -> Value {
@@ -110,10 +116,12 @@ public extension NonCopyableInductiveWritableKeyPath.Branch where Tail: ~Copyabl
         step.appending(path: tail.keyPath)
     }
 
-    /// This branch's own component name (identity-eliminated) followed by the tail's components.
-    var componentKeyPaths: [String] {
-        (name == "self" ? [] : [name]) + tail.componentKeyPaths
-    }
+    #if !EMBEDDED_SWIFT
+        /// This branch's own component name (identity-eliminated) followed by the tail's components.
+        var componentKeyPaths: [String] {
+            (name == "self" ? [] : [name.nameString]) + tail.componentKeyPaths
+        }
+    #endif
 
     /// Reads the focused `Value` out of `root` without copying the chain (a `borrowing` read).
     borrowing func get(_ root: Root) -> Value {

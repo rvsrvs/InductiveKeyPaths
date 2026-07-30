@@ -114,7 +114,7 @@ struct InductiveCasePathFoldAcceptEquivalenceTests {
     }
 
     @Test
-    func leaf_acceptAndErgonomicFold_produceIdenticalResults() {
+    func leaf_acceptAndStructuralFold_produceIdenticalResults() {
         let inner = InductiveCasePath.Leaf<Animal, String>(
             casePath: \Animal.Cases.cat, name: "cat"
         )
@@ -198,9 +198,9 @@ struct InductiveCasePathFoldCatamorphismLawTests {
         #expect(branchArmCalled)
     }
 
-    /// Law 3 — Structural fold and ergonomic fold agree.
+    /// Law 3 — Structural fold and the `accept`/`Visitor` walk agree.
     @Test
-    func structuralAndErgonomicFold_agreeOnBranch() {
+    func structuralFoldAndVisitor_agreeOnBranch() {
         let inner = InductiveCasePath.Leaf<Animal, String>(
             casePath: \Animal.Cases.cat, name: "cat"
         )
@@ -211,10 +211,25 @@ struct InductiveCasePathFoldCatamorphismLawTests {
             leaf: { $0.componentKeyPaths },
             branch: { $0.componentKeyPaths }
         )
-        let fromErgonomic = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
-        )
-        #expect(fromStructural == fromErgonomic)
+        var visitor = ComponentsVisitor()
+        let fromVisitor = branch.accept(&visitor)
+        #expect(fromStructural == fromVisitor)
+    }
+
+    /// Root = Zoo visitor computing componentKeyPaths — the generic elimination for Law 3.
+    private struct ComponentsVisitor: InductiveCasePathVisitor {
+        typealias Root = Zoo
+        typealias Value = String
+        typealias Result = [String]
+
+        mutating func visitLeaf(_ leaf: InductiveCasePath.Leaf<Zoo, String>) -> [String] {
+            leaf.componentKeyPaths
+        }
+
+        mutating func visitBranch<Next, Tail: InductiveCasePathElement>(
+            _ branch: InductiveCasePath.Branch<Zoo, Next, Tail>
+        ) -> [String] where Tail.Root == Next, Tail.Value == String {
+            branch.componentKeyPaths
+        }
     }
 }
