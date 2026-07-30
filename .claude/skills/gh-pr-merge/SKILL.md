@@ -14,7 +14,8 @@ two disjoint responsibilities, split by who acts:
 
 The pre-merge steps (squash-merge, resync, direct push to `master`) that this skill once
 performed have been **removed from Claude's path** — the master-safe land keystone
-(`plan-land-prep.sh`) already baked the `Landed:` stamp, INDEX fill, and implementation history
+(`plan-land-prep.sh`) already baked the `Landed:` stamp and implementation history
+(INDEX is filled **post-merge** by `plan-index-fill-on-land.sh`, not on the feature branch)
 into the PR's squash commit on the branch, so there is nothing to push to `master` after the
 merge except the tag, which is not a branch push. See the design spec
 `docs/specs/2026-07-29-scripted-master-safe-pr-landing-design.md`.
@@ -57,7 +58,8 @@ This is where Claude's landing responsibility ends. Report:
 > Review clean → **ready for your merge.** PR: <url>.
 > Claude does not merge and does not push to `master` — merging is the maintainer's action.
 > After you squash-merge, tell me "merged" and I will run `plan-tag-on-merge.sh` (Step 4) to
-> push only the annotated tag ref on the merge commit.
+> push only the annotated tag ref on the merge commit and run post-merge INDEX fill
+> (`plan-index-fill-on-land.sh` → optional `index-fill/*` correction PR).
 
 Then **stop**. Do not merge. Do not push. Wait to be told the merge is done.
 
@@ -85,11 +87,14 @@ bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
 - on a match: pushes the annotated tag ref via `tag-release.sh` (collision retry + `plan:`
   trailer) onto the merge commit, **asserts the tag points at `MERGE_COMMIT` and is an
   ancestor of `origin/master`** (else deletes the tag and HALTs — `14a41a0`), then runs
-  `plan-cutover.sh` (store ignition). It emits `TAGGED=<X.Y.Z>` and `STATUS=tagged`;
+  `plan-cutover.sh` (store ignition) and **`plan-index-fill-on-land.sh`** (single-row INDEX
+  fill + optional `index-fill/<plan>-<version>` correction PR — never a `master` push). It
+  emits `TAGGED=<X.Y.Z>` and `STATUS=tagged`;
 - on **drift** (`STATUS=drift-correction`, `DRIFT=true` — a parallel plan-final landed between
-  prep and tag): it does **not** push `master`. It still tags the actual version and prepares a
-  `correction/<plan>-<version>` branch carrying the corrected `Landed:`/INDEX edits. Push that
-  branch and open a **correction PR** — see the reconcile note below.
+  prep and tag): it does **not** push `master`. It still tags the actual version, prepares a
+  `correction/<plan>-<version>` branch for the corrected `Landed:` header, and still runs
+  index-fill for the actual version. Push correction / index-fill branches as PRs — see the
+  reconcile note below.
 
 A tag ref targets `refs/tags/*`, never `refs/heads/master`, so the `master` ruleset permits it
 without any `master` write (invariant I6). Confirm the tag on origin:

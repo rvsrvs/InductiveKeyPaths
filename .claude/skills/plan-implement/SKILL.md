@@ -190,9 +190,9 @@ the plan's final "Commit & Tag" phase:
 
   Run the master-safe PR preparation on the branch — it computes the **prospective version**
   (max origin tag + the plan's `> **Release:** <kind>` bump, knowable before the merge because
-  origin's tags do not change while a PR is open), stamps `Landed:`, fills the `plans/INDEX.md`
-  row **additively**, appends implementation history, and squashes the branch into one reviewable
-  commit:
+  origin's tags do not change while a PR is open), stamps `Landed:`, appends implementation
+  history, and squashes the branch into one reviewable commit (**does not** stage
+  `plans/INDEX.md` — INDEX is filled post-merge):
 
   ```bash
   bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-land-prep.sh" \

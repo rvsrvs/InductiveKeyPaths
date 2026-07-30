@@ -1,5 +1,139 @@
 # Changelog
 
+## [Plan 2026-07-30-index-master-only-land-fill — Phase 6] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-index-master-only-land-fill` (INDEX master-only land fill).
+**Phase goal:** Skill/reference docs, CHANGELOG, close fixed bugs. Exports N/A (bash-only tooling/meta).
+
+### Changed
+
+- `.claude/PROJECT.md` — land spine: `plan-index-fill-on-land.sh`; `plan-tag-on-merge` runs fill after tag.
+- `.claude/skills/gh-pr-merge/SKILL.md` — post-merge path includes INDEX fill + index-fill correction PR.
+- Bugs closed: `cf0d897`, `40837a2`, `3c9625e`, `081caaf`, `f948e53` (with resolve comments where accepted).
+
+### Notes
+
+- **Exports N/A:** no public Swift symbols; no new skills; CLAUDE.md overview table unchanged.
+- **`/context-review` (inline):** tooling/meta docs only; no new skill, hook, or allow-list. No Must-fix.
+
+### Build
+
+- N/A (markdown + git-bug status; prior phase script gates green).
+
+## [Plan 2026-07-30-index-master-only-land-fill — Phase 5] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-index-master-only-land-fill` (INDEX master-only land fill).
+**Phase goal:** Deterministic union-merge for conflicted `plans/INDEX.md` (bug `f948e53`).
+
+### Added
+
+- `plan-index.sh merge-resolve` — union by plan id; prefer complete+semver; entry_lt sort; hybrid banner; never gitbug regen.
+- `plan-index.bats` merge-resolve cases (union, preference, no regen under whole store).
+
+### Changed
+
+- `.claude/skills/plan-archive/SKILL.md` — conflict recovery docs for merge-resolve.
+
+### Build
+
+- merge-resolve bats 3/3; shellcheck clean on the new path.
+
+## [Plan 2026-07-30-index-master-only-land-fill — Phase 4] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-index-master-only-land-fill` (INDEX master-only land fill).
+**Phase goal:** After squash-merge and tag, fill INDEX via `set-row` and ship through an index-fill correction PR (D6/D7).
+
+### Added
+
+- `.claude/scripts/plan-index-fill-on-land.sh` — ensure row + `set-row`; worktree-based `index-fill/<plan>-<version>` branch; push + `gh pr create` (never master); `--no-network` for bats.
+- `.claude/scripts/tests/plan-index-fill-on-land.bats` — fill/ensure/branch/no-master-push cases.
+
+### Changed
+
+- `.claude/scripts/plan-tag-on-merge.sh` — after successful tag, call index-fill (`--no-index-fill` escape); fill is independent of cutover success.
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — source store lock + DATE_SLUG_RE from install path (worktree-safe).
+- `.claude/scripts/tests/run-tests.sh` — include fill bats; tag-on-merge suite uses `--no-index-fill`.
+
+### Build
+
+- `plan-index-fill-on-land.bats` 5/5; `plan-tag-on-merge.bats` 12/12; plan-index gate bats green. `shellcheck` info-only SC2329 on trap helper.
+
+## [Plan 2026-07-30-index-master-only-land-fill — Phase 3] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-index-master-only-land-fill` (INDEX master-only land fill).
+**Phase goal:** Feature branches never stage `plans/INDEX.md` (bugs `40837a2`, `cf0d897`).
+
+### Changed
+
+- `.claude/scripts/plan-land-prep.sh` — removed INDEX `set-row`; emits `INDEX_DEFERRED=true`; stages plan file only.
+- `.claude/scripts/tests/plan-land-prep.bats` — INDEX byte-untouched; no-row / missing INDEX succeed; 12/12 ok.
+- `.claude/skills/plan-create/SKILL.md` — Step 5 no longer runs `plan-index add` (post-merge fill only).
+- `.claude/skills/plan-implement/SKILL.md`, `plan-archive/SKILL.md`, `.claude/PROJECT.md` — land sequence docs updated.
+
+### Build
+
+- `plan-land-prep.bats` 12/12. `shellcheck` / `shfmt` clean.
+
+## [Plan 2026-07-30-index-master-only-land-fill — Phase 2] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-index-master-only-land-fill` (INDEX master-only land fill).
+**Phase goal:** INDEX and projector headers tell the truth: projection vs hybrid partial ledger (bug `3c9625e`).
+
+### Changed
+
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — hybrid banner with store-vs-file counts on file-path `init`/`add`/`complete`/`set-row`.
+- `.claude/scripts/plan-project.sh` — whole-store projection banner clarifies whole-store-only regen.
+- `.claude/skills/plan-archive/SKILL.md`, `.claude/PROJECT.md` — mode-aware INDEX ownership prose.
+- Bats: hybrid banner on init/add; whole-store projection banner on regen; projector banner string assert.
+
+### Build
+
+- `plan-archive/tests/run-tests.sh`: 96/96 ok. Projector banner test ok. `shellcheck` clean.
+
+## [Plan 2026-07-30-index-master-only-land-fill — Phase 1] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-index-master-only-land-fill` (INDEX master-only land fill).
+**Phase goal:** Make `gitbug_is_source` compare `kind:plan` count to schedulable date-slug plan files only (bug `081caaf`).
+
+### Changed
+
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — `_count_plan_files` counts only basenames matching `DATE_SLUG_RE` from `plan-labels.sh`; partial-store notice says "schedulable plan file(s)".
+- `.claude/skills/plan-archive/tests/plan-index.bats` — gate tests: design/Dewey drafts excluded from denominator; real date-slug included.
+
+### Build
+
+- `plan-archive/tests/run-tests.sh`: 94/94 ok. `shfmt -d -i 4 -ci` + `shellcheck` clean (SC1091 disabled for sourced grammar).
+
+## [Plan 2026-07-30-index-master-only-land-fill — Phase 0] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-index-master-only-land-fill` (INDEX master-only land fill).
+**Phase goal:** Confirm a clean tree on latest master, record open bug IDs, and capture the live store-vs-file completeness geometry.
+
+### Notes
+
+- Working tree clean on `wt/slot2` after rebase onto `origin/master`; `git describe` → `0.3.16-2-g5d2b19a` (ancestor of `0.3.15`+).
+- Plan bugs confirmed open: `cf0d897` (INDEX hotspot), `40837a2` (branch INDEX writes), `3c9625e` (false banner), `081caaf` (completeness denominator), `f948e53` (merge-union tool).
+- Baseline completeness geometry (this worktree, Phase 0): **33** `kind:plan` bugs vs **37** on-disk `plans/*.md` excluding `INDEX.md` (all 37 are date-slug schedulable; only non-slug under `plans/` is `INDEX.md`). Store is **partial** (33 ≠ 37); `_count_plan_files` still counts all non-INDEX files, so non-schedulable drafts would further block whole-store (Phase 1 target).
+- `shellcheck` / `shfmt` N/A — no scripts changed in Phase 0.
+
+### Build
+
+- N/A (tooling/meta housekeeping; no Swift or scripts).
+
 ## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 8] — 2026-07-30
 
 ### Context

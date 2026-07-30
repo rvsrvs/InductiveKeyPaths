@@ -11,17 +11,18 @@ set -euo pipefail
 # the entire class of post-merge direct-to-`master` edits (bug f8d04b6).
 #
 # Deterministic, idempotent, re-runnable (D6: a pre-merge drift reconcile is just a
-# re-run). Never regenerates plans/INDEX.md from a partial git-bug store (D4/I4):
-# the INDEX row is edited additively, in place, keyed on the plan's own link.
+# re-run). Feature branches never stage plans/INDEX.md (Plan
+# 2026-07-30-index-master-only-land-fill D1/D8): INDEX fill is deferred to the
+# post-merge land path (plan-tag-on-merge → index-fill + correction PR).
 #
-# Steps performed (design spec §C; plan Phase 3 Steps 1–6):
+# Steps performed (design spec §C; plan Phase 3 Steps 1–6, INDEX deferred Phase 3
+# of index-master-only-land-fill):
 #   1. Resolve the plan label + final phase EXPLICITLY (arguments — no PR-title
 #      parse; kills the 9bdba6a class, I5).
 #   2. Compute the prospective version via next-version.sh --bump <release-kind>,
 #      reading the kind from the plan's `> **Release:**` header.
 #   3. Stamp `> **Landed:** X.Y.Z` via plan-final-tag.sh --stamp-landed (idempotent).
-#   4. Fill the plan's plans/INDEX.md row ADDITIVELY with the prospective tag URL —
-#      a single-row in-place edit, never a whole-file regen (D4).
+#   4. (Deferred) INDEX row fill — not on the feature branch; post-merge only.
 #   5. Append implementation history via the hardened plan-log.sh anchor.
 #   6. Squash the branch into ONE reviewable commit and emit the diff summary +
 #      the prospective version for the PR body.
@@ -37,24 +38,23 @@ set -euo pipefail
 #                          reconcile). Forwarded to next-version.sh.
 #   --base <commit-ish>    Squash/history base (default: origin/master).
 #   --no-squash            Do every edit + commit but skip the branch squash (used
-#                          by the additive-INDEX and idempotency bats cases, which
+#                          by the idempotency / INDEX-untouched bats cases, which
 #                          assert the file surgery without a rebase).
-#   --repo-url <url>       Releases URL base for the INDEX tag cell (default:
-#                          https://github.com/rvsrvs/InductiveKeyPaths/releases/tag).
+#   --repo-url <url>       Accepted for back-compat (INDEX fill no longer runs on
+#                          the branch). Ignored. Default unused.
 #
 # Output (machine-readable, on stdout):
 #   PLAN_LABEL=<label>
 #   FINAL_PHASE=<N>
 #   RELEASE=<kind>
 #   PROSPECTIVE_VERSION=<X.Y.Z>
-#   INDEX_ROW_FILLED=<label>
+#   INDEX_DEFERRED=true
 #   LANDED_STAMPED=<X.Y.Z>
 #   SQUASHED=true|false
 #
 # Exit codes:
 #   0  — prep complete (all edits applied; branch squashed unless --no-squash)
-#   1  — bad arguments, missing plan file, unresolvable release kind/version, or a
-#        missing INDEX row for the plan
+#   1  — bad arguments, missing plan file, or unresolvable release kind/version
 
 REPO="$(git rev-parse --show-toplevel)"
 SCRIPTS="$REPO/.claude/scripts"
@@ -72,7 +72,6 @@ FINAL_PHASE=""
 CURRENT=""
 BASE="origin/master"
 DO_SQUASH=true
-REPO_URL="https://github.com/rvsrvs/InductiveKeyPaths/releases/tag"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -97,7 +96,7 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         --repo-url)
-            REPO_URL="${2:-}"
+            # Back-compat: INDEX fill no longer runs on the branch (D1/D8).
             shift 2
             ;;
         *)
@@ -129,14 +128,6 @@ PLAN_FILE="$REPO/plans/$plan_file_name"
     exit 1
 }
 
-# A date-slug label links to <slug>.md; a Dewey label to Plan<id>.md — the same
-# convention plan-index.sh uses, so the INDEX row key matches exactly.
-if [[ "$PLAN" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$ ]]; then
-    INDEX_LINK="[${PLAN}](${PLAN}.md)"
-else
-    INDEX_LINK="[${PLAN}](Plan${PLAN}.md)"
-fi
-
 # --- Step 2: prospective version = max origin tag + declared release bump -------
 # Read the release kind from the plan's `> **Release:** <kind>` header. (The plan
 # is not yet imported to git-bug — SOURCE=file — so the header is authoritative;
@@ -167,32 +158,10 @@ PROSPECTIVE="$(bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VERSION_TAG=//p
 # --- Step 3: stamp `> **Landed:** X.Y.Z` (idempotent) ---------------------------
 bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$PROSPECTIVE" >/dev/null
 
-# --- Step 4: fill the INDEX row ADDITIVELY (single row, in place; never regen) --
-# Delegate to plan-index.sh's `set-row` — the first-class additive single-row edit
-# (Plan 2026-07-29-verified-git-bug-store-migration-and-mechanical-land, Phase 2,
-# D4). It rewrites exactly one row's $4 Version, $5 Status, $6 Tag keyed on the
-# plan link and leaves every other row byte-for-byte untouched, AND is reachable
-# under partial gitbug ignition (it is deliberately absent from plan-index.sh's
-# whole-file regen short-circuit), so a 2-of-N store never triggers the
-# plan-project.sh regen that dropped 28 file-only rows during 0.3.10 (bug 8b0f94a).
-# The row it writes is byte-identical to the row plan-project.sh index projects for
-# this plan once fully ignited, so additive and projected states converge. This
-# replaces the inline awk the land path previously re-implemented (Phase 2 Step 3).
-PLAN_INDEX_CLI="$REPO/.claude/skills/plan-archive/scripts/plan-index.sh"
-INDEX="$REPO/plans/INDEX.md"
-[[ -f "$INDEX" ]] || {
-    echo "Error: plans/INDEX.md not found" >&2
-    exit 1
-}
-grep -qF "$INDEX_LINK" "$INDEX" || {
-    echo "Error: no INDEX row for plan link '$INDEX_LINK' — expected an existing planned/in-progress row to fill" >&2
-    exit 1
-}
-tag_url="${REPO_URL}/${PROSPECTIVE}"
-bash "$PLAN_INDEX_CLI" set-row "$PLAN" "$tag_url" >/dev/null || {
-    echo "Error: additive INDEX edit failed to match the plan row" >&2
-    exit 1
-}
+# --- Step 4: INDEX deferred (feature branch never stages INDEX) ---------------
+# Plan 2026-07-30-index-master-only-land-fill D1/D8 / bugs 40837a2 + cf0d897:
+# do not call plan-index set-row, do not require an INDEX row, and do not stage
+# plans/INDEX.md. Post-merge index-fill (Phase 4 of that plan) owns INDEX.
 
 # --- Step 5: append implementation history via the hardened plan-log.sh anchor --
 bash "$PLAN_LOG" "$PLAN" --base "$BASE" >/dev/null || {
@@ -205,7 +174,7 @@ echo "PLAN_LABEL=${PLAN}"
 echo "FINAL_PHASE=${FINAL_PHASE}"
 echo "RELEASE=${RELEASE}"
 echo "PROSPECTIVE_VERSION=${PROSPECTIVE}"
-echo "INDEX_ROW_FILLED=${PLAN}"
+echo "INDEX_DEFERRED=true"
 echo "LANDED_STAMPED=${PROSPECTIVE}"
 
 # --- Step 6: squash the branch into one reviewable commit -----------------------
@@ -219,11 +188,10 @@ if ! $DO_SQUASH; then
     exit 0
 fi
 
-# Stage the land-prep edits (plan file + INDEX). Committing them here keeps the
-# soft-reset range complete; the immediate reset folds them into the squash.
-git -C "$REPO" add -- "$PLAN_FILE" "$INDEX" >/dev/null 2>&1 || true
+# Stage land-prep edits on the plan file only — never plans/INDEX.md (D1/D8).
+git -C "$REPO" add -- "$PLAN_FILE" >/dev/null 2>&1 || true
 if ! git -C "$REPO" diff --cached --quiet; then
-    git -C "$REPO" commit -q -m "land-prep: stamp Landed:${PROSPECTIVE} + fill INDEX + history"
+    git -C "$REPO" commit -q -m "land-prep: stamp Landed:${PROSPECTIVE} + history (INDEX deferred)"
 fi
 
 squash_subject="Plan ${PLAN} · Phase ${FINAL_PHASE} — land ${PROSPECTIVE}"

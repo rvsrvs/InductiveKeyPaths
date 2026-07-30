@@ -383,9 +383,12 @@ cmd_plan() {
 
 # --- index ------------------------------------------------------------------
 render_index() {
+    # Whole-store projection only (plan-index short-circuits here when
+    # gitbug_is_source). Hybrid/partial file-path INDEX uses a different banner
+    # written by plan-index.sh (bug 3c9625e / D4).
     printf '# InductiveKeyPath — Plans Index\n\n'
     printf '> Generated projection of every `kind:plan` git-bug — do not edit by hand.\n'
-    printf '> Regenerate with `plan-project.sh index`.\n\n'
+    printf '> Whole store only: regenerate with `plan-project.sh index` (or `plan-index.sh` under a complete kind:plan graph).\n\n'
     printf '| Plan | Title | Version | Status | Tag |\n'
     printf '|---|---|---|---|---|\n'
 

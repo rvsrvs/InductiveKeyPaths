@@ -7,20 +7,27 @@ description: This skill should be used when a plan-final PR has been merged and 
 
 ## When to invoke
 
-**Repair only.** In the normal flow the INDEX row is marked complete *before* the plan-final
-PR is opened (by `plan-implement`'s final-phase step), so it lands in the squash merge — there
-is no post-merge archive step. Use this skill only to repair a **missed or drifted** `INDEX.md`
-row: a plan whose tag exists but whose row still says `in-progress`, or a manual fix-up.
+**Repair only.** In the normal flow INDEX is **not** updated on the feature branch
+(`plan-land-prep` defers it). After the maintainer merges, the bot's post-merge land path fills
+the row (index-fill + correction PR). Use this skill only to repair a **missed or drifted**
+`INDEX.md` row: a plan whose tag exists but whose row is missing/stale, or a manual fix-up.
 
-**Post-cutover (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, Phase 5, D6):** when a
-`kind:plan` bug exists, `plans/INDEX.md` is a **generated projection** of the git-bug graph.
-`plan-index.sh` treats the git-bug store as the INDEX source **only when it is whole**
-(store `kind:plan` count equals on-disk `plans/*.md` count, non-zero —
-`2026-07-30-land-path-hardening` Phase 1 / `327a9c3`); a partial or empty store falls
-through to the additive file-append path so a mid-migration store cannot wipe rows.
-When the store is whole, `plan-index.sh` then delegates every command to `plan-project.sh index` — a "repair" is just a
-regeneration, never a hand-edited row. The file-based row surgery in the steps below is the
-reversible fallback (D9) that still runs for a store with no plan-bugs.
+**Post-cutover (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, Phase 5, D6):** INDEX
+mode depends on store completeness (bug `3c9625e` / Plan
+`2026-07-30-index-master-only-land-fill` D4):
+
+- **Whole store** — `kind:plan` count equals the **schedulable** (date-slug) `plans/*.md`
+  count, non-zero (`2026-07-30-land-path-hardening` Phase 1 / `327a9c3` + Phase 1 of
+  index-master-only-land-fill). INDEX is a **generated projection**; `plan-index.sh`
+  regenerates via `plan-project.sh index`. Banner: do not edit by hand; regenerate from the
+  graph. A "repair" is regeneration, not a hand-edited row.
+- **Partial or empty store** — additive file-path (`add` / `set-row` / `complete`) so a
+  mid-migration store cannot wipe rows. Banner: **hybrid ledger** with store-vs-file counts;
+  edit only via `plan-index.sh`; resolve conflicts with merge-resolve / row union — never
+  whole-file-regenerate from an incomplete store.
+
+The file-based row surgery in the steps below is the reversible fallback (D9) for a partial
+or empty store.
 
 ## Cutover gate (D9) and the gated live migration
 
@@ -172,6 +179,24 @@ bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" repair
 
 Then commit with `/git-commit plans/INDEX.md` and a title of
 `plans/INDEX.md: repair stale entries`.
+
+### Conflict / dual-edit recovery (`merge-resolve`)
+
+If two branches both touched `plans/INDEX.md` (transition period or accidental dual
+edit), union the rows without a whole-file regen:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+# Two sides as files:
+bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
+    merge-resolve --ours /path/ours/INDEX.md --theirs /path/theirs/INDEX.md \
+    --out "$REPO/plans/INDEX.md"
+# Or a conflicted working-tree INDEX.md (conflict markers stripped, both sides kept):
+bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" merge-resolve
+```
+
+Same-slug rows prefer **complete + semver** over pending; residual sort uses the usual
+date-slug-then-Dewey order. Never runs the gitbug whole-file projection path.
 
 ---
 

@@ -6,12 +6,10 @@
 #
 #   PROSPECTIVE — the prospective version = max origin tag + the plan's declared
 #                 `> **Release:**` bump, computed on the branch (via next-version.sh).
-#   ADDITIVE    — the INDEX fill edits exactly the landing plan's ONE row and drops
-#                 NO other row, even when only 2-of-N plans have rows (the 8b0f94a
-#                 28-row-wipe regression, D4). Verified byte-for-byte on every
-#                 non-landing row.
-#   IDEMPOTENT  — a second --no-squash run leaves the plan file + INDEX unchanged
-#                 (the Landed: stamp and the row stay single/correct).
+#   INDEX_DEFERRED — land-prep never mutates plans/INDEX.md (Plan
+#                 2026-07-30-index-master-only-land-fill D1/D8; bugs 40837a2/cf0d897).
+#   IDEMPOTENT  — a second --no-squash run leaves the plan file unchanged (the
+#                 Landed: stamp stays single/correct); INDEX stays byte-identical.
 #   ANCHOR      — the hardened plan-log.sh anchor matches the `Plan (short title) ·
 #                 Phase N` commit-subject form (the silent 0-commit no-op fix), and
 #                 still rejects an unrelated plan's slug.
@@ -172,40 +170,27 @@ make_phase_commit() {
 }
 
 # =========================================================================
-# ADDITIVE — the INDEX fill edits exactly one row, drops none (D4 / 8b0f94a)
+# INDEX_DEFERRED — land-prep never mutates INDEX (D1/D8; 40837a2 / cf0d897)
 # =========================================================================
 
-@test "INDEX fill is additive: the landing row is completed, every other row untouched" {
+@test "INDEX is byte-untouched and INDEX_DEFERRED=true after land-prep" {
     setup_repo
     write_plan "$SLUG" patch
     write_index
-    # snapshot the OTHER rows before
-    before_other="$(grep -F "[$OTHER]" "$TMP/plans/INDEX.md")"
-    before_second="$(grep -F "2026-07-05-second-plan" "$TMP/plans/INDEX.md")"
-    before_rowcount="$(grep -c '^| \[' "$TMP/plans/INDEX.md")"
+    before_index="$(cat "$TMP/plans/INDEX.md")"
 
     run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
     st=$status
-
-    landing_row="$(grep -F "[$SLUG]" "$TMP/plans/INDEX.md")"
-    after_other="$(grep -F "[$OTHER]" "$TMP/plans/INDEX.md")"
-    after_second="$(grep -F "2026-07-05-second-plan" "$TMP/plans/INDEX.md")"
-    after_rowcount="$(grep -c '^| \[' "$TMP/plans/INDEX.md")"
+    after_index="$(cat "$TMP/plans/INDEX.md")"
     teardown_repo
 
     [ "$st" -eq 0 ]
-    # landing row now carries the prospective version + complete + tag URL
-    [[ "$landing_row" == *"0.3.11"* ]]
-    [[ "$landing_row" == *"complete"* ]]
-    [[ "$landing_row" == *"releases/tag/0.3.11"* ]]
-    [[ "$landing_row" != *"pending"* ]]
-    # NO other row changed, and NO row was dropped (the 28-row-wipe regression)
-    [ "$before_other" = "$after_other" ]
-    [ "$before_second" = "$after_second" ]
-    [ "$before_rowcount" -eq "$after_rowcount" ]
+    [[ "$output" == *"INDEX_DEFERRED=true"* ]]
+    [[ "$output" != *"INDEX_ROW_FILLED="* ]]
+    [ "$before_index" = "$after_index" ]
 }
 
-@test "fails cleanly when the plan has no INDEX row to fill" {
+@test "succeeds when the plan has no INDEX row (INDEX not required on branch)" {
     setup_repo
     write_plan "$SLUG" patch
     # INDEX with ONLY the other rows — no row for the landing plan.
@@ -216,10 +201,24 @@ make_phase_commit() {
 |---|---|---|---|---|
 | [$OTHER]($OTHER.md) | An earlier plan | 0.1.0 | complete | [0.1.0](https://example/tag/0.1.0) |
 MD
+    before_index="$(cat "$TMP/plans/INDEX.md")"
+    run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
+    after_index="$(cat "$TMP/plans/INDEX.md")"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"INDEX_DEFERRED=true"* ]]
+    [ "$before_index" = "$after_index" ]
+}
+
+@test "succeeds when plans/INDEX.md is absent" {
+    setup_repo
+    write_plan "$SLUG" patch
+    rm -f "$TMP/plans/INDEX.md"
     run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
     teardown_repo
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"no INDEX row"* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PROSPECTIVE_VERSION=0.3.11"* ]]
+    [[ "$output" == *"INDEX_DEFERRED=true"* ]]
 }
 
 # =========================================================================
