@@ -437,7 +437,7 @@ Phase 6 checklist all `[x]`.
 
 - [x] Working tree clean
 - [x] Land-prep squash / prospective version recorded; INDEX not in land-prep commit
-- [ ] Merge-ready PR opened; STOP (no master push)
+- [x] Merge-ready PR opened; STOP (no master push)
 - [ ] Post-merge tag + index-fill (+ correction PR) verified when told “merged”
 
 ---
