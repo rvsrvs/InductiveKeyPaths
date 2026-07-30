@@ -344,6 +344,41 @@ assert_all_pushes_are_tag_refs() {
     [ "$tag_sha" = "$expected_merge" ]
 }
 
+@test "tags the squash merge commit, not the pre-squash PR branch tip (14a41a0)" {
+    # Simulate post-merge geometry: origin/master holds the squash-merge commit
+    # (MERGE_SHA); the worktree branch has advanced (or still sits) on a DIFFERENT
+    # tip — the pre-squash PR commit. Tagging HEAD would mark the wrong object;
+    # tag_actual must tag MERGE_SHA via --commit without moving HEAD.
+    setup_repo
+    write_plan "$SLUG" patch
+    branch_tip_before="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    # Advance the worktree branch so HEAD != MERGE_SHA (the "pre-squash tip"
+    # relative to the reported merge commit).
+    echo pre-squash-tip >"$TMP/tip.txt"
+    "$REAL_GIT" -C "$TMP" add tip.txt
+    "$REAL_GIT" -C "$TMP" commit -q -m "pre-squash PR branch tip (must NOT receive the tag)"
+    tip_sha="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    [[ "$tip_sha" != "$MERGE_SHA" ]]
+    # Stay on wt/fixture at tip_sha; gh still reports MERGE_SHA as mergeCommit.
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover
+    st=$status
+    out="$output"
+    tag_sha="$("$REAL_GIT" -C "$TMP" rev-list -n1 0.3.11 2>/dev/null || true)"
+    head_after="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    branch_after="$("$REAL_GIT" -C "$TMP" branch --show-current)"
+    expected_merge="$MERGE_SHA"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"STATUS=tagged"* ]]
+    [ "$tag_sha" = "$expected_merge" ]
+    [ "$tag_sha" != "$tip_sha" ]
+    # Worktree must not have been detached or rebased onto the merge commit.
+    [ "$head_after" = "$tip_sha" ]
+    [ "$branch_after" = "wt/fixture" ]
+    # Silence unused in case shellcheck on bats is picky
+    : "$branch_tip_before"
+}
+
 @test "post-tag assertion: orphaned merge commit (not ancestor of origin/master) → HALT" {
     setup_repo
     write_plan "$SLUG" patch

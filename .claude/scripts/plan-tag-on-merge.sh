@@ -197,11 +197,9 @@ fi
 git -C "$REPO" fetch --tags --quiet 2>/dev/null || true
 # The `gh` API can report `mergeCommit` before this repo's default-refspec fetch has
 # the object locally (a race right after the merge). Guarantee the merge commit is
-# present before tag_actual checks it out — fetch the specific SHA if missing, then
-# HALT loudly if it is still absent. Without this, tag_actual's checkout fails-OPEN
-# (`set -e` is neutralized inside a function invoked in an `||` context, so a failed
-# `git checkout "$MERGE_COMMIT"` does not abort), and tag-release.sh would tag the
-# fallen-through HEAD — the branch tip — instead of the master merge commit.
+# present before tag_actual tags it — fetch the specific SHA if missing, then HALT
+# loudly if it is still absent. tag_actual tags by --commit SHA (never HEAD); this
+# gate still matters so we never attempt a tag write against a missing object.
 if ! git -C "$REPO" cat-file -e "${MERGE_COMMIT}^{commit}" 2>/dev/null; then
     git -C "$REPO" fetch --quiet origin "$MERGE_COMMIT" 2>/dev/null ||
         git -C "$REPO" fetch --quiet origin 2>/dev/null || true
@@ -271,29 +269,32 @@ assert_tag_targets_merge() {
     return 0
 }
 
-# tag_actual — push ONLY the annotated tag ref onto the merge commit. Checks out
-# the merge commit as a detached HEAD first (tag-release.sh tags HEAD), then
-# restores the original ref, so the tag lands on the merge commit itself (never a
-# branch write). tag-release.sh recomputes the version from origin's max tag +
-# bump (which equals $ACTUAL after the fetch above), keeping its collision retry +
-# `plan:` trailer. It prints TAGGED=<X.Y.Z> — the authoritative pushed tag.
-# After the tag write, assert_tag_targets_merge verifies identity + ancestry.
+# tag_actual — push ONLY the annotated tag ref onto the squash-merge commit.
+#
+# CRITICAL (14a41a0 class): NEVER tag HEAD and NEVER checkout the merge commit.
+# After a GitHub squash-merge the worktree is almost always still on the PR branch
+# tip (the pre-squash commit). Detaching to MERGE_COMMIT also fights the
+# worktree-branch post-checkout lock. tag-release.sh --commit <sha> tags the
+# object directly; HEAD and the current branch are left untouched.
+#
+# tag-release.sh recomputes the version from origin's max tag + bump (equals
+# $ACTUAL after the fetch above), keeps collision retry + `plan:` trailer, and
+# prints TAGGED=<X.Y.Z>. assert_tag_targets_merge then verifies identity + ancestry.
 tag_actual() {
-    local orig_ref rc tagged_line version
-    orig_ref="$(git -C "$REPO" symbolic-ref --quiet --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD)"
-    # `set -e` is neutralized in this function (it is called as `tag_actual || …`), so
-    # guard the checkout explicitly — never fall through to tag a stale HEAD. Then
-    # confirm HEAD really is the merge commit before handing off to tag-release.sh.
-    if ! git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$MERGE_COMMIT"; then
-        echo "Error: could not checkout merge commit ${MERGE_COMMIT}; refusing to tag the wrong commit." >&2
+    local rc tagged_line version merge_sha
+    # Resolve once; refuse if the merge object is missing (would otherwise let
+    # tag-release fall through to HEAD — the pre-squash tip).
+    if ! merge_sha="$(git -C "$REPO" rev-parse --verify "${MERGE_COMMIT}^{commit}" 2>/dev/null)"; then
+        echo "Error: merge commit ${MERGE_COMMIT} is not a commit object; refusing to tag HEAD (would land the tag on the pre-squash branch tip)." >&2
         return 1
     fi
-    if [[ "$(git -C "$REPO" rev-parse HEAD)" != "$(git -C "$REPO" rev-parse "${MERGE_COMMIT}^{commit}")" ]]; then
-        echo "Error: HEAD is not the merge commit after checkout; refusing to tag." >&2
-        git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$orig_ref" 2>/dev/null || true
-        return 1
-    fi
-    if tagged_line="$(bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "$PLAN" --message "$tag_msg")"; then
+    # Belt-and-suspenders: if HEAD already equals the merge commit, still pass
+    # --commit so a future refactor that drops --commit cannot reintroduce the
+    # fail-open path.
+    if tagged_line="$(
+        bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "$PLAN" \
+            --message "$tag_msg" --commit "$merge_sha"
+    )"; then
         version="$(sed -n 's/^TAGGED=//p' <<<"$tagged_line")"
         if [[ -z "$version" ]] || ! assert_tag_targets_merge "$version"; then
             rc=1
@@ -304,7 +305,6 @@ tag_actual() {
     else
         rc=1
     fi
-    git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$orig_ref"
     return $rc
 }
 

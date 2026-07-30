@@ -147,6 +147,40 @@ teardown() {
     [[ "$output" == *"--bump and --message required"* ]]
 }
 
+# ---------------------------------------------------------------------------
+# --commit: tag an explicit SHA (not HEAD) so land never tags the pre-squash tip
+# ---------------------------------------------------------------------------
+
+@test "--commit tags the given SHA even when HEAD is a different commit" {
+    setup_repo 0.3.0 0
+    # Second commit becomes HEAD; first commit is the "merge" we want tagged.
+    merge_sha="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    "$REAL_GIT" -C "$TMP" commit --quiet --allow-empty -m tip
+    tip_sha="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    [[ "$merge_sha" != "$tip_sha" ]]
+    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' \
+        --bump minor --message 'land' --commit '$merge_sha'"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" TAGGED)" = "0.4.0" ]
+    tagged="$("$REAL_GIT" -C "$TMP" rev-list -n1 0.4.0)"
+    [ "$tagged" = "$merge_sha" ]
+    [ "$tagged" != "$tip_sha" ]
+    # HEAD unchanged
+    [ "$("$REAL_GIT" -C "$TMP" rev-parse HEAD)" = "$tip_sha" ]
+}
+
+@test "--commit with a missing SHA exits 1 without tagging HEAD" {
+    setup_repo 0.3.0 0
+    tip_sha="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' \
+        --bump minor --message 'land' --commit deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not a commit object"* ]]
+    # No new version tag planted on HEAD
+    [ "$("$REAL_GIT" -C "$TMP" tag --list 0.4.0 | wc -l | tr -d ' ')" -eq 0 ]
+    [ "$("$REAL_GIT" -C "$TMP" rev-parse HEAD)" = "$tip_sha" ]
+}
+
 @test "unknown argument exits 1" {
     run bash "$TAG_RELEASE" --bump minor --message x --bogus y
     [ "$status" -eq 1 ]

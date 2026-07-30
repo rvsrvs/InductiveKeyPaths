@@ -1,8 +1,16 @@
 #!/opt/homebrew/bin/bash
 set -euo pipefail
-# tag-release.sh — compute the next version from a bump kind, tag HEAD, push to origin,
-# retrying if another plan-final merge grabbed the version first.
-# Usage: tag-release.sh --bump major|minor|patch --message "MSG" [--plan-label LABEL] [--max-retries N]
+# tag-release.sh — compute the next version from a bump kind, create an annotated
+# tag, push to origin, retrying if another plan-final merge grabbed the version first.
+#
+# Usage:
+#   tag-release.sh --bump major|minor|patch --message "MSG" \
+#       [--commit <sha>] [--plan-label LABEL] [--max-retries N]
+#
+# --commit <sha>  Tag that commit object (preferred for land). When omitted, tags
+#                 HEAD — the legacy path. Land callers MUST pass --commit so a
+#                 worktree sitting on the pre-squash PR tip cannot receive the
+#                 release tag (14a41a0 class: tag the squash merge, not the branch).
 #
 # --plan-label binds the annotated tag back to the plan that produced it (Plan 3.8
 # D2, tag→plan direction). When supplied, a trailing `plan: <label>` trailer is
@@ -12,6 +20,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUMP=""
 MSG=""
 PLAN_LABEL=""
+COMMIT=""
 RETRIES=5
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -25,6 +34,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --plan-label)
             PLAN_LABEL="${2:-}"
+            shift 2
+            ;;
+        --commit)
+            COMMIT="${2:-}"
             shift 2
             ;;
         --max-retries)
@@ -42,6 +55,16 @@ done
     exit 1
 }
 
+# Resolve --commit to a real commit object up front so a missing/bad SHA never
+# produces a tag on HEAD by accident.
+if [[ -n "$COMMIT" ]]; then
+    commit_arg="$COMMIT"
+    if ! COMMIT="$(git rev-parse --verify "${commit_arg}^{commit}" 2>/dev/null)"; then
+        echo "Error: --commit '${commit_arg}' is not a commit object available in this repo" >&2
+        exit 1
+    fi
+fi
+
 # Bind the tag back to its plan (tag→plan). The `plan:` trailer sits below a blank
 # line so it reads as a git trailer and stays greppable from the tag object.
 if [[ -n "$PLAN_LABEL" ]]; then
@@ -58,7 +81,11 @@ while ((attempt < RETRIES)); do
         exit 1
     }
     eval "$NV_OUT" # sets VERSION_TAG
-    git tag -a "$VERSION_TAG" -m "$MSG"
+    if [[ -n "$COMMIT" ]]; then
+        git tag -a "$VERSION_TAG" -m "$MSG" "$COMMIT"
+    else
+        git tag -a "$VERSION_TAG" -m "$MSG"
+    fi
     if git push origin "$VERSION_TAG" 2>/dev/null; then
         echo "TAGGED=$VERSION_TAG"
         exit 0
