@@ -28,7 +28,7 @@ description: This skill should be used when the user asks to create or draft a n
   - Phases within a plan remain Dewey-decimal (`1`, `1.2`, `2`, …); a phase `1.2` is an
     interpolated step added when a phase needs splitting after the plan was written.
 - `"<one-line description>"` — user's initial intent; seeds the Overview and title, but the interview may refine it.
-- `--release major|minor|patch` — the plan's release kind (default `minor`). This is the authoritative bump magnitude the land-time tagger applies; it is written into the plan header (Step 4) and mirrored into the index (Step 5).
+- `--release major|minor|patch` — the plan's release kind (default `minor`). This is the authoritative bump magnitude the land-time tagger applies; it is written into the plan header (Step 4). INDEX is **not** updated at create time (filled post-merge only).
 
 Parse arguments by running:
 
@@ -221,21 +221,16 @@ Any open questions from Step 3 go into an **Open Questions** section at the end 
 
 ---
 
-## Step 5 — Register in plans/INDEX.md
+## Step 5 — Do **not** register in plans/INDEX.md
 
-After writing the plan file, register it in the index with the declared release kind — not a
-concrete version. The row's version stays pending until the plan lands:
+Feature branches never stage `plans/INDEX.md` (Plan `2026-07-30-index-master-only-land-fill`,
+D1/D8; bugs `40837a2` / `cf0d897`). After writing the plan file:
 
-```bash
-REPO=$(git rev-parse --show-toplevel)
-bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
-    add <N> "<confirmed plan title>" --release <RELEASE>
-```
+- Commit the plan file (and any plan-bug create) only — **no** `plan-index.sh add`.
+- INDEX gains the row **post-merge** via the land-path index-fill + correction PR (not on this
+  branch). In-flight PRs that already touch INDEX are fine; new work does not.
 
-Use the plan ID (`PLAN`), the title confirmed in Step 3, and the release kind (`RELEASE`) from
-`parse-args.sh`. `add` records the row with `Version = — (pending)` and `Release = <kind>`; the
-concrete version is filled at land time by `complete` from the tag URL. The plan file header
-written in Step 4 is the authority for the release kind (D2), and the index row mirrors it.
+The plan file header written in Step 4 remains the authority for the release kind.
 
 ---
 

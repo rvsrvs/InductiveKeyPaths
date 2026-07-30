@@ -253,3 +253,14 @@ build_fixture_dag() {
     [[ "$pending" == *"| [$SLUG]($SLUG.md) | A fixture plan | — (pending) | in-progress | — |"* ]]
     [[ "$landed" == *"| A fixture plan | 0.3.9 | complete | [0.3.9]("* ]]
 }
+
+@test "index projection banner is whole-store do-not-edit (3c9625e)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    build_fixture_dag >/dev/null
+    out="$(bash "$PROJECT" index --stdout)"
+    teardown_repo
+    [[ "$out" == *"do not edit by hand"* ]]
+    [[ "$out" == *"Whole store only"* ]]
+    [[ "$out" != *"Hybrid INDEX ledger"* ]]
+}

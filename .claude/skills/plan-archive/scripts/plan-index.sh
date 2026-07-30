@@ -10,15 +10,18 @@
 # ordinal after all dated slugs (OQ2).
 #
 # Post-cutover (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5, D6):
-# when the `kind:plan` store is WHOLE (its bug count equals the on-disk plans/*.md
-# count — see gitbug_is_source below), INDEX.md is a GENERATED PROJECTION — every
-# command delegates to .claude/scripts/plan-project.sh index (which renders every
-# kind:plan row from labels + tags), so INDEX is never hand-maintained. The
-# file-based commands below stay as the reversible fallback (D9) whenever the store
-# is empty OR only partially populated (a fresh clone, a mid-migration store, or
-# residual Dewey plans never migrated) — a partial store must NEVER regenerate the
-# whole file, or it drops the file-only rows (Plan 2026-07-30-land-path-hardening,
-# D1; bug 327a9c3, a recurrence of the 0.3.10 28-row wipe 8b0f94a).
+# when the `kind:plan` store is WHOLE (its bug count equals the on-disk count of
+# *schedulable* plans/*.md — date-slug basenames only; see gitbug_is_source below),
+# INDEX.md is a GENERATED PROJECTION — every command delegates to
+# .claude/scripts/plan-project.sh index (which renders every kind:plan row from
+# labels + tags), so INDEX is never hand-maintained. The file-based commands below
+# stay as the reversible fallback (D9) whenever the store is empty OR only
+# partially populated (a fresh clone, a mid-migration store, or residual Dewey
+# plans never migrated) — a partial store must NEVER regenerate the whole file,
+# or it drops the file-only rows (Plan 2026-07-30-land-path-hardening, D1; bug
+# 327a9c3, a recurrence of the 0.3.10 28-row wipe 8b0f94a). Design drafts and other
+# non-date-slug files under plans/ do not inflate the denominator (bug 081caaf;
+# Plan 2026-07-30-index-master-only-land-fill D3).
 #
 # Commands:
 #   init                                   Create plans/INDEX.md if missing
@@ -53,20 +56,31 @@ PROJECT="$REPO/.claude/scripts/plan-project.sh"
 # bug 809dfaf). The delegated `plan-project.sh index` regens each take their own
 # lock internally; this script holds no outer lock, so wrapping the single read
 # here does not re-wrap / self-deadlock.
+# Helpers from this script's install tree (not $REPO): hermetic bats may checkout
+# a base commit that lacks .claude/ symlinks, and post-merge index-fill does the
+# same when creating index-fill/* from origin/master.
+_PLAN_INDEX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../../scripts/lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$REPO/.claude/scripts/lib/gitbug-store-lock.sh"
+source "$_PLAN_INDEX_DIR/../../../scripts/lib/gitbug-store-lock.sh"
+
+# DATE_SLUG_RE from the single grammar source (plan-labels.sh).
+# shellcheck source-path=SCRIPTDIR source=../../../scripts/plan-labels.sh
+# shellcheck disable=SC1091  # grammar source followed under -x; plain gate cannot open it
+source "$_PLAN_INDEX_DIR/../../../scripts/plan-labels.sh"
 
 # gitbug_is_source — 0 (true) ONLY when the git-bug store is WHOLE: the count of
-# `kind:plan` bugs equals the on-disk `plans/*.md` count (excluding INDEX.md) and
-# is non-zero. Only then is INDEX a generated projection and every command
-# delegates to the projector. A PARTIAL store (fewer bugs than plan files — a
-# mid-migration or a fresh clone whose store has not yet converged), an empty
-# store, an unreadable count, or a host without git-bug all → false → the additive
-# file-append fallback runs, which never wipes existing rows (D1; bug 327a9c3, a
-# recurrence of the 0.3.10 28-row wipe 8b0f94a). This also resolves 8ac6cb5: a
-# fresh/partial store leans on the file fallback until the store converges, at
-# which point gitbug takes over automatically.
+# `kind:plan` bugs equals the on-disk *schedulable* plan-file count (date-slug
+# basenames only; INDEX.md and design drafts excluded) and is non-zero. Only then
+# is INDEX a generated projection and every command delegates to the projector.
+# A PARTIAL store (fewer bugs than schedulable files — a mid-migration or a fresh
+# clone whose store has not yet converged), an empty store, an unreadable count,
+# or a host without git-bug all → false → the additive file-append fallback runs,
+# which never wipes existing rows (D1; bug 327a9c3, a recurrence of the 0.3.10
+# 28-row wipe 8b0f94a). This also resolves 8ac6cb5: a fresh/partial store leans
+# on the file fallback until the store converges, at which point gitbug takes
+# over automatically. Denominator alignment with cutover/migrate: bug 081caaf /
+# Plan 2026-07-30-index-master-only-land-fill D3.
 #
 # _read_kind_plan_count — the raw git-bug read, factored out so it runs under
 # with_store_lock. Never called except through gitbug_is_source's lock wrapper.
@@ -75,15 +89,18 @@ _read_kind_plan_count() {
         jq -r 'map(select(any(.labels[]?; . == "kind:plan"))) | length' 2>/dev/null || echo 0
 }
 
-# _count_plan_files — the on-disk plan count: every plans/*.md EXCEPT INDEX.md.
-# This is the completeness target the store's kind:plan count must equal for
-# gitbug to be the INDEX source.
+# _count_plan_files — on-disk completeness denominator: only *schedulable*
+# plans/*.md basenames matching DATE_SLUG_RE (Plan 3.8 date-slug). Excludes
+# INDEX.md and any design/draft non-slug files so they cannot block whole-store
+# ignition (bug 081caaf; same filter as plan-migrate/plan-cutover).
 _count_plan_files() {
-    local n=0 f base
+    local n=0 f base stem
     for f in "$PLANS_DIR"/*.md; do
         [[ -e "$f" ]] || continue # no matches → the literal glob; skip it
         base="$(basename "$f")"
         [[ "$base" == "INDEX.md" ]] && continue
+        stem="${base%.md}"
+        [[ "$stem" =~ $DATE_SLUG_RE ]] || continue
         n=$((n + 1))
     done
     printf '%s\n' "$n"
@@ -106,7 +123,7 @@ gitbug_is_source() {
     # OQ2 ("no silent caps"): name a partial store's drift when it falls through
     # to file-append, so an incomplete store is visible rather than silent.
     if [[ "$store_n" -gt 0 && "$store_n" -ne "$file_n" ]]; then
-        echo "plan-index: partial kind:plan store (${store_n} bug(s) vs ${file_n} plan file(s)) — using additive file-append; existing INDEX rows preserved" >&2
+        echo "plan-index: partial kind:plan store (${store_n} bug(s) vs ${file_n} schedulable plan file(s)) — using additive file-append; existing INDEX rows preserved" >&2
     fi
     return 1
 }
@@ -225,17 +242,72 @@ dewey_lt() {
 }
 
 # ---------------------------------------------------------------------------
+# Mode-aware INDEX banners (Plan 2026-07-30-index-master-only-land-fill Phase 2,
+# D4 / bug 3c9625e). Whole-store regenerations write the projection banner via
+# plan-project.sh. The file-path (partial/empty store) writes the hybrid banner
+# so agents never freeze on a false "do not edit by hand" claim.
+# ---------------------------------------------------------------------------
+
+# _read_counts_for_banner — store_n and schedulable file_n for the hybrid banner.
+# Fail-soft: unreadable store → store_n=0 (never blocks a file write).
+_read_counts_for_banner() {
+    local store_n file_n
+    store_n="$(with_store_lock _read_kind_plan_count 2>/dev/null || true)"
+    [[ "$store_n" =~ ^[0-9]+$ ]] || store_n=0
+    file_n="$(_count_plan_files)"
+    [[ "$file_n" =~ ^[0-9]+$ ]] || file_n=0
+    printf '%s %s\n' "$store_n" "$file_n"
+}
+
+# _stamp_hybrid_banner — rewrite the INDEX preamble to the hybrid mode banner,
+# preserving the table from the `| Plan | Title |` header row onward. No-op if
+# INDEX is missing. Used only on the file-path (caller checks gitbug_is_source).
+_stamp_hybrid_banner() {
+    [[ -f "$INDEX" ]] || return 0
+    local store_n file_n tmp
+    read -r store_n file_n < <(_read_counts_for_banner)
+    tmp=$(mktemp)
+    {
+        printf '# InductiveKeyPath — Plans Index\n\n'
+        # shellcheck disable=SC2016  # intentional markdown backticks, not shell expansion
+        printf '> Hybrid INDEX ledger (partial or empty `kind:plan` store: %s bug(s) vs %s schedulable plan file(s)).\n' \
+            "$store_n" "$file_n"
+        # shellcheck disable=SC2016
+        printf '> Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.\n'
+        printf '> Do not whole-file-regenerate from an incomplete store.\n\n'
+        awk '/^\| Plan \| Title \|/{found=1} found' "$INDEX"
+    } >"$tmp"
+    mv "$tmp" "$INDEX"
+}
+
+# _maybe_stamp_hybrid_banner — stamp hybrid only when the store is NOT whole
+# (file-path). Whole-store set-row must leave a projection banner intact.
+_maybe_stamp_hybrid_banner() {
+    if gitbug_is_source 2>/dev/null; then
+        return 0
+    fi
+    _stamp_hybrid_banner
+}
+
+# ---------------------------------------------------------------------------
 # init
 # ---------------------------------------------------------------------------
 do_init() {
     mkdir -p "$PLANS_DIR"
     [[ -f "$INDEX" ]] && return 0
-    cat >"$INDEX" <<'HEADER'
-# InductiveKeyPath — Plans Index
-
-| Plan | Title | Version | Status | Tag |
-|---|---|---|---|---|
-HEADER
+    local store_n file_n
+    read -r store_n file_n < <(_read_counts_for_banner)
+    {
+        printf '# InductiveKeyPath — Plans Index\n\n'
+        # shellcheck disable=SC2016  # intentional markdown backticks, not shell expansion
+        printf '> Hybrid INDEX ledger (partial or empty `kind:plan` store: %s bug(s) vs %s schedulable plan file(s)).\n' \
+            "$store_n" "$file_n"
+        # shellcheck disable=SC2016
+        printf '> Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.\n'
+        printf '> Do not whole-file-regenerate from an incomplete store.\n\n'
+        printf '| Plan | Title | Version | Status | Tag |\n'
+        printf '|---|---|---|---|---|\n'
+    } >"$INDEX"
     echo "Created plans/INDEX.md" >&2
 }
 
@@ -312,6 +384,7 @@ do_add() {
     $insert_done || printf '%s\n' "$new_row" >>"$tmp"
 
     mv "$tmp" "$INDEX"
+    _maybe_stamp_hybrid_banner
     echo "Added Plan ${id} to INDEX.md"
 }
 
@@ -351,6 +424,7 @@ do_complete() {
          END { exit (found ? 0 : 1) }' \
         "$INDEX" >"$tmp"; then
         mv "$tmp" "$INDEX"
+        _maybe_stamp_hybrid_banner
     else
         rm -f "$tmp"
         echo "ERROR: awk update failed for Plan ${id}" >&2
@@ -465,11 +539,229 @@ do_repair() {
     return 0
 }
 
+# ---------------------------------------------------------------------------
+# merge-resolve — union two INDEX sides by plan link/slug (bug f948e53 / D5).
+#
+# Usage:
+#   merge-resolve --ours <file> --theirs <file> [--out <file>]
+#   merge-resolve [--out <file>]   # read conflicted plans/INDEX.md with markers
+#
+# Rules (deterministic):
+#   - Union by plan id extracted from the Plan column link.
+#   - Same id: prefer the row that is complete with a semver Version over
+#     pending/in-progress; if both complete, prefer the higher semver Version;
+#     if still tied, prefer --ours.
+#   - Sort with entry_lt (date-slugs then residual Dewey).
+#   - Never whole-file gitbug regen (stays on the file path even under a whole
+#     store — like set-row).
+# ---------------------------------------------------------------------------
+
+# _extract_index_rows <file> — print data rows (full |…| lines), skipping
+# conflict markers and non-table lines.
+_extract_index_rows() {
+    local f="$1" line
+    [[ -f "$f" ]] || return 0
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        case "$line" in
+            '<<<<<<<'* | '======='* | '>>>>>>>'*) continue ;;
+        esac
+        # Data rows start with "| [" (Plan link cell).
+        [[ "$line" == '| ['* ]] || continue
+        printf '%s\n' "$line"
+    done <"$f"
+}
+
+# _row_plan_id <row> — plan id from the first markdown link in the row.
+_row_plan_id() {
+    local row="$1"
+    if [[ "$row" =~ \[([^]]+)\]\( ]]; then
+        printf '%s\n' "${BASH_REMATCH[1]}"
+        return 0
+    fi
+    return 1
+}
+
+# _row_version <row> — Version cell (column 3 of 5), trimmed.
+_row_version() {
+    local row="$1" ver
+    ver="$(awk -F'|' '{gsub(/^[[:space:]]+|[[:space:]]+$/, "", $4); print $4}' <<<"$row")"
+    printf '%s\n' "$ver"
+}
+
+# _row_status <row> — Status cell, trimmed.
+_row_status() {
+    local row="$1" st
+    st="$(awk -F'|' '{gsub(/^[[:space:]]+|[[:space:]]+$/, "", $5); print $5}' <<<"$row")"
+    printf '%s\n' "$st"
+}
+
+# _row_prefer <ours_row> <theirs_row> — print the preferred row for the same id.
+_row_prefer() {
+    local ours="$1" theirs="$2"
+    local ov tv os ts
+    ov="$(_row_version "$ours")"
+    tv="$(_row_version "$theirs")"
+    os="$(_row_status "$ours")"
+    ts="$(_row_status "$theirs")"
+    local o_sem=false t_sem=false
+    [[ "$ov" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && o_sem=true
+    [[ "$tv" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && t_sem=true
+    local o_done=false t_done=false
+    [[ "$os" == "complete" && $o_sem == true ]] && o_done=true
+    [[ "$ts" == "complete" && $t_sem == true ]] && t_done=true
+
+    if $o_done && ! $t_done; then
+        printf '%s\n' "$ours"
+        return 0
+    fi
+    if $t_done && ! $o_done; then
+        printf '%s\n' "$theirs"
+        return 0
+    fi
+    if $o_done && $t_done; then
+        # Higher semver wins; tie → ours.
+        if [[ "$(printf '%s\n%s\n' "$ov" "$tv" | sort -V | tail -1)" == "$tv" && "$ov" != "$tv" ]]; then
+            printf '%s\n' "$theirs"
+        else
+            printf '%s\n' "$ours"
+        fi
+        return 0
+    fi
+    # Neither complete+semver: prefer a complete status, else ours.
+    if [[ "$os" == "complete" && "$ts" != "complete" ]]; then
+        printf '%s\n' "$ours"
+        return 0
+    fi
+    if [[ "$ts" == "complete" && "$os" != "complete" ]]; then
+        printf '%s\n' "$theirs"
+        return 0
+    fi
+    printf '%s\n' "$ours"
+}
+
+do_merge_resolve() {
+    local ours="" theirs="" out=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --ours)
+                ours="${2:-}"
+                shift 2
+                ;;
+            --theirs)
+                theirs="${2:-}"
+                shift 2
+                ;;
+            --out)
+                out="${2:-}"
+                shift 2
+                ;;
+            *)
+                echo "ERROR: merge-resolve unknown arg '$1'" >&2
+                return 1
+                ;;
+        esac
+    done
+
+    if [[ -z "$ours" && -z "$theirs" ]]; then
+        ours="$INDEX"
+        theirs="$INDEX"
+        [[ -f "$INDEX" ]] || {
+            echo "ERROR: merge-resolve: plans/INDEX.md not found" >&2
+            return 1
+        }
+    fi
+    [[ -n "$ours" && -f "$ours" ]] || {
+        echo "ERROR: merge-resolve: --ours file required" >&2
+        return 1
+    }
+    [[ -n "$theirs" && -f "$theirs" ]] || {
+        echo "ERROR: merge-resolve: --theirs file required" >&2
+        return 1
+    }
+    [[ -n "$out" ]] || out="$INDEX"
+
+    # Collect preferred row per plan id without associative arrays (bash-3-safe
+    # when the script is invoked as `bash plan-index.sh` on stock macOS).
+    # Parallel arrays: ids[i] / row_for[i].
+    local -a ids=() row_for=()
+    local line id i found
+
+    _mr_find_id() {
+        local needle="$1" j
+        for ((j = 0; j < ${#ids[@]}; j++)); do
+            if [[ "${ids[$j]}" == "$needle" ]]; then
+                printf '%s\n' "$j"
+                return 0
+            fi
+        done
+        return 1
+    }
+
+    while IFS= read -r line; do
+        [[ -n "$line" ]] || continue
+        id="$(_row_plan_id "$line")" || continue
+        if i="$(_mr_find_id "$id")"; then
+            :
+        else
+            ids+=("$id")
+            row_for+=("$line")
+        fi
+    done < <(_extract_index_rows "$ours")
+
+    while IFS= read -r line; do
+        [[ -n "$line" ]] || continue
+        id="$(_row_plan_id "$line")" || continue
+        if i="$(_mr_find_id "$id")"; then
+            row_for[$i]="$(_row_prefer "${row_for[$i]}" "$line")"
+        else
+            ids+=("$id")
+            row_for+=("$line")
+        fi
+    done < <(_extract_index_rows "$theirs")
+
+    # Stable sort of indices via entry_lt insertion sort on ids.
+    local -a sorted_idx=()
+    local oi si j inserted
+    for ((oi = 0; oi < ${#ids[@]}; oi++)); do
+        inserted=false
+        for ((j = 0; j < ${#sorted_idx[@]}; j++)); do
+            si="${sorted_idx[$j]}"
+            if entry_lt "${ids[$oi]}" "${ids[$si]}"; then
+                sorted_idx=("${sorted_idx[@]:0:j}" "$oi" "${sorted_idx[@]:j}")
+                inserted=true
+                break
+            fi
+        done
+        $inserted || sorted_idx+=("$oi")
+    done
+
+    local tmp store_n file_n
+    tmp=$(mktemp)
+    read -r store_n file_n < <(_read_counts_for_banner)
+    {
+        printf '# InductiveKeyPath — Plans Index\n\n'
+        # shellcheck disable=SC2016
+        printf '> Hybrid INDEX ledger (partial or empty `kind:plan` store: %s bug(s) vs %s schedulable plan file(s)).\n' \
+            "$store_n" "$file_n"
+        # shellcheck disable=SC2016
+        printf '> Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete` / `merge-resolve`); resolve conflicts with merge-resolve / row union.\n'
+        printf '> Do not whole-file-regenerate from an incomplete store.\n\n'
+        printf '| Plan | Title | Version | Status | Tag |\n'
+        printf '|---|---|---|---|---|\n'
+        for j in "${sorted_idx[@]}"; do
+            printf '%s\n' "${row_for[$j]}"
+        done
+    } >"$tmp"
+    mv "$tmp" "$out"
+    echo "merge-resolve: wrote ${#ids[@]} row(s) to $out"
+}
+
 case "$cmd" in
     init) do_init ;;
     add) do_add "$@" ;;
     complete) do_complete "$@" ;;
     set-row) do_set_row "$@" ;;
+    merge-resolve) do_merge_resolve "$@" ;;
     check) do_repair --dry-run ;;
     repair) do_repair "${@}" ;;
     *)
@@ -482,6 +774,8 @@ Commands:
   add <id> <title> <version>             Back-compat: literal version
   complete <id> <tag_url>                Fill Version from tag URL, mark complete
   set-row <id> <tag_url>                 Additive single-row edit under ignition
+  merge-resolve [--ours f] [--theirs f] [--out f]
+                                         Union-merge INDEX rows by plan id (no regen)
   check                                  Verify each tagged row matches its tag URL
   repair [--dry-run]                     Fix stale rows (--dry-run to preview)
 USAGE

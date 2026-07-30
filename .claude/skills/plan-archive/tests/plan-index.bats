@@ -21,6 +21,23 @@ teardown() { teardown_fixture; }
     grep -q "| Plan | Title |" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
+@test "init: hybrid banner under empty store (3c9625e)" {
+    rm -f "$FIXTURE_ROOT/plans/INDEX.md"
+    bash "$PLAN_INDEX" init
+    grep -qF "Hybrid INDEX ledger" "$FIXTURE_ROOT/plans/INDEX.md"
+    grep -qF "plan-index.sh" "$FIXTURE_ROOT/plans/INDEX.md"
+    # Must NOT claim pure projection under an empty/partial store.
+    ! grep -qF "do not edit by hand" "$FIXTURE_ROOT/plans/INDEX.md"
+}
+
+@test "add: stamps hybrid banner with store-vs-file counts on file path" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 2026-08-01-banner-test "Banner Test" --release patch
+    grep -qF "Hybrid INDEX ledger" "$FIXTURE_ROOT/plans/INDEX.md"
+    grep -qE "bug\(s\) vs .* schedulable plan file\(s\)" "$FIXTURE_ROOT/plans/INDEX.md"
+    ! grep -qF "do not edit by hand" "$FIXTURE_ROOT/plans/INDEX.md"
+}
+
 @test "init: idempotent — second call does not corrupt" {
     bash "$PLAN_INDEX" init
     local before; before=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
@@ -547,6 +564,9 @@ EOF
     run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
     [ "$status" -eq 0 ]
     [[ "$output" == *"regenerated"* ]]
+    # Whole-store projection banner (not hybrid).
+    grep -qF "do not edit by hand" "$IGNITED_ROOT/plans/INDEX.md"
+    ! grep -qF "Hybrid INDEX ledger" "$IGNITED_ROOT/plans/INDEX.md"
     teardown_ignited_fixture
 }
 
@@ -607,5 +627,122 @@ JQ
     [ "$status" -eq 0 ]
     [[ "$output" == *"Added"* ]]
     [[ "$output" != *"regenerated"* ]]
+    teardown_ignited_fixture
+}
+
+# ---------------------------------------------------------------------------
+# Schedulable-only completeness denominator (Plan
+# 2026-07-30-index-master-only-land-fill Phase 1, D3 / bug 081caaf). Non-date-slug
+# basenames under plans/ (design drafts, residual Dewey PlanN.md, etc.) must not
+# inflate file_n and block whole-store ignition.
+# ---------------------------------------------------------------------------
+
+@test "gate: non-schedulable design draft does not inflate file count (081caaf)" {
+    _gitbug_available || skip "git-bug not installed"
+    setup_store_fixture 0 # 1 bug + 1 date-slug file → WHOLE without the draft
+    # Design / draft basenames that fail DATE_SLUG_RE — must not make store partial.
+    printf '# design draft\n' >"$IGNITED_ROOT/plans/wiki-federation-split-design.md"
+    printf '# residual Dewey\n' >"$IGNITED_ROOT/plans/Plan99.md"
+    printf '# uppercase draft\n' >"$IGNITED_ROOT/plans/PlanBorrowedWitnessUpgrades-DRAFT.md"
+    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    [ "$status" -eq 0 ]
+    # Still whole: kind:plan count matches schedulable-only file count.
+    [[ "$output" == *"regenerated"* ]]
+    [[ "$output" != *"partial kind:plan store"* ]]
+    teardown_ignited_fixture
+}
+
+@test "gate: real date-slug file is included in the completeness denominator" {
+    _gitbug_available || skip "git-bug not installed"
+    setup_store_fixture 0 # WHOLE
+    # An extra *schedulable* slug with no bug → PARTIAL (file_n becomes 2).
+    printf '# extra slug\n' >"$IGNITED_ROOT/plans/2026-08-01-extra-schedulable.md"
+    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"partial kind:plan store"* ]]
+    [[ "$output" == *"Added"* ]]
+    [[ "$output" != *"regenerated"* ]]
+    teardown_ignited_fixture
+}
+
+# ---------------------------------------------------------------------------
+# merge-resolve (Plan 2026-07-30-index-master-only-land-fill Phase 5 / f948e53)
+# ---------------------------------------------------------------------------
+
+@test "merge-resolve: unions rows from two sides without dropping either" {
+    local ours theirs out
+    ours="$FIXTURE_ROOT/ours.md"
+    theirs="$FIXTURE_ROOT/theirs.md"
+    out="$FIXTURE_ROOT/out.md"
+    cat >"$ours" <<'MD'
+# Index
+
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [2026-07-01-alpha](2026-07-01-alpha.md) | Alpha | 0.1.0 | complete | [0.1.0](https://example/tag/0.1.0) |
+| [2026-07-10-only-ours](2026-07-10-only-ours.md) | Only Ours | — (pending) | in-progress | — |
+MD
+    cat >"$theirs" <<'MD'
+# Index
+
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [2026-07-01-alpha](2026-07-01-alpha.md) | Alpha | 0.1.0 | complete | [0.1.0](https://example/tag/0.1.0) |
+| [2026-07-20-only-theirs](2026-07-20-only-theirs.md) | Only Theirs | 0.2.0 | complete | [0.2.0](https://example/tag/0.2.0) |
+MD
+    run bash "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
+    [ "$status" -eq 0 ]
+    grep -qF "2026-07-01-alpha" "$out"
+    grep -qF "2026-07-10-only-ours" "$out"
+    grep -qF "2026-07-20-only-theirs" "$out"
+    [[ "$(grep -c '^| \[' "$out")" -eq 3 ]]
+}
+
+@test "merge-resolve: same slug prefers complete+semver over pending" {
+    local ours theirs out
+    ours="$FIXTURE_ROOT/ours.md"
+    theirs="$FIXTURE_ROOT/theirs.md"
+    out="$FIXTURE_ROOT/out.md"
+    cat >"$ours" <<'MD'
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [2026-07-15-shared](2026-07-15-shared.md) | Shared | — (pending) | in-progress | — |
+MD
+    cat >"$theirs" <<'MD'
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [2026-07-15-shared](2026-07-15-shared.md) | Shared | 0.3.9 | complete | [0.3.9](https://example/tag/0.3.9) |
+MD
+    run bash "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
+    [ "$status" -eq 0 ]
+    row="$(grep -F "2026-07-15-shared" "$out")"
+    [[ "$row" == *"0.3.9"* ]]
+    [[ "$row" == *"complete"* ]]
+    [[ "$row" != *"pending"* ]]
+}
+
+@test "merge-resolve: never regenerates from gitbug (file path only)" {
+    _gitbug_available || skip "git-bug not installed"
+    setup_store_fixture 0
+    local ours theirs out
+    ours="$IGNITED_ROOT/ours.md"
+    theirs="$IGNITED_ROOT/theirs.md"
+    out="$IGNITED_ROOT/out.md"
+    cat >"$ours" <<MD
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [${IGNITED_SLUG}](${IGNITED_SLUG}.md) | A fixture plan | — (pending) | in-progress | — |
+| [2026-07-09-fileonly0](2026-07-09-fileonly0.md) | File Only | 0.1.0 | complete | [0.1.0](https://example/tag/0.1.0) |
+MD
+    cat >"$theirs" <<MD
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [${IGNITED_SLUG}](${IGNITED_SLUG}.md) | A fixture plan | 0.3.9 | complete | [0.3.9](https://example/tag/0.3.9) |
+MD
+    run bash "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"regenerated"* ]]
+    grep -qF "2026-07-09-fileonly0" "$out"
+    grep -qF "0.3.9" "$out"
     teardown_ignited_fixture
 }

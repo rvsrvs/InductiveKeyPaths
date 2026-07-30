@@ -43,6 +43,7 @@ set -euo pipefail
 #   --current <X.Y.Z>      Override the detected max tag (deterministic for tests).
 #                          Forwarded to next-version.sh.
 #   --no-cutover           Skip the plan-cutover.sh store ignition (tests).
+#   --no-index-fill        Skip post-merge INDEX fill (tests / emergency).
 #
 # Output (machine-readable, on stdout):
 #   PLAN_LABEL=<label>
@@ -52,6 +53,7 @@ set -euo pipefail
 #   DRIFT=true|false
 #   TAGGED=<X.Y.Z>                 (on success — the tag pushed)
 #   CORRECTION_BRANCH=<name>       (only on DRIFT — the prepared correction branch)
+#   INDEX_FILL=…                  (from plan-index-fill-on-land.sh when run)
 #   STATUS=tagged|drift-correction
 #
 # Exit codes:
@@ -69,6 +71,7 @@ NEXT_VERSION="$GHPRM/next-version.sh"
 TAG_RELEASE="$GHPRM/tag-release.sh"
 FINAL_TAG="$GHPRM/plan-final-tag.sh"
 CUTOVER="$SCRIPTS/plan-cutover.sh"
+INDEX_FILL="$SCRIPTS/plan-index-fill-on-land.sh"
 
 # Wall-clock bound (seconds) for the best-effort land-time cutover (D6). The
 # git-bug 0.10.1 (bleve) read/import path can deadlock and hang at 0% CPU with no
@@ -88,7 +91,7 @@ land_timeout_bin() {
 }
 
 usage() {
-    echo "Usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover]" >&2
+    echo "Usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--no-index-fill]" >&2
     exit 1
 }
 
@@ -98,6 +101,7 @@ RELEASE_OVERRIDE=""
 PR_REF=""
 CURRENT=""
 DO_CUTOVER=true
+DO_INDEX_FILL=true
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -123,6 +127,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-cutover)
             DO_CUTOVER=false
+            shift
+            ;;
+        --no-index-fill)
+            DO_INDEX_FILL=false
             shift
             ;;
         *)
@@ -308,6 +316,40 @@ tag_actual() {
     return $rc
 }
 
+# run_index_fill <version> — post-merge INDEX fill + correction PR (D6/D7).
+# Best-effort: never fails the land path (tag is already pushed). --no-index-fill
+# skips entirely. Network is live by default; tests use --no-index-fill or the
+# fill script's own hermetic suite with --no-network.
+run_index_fill() {
+    local ver="$1"
+    $DO_INDEX_FILL || return 0
+    if [[ ! -x "$INDEX_FILL" && ! -f "$INDEX_FILL" ]]; then
+        echo "Warning: plan-index-fill-on-land.sh missing; INDEX not filled." >&2
+        return 0
+    fi
+    # Cutover timeout/deadlock must not skip fill: run fill outside cutover.
+    local fill_out fill_rc=0
+    fill_out="$(bash "$INDEX_FILL" --plan "$PLAN" --version "$ver" 2>&1)" || fill_rc=$?
+    # Forward fill's machine-readable lines (INDEX_FILL=, STATUS= from fill is
+    # renamed via prefixing to avoid clobbering land STATUS=).
+    while IFS= read -r line; do
+        case "$line" in
+            PLAN_LABEL=* | VERSION=*) ;;
+            STATUS=*)
+                # Fill STATUS is advisory; land STATUS is set by the caller.
+                echo "INDEX_FILL_STATUS=${line#STATUS=}"
+                ;;
+            *)
+                printf '%s\n' "$line"
+                ;;
+        esac
+    done <<<"$fill_out"
+    if [[ "$fill_rc" -ne 0 ]]; then
+        echo "Warning: plan-index-fill-on-land.sh exited ${fill_rc}; tag is already live. Recovery: bash .claude/scripts/plan-index-fill-on-land.sh --plan ${PLAN} --version ${ver}" >&2
+    fi
+    return 0
+}
+
 if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
     # --- Step 3: no drift — tag the merge commit, then ignite the store ----------
     echo "DRIFT=false"
@@ -339,6 +381,8 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
             echo "Warning: land-time cutover exited ${cutover_rc} (round-trip drift or import error); the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
         fi
     fi
+    # INDEX fill runs even if cutover timed out / failed (must not skip fill).
+    run_index_fill "$ACTUAL"
     echo "STATUS=tagged"
     exit 0
 fi
@@ -365,7 +409,9 @@ tag_actual || {
     echo "Error: tag-release.sh failed to push the tag ref for $ACTUAL (drift path)" >&2
     exit 1
 }
+# INDEX fill for ACTUAL (separate index-fill/* PR; does not push master).
+run_index_fill "$ACTUAL"
 echo "CORRECTION_BRANCH=${correction_branch}"
 echo "STATUS=drift-correction"
-echo "Prepared correction branch '$correction_branch' with the corrected Landed:/INDEX. Push it and open a correction PR — never push master." >&2
+echo "Prepared correction branch '$correction_branch' with the corrected Landed: header. Push it and open a correction PR — never push master. INDEX fill is a separate index-fill/* branch when needed." >&2
 exit 0
