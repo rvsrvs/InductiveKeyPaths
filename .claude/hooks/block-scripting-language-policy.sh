@@ -3,13 +3,17 @@
 #
 # Enforces the scripting-language policy at authoring time (the commit-gate guard
 # `.claude/scripts/check-scripting-language-policy.sh` is the second, later line of
-# defense). Two facets are blocked here (Plan 2026-07-30-coding-standards-split,
-# Phase 11 / D5):
+# defense). Facets blocked here (Plan 2026-07-30-coding-standards-split Phase 11 / D5,
+# plus tool-shell hardening — never zsh / never stock bash 3.2):
 #
 #   (b) JavaScript is harness-only — an Edit/Write to a `.js` file outside
 #       `.claude/workflows/` is denied.
 #   (c) no other interpreters — a Bash command invoking `python`/`python3`/`perl`
 #       as a command is denied.
+#   (d) brew bash-5 only for project shell logic — deny bare `bash`, `/bin/bash`,
+#       `zsh`/`/bin/zsh` as command tokens; deny `mapfile`/`readarray` unless the
+#       command re-enters `/opt/homebrew/bin/bash` (agent tool shell is often zsh;
+#       bash-5 builtins there fail silently or empty).
 #
 # The bash-5 shebang facet (a) is a whole-file property best checked at the commit
 # gate over the tracked set, not per keystroke, so it is not enforced here.
@@ -44,17 +48,48 @@ case "$tool" in
         exit 0
         ;;
     Bash)
-        # Facet (c): no python/perl invocation as a command.
         cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // ""')"
         [[ -z "$cmd" ]] && exit 0
-        # Match python/python3/perl invoked as a command (start of line or after a shell
-        # separator), not merely mentioned inside a path or string.
+
+        # Facet (c): no python/perl invocation as a command.
         interp_re='(^|[;&|(`]|[[:space:]])(python3?|perl)([[:space:]]|$)'
         if printf '%s' "$cmd" | grep -Eq "$interp_re"; then
-            # shellcheck disable=SC2016  # backticks are literal Markdown in the deny
-            # reason string, not command substitution; single quotes are intentional.
+            # shellcheck disable=SC2016
             deny 'Python/Perl are not used for scripting or ad-hoc terminal commands in this project. Mechanism scripting is bash-5 only (`#!/opt/homebrew/bin/bash`); JavaScript is harness-only. If an interpreter is genuinely required, request a governance/ exception. See references/bash/01-ScriptDevelopment.md § Bash-Only Mechanism-Scripting Mandate.'
         fi
+
+        # Facet (d): never zsh / never stock macOS bash 3.2 / never bare `bash`.
+        # Strip brew bash-5 absolute path so remaining "bash" tokens are bare/3.2.
+        # shellcheck disable=SC2001  # deliberate global strip of the allowed interpreter path
+        stripped="$(printf '%s' "$cmd" | sed 's|/opt/homebrew/bin/bash||g')"
+
+        zsh_re='(^|[;&|(`]|[[:space:]])(/bin/zsh|zsh)([[:space:]]|$)'
+        if printf '%s' "$cmd" | grep -Eq "$zsh_re"; then
+            # shellcheck disable=SC2016
+            deny 'zsh is forbidden for project mechanism and ad-hoc agent commands. The agent tool shell may start in zsh — re-enter brew bash 5 immediately (`/opt/homebrew/bin/bash -c '\''…'\''` or a checked-in script with `#!/opt/homebrew/bin/bash`). See CLAUDE.md → Bash-5 only.'
+        fi
+
+        bin_bash_re='(^|[;&|(`]|[[:space:]])/bin/bash([[:space:]]|$)'
+        if printf '%s' "$cmd" | grep -Eq "$bin_bash_re"; then
+            # shellcheck disable=SC2016
+            deny 'Stock macOS `/bin/bash` is 3.2 and is forbidden. Use `/opt/homebrew/bin/bash` (brew bash 5) or a script shebang `#!/opt/homebrew/bin/bash`. See CLAUDE.md → Bash-5 only.'
+        fi
+
+        bare_bash_re='(^|[;&|(`]|[[:space:]])bash([[:space:]]|$)'
+        if printf '%s' "$stripped" | grep -Eq "$bare_bash_re"; then
+            # shellcheck disable=SC2016
+            deny 'Bare `bash` is forbidden (PATH may resolve to stock 3.2). Invoke `/opt/homebrew/bin/bash` explicitly, or run a script via its brew-bash-5 shebang. See CLAUDE.md → Bash-5 only.'
+        fi
+
+        # bash-5-only builtins are unsafe in the raw tool shell (often zsh → empty array).
+        mapfile_re='(^|[;&|(`]|[[:space:]])(mapfile|readarray)([[:space:]]|$)'
+        if printf '%s' "$cmd" | grep -Eq "$mapfile_re"; then
+            if ! printf '%s' "$cmd" | grep -Fq '/opt/homebrew/bin/bash'; then
+                # shellcheck disable=SC2016
+                deny '`mapfile`/`readarray` require brew bash 5. Do not run them in the raw agent tool shell (often zsh — silent empty array). Put the logic in a `#!/opt/homebrew/bin/bash` script or wrap: `/opt/homebrew/bin/bash -c '\''…'\''`. See CLAUDE.md → Bash-5 only.'
+            fi
+        fi
+
         exit 0
         ;;
     *)

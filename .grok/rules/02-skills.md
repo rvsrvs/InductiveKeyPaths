@@ -18,8 +18,9 @@ Grok does not always run Claude Code’s slash runtime. Treat `/skill-name` as:
 
 1. Locate `$ROOT/.claude/skills/<skill-name>/SKILL.md` (or `.grok/skills/...` if overridden)
 2. Read the skill and follow it end-to-end
-3. Run skill scripts with bash from `$ROOT`, e.g.  
-   `bash .claude/skills/phase-implement/scripts/parse-args.sh 2.3-1`
+3. Run skill scripts with **brew bash 5** from `$ROOT`, e.g.  
+   `/opt/homebrew/bin/bash .claude/skills/phase-implement/scripts/parse-args.sh 2.3-1`  
+   Never bare `bash` or `/bin/bash` (see `01-tooling.md` → Shell).
 
 Same pattern for commands: read `.claude/commands/<name>.md` and execute its instructions.
 

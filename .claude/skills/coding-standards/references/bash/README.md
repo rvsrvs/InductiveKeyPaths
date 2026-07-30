@@ -13,6 +13,7 @@ Consult this subtree when editing any `.sh` script.
 
 Files are numbered locally from `01` inside this subtree.
 
-The bash-5 scripting-language policy (§5.1.5) is enforced deterministically by
+The bash-5 scripting-language policy (§5.1.5) — brew bash 5 only; never zsh or stock
+macOS bash 3.2; never bare `bash`; no raw-tool `mapfile`/`readarray` — is enforced by
 `.claude/scripts/check-scripting-language-policy.sh` (git-commit Step 6b) and the `PreToolUse`
 hook `.claude/hooks/block-scripting-language-policy.sh`.

@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [[ \"$CLAUDE_FILE_PATH\" == *.swift ]]; then swiftformat \"$CLAUDE_FILE_PATH\" --quiet 2>/dev/null || true; fi"
+            "command": "/opt/homebrew/bin/bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/post-edit-swiftformat.sh\""
           }
         ]
       }
