@@ -1,5 +1,172 @@
 # Changelog
 
+## [Plan (verified git-bug store migration) — Phase 7] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (Verified git-bug store migration & mechanical land — see plan overview).
+**Phase goal:** Land this plan as the next computed patch tag (`0.3.12`) via the master-safe land path.
+
+### Changed
+
+- `plans/2026-07-29-verified-git-bug-store-migration-and-mechanical-land.md`, `plans/INDEX.md` — `plan-land-prep.sh` computed the prospective version `0.3.12` (max origin tag `0.3.11` + the plan's declared `patch` bump), stamped `> **Landed:** 0.3.12`, filled the INDEX row additively via `plan-index.sh set-row`, appended history, and squashed `wt/claude` into one reviewable commit. Because this plan is `SOURCE=gitbug` (dogfooded in Phase 5), the plan file is now the git-bug graph projection (`plan-log.sh` regenerated it); the `phase-7` status label was flipped to `complete`.
+- `.claude/scripts/plan-project.sh` — the projected plan file emitted markdownlint violations at land (MD012 multiple-blank-lines inside phase bodies, MD028 blank line inside the header blockquote), which blocked the mechanical land this plan exists to make reliable. Added a deterministic, idempotent `normalize_blanks` helper (strips leading/trailing blanks, collapses blank runs to one) applied to each phase body, and joined the generated-projection header note into the same blockquote (`>` continuation) so the projection is markdownlint-clean. The projection stays byte-stable/idempotent (D6) — the `plan-project.bats` byte-idempotency cases still pass.
+
+### Build
+
+- No Swift or `Package.swift` change (tooling/meta plan). `shellcheck` clean, `shfmt -d -i 4 -ci` no diff, and the 14 `plan-project.bats` cases pass on the changed projector; `markdownlint` clean on the regenerated plan file and INDEX.
+
+## [Plan (verified git-bug store migration) — Phase 6] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (Verified git-bug store migration & mechanical land — see plan overview).
+**Phase goal:** Update the plan-tracking documentation to reflect the now-populated store and the git-bug version decision, and close the seven bugs this plan resolves.
+
+### Changed
+
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — added a "Every store access routes through the shared lock (all scripts)" subsection to §D5 (the shared lock is no longer `plan-bug.sh`-only: `plan-resolve.sh`, `plan-project.sh`, `plan-import.sh`, `plan-cutover.sh`, `plan-migrate.sh`, `plan-stop-triage.sh` all source `lib/gitbug-store-lock.sh` and route read+write through `with_store_lock`; the self-deadlock guard is stated), and a new "The bleve read-path deadlock and its permanent workaround" section recording that git-bug 0.10.1 is the latest release (no upstream fix) and that the chunk-one-plan-per-fresh-process + per-plan timeout + resumable skip-done mechanism (plus the best-effort non-blocking land-time cutover, D6) is the permanent workaround.
+- `.claude/PROJECT.md` — recorded that the store is now populated (every plan resolves `SOURCE=gitbug`, `KIND_PLAN_COUNT` covers every `plans/*.md`, `SOURCE=file` fallback preserved for any un-imported label); rewrote the `plan-cutover.sh` roster row for the `chunked`/`migrate` deadlock workaround; added a `plan-migrate.sh` roster row (the per-plan verified migration loop, D1); noted `plan-index.sh set-row` as the reusable additive single-row edit that `plan-land-prep.sh` now calls; updated the `plan-land-prep.sh` and `plan-archive` rows accordingly.
+- `CLAUDE.md` — corrected the plan-numbering section's plan-state note: every plan now resolves `SOURCE=gitbug`; the `SOURCE=file` fallback stays authoritative only for a not-yet-imported label; recorded git-bug 0.10.1 as the latest release with the deadlock engineered around, not upgraded.
+- `AGENTS.md` — mirrored the CLAUDE.md plan-state note (vendor-neutral mirror kept in sync per the AGENTS.md ⇆ CLAUDE.md synchronization rule).
+
+### Notes
+
+- **Seven bugs closed** (Step 6), each with a resolving-commit reference comment under the shared store lock: `809dfaf` + `85c2956` (Phase 1, `e380438`), `7282464` (Phase 2, `a8a8b88`), `aa5d54f` + `6aacd5b` (Phase 3, `949cc86`), `9bd5bc3` (Phase 4, `39089c0`), `591b43b` (Phase 5, `3d30e5a`).
+- **No `Evolution.md` entry:** `Evolution.md` records only hard Swift migration constraints (constructs that became build errors). This is a tooling/meta plan touching no Swift, `Package.swift`, or public API, so it prohibits no construct and adds no migration row — the Evolution obligation is discharged by the "Evolution series — overall progress" table row (below).
+- **`/context-review` (Step 4):** the skill's parallel audit requires the `Agent` subagent-dispatch tool, which is unavailable in this environment (same limitation recorded for a prior tooling phase; see the Plan 3-writable Phase entry). This phase changed only four markdown/reference files. The two Must-fix dimensions its diff could touch were checked inline: (1) no skill `SKILL.md` `description:` field changed, so SDO is unaffected; (2) AGENTS.md was re-synced to CLAUDE.md's changed plan-state note. The CLAUDE.md >100-line overage is the pre-existing Should-fix bug `f4f3fc5` (now 164 lines); shrinking CLAUDE.md by ~64 lines is out of scope for this docs-only phase and risks load-bearing invariants, so it is deliberately deferred to `f4f3fc5` — this phase added no new lines to CLAUDE.md.
+
+### Build
+
+- No Swift or `Package.swift` change (tooling/meta plan). `markdownlint` clean on the four changed files; `check-doc-links.sh` passes. `skill-review` is N/A (no skill body changed — only the `plan-archive` bundled reference doc). `code-review` (Swift-scoped) is N/A.
+
+## [Plan (verified git-bug store migration) — Phase 5] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (Verified git-bug store migration & mechanical land — see plan overview).
+**Phase goal:** Wire the live migration as an explicit gated step and run it in-plan against the real shared store until every plan resolves `SOURCE=gitbug`.
+
+### Added
+
+- `.claude/scripts/tests/plan-cutover.bats`, `.claude/scripts/tests/plan-migrate.bats` — cases for the gated `migrate` step and the `is_schedulable_label` DRAFT filter.
+
+### Changed
+
+- `.claude/scripts/plan-cutover.sh` — added the gated `migrate` entry point (the Phase 4 per-plan verified loop, gated behind a clean `plan-import.sh round-trip`, run under `with_store_lock`), replacing the read-only round-trip-only wiring (`591b43b`); reachable both for the in-plan dogfood run and as the idempotent land-time backstop (D2/D6). Added an `is_schedulable_label` filter (byte-identical to `plan-labels.sh` `DATE_SLUG_RE`) so a non-schedulable DRAFT plan is skipped, and fixed `plan_files` leaking a non-zero exit when the last file is a DRAFT.
+- `.claude/scripts/plan-migrate.sh` — normalized to `shfmt -i 4 -ci`.
+- `.claude/scripts/plan-tag-on-merge.sh` — land-time cutover rewired to the non-blocking path.
+- `.claude/skills/plan-archive/SKILL.md` — documented the gated live-migration step.
+
+### Removed
+
+- `plans/PlanBorrowedWitnessUpgrades-DRAFT.md` — an un-schedulable DRAFT (no valid date-slug/Dewey label), removed so the migration work-list is exactly the schedulable plans.
+
+### Build
+
+- No Swift or `Package.swift` change (tooling/meta plan). **Hard bar reached:** the in-plan dogfood run drove the migration to completion — all 31 plans resolve `SOURCE=gitbug` and `KIND_PLAN_COUNT` (31) covers every plan file; the reversible `SOURCE=file` fallback still resolves any un-imported label. De-dup follow-up logged as `2b206ff`. `shellcheck`/`shfmt` clean on changed scripts; changed `bats` suites pass.
+
+## [Plan (verified git-bug store migration) — Phase 4] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (Verified git-bug store migration & mechanical land — see plan overview).
+**Phase goal:** Build the idempotent, fail-fast, resumable loop that imports and verifies one plan at a time, advancing only when the current plan verifies `SOURCE=gitbug`.
+
+### Added
+
+- `.claude/scripts/plan-migrate.sh` — new PER-PLAN VERIFIED migration loop (Phase 4, D1). For each `plans/*.md` (excluding `INDEX.md`) in sorted order it either SKIPs a plan that already verifies `SOURCE=gitbug` (resume) or imports it via Phase 3's one-plan-per-fresh-process `import_one` (per-plan `timeout`/`gtimeout`, `$CUTOVER_PLAN_TIMEOUT` default 120s) and then VERIFIES it THREE ways before advancing: (1) `plan-resolve.sh <slug>` returns `SOURCE=gitbug` with a non-empty `PLAN_BUG_ID`; (2) the locked store JSON holds a `kind:plan` bug carrying `slug:<slug>` (`_read_slug_bug_id` under `with_store_lock`, D5); (3) the projection is BYTE-STABLE — `plan-project.sh plan <id> --stdout` run twice yields byte-identical output. It is FAIL-FAST: the first per-plan import-or-verify failure STOPs and NAMES the wedged plan (a timeout is reported as an `aa5d54f` wedge), and it is IDEMPOTENT + RESUMABLE: a re-run skips every already-verified plan. A `--status` subcommand reports `MIGRATED`/`TOTAL` and the pending list, exiting non-zero while any plan is still `SOURCE=file`. The per-plan branch decision is factored into a small pure `route_after_verify <already> <import-rc> <verify-rc>` function (advance/stop/skip) so its contract is route-verify-testable.
+- `.claude/scripts/tests/plan-migrate.bats` — 10 cases: argument/dispatch guards; the `route_after_verify` advance/stop/skip contract driven through the route-verify harness against the fixture; a two-plan store imported + three-way-verified with an advance on each; an idempotent + resumable re-run that SKIPs both verified plans; `--status` non-zero-while-pending and zero-when-complete; and two fail-fast unit cases (a per-plan VERIFY failure and a per-plan IMPORT timeout each STOP the run and NAME the plan, git-bug-free by sourcing the script and stubbing the store primitives).
+- `.claude/scripts/tests/fixtures/plan-migrate-route.contract` — the route-verify contract fixture for `route_after_verify`, covering all three branches (skip on already-verified, stop on import/timeout/verify failure, advance on a full verify).
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — wired `plan-migrate.bats` into the aggregator (after `plan-cutover.bats`) so the new suite runs with the rest.
+
+### Build
+
+- No Swift or `Package.swift` change (tooling/meta plan). `shellcheck --severity=style` clean and `shfmt -d` (project tab style) no-diff on `plan-migrate.sh`; `plan-migrate.bats` 10/10 pass (twice, clean); the `route-verify` contract passes 6/6 via `assert-route.sh`. `script-review` PASS (brew bash-5 shebang; `set -euo pipefail` after the header block, matching every sibling script; all diagnostics to stderr via `die`; `$(git rev-parse --show-toplevel)`-derived paths; no bare `cd`; no embedded interpreter; ships with tests; route decision function covered by `route-verify`). `code-review` (Swift-scoped) is N/A (no Swift files). Assumptions (conservative, unattended run per phase-implement Step 6 skip): (1) the verified loop is a NEW script `plan-migrate.sh` rather than another `plan-cutover.sh` subcommand, because its advance gate is the full three-way verify while `chunked`'s resume check is only a cheap "is a kind:plan bug present" read — keeping them separate leaves `chunked` a pure import mechanism and gives the verified loop its own route-tested decision function (Phase 5 wires the live migration on top). (2) Phase 4 Step 3's "byte-stable projection" is implemented as PROJECTION IDEMPOTENCY (project twice → identical bytes), NOT projection==`plans/<slug>.md`: `plan-project.sh` deliberately renders a lossy compact view that drops a rich plan's Overview/Decision-Log/Steps, so a hand-authored plan file is never byte-identical to its projection and the literal reading is unachievable; idempotency is the property the Unchanged-behaviors contract actually names ("unchanged by importing a plan whose file already matches"). Two out-of-scope observations filed: the projector's lossy render (`75ef154`) and the projected form not being re-importable by `plan-import.sh`'s `## Phase N` parser (`20509c3`). (3) The fail-fast/timeout properties are unit-tested by sourcing the script and stubbing the store primitives (deterministic, git-bug-free), since git-bug import timing is not fixture-controllable. (4) One transient two-plan integration failure was observed under rapid back-to-back git-bug invocation (the documented 0.10.1 read-path deadlock this plan targets) and recovered cleanly on re-run — the loop's fail-fast + resume is exactly the intended handling; the suite passes reliably in isolation and on full re-run.
+
+## [Plan (verified git-bug store migration) — Phase 3] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (Verified git-bug store migration & mechanical land — see plan overview).
+**Phase goal:** Make a multi-plan import complete reliably by engineering around the git-bug 0.10.1 deadlock — chunk-one-plan-per-fresh-process + per-plan timeout + a resumable skip-done loop — plus a non-blocking land-time cutover guard.
+
+### Added
+
+- `.claude/scripts/plan-cutover.sh` — new `chunked [--timeout <secs>]` subcommand (Phase 3 Steps 1–2, D3/aa5d54f). It imports every `plans/*.md` ONE plan per FRESH git-bug process (one `plan-import.sh import --file <one>` invocation each), which is the reliable unit — a single-process multi-plan import wedges after the first plan on the git-bug 0.10.1 (bleve) internal deadlock the shared lock cannot prevent. Each import is bounded by a per-plan timeout (default `$CUTOVER_PLAN_TIMEOUT=120`s, overridable by env or `--timeout`) via a resolved coreutils `timeout`/`gtimeout` (absent → unbounded, chunk+resume still hold). The loop is RESUMABLE: a plan already carrying a `kind:plan` bug for its slug is SKIPped (read under `with_store_lock`), so a re-run continues from any wedge (idempotent upsert-by-slug). It is FAIL-FAST: on the first per-plan failure or timeout (exit 124) it STOPs and NAMES the wedged plan (feeding `aa5d54f`) rather than aborting silently. After all plans are imported it runs `retro-label` + the round-trip gate, same as the single-shot cutover. Helpers `_read_slug_imported` (resume check, under the lock, D1) and `timeout_bin` added.
+- `.claude/scripts/tests/plan-cutover.bats` — four `chunked` cases: a two-plan store ignites one-plan-per-process with a clean round-trip; a re-run SKIPs both already-imported plans (idempotent + resumable); a mid-loop per-plan failure STOPs and names the wedged plan and never attempts the next (unit-tested by sourcing the script and injecting a failing import — no git-bug); and a per-plan timeout (exit 124) is reported as a named wedge.
+- `.claude/scripts/tests/plan-tag-on-merge.bats` — a `timeout` PATH shim (driven by `$FAKE_TIMEOUT_RC`) plus two CUTOVER-GUARD cases: a land-time cutover TIMEOUT (124) and a cutover FAILURE (non-124 non-zero) each leave the tag step succeeding (`STATUS=tagged`, exit 0) with only a logged warning, the tag ref pushed first.
+
+### Changed
+
+- `.claude/scripts/plan-tag-on-merge.sh` — the land-time cutover invocation is now best-effort NON-BLOCKING (Phase 3 Step 3, D6/6aacd5b). It runs `plan-cutover.sh chunked` (the deadlock-resistant path) wrapped in a resolved `timeout`/`gtimeout` bounded by `$LAND_CUTOVER_TIMEOUT` (default 120s, env-overridable); a timeout (124) or any non-zero is a logged warning, never a hang and never a failure of the tag step — the tag ref is already pushed before the cutover runs, so the release always lands and `SOURCE=file` stays authoritative. Added `land_timeout_bin` helper.
+
+### Build
+
+- No Swift or `Package.swift` change (tooling/meta plan). `shellcheck --severity=style` clean and `shfmt -d -i 4 -ci` no-diff on both changed scripts; the two changed suites pass 19/19 (`plan-cutover.bats` 11/11, `plan-tag-on-merge.bats` 8/8). `script-review` PASS (brew bash-5 shebang, `set -euo pipefail`, all diagnostics to stderr via `die`/`>&2`, `$REPO`-derived paths + `git -C`, no bare `cd`, no embedded interpreter, ships with tests; no route decision function so `route-verify` is N/A — the branch decisions are covered by the bats matrix). `code-review` (Swift-scoped) is N/A. Assumptions (conservative, unattended run per phase-implement Step 6 skip): (1) the `chunked` mechanism is added as a first-class subcommand of the existing `plan-cutover.sh` (Phase 4 builds the verified loop on top) rather than a new script, reusing its `import`/`retro-label`/`round-trip` spine and lock discipline; (2) the fail-fast/timeout properties are unit-tested by sourcing the script and stubbing the store-touching primitives (deterministic, git-bug-free) since git-bug import speed is not controllable in a fixture; (3) the land-time guard uses the `chunked` path (not the single-shot cutover) so one wedged plan cannot hang the whole cutover; (4) the full bats aggregator could not be run to a clean finish because concurrent sessions in other worktrees hold the shared common-git-dir store lock and wedge the git-bug-heavy suites (`plan-bug`/`plan-concurrency`/`plan-store-lock`) — the documented cross-worktree contention, not a Phase 3 regression; the two suites Phase 3 changes pass in isolation, twice.
+
+## [Plan (verified git-bug store migration) — Phase 2] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (Verified git-bug store migration & mechanical land — see plan overview).
+**Phase goal:** Add a first-class `plan-index.sh` subcommand that edits a single INDEX row additively while the store is partially ignited, so no caller re-derives the row shape or triggers the whole-file regen wipe.
+
+### Added
+
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — new `set-row <id> <tag_url>` subcommand (D4): an additive single-row edit that rewrites exactly one row's Version/Status/Tag keyed on the plan link and leaves every other row byte-for-byte untouched. It is deliberately absent from the whole-file regen short-circuit, so it is reachable under partial (2-of-N) gitbug ignition without triggering the `plan-project.sh` regen that dropped 28 file-only rows during 0.3.10 (bug `8b0f94a`). Its row surgery is `do_complete`'s, so the row is byte-identical to the row `plan-project.sh index` projects for the same plan once fully ignited (same link, single-space cell padding, tag-URL basename == Version).
+- `.claude/skills/plan-archive/tests/plan-index.bats` — three `set-row` cases: missing-args exit 1; a file-fallback additive edit that fills exactly the target row and leaves the other byte-untouched; and a git-bug-backed partial-ignition case (a real one-`kind:plan`-bug store, so `gitbug_is_source` is true) asserting `set-row` drops no file-only row and that its row matches the `plan-project.sh index` projection once the plan lands.
+
+### Changed
+
+- `.claude/scripts/plan-land-prep.sh` — Step 4 now calls `plan-index.sh set-row` instead of re-implementing the additive awk row edit inline (bug `7282464`, Phase 2 Step 3). The inline awk and `set-row` produce byte-identical output; the duplication is removed and the additive-edit mechanism now lives in one place.
+
+### Build
+
+- No Swift or `Package.swift` change (tooling/meta plan). `shellcheck --severity=style` and `shfmt -d -i 4 -ci` clean on both changed scripts; `plan-index.bats` 41/41 and `plan-land-prep.bats` 11/11 pass with no regression.
+
+## [Plan (verified git-bug store migration) — Phase 1] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (Verified git-bug store migration & mechanical land — see plan overview).
+**Phase goal:** Route every git-bug store read AND write through the shared `with_store_lock`, and repair the `plan-archive` test fixture so `plan-log.bats` passes.
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` — sources the shared `lib/gitbug-store-lock.sh` and routes both direct git-bug calls through `with_store_lock`: the `--stamp-landed` `git bug bug label new` write, and the `release:` label read (factored into `_read_release_label`, mirroring `plan-cutover.sh:_read_kind_plan_count`). Closes the two `809dfaf` bypass sites in this script; each call is wrapped individually (the script holds no outer lock, so no re-wrap/self-deadlock).
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — sources the shared lock lib and routes the `gitbug_is_source` kind:plan-count read through `with_store_lock` (factored into `_read_kind_plan_count`). The delegated `plan-project.sh index` regens already take their own lock.
+- `.claude/skills/plan-archive/scripts/plan-log.sh` — the phase-commit subject matcher now accepts BOTH the `Plan <label> · Phase N` template form and the bare-slug `<label> · Phase N` form (the literal `Plan` prefix is optional). The 0.3.11 hardening required the prefix for both forms, which broke the bare-slug commits the Plan 3.8 suite asserts; the breakage was masked until the fixture-lib fix below let those cases reach the scan. Prefix-anchored slug / exact-Dewey token matching is unchanged, so wrong-plan commits are still rejected.
+- `.claude/skills/plan-archive/tests/lib/test-utils.bash` — `setup_fixture` now copies `lib/gitbug-store-lock.sh` into the fixture tree, so the copied `plan-resolve.sh` finds the lib it sources. Fixes the 12 `plan-log.bats` failures (bug `85c2956`); all 15 cases now pass.
+- `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats` — `setup_plan` now copies `lib/gitbug-store-lock.sh` into the fixture, required because `plan-final-tag.sh` now sources it at top level; all 21 cases pass.
+
+### Notes
+
+- **Store-lock discipline audit result:** the definitive bypass inventory is three sites — `plan-index.sh` (1 read) and `plan-final-tag.sh` (1 write + 1 read). `plan-resolve.sh`, `plan-project.sh`, `plan-import.sh`, `plan-cutover.sh`, `plan-stop-triage.sh`, and `plan-bug.sh` already route every git-bug access through `with_store_lock` (each subcommand wraps its store body; internal read/label helpers run under that one outer lock). No self-deadlock: no fixed site re-wraps a lock its caller already holds.
+- **`flock` onboarding check:** every doc that documents a git-bug setup also installs `flock` — `CLAUDE.md` first-time setup (`brew install lefthook git-bug flock`, explained inline) and `gitbug-plan-grammar.md` (`flock is required on PATH (brew install flock)`). `README.md` documents no git-bug setup.
+- **No route-verify fixture needed:** the lock rewraps changed no routing/state-transition decision — the `SOURCE=gitbug|file` branch, the `gitbug_is_source` verdict, and the release-kind branch all decide identically; only the enclosed store read/write is now serialized.
+- **Deferred (bug `a835a79`, out-of-scope):** `test-utils.bash` carries pre-existing `shfmt`/`shellcheck` debt on lines this phase did not touch (a `cat >` spacing diff and 7 SC2034/SC2164 warnings, all present on HEAD before this phase). The one-line fixture-copy edit introduced no new violation.
+
+### Build
+
+- No Swift or `Package.swift` change (tooling/meta plan). `shellcheck --severity=style` and `shfmt -d -i 4 -ci` clean on all three changed scripts; `plan-log.bats` 15/15, `plan-index.bats` 38/38, `plan-final-tag.bats` 21/21, and the `plan-resolve`/`plan-store-lock`/`plan-land-prep`/`plan-tag-on-merge`/`plan-import`/`plan-cutover`/`plan-concurrency` suites all pass with no regression.
+
+## [Plan (verified git-bug store migration) — Phase 0] — 2026-07-29
+
+### Context
+
+**Plan series:** Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (Verified git-bug store migration & mechanical land — see plan overview).
+**Phase goal:** Confirm a clean tree on `wt/claude`, commit this plan file and its INDEX row, and record the pre-migration store baseline so later phases can prove the migration made progress.
+
+### Notes
+
+- **Pre-migration store baseline (recorded from an authoritative `git bug bug --format json` dump).** Plan files in `plans/` (excluding `INDEX.md`): **32** (this count includes this plan file and one non-landed draft, `PlanBorrowedWitnessUpgrades-DRAFT.md`; the plan text says "~30"). `KIND_PLAN_COUNT` = **2** — matching the plan's stated expectation. The two ignited `kind:plan` bugs are `slug:2026-07-09-prism-protocol-layer` (bug `ed658e6`, `landed:0.1.0`) and `slug:2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (bug `9bd3163`, `landed:0.3.9`). Every other plan resolves `SOURCE=file`. This is the fixed baseline the Phase 5 hard bar ("all plans `SOURCE=gitbug`") is measured against.
+- **Plan file + INDEX row were already committed** at `0e7670b` (the plan-review registration commit), so Phase 0's Step 2 was already satisfied; the working tree was clean at phase start and no plan/INDEX file change was needed for this phase beyond the checklist projection.
+- **Deadlock observed at baseline capture (feeds `aa5d54f`/`809dfaf`).** A raw `git bug bug --format json` in a fresh process returns reliably (~111 KB, exit 0), but running the same read wrapped in `with_store_lock` — and every `plan-resolve.sh <label>` invocation — wedged with no CPU and no output until killed/timed-out (exit 124 at 40 s, even with zero concurrency). This is exactly the git-bug 0.10.1 read-path deadlock the store-lock discipline (Phase 1) and the chunk+timeout+resume workaround (Phase 3) exist to tame; the baseline was therefore captured from the direct fresh-process JSON dump, which the plan (D3) endorses as the reliable read unit.
+
 ## [Unreleased]
 
 ### Changed
@@ -5079,6 +5246,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag` | `0.3.9` | Plans as a git-bug-backed CRDT DAG | ✓ Complete |
 | Plan `2026-07-29-plan-dag-hardening-self-triage` | assigned at land (patch, ≥ `0.3.10`) | Plan-DAG hardening & self-triage | In progress (Phases 0–9 complete; patch tag pending on merge) |
 | Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` | assigned at land (patch, ≥ `0.3.11`) | Scripted, master-safe PR landing & bot commit identity | In progress (Phases 0–6 complete; Phase 7 land pending) |
+| Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` | assigned at land (patch, ≥ `0.3.12`) | Verified git-bug store migration & mechanical land | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -194,6 +194,22 @@ state_marker() {
     esac
 }
 
+# normalize_blanks — read stdin, strip leading/trailing blank lines and collapse
+# any run of consecutive blank lines to a single blank line. Deterministic and
+# idempotent (a re-run over already-normalized text is a fixed point), so the
+# projection stays byte-stable (D6) while being markdownlint-clean (MD012).
+normalize_blanks() {
+    awk '
+        /^[[:space:]]*$/ { blank++; next }
+        {
+            if (seen && blank) print ""   # a single separator before non-first content
+            print
+            seen = 1
+            blank = 0
+        }
+    '
+}
+
 # --- topological sort -------------------------------------------------------
 # Kahn's algorithm with a STABLE tie-break: whenever more than one node is ready,
 # the lexically-smallest slug is emitted next. This makes the order — and thus the
@@ -291,8 +307,12 @@ render_plan() {
     else
         printf '> **Landed:** _assigned at land_\n'
     fi
-    printf '\n> Generated projection of the `kind:plan` git-bug graph — do not edit by hand.\n'
-    printf '> Regenerate with `plan-project.sh plan <id>`; edit the bug, not this file.\n\n'
+    # The projection note continues the SAME blockquote (no intervening blank line)
+    # so the header is one block — a blank line between two `>` blocks is MD028
+    # (no-blanks-blockquote). A leading `>` empty-quote line visually separates the
+    # release/landed stamp from the generated-by note while staying one blockquote.
+    printf '>\n> Generated projection of the `kind:plan` git-bug graph — do not edit by hand.\n'
+    printf '> Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.\n\n'
     printf -- '---\n\n'
 
     # Phases-at-a-glance table.
@@ -322,8 +342,12 @@ render_plan() {
         else
             printf '> **Depends on:** _none (root)_\n\n'
         fi
-        # The phase body is the comment markdown verbatim; trim a trailing blank.
-        printf '%s\n\n' "${body}"
+        # The phase body is the comment markdown, normalized: strip leading and
+        # trailing blank lines and collapse any run of blank lines to a single one,
+        # so the projection is markdownlint-clean (MD012 no-multiple-blanks). This
+        # is deterministic and idempotent, so the byte-stable projection contract
+        # (D6) holds — a re-render of an already-normalized body is a no-op.
+        printf '%s\n\n' "$(printf '%s' "${body}" | normalize_blanks)"
     done <<<"$order"
 }
 

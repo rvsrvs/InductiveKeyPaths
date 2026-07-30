@@ -95,6 +95,17 @@ stamp_landed() {
 REPO="$(git rev-parse --show-toplevel)"
 PARSE_PLAN_ID="$REPO/.claude/scripts/parse-plan-id.sh"
 
+# Every git-bug store access (the landed: label write and the release: label read
+# below) serializes on the ONE shared store lock: git-bug 0.10.1's read path blocks
+# under concurrent store access, so an unlocked call here running against a
+# concurrent plan-bug.sh write can deadlock (Plan
+# 2026-07-29-verified-git-bug-store-migration-and-mechanical-land, Phase 1; bug
+# 809dfaf). Each call is wrapped individually — this script holds no outer lock, so
+# there is no re-wrap / self-deadlock.
+# shellcheck source-path=SCRIPTDIR source=../../../scripts/lib/gitbug-store-lock.sh
+# shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
+source "$REPO/.claude/scripts/lib/gitbug-store-lock.sh"
+
 PLAN=""
 PHASE=""
 TITLE=""
@@ -211,7 +222,7 @@ if [[ "$STAMP_LANDED" == true ]]; then
                 echo "Error: '$VERSION' is not a valid semver for a landed: label" >&2
                 exit 1
             }
-        git bug bug label new "$landed_bug_id" "$landed_label" >/dev/null 2>&1 || true
+        with_store_lock git bug bug label new "$landed_bug_id" "$landed_label" >/dev/null 2>&1 || true
     fi
     stamp_landed "$PLAN_FILE" "$VERSION"
     echo "LANDED_STAMPED=${VERSION}"
@@ -277,15 +288,23 @@ derive_version_tag() {
 # the label; otherwise fall back to the plan file's `> **Release:**` header, which
 # still rides the squash merge for any not-yet-imported plan (the reversible D9
 # path). Header-absent then falls to the legacy Dewey rule below, unchanged.
+#
+# _read_release_label <bug-id> — the raw git-bug read, factored out so it runs
+# under with_store_lock. The jq parse is pure and stays inside the locked unit
+# (mirrors plan-cutover.sh:_read_kind_plan_count). Never called except through the
+# lock wrapper below.
+_read_release_label() {
+    git bug bug show "$1" --format json 2>/dev/null |
+        jq -r '.labels[]? | select(startswith("release:")) | sub("^release:"; "")' |
+        head -n1
+}
 read_release_kind() {
     local resolve source bug_id kind
     resolve="$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN" 2>/dev/null || true)"
     source="$(sed -n 's/^SOURCE=//p' <<<"$resolve")"
     bug_id="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$resolve")"
     if [[ "$source" == "gitbug" && -n "$bug_id" ]]; then
-        kind="$(git bug bug show "$bug_id" --format json 2>/dev/null |
-            jq -r '.labels[]? | select(startswith("release:")) | sub("^release:"; "")' |
-            head -n1)"
+        kind="$(with_store_lock _read_release_label "$bug_id")"
         if [[ "$kind" =~ ^(major|minor|patch)$ ]]; then
             printf '%s' "$kind"
             return 0

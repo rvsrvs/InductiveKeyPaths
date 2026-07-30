@@ -150,3 +150,42 @@ access git-bug in parallel. Flips are sub-second, so serialization is immaterial
 practice. As defense-in-depth against a git-bug process *outside* `plan-bug.sh`
 (e.g. the lefthook ref-sync) touching the store, mutating writes additionally pass
 through the bounded `with_gitbug_lock` retry.
+
+### Every store access routes through the shared lock (all scripts)
+
+The shared lock is no longer `plan-bug.sh`-only. Since Plan
+`2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (D5) **every**
+plan-tracking script that touches the store — `plan-resolve.sh`, `plan-project.sh`,
+`plan-import.sh`, `plan-cutover.sh`, `plan-migrate.sh`, `plan-stop-triage.sh` — sources
+`lib/gitbug-store-lock.sh` and routes its git-bug read **and** write through the one
+`with_store_lock` on `<git-common-dir>/plan-bug-store.lock`. A scattered direct
+`git bug` call from any script would defeat the lock and re-expose the deadlocking read
+path, so no script makes one. The helper never re-wraps a lock a parent already holds: a
+child re-acquiring the same `flock` self-deadlocks, so a script that runs under an
+already-held lock calls git-bug directly rather than nesting a second `with_store_lock`.
+
+## The bleve read-path deadlock and its permanent workaround
+
+git-bug **v0.10.1 is the latest release** — there is no newer version to upgrade to, and
+forking or patching git-bug's Go source is out of scope for plan tooling. Its bleve read
+index has an **internal deadlock** that recurs even with zero concurrent readers and even
+under the serialized `with_store_lock`: a **single-process multi-plan import** wedges
+after the first plan, both processes sleeping at 0% CPU with no output. A lock cannot fix
+an in-process wedge, so the deadlock is **engineered around, not fixed upstream** (D3 of
+the migration plan). The permanent mechanism has three parts, all in `plan-cutover.sh`
+(`chunked` / `migrate`) and `plan-migrate.sh`:
+
+- **Chunk one plan per fresh git-bug process** — the single-file `plan-import.sh import
+  --file <one plan>` is the reliable unit; a fresh process per plan never reaches the
+  multi-plan wedge.
+- **Per-plan timeout** — each import is bounded by `CUTOVER_PLAN_TIMEOUT` (via the
+  coreutils `timeout`/`gtimeout`); a wedge turns into a named, surfaced failure instead of
+  a hang.
+- **Resumable skip-done loop** — import is an idempotent upsert-by-slug, so a re-run skips
+  any plan already ignited and continues from the wedge until every plan resolves
+  `SOURCE=gitbug`.
+
+The land-time cutover (`plan-tag-on-merge.sh`) is additionally made **best-effort
+non-blocking** (D6): it runs under a wall-clock timeout **after** the tag ref is already
+pushed, so a cutover hang is a logged warning, never a release-blocking hang, and the
+`SOURCE=file` fallback stays authoritative for any label the cutover has not yet ignited.

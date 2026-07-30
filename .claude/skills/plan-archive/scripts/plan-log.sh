@@ -111,12 +111,19 @@ phase_commits=$(
     git -C "$REPO" log --reverse --oneline "${base}..HEAD" 2>/dev/null |
         while IFS= read -r line; do
             rest="${line#* }" # drop the leading short sha
-            # Require the `Plan <label> · Phase ` shape; skip anything else.
+            # Accept both subject shapes carrying the ` · Phase ` marker:
+            #   `Plan <label> · Phase N — …`  (the git-commit / phase-implement template)
+            #   `<label> · Phase N — …`       (bare-slug form; Plan 3.8 contract)
+            # The `Plan ` prefix is OPTIONAL: the 0.3.11 hardening required it for
+            # both forms, which broke the bare-slug commits the Plan 3.8 suite asserts
+            # (masked until the fixture-lib fix let these cases reach this scan;
+            # Plan 2026-07-29-verified-git-bug-store-migration, Phase 1). Stripping the
+            # prefix only when present keeps the prefix-anchored slug matching intact.
             case "$rest" in
-                "Plan "*" · Phase "*) ;;
+                *" · Phase "*) ;;
                 *) continue ;;
             esac
-            mid="${rest#Plan }"        # strip `Plan `
+            mid="${rest#Plan }"        # strip a leading `Plan ` if present
             token="${mid%% · Phase *}" # label token, up to ` · Phase `
             if $is_dewey; then
                 [[ "$token" == "$plan_id" ]] && printf '%s\n' "$line"

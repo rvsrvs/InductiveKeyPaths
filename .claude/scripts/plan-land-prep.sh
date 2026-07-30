@@ -168,12 +168,17 @@ PROSPECTIVE="$(bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VERSION_TAG=//p
 bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$PROSPECTIVE" >/dev/null
 
 # --- Step 4: fill the INDEX row ADDITIVELY (single row, in place; never regen) --
-# Reuse ONLY the row shape plan-index.sh's `complete` writes ($4 Version, $5 Status,
-# $6 Tag), keyed on the plan link — NEVER the plan-index.sh CLI, whose
-# gitbug_is_source() short-circuits to a whole-file plan-project.sh regen once any
-# kind:plan bug exists, which dropped 28 file-only rows during 0.3.10 (D4/bug
-# 8b0f94a). This awk edits exactly the one matching row and leaves every other row
-# byte-for-byte untouched.
+# Delegate to plan-index.sh's `set-row` — the first-class additive single-row edit
+# (Plan 2026-07-29-verified-git-bug-store-migration-and-mechanical-land, Phase 2,
+# D4). It rewrites exactly one row's $4 Version, $5 Status, $6 Tag keyed on the
+# plan link and leaves every other row byte-for-byte untouched, AND is reachable
+# under partial gitbug ignition (it is deliberately absent from plan-index.sh's
+# whole-file regen short-circuit), so a 2-of-N store never triggers the
+# plan-project.sh regen that dropped 28 file-only rows during 0.3.10 (bug 8b0f94a).
+# The row it writes is byte-identical to the row plan-project.sh index projects for
+# this plan once fully ignited, so additive and projected states converge. This
+# replaces the inline awk the land path previously re-implemented (Phase 2 Step 3).
+PLAN_INDEX_CLI="$REPO/.claude/skills/plan-archive/scripts/plan-index.sh"
 INDEX="$REPO/plans/INDEX.md"
 [[ -f "$INDEX" ]] || {
     echo "Error: plans/INDEX.md not found" >&2
@@ -184,21 +189,10 @@ grep -qF "$INDEX_LINK" "$INDEX" || {
     exit 1
 }
 tag_url="${REPO_URL}/${PROSPECTIVE}"
-tag_cell=" [${PROSPECTIVE}](${tag_url}) "
-tmp_index="$(mktemp)"
-# Match on the plan link in the Plan column ($2). FS=OFS="|" gives reliable
-# column-oriented replacement of Version/Status/Tag only.
-awk -v link="$INDEX_LINK" -v ver=" ${PROSPECTIVE} " -v tag="$tag_cell" '
-    BEGIN { FS = OFS = "|" }
-    index($2, link) > 0 { $4 = ver; $5 = " complete "; $6 = tag; found = 1 }
-    { print }
-    END { exit (found ? 0 : 1) }
-' "$INDEX" >"$tmp_index" || {
-    rm -f "$tmp_index"
+bash "$PLAN_INDEX_CLI" set-row "$PLAN" "$tag_url" >/dev/null || {
     echo "Error: additive INDEX edit failed to match the plan row" >&2
     exit 1
 }
-mv "$tmp_index" "$INDEX"
 
 # --- Step 5: append implementation history via the hardened plan-log.sh anchor --
 bash "$PLAN_LOG" "$PLAN" --base "$BASE" >/dev/null || {

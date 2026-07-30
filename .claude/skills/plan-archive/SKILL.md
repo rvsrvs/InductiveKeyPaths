@@ -18,21 +18,29 @@ row: a plan whose tag exists but whose row still says `in-progress`, or a manual
 regeneration, never a hand-edited row. The file-based row surgery in the steps below is the
 reversible fallback (D9) that still runs for a store with no plan-bugs.
 
-## Cutover gate (D9)
+## Cutover gate (D9) and the gated live migration
 
 The rewire from the file-based tracking path to git-bug is guarded by a single, explicit,
-reversible **cutover gate**: before the tooling is switched to read/write git-bug, the Phase 4
-round-trip report must be **clean for every plan** (each imported plan's projection semantically
-matches its original `plans/*.md`). Confirm it with:
+reversible **cutover gate**: each imported plan's projection must semantically match its original
+`plans/*.md` (the Phase 4 round-trip report, clean for every plan).
+
+The live migration and that gate are one gated entry point — `plan-cutover.sh migrate` (Plan
+`2026-07-29-verified-git-bug-store-migration`, Phase 5, replacing the earlier read-only
+round-trip-only wiring, `591b43b`). It runs the per-plan **verified loop** (import one plan per
+fresh git-bug process, then three-way-verify `SOURCE=gitbug` + a `kind:plan` bug + a byte-stable
+projection before advancing — fail-fast on the first wedge, resumable on re-run) and then the
+`round-trip` report as the store-wide acceptance gate:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-import.sh" round-trip
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-cutover.sh" migrate
 ```
 
-Exit 0 (every plan `OK`) → the gate is passed; the tooling may source state from git-bug. Any
-`MISMATCH` → **HALT**; do not rely on the git-bug path until the mismatch is resolved. Until the
-gate passes for a given plan, that plan's `plan-resolve.sh` route stays on the file path, so the
-tooling keeps working unchanged (the migration is additive, D9).
+Exit 0 (every plan imported, verified, and `round-trip` clean) → the gate is passed; the tooling
+sources state from git-bug. A per-plan wedge STOPs and names the plan — re-run to resume. Any
+round-trip `MISMATCH` → **HALT**; do not rely on the git-bug path until the mismatch is resolved.
+Until a given plan verifies, its `plan-resolve.sh` route stays on the file path, so the tooling
+keeps working unchanged (the migration is additive, D9). The read-only `plan-import.sh round-trip`
+subcommand remains available to re-check the gate without importing.
 
 ## Reversibility (D5/D9)
 

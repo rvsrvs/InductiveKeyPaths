@@ -26,6 +26,7 @@ exec bats "$@" \
     "$TESTS_DIR/plan-project.bats" \
     "$TESTS_DIR/plan-import.bats" \
     "$TESTS_DIR/plan-cutover.bats" \
+    "$TESTS_DIR/plan-migrate.bats" \
     "$TESTS_DIR/plan-resolve.bats" \
     "$TESTS_DIR/plan-concurrency.bats" \
     "$TESTS_DIR/plan-store-lock.bats" \

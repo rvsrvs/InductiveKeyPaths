@@ -10,8 +10,7 @@ two disjoint responsibilities, split by who acts:
 
 1. **Before the merge (Claude):** run the review gate and **STOP** at a merge-ready PR.
 2. **After the merge (the bot, when told the merge is done):** push **only** the annotated
-   version tag ref onto the master merge commit, ignite the git-bug store, and resync the
-   worktree branch onto `master` (a worktree-branch force-push, never a `master` push).
+   version tag ref onto the master merge commit and ignite the git-bug store.
 
 The pre-merge steps (squash-merge, resync, direct push to `master`) that this skill once
 performed have been **removed from Claude's path** — the master-safe land keystone
@@ -95,33 +94,6 @@ without any `master` write (invariant I6). Confirm the tag on origin:
 ```bash
 git ls-remote --tags origin | grep <X.Y.Z>
 ```
-
----
-
-## Step 5 — After tagging: resync the worktree branch onto master
-
-The squash-merge folded the branch's commits into one new commit on `master`, so the worktree
-branch (`wt/slotN`) still carries the pre-merge commits and `origin/wt/slotN` is now stranded off
-to the side — diverged from `master`. Left as-is it poisons the **next** plan's pre-flight
-(`enforce-worktree-branch.sh --rebase` starts stale, and the branch shows a false ahead/behind).
-Realign it and force-push so `origin/wt/slotN == origin/master`:
-
-```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/resync-worktree-after-squash.sh"
-```
-
-The script squashes the branch's own commits, rebases the single net patch onto `origin/master`
-(the squash already contains it, so it drops as empty and lands exactly on master), then
-`git push --force-with-lease` the realigned branch. It is **safe and self-guarding**: it refuses
-to act on `master`/`main`, requires a clean tree, and — via a full-containment check — restores
-the original tip and HALTs rather than force-push if the branch still carries commits not in the
-merge (never discards unmerged work). This is a **worktree-branch** push (allow-listed), never a
-`master` push, so it stays outside `plan-tag-on-merge.sh`'s tag-ref-only guarantee (invariant I6)
-by living here in the skill flow rather than in `plan-tag-on-merge.sh`.
-
-Run this on **every** squash-merged land — plan-final **and** ad-hoc tooling PRs — after the
-merge. (On the **drift** path the worktree still holds the `correction/<plan>-<version>` branch,
-not a fully-merged `wt/slotN`, so resync there only after that correction PR itself merges.)
 
 ---
 

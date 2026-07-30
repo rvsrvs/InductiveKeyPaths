@@ -70,6 +70,23 @@ TAG_RELEASE="$GHPRM/tag-release.sh"
 FINAL_TAG="$GHPRM/plan-final-tag.sh"
 CUTOVER="$SCRIPTS/plan-cutover.sh"
 
+# Wall-clock bound (seconds) for the best-effort land-time cutover (D6). The
+# git-bug 0.10.1 (bleve) read/import path can deadlock and hang at 0% CPU with no
+# output (6aacd5b); the tag ref is already pushed before the cutover runs, so a
+# hang here must NOT block the release. This timeout turns a hang into a logged
+# warning. Overridable by env so a test can drive a fast timeout.
+: "${LAND_CUTOVER_TIMEOUT:=120}"
+
+# land_timeout_bin — the coreutils timeout binary (brew `timeout`, or g-prefixed
+# `gtimeout`); empty if neither is present.
+land_timeout_bin() {
+    if command -v timeout >/dev/null 2>&1; then
+        printf 'timeout'
+    elif command -v gtimeout >/dev/null 2>&1; then
+        printf 'gtimeout'
+    fi
+}
+
 usage() {
     echo "Usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover]" >&2
     exit 1
@@ -254,9 +271,28 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
         exit 1
     }
     if $DO_CUTOVER; then
-        bash "$CUTOVER" || {
-            echo "Warning: plan-cutover.sh reported a round-trip drift; the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
-        }
+        # D6: the tag ref is ALREADY pushed above — the release has landed. The
+        # store cutover is a best-effort, NON-BLOCKING backstop: git-bug 0.10.1 can
+        # deadlock and hang with no output (6aacd5b), so wrap it in a timeout and
+        # treat ANY non-zero (timeout OR round-trip drift) as a logged warning, never
+        # a hang and never a failure of this step. The dogfooded in-plan verified loop
+        # (D2) is the guaranteed migration; SOURCE=file stays authoritative meanwhile.
+        # Use the GATED `migrate` entry point (Phase 5) — the per-plan verified loop
+        # (one-plan-per-fresh-process import + three-way verify) plus the round-trip
+        # gate — so a single wedged plan cannot hang the whole cutover and a re-run
+        # resumes from the wedge.
+        cutover_rc=0
+        ltb="$(land_timeout_bin)"
+        if [[ -n "$ltb" ]]; then
+            "$ltb" "$LAND_CUTOVER_TIMEOUT" bash "$CUTOVER" migrate || cutover_rc=$?
+        else
+            bash "$CUTOVER" migrate || cutover_rc=$?
+        fi
+        if [[ "$cutover_rc" -eq 124 ]]; then
+            echo "Warning: land-time cutover TIMED OUT after ${LAND_CUTOVER_TIMEOUT}s (git-bug 0.10.1 deadlock, 6aacd5b); the tag ref is pushed and the release landed. Run 'plan-cutover.sh migrate' by hand to ignite the store (SOURCE=file fallback stays live)." >&2
+        elif [[ "$cutover_rc" -ne 0 ]]; then
+            echo "Warning: land-time cutover exited ${cutover_rc} (round-trip drift or import error); the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
+        fi
     fi
     echo "STATUS=tagged"
     exit 0

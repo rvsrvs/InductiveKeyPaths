@@ -47,9 +47,16 @@ setup_fixture() {
     # sibling (Plan 3.8 + Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag,
     # Phase 5). The fixture repo has no git-bug store, so plan-resolve.sh reports
     # SOURCE=file — these suites exercise the reversible file path unchanged.
-    mkdir -p "$FIXTURE_ROOT/.claude/scripts"
+    # plan-resolve.sh sources .claude/scripts/lib/gitbug-store-lock.sh as a sibling
+    # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 1), so the fixture must
+    # copy that lib too or the resolve read fails with
+    # "lib/gitbug-store-lock.sh: No such file or directory" — the 12 plan-log.bats
+    # failures this fixes (bug 85c2956).
+    mkdir -p "$FIXTURE_ROOT/.claude/scripts/lib"
     cp "$PARSE_PLAN_ID" "$FIXTURE_ROOT/.claude/scripts/parse-plan-id.sh"
     cp "$(dirname "$PARSE_PLAN_ID")/plan-resolve.sh" "$FIXTURE_ROOT/.claude/scripts/plan-resolve.sh"
+    cp "$(dirname "$PARSE_PLAN_ID")/lib/gitbug-store-lock.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/lib/gitbug-store-lock.sh"
 
     cd "$FIXTURE_ROOT"
 }

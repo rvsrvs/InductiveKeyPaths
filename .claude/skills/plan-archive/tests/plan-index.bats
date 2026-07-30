@@ -394,3 +394,130 @@ INDEX
     run bash "$PLAN_INDEX" foobar
     [ "$status" -eq 1 ]
 }
+
+# ---------------------------------------------------------------------------
+# set-row — additive single-row edit under partial gitbug ignition
+# (Plan 2026-07-29-verified-git-bug-store-migration-and-mechanical-land, Phase 2,
+# D4). Unlike `add`/`complete`, `set-row` is reachable when gitbug_is_source() is
+# true: it is deliberately absent from the whole-file regen short-circuit, so a
+# 2-of-N store never triggers the plan-project.sh regen that dropped 28 file-only
+# rows during 0.3.10 (bug 8b0f94a). These cases build a REAL git-bug store (one
+# kind:plan bug ⇒ ignition active) rather than the file-fallback setup_fixture.
+# ---------------------------------------------------------------------------
+
+_gitbug_available() {
+    command -v git-bug >/dev/null 2>&1 ||
+        { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
+}
+
+# setup_ignited_fixture — a hermetic repo with a configured git-bug user, ONE
+# kind:plan bug (so gitbug_is_source() is true), the shared store-lock lib, and
+# plan-project.sh + its deps copied in so the projected-row comparison works.
+# Seeds an INDEX with a file-only row plus the fixture plan's pending row, so the
+# no-drop assertion has a file-only row to protect. Exports IGNITED_SLUG /
+# IGNITED_ID.
+setup_ignited_fixture() {
+    IGNITED_ROOT="$(mktemp -d)"
+    _IGN_OLD_PWD="$PWD"
+    local real_git
+    real_git="$(command -v git)"
+    (
+        cd "$IGNITED_ROOT" || exit 1
+        "$real_git" init -q
+        "$real_git" config user.email t@t.local
+        "$real_git" config user.name "Test Suite"
+        "$real_git" config commit.gpgsign false
+        "$real_git" commit -q --allow-empty -m init
+        git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
+    )
+    mkdir -p "$IGNITED_ROOT/plans" "$IGNITED_ROOT/.claude/scripts/lib"
+    # plan-index.sh sources the store lock and, under ignition, delegates regen to
+    # plan-project.sh; copy both (and the projector's sibling deps) in.
+    cp "$_REPO_ROOT/.claude/scripts/lib/gitbug-store-lock.sh" \
+        "$IGNITED_ROOT/.claude/scripts/lib/gitbug-store-lock.sh"
+    cp "$_REPO_ROOT/.claude/scripts/plan-project.sh" \
+        "$IGNITED_ROOT/.claude/scripts/plan-project.sh"
+    local planbug="$_REPO_ROOT/.claude/scripts/plan-bug.sh"
+
+    IGNITED_SLUG="2026-07-28-a-fixture-plan"
+    cd "$IGNITED_ROOT" || return 1
+    IGNITED_ID="$(bash "$planbug" new --slug "$IGNITED_SLUG" --title "A fixture plan" \
+        --type tooling --release patch --body "overview")"
+
+    cat >"$IGNITED_ROOT/plans/INDEX.md" <<EOF
+# InductiveKeyPath — Plans Index
+
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [2026-07-09-fileonly](2026-07-09-fileonly.md) | File Only Plan | 0.1.0 | complete | [0.1.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.1.0) |
+| [${IGNITED_SLUG}](${IGNITED_SLUG}.md) | A fixture plan | — (pending) | in-progress | — |
+EOF
+}
+
+teardown_ignited_fixture() {
+    cd "$_IGN_OLD_PWD" || return 1
+    rm -rf "$IGNITED_ROOT"
+    unset IGNITED_ROOT _IGN_OLD_PWD IGNITED_SLUG IGNITED_ID
+}
+
+@test "set-row: missing args exits 1" {
+    bash "$PLAN_INDEX" init
+    run bash "$PLAN_INDEX" set-row
+    [ "$status" -eq 1 ]
+    run bash "$PLAN_INDEX" set-row 3
+    [ "$status" -eq 1 ]
+}
+
+@test "set-row: additive edit fills exactly the target row (file fallback)" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 3 "Keep Me" "0.3.0"
+    bash "$PLAN_INDEX" add 4 "Fill Me" --release minor
+    bash "$PLAN_INDEX" set-row 4 \
+        "https://github.com/test/testrepo/releases/tag/0.4.0"
+    # target row filled
+    local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
+    [[ "$row" == *"| 0.4.0 |"* ]]
+    [[ "$row" == *"| complete |"* ]]
+    # the other row is byte-untouched
+    grep -q "| \[3\](Plan3.md) | Keep Me | 0.3.0 | in-progress | — |" \
+        "$FIXTURE_ROOT/plans/INDEX.md"
+}
+
+@test "set-row: under partial ignition, no file-only row is dropped and the row matches the projection" {
+    _gitbug_available || skip "git-bug not installed"
+    setup_ignited_fixture
+
+    # Sanity: ignition is active — `add` short-circuits to a whole-file regen.
+    run bash "$PLAN_INDEX" add zzz "Z" --release patch
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"regenerated from the kind:plan git-bug graph"* ]] ||
+        [[ "$output" == *"regenerated"* ]]
+
+    # Restore the seeded INDEX (the regen above rewrote it from the 1-bug store).
+    cat >"$IGNITED_ROOT/plans/INDEX.md" <<EOF
+# InductiveKeyPath — Plans Index
+
+| Plan | Title | Version | Status | Tag |
+|---|---|---|---|---|
+| [2026-07-09-fileonly](2026-07-09-fileonly.md) | File Only Plan | 0.1.0 | complete | [0.1.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.1.0) |
+| [${IGNITED_SLUG}](${IGNITED_SLUG}.md) | A fixture plan | — (pending) | in-progress | — |
+EOF
+
+    # The additive edit under ignition must NOT regen: the file-only row survives.
+    run bash "$PLAN_INDEX" set-row "$IGNITED_SLUG" \
+        "https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.9"
+    [ "$status" -eq 0 ]
+    grep -q "| \[2026-07-09-fileonly\](2026-07-09-fileonly.md) | File Only Plan | 0.1.0 | complete |" \
+        "$IGNITED_ROOT/plans/INDEX.md"
+
+    # The additive row is byte-identical to the projection once the plan lands.
+    local additive_row
+    additive_row=$(grep -F "$IGNITED_SLUG" "$IGNITED_ROOT/plans/INDEX.md")
+    git bug bug label new "$IGNITED_ID" "landed:0.3.9" >/dev/null
+    local projected_row
+    projected_row=$(bash "$_REPO_ROOT/.claude/scripts/plan-project.sh" index --stdout |
+        grep -F "$IGNITED_SLUG")
+
+    teardown_ignited_fixture
+    [ "$additive_row" = "$projected_row" ]
+}

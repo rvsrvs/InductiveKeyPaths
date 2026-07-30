@@ -15,6 +15,12 @@
 #                   tag refs.
 #   DRIFT-CORR-PR — the post-merge drift path prepares a CORRECTION BRANCH and STOPs
 #                   for a correction PR; it NEVER pushes master (D6).
+#   CUTOVER-GUARD — Plan 2026-07-29-verified-git-bug-store-migration Phase 3, D6:
+#                   the land-time cutover is best-effort NON-BLOCKING. A cutover
+#                   TIMEOUT (git-bug 0.10.1 hang, 6aacd5b) or FAILURE is a logged
+#                   warning — the tag ref is already pushed and the tag step still
+#                   succeeds (STATUS=tagged, exit 0). A `timeout` PATH shim drives
+#                   the guard deterministically without touching git-bug.
 #
 # Hermetic, mirroring plan-land-prep.bats: a throwaway git repo whose
 # .claude/{scripts,skills} are symlinked to the real tree; a `git` PATH shim that
@@ -92,6 +98,21 @@ exit 0
 SHIM
     chmod +x "$TMP/bin/gh"
 
+    # timeout shim: drives the land-time cutover guard (D6) deterministically. When
+    # $FAKE_TIMEOUT_RC is set the shim returns THAT code WITHOUT running the wrapped
+    # command — so FAKE_TIMEOUT_RC=124 simulates a git-bug hang expiring the timeout,
+    # and any other non-zero simulates a cutover failure — with no git-bug touched.
+    # When unset it transparently drops the `timeout SECS` prefix and runs the
+    # command for real. A gtimeout copy covers land_timeout_bin's fallback.
+    cat >"$TMP/bin/timeout" <<'SHIM'
+#!/usr/bin/env bash
+if [[ -n "${FAKE_TIMEOUT_RC:-}" ]]; then exit "$FAKE_TIMEOUT_RC"; fi
+shift            # drop the SECS argument
+exec "$@"
+SHIM
+    chmod +x "$TMP/bin/timeout"
+    cp "$TMP/bin/timeout" "$TMP/bin/gtimeout"
+
     PATH="$TMP/bin:$OLD_PATH"
     export GH_STATE GH_MERGE
     cd "$TMP" || return 1
@@ -101,7 +122,7 @@ teardown_repo() {
     cd "$OLD_PWD" || return 1
     PATH="$OLD_PATH"
     rm -rf "$TMP"
-    unset TMP OLD_PWD OLD_PATH REAL_GIT BASE_TAG PUSH_LOG MERGE_SHA GH_STATE GH_MERGE
+    unset TMP OLD_PWD OLD_PATH REAL_GIT BASE_TAG PUSH_LOG MERGE_SHA GH_STATE GH_MERGE FAKE_TIMEOUT_RC
 }
 
 write_plan() {
@@ -260,4 +281,41 @@ assert_all_pushes_are_tag_refs() {
     tag_on_merge="$("$REAL_GIT" -C "$TMP" tag --points-at "$MERGE_SHA" | grep -c '^0.3.11$' || true)"
     teardown_repo
     [ "$tag_on_merge" -eq 1 ]
+}
+
+# =========================================================================
+# CUTOVER-GUARD — a land-time cutover timeout/failure never fails the tag step (D6)
+# =========================================================================
+
+@test "land-time cutover TIMEOUT does not fail the tag step (tag ref pushed, warning logged)" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # run WITHOUT --no-cutover so the guarded cutover path executes; the timeout shim
+    # simulates a git-bug hang expiring the per-cutover timeout (124).
+    FAKE_TIMEOUT_RC=124
+    export FAKE_TIMEOUT_RC
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11
+    st=$status
+    out="$output"
+    tag_on_merge="$("$REAL_GIT" -C "$TMP" tag --points-at "$MERGE_SHA" | grep -c '^0.3.11$' || true)"
+    teardown_repo
+    [ "$st" -eq 0 ]                              # the tag step SUCCEEDS despite the hang
+    [[ "$out" == *"STATUS=tagged"* ]]
+    [[ "$out" == *"TIMED OUT"* ]]                # the hang is a logged warning
+    [ "$tag_on_merge" -eq 1 ]                    # the tag ref was pushed FIRST
+}
+
+@test "land-time cutover FAILURE does not fail the tag step (non-124 non-zero)" {
+    setup_repo
+    write_plan "$SLUG" patch
+    FAKE_TIMEOUT_RC=3                            # a cutover error (e.g. round-trip drift)
+    export FAKE_TIMEOUT_RC
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11
+    st=$status
+    out="$output"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"STATUS=tagged"* ]]
+    [[ "$out" == *"exited 3"* ]]
+    [[ "$out" == *"not to be trusted"* ]]
 }
