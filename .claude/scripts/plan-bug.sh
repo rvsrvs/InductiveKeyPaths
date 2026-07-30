@@ -17,7 +17,7 @@
 # to next-version.sh / tag-release.sh — this script owns only the git-bug
 # orchestration, never a second copy of a grammar or the versioning rule.
 #
-# Concurrency (Risk-2, D5): each git-bug-touching operation runs under one
+# Concurrency (Risk-2, D5): every plan-bug operation runs end-to-end under one
 # exclusive `flock` on a repo-common lockfile (`with_store_lock`), so at most one
 # plan-bug mutation touches the git-bug store at a time. This is required, not
 # merely defensive: git-bug 0.10.1's READ path (`git bug bug show`) BLOCKS under
@@ -29,18 +29,6 @@
 # never strand it. Writes additionally pass through `with_gitbug_lock` as
 # defense-in-depth against a git-bug process OUTSIDE this script (e.g. the
 # lefthook ref-sync) contending for the same store.
-#
-# The lock is scoped to store access ONLY, never held across slow work or arg
-# validation. Every subcommand validates its args (and any pure grammar) lock-free
-# and then grabs the flock itself around just its store-touching tail (_new_write
-# / _phase_add_write / _phase_status_write / _land_finish). Two consequences: a
-# malformed call (e.g. `new` with no --slug) fails fast and NEVER grabs the shared
-# flock — so it cannot queue behind, or extend, a lock hold; and `land` does its
-# network tag-push (tag-release.sh: fetch + push, retried — git refs and the
-# remote, not the store) OUTSIDE the lock, taking it only for the two closing
-# git-bug writes. The rule is: validate, grab the flock, perform the pre-planned
-# store writes, release — never bracket validation or a network round trip, or one
-# worktree would stall every other worktree's plan-bug ops.
 #
 # Encoding uses labels + comments + status only — no git-bug metadata-set (D4).
 #
@@ -136,24 +124,13 @@ cmd_new() {
     local msg
     msg="$(require_body "$body_file" "$body" 2>/dev/null || printf '%s' "$title")"
 
-    # All arg + grammar validation above is lock-free — a malformed `new` fails
-    # fast without ever touching the store lock. Only the store writes below run
-    # under the lock (see _new_write).
-    with_store_lock _new_write "$title" "$msg" \
-        "$kind_label" "$slug_label" "$type_label" "$release_label"
-}
-
-# _new_write <title> <msg> <label...> — the store-touching tail of new, run under
-# the store lock: create the bug, then stamp its discriminator labels.
-_new_write() {
-    local title="$1" msg="$2"
-    shift 2
-    # Create, then stamp the discriminator labels. The id is the first whitespace
-    # token of the `<id> created` line.
+    # Create, then stamp the four discriminator labels. The id is the first
+    # whitespace token of the `<id> created` line.
     local id
     id="$(git bug bug new --non-interactive -t "$title" -m "$msg" | head -n1 | awk '{print $1}')"
     [[ -n "$id" ]] || die "new: git-bug did not return a bug id"
-    with_gitbug_lock git bug bug label new "$id" "$@" || die "new: labelling failed"
+    with_gitbug_lock git bug bug label new "$id" \
+        "$kind_label" "$slug_label" "$type_label" "$release_label" || die "new: labelling failed"
     printf '%s\n' "$id"
 }
 
@@ -200,20 +177,6 @@ cmd_phase_add() {
     local header
     header="$(bash "$LABELS" header "$node" "$deps")" || die "phase-add: bad node/deps grammar"
 
-    # Arg + header-grammar validation above is lock-free — a malformed phase-add
-    # fails fast without the store lock. The store-touching tail runs under the
-    # lock (see _phase_add_write); the idempotency read and the write share one
-    # lock hold so the check-then-write stays atomic.
-    with_store_lock _phase_add_write "$id" "$node" "$header" "$body_file" "$body"
-}
-
-# _phase_add_write <plan-id> <node> <header> <body-file> <body> — the store tail
-# of phase-add, run under the store lock. require_body is evaluated here (not in
-# the caller) so an idempotent re-run that finds the node already present is a
-# no-op even when it omits a body — the original semantics.
-_phase_add_write() {
-    local id="$1" node="$2" header="$3" body_file="$4" body="$5"
-
     # Idempotent per (plan,node): if the node's comment is already present, do
     # not add a duplicate — a re-run of a partially-applied phase-add is safe.
     if node_present "$id" "$node"; then
@@ -259,20 +222,8 @@ cmd_phase_status() {
     [[ -n "$node" ]] || die "phase-status: --node is required"
     [[ -n "$state" ]] || die "phase-status: --state is required"
 
-    local new_label
+    local new_label current
     new_label="$(bash "$LABELS" emit phase "$node" "$state")" || die "phase-status: bad state"
-
-    # Arg + state-grammar validation above is lock-free — a bad --state fails fast
-    # without the store lock. The read-compare-flip below runs under one lock hold
-    # (see _phase_status_write) so the check-then-write stays atomic.
-    with_store_lock _phase_status_write "$id" "$node" "$new_label"
-}
-
-# _phase_status_write <plan-id> <node> <new-label> — the store tail of
-# phase-status, run under the store lock: read the current status label and, if
-# it differs, remove it and add the new one (exactly one label per node).
-_phase_status_write() {
-    local id="$1" node="$2" new_label="$3" current
     current="$(node_status_label "$id" "$node")"
 
     # Already at the target state → no-op (idempotent; a concurrent identical
@@ -318,15 +269,6 @@ cmd_land() {
     # Compute + tag + push via the reused land-time versioning driver. The tag
     # carries a plan:<bug-id> trailer (D7) — the id is the stable anchor, the
     # slug is decoration. tag-release.sh performs the collision-retry itself.
-    #
-    # This runs OUTSIDE the store lock (cmd_land is dispatched unwrapped in main):
-    # it does only ref + remote work — a fetch, a tag, and a push that retries up
-    # to N times over the network — and never touches the git-bug store, so it has
-    # no bearing on the read-path deadlock the store lock guards against. Holding
-    # the flock across these network round-trips is exactly the "lock held for long
-    # periods" antipattern: it would stall phase-status/phase-add/new in every
-    # other worktree of the clone for the whole push. The lock is taken only for
-    # the two git-bug mutations that finish the land (_land_finish, below).
     local tag_args=(--bump "$release" --message "Release ($release) for plan $id" --plan-label "$id")
     [[ -n "$retries" ]] && tag_args+=(--max-retries "$retries")
     local tag_out
@@ -335,39 +277,26 @@ cmd_land() {
     local version="${tag_out#TAGGED=}"
     [[ "$tag_out" == TAGGED=* && -n "$version" ]] || die "land: could not read the tagged version"
 
-    # Validate the computed version into a label BEFORE grabbing the lock — pure
-    # grammar work, no store access — so the critical section is only the two
-    # git-bug writes: stamp the plan→tag binding, then close the plan-bug.
+    # Stamp the plan→tag binding as a label, then close the plan-bug.
     local landed_label
     landed_label="$(bash "$LABELS" emit landed "$version")" || die "land: bad computed version '$version'"
-    with_store_lock _land_finish "$id" "$landed_label"
-    printf 'LANDED=%s\n' "$version"
-}
-
-# _land_finish <plan-id> <landed-label> — the git-bug-touching tail of land, run
-# under the store lock: stamp landed:<version> and close the bug. Kept a separate
-# function so with_store_lock brackets exactly these two writes and nothing else.
-_land_finish() {
-    local id="$1" landed_label="$2"
     with_gitbug_lock git bug bug label new "$id" "$landed_label" || die "land: stamping landed: failed"
     with_gitbug_lock git bug bug status close "$id" || die "land: closing the plan-bug failed"
+    printf 'LANDED=%s\n' "$version"
 }
 
 main() {
     local sub="${1:-}"
     shift || true
-    # Every subcommand is dispatched UNWRAPPED: each parses and validates its args
-    # (and any pure grammar) lock-free, then takes the store lock itself around
-    # only its store-touching tail (_new_write / _phase_add_write /
-    # _phase_status_write / _land_finish). So a malformed call fails fast without
-    # ever grabbing the shared flock, and no lock is held across slow work (land's
-    # network tag-push runs outside it). Usage/help take no lock — they never touch
-    # the store (and must work outside a git repo).
+    # Each mutating subcommand runs end-to-end under one store lock (see
+    # with_store_lock): this serializes all git-bug access and is what makes the
+    # read path safe under concurrency. Usage/help take no lock — they never
+    # touch the store (and must work outside a git repo).
     case "$sub" in
-        new) cmd_new "$@" ;;
-        phase-add) cmd_phase_add "$@" ;;
-        phase-status) cmd_phase_status "$@" ;;
-        land) cmd_land "$@" ;;
+        new) with_store_lock cmd_new "$@" ;;
+        phase-add) with_store_lock cmd_phase_add "$@" ;;
+        phase-status) with_store_lock cmd_phase_status "$@" ;;
+        land) with_store_lock cmd_land "$@" ;;
         "" | -h | --help)
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1

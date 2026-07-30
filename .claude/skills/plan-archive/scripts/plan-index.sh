@@ -22,6 +22,14 @@
 #                                          Version "— (pending)" (kind → plan file)
 #   add <id> <title> <version>             Back-compat form: literal version
 #   complete <id> <tag_url>                Fill Version from the tag URL, mark complete
+#   set-row <id> <tag_url>                 ADDITIVE single-row edit: fill exactly one
+#                                          row's Version/Status/Tag from the tag URL,
+#                                          in place, NEVER regenerating the whole file.
+#                                          Reachable even under partial gitbug ignition
+#                                          (bypasses the whole-file regen short-circuit
+#                                          for this path only) — the reusable CLI the
+#                                          land path fills its row with, so a 2-of-N
+#                                          store never drops the file-only rows (D4).
 #   check                                  Exit 0 if each tagged row's Version matches its
 #                                          tag URL and status is complete; exit 1 with diff
 #   repair [--dry-run]                     Fix rows whose Version/status disagree with their
@@ -34,16 +42,32 @@ INDEX="$REPO/plans/INDEX.md"
 PLANS_DIR="$REPO/plans"
 PROJECT="$REPO/.claude/scripts/plan-project.sh"
 
+# The kind:plan count read in gitbug_is_source below serializes on the ONE shared
+# store lock: git-bug 0.10.1's read path blocks under concurrent store access, so
+# an unlocked read here running against a concurrent plan-bug.sh write can deadlock
+# (Plan 2026-07-29-verified-git-bug-store-migration-and-mechanical-land, Phase 1;
+# bug 809dfaf). The delegated `plan-project.sh index` regens each take their own
+# lock internally; this script holds no outer lock, so wrapping the single read
+# here does not re-wrap / self-deadlock.
+# shellcheck source-path=SCRIPTDIR source=../../../scripts/lib/gitbug-store-lock.sh
+# shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
+source "$REPO/.claude/scripts/lib/gitbug-store-lock.sh"
+
 # gitbug_is_source — 0 (true) when at least one `kind:plan` bug exists, so INDEX
 # is a generated projection and every command delegates to the projector. Empty
 # store, or a host without git-bug, → false → the file-based fallback runs (D9).
+# _read_kind_plan_count — the raw git-bug read, factored out so it runs under
+# with_store_lock. Never called except through gitbug_is_source's lock wrapper.
+_read_kind_plan_count() {
+    git bug bug --format json 2>/dev/null |
+        jq -r 'map(select(any(.labels[]?; . == "kind:plan"))) | length' 2>/dev/null || echo 0
+}
 gitbug_is_source() {
     command -v git-bug >/dev/null 2>&1 ||
         { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||
         return 1
     local n
-    n="$(git bug bug --format json 2>/dev/null |
-        jq -r 'map(select(any(.labels[]?; . == "kind:plan"))) | length' 2>/dev/null || echo 0)"
+    n="$(with_store_lock _read_kind_plan_count)"
     [[ "${n:-0}" -gt 0 ]]
 }
 
@@ -88,7 +112,11 @@ if gitbug_is_source; then
             echo "plans/INDEX.md regenerated from the kind:plan git-bug graph"
             exit 0
             ;;
-        *) : ;; # fall through to usage below
+        # set-row is DELIBERATELY absent from this short-circuit (D4): it is the
+        # additive single-row edit that MUST run even under partial ignition, when
+        # a whole-file regen from a 2-of-N store would drop the file-only rows (the
+        # 0.3.10 wipe, bug 8b0f94a). It falls through to the additive path below.
+        *) : ;; # fall through to the file-based / additive path below
     esac
 fi
 
@@ -293,6 +321,32 @@ do_complete() {
 }
 
 # ---------------------------------------------------------------------------
+# set-row <id> <tag_url>   (D4 — additive single-row edit under ignition)
+#
+# The ADDITIVE edit the land path uses to fill exactly one INDEX row while the
+# store is only partially ignited. Its row surgery IS do_complete's: an awk
+# FS=OFS="|" edit keyed on the plan link that rewrites only $4 Version, $5 Status,
+# $6 Tag of the one matching row and leaves every other row byte-for-byte
+# untouched. Unlike `complete`, this subcommand is reachable when
+# gitbug_is_source() is true (it is deliberately absent from the regen
+# short-circuit above), so a 2-of-N store never triggers the whole-file
+# plan-project.sh regen that dropped 28 file-only rows at the 0.3.10 land
+# (bug 8b0f94a). The row it writes is byte-identical to the row
+# `plan-project.sh index` projects for the same plan once its bug is fully
+# ignited (same link, single-space cell padding, tag URL basename == Version),
+# so the additive and projected states converge. This is the reusable CLI
+# plan-land-prep.sh calls instead of re-implementing the awk inline.
+# ---------------------------------------------------------------------------
+do_set_row() {
+    local id="${1:-}" tag_url="${2:-}"
+    if [[ -z "$id" || -z "$tag_url" ]]; then
+        echo "ERROR: set-row requires <id> <tag_url>" >&2
+        return 1
+    fi
+    do_complete "$id" "$tag_url"
+}
+
+# ---------------------------------------------------------------------------
 # check / repair [--dry-run]
 #
 # Source of truth: each row's own recorded Tag URL (column 7). The plan id is a
@@ -375,6 +429,7 @@ case "$cmd" in
     init) do_init ;;
     add) do_add "$@" ;;
     complete) do_complete "$@" ;;
+    set-row) do_set_row "$@" ;;
     check) do_repair --dry-run ;;
     repair) do_repair "${@}" ;;
     *)
@@ -386,6 +441,7 @@ Commands:
   add <id> <title> --release <kind>      Insert in-progress row (pending version)
   add <id> <title> <version>             Back-compat: literal version
   complete <id> <tag_url>                Fill Version from tag URL, mark complete
+  set-row <id> <tag_url>                 Additive single-row edit under ignition
   check                                  Verify each tagged row matches its tag URL
   repair [--dry-run]                     Fix stale rows (--dry-run to preview)
 USAGE

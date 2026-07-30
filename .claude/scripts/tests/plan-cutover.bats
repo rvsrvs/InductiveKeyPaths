@@ -17,6 +17,18 @@
 #   DRY-RUN      — --dry-run writes nothing (no kind:plan bug appears) but reports
 #                  what import/retro-label would do.
 #
+# Plan 2026-07-29-verified-git-bug-store-migration Phase 3 adds the `chunked`
+# deadlock-workaround subcommand and its properties:
+#
+#   CHUNKED      — `chunked` imports every plans/*.md ONE plan per fresh git-bug
+#                  process; a pristine two-plan store ends with both imported and a
+#                  clean round-trip (integration, needs git-bug).
+#   RESUME       — a re-run SKIPs every already-imported plan (idempotent, resumable
+#                  from a wedge) — integration, needs git-bug.
+#   FAIL-FAST    — a mid-loop per-plan failure STOPS the run and NAMES the wedged
+#                  plan; a timeout is reported as a wedge (aa5d54f). Unit-tested by
+#                  sourcing the script and injecting a failing import — no git-bug.
+#
 # The whole suite skips cleanly on a host without git-bug.
 
 setup() {
@@ -73,6 +85,24 @@ MD
 
 kind_plan_count() {
     git bug bug --format json | jq '[.[] | select(any(.labels[]?; . == "kind:plan"))] | length'
+}
+
+# A SECOND single-phase date-slug plan file, so the chunked loop has >1 plan to
+# import one-per-process and to skip on a resume run.
+SLUG2="2026-07-29-a-second-fixture-plan"
+write_fixture_plan2() {
+    cat >"$TMP/plans/$SLUG2.md" <<'MD'
+# A second fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+## Phase 0 — Only
+
+### Checklist
+
+- [x] Done
+MD
 }
 
 # =========================================================================
@@ -157,4 +187,147 @@ kind_plan_count() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"SOURCE=gitbug"* ]]
     [[ "$output" == *"KIND_PLAN_COUNT=1"* ]]
+}
+
+# =========================================================================
+# chunked — one plan per fresh process; resumable skip-done; fail-fast wedge
+# =========================================================================
+
+@test "chunked ignites a two-plan store one plan per process; round-trip clean" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    write_fixture_plan2
+    run bash "$CUTOVER" chunked
+    after="$(kind_plan_count)"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [ "$after" -eq 2 ]
+    [[ "$output" == *"IMPORT ${SLUG}"* ]]
+    [[ "$output" == *"IMPORT ${SLUG2}"* ]]
+    [[ "$output" == *"store ignited and round-trip clean"* ]]
+}
+
+@test "chunked is resumable: a re-run skips every already-imported plan" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    write_fixture_plan2
+    bash "$CUTOVER" chunked >/dev/null
+    # Second run: both plans already carry a kind:plan bug, so both are SKIPped and
+    # nothing is re-imported (idempotent upsert; the store count is unchanged).
+    run bash "$CUTOVER" chunked
+    after="$(kind_plan_count)"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [ "$after" -eq 2 ]
+    [[ "$output" == *"SKIP ${SLUG} (already imported)"* ]]
+    [[ "$output" == *"SKIP ${SLUG2} (already imported)"* ]]
+    [[ "$output" == *"imported 0, skipped 2"* ]]
+}
+
+# FAIL-FAST is unit-tested by SOURCING the script and injecting a failing per-plan
+# import — deterministic and git-bug-free. The loop must STOP on the first failure
+# and NAME the wedged plan; the second plan must never be attempted.
+@test "chunked stops on the first per-plan failure and names the wedged plan" {
+    setup_repo
+    write_fixture_plan
+    write_fixture_plan2
+    # shellcheck source=/dev/null
+    source "$CUTOVER"
+    # Stub the store-touching primitives so no git-bug is needed: git-bug is
+    # "available", every store read reports the plan NOT yet imported (so the loop
+    # attempts an import), and the lock wrapper just runs its command.
+    gitbug_available() { return 0; }
+    with_store_lock() { "$@"; }
+    _read_slug_imported() { echo no; }
+    # Injected import: succeed on the FIRST plan, fail on the SECOND.
+    ATTEMPTS_FILE="$TMP/attempts"
+    : >"$ATTEMPTS_FILE"
+    import_one_chunked() {
+        printf '%s\n' "$1" >>"$ATTEMPTS_FILE"
+        [[ "$1" == *"$SLUG.md" ]] && return 0
+        return 1
+    }
+    run cmd_chunked
+    attempts="$(wc -l <"$ATTEMPTS_FILE" | tr -d ' ')"
+    teardown_repo
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"FAILED on '${SLUG2}'"* ]]
+    # exactly two imports attempted: the good first plan, then the failing second —
+    # the loop STOPPED and never reached a (nonexistent) third plan.
+    [ "$attempts" -eq 2 ]
+}
+
+@test "chunked reports a per-plan TIMEOUT as a named wedge (aa5d54f)" {
+    setup_repo
+    write_fixture_plan
+    # shellcheck source=/dev/null
+    source "$CUTOVER"
+    gitbug_available() { return 0; }
+    with_store_lock() { "$@"; }
+    _read_slug_imported() { echo no; }
+    # timeout's convention: exit 124 on expiry. Simulate a wedge on the sole plan.
+    import_one_chunked() { return 124; }
+    run cmd_chunked
+    teardown_repo
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"WEDGED on '${SLUG}'"* ]]
+    [[ "$output" == *"timed out"* ]]
+}
+
+# =========================================================================
+# migrate — the gated live-migration entry point (Phase 5, 591b43b)
+# =========================================================================
+# It runs the Phase 4 verified loop (plan-migrate.sh) then the round-trip gate.
+
+@test "migrate --timeout must be a whole number of seconds" {
+    run bash "$CUTOVER" migrate --timeout notanumber
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"whole number of seconds"* ]]
+}
+
+@test "migrate imports + verifies a two-plan store and gates on round-trip" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    write_fixture_plan2
+    run bash "$CUTOVER" migrate
+    after="$(kind_plan_count)"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [ "$after" -eq 2 ]
+    [[ "$output" == *"MIGRATE ${SLUG} (imported + verified SOURCE=gitbug)"* ]]
+    [[ "$output" == *"MIGRATE ${SLUG2} (imported + verified SOURCE=gitbug)"* ]]
+    [[ "$output" == *"store migrated and round-trip clean"* ]]
+}
+
+@test "is_schedulable_label rejects an un-labeled DRAFT (excluded from the work-list)" {
+    # shellcheck source=/dev/null
+    source "$CUTOVER"
+    run is_schedulable_label "2026-07-28-a-fixture-plan"
+    [ "$status" -eq 0 ]
+    run is_schedulable_label "PlanBorrowedWitnessUpgrades-DRAFT"
+    [ "$status" -ne 0 ]
+    # Byte-identical to plan-labels.sh DATE_SLUG_RE: a loose tail the strict
+    # downstream `emit slug` gate rejects must NOT be admitted here.
+    run is_schedulable_label "2026-07-28-trailing-"
+    [ "$status" -ne 0 ]
+    run is_schedulable_label "2026-07-28--double"
+    [ "$status" -ne 0 ]
+}
+
+@test "migrate is resumable: a re-run skips every already-verified plan" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    write_fixture_plan2
+    bash "$CUTOVER" migrate >/dev/null
+    run bash "$CUTOVER" migrate
+    after="$(kind_plan_count)"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [ "$after" -eq 2 ]
+    [[ "$output" == *"SKIP ${SLUG} (already verified SOURCE=gitbug)"* ]]
+    [[ "$output" == *"store migrated and round-trip clean"* ]]
 }

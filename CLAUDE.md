@@ -98,6 +98,10 @@ Assigned branches:
 | Worktree directory | Branch |
 |---|---|
 | `.worktrees/claude` | `wt/claude` |
+| `.worktrees/wiki` | `wt/wiki` |
+| `.worktrees/docc` | `wt/docc` |
+| `.worktrees/vision` | `wt/vision` |
+| `.worktrees/scratch` | `wt/scratch` |
 | `.worktrees/slot1` | `wt/slot1` |
 | `.worktrees/slot2` | `wt/slot2` |
 | `.worktrees/slot3` | `wt/slot3` |
@@ -130,7 +134,7 @@ Plan **labels** are date-prefixed slugs (`plans/YYYY-MM-DD-kebab-title.md`); pha
 
 A label is not a version. A plan declares a **release kind** (`major`/`minor`/`patch`) at creation via a `> **Release:** <kind>` header; at land the concrete semver tag is **computed** from the current max tag plus that bump (Plan 3.2) and the binding is stamped into two immutable places — a `> **Landed:** X.Y.Z` plan-header line and a `plan: <label>` line in the annotated tag (Plan 3.8). The legacy Dewey label form (`PlanN.md`) is **deprecated**; no plan file uses it any longer (the former `Plan3.8.md` boundary was converted to a date-slug), but every resolver stays dual-form so historical Dewey labels — e.g. the `plan: Plan3.8` trailer on the immutable `0.3.8` tag — still resolve. See `.claude/PROJECT.md` for the full model.
 
-Plan/phase state lives in **git-bug** (`kind:plan` bug; each phase a comment node with `deps`; per-phase status a `phase/<slug>:<state>` label), out of the working tree so concurrent sessions on one worktree never contend. `plans/<slug>.md` and `plans/INDEX.md` are **generated projections** (`plan-project.sh`); the `.claude/progress/*` file ledger is **retired**. A not-yet-imported plan (e.g. this one) stays on the reversible file-checklist fallback (`plan-resolve.sh` emits `SOURCE=file`). Grammar and the refs-global rollback trade: `plan-archive` → `references/gitbug-plan-grammar.md`.
+Plan/phase state lives in **git-bug** (`kind:plan` bug; each phase a comment node with `deps`; per-phase status a `phase/<slug>:<state>` label), out of the working tree so concurrent sessions on one worktree never contend. `plans/<slug>.md` and `plans/INDEX.md` are **generated projections** (`plan-project.sh`); the `.claude/progress/*` file ledger is **retired**. Every plan now resolves `SOURCE=gitbug` (the store was populated by `2026-07-29-verified-git-bug-store-migration-and-mechanical-land`); the reversible file-checklist fallback (`plan-resolve.sh` emits `SOURCE=file`) stays authoritative only for a label not yet imported. git-bug 0.10.1 is the latest release; its bleve read-path deadlock is engineered around (chunk-per-process + per-plan timeout + resumable skip-done), not upgraded. Grammar, the deadlock workaround, and the refs-global rollback trade: `plan-archive` → `references/gitbug-plan-grammar.md`.
 
 The index of all plans with status, PR, and version tag links is the generated `plans/INDEX.md`.
 

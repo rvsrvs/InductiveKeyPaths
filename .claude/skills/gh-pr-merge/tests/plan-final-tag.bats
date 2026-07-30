@@ -129,9 +129,15 @@ setup_plan() {
         "$real_git" config user.name t
         "$real_git" commit --quiet --allow-empty -m init
     )
-    mkdir -p "$TMP/plans" "$TMP/.claude/scripts" "$TMP/.claude/skills/gh-pr-merge/scripts"
+    mkdir -p "$TMP/plans" "$TMP/.claude/scripts/lib" "$TMP/.claude/skills/gh-pr-merge/scripts"
     cp "$REPO_ROOT/.claude/scripts/parse-plan-id.sh" "$TMP/.claude/scripts/parse-plan-id.sh"
     cp "$PLAN_FINAL_TAG" "$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh"
+    # plan-final-tag.sh now sources .claude/scripts/lib/gitbug-store-lock.sh to route
+    # every git-bug store access through the shared lock (Plan
+    # 2026-07-29-verified-git-bug-store-migration, Phase 1; bug 809dfaf), so the
+    # fixture must copy that lib or the script aborts at its top-level source.
+    cp "$REPO_ROOT/.claude/scripts/lib/gitbug-store-lock.sh" \
+        "$TMP/.claude/scripts/lib/gitbug-store-lock.sh"
     printf '%s\n' "$1" >"$TMP/plans/Plan7.md"
 }
 
