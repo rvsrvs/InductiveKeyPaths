@@ -173,6 +173,30 @@ assert_all_pushes_are_tag_refs() {
 }
 
 # =========================================================================
+# MERGE-COMMIT-PRESENT — the merge commit must be locally available or HALT
+# (regression: an unfetched mergeCommit must never fall through to tag the
+#  branch tip — the `set -e`-is-neutralized-in-`||` footgun inside tag_actual)
+# =========================================================================
+
+@test "HALTs when the merge commit is not available locally (never tags the branch tip)" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # gh reports a mergeCommit SHA absent from this repo, and the fetch shim is a
+    # no-op — so the object can never become present. The script must HALT rather
+    # than fall through and tag HEAD (the branch tip).
+    GH_MERGE="deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+    export GH_MERGE
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover
+    push_count="$(wc -l <"$PUSH_LOG" | tr -d ' ')"
+    stray_tag="$("$REAL_GIT" -C "$TMP" tag --list 0.3.11 | wc -l | tr -d ' ')"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not available locally"* ]]
+    [ "$push_count" -eq 0 ]   # nothing pushed
+    [ "$stray_tag" -eq 0 ]    # and crucially, no tag on the wrong commit
+}
+
+# =========================================================================
 # ASSERT + TAG-REF-ONLY — matching version tags the merge commit, tag ref only
 # =========================================================================
 
