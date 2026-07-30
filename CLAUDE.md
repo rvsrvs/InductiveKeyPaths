@@ -98,10 +98,6 @@ Assigned branches:
 | Worktree directory | Branch |
 |---|---|
 | `.worktrees/claude` | `wt/claude` |
-| `.worktrees/wiki` | `wt/wiki` |
-| `.worktrees/docc` | `wt/docc` |
-| `.worktrees/vision` | `wt/vision` |
-| `.worktrees/scratch` | `wt/scratch` |
 | `.worktrees/slot1` | `wt/slot1` |
 | `.worktrees/slot2` | `wt/slot2` |
 | `.worktrees/slot3` | `wt/slot3` |

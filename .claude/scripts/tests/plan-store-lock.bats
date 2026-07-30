@@ -187,3 +187,34 @@ teardown_repo() {
     # … and the write landed intact.
     [[ "$labels" == *"phase/alpha:complete"* ]]
 }
+
+# =========================================================================
+# BEHAVIOUR: the store lock is scoped to store access only. A call that fails
+# argument validation must fail FAST without ever grabbing the shared flock —
+# so a malformed op can never queue behind, or prolong, a lock hold. This is the
+# scoping fix for the observed pileup (a bad `new` waiting on the store lock).
+# =========================================================================
+
+@test "a malformed call fails fast without grabbing the store lock" {
+    command -v flock >/dev/null || skip "flock not installed"
+    command -v timeout >/dev/null || skip "timeout not installed (cannot detect a block)"
+
+    LOCK="$(mktemp)"
+    # Hold the store lock EXCLUSIVELY in the background, then point plan-bug.sh at
+    # that same lock file via GITBUG_STORE_LOCK. If a malformed `new` tried to take
+    # the store lock, it would block on this holder until the timeout (regression);
+    # because arg validation runs lock-free, it fails fast on the missing --slug.
+    ( flock 9 && sleep 30 ) 9>"$LOCK" &
+    holder=$!
+    sleep 0.3 # let the holder acquire before we probe
+
+    run env GITBUG_STORE_LOCK="$LOCK" timeout 5 bash "$BUG" new --title t --release patch
+    kill "$holder" 2>/dev/null || true
+    wait "$holder" 2>/dev/null || true # holder exits via SIGTERM (143) — not a failure
+    rm -f "$LOCK"
+
+    # exit 1 = fast arg-validation failure (correct); exit 124 = timeout = it
+    # blocked on the held lock (the pre-fix behaviour this test guards against).
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--slug is required"* ]]
+}
