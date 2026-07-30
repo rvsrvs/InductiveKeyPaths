@@ -35,12 +35,23 @@ stub_gh() {
     chmod +x "$STUB_BIN/gh"
 }
 
+# provision_signing_ok — generate a REAL ephemeral ed25519 signing key in the
+# fixture and point BOT_SIGNING_KEY at it, so the signing block's `ssh-keygen -Y
+# sign` probe succeeds and the repo-local config is written. Every case that
+# passes the identity gate must call this, because signing runs after identity is
+# verified (Plan 2026-07-30-land-path-hardening, Phase 3).
+provision_signing_ok() {
+    ssh-keygen -t ed25519 -N "" -C "bot@test" -f "$FIXTURE_ROOT/botkey" >/dev/null 2>&1
+    export BOT_SIGNING_KEY="$FIXTURE_ROOT/botkey"
+}
+
 # ---------------------------------------------------------------------------
 # Non-admin bot identity → PASS (the sanctioned land identity)
 # ---------------------------------------------------------------------------
 
 @test "non-admin bot: login==rvsrvs-reduced, admin==false → exit 0" {
     stub_gh "rvsrvs-reduced" "false"
+    provision_signing_ok
 
     BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
     [ "$status" -eq 0 ]
@@ -95,11 +106,68 @@ stub_gh() {
 
 @test "EXPECTED_BOT_LOGIN override: matching login passes" {
     stub_gh "other-bot" "false"
+    provision_signing_ok
 
     EXPECTED_BOT_LOGIN="other-bot" BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" \
         run bash "$ASSERT_BOT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"other-bot"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# Bot commit signing (Plan 2026-07-30-land-path-hardening, Phase 3, D3): once the
+# identity gate passes, the bot's repo-local SSH signing is configured + asserted,
+# or the land HALTs. Signing runs ONLY after identity is verified.
+# ---------------------------------------------------------------------------
+
+@test "signing: identity ok + present key → repo-local ssh signing configured, exit 0" {
+    stub_gh "rvsrvs-reduced" "false"
+    provision_signing_ok
+
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Bot SSH signing configured"* ]]
+    # the three repo-local signing settings are actually written
+    [ "$(git config --local --get gpg.format)" = "ssh" ]
+    [ "$(git config --local --get commit.gpgsign)" = "true" ]
+    [ "$(git config --local --get user.signingkey)" = "$FIXTURE_ROOT/botkey" ]
+}
+
+@test "signing: absent key → HALT with provisioning instructions (exit 1)" {
+    stub_gh "rvsrvs-reduced" "false"
+
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" BOT_SIGNING_KEY="$FIXTURE_ROOT/nope" \
+        run bash "$ASSERT_BOT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"HALT"* ]]
+    [[ "$output" == *"signing key not found"* ]]
+    [[ "$output" == *"ssh-keygen"* ]]
+}
+
+@test "signing: present but unusable key → HALT (exit 1), no config written" {
+    stub_gh "rvsrvs-reduced" "false"
+    printf 'not-a-key\n' >"$FIXTURE_ROOT/badkey"
+
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" BOT_SIGNING_KEY="$FIXTURE_ROOT/badkey" \
+        run bash "$ASSERT_BOT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"HALT"* ]]
+    [[ "$output" == *"could not produce a signature"* ]]
+    # probe fails before any config is written
+    run git config --local --get gpg.format
+    [ "$status" -ne 0 ]
+}
+
+@test "signing: admin identity HALTs before signing is configured" {
+    stub_gh "rvsrvs-reduced" "true"
+    provision_signing_ok
+
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    [ "$status" -eq 1 ]
+    [[ "$output" != *"Bot SSH signing configured"* ]]
+    # signing config must NOT be written when the identity gate fails
+    run git config --local --get gpg.format
+    [ "$status" -ne 0 ]
 }
 
 # ---------------------------------------------------------------------------

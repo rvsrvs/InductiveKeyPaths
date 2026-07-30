@@ -10,11 +10,15 @@
 # ordinal after all dated slugs (OQ2).
 #
 # Post-cutover (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5, D6):
-# when any `kind:plan` bug exists, INDEX.md is a GENERATED PROJECTION — every
+# when the `kind:plan` store is WHOLE (its bug count equals the on-disk plans/*.md
+# count — see gitbug_is_source below), INDEX.md is a GENERATED PROJECTION — every
 # command delegates to .claude/scripts/plan-project.sh index (which renders every
 # kind:plan row from labels + tags), so INDEX is never hand-maintained. The
-# file-based commands below stay as the reversible fallback (D9) for a store with
-# no plan-bugs (a fresh clone, or the residual Dewey plans never migrated).
+# file-based commands below stay as the reversible fallback (D9) whenever the store
+# is empty OR only partially populated (a fresh clone, a mid-migration store, or
+# residual Dewey plans never migrated) — a partial store must NEVER regenerate the
+# whole file, or it drops the file-only rows (Plan 2026-07-30-land-path-hardening,
+# D1; bug 327a9c3, a recurrence of the 0.3.10 28-row wipe 8b0f94a).
 #
 # Commands:
 #   init                                   Create plans/INDEX.md if missing
@@ -53,22 +57,58 @@ PROJECT="$REPO/.claude/scripts/plan-project.sh"
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$REPO/.claude/scripts/lib/gitbug-store-lock.sh"
 
-# gitbug_is_source — 0 (true) when at least one `kind:plan` bug exists, so INDEX
-# is a generated projection and every command delegates to the projector. Empty
-# store, or a host without git-bug, → false → the file-based fallback runs (D9).
+# gitbug_is_source — 0 (true) ONLY when the git-bug store is WHOLE: the count of
+# `kind:plan` bugs equals the on-disk `plans/*.md` count (excluding INDEX.md) and
+# is non-zero. Only then is INDEX a generated projection and every command
+# delegates to the projector. A PARTIAL store (fewer bugs than plan files — a
+# mid-migration or a fresh clone whose store has not yet converged), an empty
+# store, an unreadable count, or a host without git-bug all → false → the additive
+# file-append fallback runs, which never wipes existing rows (D1; bug 327a9c3, a
+# recurrence of the 0.3.10 28-row wipe 8b0f94a). This also resolves 8ac6cb5: a
+# fresh/partial store leans on the file fallback until the store converges, at
+# which point gitbug takes over automatically.
+#
 # _read_kind_plan_count — the raw git-bug read, factored out so it runs under
 # with_store_lock. Never called except through gitbug_is_source's lock wrapper.
 _read_kind_plan_count() {
     git bug bug --format json 2>/dev/null |
         jq -r 'map(select(any(.labels[]?; . == "kind:plan"))) | length' 2>/dev/null || echo 0
 }
+
+# _count_plan_files — the on-disk plan count: every plans/*.md EXCEPT INDEX.md.
+# This is the completeness target the store's kind:plan count must equal for
+# gitbug to be the INDEX source.
+_count_plan_files() {
+    local n=0 f base
+    for f in "$PLANS_DIR"/*.md; do
+        [[ -e "$f" ]] || continue # no matches → the literal glob; skip it
+        base="$(basename "$f")"
+        [[ "$base" == "INDEX.md" ]] && continue
+        n=$((n + 1))
+    done
+    printf '%s\n' "$n"
+}
+
 gitbug_is_source() {
     command -v git-bug >/dev/null 2>&1 ||
         { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||
         return 1
-    local n
-    n="$(with_store_lock _read_kind_plan_count)"
-    [[ "${n:-0}" -gt 0 ]]
+    local store_n file_n
+    store_n="$(with_store_lock _read_kind_plan_count)"
+    file_n="$(_count_plan_files)"
+    # Fail-safe: a non-numeric count (unreadable store / jq failure) NEVER regens.
+    [[ "$store_n" =~ ^[0-9]+$ ]] || return 1
+    [[ "$file_n" =~ ^[0-9]+$ ]] || return 1
+    # Completeness gate (D1): gitbug is the INDEX source ONLY on a whole store.
+    if [[ "$store_n" -gt 0 && "$store_n" -eq "$file_n" ]]; then
+        return 0
+    fi
+    # OQ2 ("no silent caps"): name a partial store's drift when it falls through
+    # to file-append, so an incomplete store is visible rather than silent.
+    if [[ "$store_n" -gt 0 && "$store_n" -ne "$file_n" ]]; then
+        echo "plan-index: partial kind:plan store (${store_n} bug(s) vs ${file_n} plan file(s)) — using additive file-append; existing INDEX rows preserved" >&2
+    fi
+    return 1
 }
 
 cmd="${1:-}"

@@ -294,3 +294,93 @@ setup_plan_named() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"requires --version"* ]]
 }
+
+# ---------------------------------------------------------------------------
+# --stamp-landed SOURCE=gitbug: re-stamp keeps exactly one landed: label
+# (Plan 2026-07-30-land-path-hardening Phase 5 / c43fb6b)
+# ---------------------------------------------------------------------------
+
+gitbug_available() {
+    command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
+}
+
+# setup_gitbug_stamp_repo — hermetic repo with a real plan-bug + plan file so
+# plan-resolve returns SOURCE=gitbug. Symlinks the real .claude/{scripts,skills}
+# so plan-resolve / plan-labels / plan-bug / plan-final-tag all share one tree.
+setup_gitbug_stamp_repo() {
+    local slug="$1"
+    TMP="$(mktemp -d)"
+    local real_git
+    real_git="$(command -v git)"
+    (
+        cd "$TMP" || exit 1
+        "$real_git" init -q
+        "$real_git" config user.email t@t.local
+        "$real_git" config user.name "Test Suite"
+        "$real_git" config commit.gpgsign false
+        "$real_git" commit -q --allow-empty -m init
+        git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
+    )
+    mkdir -p "$TMP/.claude" "$TMP/plans"
+    ln -s "$REPO_ROOT/.claude/scripts" "$TMP/.claude/scripts"
+    ln -s "$REPO_ROOT/.claude/skills" "$TMP/.claude/skills"
+    cat >"$TMP/plans/${slug}.md" <<MD
+# Fixture land plan
+
+> **Release:** patch
+> **Landed:** _assigned at land_
+
+---
+
+## Phase 0 — Only
+
+### Checklist
+
+- [x] done
+MD
+    cd "$TMP" || return 1
+    BUG_ID="$(bash "$REPO_ROOT/.claude/scripts/plan-bug.sh" new \
+        --slug "$slug" --title "Fixture land plan" \
+        --type tooling --release patch --body "overview")"
+    [[ -n "$BUG_ID" ]] || return 1
+}
+
+@test "--stamp-landed SOURCE=gitbug: re-stamp keeps exactly one landed: label + one Landed header" {
+    gitbug_available || skip "git-bug not installed"
+    local slug="2026-07-30-fixture-land-stamp"
+    setup_gitbug_stamp_repo "$slug"
+    # First stamp → one landed: label.
+    bash "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+        --stamp-landed --plan "$slug" --version 0.3.14 >/dev/null
+    # Second stamp with a NEW version (drift correction) → still exactly one
+    # landed: label (the new version), not two.
+    bash "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+        --stamp-landed --plan "$slug" --version 0.3.15 >/dev/null
+    local landed_labels header_count
+    landed_labels="$(git bug bug show "$BUG_ID" --format json | jq -r '.labels[]? | select(startswith("landed:"))')"
+    header_count="$(grep -c '^> \*\*Landed:\*\*' "$TMP/plans/${slug}.md")"
+    local landed_n
+    landed_n="$(printf '%s\n' "$landed_labels" | grep -c '^landed:' || true)"
+    local plan_file_header
+    plan_file_header="$(grep '^> \*\*Landed:\*\*' "$TMP/plans/${slug}.md")"
+    rm -rf "$TMP"
+    [ "$landed_n" -eq 1 ]
+    [[ "$landed_labels" == "landed:0.3.15" ]]
+    [ "$header_count" -eq 1 ]
+    [[ "$plan_file_header" == *'0.3.15'* ]]
+}
+
+@test "--stamp-landed SOURCE=gitbug: same-version re-stamp is a no-op (still one label)" {
+    gitbug_available || skip "git-bug not installed"
+    local slug="2026-07-30-fixture-land-stamp-same"
+    setup_gitbug_stamp_repo "$slug"
+    bash "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+        --stamp-landed --plan "$slug" --version 0.3.11 >/dev/null
+    bash "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+        --stamp-landed --plan "$slug" --version 0.3.11 >/dev/null
+    local landed_n
+    landed_n="$(git bug bug show "$BUG_ID" --format json |
+        jq -r '.labels[]? | select(startswith("landed:"))' | grep -c '^landed:' || true)"
+    rm -rf "$TMP"
+    [ "$landed_n" -eq 1 ]
+}

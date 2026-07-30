@@ -328,3 +328,50 @@ teardown_gitbug_fixture() {
     [[ "$output" == *"a real bug"* ]]
     [[ "$output" != *"the plan"* ]]
 }
+
+# ===========================================================================
+# DATE_SLUG_RE single-source agreement (Plan 2026-07-30-land-path-hardening
+# Phase 6 / 2b206ff) — plan-labels emit slug, plan-cutover is_schedulable_label,
+# and plan-migrate is_schedulable_label accept/reject the same fixture set.
+# ===========================================================================
+
+@test "DATE_SLUG_RE consumers agree on a shared accept/reject fixture list" {
+    local root cutover migrate
+    root="$(git rev-parse --show-toplevel)"
+    cutover="$root/.claude/scripts/plan-cutover.sh"
+    migrate="$root/.claude/scripts/plan-migrate.sh"
+    # Evaluate each consumer in its own bash -c so sourcing cutover then migrate
+    # in one shell does not collide on their readonly IMPORT/RESOLVE vars.
+    consumer_ok() {
+        local script="$1" sample="$2"
+        bash -c 'source "$1"; is_schedulable_label "$2"' _ "$script" "$sample"
+    }
+
+    local accept reject sample
+    accept=(
+        "2026-07-28-a-fixture-plan"
+        "2026-07-30-land-path-hardening"
+        "2026-01-01-x"
+    )
+    reject=(
+        "PlanBorrowedWitnessUpgrades-DRAFT"
+        "2026-07-28-trailing-"
+        "2026-07-28--double"
+        "not-a-date"
+        "Plan3.8"
+        ""
+    )
+    for sample in "${accept[@]}"; do
+        bash "$SCRIPT" emit slug "$sample" >/dev/null
+        consumer_ok "$cutover" "$sample"
+        consumer_ok "$migrate" "$sample"
+    done
+    for sample in "${reject[@]}"; do
+        run bash "$SCRIPT" emit slug "$sample"
+        [ "$status" -ne 0 ]
+        run consumer_ok "$cutover" "$sample"
+        [ "$status" -ne 0 ]
+        run consumer_ok "$migrate" "$sample"
+        [ "$status" -ne 0 ]
+    done
+}

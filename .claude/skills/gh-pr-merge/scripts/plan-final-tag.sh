@@ -207,6 +207,42 @@ if [[ ! -f "$PLAN_FILE" ]]; then
     exit 1
 fi
 
+# stamp_landed_label <bug-id> <version> — idempotent plan→tag label write
+# (Plan 2026-07-30-land-path-hardening Phase 5 / c43fb6b). Remove every prior
+# `landed:*` label that is not the target, then add the target if missing — so a
+# re-stamp (or a drift correction to a new version) never accumulates duplicate
+# `landed:` labels. Uses with_gitbug_lock for the write-retry wrapper (same recipe
+# as plan-bug.sh's landed: writer) under with_store_lock for the store flock.
+stamp_landed_label() {
+    local bug_id="$1" version="$2"
+    local landed_label prior has_target=false
+    landed_label="$(bash "$REPO/.claude/scripts/plan-labels.sh" emit landed "$version")" ||
+        {
+            echo "Error: '$version' is not a valid semver for a landed: label" >&2
+            return 1
+        }
+    # Read current landed:* labels under the store lock (git-bug 0.10.1 read path).
+    local priors=()
+    while IFS= read -r prior; do
+        [[ -n "$prior" ]] && priors+=("$prior")
+    done < <(
+        with_store_lock git bug bug show "$bug_id" --format json 2>/dev/null |
+            jq -r '.labels[]? | select(startswith("landed:"))' || true
+    )
+    for prior in "${priors[@]+"${priors[@]}"}"; do
+        if [[ "$prior" == "$landed_label" ]]; then
+            has_target=true
+            continue
+        fi
+        # Drop stale/duplicate landed: labels before writing the target.
+        with_store_lock with_gitbug_lock git bug bug label rm "$bug_id" "$prior" || true
+    done
+    if [[ "$has_target" != true ]]; then
+        with_store_lock with_gitbug_lock git bug bug label new "$bug_id" "$landed_label" || true
+    fi
+    return 0
+}
+
 # --- --stamp-landed: write the plan→tag binding, then exit (no is-final path) ---
 # The plan→tag binding lives in TWO places after cutover (D7): the `landed:` label
 # on the plan-bug (authoritative) and the `> **Landed:**` file header (the
@@ -217,12 +253,7 @@ if [[ "$STAMP_LANDED" == true ]]; then
     landed_source="$(sed -n 's/^SOURCE=//p' <<<"$resolve")"
     landed_bug_id="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$resolve")"
     if [[ "$landed_source" == "gitbug" && -n "$landed_bug_id" ]]; then
-        landed_label="$(bash "$REPO/.claude/scripts/plan-labels.sh" emit landed "$VERSION")" ||
-            {
-                echo "Error: '$VERSION' is not a valid semver for a landed: label" >&2
-                exit 1
-            }
-        with_store_lock git bug bug label new "$landed_bug_id" "$landed_label" >/dev/null 2>&1 || true
+        stamp_landed_label "$landed_bug_id" "$VERSION" || exit 1
     fi
     stamp_landed "$PLAN_FILE" "$VERSION"
     echo "LANDED_STAMPED=${VERSION}"

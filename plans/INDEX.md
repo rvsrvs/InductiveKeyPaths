@@ -35,3 +35,5 @@
 | [2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity](2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity.md) | Scripted, master-safe PR landing & bot commit identity | 0.3.11 | complete | [0.3.11](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.11) |
 | [2026-07-29-verified-git-bug-store-migration-and-mechanical-land](2026-07-29-verified-git-bug-store-migration-and-mechanical-land.md) | Verified git-bug store migration & mechanical land | 0.3.13 | complete | [0.3.13](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.13) |
 | [2026-07-30-coding-standards-split](2026-07-30-coding-standards-split.md) | coding-standards split | 0.3.14 | complete | [0.3.14](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.14) |
+| [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | — (pending) | in-progress | — |
+| [2026-07-30-land-path-hardening](2026-07-30-land-path-hardening.md) | Land-path hardening | 0.3.15 | complete | [0.3.15](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.15) |

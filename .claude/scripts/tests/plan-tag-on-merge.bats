@@ -66,6 +66,10 @@ setup_repo() {
     "$REAL_GIT" -C "$TMP" add merged.txt
     "$REAL_GIT" -C "$TMP" commit -q -m "squash merge of the fixture plan"
     MERGE_SHA="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    # origin/master must include the merge commit so the Phase 4 post-tag
+    # ancestry assertion (merge-base --is-ancestor <tag> origin/master) holds —
+    # after a real squash-merge, origin/master is at (or ahead of) MERGE_SHA.
+    "$REAL_GIT" -C "$TMP" update-ref refs/remotes/origin/master "$MERGE_SHA"
     # A worktree-like branch to run from, so the script has a symbolic HEAD to restore.
     "$REAL_GIT" -C "$TMP" checkout -q -b wt/fixture
 
@@ -318,4 +322,54 @@ assert_all_pushes_are_tag_refs() {
     [[ "$out" == *"STATUS=tagged"* ]]
     [[ "$out" == *"exited 3"* ]]
     [[ "$out" == *"not to be trusted"* ]]
+}
+
+# =========================================================================
+# POST-TAG ASSERTION — tag == MERGE_COMMIT ∧ ancestor of origin/master
+# (Plan 2026-07-30-land-path-hardening Phase 4 / D4 / 14a41a0)
+# =========================================================================
+
+@test "post-tag assertion: tag on merge commit that is ancestor of origin/master → pass" {
+    setup_repo
+    write_plan "$SLUG" patch
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover
+    st=$status
+    out="$output"
+    # tag identity: points at MERGE_SHA (capture both before teardown unsets them)
+    expected_merge="$MERGE_SHA"
+    tag_sha="$("$REAL_GIT" -C "$TMP" rev-list -n1 0.3.11 2>/dev/null || true)"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"STATUS=tagged"* ]]
+    [ "$tag_sha" = "$expected_merge" ]
+}
+
+@test "post-tag assertion: orphaned merge commit (not ancestor of origin/master) → HALT" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # Build an orphaned tip: a commit off origin/master that gh will report as the
+    # mergeCommit. origin/master stays at the real squash-merge; the orphan is not
+    # an ancestor of origin/master, so the post-tag ancestry assertion must HALT
+    # and leave no release tag.
+    "$REAL_GIT" -C "$TMP" checkout -q --detach "$MERGE_SHA"
+    "$REAL_GIT" -C "$TMP" checkout -q -b orphaned
+    echo orphaned >"$TMP/orphaned.txt"
+    "$REAL_GIT" -C "$TMP" add orphaned.txt
+    "$REAL_GIT" -C "$TMP" commit -q -m "orphaned branch tip (not on master)"
+    ORPHAN_SHA="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
+    "$REAL_GIT" -C "$TMP" checkout -q wt/fixture
+    GH_MERGE="$ORPHAN_SHA"
+    export GH_MERGE
+    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover
+    st=$status
+    out="$output"
+    # push may have been attempted by tag-release before the post-assert rolled it
+    # back; the local tag must not survive, and STATUS=tagged must not be reported.
+    stray_tag="$("$REAL_GIT" -C "$TMP" tag --list 0.3.11 | wc -l | tr -d ' ')"
+    teardown_repo
+    [ "$st" -eq 1 ]
+    [[ "$out" == *"post-tag assertion FAILED"* ]]
+    [[ "$out" == *"not an ancestor"* ]]
+    [[ "$out" != *"STATUS=tagged"* ]]
+    [ "$stray_tag" -eq 0 ]
 }

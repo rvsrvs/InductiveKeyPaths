@@ -62,16 +62,22 @@
 set -euo pipefail
 
 # --- grammar fragments ------------------------------------------------------
-# A phase-slug is a lowercase kebab token (also the slug used in phase/ labels).
-readonly PHASE_SLUG_RE='^[a-z0-9]+(-[a-z0-9]+)*$'
-# A plan slug is the Plan 3.8 date-slug: YYYY-MM-DD-<kebab>.
-readonly DATE_SLUG_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$'
-# A semver X.Y.Z (no pre-release / build metadata — release tags never carry it).
-readonly SEMVER_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
-# The four phase states (D4 status lattice values + the orthogonal blocked flag).
-readonly PHASE_STATES='not-started in-progress complete blocked'
-# The write-once header that opens every phase comment. `deps` may be empty.
-readonly HEADER_RE='^<!-- node: ([a-z0-9]+(-[a-z0-9]+)*) --><!-- deps: ([a-z0-9,-]*) -->$'
+# Sourceable: plan-cutover.sh / plan-migrate.sh `source` this file for
+# DATE_SLUG_RE (Plan 2026-07-30-land-path-hardening Phase 6 / 2b206ff). Guard
+# redefinition so a second source in one shell is a no-op on the readonlys.
+if [[ -z "${PLAN_LABELS_GRAMMAR_SOURCED:-}" ]]; then
+    # A phase-slug is a lowercase kebab token (also the slug used in phase/ labels).
+    readonly PHASE_SLUG_RE='^[a-z0-9]+(-[a-z0-9]+)*$'
+    # A plan slug is the Plan 3.8 date-slug: YYYY-MM-DD-<kebab>.
+    readonly DATE_SLUG_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$'
+    # A semver X.Y.Z (no pre-release / build metadata — release tags never carry it).
+    readonly SEMVER_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
+    # The four phase states (D4 status lattice values + the orthogonal blocked flag).
+    readonly PHASE_STATES='not-started in-progress complete blocked'
+    # The write-once header that opens every phase comment. `deps` may be empty.
+    readonly HEADER_RE='^<!-- node: ([a-z0-9]+(-[a-z0-9]+)*) --><!-- deps: ([a-z0-9,-]*) -->$'
+    PLAN_LABELS_GRAMMAR_SOURCED=1
+fi
 
 die() {
     echo "Error: $1" >&2
@@ -226,4 +232,8 @@ main() {
     esac
 }
 
-main "$@"
+# CLI entry only when executed; when sourced (for DATE_SLUG_RE / grammar) the
+# functions and readonlys load and control returns to the caller (Phase 6).
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi
