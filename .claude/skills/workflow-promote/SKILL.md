@@ -27,7 +27,7 @@ bash .claude/skills/skill-review/scripts/decision-signals.sh <skill-name>
 ```
 
 The detector scans for the five decision signals of
-`coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.2 (durable state across
+`coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.2 (durable state across
 steps, explicit-branch dependence, repair-route-on-failure, human-review gate, audit-trail
 need) and prints a `RECOMMENDATION` of `promote` / `extract` / `keep`. It is **advisory,
 never blocking** (D3): weigh it, do not obey it. A `promote` recommendation with agent

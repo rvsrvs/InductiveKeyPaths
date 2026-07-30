@@ -181,6 +181,59 @@
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
 
+## [Plan (coding-standards split) — Phase 14] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Land the plan with a land-time-computed **minor** version tag on the master merge commit.
+
+### Changed
+
+- `plans/2026-07-30-coding-standards-split.md` — marked the Phase 14 "Working tree clean" checklist item `[x]` (the only Phase-14 item satisfiable before the merge).
+
+### Build
+
+- N/A — tooling/meta phase; no Swift source, `Package.swift`, or public API touched. Verified by: `git status --porcelain` reports a clean working tree; `markdownlint-cli2` clean on the changed markdown. Assumptions (conservative, unattended run per the task exceptions — Step 6 skipped, Step 14 delegated): (1) Phase 14 is the plan's land phase whose substantive Steps (2–4: compute the minor bump from origin's max tag, stamp the `> **Landed:** X.Y.Z` header + `plan:` tag trailer, fill the `plans/INDEX.md` Version column, tag the master merge commit) are the land ceremony the orchestrating workflow performs after the maintainer merges — the task instructions explicitly delegate all push/PR/merge/tag work, so this phase authors no source or content artifact and hard-codes no version; (2) accordingly the three land-outcome checklist items are left `[ ]` because they become true only at land, and only the pre-merge-verifiable "Working tree clean" item is marked `[x]`; (3) no stash from a prior Phase-14 attempt was found (resume check empty), so this ran fresh.
+
+## [Plan (coding-standards split) — Phase 13] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Update project documentation and the skill-configuration tables to reflect the reorganized `coding-standards` hub, run the context-efficiency and skill-review audits, and record the CHANGELOG entry.
+
+### Changed
+
+- `.claude/PROJECT.md` — rewrote the `coding-standards` Skill-Configuration row from the old flat `references/NN-*.md` series to the hub model: `SKILL.md` is a navigation map routing each file-format/task to one per-format hierarchy under `references/` (`swift/{core,embedded,ui,macros,testing}`, `bash/`, `workflow/`, `context/`, `governance/`), each numbered locally from `01`; recorded the WHEN-scoped broadened description (D9), the once-shared `governance/` trailers (D10), and the net-new scripting-language policy + its guard + hook. Added a "scripting-language policy guard" roster block documenting `check-scripting-language-policy.sh` (git-commit non-Swift gate) and the `block-scripting-language-policy.sh` `PreToolUse` hook (D5). Repointed two stale "ref 19" shorthands in the `skill-review`/`learning-capture` rows to `references/context/02-VerificationLoops.md`.
+- `CLAUDE.md` — repointed the last stale coding-standards citation (the `MacroTesting` recording note) from the flat `10-Recording.md` to `coding-standards → references/swift/testing/02-MacroTesting/10-Recording.md`.
+
+### Build
+
+- N/A — tooling/meta phase; no Swift source, `Package.swift`, or public API touched. Verified by: `skill-review` on `coding-standards` is SDO/description-green (third-person WHEN-only, 459 chars, no nuance clauses — design-doc criterion 8); `check-doc-links.sh` green; `check-agents-claude-sync.sh` green; `markdownlint-cli2` clean on the changed markdown. Assumptions (conservative, unattended run per the task exceptions — Step 6 skipped, Step 14 delegated): (1) the git history for this branch was interactively squashed by a prior interaction, so Phases 1–12 appear as one commit in `git log` though every phase's tree content and CHANGELOG entry are intact — Phase 13 builds on the present clean tree rather than trying to un-squash; (2) the skill-review `UNREFERENCED_RESOURCES` signal is a heuristic false-positive here (leaf reference files are reachable via the two-hop map→`README.md`→file navigation the hub design intends, confirmed per subtree), not an orphan defect; (3) 13 pre-existing vale `AmbiguousRefs` errors in reference files moved verbatim via `git mv` are left as-is (rewriting them would breach the plan's verbatim-preservation contract and Non-Goals) and filed as out-of-scope bug `ef0ca27`; (4) CLAUDE.md at 177 lines exceeds the context-review 100-line ceiling, but that is the pre-existing tracked finding `f4f3fc5` the plan directs to note-not-fix, and Phase 13 added only one line (a wrapped citation).
+
+## [Plan (coding-standards split) — Phase 12] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Rewrite every old `references/NN-*.md` citation across the repo to its new per-format subtree path (D6) — no redirect stubs — so a repo-wide grep for an old path returns empty and all doc-integrity gates are green.
+
+### Added
+
+- `.claude/skills/coding-standards/scripts/sweep-references-citations.sh` — a bash-5 (`#!/opt/homebrew/bin/bash`), `shellcheck`/`shfmt`-clean one-shot migration script carrying the authoritative old→new path map (most-specific-first, anchored to the literal `references/` prefix). It scans every tracked `*.md`, `*.sh`, `*.bats`, and `*.js` file (criterion 6 is a repo-wide grep, so comment citations in scripts/tests/workflows are swept too), rewrites only the path token, and truncates each file in place so byte/newline layout is preserved. It excludes the two files that name old paths as the sweep's own specification (this plan file; the design spec) and itself.
+
+### Changed
+
+- Repo-wide citation sweep across 32 files — every old flat `references/NN-*.md` coding-standards path rewritten to its new subtree path: skills (21 `SKILL.md`/`references/*.md`), `.claude/PROJECT.md`, `CLAUDE.md`, three landed `plans/2026-07-27-*.md`, `CHANGELOG.md`, and four non-markdown citers (`context-review/scripts/context-size.sh`, `context-review/tests/context-size.bats`, `route-verify/scripts/assert-route.sh`, `skill-review/scripts/decision-signals.sh`, `.claude/workflows/plan-review.js`). Only the path token changed; surrounding wording and internal `§NN.x` section anchors (the moved files kept their section numbering verbatim) are preserved.
+- `.claude/skills/for-each/references/swift-coding-standards-template.md` — the wrapped, comma-listed reference paths in the subagent-prompt code block were rewritten coherently to full new subtree paths (`swift/core/…`, `swift/embedded/`, `swift/macros/`) and the `test` target repointed from the old quick-reference to `swift/testing/01-General.md`, since a mechanical prefix-only sweep would have left the continuation tokens inconsistent.
+- `AGENTS.md` — added the four `.worktrees/slot1`–`slot4` → `wt/slot1`–`wt/slot4` rows to the worktree→branch table so it matches `CLAUDE.md` (pre-existing drift on `origin/master`; fixed here because Phase 12's `check-agents-claude-sync.sh` gate must be green and this phase touches `CLAUDE.md`).
+- `CHANGELOG.md` — added a blank line between the Phase 8 (GADT) Build list and the Phase 11 heading, fixing a pre-existing MD032/MD022 defect in the immediately-preceding entry that the commit lint gate flags on the staged set.
+
+### Build
+
+- N/A — tooling/meta phase; no Swift source, `Package.swift`, or public API touched. Verified by: a repo-wide `git grep` for any old `references/NN-*.md` path returns empty (design-doc criterion 6); `check-doc-links.sh` green; `check-agents-claude-sync.sh` green; `markdownlint-cli2` clean on the 28 changed markdown files; `shellcheck` + `shfmt -i 4 -ci` clean on the sweep script and every touched `.sh`; `node --check` clean on the touched `plan-review.js`. Assumptions (conservative, unattended run per the task exceptions — Step 6 skipped, Step 14 delegated): (1) "old citation" per criterion 6 means a path token bearing the literal `references/` prefix; bare filename shorthands (a wrapped `98-Appendices.md` continuation, a `05`↔`17` cross-link note) that never carried the prefix were never criterion-6 targets and are left as accurate historical records; (2) the current plan file `2026-07-30-coding-standards-split.md` and the design spec `2026-07-29-coding-standards-split-design.md` are excluded from the sweep because their old-path occurrences are the sweep's Consumes/Produces specification, not live pointers — rewriting them would make the spec self-referential and false; (3) the pre-existing AGENTS.md worktree-table drift and the pre-existing Phase 8/11 CHANGELOG blank-line defect were fixed in place (rather than deferred) because both live in files this phase must stage and both block a mandated Phase-12 gate; each is a trivial structural fix, not a content change.
+
 ## [Plan (existential-free zero-heap GADT) — Phase 8] — 2026-07-30
 
 ### Context
@@ -345,6 +398,217 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 ### Build
 
 - Clean build ✓ — `BuildProject` (build-for-testing) reports zero errors and zero warnings; all 272 tests pass, including every `@GADT` MacroTesting expansion suite for the six families (no snapshot re-recording needed — the macro reads the marker syntactically, so no expansion printed the removed members).
+
+## [Plan (coding-standards split) — Phase 11] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Codify the one interpreter/scripting-language policy (three facets — bash-5 only; JavaScript harness-only; no Python/Perl) as prose hard rules plus a `CLAUDE.md` hard-constraint line, and enforce it with a single deterministic guard wired into **both** the `git-commit` non-Swift gate **and** a `PreToolUse` hook (D5; B10 `e5624a2`).
+
+### Added
+
+- `.claude/scripts/check-scripting-language-policy.sh` (bash-5) — the deterministic policy guard. Over a file set (git-commit's staged set, or the tracked repo minus generated/vendored prune prefixes) it fails on: a shell script missing the `#!/opt/homebrew/bin/bash` shebang; a `.js` outside `.claude/workflows/`; a tracked `.py`/`.pl`. The interpreter set is a single `EXTRA_INTERP` array so the guard extends (e.g. Ruby) without restructuring.
+- `.claude/hooks/block-scripting-language-policy.sh` — the `PreToolUse` hook (modeled on `block-master-push.sh`). Denies an Edit/Write to a non-harness `.js` and a Bash `python`/`python3`/`perl` invocation at authoring time; registered in `.claude/settings.json` under an `Edit|Write|MultiEdit|Bash` matcher.
+- `.claude/scripts/tests/check-scripting-language-policy.bats` (13 tests) and `.claude/scripts/tests/block-scripting-language-policy.bats` (12 tests) — assert the guard fails on planted `.js`/`.py`/`.pl`/missing-shebang, passes on a clean tree and the whole authored repo (docs/ pruned), and the hook denies/allows the full matrix. Both wired into `.claude/scripts/tests/run-tests.sh`.
+
+### Changed
+
+- `.claude/skills/git-commit/SKILL.md` — new **Step 6b (always)** runs the guard over the staged ACM set on every commit; the non-Swift routing sentence updated to run 6b unconditionally.
+- `.claude/skills/coding-standards/references/bash/01-ScriptDevelopment.md` — new §5.1.5 documents the three-facet policy and its enforcement; §5.1.4's stale `references/17-…` link repointed to `../workflow/01-…`. `bash/README.md` and `workflow/README.md` + `workflow/01-WorkflowRouteDiscipline.md` §17.7 updated from "lands in Phase 11" future-tense to the shipped guard/hook.
+- `CLAUDE.md` + `AGENTS.md` — a matching **Scripting-language policy** hard-constraint block added to both; `.claude/scripts/check-agents-claude-sync.sh` gains the `Scripting-language policy` marker so the two files must keep it in sync.
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `shellcheck --severity=style` + `shfmt -i 4 -ci` clean on the guard and hook; both new bats suites green (25 tests); `script-review` PASS (no Must/Should-fix). `markdownlint`, `vale` (0 errors), `check-doc-links.sh`, and `check-agents-claude-sync.sh` all green. Dogfood: the whole authored repo passes the guard. Assumptions (unattended run): (a) `docs/` — the generated Swift-DocC static site (DocC-Render vendor `.js` bundles) — is pruned from the default whole-repo scan since the policy governs authored code, not build output; an explicit path argument is still checked literally (both behaviors tested); (b) the hook's `set -euo pipefail` sits after its doc-comment header, matching the sibling `block-master-push.sh` convention. No matching WIP stash existed at start (`git stash list` grep returned nothing); proceeded fresh.
+
+## [Plan (coding-standards split) — Phase 10] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Move the cross-cutting governance (exception process + `97`/`98`/`99` trailers) into a single `governance/` subtree referenced once by the hub, renumbered locally from `01` (D10; B8 `4ef5726`).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/` — the four flat governance files `git mv`'d into `governance/` (history preserved), renumbered locally from `01` (D2): `12-ExceptionProcess.md` → `governance/01-ExceptionProcess.md`, `97-References.md` → `governance/02-References.md`, `98-Appendices.md` → `governance/03-Appendices.md`, `99-RevisionHistory.md` → `governance/04-RevisionHistory.md`. All four are pure 100%-renames (`R100`) — content moved verbatim per the plan's verbatim-move contract (Non-Goals); only the file paths and local numbering changed. This clears the last flat `NN-*.md` files from the `references/` root, which now contains **only** the per-format subtrees (`bash/`, `context/`, `governance/`, `swift/`, `workflow/`) — design-doc criterion 1.
+- `.claude/skills/coding-standards/references/governance/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing the four moved files (`01`–`04`). `SKILL.md` already routes exception requests + trailers to `governance/README.md` and links `governance/` from its Step-2 navigation map (authored against the target layout in Phase 1); no `SKILL.md` change needed.
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link); `markdownlint` clean on all five changed files (`--config .markdownlint.json` to bypass the `.worktrees/**` runner ignore). `vale` reports 1 error + 1 warning + 1 suggestion, **all** on `03-Appendices.md` (L72 AmbiguousRefs, L22 LeadIns, L3 Imperative) — pre-existing prose findings on byte-identical verbatim-renamed content, already tracked by out-of-scope bug `6ddaccd`; not fixed here because Non-Goals forbid rewriting the verbatim-moved content, and the `git-commit` vale gate excludes pure renames (`--diff-filter=ACM` drops `R`). The only modified (non-rename) file, `governance/README.md`, is vale-clean. Assumptions (unattended run): (a) local numbering assigned in original trailer order `01`–`04`; (b) "Hub references `governance/` exactly once" read as the single Step-2 navigation-map row being governance's one map reference — the pre-existing "Exception process" prose section (baseline content, not a Phase-1 scaffold addition) was kept to preserve the Unchanged-Behaviors exception-process contract. No matching WIP stash existed at start (`git stash list` grep returned nothing); proceeded fresh.
+
+## [Plan (coding-standards split) — Phase 9] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Separate the LLM/context-engineering/markdown meta-standards into their own reference hierarchy — `context/`, renumbered locally from `01` (B3 `82de716`).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/` — `18-ContextEngineering.md` `git mv`'d into `context/01-ContextEngineering.md` and `19-VerificationLoops.md` into `context/02-VerificationLoops.md` (history preserved), renumbered locally from `01`/`02` (D2). Content moved verbatim (`git mv` preserves history); only the file paths and local numbering changed — no rule content rewritten. The files' internal `18.x`/`19.x` section numbering and their in-page anchor ToCs are retained verbatim per the plan's verbatim-move contract; §-anchor renumbering to local `01.x`/`02.x` is batched into the Phase 12 repo-wide sweep (D7).
+- `.claude/skills/coding-standards/references/context/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing `01-ContextEngineering.md` and `02-VerificationLoops.md`. `SKILL.md` already routes skill/`CLAUDE.md`/markdown/context authoring to `context/README.md` (authored against the target layout in Phase 1); no `SKILL.md` change needed. The bare-mention prose citations of the old `18-…`/`19-…` paths (and the many `§18.5`/`§19.x` mentions across skills and plans) are not resolvable relative `*.md` links and are batched into the Phase 12 repo-wide sweep (D7).
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link — the only markdown links in the moved files are their in-page anchor ToCs, unaffected by the move); `markdownlint` clean on the three changed files; `vale` reports 0 errors/warnings/suggestions on all three (no deferred prose bug this phase). Assumption (unattended run): both files were kept as single verbatim documents with their `18.x`/`19.x` internal numbering intact (the Phase 12 sweep renumbers uniformly to local `01.x`/`02.x`), rather than pre-emptively renumbering here. No matching WIP stash existed at start (`git stash list` grep returned nothing); proceeded fresh.
+
+## [Plan (coding-standards split) — Phase 8] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Separate workflow/JavaScript standards into their own reference hierarchy — `workflow/`, renumbered locally from `01` — and add the JavaScript-is-harness-only hard-rule prose (the deterministic guard lands in Phase 11) (B2 `cbd3eee`).
+
+### Added
+
+- `.claude/skills/coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` § 17.7 "JavaScript Is Harness-Only" — net-new prose hard rule: JavaScript is used only for Workflow-tool harness code under `.claude/workflows/*.js`; any other `.js` (or a `node` one-off, or a `.js` in a skill's `scripts/`) is prohibited — HALT and request a `governance/` exception. Cross-references the bash-5 mechanism-scripting mandate and the Phase 11 guard (`check-scripting-language-policy.sh` + `PreToolUse` hook) that mechanizes it. Added the matching § 17.7 ToC row and renumbered the trailing "Related Documents" section 17.7 → 17.8 (both new anchors verified).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/` — `17-WorkflowRouteDiscipline.md` `git mv`'d into `workflow/01-WorkflowRouteDiscipline.md` (history preserved), renumbered locally from `01` (D2). Kept as a single `01` file (one coherent workflow-route-discipline document, not unwieldy). Route-discipline content moved verbatim; only the file path, the intra-file Purpose self-reference (`17-…` → `01-…`), the local numbering, and the net-new § 17.7 changed. The internal `17.x` section numbering is retained verbatim per the plan's verbatim-move contract; §-anchor renumbering to local `01.x` is batched into the Phase 12 repo-wide sweep (D7).
+- `.claude/skills/coding-standards/references/workflow/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing `01-WorkflowRouteDiscipline.md` (now covering the JS-harness-only rule), kept the Phase-11 note that the enforcing guard lands later. `SKILL.md` already routes `.claude/workflows/*.js` to `workflow/README.md` (authored against the target layout in Phase 1); no `SKILL.md` change needed. The bare-mention prose citations of the old `17-WorkflowRouteDiscipline.md` path elsewhere in the repo are not resolvable relative `*.md` links and are batched into the Phase 12 repo-wide sweep (D7).
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link; the net-new `../bash/01-ScriptDevelopment.md` link resolves); `markdownlint` clean on the two changed files; `vale` reports 0 errors/warnings/suggestions on both (no deferred prose bug this phase, unlike the verbatim-move siblings). Assumption (unattended run): the net-new § 17.7 prose was numbered as `17.7`/`17.8` to sit consistently with the file's retained `17.x` section numbering (which the Phase 12 sweep renumbers uniformly to local `01.x`), rather than pre-emptively renumbering just the new section. No matching WIP stash existed at start (`git stash list` grep returned nothing); proceeded fresh.
+
+## [Plan (coding-standards split) — Phase 7] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Separate Bash/shell-script standards into their own reference hierarchy — `bash/`, renumbered locally from `01` (B1 `b2ce1b4`).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/` — `05-ScriptDevelopment.md` `git mv`'d into `bash/01-ScriptDevelopment.md` (history preserved), renumbered locally from `01` (D2). Kept as a single `01` file (not split into topic files) since it is one coherent script-standards document, not unwieldy (Phase 7 Step 1 default). Content moved verbatim (`git mv` preserves history); only the file path and local numbering changed — no rule content rewritten. The one intra-file self-reference in the Purpose section (`05-ScriptDevelopment.md` → `01-ScriptDevelopment.md`) was updated so the file names itself correctly.
+- `.claude/skills/coding-standards/references/bash/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing `01-ScriptDevelopment.md`, kept the Phase-11 note that the bash-5 scripting-language-policy prose is added later. `SKILL.md` already routes `.sh` scripts to `bash/README.md` (authored against the target layout in Phase 1); no `SKILL.md` change needed. The two bare-mention prose citations of `05-ScriptDevelopment.md` (in `17-WorkflowRouteDiscipline.md` and `18-ContextEngineering.md`) are not resolvable relative `*.md` links and are batched into the Phase 12 repo-wide sweep (D7).
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link); `markdownlint` clean on the two changed files. `vale` reports 2 warnings + 2 suggestions in `01-ScriptDevelopment.md` (line 32 Filler; line 75 + line 389 Imperative; line 100 LeadIns) — all present verbatim in the committed original and NOT fixed here because the plan's Non-Goals forbid rewriting standards content ("rules move verbatim"); deferred as out-of-scope bug `e0c6a5d` (sibling of Phase 2's `86b6a53`, Phase 3's `a2ed430`, Phase 4's `c631706`, Phase 6's `e543945`).
+
+## [Plan (coding-standards split) — Phase 6] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Move all of `09-Testing/*` together into `swift/testing/`, keeping macro-testing and snapshot-recording co-located with general Swift Testing standards (D8; umbrella `4f5fade`).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/` — all three testing files `git mv`'d together into `swift/testing/` (history preserved): `09-Testing/01-General.md` → `swift/testing/01-General.md`, `09-Testing/02-MacroTesting.md` → `swift/testing/02-MacroTesting.md`, `09-Testing/02-MacroTesting/10-Recording.md` → `swift/testing/02-MacroTesting/10-Recording.md`. The top-level numbering was already contiguous `01`/`02`, so it is preserved (no renumber needed); the nested `02-MacroTesting/` directory name and the `10-Recording.md` filename are preserved verbatim so the recording sub-file mirrors the original layout (D8). The old `09-Testing/` directory tree is removed. Content moved verbatim (`git mv` preserves history); only file paths changed — no rule content rewritten. The intra-file link `[10-Recording.md](02-MacroTesting/10-Recording.md)` in `02-MacroTesting.md` still resolves under the preserved nesting (no fix needed).
+- `.claude/skills/coding-standards/references/swift/testing/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing `01-General.md` and `02-MacroTesting.md` plus the nested `02-MacroTesting/10-Recording.md` recording sub-file. `SKILL.md` already routes `.swift` tests to `swift/testing/` and routes macro-testing there via Step-1 capability detection (authored against the target layout in Phase 1); no `SKILL.md` change needed.
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link); `markdownlint` clean on the four changed `swift/testing/` files. `vale` reports 1 pre-existing error-level finding (`02-MacroTesting.md:3` AmbiguousRefs "this document") plus 1 LeadIns warning (`:20`) and 1 Imperative suggestion (`01-General.md:70`) — all present verbatim in the committed originals (confirmed against pre-move HEAD) and NOT fixed here because the plan's Non-Goals forbid rewriting standards content ("rules move verbatim"); deferred as out-of-scope bug `e543945` (sibling of Phase 2's `86b6a53`, Phase 3's `a2ed430`, Phase 4's `c631706`). Assumption (unattended): the already-contiguous top-level `01`/`02` numbering and the `02-MacroTesting/` nested dir name were preserved rather than renumbered, matching the macros-subtree precedent where the nested directory kept its original name.
+
+## [Plan (coding-standards split) — Phase 5] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Populate `swift/ui/` with real SwiftUI standards sourced from Apple's `xcode-integration:swiftui-specialist` guidance — the plan's one net-new Swift content, scoped to standards altitude (B6 `624ed0f`).
+
+### Added
+
+- `.claude/skills/coding-standards/references/swift/ui/01-ViewStructure.md` … `07-SoftDeprecatedAPIs.md` — seven new SwiftUI standards files, numbered locally from `01`, authored from the `swiftui-specialist` references (each file cites its source): `01-ViewStructure` (factor sections as `View` types, narrow subview inputs, cheap `init`, no single-child `Group`), `02-DataFlow` (narrow value-type inputs, `@State`/`@Observable`/`@MainActor`, `Equatable` properties, observation granularity, row inputs, `.onChange` isolation, KeyPath bindings, `@Entry`), `03-Environment` (no closures in custom keys, stable defaults, high-frequency values out of the environment, deleting unused reads), `04-Animatable` (`@Animatable` macro, `@AnimatableIgnored`, when to hand-write `animatableData`), `05-ForEachIdentity` (stable/unique identity, no position-as-id, cheap ids, unary `List` rows, no inline sort/filter), `06-Localization` (literal auto-localization, `#bundle`, `LocalizedStringResource`, interpolation, casing, RTL, translator comments), `07-SoftDeprecatedAPIs` (never introducing soft-deprecated APIs; scoping notices to edited views). Content is at do-this/not-that standards altitude matching sibling `swift/core/`; no tutorial reproduction.
+
+### Changed
+
+- `.claude/skills/coding-standards/references/swift/ui/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing the seven new files, so each is reachable from the `SKILL.md` map (which already links `swift/ui/README.md`, authored against the target layout in Phase 1); no `SKILL.md` change needed.
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link); `markdownlint` clean on the eight changed `swift/ui/` files; `vale --minAlertLevel=error` **clean** (0 errors, 0 warnings, 0 suggestions) — unlike the moved-content phases, this is net-new prose authored to satisfy the prose gate. `skill-review` on `coding-standards`: the hub SKILL.md map and the new files are SDO/vale-clean; the `UNREFERENCED_RESOURCES` signal is the signal script's known flattening of the intentional map-of-READMEs layout (D4), not a Phase-5 regression. Assumption (unattended): the six `swiftui-specialist` topic areas were authored as seven single-concern files (localization and view-structure split from data flow) to keep each at one altitude.
+
+## [Plan (coding-standards split) — Phase 4] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Move Macro development — including the nested `02-SwiftSyntaxCodeGeneration/` Dewey-numbered `4.4.x` files — into its own sub-format hierarchy under Swift, `swift/macros/`, top level renumbered locally from `01` (B7 `4dc5068`).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/` — the macro-development overview and its eight directory files `git mv`'d into `swift/macros/`, top level renumbered locally, contiguous, no gaps (D2): `04-MacroDevelopment.md` → `swift/macros/01-Overview.md`, `04-MacroDevelopment/01-MacroBasics` → `swift/macros/02-MacroBasics`, `02-SwiftSyntaxCodeGeneration` → `swift/macros/03-SwiftSyntaxCodeGeneration`, `02b-SwiftSyntaxBestPractices` → `swift/macros/04-SwiftSyntaxBestPractices`, `03-FormattingStandards` → `swift/macros/05-FormattingStandards`, `04-InliningStandards` → `swift/macros/06-InliningStandards`, `05-MacroLimitations` → `swift/macros/07-MacroLimitations`, `06-FunctionParameterFormatting` → `swift/macros/08-FunctionParameterFormatting`. The nested code-generation subtree `02-SwiftSyntaxCodeGeneration/4.4.1…4.4.8` moved intact to `swift/macros/03-SwiftSyntaxCodeGeneration/`, its `4.4.x` filenames preserved (D8-adjacent — nested tree kept). The old `04-MacroDevelopment/` directory is removed. Content moved verbatim (`git mv` preserves history); only file paths and local numbering changed — no rule content rewritten.
+- `.claude/skills/coding-standards/references/swift/macros/01-Overview.md` — the 14 resolvable relative `*.md` links (Table of Contents + per-chapter "See" links) rewritten from `./04-MacroDevelopment/0N-*.md` to the sibling local paths (`./02-…` … `./08-…`); internal "Chapter 4.x" heading wording left verbatim (the reorg renumbers filenames, not content).
+- `.claude/skills/coding-standards/references/swift/macros/03-SwiftSyntaxCodeGeneration.md` — the eight nested cross-refs rewritten from `./02-SwiftSyntaxCodeGeneration/4.4.x-*.md` to `./03-SwiftSyntaxCodeGeneration/4.4.x-*.md` to track the renamed nested directory.
+- `.claude/skills/coding-standards/references/swift/macros/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing the eight top-level files and noting the preserved nested `03-SwiftSyntaxCodeGeneration/` subtree. `SKILL.md` Step-1 capability detection and the navigation map already route to `swift/macros/` (authored against the target layout in Phase 1); no `SKILL.md` change needed.
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link); `markdownlint` clean on changed markdown. `vale` reports 8 pre-existing error-level findings plus 5 warnings in the moved files (`01-Overview.md` AmbiguousRefs "This document" ×5; `03-SwiftSyntaxCodeGeneration.md` LeadIns; `4.4.6-Rationale.md`/`4.4.7-…Prohibited.md` AmbiguousRefs "the relevant"; `07-MacroLimitations.md` LeadIns ×2 + AmbiguousRefs "the above"; `08-FunctionParameterFormatting.md` LeadIns ×2) — all present verbatim in the committed originals and NOT fixed here because the plan's Non-Goals forbid rewriting standards content ("rules move verbatim"); deferred as out-of-scope bug `c631706` (sibling of Phase 2's `86b6a53` and Phase 3's `a2ed430`).
+
+## [Plan (coding-standards split) — Phase 3] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Move Embedded Swift into its own sub-format hierarchy under Swift — `swift/embedded/`, renumbered locally from `01` (B5 `13af9a4`).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/` — the Embedded Swift overview and its four restriction chapters `git mv`'d into `swift/embedded/` and renumbered locally, contiguous, no gaps (D2): `03-EmbeddedSwift.md` → `swift/embedded/01-Overview.md`, `03-EmbeddedSwift/01-TypeRestrictions` → `swift/embedded/02-TypeRestrictions`, `03-EmbeddedSwift/02-RuntimeRestrictions` → `swift/embedded/03-RuntimeRestrictions`, `03-EmbeddedSwift/03-TypeSystemRestrictions` → `swift/embedded/04-TypeSystemRestrictions`, `03-EmbeddedSwift/04-AdvancedRestrictions` → `swift/embedded/05-AdvancedRestrictions`. The nested `03-EmbeddedSwift/` directory is removed; the subtree is now flat. Content moved verbatim (`git mv` preserves history); only file paths and local numbering changed — no rule content rewritten.
+- `.claude/skills/coding-standards/references/swift/embedded/01-Overview.md` — the eight resolvable relative `*.md` links (Table of Contents + per-chapter "See" links) rewritten from `./03-EmbeddedSwift/0N-*.md` to the sibling `./0M-*.md` local paths; internal section-number headings (`3.1`…`3.4`) left verbatim (the reorg renumbers filenames, not content).
+- `.claude/skills/coding-standards/references/swift/embedded/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing the five moved files. `SKILL.md` Step-1 capability detection already routes to `swift/embedded/` (authored against the target layout in Phase 1); no `SKILL.md` change needed.
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link); `markdownlint` clean on changed markdown. `vale` reports 1 pre-existing error-level finding (`01-Overview.md:45` AmbiguousRefs "This document") plus 2 LeadIns warnings (`:4`, `:16`) — all present verbatim in the committed original `03-EmbeddedSwift.md` and NOT fixed here because the plan's Non-Goals forbid rewriting standards content ("rules move verbatim"); deferred as out-of-scope bug `a2ed430` (sibling of Phase 2's `86b6a53`).
+
+## [Plan (coding-standards split) — Phase 2] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Establish the base of the Swift hub — move the core-Swift references into `swift/core/`, renumbered locally from `01` (B4 `ce5a3ec`).
+
+### Changed
+
+- `.claude/skills/coding-standards/references/` — six core-Swift references `git mv`'d into `swift/core/` and renumbered locally, contiguous, no gaps (D2): `01-QuickReference` → `swift/core/01-QuickReference`, `02-CodeOrganization` → `swift/core/02-CodeOrganization`, `06-TypeSafety` → `swift/core/03-TypeSafety`, `07-MemoryManagement` → `swift/core/04-MemoryManagement`, `08-ErrorHandling` → `swift/core/05-ErrorHandling`, `13-SyntaxTargetOrganization` → `swift/core/06-SyntaxTargetOrganization`. Content moved verbatim (`git mv` preserves history); only file paths and local numbering changed — no rule content rewritten.
+- `.claude/skills/coding-standards/references/swift/core/README.md` — replaced the Phase-1 placeholder line with a Contents table indexing the six moved files.
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `check-doc-links.sh` green (no dangling `*.md` link); `markdownlint` clean on changed markdown. `vale` reports 2 pre-existing error-level prose findings plus 3 warnings in the moved files (`06-SyntaxTargetOrganization.md` AmbiguousRefs at lines 5/125; `04-MemoryManagement.md` LeadIns at lines 6/15; `06` Filler at line 100) — all present verbatim in the committed originals and NOT fixed here because the plan's Non-Goals forbid rewriting standards content ("rules move verbatim"); deferred as out-of-scope bug `86b6a53`.
+
+## [Plan (coding-standards split) — Phase 1] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Author `SKILL.md`'s navigation routing table and WHEN-scoped broadened `description:` against the target subtree layout, and create the empty per-format subtree skeleton with per-subtree `README.md` stubs — the scaffolding all later phases fill (B9 `6ca3034`).
+
+### Added
+
+- `.claude/skills/coding-standards/references/{swift/core,swift/embedded,swift/ui,swift/macros,swift/testing,bash,workflow,context,governance}/README.md` — per-format subtree skeleton stubs, each naming its hierarchy and what will live there, so the navigation map's targets exist immediately (D4/D7). Content moves into these subtrees in Phases 2–10.
+
+### Changed
+
+- `.claude/skills/coding-standards/SKILL.md` — rewritten as a **hub navigation map**: the flat topic index (Steps 2–4 + Additional References) is replaced by a routing table keyed by editing/task → hierarchy directory (D9), a convention statement (every file format gets its own hierarchy), and a preserved Step-1 capability-detection mechanism (detection bash verbatim; finding→action pointers retargeted to the new `swift/embedded`, `swift/macros`, `swift/testing` hierarchies for map consistency). The `description:` is broadened from Swift-only to WHEN-scoped coverage of Swift/Bash/workflow-JS/context standards (459 chars, third-person, no nuance clauses).
+
+### Build
+
+- No build — tooling/meta phase; no Swift or `Package.swift` touched. `markdownlint` clean; `vale` clean on all changed files; `check-doc-links.sh` green (every map target resolves); `skill-review` signals green for the hub SKILL.md (description length, third-person, step sequence, second-person all pass). The `UNREFERENCED_RESOURCES` skill-review finding for the old flat `references/NN-*.md` files is the intended transient of the scaffold-first ordering (D4) — those files are referenced again once Phases 2–10 move them into the subtrees.
+
+## [Plan (coding-standards split) — Phase 0] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-coding-standards-split` (coding-standards split — see plan overview).
+**Phase goal:** Confirm a clean tree on `wt/slot3`, orient from the plan ledger, and verify the current max tag before starting work.
+
+### Changed
+
+- `plans/2026-07-30-coding-standards-split.md` — Phase 0 checklist marked complete (file-fallback projection; plan not yet imported to git-bug, `SOURCE=file`).
+
+### Build
+
+- No build — tooling/meta housekeeping phase; no Swift or `Package.swift` touched. Worktree pre-flight passed on `wt/slot3` (rebased onto `origin/master`); working tree clean apart from this plan's own files; current max tag recorded as `0.3.11` (land-time minor bump computes the next version); no other in-progress plan on this branch.
 
 ## [Plan (scripted master-safe PR landing) — Phase 6] — 2026-07-29
 
@@ -1408,8 +1672,8 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Changed
 
-- `CLAUDE.md` — the Working-guidelines escalation line's ref-19 pointer changed from the bare `references/19-VerificationLoops.md` to the document's own ``coding-standards` → `references/19-VerificationLoops.md`` convention. Every other reference-doc pointer in CLAUDE.md (Repeatable-process principle, lines for refs 17/18/19) already uses the ``coding-standards` →`` prefix; the bare form was the sole outlier and, read from CLAUDE.md's location, does not resolve. This is a trivial structural link-consistency fix (D7 structural pass), not a content change.
-- `.claude/skills/learning-capture/SKILL.md` — the same trivial fix: the closing sentence of the new verification-loop rung changed its bare `references/19-VerificationLoops.md` pointer to ``coding-standards` → `references/19-VerificationLoops.md``, matching the prefixed form used four lines above in the same subsection.
+- `CLAUDE.md` — the Working-guidelines escalation line's ref-19 pointer changed from the bare `references/context/02-VerificationLoops.md` to the document's own ``coding-standards` → `references/context/02-VerificationLoops.md`` convention. Every other reference-doc pointer in CLAUDE.md (Repeatable-process principle, lines for refs 17/18/19) already uses the ``coding-standards` →`` prefix; the bare form was the sole outlier and, read from CLAUDE.md's location, does not resolve. This is a trivial structural link-consistency fix (D7 structural pass), not a content change.
+- `.claude/skills/learning-capture/SKILL.md` — the same trivial fix: the closing sentence of the new verification-loop rung changed its bare `references/context/02-VerificationLoops.md` pointer to ``coding-standards` → `references/context/02-VerificationLoops.md``, matching the prefixed form used four lines above in the same subsection.
 - `plans/Plan3.5.md` — Phase 6 Checklist section marked complete `[x]` (all five items).
 - `CHANGELOG.md` — this Phase 6 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–6 complete; `0.3.5` tag pending on merge".
 
@@ -1426,13 +1690,13 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Changed
 
-- `.claude/skills/skill-review/references/criteria.md` — a new `## Verification-trigger reliability` section added immediately before the `## Verdict and recommendation table` section (so both fast and deep modes, which read this single criteria file, pick it up). It is scoped **only** to a skill that _contains_ an embedded verification step (a skill with no embedded check is explicitly out of scope — its absence is never flagged), and checks two conditions in a table: **Reachability** (the step-flow reaches the check on the normal path, not a rarely-run branch) and **Surfacing** (the `description:`/body make the check visible so it is pulled in). It cites `coding-standards` → `references/19-VerificationLoops.md` §19.4 (Embedded pattern) and is **advisory (Should fix)**, mirroring the existing complexity signals (graphy-ness → `workflow-promote`, scriptability → `script-extract`, interface-over-examples) — reported in the verdict, never a Must fix or a new blocking gate (D5).
+- `.claude/skills/skill-review/references/criteria.md` — a new `## Verification-trigger reliability` section added immediately before the `## Verdict and recommendation table` section (so both fast and deep modes, which read this single criteria file, pick it up). It is scoped **only** to a skill that _contains_ an embedded verification step (a skill with no embedded check is explicitly out of scope — its absence is never flagged), and checks two conditions in a table: **Reachability** (the step-flow reaches the check on the normal path, not a rarely-run branch) and **Surfacing** (the `description:`/body make the check visible so it is pulled in). It cites `coding-standards` → `references/context/02-VerificationLoops.md` §19.4 (Embedded pattern) and is **advisory (Should fix)**, mirroring the existing complexity signals (graphy-ness → `workflow-promote`, scriptability → `script-extract`, interface-over-examples) — reported in the verdict, never a Must fix or a new blocking gate (D5).
 - `plans/Plan3.5.md` — Phase 5 Checklist section marked complete `[x]` (all five items).
 - `CHANGELOG.md` — this Phase 5 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–5 complete; `0.3.5` tag pending on merge".
 
 ### Build
 
-- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. `skill-review/scripts/skill-signals.sh` is confirmed **unchanged** (Step 4): the finding is a review judgment, not a computed signal, so no signal key is added and the signal-key→dimension table is untouched; deep-mode workflow dispatch is unaffected because both modes consume `criteria.md` and the finding folds into the existing verdict shape with no new dimension ordering. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings on `criteria.md` — the only 2 `suggestion`-level Imperative hits (lines 90–91) are pre-existing "You should"/"You must" strings inside the Body-style violation-form examples, not in the added section. The link pass confirms the added section's reference — `coding-standards` → `references/19-VerificationLoops.md` §19.4 (present, verified) — resolves; the prose pass confirmed the finding is scoped to embedded-check skills, advisory, and consistent with the neighbouring advisory-signal sections. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `skill-review/SKILL.md`/`criteria.md`/`19-VerificationLoops.md` files directly; (3) the finding is placed as a standalone `## Verification-trigger reliability` section immediately before the Verdict section (after Scriptability, alongside the other complexity/advisory signals) rather than appended into an existing dimension, keeping every existing dimension byte-unchanged per the "no other skill dimension altered" checklist item; (4) `skill-review/SKILL.md`'s dimension list in its "Review criteria" prose was left unedited — it summarises the criteria file's dimensions at a high level and adding the new finding is additive to `criteria.md` (the single source of truth), so no SKILL.md change is required.
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. `skill-review/scripts/skill-signals.sh` is confirmed **unchanged** (Step 4): the finding is a review judgment, not a computed signal, so no signal key is added and the signal-key→dimension table is untouched; deep-mode workflow dispatch is unaffected because both modes consume `criteria.md` and the finding folds into the existing verdict shape with no new dimension ordering. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings on `criteria.md` — the only 2 `suggestion`-level Imperative hits (lines 90–91) are pre-existing "You should"/"You must" strings inside the Body-style violation-form examples, not in the added section. The link pass confirms the added section's reference — `coding-standards` → `references/context/02-VerificationLoops.md` §19.4 (present, verified) — resolves; the prose pass confirmed the finding is scoped to embedded-check skills, advisory, and consistent with the neighbouring advisory-signal sections. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `skill-review/SKILL.md`/`criteria.md`/`19-VerificationLoops.md` files directly; (3) the finding is placed as a standalone `## Verification-trigger reliability` section immediately before the Verdict section (after Scriptability, alongside the other complexity/advisory signals) rather than appended into an existing dimension, keeping every existing dimension byte-unchanged per the "no other skill dimension altered" checklist item; (4) `skill-review/SKILL.md`'s dimension list in its "Review criteria" prose was left unedited — it summarises the criteria file's dimensions at a high level and adding the new finding is additive to `criteria.md` (the single source of truth), so no SKILL.md change is required.
 
 ## [Plan 3.5 — Phase 4] — 2026-07-27
 
@@ -1443,13 +1707,13 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Changed
 
-- `.claude/skills/skill-creator/SKILL.md` — a new `## Authoring a Verification-Type Skill` section added after Step 6 (Iterate) and before the SDO Audit section. It carries three additive pieces: (a) a **taxonomy placement lens** that tells the author to choose the skill's deployment pattern (standalone / embedded / chained / PR-wide) deliberately, linking `coding-standards` → `references/19-VerificationLoops.md` §19.1 rather than restating the patterns (interface-over-examples, Plan 3.4); (b) a **`/verify`-first anti-proliferation nudge** to confirm the built-in `/verify` or an existing review skill does not already cover the check before authoring a new one, mirroring the anti-proliferation intent of `context-review`; and (c) a compact **five-step loop-creation checklist** (identify the most frequent manual follow-up → try `/verify` first → write the procedure in plain English → implement via `skill-creator` or a hand-authored `SKILL.md` → invoke, iterate, then consider chaining). The existing 6-step creation process and the Plan-3.4 interface-over-examples note (Step 4) are unchanged — the section is purely additive.
+- `.claude/skills/skill-creator/SKILL.md` — a new `## Authoring a Verification-Type Skill` section added after Step 6 (Iterate) and before the SDO Audit section. It carries three additive pieces: (a) a **taxonomy placement lens** that tells the author to choose the skill's deployment pattern (standalone / embedded / chained / PR-wide) deliberately, linking `coding-standards` → `references/context/02-VerificationLoops.md` §19.1 rather than restating the patterns (interface-over-examples, Plan 3.4); (b) a **`/verify`-first anti-proliferation nudge** to confirm the built-in `/verify` or an existing review skill does not already cover the check before authoring a new one, mirroring the anti-proliferation intent of `context-review`; and (c) a compact **five-step loop-creation checklist** (identify the most frequent manual follow-up → try `/verify` first → write the procedure in plain English → implement via `skill-creator` or a hand-authored `SKILL.md` → invoke, iterate, then consider chaining). The existing 6-step creation process and the Plan-3.4 interface-over-examples note (Step 4) are unchanged — the section is purely additive.
 - `plans/Plan3.5.md` — Phase 4 Checklist section marked complete `[x]` (all five items).
 - `CHANGELOG.md` — this Phase 4 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–4 complete; `0.3.5` tag pending on merge".
 
 ### Build
 
-- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings / 0 suggestions on `skill-creator/SKILL.md`. The link pass confirms the new section's references — `coding-standards` → `references/19-VerificationLoops.md` §19.1 (present, verified), the built-in `/verify`, and `context-review` — resolve. The prose pass confirmed the section is additive (Steps 1–6 and the interface-over-examples note unchanged) and that the placement lens links ref 19 rather than restating the taxonomy. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `skill-creator`/`19-VerificationLoops.md` files directly; (3) the new guidance is placed as a standalone `## Authoring a Verification-Type Skill` section after Step 6 rather than interleaved into the numbered process, keeping the 6-step process byte-unchanged per the "additive only" checklist item and avoiding renumbering the existing steps.
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the changed markdown (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings / 0 suggestions on `skill-creator/SKILL.md`. The link pass confirms the new section's references — `coding-standards` → `references/context/02-VerificationLoops.md` §19.1 (present, verified), the built-in `/verify`, and `context-review` — resolve. The prose pass confirmed the section is additive (Steps 1–6 and the interface-over-examples note unchanged) and that the placement lens links ref 19 rather than restating the taxonomy. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `skill-creator`/`19-VerificationLoops.md` files directly; (3) the new guidance is placed as a standalone `## Authoring a Verification-Type Skill` section after Step 6 rather than interleaved into the numbered process, keeping the 6-step process byte-unchanged per the "additive only" checklist item and avoiding renumbering the existing steps.
 
 ## [Plan 3.5 — Phase 3] — 2026-07-27
 
@@ -1460,14 +1724,14 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Changed
 
-- `.claude/skills/learning-capture/SKILL.md` — the Escalate-on-recurrence section gains a new `### The recurring lesson is an enforceable check` subsection: when a recurring lesson is itself an enforceable check, escalate it to a verification loop routed by judgment — **deterministic** → `/script-extract`, **judgment** → a verification skill placed via the ref-19 deployment-pattern taxonomy (standalone / embedded / chained). The rung is additive: it reuses the existing exit-2 `RECURRENCE:` signal, adds no classifier script, and cross-links `references/19-VerificationLoops.md` §19.2 and the Repeatable-process principle. Also disambiguated one pre-existing prose phrase in the adjacent Escalate step ("the relevant skill" → "the owning skill's `SKILL.md` / a `coding-standards` reference") that the commit's vale gate flagged as an `AmbiguousRefs` error (bug `da8a947`, filed then closed); required because the commit markdown gate fails closed on any vale error in a staged (modified) file.
-- `CLAUDE.md` — the Working-guidelines escalation line extended by one clause: an enforceable-check lesson is captured as a verification loop instead (deterministic → `/script-extract`, judgment → a verification skill; see `references/19-VerificationLoops.md`). Net growth ≤ 1 clause; no new script, no change to the capture mechanism.
+- `.claude/skills/learning-capture/SKILL.md` — the Escalate-on-recurrence section gains a new `### The recurring lesson is an enforceable check` subsection: when a recurring lesson is itself an enforceable check, escalate it to a verification loop routed by judgment — **deterministic** → `/script-extract`, **judgment** → a verification skill placed via the ref-19 deployment-pattern taxonomy (standalone / embedded / chained). The rung is additive: it reuses the existing exit-2 `RECURRENCE:` signal, adds no classifier script, and cross-links `references/context/02-VerificationLoops.md` §19.2 and the Repeatable-process principle. Also disambiguated one pre-existing prose phrase in the adjacent Escalate step ("the relevant skill" → "the owning skill's `SKILL.md` / a `coding-standards` reference") that the commit's vale gate flagged as an `AmbiguousRefs` error (bug `da8a947`, filed then closed); required because the commit markdown gate fails closed on any vale error in a staged (modified) file.
+- `CLAUDE.md` — the Working-guidelines escalation line extended by one clause: an enforceable-check lesson is captured as a verification loop instead (deterministic → `/script-extract`, judgment → a verification skill; see `references/context/02-VerificationLoops.md`). Net growth ≤ 1 clause; no new script, no change to the capture mechanism.
 - `plans/Plan3.5.md` — Phase 3 Checklist section marked complete `[x]` (all five items).
 - `CHANGELOG.md` — this Phase 3 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–3 complete; `0.3.5` tag pending on merge".
 
 ### Build
 
-- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the two changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings / 0 suggestions across both files. The link pass confirms the new rung's prose references — `references/19-VerificationLoops.md` §19.2 (present, verified) and `/script-extract` (skill present) — resolve, and that ref 19 §19.2 already back-links to `learning-capture` → Escalate-on-recurrence, completing the two-way cross-link. The prose pass verified the exit-2 `RECURRENCE:` mechanism and the deterministic/judgment split against reality. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `learning-capture`/`19-VerificationLoops.md` files directly; (3) the CLAUDE.md clause is appended to the existing escalation bullet (single-clause growth) rather than a new bullet, matching the plan's Step 3 suggested wording and keeping the standing-context budget; (4) the cross-links required by Step 4 are placed inline in the new rung's prose (backtick-wrapped paths, matching the file's existing reference style) rather than as a separate Related-Documents block, since `learning-capture` has no such block.
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.5 Global Constraint the code-review gate is `/markdown-review` on the two changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` reports 0 issues (the commit lint gate) and `vale` 0 errors / 0 warnings / 0 suggestions across both files. The link pass confirms the new rung's prose references — `references/context/02-VerificationLoops.md` §19.2 (present, verified) and `/script-extract` (skill present) — resolve, and that ref 19 §19.2 already back-links to `learning-capture` → Escalate-on-recurrence, completing the two-way cross-link. The prose pass verified the exit-2 `RECURRENCE:` mechanism and the deterministic/judgment split against reality. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` link/prose passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed `learning-capture`/`19-VerificationLoops.md` files directly; (3) the CLAUDE.md clause is appended to the existing escalation bullet (single-clause growth) rather than a new bullet, matching the plan's Step 3 suggested wording and keeping the standing-context budget; (4) the cross-links required by Step 4 are placed inline in the new rung's prose (backtick-wrapped paths, matching the file's existing reference style) rather than as a separate Related-Documents block, since `learning-capture` has no such block.
 
 ## [Plan 3.5 — Phase 2] — 2026-07-27
 
@@ -1478,14 +1742,14 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Added
 
-- `.claude/skills/coding-standards/references/19-VerificationLoops.md` — new canonical verification-loop-placement reference. Mirrors the format of `17`/`18` (Purpose / numbered TOC / `## NN.x` sections / Related Documents). §19.1 defines the four deployment patterns each anchored to exactly one concrete existing example (Standalone → `law-verify`; Embedded → `git-commit`'s lint gate; Chained → `phase-implement → code-review → git-commit → phase-review`; PR-wide → `gh-pr-review` CI + `/verify`). §19.2 records the escalation signal and its two-way judgment route (deterministic → `/script-extract`, judgment → a taxonomy-placed verification skill), cross-linked to the Phase 3 `learning-capture` rung and the Repeatable-process principle. §19.3 carries the PR-wide decision framework and records the D2 verdict verbatim (keep `law-verify`/`vision-consistency-review` at standalone/chained placement; document the escalation trigger; `gh-pr-review` unchanged). §19.4 states the verification-trigger reliability condition (reachability + surfacing) landing as an advisory `skill-review` finding in Phase 5.
+- `.claude/skills/coding-standards/references/context/02-VerificationLoops.md` — new canonical verification-loop-placement reference. Mirrors the format of `17`/`18` (Purpose / numbered TOC / `## NN.x` sections / Related Documents). §19.1 defines the four deployment patterns each anchored to exactly one concrete existing example (Standalone → `law-verify`; Embedded → `git-commit`'s lint gate; Chained → `phase-implement → code-review → git-commit → phase-review`; PR-wide → `gh-pr-review` CI + `/verify`). §19.2 records the escalation signal and its two-way judgment route (deterministic → `/script-extract`, judgment → a taxonomy-placed verification skill), cross-linked to the Phase 3 `learning-capture` rung and the Repeatable-process principle. §19.3 carries the PR-wide decision framework and records the D2 verdict verbatim (keep `law-verify`/`vision-consistency-review` at standalone/chained placement; document the escalation trigger; `gh-pr-review` unchanged). §19.4 states the verification-trigger reliability condition (reachability + surfacing) landing as an advisory `skill-review` finding in Phase 5.
 
 ### Changed
 
-- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — Related Documents gains a back-link to `19-VerificationLoops.md` (its escalation signal reuses `17`'s deterministic-vs-judgment split).
-- `.claude/skills/coding-standards/references/18-ContextEngineering.md` — Related Documents gains a back-link to `19-VerificationLoops.md` (its verification-trigger finding mirrors `18`'s advisory-signal shape).
+- `.claude/skills/coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` — Related Documents gains a back-link to `19-VerificationLoops.md` (its escalation signal reuses `17`'s deterministic-vs-judgment split).
+- `.claude/skills/coding-standards/references/context/01-ContextEngineering.md` — Related Documents gains a back-link to `19-VerificationLoops.md` (its verification-trigger finding mirrors `18`'s advisory-signal shape).
 - `.claude/skills/coding-standards/SKILL.md` — the `### Topic references` section (added Phase 1) now lists `19-VerificationLoops.md` as the final topic entry, immediately before the `97/98/99` trailers; the reserved-slot parenthetical updated to reflect `19` is now present.
-- `CLAUDE.md` — the Repeatable-process principle blockquote gains a two-line pointer to `references/19-VerificationLoops.md` (net growth 2 lines, within the ≤ 2-line budget).
+- `CLAUDE.md` — the Repeatable-process principle blockquote gains a two-line pointer to `references/context/02-VerificationLoops.md` (net growth 2 lines, within the ≤ 2-line budget).
 - `plans/Plan3.5.md` — Phase 2 Checklist section marked complete `[x]` (all six items).
 - `CHANGELOG.md` — this Phase 2 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–2 complete; `0.3.5` tag pending on merge".
 
@@ -1571,7 +1835,7 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Changed
 
-- `.claude/skills/plan-create/SKILL.md` — added the rich-reference convention (advisory, D4) in two places: a Group D blockquote (interview guidance) and a Step 4 paragraph (plan-writing guidance). When a phase's acceptance criterion _is_ a testable property, cite the executable artifact that checks it — a `law-verify` case, snapshot suite, or `Vision.md` example function — via the checklist's optional "Verified by" line, rather than restating the property in prose; prose stays valid where no executable form fits. Both cite `references/18-ContextEngineering.md` §18.5.
+- `.claude/skills/plan-create/SKILL.md` — added the rich-reference convention (advisory, D4) in two places: a Group D blockquote (interview guidance) and a Step 4 paragraph (plan-writing guidance). When a phase's acceptance criterion _is_ a testable property, cite the executable artifact that checks it — a `law-verify` case, snapshot suite, or `Vision.md` example function — via the checklist's optional "Verified by" line, rather than restating the property in prose; prose stays valid where no executable form fits. Both cite `references/context/01-ContextEngineering.md` §18.5.
 - `.claude/skills/plan-create/references/plan-template.md` — Phase 1's Checklist gains an optional **"Verified by"** line (an HTML-comment placeholder naming the executable reference for a phase's acceptance property, to be omitted when no testable property applies). Cites §18.5.
 - `.claude/workflows/plan-review.js` — the `interfaces` dimension gains a **Rich (code-based) references** sub-check (title updated to "Interface consistency + Placeholder scan + Rich references"): flag any phase whose acceptance-criterion prose restates a property already checkable by an executable artifact, recommending the "Verified by" code-based reference instead. Marked **Should fix**, never Must fix — advisory per D4, not a blocking gate. Additive: the four-dimension fan-out, schemas, and existing verdicts are unchanged.
 - `plans/Plan3.4.md` — Phase 5 Checklist section marked complete `[x]`.
@@ -1579,7 +1843,7 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Build
 
-- N/A — markdown/workflow-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed) + `/markdown-review` (on the two changed markdown files): `markdownlint-cli2` reports 0 issues in 2 files and `vale` 0 errors/warnings/suggestions; the link/prose pass confirmed the cited `references/18-ContextEngineering.md` §18.5 target exists. The `plan-review.js` edit was reviewed workflow-review-style: it is a scoped string change inside the existing `interfaces` DIMENSIONS element with balanced backtick/escape delimiters, does not touch the schemas, the parallel fan-out, or `meta.description`, and correctly rates the new signal Should-fix (advisory). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill/template/workflow files directly; (3) the `plan-review` dimension (Step 3) was added to `.claude/workflows/plan-review.js` — where the review dimensions actually execute — rather than to `plan-review/SKILL.md` (a discoverable trigger only), mirroring the Phase 4 precedent of editing the true source of truth (`criteria.md`) over the SKILL shell; (4) the dimension was folded into the existing `interfaces` agent rather than adding a fifth agent, to preserve the workflow's four-dimension fan-out and `meta.description` unchanged per the plan's regression contract; (5) `node --check` on the workflow was blocked by the environment, so the edit's structural validity was confirmed by inspection instead.
+- N/A — markdown/workflow-only phase; no Swift source, `Package.swift`, public API, or bash script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed) + `/markdown-review` (on the two changed markdown files): `markdownlint-cli2` reports 0 issues in 2 files and `vale` 0 errors/warnings/suggestions; the link/prose pass confirmed the cited `references/context/01-ContextEngineering.md` §18.5 target exists. The `plan-review.js` edit was reviewed workflow-review-style: it is a scoped string change inside the existing `interfaces` DIMENSIONS element with balanced backtick/escape delimiters, does not touch the schemas, the parallel fan-out, or `meta.description`, and correctly rates the new signal Should-fix (advisory). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill/template/workflow files directly; (3) the `plan-review` dimension (Step 3) was added to `.claude/workflows/plan-review.js` — where the review dimensions actually execute — rather than to `plan-review/SKILL.md` (a discoverable trigger only), mirroring the Phase 4 precedent of editing the true source of truth (`criteria.md`) over the SKILL shell; (4) the dimension was folded into the existing `interfaces` agent rather than adding a fifth agent, to preserve the workflow's four-dimension fan-out and `meta.description` unchanged per the plan's regression contract; (5) `node --check` on the workflow was blocked by the environment, so the edit's structural validity was confirmed by inspection instead.
 
 ## [Plan 3.4 — Phase 4] — 2026-07-27
 
@@ -1590,15 +1854,15 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Changed
 
-- `.claude/skills/skill-creator/SKILL.md` — added a **Prefer interface over examples** authoring note to Step 4 (Write SKILL.md): an expressive `description:` and clear parameter/field naming guide a newer model better than example blocks maintained in lockstep; keep an example only when it conveys non-redundant structure the interface cannot express. Cites `references/18-ContextEngineering.md` §18.6; framed as a preference signal, not a ban (D5).
+- `.claude/skills/skill-creator/SKILL.md` — added a **Prefer interface over examples** authoring note to Step 4 (Write SKILL.md): an expressive `description:` and clear parameter/field naming guide a newer model better than example blocks maintained in lockstep; keep an example only when it conveys non-redundant structure the interface cannot express. Cites `references/context/01-ContextEngineering.md` §18.6; framed as a preference signal, not a ban (D5).
 - `.claude/skills/skill-review/references/criteria.md` — added an **Interface over examples** review dimension: flag an example block a clearer interface or `description:` could replace as **Should fix**, recommending the interface change; advisory-only (an example conveying non-redundant structure is kept, never flagged **Must fix**). Cites §18.6. The `skill-review` SKILL.md is unchanged — it delegates every dimension to this criteria file.
-- `.claude/skills/coding-standards/references/06-TypeSafety.md` — added §6.4 **Interface Over Examples**: the principle applies to public API too — enumerated cases, precise field/parameter names, and macro-generated signatures should be self-guiding, reducing the need for usage examples in doc comments. Cites §18.6.
+- `.claude/skills/coding-standards/references/swift/core/03-TypeSafety.md` — added §6.4 **Interface Over Examples**: the principle applies to public API too — enumerated cases, precise field/parameter names, and macro-generated signatures should be self-guiding, reducing the need for usage examples in doc comments. Cites §18.6.
 - `plans/Plan3.4.md` — Phase 4 Checklist section marked complete `[x]`.
 - `CHANGELOG.md` — this Phase 4 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–4 complete".
 
 ### Build
 
-- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/markdown-review` on the three changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` 0 issues and `vale` 0 errors/warnings/suggestions across all three; the link/reference pass confirmed the `references/18-ContextEngineering.md` §18.6 target exists as a sibling of `06-TypeSafety.md`. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill/reference files directly; (3) the `skill-review` should-fix signal was added to `references/criteria.md` (the single source of truth all `skill-review` dimensions delegate to) rather than to `SKILL.md`, so the signal fires in both fast and `--deep` modes with no SKILL.md edit; (4) the library-API note landed in `06-TypeSafety.md` (public-signature guidance) as the primary candidate the plan names, rather than `01-QuickReference.md`.
+- N/A — markdown-only phase; no Swift source, `Package.swift`, public API, or script touched. Per the Plan 3.4 Global Constraint the code-review gate is `/markdown-review` on the three changed markdown files (no `/script-review`, since no script changed): `markdownlint-cli2` 0 issues and `vale` 0 errors/warnings/suggestions across all three; the link/reference pass confirmed the `references/context/01-ContextEngineering.md` §18.6 target exists as a sibling of `06-TypeSafety.md`. Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM prose/link passes were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the consumed skill/reference files directly; (3) the `skill-review` should-fix signal was added to `references/criteria.md` (the single source of truth all `skill-review` dimensions delegate to) rather than to `SKILL.md`, so the signal fires in both fast and `--deep` modes with no SKILL.md edit; (4) the library-API note landed in `06-TypeSafety.md` (public-signature guidance) as the primary candidate the plan names, rather than `01-QuickReference.md`.
 
 ## [Plan 3.4 — Phase 3] — 2026-07-27
 
@@ -1609,7 +1873,7 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Added
 
-- `.claude/skills/context-review/scripts/context-size.sh` — advisory wc-based standing-context size estimator (Repeatable-process principle, `references/18-ContextEngineering.md` §18.4). Given a file (and optionally an inclusive 1-based line range) it prints `<label>: N lines, ~M tokens (est.)` — line count from `wc -l`, rough token estimate from chars ÷ 4. It **always exits 0** (missing file, invalid range, or wrong argument count all report a zero estimate rather than blocking), so it can never gate a review. `shellcheck` clean; `shfmt -i 4 -ci` clean.
+- `.claude/skills/context-review/scripts/context-size.sh` — advisory wc-based standing-context size estimator (Repeatable-process principle, `references/context/01-ContextEngineering.md` §18.4). Given a file (and optionally an inclusive 1-based line range) it prints `<label>: N lines, ~M tokens (est.)` — line count from `wc -l`, rough token estimate from chars ÷ 4. It **always exits 0** (missing file, invalid range, or wrong argument count all report a zero estimate rather than blocking), so it can never gate a review. `shellcheck` clean; `shfmt -i 4 -ci` clean.
 - `.claude/skills/context-review/tests/context-size.bats` — hermetic bats suite (fixture under `BATS_TMPDIR`, outside the repo tree) covering the exact line count, the chars ÷ 4 token estimate, the inclusive line-range window, and the three never-block paths (missing file, invalid range, wrong argument count). 6/6 pass.
 - `.claude/skills/context-review/tests/run-tests.sh` — bats runner for the suite, modelled on the sibling skills' runners.
 
@@ -1638,7 +1902,7 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Build
 
-- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, bash script, or public API touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed this phase) + `/markdown-review` (on the changed skill): the `markdownlint-cli2` + `vale` runner reports 0 errors, 0 warnings, 0 suggestions; the link/prose LLM pass found no issues (Agent F is an `###` sibling of Agents A–E, code fences labelled, cross-reference to `references/18-ContextEngineering.md` resolves). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM passes (Steps 3–4) were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the two source references directly; (3) OQ2 (Agent F read surface) is resolved by following the Phase 2 Steps verbatim — Agent F reads CLAUDE.md, `coding-standards` (incl. `Evolution.md` prohibitions), and skill bodies as stated, rather than narrowing scope to CLAUDE.md + `coding-standards` only, since Step 4 requires the Scout pattern be preserved (no pre-dispatch inline reads) and narrowing was not mandated.
+- N/A — bash/markdown-only phase; no Swift source, `Package.swift`, bash script, or public API touched. Per the Plan 3.4 Global Constraint the code-review gate is `/script-review` (no scripts changed this phase) + `/markdown-review` (on the changed skill): the `markdownlint-cli2` + `vale` runner reports 0 errors, 0 warnings, 0 suggestions; the link/prose LLM pass found no issues (Agent F is an `###` sibling of Agents A–E, code fences labelled, cross-reference to `references/context/01-ContextEngineering.md` resolves). Assumptions (conservative, unattended run): (1) per the task exceptions, Step 6 (surface ambiguities) is skipped and Step 14 (land the branch) is deferred to the orchestrating workflow; (2) no Agent/subagent-dispatch tool is available, so the Phase Scout orientation and the `/markdown-review` LLM passes (Steps 3–4) were performed inline by reading the plan, CLAUDE.md, learnings, CHANGELOG, ledger, and the two source references directly; (3) OQ2 (Agent F read surface) is resolved by following the Phase 2 Steps verbatim — Agent F reads CLAUDE.md, `coding-standards` (incl. `Evolution.md` prohibitions), and skill bodies as stated, rather than narrowing scope to CLAUDE.md + `coding-standards` only, since Step 4 requires the Scout pattern be preserved (no pre-dispatch inline reads) and narrowing was not mandated.
 
 ## [Plan 3.4 — Phase 1] — 2026-07-27
 
@@ -1649,12 +1913,12 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Added
 
-- `.claude/skills/coding-standards/references/18-ContextEngineering.md` — new canonical rightsizing-vocabulary reference. Defines the six paper-derived terms (load-bearing rule, soften-to-principle, delete-as-obvious, rightsizing / 80%-cut, rich reference, interface-over-examples) each with a one-paragraph rationale and a short example, plus the **protected-invariants allowlist** (§18.7: zero-warnings mandate; `Package.swift`-dependency-approval; session/worktree branch discipline + worktree→branch table; worktree path discipline; `Evolution.md` migration hard-errors; bash-only scripting mandate) that Agent F may only ever classify `load-bearing`. Mirrors the format of `17-WorkflowRouteDiscipline.md` (Purpose / TOC / Related Documents) and is self-contained so later phases link rather than restate.
+- `.claude/skills/coding-standards/references/context/01-ContextEngineering.md` — new canonical rightsizing-vocabulary reference. Defines the six paper-derived terms (load-bearing rule, soften-to-principle, delete-as-obvious, rightsizing / 80%-cut, rich reference, interface-over-examples) each with a one-paragraph rationale and a short example, plus the **protected-invariants allowlist** (§18.7: zero-warnings mandate; `Package.swift`-dependency-approval; session/worktree branch discipline + worktree→branch table; worktree path discipline; `Evolution.md` migration hard-errors; bash-only scripting mandate) that Agent F may only ever classify `load-bearing`. Mirrors the format of `17-WorkflowRouteDiscipline.md` (Purpose / TOC / Related Documents) and is self-contained so later phases link rather than restate.
 
 ### Changed
 
-- `CLAUDE.md` — Repeatable-process principle blockquote gains a two-line pointer to `references/18-ContextEngineering.md` (net map growth = 2 lines; folded into the existing blockquote to satisfy MD028).
-- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — Related Documents gains the reciprocal cross-link to `18` (the "how much standing instruction" sibling of `17`'s "where deterministic branching lives").
+- `CLAUDE.md` — Repeatable-process principle blockquote gains a two-line pointer to `references/context/01-ContextEngineering.md` (net map growth = 2 lines; folded into the existing blockquote to satisfy MD028).
+- `.claude/skills/coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` — Related Documents gains the reciprocal cross-link to `18` (the "how much standing instruction" sibling of `17`'s "where deterministic branching lives").
 - `plans/Plan3.4.md` — Phase 1 Checklist section marked complete `[x]`.
 - `CHANGELOG.md` — this Phase 1 entry; the Evolution-series overall-progress table's Plan 3.4 row advanced to "Phases 0–1 complete".
 
@@ -1735,7 +1999,7 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Changed
 
-- `.claude/skills/verify/SKILL.md` — Step 3 (fix Should-fix items inline) gains a **fail-closed with a retry budget** rule: the fix → re-review loop for a single finding carries a bounded budget of 3 attempts, after which the finding escalates to Must-fix (verdict NO-GO) with "retry budget exhausted" recorded — never a soft-pass — citing `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.3–17.4.
+- `.claude/skills/verify/SKILL.md` — Step 3 (fix Should-fix items inline) gains a **fail-closed with a retry budget** rule: the fix → re-review loop for a single finding carries a bounded budget of 3 attempts, after which the finding escalates to Must-fix (verdict NO-GO) with "retry budget exhausted" recorded — never a soft-pass — citing `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4.
 - `.claude/skills/phase-review/SKILL.md` — the Verdict rule gains a **Fail-closed** clause: an unverifiable check (missing input, `RunAllTests` cannot complete, unresolvable artifact spot-check) yields `verdict: "FAIL"` with a `blocking` finding rather than a `PASS` for a check that did not run, citing §17.3.
 - `.claude/skills/law-verify/SKILL.md` — the verifier dispatch prompt gains a **fail-closed** instruction: a snippet that cannot compile or run to completion (after a bounded 3-attempt retry budget for transient setup errors) is reported FAIL, never PASS, citing §17.3–17.4.
 - `.claude/skills/workflow-create/references/authoring-checklist.md` — the "Budget guards on unbounded loops" section gains a **Fail-closed loop termination** subsection (budget guard plus an explicit `log()`-ged blocked/unverified terminal branch, not a silent fall-through) with a JavaScript example, plus a matching pre-ship checklist item, citing §17.3–17.4.
@@ -1760,9 +2024,9 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Changed
 
-- `.claude/skills/workflow-create/references/authoring-checklist.md` — adds an "Orchestration only — no embedded domain logic" section (the workflow body carries phases, fan-out, route helpers, and schemas only; heuristics, scoring, and content transforms belong in an `agent()` call or an extracted script) plus a matching pre-ship checklist item, citing `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.5.
+- `.claude/skills/workflow-create/references/authoring-checklist.md` — adds an "Orchestration only — no embedded domain logic" section (the workflow body carries phases, fan-out, route helpers, and schemas only; heuristics, scoring, and content transforms belong in an `agent()` call or an extracted script) plus a matching pre-ship checklist item, citing `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.5.
 - `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) table gains an "Orchestration vs. domain logic" dimension flagging a workflow that embeds domain logic (heuristics, scoring, content transforms) inline rather than delegating to an `agent()` or extracted script; inline domain logic is a **Should fix**, citing §17.5.
-- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — §17.5 gains a worked before/after JavaScript example showing a scoring heuristic moved out of a route helper into an agent-decided state field, leaving the route a small pure function.
+- `.claude/skills/coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` — §17.5 gains a worked before/after JavaScript example showing a scoring heuristic moved out of a route helper into an agent-decided state field, leaving the route a small pure function.
 - `plans/Plan3.3.md` — Phase 4 Checklist section marked complete `[x]`.
 - `CHANGELOG.md` — this Phase 4 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–4 complete".
 
@@ -1810,7 +2074,7 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Added
 
-- `.claude/skills/skill-review/scripts/decision-signals.sh` — the advisory decision-signal detector (rec #1, OQ3 resolved: shipped as a sibling of `skill-signals.sh`, not folded into it). Scans a skill body (code-stripped) for the five signals of `references/17-WorkflowRouteDiscipline.md` §17.2 — durable-state-across-steps, explicit-branch-dependence, repair-route-on-failure, human-review-gate, audit-trail-need — and emits `SIGNALS`, `SIGNAL_COUNT`, `AGENT_DISPATCH_HITS`, and a `RECOMMENDATION` of `promote` / `extract` / `keep`. Advisory only (D3): always exits 0, never blocks. Two-or-more signals recommend a transform; direction follows the graphy-vs-deterministic split (agent fan-out → promote, else → extract); fewer than two → keep.
+- `.claude/skills/skill-review/scripts/decision-signals.sh` — the advisory decision-signal detector (rec #1, OQ3 resolved: shipped as a sibling of `skill-signals.sh`, not folded into it). Scans a skill body (code-stripped) for the five signals of `references/workflow/01-WorkflowRouteDiscipline.md` §17.2 — durable-state-across-steps, explicit-branch-dependence, repair-route-on-failure, human-review-gate, audit-trail-need — and emits `SIGNALS`, `SIGNAL_COUNT`, `AGENT_DISPATCH_HITS`, and a `RECOMMENDATION` of `promote` / `extract` / `keep`. Advisory only (D3): always exits 0, never blocks. Two-or-more signals recommend a transform; direction follows the graphy-vs-deterministic split (agent fan-out → promote, else → extract); fewer than two → keep.
 - `.claude/skills/skill-review/tests/decision-signals.bats` — bats coverage: the advisory contract (exit 0 both directions), the true-positive direction (signal-rich fixture → `extract`, ≥ 2 signals), and the true-negative direction (signal-poor fixture → `keep`, < 2 signals).
 - `.claude/skills/skill-review/tests/fixtures/signal-rich-skill/SKILL.md` — a fixture exhibiting all five decision signals with no agent fan-out (recommends `extract`).
 - `.claude/skills/skill-review/tests/fixtures/signal-poor-skill/SKILL.md` — a single-pass knowledge-skill fixture with no signals (recommends `keep`).
@@ -1840,13 +2104,13 @@ _(Backfilled in Phase 7 — the Phase 6 commit `97a9c71` omitted its CHANGELOG e
 
 ### Added
 
-- `.claude/skills/coding-standards/references/17-WorkflowRouteDiscipline.md` — the canonical route-discipline vocabulary reference (D2/D4/D5). Defines the six terms — route-functions-small (§17.1), decision signals (§17.2), fail-closed termination (§17.3), retry budget (§17.4), orchestration-vs-domain-logic (§17.5), when-not-to-use (§17.6) — each with a one-paragraph rationale and a bash/JS example, plus a Related Documents cross-link section (§17.7). Self-contained so later phases link rather than restate.
+- `.claude/skills/coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` — the canonical route-discipline vocabulary reference (D2/D4/D5). Defines the six terms — route-functions-small (§17.1), decision signals (§17.2), fail-closed termination (§17.3), retry budget (§17.4), orchestration-vs-domain-logic (§17.5), when-not-to-use (§17.6) — each with a one-paragraph rationale and a bash/JS example, plus a Related Documents cross-link section (§17.7). Self-contained so later phases link rather than restate.
 
 ### Changed
 
-- `CLAUDE.md` — the Repeatable-process principle blockquote gains a one-sentence route-functions-small sharpening with a pointer to `references/17-WorkflowRouteDiscipline.md`, plus the one-line bash-only mechanism-scripting mandate (Workflow `.js` orchestration files named as the sole exception). Net growth: 2 lines (131 → 133), within the ≤ 2-line map-growth budget.
-- `.claude/skills/coding-standards/references/05-ScriptDevelopment.md` — new §5.1.4 "Bash-Only Mechanism-Scripting Mandate" records bash `.sh` as the only permitted mechanism-scripting language, names the Workflow `.js` files as the sole exception, and cross-links to `17-WorkflowRouteDiscipline.md` (the `05` ↔ `17` cross-link pair).
-- `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) dispatch table gains a "Route functions stay small" review dimension: route helpers must be small, pure, and free of embedded judgment (scoring/heuristics = **Should fix**), citing `references/17-WorkflowRouteDiscipline.md` §17.1.
+- `CLAUDE.md` — the Repeatable-process principle blockquote gains a one-sentence route-functions-small sharpening with a pointer to `references/workflow/01-WorkflowRouteDiscipline.md`, plus the one-line bash-only mechanism-scripting mandate (Workflow `.js` orchestration files named as the sole exception). Net growth: 2 lines (131 → 133), within the ≤ 2-line map-growth budget.
+- `.claude/skills/coding-standards/references/bash/01-ScriptDevelopment.md` — new §5.1.4 "Bash-Only Mechanism-Scripting Mandate" records bash `.sh` as the only permitted mechanism-scripting language, names the Workflow `.js` files as the sole exception, and cross-links to `17-WorkflowRouteDiscipline.md` (the `05` ↔ `17` cross-link pair).
+- `.claude/skills/workflow-review/SKILL.md` — the Step 3 (Control flow) dispatch table gains a "Route functions stay small" review dimension: route helpers must be small, pure, and free of embedded judgment (scoring/heuristics = **Should fix**), citing `references/workflow/01-WorkflowRouteDiscipline.md` §17.1.
 - `plans/Plan3.3.md` — Phase 1 Checklist section marked complete `[x]`.
 - `CHANGELOG.md` — this Phase 1 entry; the Evolution-series overall-progress table's Plan 3.3 row advanced to "Phases 0–1 complete".
 

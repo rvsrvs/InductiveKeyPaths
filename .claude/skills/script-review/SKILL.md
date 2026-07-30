@@ -95,7 +95,7 @@ tests in the same commit (per `git-commit` pre-flight Step 6).
 
 If a changed script contains a **decision function** — a small pure route function of state
 that emits a branch label (a `route_after_*`-shaped function; see
-`coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.1) — its
+`coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.1) — its
 route/state-transition contract must be verified with `route-verify`. Invoke `/route-verify`
 against the script and its contract fixture:
 

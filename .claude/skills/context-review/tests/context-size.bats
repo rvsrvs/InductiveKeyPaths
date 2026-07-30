@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Tests for context-size.sh — the advisory wc-based standing-context size estimator
-# (coding-standards -> references/18-ContextEngineering.md §18.4).
+# (coding-standards -> references/context/01-ContextEngineering.md §18.4).
 #
 # Fully hermetic: the fixture lives under BATS_TMPDIR (outside the repo tree) so the
 # suite never writes into tracked directories. The line count is asserted EXACTLY;

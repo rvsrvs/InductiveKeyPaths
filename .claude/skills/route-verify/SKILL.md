@@ -14,7 +14,7 @@ the workflow/script implementation.
 
 It asserts the deterministic routing decision, **not** the quality of any agent's answer
 (D4). A route function is testable precisely because it is small and pure: state in, label
-out, no judgment (`coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.1).
+out, no judgment (`coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.1).
 
 ## When to use — and when not to
 

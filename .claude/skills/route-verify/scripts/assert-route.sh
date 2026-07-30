@@ -4,7 +4,7 @@
 # Verifies a *route/state-transition contract*: given a state, does a target
 # script's named route function emit the expected label? This asserts the
 # deterministic routing decision, NOT the quality of any agent's answer
-# (coding-standards/references/17-WorkflowRouteDiscipline.md §17.1, §17.4; D4).
+# (coding-standards/references/workflow/01-WorkflowRouteDiscipline.md §17.1, §17.4; D4).
 #
 # It is testable precisely because a route function is small and pure: state in,
 # label out, no judgment. The harness sources the target script (so its route

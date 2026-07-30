@@ -150,7 +150,7 @@ Proceed to `## Final-phase land prep → PR → STOP` below.
 ## Checkpoint/resume discipline
 
 Plan-implement is a checkpoint/resume process (`coding-standards` →
-`references/17-WorkflowRouteDiscipline.md`). Route-relevant progress is persisted in durable
+`references/workflow/01-WorkflowRouteDiscipline.md`). Route-relevant progress is persisted in durable
 state so a resumed run reconstructs without re-running agents:
 
 - **Per-phase review gate = HITL interrupt.** Each phase's post-flight review is a

@@ -114,7 +114,7 @@ Explicit regression contract — must be identical after this plan:
 | Token/line-delta counts imply false precision | Med | Counts are wc-based **estimates**, labeled as such, advisory-only, never a blocking gate (mirrors `skill-signals.sh` advisory precedent). |
 | Merge conflict with Plan 3.3 (shared surfaces: `context-review`, coding-standards refs, CLAUDE.md principle) | Med | Hard-depend on `0.3.3` landing first; 3.4 adds reference `18` (3.3 adds `17`), adds Agent F (3.3 edits no `context-review` agent), and adds a *distinct* one-line CLAUDE.md pointer. Phase 0 confirms the tag. |
 | Rich-reference convention read as a hard gate that blocks prose-only phases | Low | Convention is advisory (D4): prefer code-based criteria *where a testable property exists*; prose remains valid where no executable form fits. |
-| CLAUDE.md edit bloats standing context | Med | Net growth ≤ 2 lines (one sharpening + one link); full vocabulary lives in `references/18-ContextEngineering.md`; `/context-review` gate (Phase 6) blocks on Must-fix. |
+| CLAUDE.md edit bloats standing context | Med | Net growth ≤ 2 lines (one sharpening + one link); full vocabulary lives in `references/context/01-ContextEngineering.md`; `/context-review` gate (Phase 6) blocks on Must-fix. |
 
 ---
 
@@ -163,7 +163,7 @@ Explicit regression contract — must be identical after this plan:
 | D3 | Token/line-delta counts live in a bash script | Repeatable-process principle: deterministic counting is mechanism, not judgment | (a) agent estimates inline; (b) bash script | Bash `context-size.sh`, wc-based, advisory |
 | D4 | Rich-reference convention is advisory, not a blocking gate | Prose is the only option for some criteria | (a) hard gate requiring executable spec; (b) advisory preference | Advisory: prefer code-based criteria where a testable property exists |
 | D5 | Interface-over-examples is a prefer-interface signal, not an example ban | Some examples earn their tokens; SDO already covers WHEN | (a) ban embedded examples; (b) prefer-interface signal | Advisory "should-fix" signal in `skill-review`; examples allowed where they add non-redundant value |
-| D6 | Canonical vocabulary lives in `18-ContextEngineering.md`; CLAUDE.md gets a one-line pointer | CLAUDE.md must stay a lean map | (a) inline in CLAUDE.md; (b) new reference doc | New `references/18-ContextEngineering.md`; CLAUDE.md holds one link (mirrors Plan 3.3 D2) |
+| D6 | Canonical vocabulary lives in `18-ContextEngineering.md`; CLAUDE.md gets a one-line pointer | CLAUDE.md must stay a lean map | (a) inline in CLAUDE.md; (b) new reference doc | New `references/context/01-ContextEngineering.md`; CLAUDE.md holds one link (mirrors Plan 3.3 D2) |
 
 ### D1 — Rules→Judgment ships as a `context-review` dimension
 
@@ -273,7 +273,7 @@ CLAUDE.md pointer so every later phase cites one canonical source (D6).
 - **Consumes:** `CLAUDE.md` §Repeatable-process principle; `coding-standards` references
   (`05-ScriptDevelopment.md`, and `17-WorkflowRouteDiscipline.md` from Plan 3.3); `context-review`
   Background section.
-- **Produces:** `coding-standards/references/18-ContextEngineering.md` (canonical vocabulary + the
+- **Produces:** `coding-standards/references/context/01-ContextEngineering.md` (canonical vocabulary + the
   3-way rule taxonomy + the **protected-invariants allowlist**); a one-line CLAUDE.md pointer;
   cross-links to `17`.
 
@@ -283,7 +283,7 @@ Phase 0 checklist all `[x]`.
 
 ### Steps
 
-1. Create `coding-standards/references/18-ContextEngineering.md` defining each vocabulary term
+1. Create `coding-standards/references/context/01-ContextEngineering.md` defining each vocabulary term
    (load-bearing rule, soften-to-principle, delete-as-obvious, rightsizing / 80%-cut, rich
    reference, interface-over-examples) with a one-paragraph rationale and a short example. Keep it
    self-contained so later phases link rather than restate.
@@ -301,7 +301,7 @@ Phase 0 checklist all `[x]`.
 
    ```markdown
    > Rightsizing (rules→judgment, interface-over-examples, rich references) is bounded by the
-   > protected invariants. See `coding-standards` → `references/18-ContextEngineering.md`.
+   > protected invariants. See `coding-standards` → `references/context/01-ContextEngineering.md`.
    ```
 
 4. Cross-link `18-ContextEngineering.md` ↔ `17-WorkflowRouteDiscipline.md` (both are

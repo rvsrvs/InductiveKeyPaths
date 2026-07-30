@@ -48,6 +48,10 @@ Reference documents (read at the start of a session when the task needs them):
 | `.worktrees/docc` | `wt/docc` |
 | `.worktrees/vision` | `wt/vision` |
 | `.worktrees/scratch` | `wt/scratch` |
+| `.worktrees/slot1` | `wt/slot1` |
+| `.worktrees/slot2` | `wt/slot2` |
+| `.worktrees/slot3` | `wt/slot3` |
+| `.worktrees/slot4` | `wt/slot4` |
 
 ---
 
@@ -62,6 +66,13 @@ Reference documents (read at the start of a session when the task needs them):
 belongs in a script or CLI tool — never in skill prose. AI handles judgment and ambiguity; scripts
 handle repetition. Decision order: (1) use an existing brew-installable CLI if available;
 (2) otherwise write a script in `scripts/`.
+
+**Scripting-language policy (deterministically enforced):** one policy, three facets —
+mechanism scripting is bash-5 only (`#!/opt/homebrew/bin/bash`); JavaScript is harness-only
+(`.claude/workflows/*.js`); no Python/Perl or other interpreters for scripting or ad-hoc
+commands. The guard `.claude/scripts/check-scripting-language-policy.sh` runs in the git-commit
+non-Swift gate and the `PreToolUse` hook `.claude/hooks/block-scripting-language-policy.sh`; a
+genuinely required exception goes through the `governance/` path.
 
 ---
 

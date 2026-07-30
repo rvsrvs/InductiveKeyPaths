@@ -33,23 +33,23 @@ requirements because macros execute only at compile-time.
 ## Table of Contents
 
 - [Overview](#overview)
-- [Chapter 4.1: Macro Basics](./04-MacroDevelopment/01-MacroBasics.md)
+- [Chapter 4.1: Macro Basics](./02-MacroBasics.md)
   - 4.1.1 Runtime Exemptions
   - 4.1.2 Macro Parameter Requirements
-- [Chapter 4.2: SwiftSyntax Code Generation](./04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md)
+- [Chapter 4.2: SwiftSyntax Code Generation](./03-SwiftSyntaxCodeGeneration.md)
   - 4.2.1 SwiftSyntax-Based Code Generation
   - 4.2.2 No Top-Level Functions in Macro Code
-- [Chapter 4.3: SwiftSyntax Best Practices](./04-MacroDevelopment/02b-SwiftSyntaxBestPractices.md)
+- [Chapter 4.3: SwiftSyntax Best Practices](./04-SwiftSyntaxBestPractices.md)
   - 4.3.1 SwiftSyntax Best Practices and Common Patterns
-- [Chapter 4.4: Formatting Standards](./04-MacroDevelopment/03-FormattingStandards.md)
+- [Chapter 4.4: Formatting Standards](./05-FormattingStandards.md)
   - 4.4.1 Whitespace Standards for Macro-Generated Code
   - 4.4.2 Generated Code Formatting Standards
   - 4.4.3 Trivia Parameter Standards
-- [Chapter 4.5: Inlining Standards](./04-MacroDevelopment/04-InliningStandards.md)
+- [Chapter 4.5: Inlining Standards](./06-InliningStandards.md)
   - 4.5.1 Inlining Annotation Standards for Macro-Generated Code
-- [Chapter 4.6: Macro Limitations](./04-MacroDevelopment/05-MacroLimitations.md)
+- [Chapter 4.6: Macro Limitations](./07-MacroLimitations.md)
   - 4.6.1 Macro Limitations
-- [Chapter 4.7: Function Parameter Formatting](./04-MacroDevelopment/06-FunctionParameterFormatting.md)
+- [Chapter 4.7: Function Parameter Formatting](./08-FunctionParameterFormatting.md)
   - 4.7.1 Function and Generic Parameter Formatting Standards
 
 ---
@@ -65,19 +65,19 @@ Covers fundamental macro concepts including:
 - Runtime exemptions for macro code
 - Macro parameter requirements and restrictions
 
-**See:** [01-MacroBasics.md](./04-MacroDevelopment/01-MacroBasics.md)
+**See:** [02-MacroBasics.md](./02-MacroBasics.md)
 
 ### Chapter 4.2: SwiftSyntax Code Generation
 
 Covers SwiftSyntax-based code generation principles and top-level function restrictions.
 
-**See:** [02-SwiftSyntaxCodeGeneration.md](./04-MacroDevelopment/02-SwiftSyntaxCodeGeneration.md)
+**See:** [03-SwiftSyntaxCodeGeneration.md](./03-SwiftSyntaxCodeGeneration.md)
 
 ### Chapter 4.3: SwiftSyntax Best Practices
 
 Covers best practices and common SwiftSyntax patterns for macro code generation.
 
-**See:** [02b-SwiftSyntaxBestPractices.md](./04-MacroDevelopment/02b-SwiftSyntaxBestPractices.md)
+**See:** [04-SwiftSyntaxBestPractices.md](./04-SwiftSyntaxBestPractices.md)
 
 ### Chapter 4.4: Formatting Standards
 
@@ -87,25 +87,25 @@ Covers formatting standards for macro-generated code including:
 - Generated code formatting patterns
 - Trivia parameter standards
 
-**See:** [03-FormattingStandards.md](./04-MacroDevelopment/03-FormattingStandards.md)
+**See:** [05-FormattingStandards.md](./05-FormattingStandards.md)
 
 ### Chapter 4.5: Inlining Standards
 
 Covers inlining annotation standards for performance-critical macro-generated code.
 
-**See:** [04-InliningStandards.md](./04-MacroDevelopment/04-InliningStandards.md)
+**See:** [06-InliningStandards.md](./06-InliningStandards.md)
 
 ### Chapter 4.6: Macro Limitations
 
 Covers what macros cannot do and limitations to be aware of when planning macro features.
 
-**See:** [05-MacroLimitations.md](./04-MacroDevelopment/05-MacroLimitations.md)
+**See:** [07-MacroLimitations.md](./07-MacroLimitations.md)
 
 ### Chapter 4.7: Function Parameter Formatting
 
 Covers specialized formatting standards for function and generic parameter clauses.
 
-**See:** [06-FunctionParameterFormatting.md](./04-MacroDevelopment/06-FunctionParameterFormatting.md)
+**See:** [08-FunctionParameterFormatting.md](./08-FunctionParameterFormatting.md)
 
 ---
 

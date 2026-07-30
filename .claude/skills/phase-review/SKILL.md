@@ -103,7 +103,7 @@ Warnings are included in `findings` but do not affect the verdict.
 input is missing, `RunAllTests` cannot run to completion, or an artifact spot-check cannot be
 resolved — emit `verdict: "FAIL"` with a `blocking` finding describing the unverifiable check.
 Never emit `PASS` for a check that did not run: absent positive proof, the outcome is
-FAIL, not silence. See `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.3.
+FAIL, not silence. See `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.3.
 
 ---
 

@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/bash
 # Emit an advisory standing-context size estimate for one file or line range.
-# Rightsizing (coding-standards -> references/18-ContextEngineering.md, §18.4) needs a
+# Rightsizing (coding-standards -> references/context/01-ContextEngineering.md, §18.4) needs a
 # per-item cost estimate ("removing this saves ~N lines / ~M tokens") to rank cut
 # candidates. That count is deterministic mechanism, so per the Repeatable-process
 # principle it lives here, not in agent prose.

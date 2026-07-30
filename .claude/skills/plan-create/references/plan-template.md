@@ -146,7 +146,7 @@ Phase 0 checklist all `[x]` (or Plan N-1 Phase N-1 if no Phase 0).
 
 - [ ] <!-- specific deliverable 1 -->
 - [ ] <!-- specific deliverable 2 -->
-- [ ] Verified by — <!-- optional (advisory, Plan 3.4 D4): name the executable reference that checks this phase's acceptance property — a `law-verify` case, snapshot suite, or `Vision.md` example function — instead of restating the property in prose. Omit the line when no testable property applies. See coding-standards references/18-ContextEngineering.md §18.5. -->
+- [ ] Verified by — <!-- optional (advisory, Plan 3.4 D4): name the executable reference that checks this phase's acceptance property — a `law-verify` case, snapshot suite, or `Vision.md` example function — instead of restating the property in prose. Omit the line when no testable property applies. See coding-standards references/context/01-ContextEngineering.md §18.5. -->
 - [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [ ] `swiftformat .` run; reformatted files staged

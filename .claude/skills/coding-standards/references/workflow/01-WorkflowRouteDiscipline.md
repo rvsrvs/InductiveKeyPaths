@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`17-WorkflowRouteDiscipline.md` is the canonical vocabulary for the project's skill / workflow
+`01-WorkflowRouteDiscipline.md` is the canonical vocabulary for the project's skill / workflow
 / script tooling. It sharpens the CLAUDE.md Repeatable-process principle into named, citable
 terms so every skill and every later plan phase links here rather than restating the rule.
 
@@ -23,7 +23,8 @@ paper's concepts transfer even though its Python framework does not.
 - 17.4. [Retry Budget](#174-retry-budget)
 - 17.5. [Orchestration vs. Domain Logic](#175-orchestration-vs-domain-logic)
 - 17.6. [When Not To Use](#176-when-not-to-use)
-- 17.7. [Related Documents](#177-related-documents)
+- 17.7. [JavaScript Is Harness-Only](#177-javascript-is-harness-only)
+- 17.8. [Related Documents](#178-related-documents)
 
 ---
 
@@ -138,16 +139,37 @@ the decision signals are present.
   deterministic core — prose in the skill is simpler. Extract only when a step must execute
   identically on every invocation.
 
-## 17.7. Related Documents
+## 17.7. JavaScript Is Harness-Only
 
-- `references/18-ContextEngineering.md` — the sibling rightsizing/discipline reference: where
+**Hard rule.** JavaScript is used in this project for **exactly one** purpose: Workflow-tool
+harness code under `.claude/workflows/*.js`. These `.js` files are the Workflow tool's own
+orchestration surface (route helpers, fan-out, schemas) — not mechanism scripts — and are the
+sole sanctioned use of the language.
+
+Any other JavaScript use — a `.js` file anywhere outside `.claude/workflows/`, a `node` one-off
+standing in for a mechanism script, an ad-hoc `.js` in a skill's `scripts/` directory — is
+**prohibited**. Mechanism scripting is bash-5 only (`#!/opt/homebrew/bin/bash`; see
+[`../bash/01-ScriptDevelopment.md`](../bash/01-ScriptDevelopment.md) § Bash-Only
+Mechanism-Scripting Mandate). If a task appears to call for a non-harness `.js`, **HALT** and
+request a `governance/` exception rather than writing it.
+
+This prose facet is enforced deterministically. A single guard,
+`.claude/scripts/check-scripting-language-policy.sh`, is wired into the `git-commit` non-Swift
+gate (Step 6b) and the `PreToolUse` hook `.claude/hooks/block-scripting-language-policy.sh`, so
+a non-harness `.js` write (or a `python`/`perl` invocation) is blocked at authoring time and
+again at commit. This section is the human-readable rule the guard mechanizes; a genuinely
+required exception goes through the `governance/` path.
+
+## 17.8. Related Documents
+
+- `references/context/01-ContextEngineering.md` — the sibling rightsizing/discipline reference: where
   `17` governs *where* deterministic branching lives (route functions vs. agents), `18` governs
   *how much* standing instruction a newer model needs. Both sharpen the same Repeatable-process
   principle from external sources.
-- `references/19-VerificationLoops.md` — where a verification loop *fires* (standalone / embedded
+- `references/context/02-VerificationLoops.md` — where a verification loop *fires* (standalone / embedded
   / chained / PR-wide). Its escalation signal reuses `17`'s deterministic-vs-judgment split when
   routing a recurring check to a script (`/script-extract`) or a verification skill.
-- `references/05-ScriptDevelopment.md` — script organization, function precedence, and the
+- `references/bash/01-ScriptDevelopment.md` — script organization, function precedence, and the
   bash-only mechanism-scripting mandate.
 - `CLAUDE.md` → Repeatable-process principle — the one-line rule `17-WorkflowRouteDiscipline.md`
   expands.

@@ -185,40 +185,40 @@ Single-argument | Computed property on argument type | §4.4.1 | | Multi-argumen
 #### 4.4.1 Single-Argument Function Conversion
 
 Detailed guidance moved to
-[Chapter 4.4.1 Single-Argument Function Conversion](./02-SwiftSyntaxCodeGeneration/4.4.1-SingleArgumentFunctionConversion.md).
+[Chapter 4.4.1 Single-Argument Function Conversion](./03-SwiftSyntaxCodeGeneration/4.4.1-SingleArgumentFunctionConversion.md).
 
 #### 4.4.2 Multi-Argument Function Conversion
 
 Detailed guidance moved to
-[Chapter 4.4.2 Multi-Argument Function Conversion](./02-SwiftSyntaxCodeGeneration/4.4.2-MultiArgumentFunctionConversion.md).
+[Chapter 4.4.2 Multi-Argument Function Conversion](./03-SwiftSyntaxCodeGeneration/4.4.2-MultiArgumentFunctionConversion.md).
 
 #### 4.4.3 Zero-Argument Function Conversion
 
 Detailed guidance moved to
-[Chapter 4.4.3 Zero-Argument Function Conversion](./02-SwiftSyntaxCodeGeneration/4.4.3-ZeroArgumentFunctionConversion.md).
+[Chapter 4.4.3 Zero-Argument Function Conversion](./03-SwiftSyntaxCodeGeneration/4.4.3-ZeroArgumentFunctionConversion.md).
 
 #### 4.4.4 Complex Multi-Argument Example
 
 Detailed guidance moved to
-[Chapter 4.4.4 Complex Multi-Argument Example](./02-SwiftSyntaxCodeGeneration/4.4.4-ComplexMultiArgumentExample.md).
+[Chapter 4.4.4 Complex Multi-Argument Example](./03-SwiftSyntaxCodeGeneration/4.4.4-ComplexMultiArgumentExample.md).
 
 #### 4.4.5 Naming Conventions
 
 Detailed guidance moved to
-[Chapter 4.4.5 Naming Conventions](./02-SwiftSyntaxCodeGeneration/4.4.5-NamingConventions.md).
+[Chapter 4.4.5 Naming Conventions](./03-SwiftSyntaxCodeGeneration/4.4.5-NamingConventions.md).
 
 #### 4.4.6 Rationale
 
-Detailed guidance moved to [Chapter 4.4.6 Rationale](./02-SwiftSyntaxCodeGeneration/4.4.6-Rationale.md).
+Detailed guidance moved to [Chapter 4.4.6 Rationale](./03-SwiftSyntaxCodeGeneration/4.4.6-Rationale.md).
 
 #### 4.4.7 Static Builder Functions Are Prohibited
 
 Detailed guidance moved to
-[Chapter 4.4.7 Static Builder Functions Are Prohibited](./02-SwiftSyntaxCodeGeneration/4.4.7-StaticBuilderFunctionsAreProhibited.md).
+[Chapter 4.4.7 Static Builder Functions Are Prohibited](./03-SwiftSyntaxCodeGeneration/4.4.7-StaticBuilderFunctionsAreProhibited.md).
 
 #### 4.4.8 Extension Placement Requirements
 
 Detailed guidance moved to
-[Chapter 4.4.8 Extension Placement Requirements](./02-SwiftSyntaxCodeGeneration/4.4.8-ExtensionPlacementRequirements.md).
+[Chapter 4.4.8 Extension Placement Requirements](./03-SwiftSyntaxCodeGeneration/4.4.8-ExtensionPlacementRequirements.md).
 
 ### 4.5 SwiftSyntax Best Practices and Common Patterns
