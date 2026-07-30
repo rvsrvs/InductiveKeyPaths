@@ -229,6 +229,8 @@ public extension GADTGeneration {
         // The writable `.borrowed` role inlines one settable requirement (Plan 3.1 D6); read paths
         // leave `settableRequirement` nil.
         let settableDecl = settableRequirement.map { "    var \($0.name): \($0.type) { get set }\n" } ?? ""
+        // The linear path families gain the peel primitive (D2); every other shape leaves it empty.
+        let peelBlock = emitsPeel ? "\n\(inductionPeelRequirements)\n" : ""
         // Protocol requirements carry no access modifier — they inherit the protocol's access.
         return """
         \(access)protocol Induction\(primary): \(inherited) {\(assocBlock)
@@ -236,7 +238,7 @@ public extension GADTGeneration {
             func fold<R>(
         \(foldArms)
             ) -> R
-            func accept<V: \(namespace).Visitor>(_ visitor: inout V) -> V.Result\(whereSuffix)
+            func accept<V: \(namespace).Visitor>(_ visitor: inout V) -> V.Result\(whereSuffix)\(peelBlock)
         }
         """
     }
@@ -298,6 +300,7 @@ public extension GADTGeneration {
             .joined(separator: ", ")
         let acceptWhere = visitorWhere.isEmpty ? "" : " where \(visitorWhere)"
         let visitCall = "visitor.\(visitMethodName(for: caseInfo))(self)"
+        let peelBlock = emitsPeel ? "\n\(peelImplementation(for: caseInfo))" : ""
         return """
         \(access)struct \(shape.structName)\(shape.genericParamDecl): \(conformanceList)\(shape.whereClause) {
         \(typealiasBlock)\(propsBlock)\(initBlock)    \(access)var match: \(namespace).Match { .\(matchValue) }
@@ -308,7 +311,7 @@ public extension GADTGeneration {
             }
             \(access)func accept<V: \(namespace).Visitor>(_ visitor: inout V) -> V.Result\(acceptWhere) {
                 \(visitCall)
-            }
+            }\(peelBlock)
         }
         """
     }

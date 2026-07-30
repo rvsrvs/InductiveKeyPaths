@@ -19,8 +19,12 @@ public protocol NonCopyableCasePathAccessing<Root, Value>: ~Copyable & ~Escapabl
     associatedtype Root
     associatedtype Value
 
-    /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
-    var componentKeyPaths: [String] { borrowing get }
+    #if !EMBEDDED_SWIFT
+        /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
+        var componentKeyPaths: [String] {
+            borrowing get
+        }
+    #endif
 
     /// Attempts to extract a `Value` from `root` along this case path (the optic's `preview`).
     borrowing func preview(_ root: Root) -> Value?
@@ -55,8 +59,8 @@ public enum NonCopyableInductiveCasePath {
         witness: .borrowed
     )
     public enum Signature<Root, Next, Value> {
-        case leaf(casePath: CasePath<Root, Value>, name: String)
-        case branch(casePath: CasePath<Root, Next>, name: String, tail: Inductive<Next, Value>)
+        case leaf(casePath: CasePath<Root, Value>, name: StaticString)
+        case branch(casePath: CasePath<Root, Next>, name: StaticString, tail: Inductive<Next, Value>)
     }
 }
 
@@ -73,10 +77,12 @@ public enum NonCopyableInductiveCasePath {
 //
 
 public extension NonCopyableInductiveCasePath.Leaf {
-    /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
-    var componentKeyPaths: [String] {
-        name == "self" ? [] : [name]
-    }
+    #if !EMBEDDED_SWIFT
+        /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
+        var componentKeyPaths: [String] {
+            name == "self" ? [] : [name.nameString]
+        }
+    #endif
 
     /// Attempts to extract a `Value` from `root` along this case path (the optic's `preview`), without
     /// copying the chain (a `borrowing` read).
@@ -97,10 +103,12 @@ public extension NonCopyableInductiveCasePath.Leaf {
 /// The `Tail` generic parameter defaults back to `Copyable` in an extension unless the suppression is
 /// restated (SE-0390); `where Tail: ~Copyable` admits the constrained non-copyable tail.
 public extension NonCopyableInductiveCasePath.Branch where Tail: ~Copyable {
-    /// This branch's own component name (identity-eliminated) followed by the tail's components.
-    var componentKeyPaths: [String] {
-        (name == "self" ? [] : [name]) + tail.componentKeyPaths
-    }
+    #if !EMBEDDED_SWIFT
+        /// This branch's own component name (identity-eliminated) followed by the tail's components.
+        var componentKeyPaths: [String] {
+            (name == "self" ? [] : [name.nameString]) + tail.componentKeyPaths
+        }
+    #endif
 
     /// Attempts to extract a `Value` from `root` by hopping into `Next` and previewing the tail (the
     /// optic's `preview`), without copying the chain (a `borrowing` read).

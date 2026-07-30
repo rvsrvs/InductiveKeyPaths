@@ -22,6 +22,14 @@ public protocol KeyPathOperations<Root, Value>: ComponentPathReflecting, Sendabl
     ///
     /// Restated from ``TypeFamilies/ComponentPathReflecting`` so the ``BorrowedWitness`` surface still
     /// exposes it in the generated vtable; the refinement supplies the shared algebra bound (D4).
+    ///
+    /// - Note: This restatement is **not** `#if !EMBEDDED_SWIFT`-gated even though the `[String]`
+    ///   normal form is heap-backed (Plan
+    ///   `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`, D3). The `@BorrowedWitness`
+    ///   macro reads protocol members syntactically and does not evaluate `#if`, so a gated member is
+    ///   dropped from the generated vtable in *every* build. The gate lives on the base
+    ///   ``TypeFamilies/ComponentPathReflecting`` requirement and on the concrete `[String]` witnesses
+    ///   and algebra instead; the borrowed-witness family is itself outside the embedded path.
     var componentKeyPaths: [String] { get }
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveKeyPath.Match { get }

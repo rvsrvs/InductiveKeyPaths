@@ -17,7 +17,7 @@ public enum InductiveKeyPath {
     /// `keyPath`, cut-eliminated `componentKeyPaths`, `match`, and the borrowed witness are family-wide.
     @GADT(namespace: InductiveKeyPath.self, operations: KeyPathOperations.self)
     public enum Signature<Root, Next, Value> {
-        case leaf(step: KeyPath<Root, Value>, name: String)
-        case branch(step: KeyPath<Root, Next>, name: String, tail: Inductive<Next, Value>)
+        case leaf(step: KeyPath<Root, Value>, name: StaticString)
+        case branch(step: KeyPath<Root, Next>, name: StaticString, tail: Inductive<Next, Value>)
     }
 }

@@ -593,19 +593,33 @@ heap allocation.
 **Milestone gate**: `isSuperpath` and `isSubpath` work on `InductiveKeyPath.Branch`/`InductiveKeyPath.Leaf`
 values without materialising a `[String]` array.
 
-- [ ] Add `_firstComponent: String` to `InductiveKeyPathElement`
-- [ ] Add `_dropFirstThen<R>(_:)` to `InductiveKeyPathElement`
-- [ ] Add `_checkPrefix(against:depth:)` to `InductiveKeyPathElement`
-- [ ] Implement all three on `InductiveKeyPath.Leaf` and `InductiveKeyPath.Branch`
-- [ ] Add default `isSuperpath(of:)` / `isSubpath(of:)` via `_checkPrefix`
-- [ ] Guard `componentKeyPaths` and `Array`-based operations under
+> **Completed** by Plan `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`
+> (Phases 2 + 4). The peel primitive is `@GADT`-generated onto the `Induction` bound and each case
+> struct for the three Copyable linear families; `_firstComponent` ships as `StaticString` (zero-heap,
+> Phase 4 / D3), not `String`.
+
+- [x] Add `_firstComponent: StaticString` to `InductiveKeyPathElement` (`StaticString`, not `String` — zero-heap, D3)
+- [x] Add `_dropFirstThen<R>(_:)` to `InductiveKeyPathElement`
+- [x] Add `_checkPrefix(against:depth:)` to `InductiveKeyPathElement`
+- [x] Implement all three on `InductiveKeyPath.Leaf` and `InductiveKeyPath.Branch` (macro-generated)
+- [x] Add default `isSuperpath(of:)` / `isSubpath(of:)` via `_checkPrefix`
+- [x] Guard `componentKeyPaths` and `Array`-based operations under
       `#if !EMBEDDED_SWIFT` (or equivalent)
-- [ ] Verify `~=` and `Hashable` still work in non-embedded via `componentKeyPaths`
-- [ ] Define embedded-only `~=` using `_checkPrefix` (mutual prefix → equal)
-- [ ] Tests: path comparison on 1-, 2-, 3-hop GADT paths without Array materialisation
-- [ ] Tests: unrelated paths return false; proper prefix/suffix return correctly
+- [x] Verify `~=` and `Hashable` still work in non-embedded via `componentKeyPaths`
+- [x] Define embedded-only `~=` using `_checkPrefix` (mutual prefix → equal)
+- [x] Tests: path comparison on 1-, 2-, 3-hop GADT paths without Array materialisation
+- [x] Tests: unrelated paths return false; proper prefix/suffix return correctly
 
 ### 3.5 `StructuralProduct<String, ...>` for Fully Embedded Targets  *(macros integration)*
+
+> **Partially delivered / `Components` deferred.** Plan
+> `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk` delivered the zero-heap
+> component-name half of this section — component names are stored as `StaticString` (a compile-time
+> constant, stack pointer) across all six families, with the prefix relation recursing through the
+> `_checkPrefix`/`_dropFirstThen` peel using `StaticString` comparison, exactly as described below.
+> The `Components` associated type (`StructuralProduct<StaticString, Tail.Components>`, the type-level
+> path length) was **deferred** — the `compositional-ai-macros` dependency could not be integrated
+> under the current `swift-syntax` pin (the plan's Phase 0 resolution), so §6.6 (Phase H) stays open.
 
 When integrated into `compositional-ai/macros`, the `[String]` component
 representation can be replaced with a `StructuralProduct<String, Tail.Components>`
@@ -1216,6 +1230,15 @@ former for `InductiveCasePath`; and so on.
 
 **Goal**: Ground the optic macro system in the `StructuralProduct/Sum/Exponential`
 type system from the macros package.
+
+> **Deferred.** Plan `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`
+> intended to begin this integration (its Phase 5 `Components` associated type), but the phase was
+> **dropped**: the `compositional-ai-macros` package pins `swift-syntax exact: "602.0.0"` while this
+> repo pins `exact: "603.0.1"`, a mutually-unsatisfiable pair, so SPM cannot resolve the graph
+> (the plan's Phase 0 resolution). `StructuralProduct` *is* publicly vended by the upstream, but as a
+> `protocol` + attached macro rather than the type constructor this section assumes, so the shape
+> needs a design revision even once the pin conflict is resolved. This checklist stays open; the
+> zero-heap `StaticString` names shipped, the type-level `Components` length did not.
 
 - [ ] Import `StructuralProduct`, `StructuralSum`, `StructuralExponential` from
       the macros package into `InductiveOptics`

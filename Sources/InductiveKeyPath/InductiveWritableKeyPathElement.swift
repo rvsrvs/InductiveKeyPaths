@@ -27,7 +27,10 @@ public protocol WritableKeyPathOperations<Root, Value>: ComponentPathReflecting,
     /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
     ///
     /// Restated from ``TypeFamilies/ComponentPathReflecting`` so the ``BorrowedWitness`` surface still
-    /// exposes it in the generated vtable; the refinement supplies the shared algebra bound (D4).
+    /// exposes it in the generated vtable; the refinement supplies the shared algebra bound (D4). Not
+    /// `#if !EMBEDDED_SWIFT`-gated: the `@BorrowedWitness` macro does not evaluate `#if`, so a gated
+    /// member would drop from the vtable in every build; the gate lives on the base
+    /// ``TypeFamilies/ComponentPathReflecting`` requirement and the concrete `[String]` witnesses.
     var componentKeyPaths: [String] { get }
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveWritableKeyPath.Match { get }

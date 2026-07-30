@@ -18,10 +18,18 @@ import TypeFamilies
 /// ``BorrowedWitnessProviding`` base is unchanged and this protocol does **not** re-enter the
 /// Copyable erased-carrier walk the Plan 3.1 D3 split-base fallback avoids.
 public protocol NonCopyableInductivePath: ~Copyable & ~Escapable {
-    /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
-    ///
-    /// A `borrowing` getter: reading the normal form borrows the path and never copies the chain.
-    var componentKeyPaths: [String] { borrowing get }
+    #if !EMBEDDED_SWIFT
+        /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
+        ///
+        /// A `borrowing` getter: reading the normal form borrows the path and never copies the chain.
+        /// Gated `#if !EMBEDDED_SWIFT` (Plan
+        /// `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`, D3): the borrowed
+        /// families keep the `[String]` borrowing algebra (a plan Non-Goal excludes them from the peel
+        /// walk), and that normal form is heap-backed.
+        var componentKeyPaths: [String] {
+            borrowing get
+        }
+    #endif
 }
 
 // MARK: - Borrowing path algebra (Plan 3.7 Phase 4)
@@ -44,85 +52,87 @@ public protocol NonCopyableInductivePath: ~Copyable & ~Escapable {
 // semantics; the operators forward to them so the two surfaces never diverge.
 //
 
-public extension NonCopyableInductivePath where Self: ~Copyable & ~Escapable {
-    /// Extensional equality: `true` when both paths have the same cut-eliminated component sequence.
-    /// The borrowing counterpart of the shipping families' `~=`; agrees with it on identical paths.
-    borrowing func borrowingMatches(
-        _ other: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-    ) -> Bool {
-        componentKeyPaths == other.componentKeyPaths
+#if !EMBEDDED_SWIFT
+    public extension NonCopyableInductivePath where Self: ~Copyable & ~Escapable {
+        /// Extensional equality: `true` when both paths have the same cut-eliminated component sequence.
+        /// The borrowing counterpart of the shipping families' `~=`; agrees with it on identical paths.
+        borrowing func borrowingMatches(
+            _ other: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
+        ) -> Bool {
+            componentKeyPaths == other.componentKeyPaths
+        }
+
+        /// `true` when this path's components are a *prefix* of `other`'s — i.e. `self` is a *super*path of
+        /// `other`. Matches the shipping `isSuperpath(of:)` semantics over `componentKeyPaths` exactly: the
+        /// shorter (prefix) path is the superpath of the longer one it prefixes.
+        borrowing func isBorrowingSuperpath(
+            of other: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
+        ) -> Bool {
+            let mine = componentKeyPaths
+            let theirs = other.componentKeyPaths
+            guard mine.count <= theirs.count else { return false }
+            return zip(mine, theirs).allSatisfy { $0 == $1 }
+        }
+
+        /// `true` when `other`'s components are a *prefix* of this path's — i.e. `self` is a *sub*path of
+        /// `other`. The inverse relation: `self.isBorrowingSubpath(of: other)` iff
+        /// `other.isBorrowingSuperpath(of: self)`, matching the shipping `isSubpath(of:)` semantics.
+        borrowing func isBorrowingSubpath(
+            of other: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
+        ) -> Bool {
+            let mine = componentKeyPaths
+            let theirs = other.componentKeyPaths
+            guard theirs.count <= mine.count else { return false }
+            return zip(theirs, mine).allSatisfy { $0 == $1 }
+        }
     }
 
-    /// `true` when this path's components are a *prefix* of `other`'s — i.e. `self` is a *super*path of
-    /// `other`. Matches the shipping `isSuperpath(of:)` semantics over `componentKeyPaths` exactly: the
-    /// shorter (prefix) path is the superpath of the longer one it prefixes.
-    borrowing func isBorrowingSuperpath(
-        of other: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-    ) -> Bool {
-        let mine = componentKeyPaths
-        let theirs = other.componentKeyPaths
-        guard mine.count <= theirs.count else { return false }
-        return zip(mine, theirs).allSatisfy { $0 == $1 }
-    }
+    infix operator >=~: ComparisonPrecedence
+    infix operator <=~: ComparisonPrecedence
+    infix operator >~: ComparisonPrecedence
+    infix operator <~: ComparisonPrecedence
 
-    /// `true` when `other`'s components are a *prefix* of this path's — i.e. `self` is a *sub*path of
-    /// `other`. The inverse relation: `self.isBorrowingSubpath(of: other)` iff
-    /// `other.isBorrowingSuperpath(of: self)`, matching the shipping `isSubpath(of:)` semantics.
-    borrowing func isBorrowingSubpath(
-        of other: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-    ) -> Bool {
-        let mine = componentKeyPaths
-        let theirs = other.componentKeyPaths
-        guard theirs.count <= mine.count else { return false }
-        return zip(theirs, mine).allSatisfy { $0 == $1 }
-    }
-}
+    public extension NonCopyableInductivePath where Self: ~Copyable & ~Escapable {
+        /// Extensional match over `borrowing` operands — the operator sugar for ``borrowingMatches(_:)``.
+        static func ~=(
+            lhs: borrowing Self,
+            rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
+        ) -> Bool {
+            lhs.borrowingMatches(rhs)
+        }
 
-infix operator >=~: ComparisonPrecedence
-infix operator <=~: ComparisonPrecedence
-infix operator >~: ComparisonPrecedence
-infix operator <~: ComparisonPrecedence
+        /// `self` is a superpath of `rhs` (`self`'s components prefix `rhs`'s) — the operator sugar for
+        /// ``isBorrowingSuperpath(of:)``.
+        static func >=~(
+            lhs: borrowing Self,
+            rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
+        ) -> Bool {
+            lhs.isBorrowingSuperpath(of: rhs)
+        }
 
-public extension NonCopyableInductivePath where Self: ~Copyable & ~Escapable {
-    /// Extensional match over `borrowing` operands — the operator sugar for ``borrowingMatches(_:)``.
-    static func ~=(
-        lhs: borrowing Self,
-        rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-    ) -> Bool {
-        lhs.borrowingMatches(rhs)
-    }
+        /// `self` is a subpath of `rhs` (`rhs`'s components prefix `self`'s) — the operator sugar for
+        /// ``isBorrowingSubpath(of:)``.
+        static func <=~(
+            lhs: borrowing Self,
+            rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
+        ) -> Bool {
+            lhs.isBorrowingSubpath(of: rhs)
+        }
 
-    /// `self` is a superpath of `rhs` (`self`'s components prefix `rhs`'s) — the operator sugar for
-    /// ``isBorrowingSuperpath(of:)``.
-    static func >=~(
-        lhs: borrowing Self,
-        rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-    ) -> Bool {
-        lhs.isBorrowingSuperpath(of: rhs)
-    }
+        /// Strict superpath: `self` is a superpath of `rhs` and the two differ.
+        static func >~(
+            lhs: borrowing Self,
+            rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
+        ) -> Bool {
+            lhs.isBorrowingSuperpath(of: rhs) && !lhs.borrowingMatches(rhs)
+        }
 
-    /// `self` is a subpath of `rhs` (`rhs`'s components prefix `self`'s) — the operator sugar for
-    /// ``isBorrowingSubpath(of:)``.
-    static func <=~(
-        lhs: borrowing Self,
-        rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-    ) -> Bool {
-        lhs.isBorrowingSubpath(of: rhs)
+        /// Strict subpath: `self` is a subpath of `rhs` and the two differ.
+        static func <~(
+            lhs: borrowing Self,
+            rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
+        ) -> Bool {
+            lhs.isBorrowingSubpath(of: rhs) && !lhs.borrowingMatches(rhs)
+        }
     }
-
-    /// Strict superpath: `self` is a superpath of `rhs` and the two differ.
-    static func >~(
-        lhs: borrowing Self,
-        rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-    ) -> Bool {
-        lhs.isBorrowingSuperpath(of: rhs) && !lhs.borrowingMatches(rhs)
-    }
-
-    /// Strict subpath: `self` is a subpath of `rhs` and the two differ.
-    static func <~(
-        lhs: borrowing Self,
-        rhs: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-    ) -> Bool {
-        lhs.isBorrowingSubpath(of: rhs) && !lhs.borrowingMatches(rhs)
-    }
-}
+#endif

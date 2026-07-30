@@ -56,6 +56,15 @@ let package = Package(
             name: "GADTExamples",
             targets: ["GADTExamples"]
         ),
+        // Embedded-Swift smoke: exercises the spec substrate as heap-free + existential-free
+        // (Plan `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`, Phase 6).
+        // Built as an executable so `BuildProject` compiles it *and* the `@main` driver's in-target
+        // `precondition` assertions run when executed. (Degraded from an Embedded-mode build — see the
+        // target definition below for the recorded gap.)
+        .executable(
+            name: "EmbeddedGADTSmoke",
+            targets: ["EmbeddedGADTSmoke"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.4.0"),
@@ -209,6 +218,28 @@ let package = Package(
             dependencies: ["InductiveKeyPath"],
             path: "Sources/GADTExamples",
             swiftSettings: strict + [.enableExperimentalFeature("Lifetimes")]
+        ),
+
+        // Embedded-Swift smoke target (Plan
+        // `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`, Phase 6).
+        // Self-contained (imports nothing): reproduces the substrate *shape* — a stack-allocated
+        // `Branch`/`Leaf` GADT spine walked by a peel primitive with `StaticString` names, using no
+        // `any` existential box, no `Array`, and no implicit heap allocation.
+        //
+        // DEGRADED-SMOKE GAP (Phase 6 Step 3): built as a plain host `.executableTarget`, NOT under
+        // `-enable-experimental-feature Embedded`. On the standard macOS SDK / toolchain, an Embedded
+        // build cannot be stood up for the "My Mac" destination — it fails with
+        // `Unable to resolve module dependency: 'Swift'`, because Embedded mode requires a bare-metal
+        // target triple and a freestanding stdlib the host SDK does not ship. The plan sanctions this
+        // degradation ("do not block"). As a host executable the target still *builds clean and runs*
+        // its `@main` `precondition` assertions, exercising the heap-free / existential-free substrate
+        // shape; the compiler simply does not *enforce* the Embedded restrictions. See the file header
+        // in `Sources/EmbeddedGADTSmoke/EmbeddedGADTSmoke.swift` for the full recorded gap.
+        .executableTarget(
+            name: "EmbeddedGADTSmoke",
+            dependencies: [],
+            path: "Sources/EmbeddedGADTSmoke",
+            swiftSettings: strict
         ),
 
         // Test utilities: recording-mode helper (mirrors TestUtils in reference project).
