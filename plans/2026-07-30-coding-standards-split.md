@@ -1,7 +1,7 @@
 # coding-standards split
 
-> **Release:** minor
-> **Landed:** 0.4.0
+> **Release:** patch
+> **Landed:** 0.3.14
 > **Design:** `docs/specs/2026-07-29-coding-standards-split-design.md`
 > **Tracks:** git-bug family `standards-split` — umbrella `4f5fade`; children `b2ce1b4` B1 ·
 > `cbd3eee` B2 · `82de716` B3 · `ce5a3ec` B4 · `13af9a4` B5 · `624ed0f` B6 · `4dc5068` B7 ·
