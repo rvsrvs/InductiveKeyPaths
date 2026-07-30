@@ -143,15 +143,17 @@ spec: `docs/specs/2026-07-29-scripted-master-safe-pr-landing-design.md`.
 | `plan-tag-on-merge.sh` | The bot's post-merge step (D5/D6), run **only when told the merge is done**: verifies the PR is `MERGED` (`gh pr view --json state,mergeCommit`), recomputes the **actual** version, **asserts `actual == prospective`**, pushes only the annotated tag ref (`tag-release.sh`, collision retry + `plan:` trailer) on the merge commit, then **post-tag asserts** the tag object equals `MERGE_COMMIT` and is an ancestor of `origin/master` (else deletes the tag and HALTs — `14a41a0`), then runs `plan-cutover.sh`; on drift it opens a correction PR and never pushes `master` |
 
 Plan `2026-07-30-coding-standards-split` added the **scripting-language policy guard** (bash 5,
-`bats`-tested) that enforces the one interpreter policy — mechanism scripting is bash-5 only
-(`#!/opt/homebrew/bin/bash`); JavaScript is harness-only (`.claude/workflows/*.js`); no
-Python/Perl — at both commit-gate and authoring time (D5). A genuinely required exception goes
-through the `coding-standards` → `references/governance/` path.
+`bats`-tested) that enforces the one interpreter policy — mechanism scripting is brew bash-5 only
+(`#!/opt/homebrew/bin/bash`; never zsh, stock `/bin/bash` 3.2, or bare `bash`); JavaScript is
+harness-only (`.claude/workflows/*.js`); no Python/Perl — at both commit-gate and authoring time
+(D5). Tool-shell hardening also denies unwrapped `mapfile`/`readarray` in the raw agent tool
+shell. A genuinely required exception goes through the `coding-standards` →
+`references/governance/` path.
 
 | Script / hook | Role |
 |---|---|
 | `check-scripting-language-policy.sh` | Deterministic guard: over a file set (git-commit's staged set, or the tracked repo minus generated/vendored prune prefixes) it fails on a shell script lacking the bash-5 shebang, a `.js` outside `.claude/workflows/`, or a tracked `.py`/`.pl`. Wired into the `git-commit` non-Swift gate; the interpreter set is a single `EXTRA_INTERP` array so it extends (e.g. Ruby) without restructuring |
-| `hooks/block-scripting-language-policy.sh` | `PreToolUse` hook (modeled on `block-master-push.sh`, registered in `.claude/settings.json` under an `Edit\|Write\|MultiEdit\|Bash` matcher): denies an Edit/Write to a non-harness `.js` and a Bash `python`/`python3`/`perl` invocation at authoring time |
+| `hooks/block-scripting-language-policy.sh` | `PreToolUse` hook (modeled on `block-master-push.sh`, registered in `.claude/settings.json` under an `Edit\|Write\|MultiEdit\|Bash` matcher): denies non-harness `.js` writes; Bash `python`/`python3`/`perl`; bare `bash` / `/bin/bash` / `zsh`; and unwrapped `mapfile`/`readarray` (must re-enter `/opt/homebrew/bin/bash`) |
 
 ---
 

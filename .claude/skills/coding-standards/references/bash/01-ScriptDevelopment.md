@@ -38,7 +38,7 @@ Each script MUST have a single, well-defined purpose. Scripts should not combine
 ✅ **ALLOWED:**
 
 ```bash
-#!/bin/bash
+#!/opt/homebrew/bin/bash
 # Script builds and runs all tests with coverage
 source "$(dirname "$0")/error-handling-utils.sh"
 # ... test execution logic ...
@@ -47,7 +47,7 @@ source "$(dirname "$0")/error-handling-utils.sh"
 ❌ **PROHIBITED:**
 
 ```bash
-#!/bin/bash
+#!/opt/homebrew/bin/bash
 # Script builds, tests, generates docs, and deploys (too many responsibilities)
 # ... multiple unrelated operations ...
 ```
@@ -68,24 +68,35 @@ the route-discipline vocabulary this mandate supports.
 
 ### 5.1.5 Scripting-Language Policy (bash-5 standard, deterministically enforced)
 
-**Hard rule.** One policy, three facets, applied to every script and ad-hoc command:
+**Hard rule.** One policy, four facets, applied to every script and ad-hoc command:
 
-1. **bash-5 is the scripting standard.** Every shell script MUST start with the brew bash-5
-   shebang `#!/opt/homebrew/bin/bash`. Stock macOS `/bin/bash` is 3.2 and lacks `mapfile` and
-   other bash-5 builtins; the Claude `Bash` tool runs in zsh, which has no `mapfile` at all.
-2. **JavaScript is harness-only.** A `.js` file is permitted only under `.claude/workflows/`
+1. **Brew bash-5 only — never zsh, never stock macOS bash 3.2.** Every shell script MUST start
+   with `#!/opt/homebrew/bin/bash`. Invoke scripts as `/opt/homebrew/bin/bash path/to/script.sh`
+   or `./script.sh` (shebang). **Forbidden:** zsh (including using the agent tool’s default
+   shell as the execution environment for project logic), stock `/bin/bash` (3.2), bare `bash`
+   (PATH may resolve to 3.2), and any assumption that the agent `Bash` / `run_terminal_command`
+   tool is bash 5. The agent shell often **starts** in zsh — treat it as an untrusted launcher
+   and re-enter brew bash 5 immediately (`/opt/homebrew/bin/bash -c '…'` or a checked-in script).
+2. **No bash-5-only builtins in the raw agent tool shell.** `mapfile` / `readarray` (and other
+   bash-5-only features) MUST run under `/opt/homebrew/bin/bash`, never inline in the raw tool
+   shell. In zsh, `mapfile` is missing and can yield a silent empty array; expanding it then
+   runs unscoped destructive commands.
+3. **JavaScript is harness-only.** A `.js` file is permitted only under `.claude/workflows/`
    (Workflow-tool harness code); any other `.js` is prohibited — see
    [`../workflow/01-WorkflowRouteDiscipline.md`](../workflow/01-WorkflowRouteDiscipline.md)
    § JavaScript Is Harness-Only.
-3. **No other interpreters.** Python, Perl, and other interpreters are not used for scripting
+4. **No other interpreters.** Python, Perl, and other interpreters are not used for scripting
    or ad-hoc terminal commands.
 
-This policy is enforced deterministically by a single guard,
-`.claude/scripts/check-scripting-language-policy.sh`, wired into the `git-commit` non-Swift gate
-(Step 6b) and the `PreToolUse` hook `.claude/hooks/block-scripting-language-policy.sh` — so a
-missing shebang, a non-harness `.js`, or a `python`/`perl` invocation is blocked at authoring
-time and again at commit. If a task genuinely requires an interpreter beyond this policy, request
-a `governance/` exception rather than working around the guard.
+This policy is enforced deterministically by:
+
+- `.claude/scripts/check-scripting-language-policy.sh` — commit-gate shebang / file-set check
+  (`git-commit` non-Swift gate Step 6b)
+- `.claude/hooks/block-scripting-language-policy.sh` — `PreToolUse` deny for non-harness `.js`,
+  `python`/`perl`, bare `bash`, `/bin/bash`, `zsh`, and unwrapped `mapfile`/`readarray`
+
+If a task genuinely requires an interpreter beyond this policy, request a `governance/` exception
+rather than working around the guard.
 
 ---
 
@@ -310,7 +321,7 @@ All scripts MUST include:
 ✅ **ALLOWED:**
 
 ```bash
-#!/bin/bash
+#!/opt/homebrew/bin/bash
 #
 # Script: run-coverage.sh
 # Purpose: Orchestrates the complete code coverage workflow

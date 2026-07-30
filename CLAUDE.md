@@ -58,16 +58,19 @@ the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).
 
 Skills are project-local: use `.claude/skills/`, never `~/.claude/skills/`.
 
-> **Bash-5 everywhere; the Bash tool runs in zsh.** Every script — in a skill or freshly
-> generated — MUST start with `#!/opt/homebrew/bin/bash` (brew bash 5). Stock macOS
-> `/bin/bash` is 3.2 and lacks `mapfile`/`readarray` and other bash-5 builtins. The Claude
-> `Bash` tool executes in **zsh**, which has no `mapfile` at all: writing `mapfile -t ARR < f`
-> in a raw Bash-tool command silently yields an **empty array** (no error), and a following
-> `tool "${ARR[@]}"` then runs unscoped — a destructive glob/`--fix`/`rm` over the whole tree.
-> So: put array/loop logic in a bash-5 **script**, never inline in a Bash-tool command; in raw
-> Bash-tool commands use `while IFS= read -r x; do arr+=("$x"); done < <(…)` (or
-> `/opt/homebrew/bin/bash -c '…'`); and always guard a non-empty list before expanding it into
-> any mutating command.
+> **Bash-5 only — never zsh, never stock macOS bash 3.2 (HARD).** Mechanism scripting and
+> every non-trivial agent shell invocation MUST use brew bash 5:
+> `#!/opt/homebrew/bin/bash` on every script; invoke as `/opt/homebrew/bin/bash path/to/script.sh`
+> or `./script.sh` (shebang). **Forbidden:** zsh (including the agent tool’s default shell as an
+> execution environment for project logic), stock `/bin/bash` (3.2), bare `bash` (PATH may resolve
+> to 3.2), and bash-5-only builtins (`mapfile`/`readarray`/…) in a raw tool command that is not
+> re-entered under `/opt/homebrew/bin/bash`. The agent “Bash” tool often **starts** in zsh — that
+> is untrusted host default, not permission to write zsh or 3.2. Treat it as a thin launcher only:
+> re-enter brew bash 5 immediately (`/opt/homebrew/bin/bash -c '…'` or a checked-in script).
+> Putting `mapfile` in the raw tool shell silently yields an empty array in zsh; expanding it then
+> runs unscoped (`--fix`/`rm` over the tree). Always guard a non-empty list before any mutating
+> expansion. Enforced by commit-gate shebang check + `PreToolUse` hook (deny bare `bash`,
+> `/bin/bash`, `zsh`, and unwrapped `mapfile`/`readarray`).
 
 **Build and test only via the Xcode MCP tools** — `BuildProject` to build, `RunAllTests`
 to run tests. Raw command-line builds (`xcodebuild`, `swift build`, `swift test`) are blocked
@@ -162,13 +165,16 @@ The index of all plans with status, PR, and version tag links is the generated `
 > Verification loops have a deliberate placement (standalone / embedded / chained / PR-wide) and
 > an escalation signal. See `coding-standards` → `references/context/02-VerificationLoops.md`.
 >
-> **Scripting-language policy (deterministically enforced).** One policy, three facets:
-> mechanism scripting is **bash-5 only** (`#!/opt/homebrew/bin/bash`); **JavaScript is
-> harness-only** (`.claude/workflows/*.js`); **no Python/Perl** or other interpreters for
-> scripting or ad-hoc commands. The guard `.claude/scripts/check-scripting-language-policy.sh`
-> is wired into the `git-commit` non-Swift gate and the `PreToolUse` hook
-> `.claude/hooks/block-scripting-language-policy.sh`; a genuinely required exception goes through
-> the `governance/` path. See `coding-standards` → `references/bash/01-ScriptDevelopment.md` §5.1.5.
+> **Scripting-language policy (deterministically enforced).** One policy, four facets:
+> (1) **brew bash-5 only** — never zsh, never stock `/bin/bash` 3.2, never bare `bash` for
+> scripts or ad-hoc logic (`#!/opt/homebrew/bin/bash` + invoke via that path);
+> (2) **JavaScript is harness-only** (`.claude/workflows/*.js`);
+> (3) **no Python/Perl** or other interpreters for scripting or ad-hoc commands;
+> (4) **no bash-5-only builtins in the raw agent tool shell** (`mapfile`/`readarray` must run
+> under `/opt/homebrew/bin/bash -c` or a script). Guard:
+> `.claude/scripts/check-scripting-language-policy.sh` (commit) +
+> `.claude/hooks/block-scripting-language-policy.sh` (`PreToolUse`). Exceptions via `governance/`.
+> See `coding-standards` → `references/bash/01-ScriptDevelopment.md` §5.1.5.
 
 Two mirrored detect→transform→audit chains keep skills on the right side of this line. A skill
 that has grown too *graphy* (parallel fan-out) is flagged by `/skill-review`, promoted by

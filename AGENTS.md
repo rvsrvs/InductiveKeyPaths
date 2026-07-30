@@ -67,12 +67,14 @@ belongs in a script or CLI tool — never in skill prose. AI handles judgment an
 handle repetition. Decision order: (1) use an existing brew-installable CLI if available;
 (2) otherwise write a script in `scripts/`.
 
-**Scripting-language policy (deterministically enforced):** one policy, three facets —
-mechanism scripting is bash-5 only (`#!/opt/homebrew/bin/bash`); JavaScript is harness-only
-(`.claude/workflows/*.js`); no Python/Perl or other interpreters for scripting or ad-hoc
-commands. The guard `.claude/scripts/check-scripting-language-policy.sh` runs in the git-commit
-non-Swift gate and the `PreToolUse` hook `.claude/hooks/block-scripting-language-policy.sh`; a
-genuinely required exception goes through the `governance/` path.
+**Scripting-language policy (deterministically enforced):** one policy, four facets —
+(1) brew bash-5 only (`#!/opt/homebrew/bin/bash`; **never** zsh, stock `/bin/bash` 3.2, or bare
+`bash` for project logic — the agent tool shell may *start* in zsh; re-enter brew bash 5
+immediately); (2) JavaScript is harness-only (`.claude/workflows/*.js`); (3) no Python/Perl or
+other interpreters for scripting or ad-hoc commands; (4) no `mapfile`/`readarray` in the raw
+agent tool shell (wrap under `/opt/homebrew/bin/bash -c` or a script). Guard:
+`.claude/scripts/check-scripting-language-policy.sh` (git-commit) and
+`.claude/hooks/block-scripting-language-policy.sh` (`PreToolUse`). Exceptions via `governance/`.
 
 ---
 

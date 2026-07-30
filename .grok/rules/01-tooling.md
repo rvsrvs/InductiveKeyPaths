@@ -6,17 +6,40 @@
 
 1. **Project skills** under `.claude/skills/` (and `.grok/skills/` overrides if present)
 2. **Native Grok tools** (`read_file`, `search_replace`, `grep`, `run_terminal_command`, subagents)
-3. **Shell** for SwiftPM, git, `gh`, format/lint
+3. **Shell** for SwiftPM, git, `gh`, format/lint — **brew bash 5 only** (see below)
 4. **MCP** only when connected and required (do not invent Xcode MCP tool names)
 
 Do not block a phase because `BuildProject` is missing. Use SwiftPM.
+
+## Shell (HARD — brew bash 5 only)
+
+`run_terminal_command` may **start** in zsh (`SHELL=/bin/zsh`). That is an untrusted host
+default, **not** the project interpreter.
+
+| Forbidden | Required |
+|---|---|
+| zsh / `/bin/zsh` for project logic | `/opt/homebrew/bin/bash` (brew bash 5) |
+| stock `/bin/bash` (3.2) | shebang `#!/opt/homebrew/bin/bash` on every script |
+| bare `bash …` (PATH may be 3.2) | `/opt/homebrew/bin/bash path/to/script.sh` or `./script.sh` |
+| `mapfile` / `readarray` in the raw tool shell | wrap under `/opt/homebrew/bin/bash -c '…'` or a script |
+
+Pattern for any non-trivial command:
+
+```bash
+/opt/homebrew/bin/bash -c 'set -euo pipefail; …'
+# or
+/opt/homebrew/bin/bash "$ROOT/.claude/scripts/some-script.sh" …
+```
+
+Single-binary calls (`git`, `swift`, `gh`, `rg`) may run without a bash wrapper. Anything with
+arrays, loops over files, or multi-statement logic must re-enter brew bash 5 first.
 
 ## Worktree root
 
 At session start (and after any directory change):
 
 ```bash
-git rev-parse --show-toplevel
+/opt/homebrew/bin/bash -c 'git rev-parse --show-toplevel'
 ```
 
 All package commands, skill paths, and edits are relative to that root. Never use the main checkout path when operating in a worktree.

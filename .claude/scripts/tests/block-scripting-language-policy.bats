@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # Tests for .claude/hooks/block-scripting-language-policy.sh — the PreToolUse
-# guardrail that denies a non-harness `.js` write (Edit/Write) and a python/perl
-# Bash invocation (Plan 2026-07-30-coding-standards-split, Phase 11 / D5).
+# guardrail that denies a non-harness `.js` write (Edit/Write), python/perl Bash
+# invocations, and tool-shell violations (bare bash / /bin/bash / zsh / unwrapped
+# mapfile) — Plan 2026-07-30-coding-standards-split Phase 11 / D5 + bash-5 harden.
 #
 # The hook reads the Claude Code hook payload as JSON on stdin and, on a violation,
 # emits a `{"hookSpecificOutput": {…, "permissionDecision": "deny", …}}` object on
@@ -9,19 +10,20 @@
 load 'lib/test-utils.bash'
 
 HOOK="${BATS_TEST_DIRNAME}/../../hooks/block-scripting-language-policy.sh"
+BREW_BASH="/opt/homebrew/bin/bash"
 
 # run_write <file_path> [tool]  — payload for an Edit/Write to file_path.
 run_write() {
     local fp="$1" tool="${2:-Write}" payload
     payload="$(jq -cn --arg t "$tool" --arg f "$fp" '{tool_name: $t, tool_input: {file_path: $f}}')"
-    run bash -c 'printf "%s" "$1" | bash "$2"' _ "$payload" "$HOOK"
+    run "$BREW_BASH" -c 'printf "%s" "$1" | '"$BREW_BASH"' "$2"' _ "$payload" "$HOOK"
 }
 
 # run_bash <command>  — payload for a Bash tool command.
 run_bash() {
     local cmd="$1" payload
     payload="$(jq -cn --arg c "$cmd" '{tool_name: "Bash", tool_input: {command: $c}}')"
-    run bash -c 'printf "%s" "$1" | bash "$2"' _ "$payload" "$HOOK"
+    run "$BREW_BASH" -c 'printf "%s" "$1" | '"$BREW_BASH"' "$2"' _ "$payload" "$HOOK"
 }
 
 assert_deny() {
@@ -88,10 +90,58 @@ assert_allow() {
     assert_allow
 }
 
+@test "allow: brew bash-5 explicit path" {
+    run_bash "/opt/homebrew/bin/bash -c 'echo ok'"
+    assert_allow
+}
+
+# --- Facet (d): never zsh / never stock bash 3.2 / never bare bash / no raw mapfile ---
+
+@test "deny: bare bash invocation" {
+    run_bash "bash script.sh"
+    assert_deny
+}
+
+@test "deny: stock /bin/bash invocation" {
+    run_bash "/bin/bash -c 'echo no'"
+    assert_deny
+}
+
+@test "deny: zsh invocation" {
+    run_bash "zsh -c 'echo no'"
+    assert_deny
+}
+
+@test "deny: /bin/zsh invocation" {
+    run_bash "/bin/zsh -c 'echo no'"
+    assert_deny
+}
+
+@test "deny: mapfile in raw tool shell without brew bash" {
+    run_bash "mapfile -t ARR < /tmp/x"
+    assert_deny
+}
+
+@test "deny: readarray in raw tool shell without brew bash" {
+    run_bash "readarray -t ARR < /tmp/x"
+    assert_deny
+}
+
+@test "allow: mapfile under brew bash -c" {
+    run_bash "/opt/homebrew/bin/bash -c 'mapfile -t ARR < /dev/null; echo ok'"
+    assert_allow
+}
+
+@test "allow: bare bash token only as part of brew path is not a bare invoke" {
+    # after strip of /opt/homebrew/bin/bash, no bare bash remains
+    run_bash "/opt/homebrew/bin/bash .claude/scripts/cli-preflight.sh"
+    assert_allow
+}
+
 # --- Other tools are ignored ---
 
 @test "allow: a Read tool payload is ignored" {
     payload="$(jq -cn '{tool_name: "Read", tool_input: {file_path: "x.js"}}')"
-    run bash -c 'printf "%s" "$1" | bash "$2"' _ "$payload" "$HOOK"
+    run "$BREW_BASH" -c 'printf "%s" "$1" | '"$BREW_BASH"' "$2"' _ "$payload" "$HOOK"
     assert_allow
 }

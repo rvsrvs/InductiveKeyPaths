@@ -67,11 +67,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-raw-build.sh\""
+            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-raw-build.sh\""
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-master-push.sh\""
+            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-master-push.sh\""
           }
         ]
       },
@@ -80,7 +80,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-scripting-language-policy.sh\""
+            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-scripting-language-policy.sh\""
           }
         ]
       }

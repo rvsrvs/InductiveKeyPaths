@@ -8,6 +8,7 @@ Format: `- YYYY-MM-DD [tag] lesson`
 
 ## Lessons
 
+- 2026-07-30 [tooling] Agent tool shell often starts in zsh — never use zsh/stock `/bin/bash` 3.2/bare `bash` for project logic; re-enter `/opt/homebrew/bin/bash` first. Raw `mapfile` in zsh is missing (silent empty array) and expanding it can run unscoped `--fix`/`rm`. PreToolUse hook + CLAUDE.md hard rule enforce this.
 - 2026-07-25 [tooling] Markdown closing code fences must be bare with NO info string; a closing fence labeled like text is parsed as a new OPENING fence and swallows the following headings, breaking their in-page anchors (root cause of MD051 failures).
 - 2026-07-25 [tooling] Always give OPENING code fences a language (MD040): use text for ASCII diagrams, decision trees, and plain console output; bash/swift for code.
 - 2026-07-25 [tooling] In-page TOC anchors for numbered headings need the number prefix: "## 5.2. Title" slugifies to #52-title, not #title; prefer splitting large docs into file-linked sections over fragile in-page anchor TOCs.
