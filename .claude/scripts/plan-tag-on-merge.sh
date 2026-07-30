@@ -231,14 +231,55 @@ summary="$(
 [[ -n "$summary" ]] || summary="Plan ${PLAN} complete"
 tag_msg="Plan ${PLAN} complete — ${summary}"
 
+# assert_tag_targets_merge — post-tag assertion (Plan 2026-07-30-land-path-
+# hardening Phase 4 / D4 / 14a41a0). After the tag write, the annotated tag must
+# point at MERGE_COMMIT and that commit must be an ancestor of origin/master
+# (the squash merge is on master's history). On failure: delete the local tag
+# and best-effort delete the remote tag ref so a wrong tag is not left as the
+# release marker, then return non-zero so the caller HALTs.
+assert_tag_targets_merge() {
+    local version="$1"
+    local tagged expected master_ref
+    tagged="$(git -C "$REPO" rev-list -n1 "$version" 2>/dev/null || true)"
+    expected="$(git -C "$REPO" rev-parse "${MERGE_COMMIT}^{commit}")"
+    if [[ -z "$tagged" ]]; then
+        echo "Error: post-tag assertion: tag '${version}' not found after tag write." >&2
+        return 1
+    fi
+    if [[ "$tagged" != "$expected" ]]; then
+        echo "Error: post-tag assertion FAILED: tag '${version}' points at ${tagged}, expected merge commit ${expected}. Refusing to leave a tag on the wrong commit (14a41a0)." >&2
+        git -C "$REPO" tag -d "$version" >/dev/null 2>&1 || true
+        git -C "$REPO" push origin ":refs/tags/${version}" >/dev/null 2>&1 || true
+        return 1
+    fi
+    if git -C "$REPO" rev-parse --verify --quiet origin/master >/dev/null 2>&1; then
+        master_ref=origin/master
+    elif git -C "$REPO" rev-parse --verify --quiet master >/dev/null 2>&1; then
+        master_ref=master
+    else
+        echo "Error: post-tag assertion: neither origin/master nor master is available to check ancestry." >&2
+        git -C "$REPO" tag -d "$version" >/dev/null 2>&1 || true
+        git -C "$REPO" push origin ":refs/tags/${version}" >/dev/null 2>&1 || true
+        return 1
+    fi
+    if ! git -C "$REPO" merge-base --is-ancestor "$tagged" "$master_ref"; then
+        echo "Error: post-tag assertion FAILED: tag '${version}' commit ${tagged} is not an ancestor of ${master_ref} (orphaned/non-master tip; 14a41a0). Expected merge commit ${expected}." >&2
+        git -C "$REPO" tag -d "$version" >/dev/null 2>&1 || true
+        git -C "$REPO" push origin ":refs/tags/${version}" >/dev/null 2>&1 || true
+        return 1
+    fi
+    return 0
+}
+
 # tag_actual — push ONLY the annotated tag ref onto the merge commit. Checks out
 # the merge commit as a detached HEAD first (tag-release.sh tags HEAD), then
 # restores the original ref, so the tag lands on the merge commit itself (never a
 # branch write). tag-release.sh recomputes the version from origin's max tag +
 # bump (which equals $ACTUAL after the fetch above), keeping its collision retry +
 # `plan:` trailer. It prints TAGGED=<X.Y.Z> — the authoritative pushed tag.
+# After the tag write, assert_tag_targets_merge verifies identity + ancestry.
 tag_actual() {
-    local orig_ref rc
+    local orig_ref rc tagged_line version
     orig_ref="$(git -C "$REPO" symbolic-ref --quiet --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD)"
     # `set -e` is neutralized in this function (it is called as `tag_actual || …`), so
     # guard the checkout explicitly — never fall through to tag a stale HEAD. Then
@@ -252,10 +293,14 @@ tag_actual() {
         git -C "$REPO" -c advice.detachedHead=false checkout --quiet "$orig_ref" 2>/dev/null || true
         return 1
     fi
-    local tagged_line
     if tagged_line="$(bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "$PLAN" --message "$tag_msg")"; then
-        rc=0
-        printf '%s\n' "$tagged_line"
+        version="$(sed -n 's/^TAGGED=//p' <<<"$tagged_line")"
+        if [[ -z "$version" ]] || ! assert_tag_targets_merge "$version"; then
+            rc=1
+        else
+            rc=0
+            printf '%s\n' "$tagged_line"
+        fi
     else
         rc=1
     fi

@@ -76,6 +76,13 @@ die() {
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$DIR/lib/gitbug-store-lock.sh"
 
+# Single-source DATE_SLUG_RE for is_schedulable_label (Plan
+# 2026-07-30-land-path-hardening Phase 6 / 2b206ff). Sourced for the grammar
+# readonlys only — plan-labels.sh's CLI main is gated and does not run.
+# shellcheck source-path=SCRIPTDIR source=plan-labels.sh
+# shellcheck disable=SC1091
+source "$DIR/plan-labels.sh"
+
 # gitbug_available — true iff a git-bug the scripts can drive is present. The loop
 # cannot migrate into a store it cannot reach; a host with no git-bug is a hard
 # error here.
@@ -224,14 +231,11 @@ route_after_verify() {
 # with an identity can be imported as a kind:plan bug; a queued/unnumbered DRAFT that
 # "claims no Dewey label and no version" (e.g. PlanBorrowedWitnessUpgrades-DRAFT) has
 # no label the resolver/importer can key on, so it stays SOURCE=file by design — an
-# Unchanged-behavior of this plan. This mirrors what `plan-labels.sh emit slug` (and
-# thus plan-import.sh round-trip's `|| continue`) already enforces downstream; here we
-# apply it at the work-list SOURCE so the verified loop never tries to migrate a
-# non-plan and fail-fasts on it. The regex is byte-identical to plan-labels.sh:68
-# DATE_SLUG_RE, so a name this filter admits is exactly one the strict downstream
-# `emit slug` gate also admits — a loose tail can never slip through to wedge the loop.
+# Unchanged-behavior of this plan. DATE_SLUG_RE is sourced from plan-labels.sh (the
+# single grammar source — Plan 2026-07-30-land-path-hardening Phase 6 / 2b206ff) so
+# this filter and `plan-labels.sh emit slug` cannot drift.
 is_schedulable_label() {
-    [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$ ]]
+    [[ "$1" =~ $DATE_SLUG_RE ]]
 }
 
 # plan_files — every SCHEDULABLE plans/*.md (excluding INDEX.md and any un-labeled

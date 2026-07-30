@@ -14,7 +14,11 @@ row: a plan whose tag exists but whose row still says `in-progress`, or a manual
 
 **Post-cutover (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, Phase 5, D6):** when a
 `kind:plan` bug exists, `plans/INDEX.md` is a **generated projection** of the git-bug graph.
-`plan-index.sh` then delegates every command to `plan-project.sh index` — a "repair" is just a
+`plan-index.sh` treats the git-bug store as the INDEX source **only when it is whole**
+(store `kind:plan` count equals on-disk `plans/*.md` count, non-zero —
+`2026-07-30-land-path-hardening` Phase 1 / `327a9c3`); a partial or empty store falls
+through to the additive file-append path so a mid-migration store cannot wipe rows.
+When the store is whole, `plan-index.sh` then delegates every command to `plan-project.sh index` — a "repair" is just a
 regeneration, never a hand-edited row. The file-based row surgery in the steps below is the
 reversible fallback (D9) that still runs for a store with no plan-bugs.
 

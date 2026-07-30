@@ -396,13 +396,16 @@ INDEX
 }
 
 # ---------------------------------------------------------------------------
-# set-row — additive single-row edit under partial gitbug ignition
-# (Plan 2026-07-29-verified-git-bug-store-migration-and-mechanical-land, Phase 2,
-# D4). Unlike `add`/`complete`, `set-row` is reachable when gitbug_is_source() is
-# true: it is deliberately absent from the whole-file regen short-circuit, so a
-# 2-of-N store never triggers the plan-project.sh regen that dropped 28 file-only
-# rows during 0.3.10 (bug 8b0f94a). These cases build a REAL git-bug store (one
-# kind:plan bug ⇒ ignition active) rather than the file-fallback setup_fixture.
+# Completeness gate + set-row under real git-bug ignition
+# (Plan 2026-07-30-land-path-hardening, Phase 1, D1). gitbug_is_source() is now
+# true ONLY when the store is WHOLE — the kind:plan bug count equals the on-disk
+# plans/*.md count (excluding INDEX.md). A PARTIAL store (fewer bugs than files —
+# a mid-migration or fresh clone) falls through to the additive file-append, so
+# it never triggers the plan-project.sh whole-file regen that dropped 28 file-only
+# rows during 0.3.10 (bug 8b0f94a; the recurrence is 327a9c3). `set-row` is still
+# reachable even under a WHOLE store (deliberately absent from the regen
+# short-circuit), so the land path fills one row without a regen. These cases
+# build a REAL git-bug store rather than the file-fallback setup_fixture.
 # ---------------------------------------------------------------------------
 
 _gitbug_available() {
@@ -410,13 +413,17 @@ _gitbug_available() {
         { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
 }
 
-# setup_ignited_fixture — a hermetic repo with a configured git-bug user, ONE
-# kind:plan bug (so gitbug_is_source() is true), the shared store-lock lib, and
-# plan-project.sh + its deps copied in so the projected-row comparison works.
-# Seeds an INDEX with a file-only row plus the fixture plan's pending row, so the
-# no-drop assertion has a file-only row to protect. Exports IGNITED_SLUG /
-# IGNITED_ID.
-setup_ignited_fixture() {
+# setup_store_fixture <n_file_only> — a hermetic repo with a configured git-bug
+# user, ONE kind:plan bug (IGNITED_SLUG) PLUS its on-disk plan .md file, the
+# shared store-lock lib, and plan-project.sh copied in so the projected-row
+# comparison works. Creates <n_file_only> EXTRA plan .md files with NO backing
+# bug, which sets the completeness relationship:
+#   n_file_only=0 → file_n == store_n == 1 → WHOLE   store → gitbug_is_source true
+#   n_file_only>0 → file_n  >  store_n     → PARTIAL store → file-append fallback
+# Seeds INDEX with a file-only row plus the fixture plan's pending row so the
+# no-drop assertion has a file-only row to protect. Exports IGNITED_SLUG/IGNITED_ID.
+setup_store_fixture() {
+    local n_file_only="${1:-0}"
     IGNITED_ROOT="$(mktemp -d)"
     _IGN_OLD_PWD="$PWD"
     local real_git
@@ -431,8 +438,8 @@ setup_ignited_fixture() {
         git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
     )
     mkdir -p "$IGNITED_ROOT/plans" "$IGNITED_ROOT/.claude/scripts/lib"
-    # plan-index.sh sources the store lock and, under ignition, delegates regen to
-    # plan-project.sh; copy both (and the projector's sibling deps) in.
+    # plan-index.sh sources the store lock and, under a whole store, delegates
+    # regen to plan-project.sh; copy both (and the projector's sibling deps) in.
     cp "$_REPO_ROOT/.claude/scripts/lib/gitbug-store-lock.sh" \
         "$IGNITED_ROOT/.claude/scripts/lib/gitbug-store-lock.sh"
     cp "$_REPO_ROOT/.claude/scripts/plan-project.sh" \
@@ -443,13 +450,22 @@ setup_ignited_fixture() {
     cd "$IGNITED_ROOT" || return 1
     IGNITED_ID="$(bash "$planbug" new --slug "$IGNITED_SLUG" --title "A fixture plan" \
         --type tooling --release patch --body "overview")"
+    # The bug's own on-disk plan file — counted by _count_plan_files (store_n=1).
+    printf '# A fixture plan\n' >"$IGNITED_ROOT/plans/${IGNITED_SLUG}.md"
+
+    # Extra file-only plan files (no backing bug) push file_n above store_n,
+    # making the store PARTIAL. n_file_only=0 leaves a WHOLE store.
+    local i
+    for ((i = 0; i < n_file_only; i++)); do
+        printf '# File only %s\n' "$i" >"$IGNITED_ROOT/plans/2026-07-09-fileonly${i}.md"
+    done
 
     cat >"$IGNITED_ROOT/plans/INDEX.md" <<EOF
 # InductiveKeyPath — Plans Index
 
 | Plan | Title | Version | Status | Tag |
 |---|---|---|---|---|
-| [2026-07-09-fileonly](2026-07-09-fileonly.md) | File Only Plan | 0.1.0 | complete | [0.1.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.1.0) |
+| [2026-07-09-fileonly0](2026-07-09-fileonly0.md) | File Only Plan | 0.1.0 | complete | [0.1.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.1.0) |
 | [${IGNITED_SLUG}](${IGNITED_SLUG}.md) | A fixture plan | — (pending) | in-progress | — |
 EOF
 }
@@ -483,32 +499,29 @@ teardown_ignited_fixture() {
         "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
-@test "set-row: under partial ignition, no file-only row is dropped and the row matches the projection" {
+@test "set-row: under a whole store, the additive edit fills the row and matches the projection" {
     _gitbug_available || skip "git-bug not installed"
-    setup_ignited_fixture
+    setup_store_fixture 0 # WHOLE store → gitbug_is_source true
 
-    # Sanity: ignition is active — `add` short-circuits to a whole-file regen.
+    # Sanity: with a whole store, `add` short-circuits to a whole-file regen.
     run bash "$PLAN_INDEX" add zzz "Z" --release patch
     [ "$status" -eq 0 ]
-    [[ "$output" == *"regenerated from the kind:plan git-bug graph"* ]] ||
-        [[ "$output" == *"regenerated"* ]]
+    [[ "$output" == *"regenerated"* ]]
 
-    # Restore the seeded INDEX (the regen above rewrote it from the 1-bug store).
+    # Restore the seeded INDEX (the regen above rewrote it from the store).
     cat >"$IGNITED_ROOT/plans/INDEX.md" <<EOF
 # InductiveKeyPath — Plans Index
 
 | Plan | Title | Version | Status | Tag |
 |---|---|---|---|---|
-| [2026-07-09-fileonly](2026-07-09-fileonly.md) | File Only Plan | 0.1.0 | complete | [0.1.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.1.0) |
 | [${IGNITED_SLUG}](${IGNITED_SLUG}.md) | A fixture plan | — (pending) | in-progress | — |
 EOF
 
-    # The additive edit under ignition must NOT regen: the file-only row survives.
+    # `set-row` is deliberately absent from the regen short-circuit, so it does an
+    # additive single-row edit even under a whole store (the land path uses this).
     run bash "$PLAN_INDEX" set-row "$IGNITED_SLUG" \
         "https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.9"
     [ "$status" -eq 0 ]
-    grep -q "| \[2026-07-09-fileonly\](2026-07-09-fileonly.md) | File Only Plan | 0.1.0 | complete |" \
-        "$IGNITED_ROOT/plans/INDEX.md"
 
     # The additive row is byte-identical to the projection once the plan lands.
     local additive_row
@@ -520,4 +533,79 @@ EOF
 
     teardown_ignited_fixture
     [ "$additive_row" = "$projected_row" ]
+}
+
+# ---------------------------------------------------------------------------
+# gitbug_is_source completeness gate (Plan 2026-07-30-land-path-hardening, Phase
+# 1, D1) — whole / partial / empty / malformed store. A partial store must never
+# regenerate the whole INDEX (bug 327a9c3; recurrence of the 0.3.10 wipe 8b0f94a).
+# ---------------------------------------------------------------------------
+
+@test "gate: whole store (bugs == plan files) → gitbug is INDEX source, add regenerates" {
+    _gitbug_available || skip "git-bug not installed"
+    setup_store_fixture 0
+    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"regenerated"* ]]
+    teardown_ignited_fixture
+}
+
+@test "gate: partial store (fewer bugs than files) → add file-appends, file-only row preserved (327a9c3)" {
+    _gitbug_available || skip "git-bug not installed"
+    setup_store_fixture 1 # 2 plan files, 1 bug → PARTIAL
+    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Added"* ]]
+    [[ "$output" != *"regenerated"* ]]
+    # the file-only row must survive (no whole-file regen wipe)
+    grep -q "| \[2026-07-09-fileonly0\](2026-07-09-fileonly0.md) | File Only Plan | 0.1.0 | complete |" \
+        "$IGNITED_ROOT/plans/INDEX.md"
+    # the fixture row survives and the new row was appended
+    grep -qF "[${IGNITED_SLUG}](${IGNITED_SLUG}.md)" "$IGNITED_ROOT/plans/INDEX.md"
+    grep -qF "[2026-08-09-zzz](2026-08-09-zzz.md)" "$IGNITED_ROOT/plans/INDEX.md"
+    teardown_ignited_fixture
+}
+
+@test "gate: partial store emits a store-vs-file drift notice (OQ2, no silent caps)" {
+    _gitbug_available || skip "git-bug not installed"
+    setup_store_fixture 1
+    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"partial kind:plan store"* ]]
+    teardown_ignited_fixture
+}
+
+@test "gate: empty store (no kind:plan bugs) with plan files present → file-append, no regen" {
+    bash "$PLAN_INDEX" init
+    bash "$PLAN_INDEX" add 2026-07-09-fileonly0 "File Only" --release patch
+    printf '# f\n' >"$FIXTURE_ROOT/plans/2026-07-09-fileonly0.md"
+    run bash "$PLAN_INDEX" add 2026-08-01-new "New" --release patch
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Added"* ]]
+    [[ "$output" != *"regenerated"* ]]
+    grep -qF "2026-07-09-fileonly0.md" "$FIXTURE_ROOT/plans/INDEX.md"
+    grep -qF "2026-08-01-new.md" "$FIXTURE_ROOT/plans/INDEX.md"
+}
+
+@test "gate: malformed store count (non-numeric) → fail-safe file-append, no regen" {
+    _gitbug_available || skip "git-bug not installed"
+    setup_store_fixture 0 # whole store: without the stub, add would regen
+    # Shadow jq with a stub that emits a non-numeric count. The regex fail-safe in
+    # gitbug_is_source must treat an unparseable count as "not source" → file-append.
+    local stubdir="$IGNITED_ROOT/stub"
+    mkdir -p "$stubdir"
+    cat >"$stubdir/jq" <<'JQ'
+#!/opt/homebrew/bin/bash
+cat >/dev/null
+echo "not-a-number"
+JQ
+    chmod +x "$stubdir/jq"
+    local oldpath="$PATH"
+    PATH="$stubdir:$PATH"
+    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    PATH="$oldpath"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Added"* ]]
+    [[ "$output" != *"regenerated"* ]]
+    teardown_ignited_fixture
 }

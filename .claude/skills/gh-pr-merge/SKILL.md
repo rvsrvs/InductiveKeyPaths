@@ -35,7 +35,9 @@ Then assert the active identity is the non-admin bot (it must not be able to rea
 bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
 ```
 
-If it HALTs, stop and report — an admin identity could bypass the `master` ruleset.
+If it HALTs, stop and report — an admin identity could bypass the `master` ruleset, or the
+bot's SSH signing key is missing/unusable (the script also configures repo-local SSH signing
+after identity passes; the `master` ruleset requires verified signatures).
 
 ---
 
@@ -81,8 +83,9 @@ bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
 - recomputes the **actual** version (`next-version.sh`, max origin tag + declared bump) and
   **asserts `actual == prospective`**;
 - on a match: pushes the annotated tag ref via `tag-release.sh` (collision retry + `plan:`
-  trailer) onto the merge commit, then runs `plan-cutover.sh` (store ignition). It emits
-  `TAGGED=<X.Y.Z>` and `STATUS=tagged`;
+  trailer) onto the merge commit, **asserts the tag points at `MERGE_COMMIT` and is an
+  ancestor of `origin/master`** (else deletes the tag and HALTs — `14a41a0`), then runs
+  `plan-cutover.sh` (store ignition). It emits `TAGGED=<X.Y.Z>` and `STATUS=tagged`;
 - on **drift** (`STATUS=drift-correction`, `DRIFT=true` — a parallel plan-final landed between
   prep and tag): it does **not** push `master`. It still tags the actual version and prepares a
   `correction/<plan>-<version>` branch carrying the corrected `Landed:`/INDEX edits. Push that

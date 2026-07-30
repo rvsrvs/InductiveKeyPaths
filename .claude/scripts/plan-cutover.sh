@@ -107,6 +107,13 @@ die() {
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$DIR/lib/gitbug-store-lock.sh"
 
+# Single-source DATE_SLUG_RE for is_schedulable_label (Plan
+# 2026-07-30-land-path-hardening Phase 6 / 2b206ff). Sourced for the grammar
+# readonlys only — plan-labels.sh's CLI main is gated and does not run.
+# shellcheck source-path=SCRIPTDIR source=plan-labels.sh
+# shellcheck disable=SC1091
+source "$DIR/plan-labels.sh"
+
 # gitbug_available — true iff a git-bug the scripts can drive is present. The
 # cutover cannot ignite a store it cannot reach; a host with no git-bug is a hard
 # error here (unlike plan-resolve.sh, where absence just means SOURCE=file).
@@ -137,14 +144,11 @@ _read_slug_imported() {
 # .md) is a resolvable plan LABEL (a date-slug YYYY-MM-DD-kebab). A queued/unnumbered
 # DRAFT that "claims no Dewey label and no version" has no label the importer can key
 # on, so it is excluded from the ignition work-list and stays SOURCE=file by design
-# (an Unchanged-behavior). This mirrors what `plan-labels.sh emit slug` already
-# enforces inside plan-import.sh round-trip; applying it here keeps the chunked loop
-# from wedging on a non-plan (Plan 2026-07-29-verified-git-bug-store-migration Ph5).
-# The regex is byte-identical to plan-labels.sh:68 DATE_SLUG_RE so a name this filter
-# admits is exactly one plan-import.sh's `emit slug` gate also admits — no loose tail
-# (trailing/double hyphen) slips through to wedge the loop on the strict downstream gate.
+# (an Unchanged-behavior). DATE_SLUG_RE is sourced from plan-labels.sh (the single
+# grammar source — Plan 2026-07-30-land-path-hardening Phase 6 / 2b206ff) so this
+# filter and `plan-labels.sh emit slug` cannot drift.
 is_schedulable_label() {
-    [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$ ]]
+    [[ "$1" =~ $DATE_SLUG_RE ]]
 }
 
 # timeout_bin — the coreutils timeout binary (brew installs `timeout`; some hosts
