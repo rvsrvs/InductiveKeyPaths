@@ -55,7 +55,7 @@ the loop runs to the 1000-agent backstop.
 
 A budget guard alone is not enough: a `while` / loop-until stage must also carry an explicit
 **fail-closed terminal branch** (`coding-standards` →
-`references/17-WorkflowRouteDiscipline.md` §17.3–17.4). When the retry budget is exhausted, the
+`references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4). When the retry budget is exhausted, the
 loop terminates in an explicit blocked/unverified outcome — a `log()`-ged terminal state and a
 route to the failure branch — never a soft success and never a silent fall-through that reads as
 "done". This aligns with the `Workflow` tool's loop-until-dry / budget patterns: the budget
@@ -88,7 +88,7 @@ A workflow `.js` contains **orchestration only**: phases, fan-out, route helpers
 schemas. **Domain logic** — heuristics, scoring, content transforms, any judgment — belongs
 in an `agent()` call or an extracted script, never inline in the workflow body. This is the
 `graph.py` / `logic.py` separation (`coding-standards` →
-`references/17-WorkflowRouteDiscipline.md` §17.5): the workflow routes, the agent (or script)
+`references/workflow/01-WorkflowRouteDiscipline.md` §17.5): the workflow routes, the agent (or script)
 decides. Embedding judgment inline makes the routing untestable and the judgment unauditable.
 
 ---

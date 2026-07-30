@@ -56,6 +56,7 @@ ZERO WARNINGS IS MANDATORY
 require explicit user approval
 git rev-parse --show-toplevel
 wt/vision
+Scripting-language policy
 MARKERS
 }
 

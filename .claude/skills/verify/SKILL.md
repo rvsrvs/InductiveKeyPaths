@@ -91,7 +91,7 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
    fix → re-review cycle, do not keep retrying and do not soft-pass it: escalate the finding to
    Must-fix (verdict NO-GO) and record "retry budget exhausted" in its blocking entry. An
    exhausted loop terminates in an explicit blocking verdict, never a fabricated success — see
-   `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.3–17.4.
+   `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4.
 
 4. File Informational findings as bugs.
 

@@ -133,7 +133,7 @@ After the scout returns, interview the user **before writing a single line of th
 > (`law-verify` case, snapshot suite, or a `Vision.md` example function) rather than re-narrating the
 > property in prose. The test suite and the type-checker *are* the specification; re-stating them
 > duplicates a maintained artifact. Prose stays valid where no executable form fits. See
-> `coding-standards` → `references/18-ContextEngineering.md` §18.5.
+> `coding-standards` → `references/context/01-ContextEngineering.md` §18.5.
 
 ### Group E — Documentation and skills
 
@@ -213,7 +213,7 @@ When a phase's acceptance criterion is a testable property, cite the executable 
 checks it via the checklist's optional **"Verified by"** line (naming the `law-verify` case,
 snapshot suite, or `Vision.md` example function) rather than restating the property in prose —
 the rich-reference convention (advisory, Plan 3.4 D4; `coding-standards` →
-`references/18-ContextEngineering.md` §18.5). Prose stays valid where no executable form fits.
+`references/context/01-ContextEngineering.md` §18.5). Prose stays valid where no executable form fits.
 
 The second-to-last phase is always **Exports, Docs, CHANGELOG** and the last is always **Commit & Tag** (the version tag is computed at land from the declared release kind, not derived from the plan number).
 

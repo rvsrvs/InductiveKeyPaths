@@ -73,7 +73,8 @@ Skills are project-local: use `.claude/skills/`, never `~/.claude/skills/`.
 to run tests. Raw command-line builds (`xcodebuild`, `swift build`, `swift test`) are blocked
 by a `PreToolUse` hook (`.claude/hooks/block-raw-build.sh`) and are not on the unattended
 allow-list — with no exceptions. Snapshot re-recording also goes through `RunAllTests`
-(the `MacroTesting` suite records via `MACRO_TESTING_RECORD`; see 10-Recording.md §10.5).
+(the `MacroTesting` suite records via `MACRO_TESTING_RECORD`; see `coding-standards` →
+`references/swift/testing/02-MacroTesting/10-Recording.md` §10.5).
 
 **Worktree path discipline:** run `git rev-parse --show-toplevel` and read/write `.claude/`
 files using that root — never derive paths from the main repo in a worktree. The Write tool
@@ -146,7 +147,7 @@ The index of all plans with status, PR, and version tag links is the generated `
 - Minimum code for the task. No speculative features, abstractions, or error handling.
 - Touch only what the task requires. Don't clean up unrelated code.
 - Transform tasks into verifiable goals. Define "done" before starting.
-- Read `.claude/learnings.md` at the start of implementation work. When a correction recurs, capture the rule with `/learning-capture`; escalate a repeated lesson to a hard rule here and prune it from learnings — or, if the lesson is an enforceable check, capture it as a verification loop instead (deterministic → `/script-extract`, judgment → a verification skill; see `coding-standards` → `references/19-VerificationLoops.md`).
+- Read `.claude/learnings.md` at the start of implementation work. When a correction recurs, capture the rule with `/learning-capture`; escalate a repeated lesson to a hard rule here and prune it from learnings — or, if the lesson is an enforceable check, capture it as a verification loop instead (deterministic → `/script-extract`, judgment → a verification skill; see `coding-standards` → `references/context/02-VerificationLoops.md`).
 
 ### Repeatable-process principle
 
@@ -154,12 +155,20 @@ The index of all plans with status, PR, and version tag links is the generated `
 > never in skill prose. AI handles judgment and ambiguity; scripts handle repetition. Decision
 > order: (1) use an existing brew-installable CLI if available; (2) otherwise write a script in
 > `scripts/`. Route functions stay small: deterministic branching lives in code, judgment lives
-> in agents — see `coding-standards` → `references/17-WorkflowRouteDiscipline.md`. Mechanism
+> in agents — see `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md`. Mechanism
 > scripts are bash only (`.sh`); Workflow orchestration `.js` files are the sole exception.
 > Rightsizing (rules→judgment, interface-over-examples, rich references) is bounded by the
-> protected invariants. See `coding-standards` → `references/18-ContextEngineering.md`.
+> protected invariants. See `coding-standards` → `references/context/01-ContextEngineering.md`.
 > Verification loops have a deliberate placement (standalone / embedded / chained / PR-wide) and
-> an escalation signal. See `coding-standards` → `references/19-VerificationLoops.md`.
+> an escalation signal. See `coding-standards` → `references/context/02-VerificationLoops.md`.
+>
+> **Scripting-language policy (deterministically enforced).** One policy, three facets:
+> mechanism scripting is **bash-5 only** (`#!/opt/homebrew/bin/bash`); **JavaScript is
+> harness-only** (`.claude/workflows/*.js`); **no Python/Perl** or other interpreters for
+> scripting or ad-hoc commands. The guard `.claude/scripts/check-scripting-language-policy.sh`
+> is wired into the `git-commit` non-Swift gate and the `PreToolUse` hook
+> `.claude/hooks/block-scripting-language-policy.sh`; a genuinely required exception goes through
+> the `governance/` path. See `coding-standards` → `references/bash/01-ScriptDevelopment.md` §5.1.5.
 
 Two mirrored detect→transform→audit chains keep skills on the right side of this line. A skill
 that has grown too *graphy* (parallel fan-out) is flagged by `/skill-review`, promoted by

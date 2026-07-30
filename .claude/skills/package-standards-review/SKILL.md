@@ -175,6 +175,6 @@ All N files across M targets: no violations found.
 ## Notes
 
 - This skill delegates rule knowledge entirely to `coding-standards`. It does not duplicate rule content. When `coding-standards` is updated, this skill automatically benefits.
-- Test targets are reviewable by default. Test-specific rules (from `coding-standards` references `references/09-Testing/01-General.md` and `references/09-Testing/02-MacroTesting.md`) apply to test files at full effort.
+- Test targets are reviewable by default. Test-specific rules (from `coding-standards` references `references/swift/testing/01-General.md` and `references/swift/testing/02-MacroTesting.md`) apply to test files at full effort.
 - Generated files (e.g. DocC output, `.build/`) are never in the Xcode project tree and are never listed by `XcodeGlob` — no explicit exclusion is needed.
 - If a target's source directory cannot be found, report it as a warning in the summary rather than silently skipping it.

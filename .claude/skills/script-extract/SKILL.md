@@ -42,7 +42,7 @@ bash .claude/skills/skill-review/scripts/decision-signals.sh <skill-name>
 ```
 
 The detector scans for the five decision signals of
-`coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.2 (durable state across
+`coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.2 (durable state across
 steps, explicit-branch dependence, repair-route-on-failure, human-review gate, audit-trail
 need) and prints a `RECOMMENDATION` of `promote` / `extract` / `keep`. It is **advisory,
 never blocking** (D3): weigh it, do not obey it. An `extract` recommendation (signals present
@@ -72,7 +72,7 @@ Never delete the skill — that would forfeit SDO discoverability.
 ## When NOT to use (mandatory output section)
 
 Every extraction assessment must end with a **When NOT to use** section (rec #6,
-`references/17-WorkflowRouteDiscipline.md` §17.6). Name the simpler alternative the extraction
+`references/workflow/01-WorkflowRouteDiscipline.md` §17.6). Name the simpler alternative the extraction
 beats and the case where the simpler form is better:
 
 - **Simpler alternative:** leaving the run as skill prose (or an inline CLI call).

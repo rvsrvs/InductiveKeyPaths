@@ -136,11 +136,11 @@ scriptability → `script-extract`, interface-over-examples), never a new blocki
 
 ## 19.5. Related Documents
 
-- `references/17-WorkflowRouteDiscipline.md` — where deterministic branching lives (route
+- `references/workflow/01-WorkflowRouteDiscipline.md` — where deterministic branching lives (route
   functions vs. agents). `19`'s escalation signal reuses `17`'s deterministic-vs-judgment split
   when routing a recurring check to `/script-extract` (deterministic) or a verification skill
   (judgment).
-- `references/18-ContextEngineering.md` — how much standing instruction a newer model needs.
+- `references/context/01-ContextEngineering.md` — how much standing instruction a newer model needs.
   `19`'s verification-trigger finding mirrors `18`'s advisory-signal shape (reported, never
   blocking), and the escalation ladder it extends is the same one `18`'s rightsizing bounds.
 - `CLAUDE.md` → Repeatable-process principle — the one-line pointer this reference expands.

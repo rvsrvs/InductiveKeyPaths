@@ -71,13 +71,13 @@ to) a prose rule. Route by judgment:
 - **judgment** — a check that needs an agent to assess ambiguous evidence → author a
   verification skill and place it deliberately via the deployment-pattern taxonomy
   (standalone / embedded / chained) in
-  `coding-standards` → `references/19-VerificationLoops.md`.
+  `coding-standards` → `references/context/02-VerificationLoops.md`.
 
 This rung is additive: it reuses the same recurrence signal (the script's exit-2
 `RECURRENCE:` message) and adds no classifier script. Deciding whether a recurrence is
 deterministic or judgment is itself a judgment, so it stays prose guidance under the
 `CLAUDE.md` Repeatable-process principle — only the deterministic destination is a
-script. See `coding-standards` → `references/19-VerificationLoops.md` → §19.2 Escalation Signal.
+script. See `coding-standards` → `references/context/02-VerificationLoops.md` → §19.2 Escalation Signal.
 
 ## Reading learnings
 

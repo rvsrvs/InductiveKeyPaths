@@ -118,7 +118,7 @@ You must validate settings.
 
 **Body content:** Core concepts, essential workflow steps, quick-reference tables, and pointers to `references/`. Keep the body under 2,000 words. Move detailed content to `references/`.
 
-**Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `coding-standards` → `references/18-ContextEngineering.md` §18.6.
+**Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `coding-standards` → `references/context/01-ContextEngineering.md` §18.6.
 
 ### Step 5 — Validate
 
@@ -161,7 +161,7 @@ keeps re-running by hand — decide its placement deliberately and confirm it is
 
 **Taxonomy placement lens.** Choose the skill's deployment pattern (standalone / embedded /
 chained / PR-wide) before writing it, picking the narrowest pattern that fits. Do not restate the
-patterns here — see `coding-standards` → `references/19-VerificationLoops.md` §19.1.
+patterns here — see `coding-standards` → `references/context/02-VerificationLoops.md` §19.1.
 
 **`/verify`-first anti-proliferation nudge.** Before authoring a new verification skill, confirm the
 built-in `/verify` (or an existing review skill) does not already cover the check. Prefer reusing
@@ -176,7 +176,7 @@ the built-in over writing another skill, mirroring the anti-proliferation intent
 4. Implement it via this skill (`skill-creator`) or a hand-authored `SKILL.md`.
 5. Invoke and iterate, then consider chaining it into an existing sequence.
 
-See `coding-standards` → `references/19-VerificationLoops.md` for the deployment-pattern taxonomy
+See `coding-standards` → `references/context/02-VerificationLoops.md` for the deployment-pattern taxonomy
 and the escalation signal that says a manual check has earned a permanent home.
 
 ---

@@ -57,6 +57,6 @@ Use the Agent tool with this prompt, substituting `<LAWS_FILE>` with the selecte
 > type substitution), report that law as FAIL with the failure noted under "Likely cause" —
 > never report PASS for a law whose snippet did not execute. Absent positive proof, the
 > verdict is FAIL, not silence (see `coding-standards` →
-> `references/17-WorkflowRouteDiscipline.md` §17.3–17.4).
+> `references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4).
 
 Report the agent's verdict to the user.

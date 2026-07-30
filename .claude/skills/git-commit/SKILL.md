@@ -39,7 +39,7 @@ For ad-hoc commits, use a clear imperative title with no prefix:
 
 Run these steps in order. Abort and report on any failure — do not stage or commit.
 
-**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 7 if any `.claude/workflows/*.js` files are staged; run step 8 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged; run steps 9–10 if any `.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
+**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 1–5. Run step 6 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 6b always (the scripting-language policy gate runs on every commit); run step 7 if any `.claude/workflows/*.js` files are staged; run step 8 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged; run steps 9–10 if any `.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
 
 ### 0. Worktree branch gate
 
@@ -101,6 +101,25 @@ not block.
 **Script review** — Invoke `/script-review` on all staged `.sh` files. Require
 zero **Must fix** findings before proceeding. **Should fix** findings are surfaced but
 do not block.
+
+### 6b. Scripting-language policy gate (always)
+
+The scripting-language policy (bash-5 shebang on every shell script; JavaScript
+harness-only; no Python/Perl) is enforced deterministically over the staged set. It runs on
+both the Swift and non-Swift paths — a stray non-harness `.js` or `.py` can appear in any
+commit:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-scripting-language-policy.sh" \
+  $(git diff --cached --name-only --diff-filter=ACM)
+```
+
+A non-zero exit aborts the commit: a shell script is missing the `#!/opt/homebrew/bin/bash`
+shebang, a `.js` was authored outside `.claude/workflows/`, or a `.py`/`.pl` was staged. A
+genuinely required exception goes through the documented `governance/` path (see
+`coding-standards` → `references/governance/`), not around the gate. A companion `PreToolUse`
+hook (`.claude/hooks/block-scripting-language-policy.sh`) blocks the same violations at
+authoring time.
 
 ### 7. Workflow parse gate (when workflow scripts are in the staged set)
 

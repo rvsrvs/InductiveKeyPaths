@@ -138,7 +138,7 @@ Explicit regression contract — must be identical after this plan:
 | ID | Decision | Context | Options considered | Outcome |
 |---|---|---|---|---|
 | D1 | Rec #3 ships as a new `route-verify` skill | Route-contract testing is greenfield; needs a discoverable home | (a) extend `script-review`; (b) new skill | New skill `route-verify`, mirroring `law-verify` |
-| D2 | Canonical vocabulary lives in a `coding-standards` reference | CLAUDE.md must stay a lean map and not grow (it is already 128 lines) | (a) inline in CLAUDE.md; (b) new reference doc | New `references/17-WorkflowRouteDiscipline.md`; CLAUDE.md holds a one-line link |
+| D2 | Canonical vocabulary lives in a `coding-standards` reference | CLAUDE.md must stay a lean map and not grow (it is already 128 lines) | (a) inline in CLAUDE.md; (b) new reference doc | New `references/workflow/01-WorkflowRouteDiscipline.md`; CLAUDE.md holds a one-line link |
 | D3 | Decision-signals are advisory, not blocking | Author trust; false-positive risk | (a) blocking gate; (b) advisory warning | Advisory, mirroring `skill-signals.sh` |
 | D4 | Contract tests assert routes/transitions, not answer quality | The paper's core testing idea | (a) test agent output; (b) test route labels/state | Assert route-function labels + state transitions over fixtures |
 | D5 | Harness is bash-only; JS routes get a review rubric | JS workflow routing not executably testable here without `node` | (a) require node; (b) bash-only; (c) bash + JS-rubric | Bash bats harness + `workflow-review` rubric for JS (revisit on OQ2) |
@@ -172,7 +172,7 @@ plus a pointer, keeping CLAUDE.md a lean map (net growth ≤ 2 lines from its cu
 ```markdown
 > Route functions stay small: deterministic branching lives in code (scripts / workflow
 > route helpers), judgment lives in agents. See `coding-standards` →
-> `references/17-WorkflowRouteDiscipline.md`.
+> `references/workflow/01-WorkflowRouteDiscipline.md`.
 ```
 
 ### D3 — Decision-signals are advisory, not blocking
@@ -252,7 +252,7 @@ bash-only scripting mandate so every later phase cites a single canonical source
 
 - **Consumes:** `CLAUDE.md` §Repeatable-process principle; `coding-standards` references
   (`05-ScriptDevelopment.md`); `workflow-review` SKILL.md.
-- **Produces:** `coding-standards/references/17-WorkflowRouteDiscipline.md` (canonical vocabulary:
+- **Produces:** `coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` (canonical vocabulary:
   decision signals, route-functions-small, fail-closed, retry budget, orchestration-vs-logic,
   when-not-to-use); a one-line CLAUDE.md sharpening + link; the **bash-only scripting mandate**
   recorded in CLAUDE.md and `05-ScriptDevelopment.md`; a route-functions-small rule mirrored
@@ -264,7 +264,7 @@ Phase 0 checklist all `[x]`.
 
 ### Steps
 
-1. Create `coding-standards/references/17-WorkflowRouteDiscipline.md` defining each vocabulary
+1. Create `coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` defining each vocabulary
    term with a one-paragraph rationale and a short bash/JS example. This is the doc D2/D4/D5
    reference; keep it self-contained so later phases link rather than restate.
 2. Add a one-line sharpening to the CLAUDE.md Repeatable-process principle and a pointer to the
@@ -272,7 +272,7 @@ Phase 0 checklist all `[x]`.
 
    ```markdown
    > Route functions stay small: deterministic branching lives in code, judgment lives in
-   > agents. See `coding-standards` → `references/17-WorkflowRouteDiscipline.md`.
+   > agents. See `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md`.
    ```
 
 3. Record the **bash-only scripting mandate** (Global Constraint) in two places: a one-line hard

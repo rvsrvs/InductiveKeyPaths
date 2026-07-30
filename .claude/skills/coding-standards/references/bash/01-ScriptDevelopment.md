@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`05-ScriptDevelopment.md` defines the coding standards for shell scripts in a Swift project. These standards ensure
+`01-ScriptDevelopment.md` defines the coding standards for shell scripts in a Swift project. These standards ensure
 that the scripts directory remains organized, maintainable, and free of temporary or experimental scripts that
 clutter the codebase.
 
@@ -63,8 +63,29 @@ Every deterministic mechanism script — under any skill's `scripts/` directory 
 `.claude/scripts/` — MUST be a bash `.sh` file. No Python, Node, Ruby, or other scripting
 language is permitted for mechanism. The Workflow tool's orchestration `.js` files are the sole
 exception: they are the Workflow tool's own surface, not mechanism scripts, and remain `.js`.
-See `references/17-WorkflowRouteDiscipline.md` for the route-discipline vocabulary this mandate
-supports.
+See [`../workflow/01-WorkflowRouteDiscipline.md`](../workflow/01-WorkflowRouteDiscipline.md) for
+the route-discipline vocabulary this mandate supports.
+
+### 5.1.5 Scripting-Language Policy (bash-5 standard, deterministically enforced)
+
+**Hard rule.** One policy, three facets, applied to every script and ad-hoc command:
+
+1. **bash-5 is the scripting standard.** Every shell script MUST start with the brew bash-5
+   shebang `#!/opt/homebrew/bin/bash`. Stock macOS `/bin/bash` is 3.2 and lacks `mapfile` and
+   other bash-5 builtins; the Claude `Bash` tool runs in zsh, which has no `mapfile` at all.
+2. **JavaScript is harness-only.** A `.js` file is permitted only under `.claude/workflows/`
+   (Workflow-tool harness code); any other `.js` is prohibited — see
+   [`../workflow/01-WorkflowRouteDiscipline.md`](../workflow/01-WorkflowRouteDiscipline.md)
+   § JavaScript Is Harness-Only.
+3. **No other interpreters.** Python, Perl, and other interpreters are not used for scripting
+   or ad-hoc terminal commands.
+
+This policy is enforced deterministically by a single guard,
+`.claude/scripts/check-scripting-language-policy.sh`, wired into the `git-commit` non-Swift gate
+(Step 6b) and the `PreToolUse` hook `.claude/hooks/block-scripting-language-policy.sh` — so a
+missing shebang, a non-harness `.js`, or a `python`/`perl` invocation is blocked at authoring
+time and again at commit. If a task genuinely requires an interpreter beyond this policy, request
+a `governance/` exception rather than working around the guard.
 
 ---
 

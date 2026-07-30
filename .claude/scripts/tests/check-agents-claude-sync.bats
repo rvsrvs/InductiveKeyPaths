@@ -22,6 +22,7 @@ write_in_sync() {
 
 > **ZERO WARNINGS IS MANDATORY** — fix all before marking a phase complete.
 > **Package.swift dependency changes require explicit user approval** before any edit.
+> **Scripting-language policy (deterministically enforced).** bash-5 only; JS harness-only.
 
 Resolve the root with `git rev-parse --show-toplevel`.
 
@@ -37,6 +38,7 @@ EOF
 
 - **ZERO WARNINGS IS MANDATORY** — Package.swift treats warnings as errors.
 - **`Package.swift` dependency changes require explicit user approval** first.
+- **Scripting-language policy (deterministically enforced):** bash-5 only; JS harness-only.
 
 Resolve the working-tree root with `git rev-parse --show-toplevel`.
 

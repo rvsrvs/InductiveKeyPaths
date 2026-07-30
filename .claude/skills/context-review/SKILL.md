@@ -232,7 +232,7 @@ After Step 1 returns `<root>`, substitute that path into the agent prompts below
 > `Evolution.md` migration prohibitions those references govern), and the skill bodies at
 > `<root>/.claude/skills/*/SKILL.md`. For every **standing rule** you find — a prescriptive
 > instruction that constrains how work is done — classify it as exactly one of the 3-way taxonomy
-> (`coding-standards` → `references/18-ContextEngineering.md`):
+> (`coding-standards` → `references/context/01-ContextEngineering.md`):
 >
 > - **load-bearing** — removal or softening would break correctness, safety, or reproducibility;
 >   keep verbatim.
@@ -313,7 +313,7 @@ is re-classified `load-bearing`. If Agent F found no `soften`/`delete` candidate
 ### Rightsizing mode (optional 80%-cut stress test)
 
 An optional rightsizing pass ranks the removable candidates by their standing-context cost — the
-`/doctor` analog for context (`coding-standards` → `references/18-ContextEngineering.md` §18.4). It
+`/doctor` analog for context (`coding-standards` → `references/context/01-ContextEngineering.md` §18.4). It
 is **additive** to this step and **advisory only**: it proposes a ranked cut list a human executes
 in a later change; `context-review` still edits nothing.
 

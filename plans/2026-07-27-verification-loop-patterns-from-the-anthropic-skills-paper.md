@@ -32,7 +32,7 @@ missing is the **named vocabulary and the deliberate placement decision**. Plan 
 imports five bounded deltas:
 
 1. **Deployment-pattern taxonomy** — name the four patterns in a new
-   `coding-standards/references/19-VerificationLoops.md`, each anchored to one concrete existing
+   `coding-standards/references/context/02-VerificationLoops.md`, each anchored to one concrete existing
    project example, so "where should this check fire?" becomes a deliberate choice (rec #2).
 2. **Escalation ladder extended to verification loops** — today `learning-capture` escalates a
    recurring correction only to a *prose* hard-rule. The paper adds a missing rung: a recurrence can
@@ -153,7 +153,7 @@ Explicit regression contract — must be identical after this plan:
 | Trailer renumber leaves a dangling citer | Low | Only two files cite the trailers (`coding-standards/SKILL.md` index + this plan); Phase 1 re-runs a comprehensive `git grep` for `1[456]-(References\|Appendices\|RevisionHistory)` before and after, and Phase 6 verifies zero dangling `references/` links repo-wide. Targets `97/98/99` are unused (no collision). |
 | Consistency review surfaces a contradiction bigger than patch scope | Med | Phase 6 fixes only numbering/link/`§`-ref consistency and trivial stale references in-plan; a substantive cross-document contradiction is logged as a git-bug and deferred, keeping the patch bounded. |
 | Merge conflict with Plan 3.4 (shared surfaces: `skill-creator`, `skill-review`, coding-standards refs, CLAUDE.md principle) | Med | Hard-depend on `0.3.4` landing first; 3.5 adds reference `19` (3.4 adds `18`), moves only trailers (3.4 touched none), adds a *distinct* CLAUDE.md rung, and appends to `skill-review` criteria rather than rewriting Plan 3.4's edits. Phase 0 confirms the tag. |
-| CLAUDE.md edit bloats standing context | Med | Net growth ≤ 2 lines (one escalation-rung clause + one link); full vocabulary lives in `references/19-VerificationLoops.md`; `/context-review` gate (Phase 7) blocks on Must-fix. |
+| CLAUDE.md edit bloats standing context | Med | Net growth ≤ 2 lines (one escalation-rung clause + one link); full vocabulary lives in `references/context/02-VerificationLoops.md`; `/context-review` gate (Phase 7) blocks on Must-fix. |
 
 ---
 
@@ -352,7 +352,7 @@ follow it (D6).
   straight to an `### Appendices` block naming only `14/15/16`; refs `17-WorkflowRouteDiscipline`
   and `18-ContextEngineering` were added by Plans 3.3/3.4 as *files only* and appear nowhere in the
   index or its prose); a repo-wide `git grep` for trailer citers.
-- **Produces:** `coding-standards/references/97-References.md`, `98-Appendices.md`,
+- **Produces:** `coding-standards/references/governance/02-References.md`, `98-Appendices.md`,
   `99-RevisionHistory.md`; an updated `coding-standards/SKILL.md` index that (a) adds a
   topic-reference section listing the previously-unindexed `17` and `18` (with a slot reserved for
   `19`, added in Phase 2) and (b) lists the trailers last, in order (`97/98/99`); every rewritten
@@ -413,11 +413,11 @@ verdict (D2), and add a single CLAUDE.md pointer so every later phase cites one 
 
 ### Interfaces
 
-- **Consumes:** `coding-standards/references/17-WorkflowRouteDiscipline.md` and
+- **Consumes:** `coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` and
   `18-ContextEngineering.md` (for cross-link + numbering pattern); the `coding-standards/SKILL.md`
   reference index (as updated in Phase 1); `gh-pr-review/SKILL.md` (read-only, to describe current
   PR-gate behavior accurately); CLAUDE.md §Repeatable-process principle.
-- **Produces:** `coding-standards/references/19-VerificationLoops.md` (four patterns + one project
+- **Produces:** `coding-standards/references/context/02-VerificationLoops.md` (four patterns + one project
   example each + the PR-wide decision framework + the recorded `law-verify`/`vision-consistency-review`
   verdict); a one-line CLAUDE.md pointer; cross-links to `17` and `18`; the `SKILL.md` index entry
   for `19` (before the `97/98/99` trailers).
@@ -428,7 +428,7 @@ Phase 1 checklist all `[x]`.
 
 ### Steps
 
-1. Create `coding-standards/references/19-VerificationLoops.md` with a Purpose section, a provenance
+1. Create `coding-standards/references/context/02-VerificationLoops.md` with a Purpose section, a provenance
    note (Anthropic blog, ingested wiki page from Phase 0), and a Table of Contents, mirroring the
    structure of refs 17 and 18.
 2. Define the four deployment patterns, each anchored to exactly one concrete existing project
@@ -452,7 +452,7 @@ Phase 1 checklist all `[x]`.
 
    ```markdown
    > Verification loops have a deliberate placement (standalone / embedded / chained / PR-wide) and
-   > an escalation signal. See `coding-standards` → `references/19-VerificationLoops.md`.
+   > an escalation signal. See `coding-standards` → `references/context/02-VerificationLoops.md`.
    ```
 
 6. Cross-link `19` ↔ `17`/`18`, and add its entry to the topic-reference section of the
@@ -511,7 +511,7 @@ Phase 2 checklist all `[x]`.
    ```markdown
    - … escalate a repeated lesson to a hard rule here and prune it from learnings; if the lesson is
      an enforceable check, capture it as a verification loop instead (deterministic → `/script-extract`,
-     judgment → a verification skill; see `references/19-VerificationLoops.md`).
+     judgment → a verification skill; see `references/context/02-VerificationLoops.md`).
    ```
 
 4. Cross-link the `learning-capture` rung to `19-VerificationLoops.md` (escalation-signal subsection)

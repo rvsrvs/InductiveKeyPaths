@@ -40,7 +40,7 @@ never fans out is a mis-modelled skill.
 ## When NOT to use (mandatory output section)
 
 Every workflow the authoring loop produces must ship with a **When NOT to use** section
-(rec #6, `coding-standards` → `references/17-WorkflowRouteDiscipline.md` §17.6) — in the
+(rec #6, `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.6) — in the
 `meta.description` or the wrapping skill body. Name the simpler alternative the workflow beats
 and the case where the simpler form is better:
 
@@ -58,7 +58,7 @@ and the case where the simpler form is better:
 - Pass parameters through `args`; never read ambient state a resume cannot reproduce.
 
 **Checkpoint/resume discipline** (`coding-standards` →
-`references/17-WorkflowRouteDiscipline.md`): persist every route-relevant field in durable state
+`references/workflow/01-WorkflowRouteDiscipline.md`): persist every route-relevant field in durable state
 (the workflow journal, or a committed artifact like the `phase-ledger` trace) so a resumed run
 reconstructs its position without re-running agents. Forbidden non-deterministic APIs
 (`Date.now`, `Math.random`, argless `new Date`) break this — see the authoring checklist.

@@ -4,7 +4,7 @@
 # exits 0 — it never blocks a build or a commit, mirroring skill-signals.sh.
 #
 # The signal set is the "when-it-fits" cue from
-# coding-standards/references/17-WorkflowRouteDiscipline.md §17.2:
+# coding-standards/references/workflow/01-WorkflowRouteDiscipline.md §17.2:
 #   1. durable state across steps
 #   2. explicit-branch dependence
 #   3. repair-route-on-failure

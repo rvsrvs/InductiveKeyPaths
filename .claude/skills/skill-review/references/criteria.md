@@ -116,7 +116,7 @@ and structural hints — over embedded usage-example blocks that must be maintai
 with the skill. Flag an example block the interface or description could replace as **Should
 fix**, recommending the interface change instead. This is advisory: an example that conveys
 non-redundant structure the interface cannot express earns its tokens and is kept; never flag
-it as **Must fix**. See `coding-standards` → `references/18-ContextEngineering.md` §18.6.
+it as **Must fix**. See `coding-standards` → `references/context/01-ContextEngineering.md` §18.6.
 
 ## Bundled-resource focus and altitude
 
@@ -186,7 +186,7 @@ the run against the skill text (the signal is heuristic) before flagging.
 
 Scoped **only** to a skill that *contains* an embedded verification step (a check meant to run
 as a fixed part of the skill's flow — see `coding-standards` →
-`references/19-VerificationLoops.md` §19.4, the Embedded pattern). A skill with no embedded
+`references/context/02-VerificationLoops.md` §19.4, the Embedded pattern). A skill with no embedded
 check is out of this finding's scope entirely — do not flag its absence.
 
 For an in-scope skill, check two conditions:

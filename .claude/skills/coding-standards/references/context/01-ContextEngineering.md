@@ -127,13 +127,13 @@ separate read.
 
 ## 18.8. Related Documents
 
-- `references/17-WorkflowRouteDiscipline.md` — the sibling rightsizing/discipline reference:
+- `references/workflow/01-WorkflowRouteDiscipline.md` — the sibling rightsizing/discipline reference:
   where `18` governs *how much* standing instruction is needed, `17` governs *where*
   deterministic branching lives (route functions vs. agents). Both are derived from external
   sources and sharpen the same Repeatable-process principle.
-- `references/19-VerificationLoops.md` — where a verification loop *fires* (standalone / embedded
+- `references/context/02-VerificationLoops.md` — where a verification loop *fires* (standalone / embedded
   / chained / PR-wide). Its verification-trigger finding mirrors `18`'s advisory-signal shape
   (reported, never blocking), and it extends the same escalation ladder `18`'s rightsizing bounds.
-- `references/05-ScriptDevelopment.md` — script organization and the bash-only mechanism-scripting
+- `references/bash/01-ScriptDevelopment.md` — script organization and the bash-only mechanism-scripting
   mandate (a protected invariant, §18.7).
 - `CLAUDE.md` → Repeatable-process principle — the one-line pointer this reference expands.
