@@ -7,6 +7,7 @@ import SwiftSyntaxMacros
 // MARK: - InductiveCasePathMacro
 
 public struct InductiveCasePathMacro: ExpressionMacro {
+    // swiftlint:disable:next function_body_length
     public static func expansion(
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext

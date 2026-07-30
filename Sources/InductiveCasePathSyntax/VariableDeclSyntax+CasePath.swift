@@ -4,6 +4,7 @@ import SwiftSyntaxBuilder
 
 public extension VariableDeclSyntax {
     /// Builds `public var caseName: AnyCasePath<TypeName, ValueType> { AnyCasePath(embed:extract:) }`.
+    // swiftlint:disable:next function_body_length
     init(casePathProperty info: CaseInfo, typeName: String) throws {
         let valueTypeSyntax: TypeSyntax = "\(raw: info.valueType)"
         let casePathType = TypeSyntax(IdentifierTypeSyntax(
@@ -62,6 +63,7 @@ public extension VariableDeclSyntax {
 // MARK: - Private embed/extract closure builders
 
 private extension ClosureExprSyntax {
+    // swiftlint:disable:next function_body_length
     init(embedding info: CaseInfo) {
         switch info.paramCount {
             case 0:
@@ -123,6 +125,7 @@ private extension ClosureExprSyntax {
         }
     }
 
+    // swiftlint:disable:next function_body_length
     init(extracting info: CaseInfo) {
         let returnNil = CodeBlockItemSyntax(item: .stmt(StmtSyntax(
             ReturnStmtSyntax(expression: ExprSyntax(NilLiteralExprSyntax()))

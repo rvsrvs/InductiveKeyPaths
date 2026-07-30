@@ -17,6 +17,8 @@
 /// as lens steps.
 ///
 /// - SeeAlso: ``CasePath``, ``AnyCasePath``, ``CasePathable``
+// CasePath ergonomics: Case requires @dynamicMemberLookup (library API).
+// swiftlint:disable:next no_dynamic_member_lookup
 @dynamicMemberLookup
 public struct Case<Value>: Sendable {
     // swiftlint:disable:next embedded_swift_no_any

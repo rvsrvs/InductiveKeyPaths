@@ -207,6 +207,7 @@ extension BorrowedWitnessMacro {
 // MARK: - Diagnostic emission
 
 extension BorrowedWitnessMacro {
+    // swiftlint:disable:next function_body_length
     static func emitAllDiagnostics(
         for requirements: CollectedRequirements,
         whereInfo: WhereClauseInfo,

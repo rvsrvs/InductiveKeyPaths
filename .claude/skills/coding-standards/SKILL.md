@@ -61,6 +61,12 @@ locally from `01` inside that hierarchy.
 Read `Evolution.md` (if present) for the current plan-to-plan migration constraints. All listed
 constructs are hard errors — flag and fix immediately.
 
+**Mechanical lint:** many Swift / Evolution prohibitions are also enforced by Homebrew
+SwiftLint via root `.swiftlint.yml` and `Tests/.swiftlint.yml` (P1 YAML subset — see
+`docs/specs/2026-07-30-swiftlint-enforcement-of-swift-coding-standards.md` § P1 enforcement
+table). Treat a clean `swiftlint` as necessary but not sufficient: structural standards remain
+review-only until native rules (design P2) land.
+
 ---
 
 ## Exception process

@@ -1,5 +1,166 @@
 # Changelog
 
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 8] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Finish the plan on the branch and prepare land (patch version assigned at land).
+
+### Changed
+
+- `docs/specs/2026-07-30-swiftlint-enforcement-of-swift-coding-standards.md` — fix MD056 table-column-count in severity policy table.
+
+### Notes
+
+- Working tree clean after this commit; all phase checklists complete; no local version tag invented.
+- Ready for `plan-land-prep` → push → PR → maintainer merge.
+
+### Build
+
+- `swiftlint lint`: 0 violations. `swift build`: clean (zero warnings).
+
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 7] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Record what P1 enforces mechanically, update design status, and add tooling docs — no public API surface change.
+
+### Changed
+
+- `docs/specs/2026-07-30-swiftlint-enforcement-of-swift-coding-standards.md` — status **P1 landed**; P1 enforcement table (lint / excluded Examples / deferred).
+- `.claude/skills/coding-standards/SKILL.md` — minimal pointer that listed prohibitions may be enforced by root/Tests `.swiftlint.yml` (review remains required for structural rules).
+- `CHANGELOG.md` — Evolution series overall-progress row for this plan.
+
+### Notes
+
+- **Exports N/A:** no public Swift symbols; no new skills; Vision/CLAUDE overview unchanged; no package changes.
+- **`/context-review` (inline):** Phase 7 touches design/CHANGELOG/coding-standards hub pointer only; no new skill, hook, or allow-list entry. No Must-fix context-efficiency findings.
+- **Product Evolution migration row N/A** (tooling-only).
+
+### Build
+
+- No Swift source change. `swiftlint lint`: 0 violations. Markdown gate on touched docs.
+
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 6] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Tighten Tests `file_length` to warning 400 / error 500.
+
+### Changed
+
+- `Tests/.swiftlint.yml` — `file_length` warning 400 / error 500.
+- MacroTesting expansion suites over warning threshold — scoped `file_length` disable/enable (D6; snapshot fixtures, not silent production debt).
+
+### Build
+
+- `swiftlint lint`: 0 violations. No test logic changes.
+
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 5] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Re-enable stock `function_body_length` at warning 40 / error 60 without claiming §2.1 compliance.
+
+### Changed
+
+- `.swiftlint.yml` — remove `function_body_length` from `disabled_rules`; set warning 40 / error 60 with D4 comment (stock line count ≠ §2.1).
+- `Tests/.swiftlint.yml` — remove 200/300 override so Tests inherit root thresholds.
+- Macro sources + MacroTesting expansion tests — scoped `function_body_length` disables for pre-existing expansion/syntax debt (D6); one file-level disable/enable pair for `GADTMacroExpansionTests+Witness.swift` (body + file length).
+
+### Build
+
+- `swiftlint lint`: 0 violations. No production API changes.
+
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 4] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Enforce Swift Testing as the only test framework on included test files.
+
+### Added
+
+- `Tests/.swiftlint.yml` custom rules: `no_xctest_import`, `no_xctassert` (error severity).
+
+### Build
+
+- No Swift source change (`rg 'import XCTest|XCTAssert' Tests` empty). `swiftlint lint`: 0 violations. XCTest-style `func test` naming rule deferred (optional; false-positive risk).
+
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 3] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Expand token bans for Embedded/runtime coding-standards prohibitions not already covered.
+
+### Added
+
+- `.swiftlint.yml` Embedded/runtime custom rules: Mirror, type(of:), @objc, NSObject, #selector, @dynamicMemberLookup, @dynamicCallable, GCD/locks/Thread.detach, type-erasers, and `.tab` on macro/syntax paths.
+
+### Changed
+
+- `Sources/TypeFamilies/CasePathTypes.swift` — scoped `swiftlint:disable:next no_dynamic_member_lookup` for intentional CasePath `@dynamicMemberLookup` (library API).
+
+### Notes
+
+- No macro-target path exclude needed; only TypeFamilies CasePath API hit the new rules.
+- Existing Phase 2 / prior custom rules retained. `legacy_objc_type` still off (D3).
+
+### Build
+
+- `swiftlint lint`: 0 violations. One intentional disable on CasePath `Case`.
+
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 2] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Mechanically ban Evolution.md residue tokens via regex custom_rules on included paths.
+
+### Added
+
+- `.swiftlint.yml` custom rules: `no_inductive_keypath_macros_import`, `no_flat_gadt_constructor_names`, `no_removed_optic_protocol_types` (error severity; Evolution messages).
+
+### Build
+
+- No Swift source change required (zero hits). `swiftlint lint`: 0 violations. `rg` for denylisted tokens under included Sources/Tests empty.
+
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 1] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Record current SwiftLint violations and confirm Example path excludes before enabling new rules.
+
+### Changed
+
+- `.swiftlint.yml` — D7 path excludes for all Example/ExampleModels demo trees under `Sources/`.
+- `docs/specs/2026-07-30-swiftlint-enforcement-of-swift-coding-standards.md` — Baseline inventory subsection (2026-07-30; 96 files; 0 violations; no Example paths in report).
+
+### Build
+
+- No Swift source change. `swiftlint lint`: 0 violations on included paths. No new `custom_rules`.
+
+## [Plan 2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement — Phase 0] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` (SwiftLint YAML low-hanging fruit enforcement).
+**Phase goal:** Get the P1 design document into version control on `wt/claude` as the plan's design anchor.
+
+### Added
+
+- `docs/specs/2026-07-30-swiftlint-enforcement-of-swift-coding-standards.md` — design spec (P1 YAML-only scope; already committed on this branch as `7e2a165`, formalized here as Phase 0).
+
+### Build
+
+- No Swift or `Package.swift` change. `swiftlint` still runs (baseline unchanged). Markdown gate applies to this entry only.
+
 ## [Plan (land-path hardening) — Phase 7] — 2026-07-30
 
 ### Context
@@ -1846,7 +2007,7 @@
 
 ### Changed
 
-- `.claude/skills/skill-review/references/criteria.md` — a new `## Verification-trigger reliability` section added immediately before the `## Verdict and recommendation table` section (so both fast and deep modes, which read this single criteria file, pick it up). It is scoped **only** to a skill that _contains_ an embedded verification step (a skill with no embedded check is explicitly out of scope — its absence is never flagged), and checks two conditions in a table: **Reachability** (the step-flow reaches the check on the normal path, not a rarely-run branch) and **Surfacing** (the `description:`/body make the check visible so it is pulled in). It cites `coding-standards` → `references/context/02-VerificationLoops.md` §19.4 (Embedded pattern) and is **advisory (Should fix)**, mirroring the existing complexity signals (graphy-ness → `workflow-promote`, scriptability → `script-extract`, interface-over-examples) — reported in the verdict, never a Must fix or a new blocking gate (D5).
+- `.claude/skills/skill-review/references/criteria.md` — a new `## Verification-trigger reliability` section added immediately before the `## Verdict and recommendation table` section (so both fast and deep modes, which read this single criteria file, pick it up). It is scoped **only** to a skill that *contains* an embedded verification step (a skill with no embedded check is explicitly out of scope — its absence is never flagged), and checks two conditions in a table: **Reachability** (the step-flow reaches the check on the normal path, not a rarely-run branch) and **Surfacing** (the `description:`/body make the check visible so it is pulled in). It cites `coding-standards` → `references/context/02-VerificationLoops.md` §19.4 (Embedded pattern) and is **advisory (Should fix)**, mirroring the existing complexity signals (graphy-ness → `workflow-promote`, scriptability → `script-extract`, interface-over-examples) — reported in the verdict, never a Must fix or a new blocking gate (D5).
 - `.claude/skills/skill-review/references/criteria.md` — a new `## Verification-trigger reliability` section added immediately before the `## Verdict and recommendation table` section (so both fast and deep modes, which read this single criteria file, pick it up). It is scoped **only** to a skill that *contains* an embedded verification step (a skill with no embedded check is explicitly out of scope — its absence is never flagged), and checks two conditions in a table: **Reachability** (the step-flow reaches the check on the normal path, not a rarely-run branch) and **Surfacing** (the `description:`/body make the check visible so it is pulled in). It cites `coding-standards` → `references/19-VerificationLoops.md` §19.4 (Embedded pattern) and is **advisory (Should fix)**, mirroring the existing complexity signals (graphy-ness → `workflow-promote`, scriptability → `script-extract`, interface-over-examples) — reported in the verdict, never a Must fix or a new blocking gate (D5).
 - `plans/Plan3.5.md` — Phase 5 Checklist section marked complete `[x]` (all five items).
 - `CHANGELOG.md` — this Phase 5 entry; the Evolution-series overall-progress table's Plan 3.5 row advanced to "Phases 0–5 complete; `0.3.5` tag pending on merge".
@@ -1992,7 +2153,7 @@
 
 ### Changed
 
-- `.claude/skills/plan-create/SKILL.md` — added the rich-reference convention (advisory, D4) in two places: a Group D blockquote (interview guidance) and a Step 4 paragraph (plan-writing guidance). When a phase's acceptance criterion _is_ a testable property, cite the executable artifact that checks it — a `law-verify` case, snapshot suite, or `Vision.md` example function — via the checklist's optional "Verified by" line, rather than restating the property in prose; prose stays valid where no executable form fits. Both cite `references/context/01-ContextEngineering.md` §18.5.
+- `.claude/skills/plan-create/SKILL.md` — added the rich-reference convention (advisory, D4) in two places: a Group D blockquote (interview guidance) and a Step 4 paragraph (plan-writing guidance). When a phase's acceptance criterion *is* a testable property, cite the executable artifact that checks it — a `law-verify` case, snapshot suite, or `Vision.md` example function — via the checklist's optional "Verified by" line, rather than restating the property in prose; prose stays valid where no executable form fits. Both cite `references/context/01-ContextEngineering.md` §18.5.
 - `.claude/skills/plan-create/SKILL.md` — added the rich-reference convention (advisory, D4) in two places: a Group D blockquote (interview guidance) and a Step 4 paragraph (plan-writing guidance). When a phase's acceptance criterion *is* a testable property, cite the executable artifact that checks it — a `law-verify` case, snapshot suite, or `Vision.md` example function — via the checklist's optional "Verified by" line, rather than restating the property in prose; prose stays valid where no executable form fits. Both cite `references/18-ContextEngineering.md` §18.5.
 - `.claude/skills/plan-create/references/plan-template.md` — Phase 1's Checklist gains an optional **"Verified by"** line (an HTML-comment placeholder naming the executable reference for a phase's acceptance property, to be omitted when no testable property applies). Cites §18.5.
 - `.claude/workflows/plan-review.js` — the `interfaces` dimension gains a **Rich (code-based) references** sub-check (title updated to "Interface consistency + Placeholder scan + Rich references"): flag any phase whose acceptance-criterion prose restates a property already checkable by an executable artifact, recommending the "Verified by" code-based reference instead. Marked **Should fix**, never Must fix — advisory per D4, not a blocking gate. Additive: the four-dimension fan-out, schemas, and existing verdicts are unchanged.
@@ -5670,6 +5831,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity` | assigned at land (patch, ≥ `0.3.11`) | Scripted, master-safe PR landing & bot commit identity | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` | assigned at land (patch, ≥ `0.3.12`) | Verified git-bug store migration & mechanical land | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan `2026-07-30-land-path-hardening` | assigned at land (patch; next after origin max, currently ≥ `0.3.15`) | Land-path hardening | In progress (Phases 0–7 complete; Phase 8 land pending) |
+| Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` | assigned at land (patch) | SwiftLint YAML low-hanging fruit enforcement | In progress (Phases 0–7 complete; Phase 8 land pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

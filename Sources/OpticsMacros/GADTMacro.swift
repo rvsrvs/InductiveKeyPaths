@@ -65,6 +65,7 @@ enum GADTDiagnostic: DiagnosticMessage {
 /// The macro also validates the attachment, the required `namespace:` argument, and strict
 /// positivity of `Inductive` slots, emitting an error and no peers on any violation.
 public struct GADTMacro: PeerMacro {
+    // swiftlint:disable:next function_body_length
     public static func expansion(
         of node: AttributeSyntax,
         providingPeersOf declaration: some DeclSyntaxProtocol,

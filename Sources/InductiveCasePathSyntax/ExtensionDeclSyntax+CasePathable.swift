@@ -3,6 +3,7 @@ import SwiftSyntaxBuilder
 
 public extension ExtensionDeclSyntax {
     /// Builds `extension TypeName: CasePathable { public struct AllCasePaths { ... } ... }`.
+    // swiftlint:disable:next function_body_length
     init(casePathable cases: [CaseInfo], conformingTo type: some TypeSyntaxProtocol) throws {
         let allCasePathsMembers = try cases.map { c in
             try MemberBlockItemSyntax(decl: DeclSyntax(VariableDeclSyntax(

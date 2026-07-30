@@ -1,3 +1,4 @@
+// swiftlint:disable file_length
 import MacroTesting
 import MacroTestUtils
 import OpticsMacros
@@ -19,6 +20,7 @@ struct GADTMacroExpansionTests {
     /// The single-recursive key-path shape: `leaf` becomes a leaf struct, `branch` lifts its
     /// `Inductive<Next, Value>` slot to a constrained generic tail (`Value = Tail.Value`).
     @Test
+    // swiftlint:disable:next function_body_length
     func gadt_singleRecursiveKeyPathShape_generatesScaffolding() {
         assertMacro {
             """
@@ -110,6 +112,7 @@ struct GADTMacroExpansionTests {
     /// The multi-recursive `Tree` shape: `node` has two independent `Inductive<Value>` slots, each
     /// lifted to its own constrained generic tail (`Left`, `Right`) with `.Value == Value`.
     @Test
+    // swiftlint:disable:next function_body_length
     func gadt_multiRecursiveTreeShape_generatesScaffolding() {
         assertMacro {
             """
@@ -198,6 +201,7 @@ struct GADTMacroExpansionTests {
     /// An all-leaf enum (no `Inductive` slot) generates a `Match`/`Visitor`/`Induction` scaffold
     /// with only leaf structs and no lifted tails.
     @Test
+    // swiftlint:disable:next function_body_length
     func gadt_allLeafEnum_generatesScaffolding() {
         assertMacro {
             """
@@ -280,6 +284,7 @@ struct GADTMacroExpansionTests {
     /// Access modifier and extra conformances (`@unchecked Sendable`, `Equatable`) propagate from
     /// the spec enum onto each generated struct.
     @Test
+    // swiftlint:disable:next function_body_length
     func gadt_propagatesAccessAndExtraConformances() {
         assertMacro {
             """
@@ -362,6 +367,7 @@ struct GADTMacroExpansionTests {
     /// the generated `Induction` refines only `InductiveElement`. The spec enum is a pure case list
     /// and needs no protocol of its own.
     @Test
+    // swiftlint:disable:next function_body_length
     func gadt_bareEnumNoOperations_refinesOnlyInductiveElement() {
         assertMacro {
             """
@@ -460,3 +466,5 @@ struct GADTMacroExpansionTests {
         }
     }
 }
+
+// swiftlint:enable file_length

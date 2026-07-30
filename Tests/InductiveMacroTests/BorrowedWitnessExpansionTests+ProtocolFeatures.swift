@@ -1,3 +1,4 @@
+// swiftlint:disable file_length
 import MacroTesting
 import MacroTestUtils
 import OpticsMacros
@@ -8,6 +9,7 @@ extension BorrowedWitnessExpansionTests {
     /// vtable + BorrowedP and a mutable vtable + MutableBorrowedP, plus both
     /// `withBorrowedWitness` and `withMutableBorrowedWitness` extension methods.
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_getSetProperty_generatesMutableBorrowedStruct() {
         assertMacro {
             """
@@ -118,6 +120,7 @@ extension BorrowedWitnessExpansionTests {
     /// Verifies that an associated-type constraint (`: Hashable`) is propagated
     /// to the generated VTable and BorrowedP generic parameter list.
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_associatedTypeConstraint_propagatedToGenericParams() {
         assertMacro {
             """
@@ -176,6 +179,7 @@ extension BorrowedWitnessExpansionTests {
     /// Verifies that a non-Self `where` clause on the protocol is forwarded to
     /// the generated struct as a `where` constraint.
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_nonSelfWhereClause_propagatedToStructConstraint() {
         assertMacro {
             """
@@ -234,6 +238,7 @@ extension BorrowedWitnessExpansionTests {
     /// Verifies that a static var requirement emits a note and is excluded from
     /// the vtable (the generated VTable and BorrowedP have no corresponding slot).
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_staticVarRequirement_emitsNoteAndExcludes() {
         assertMacro {
             """
@@ -314,6 +319,7 @@ extension BorrowedWitnessExpansionTests {
     /// Verifies that protocol inheritance emits an informational note pointing
     /// callers to apply @BorrowedWitness to the parent separately.
     @Test
+    // swiftlint:disable:next function_body_length
     func borrowedWitness_protocolInheritance_emitsInheritanceNote() {
         assertMacro {
             """
@@ -448,3 +454,5 @@ extension BorrowedWitnessExpansionTests {
         }
     }
 }
+
+// swiftlint:enable file_length
