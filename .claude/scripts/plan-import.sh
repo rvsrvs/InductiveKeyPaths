@@ -130,6 +130,38 @@ plan_type() {
     fi
 }
 
+# plan_preamble <file> — authoring content BEFORE the first `## Phase …` heading
+# that the projector does NOT already synthesize:
+#   kept: Overview, Non-Goals, Decision Log, Risks, Global Constraints, etc.
+#   dropped: H1 title + `> **Release/Landed:**` headers (projector emits them)
+#            and any `## Phases at a Glance` block (projector rebuilds the table)
+# Trailing blank lines stripped. Empty when the file has no such content.
+#
+# Stored as the plan-bug's create-message body so `plan-project.sh plan` can
+# re-emit it. Without this, regenerating the projection after import DROPS all
+# non-phase authoring content (the projector only knew phase comments).
+plan_preamble() {
+    awk '
+        /^## Phase / { exit }
+        # Projector owns the glance table — do not store a duplicate.
+        /^## Phases at a Glance/ { skip = 1; next }
+        skip && /^## / { skip = 0 }
+        skip { next }
+        # Projector owns H1 + Release/Landed blockquote; skip until first ## section.
+        /^# / && !seen_section { next }
+        /^>/ && !seen_section { next }
+        /^---[[:space:]]*$/ && !seen_section { next }
+        /^[[:space:]]*$/ && !seen_section { next }
+        /^## / { seen_section = 1 }
+        { lines[n++] = $0 }
+        END {
+            end = n
+            while (end > 0 && lines[end - 1] ~ /^[[:space:]]*$/) end--
+            for (i = 0; i < end; i++) print lines[i]
+        }
+    ' "$1"
+}
+
 # phase_numbers <file> — every `## Phase <N>` heading's number token, in file
 # order, one per line. N may be Dewey-decimal (e.g. 1.2).
 phase_numbers() {
@@ -246,11 +278,18 @@ import_one() {
     fi
 
     # Idempotent per slug: an already-imported plan is a no-op.
-    local id
+    local id preamble
     id="$(existing_plan_id "$slug")"
     if [[ -z "$id" ]]; then
+        # Create-message body = pre-phase authoring preamble (Overview, Decision
+        # Log, …) so the projector can re-emit it. Fall back to an import provenance
+        # line when the file has no preamble (degenerate fixture).
+        preamble="$(plan_preamble "$file")"
+        if [[ -z "${preamble//[[:space:]]/}" ]]; then
+            preamble="Imported from $file"
+        fi
         id="$(/opt/homebrew/bin/bash "$PLANBUG" new --slug "$slug" --title "$title" \
-            --type "$type" --release "$release" --body "Imported from $file")"
+            --type "$type" --release "$release" --body "$preamble")"
     fi
     [[ -n "$id" ]] || die "import: could not create/find plan-bug for '$slug'"
 

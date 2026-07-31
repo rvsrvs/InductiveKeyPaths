@@ -13,10 +13,12 @@
 # `phase/<slug>:<state>` label. This script reconstructs that graph from the bug
 # JSON and renders three views:
 #
-#   plan <id>   → plans/<slug>.md   — a topo-sorted phase-list with a
+#   plan <id>   → plans/<slug>.md   — create-message preamble (Overview / Decision
+#                                     Log / …) then a topo-sorted phase-list with a
 #                                     Phases-at-a-glance table and per-phase
 #                                     sections; checklist markers derived from
-#                                     status. Byte-stable output (D6).
+#                                     status (glance table AND body bullets).
+#                                     Byte-stable output (D6).
 #   index       → plans/INDEX.md    — one row per kind:plan bug (slug, title,
 #                                     version/tag from landed: + tag, status),
 #                                     sorted by plan date then landed semver
@@ -222,6 +224,40 @@ state_marker() {
     esac
 }
 
+# plan_preamble_body <<<json — the plan-bug's create-message (first comment that
+# is NOT a phase-node header). Import stores the authoring preamble here
+# (Overview, Decision Log, …). Empty when absent (legacy bugs with only a
+# provenance one-liner still project that one-liner).
+plan_preamble_body() {
+    local json body
+    json="$(cat)"
+    while IFS= read -r -d '' body; do
+        [[ -n "$body" ]] || continue
+        # A valid node header means this comment is a phase — skip.
+        if /opt/homebrew/bin/bash "$LABELS" parse-header --node "$body" >/dev/null 2>&1; then
+            continue
+        fi
+        printf '%s' "$body"
+        return 0
+    done < <(printf '%s' "$json" | emit_bodies)
+}
+
+# sync_checklist_markers <body> <state> — rewrite every checklist bullet in
+# <body> to the marker for <state>, so the projected phase section agrees with
+# the status label (D4: status lives in labels; the body bullets are display).
+# Only lines matching `^- [ x~!]` are touched; other markdown is preserved.
+sync_checklist_markers() {
+    local body="$1" state="$2" mark
+    case "$state" in
+        complete) mark='x' ;;
+        in-progress) mark='~' ;;
+        blocked) mark='!' ;;
+        *) mark=' ' ;;
+    esac
+    # Use a character class so the space in `[ ]` is matched literally.
+    printf '%s' "$body" | sed -E "s/^- \\[[ x~!]\\]/- [${mark}]/"
+}
+
 # normalize_blanks — read stdin, strip leading/trailing blank lines and collapse
 # any run of consecutive blank lines to a single blank line. Deterministic and
 # idempotent (a re-run over already-normalized text is a fixed point), so the
@@ -343,6 +379,16 @@ render_plan() {
     printf '> Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.\n\n'
     printf -- '---\n\n'
 
+    # Create-message preamble (Overview / Decision Log / …) — imported as the
+    # plan-bug body. Without this, a regenerate after phase-status wipes every
+    # non-phase authoring section from plans/<slug>.md.
+    local preamble
+    preamble="$(printf '%s' "$json" | plan_preamble_body)"
+    if [[ -n "${preamble//[[:space:]]/}" ]]; then
+        printf '%s\n\n' "$(printf '%s' "$preamble" | normalize_blanks)"
+        printf -- '---\n\n'
+    fi
+
     # Phases-at-a-glance table.
     printf '## Phases at a Glance\n\n'
     printf '| Phase | Status |\n|---|---|\n'
@@ -363,6 +409,9 @@ render_plan() {
         local deps body
         deps="$(node_deps "$json" "$n")"
         body="$(node_body "$json" "$n")"
+        # Align body checklist bullets with the status label (display only; the
+        # write-once comment in the store is unchanged).
+        body="$(sync_checklist_markers "$body" "$state")"
         printf -- '---\n\n'
         printf '## Phase `%s` — %s\n\n' "$n" "$marker"
         if [[ -n "$deps" ]]; then
