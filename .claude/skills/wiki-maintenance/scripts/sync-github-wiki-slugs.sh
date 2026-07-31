@@ -72,10 +72,11 @@ if [[ "$MODE" != "list" ]]; then
   fi
 fi
 
+# Shared helper (Phase 4 forest plan) — same nested→hyphen rules as rewrite pass.
+# shellcheck source=lib/wiki-slug.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/wiki-slug.sh"
 slug_for() {
-  # Optics/Foo.md -> Optics-Foo
-  local rel="$1"
-  echo "${rel%.md}" | tr '/' '-'
+  wiki_slug_for "$1"
 }
 
 list_nested() {

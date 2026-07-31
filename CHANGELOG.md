@@ -1,5 +1,31 @@
 # Changelog
 
+## [Plan 2026-07-30-wiki-federation-split-design — Phases 3–7] — 2026-07-31
+
+### Context
+
+**Plan series:** Wiki Federation Split Design.
+**Phases:** Migrate, Registry+resolver, Forest-aware wiki-*, Verify & rehearse, Exports/docs.
+
+### Added
+
+- `wiki-forest-migrate.sh` — page-map → staging trees + E2 provenance + `--verify`; prunes non-IKP nested paths from `$ROOT/wiki`.
+- `wiki-forest-sync.sh` — local registry cache + reserved-prefix stubs under `wiki/<Prefix>/`.
+- `wiki-maintenance/scripts/lib/wiki-slug.sh` — shared nested→hyphen slug helper.
+- `.claude/wiki-forest/canonical/wiki-forest.json` — canonical forest registry artifact (maintainer commits to Brain code repo).
+- `docs/specs/wiki-federation-rehearsal-report.md` — Phase 6 acceptance evidence.
+- Forest routing notes in `wiki-ingest` / `wiki-query`; cross-wiki dangling check in `wiki-lint` `lint-scan.sh`.
+
+### Changed
+
+- `push-wiki.sh` — `--dry-run` rewrite plan; registered-prefix → URL rewrite; fail-closed on cross-wiki-dangling; operates on `package/wiki` when present.
+- `sync-github-wiki-slugs.sh` — sources shared `wiki-slug.sh`.
+- `.gitignore` — wiki-forest staging/rehearsal/local cache paths.
+
+### Build
+
+- Preflight/migrate `--verify` green; forest-sync stubs; `push-wiki --dry-run` green; wiki-maintenance bats green; shellcheck clean on forest scripts.
+
 ## [Plan 2026-07-31-claude-md-context-rightsizing — Phase 3] — 2026-07-30
 
 ### Context
@@ -72,6 +98,63 @@
 ### Build
 
 - context-size.sh: 80 lines; all five check-agents-claude-sync markers present; check-agents-claude-sync green.
+
+## [Plan 2026-07-30-wiki-federation-split-design — Phase 2] — 2026-07-31
+
+### Context
+
+**Plan series:** Wiki Federation Split Design.
+**Phase goal:** Maintainer provisioning runbook + read-only forest preflight gate.
+
+### Added
+
+- `docs/specs/wiki-federation-maintainer-runbook.md` — create Brain/TypeTheory/Tooling, enable
+  wikis, canonical registry commit path, staging→wiki publish mapping skeleton.
+- `.claude/skills/wiki-maintenance/scripts/wiki-forest-preflight.sh` — read-only verify of the
+  three repos + clonable `*.wiki.git`; prints runbook on failure.
+- `.claude/skills/wiki-maintenance/tests/wiki-forest-preflight.bats` — happy path, missing-repo,
+  clone-failure.
+
+### Build
+
+- Preflight bats 3/3; live preflight exits non-zero until maintainer provisions repos (expected).
+
+## [Plan 2026-07-30-wiki-federation-split-design — Phase 1] — 2026-07-31
+
+### Context
+
+**Plan series:** Wiki Federation Split Design.
+**Phase goal:** Per-page four-way routing map + locked reserved prefixes and registry schema.
+
+### Added
+
+- `docs/specs/wiki-federation-page-map.md` — 199 nested authoritative pages mapped to
+  TypeTheory / Tooling / Brain / IKP; reserved prefixes + `wiki-forest.json` schema locked;
+  OQ1 IKP slug confirmed plural; generated root slug aliases excluded (follow nested source).
+- `.claude/skills/wiki-maintenance/scripts/verify-wiki-federation-page-map.sh` — 1:1 vault↔map
+  verify for nested sources.
+
+### Build
+
+- Page-map verify script green (199↔199); markdownlint clean on the map.
+
+## [Plan 2026-07-30-wiki-federation-split-design — Phase 0] — 2026-07-31
+
+### Context
+
+**Plan series:** Wiki Federation Split Design (`2026-07-30-wiki-federation-split-design`).
+**Phase goal:** Establish a clean, verified baseline before classification or migration.
+
+### Changed
+
+- `plans/2026-07-30-wiki-federation-split-design.md` — Phase 0 checklist complete: worktree preflight;
+  `$ROOT/wiki` clone of `InductiveKeyPaths.wiki.git`; seven nested namespaces confirmed; three
+  `wiki-maintenance` publish/slug scripts present; max origin tag at implement start **`0.3.19`**
+  (recorded, not a hard-coded land target); design spec present as source of record.
+
+### Build
+
+- N/A (tooling/wiki housekeeping only; no Swift).
 
 ## [INDEX projector: sort by date then version] — 2026-07-30
 
