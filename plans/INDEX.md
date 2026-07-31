@@ -1,6 +1,6 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 33 bug(s) vs 38 schedulable plan file(s)).
+> Hybrid INDEX ledger (partial or empty `kind:plan` store: 33 bug(s) vs 39 schedulable plan file(s)).
 > Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
 > Do not whole-file-regenerate from an incomplete store.
 
@@ -41,6 +41,7 @@
 | [2026-07-30-coding-standards-split](2026-07-30-coding-standards-split.md) | coding-standards split | 0.3.14 | complete | [0.3.14](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.14) |
 | [2026-07-30-executable-discovery-optimization-index-and-surfacing](2026-07-30-executable-discovery-optimization-index-and-surfacing.md) | Executable Discovery-Optimization index & surfacing | 0.3.18 | complete | [0.3.18](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.18) |
 | [2026-07-30-index-master-only-land-fill](2026-07-30-index-master-only-land-fill.md) | INDEX master-only land fill | 0.3.17 | complete | [0.3.17](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.17) |
+| [2026-07-30-plan-tracking-store-health-and-shell-safety-hardening](2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md) | Plan 2026-07-30 — Plan-tracking store health and shell-safety hardening | 0.3.19 | complete | [0.3.19](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.19) |
 | [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | — (pending) | in-progress | — |
 | [2026-07-30-land-path-hardening](2026-07-30-land-path-hardening.md) | Land-path hardening | 0.3.15 | complete | [0.3.15](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.15) |
 | [2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement](2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement.md) | SwiftLint YAML low-hanging fruit enforcement | 0.3.16 | complete | [0.3.16](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.16) |
