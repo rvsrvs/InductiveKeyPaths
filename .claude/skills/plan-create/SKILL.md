@@ -38,10 +38,7 @@ bash "$REPO/.claude/skills/plan-create/scripts/parse-args.sh" "<plan title>" ["d
 # outputs: PLAN=<date-slug>  PLAN_DIR=plans  FILE=plans/<slug>.md  RELEASE=<kind>  DESCRIPTION=...
 ```
 
-If the title or description is missing, ask for it **via User-question UX** (one question,
-options + Recommended + Other + Back — see Step 2) before running the script. If `--release`
-is omitted, settle the kind in the interview (one option-based question; default Recommended =
-`patch`).
+If the title or description is missing, ask for it before running the script. If `--release` is omitted the interview (Group C) settles the kind before the plan is written.
 
 ---
 
@@ -97,82 +94,73 @@ After the scout returns, proceed to Step 2 using the summary. Do not read any re
 
 ---
 
-## Step 2 — Interview (User-question UX — HARD)
+## Step 2 — Interview
 
-After the scout returns, interview the user **before writing a single line of the plan**.
+After the scout returns, interview the user **before writing a single line of the plan**. Present one group at a time, wait for answers, then continue.
 
-**HARD — follow User-question UX for every pause** (`coding-standards` →
-`references/context/03-UserQuestionUX.md`):
+### Group A — Scope and deliverables
 
-| Rule | Requirement |
-|---|---|
-| One at a time | **One decision per turn** — never batch free-form multi-question groups |
-| Options | Always present **labelled options** (not an open multi-paragraph prompt) |
-| Recommended | Mark **≥1 option as `(Recommended)`** (preferred first when possible) |
-| Other | Always include **`Other`** (free-form) |
-| Navigation | Include **`← Back`** (previous question) and **`Cancel interview`** on multi-step steps |
-| Harness | Claude Code → `AskUserQuestion`; CLI/Grok → same option list in chat; Xcode/GUI → host picker if available, else same list |
+- What is the primary new type, protocol, or abstraction this plan introduces?
+- What does this plan explicitly **defer** to a later plan?
+- What is the minimum viable deliverable — if the plan stopped after Phase 1, what would still be useful?
+- Are there any existing types or APIs from prior plans that this plan **replaces or removes**?
+- Are any open bugs (from `OPEN_BUGS` in the scout summary) relevant to this plan and should be incorporated or closed?
 
-**Forbidden:** presenting Group A–G as bullet free-form questionnaires in one message.
+### Group B — Architectural decisions
 
-### Question bank (ask sequentially)
+- What are the key design tradeoffs this plan must resolve? (e.g., protocol vs. struct, operator spelling, macro vs. manual conformance)
+- Are there naming constraints or operator reservations that must be locked in Phase 1 and held across all later phases? (Derive from the scout's NAMING_CONVENTIONS and HARD_CONSTRAINTS fields.)
+- Does this plan require any changes to `Package.swift` dependencies? (**User must approve any dependency changes before they appear in the plan.**)
+- What **release kind** should this plan declare — `major`, `minor`, or `patch`? This is a versioning decision, not a phase-structure one: it sets the bump magnitude the land-time tagger applies to origin's current max tag (Plan 3.2, D1/D4). Default **`patch`** if the user has no preference (tooling-only / additive plans); use `minor` or `major` only when the library API or product story needs it; use `--release` if it was passed on invocation.
 
-Walk the bank **one question at a time**. After each answer: one-line capture confirm, then the
-next. Skip questions already settled by invocation flags (e.g. `--release`) or by prior answers
-that make them N/A. For each question, invent concrete options from the scout summary; always
-add Recommended + Other + Back/Cancel.
+### Group C — Phase structure
 
-**Scope**
+- How many implementation phases does the user expect? (The plan always ends with an Exports/Docs phase and a Commit & Tag phase.)
+- What is the natural ordering of deliverables — what must exist before what?
+- Is a Phase 0 housekeeping step needed? (Uncommitted work from the prior plan, tag corrections.)
 
-1. Primary deliverable (type / protocol / tooling surface / skill suite).
-2. Explicit deferrals (what is **out** of this plan).
-3. Minimum useful after Phase 1 only.
-4. Replaces/removes existing APIs or standing rules? (Recommended: none.)
-5. Open bugs from scout — incorporate / none? (Recommended: none unless clearly related.)
+> The plan's **release kind** is settled in Group B (a versioning decision), not here — the Commit & Tag phase records that kind, but the concrete version is assigned at land, not by phase structure.
 
-**Architecture**
+### Group D — Correctness and testing
 
-1. Key design tradeoff to lock (options from scout HARD_CONSTRAINTS / design docs).
-2. Naming / operator reservations to lock in Phase 1? (Recommended: none / follow existing.)
-3. `Package.swift` dependency changes? (Recommended: **No** — any Yes requires explicit approval.)
-4. Release kind: `patch` **(Recommended)** / `minor` / `major` / Other. (Skip if `--release` set.)
+- What correctness properties (laws, invariants, round-trip properties) apply to the new type(s)?
+- Which verification skills or tools should validate those properties?
+- Are there canonical example types from prior plans that should be updated or replaced as the demo?
 
-**Phase structure**
+> **Prefer a rich (code-based) reference over prose that restates a testable property** (advisory,
+> Plan 3.4 D4). When a phase's acceptance criterion *is* a testable property — a round-trip law, an
+> invariant, a snapshot — express it as a reference to the executable artifact that checks it
+> (`law-verify` case, snapshot suite, or a `Vision.md` example function) rather than re-narrating the
+> property in prose. The test suite and the type-checker *are* the specification; re-stating them
+> duplicates a maintained artifact. Prose stays valid where no executable form fits. See
+> `coding-standards` → `references/context/01-ContextEngineering.md` §18.5.
 
- 1. Rough phase count (e.g. small 3–4 / medium 5–7 **(Recommended for most)** / large 8+ / Other).
- 2. Natural ordering constraint (pick among scout-suggested orderings / Other).
- 3. Phase 0 housekeeping needed? (Recommended: **No** unless dirty tree / tag repair.)
+### Group E — Documentation and skills
 
-**Correctness** (Swift-heavy plans; for pure tooling, offer N/A as Recommended)
+- Which reference documents (from `.claude/PROJECT.md`) will need corrections after this plan lands?
+- Does this plan require any new project skills? If so, what should they do?
+- Should any existing skills be retired or updated?
 
- 1. Primary correctness property / verification skill (law-verify / tests / script-review / N/A).
- 2. Prefer rich code-based acceptance refs where possible? (Recommended: **Yes** — Plan 3.4 D4.)
+### Group F — Migration constraints
 
-**Docs & skills**
+- Does this plan introduce any new prohibited constructs beyond those in `CLAUDE.md`?
+- Are there any Plan N-1 patterns that become deprecated in Plan N and must be migrated away from?
+- Will any public API symbols be renamed or removed? (These require a CHANGELOG "Removed" entry.)
 
- 1. Which reference docs need updates after land? (PROJECT / CLAUDE / skills / none / Other.)
- 2. New skills this plan creates? (none **(Recommended)** / name via Other / list options from scout.)
+### Group G — Non-goals, counterexamples, and risks
 
-**Migration**
-
- 1. New prohibited constructs or renames? (Recommended: **None**.)
-
-**Non-goals & risks**
-
- 1. Top non-goal (options from scout LAST_PLAN / design deferrals / Other).
- 2. Unchanged behaviors / regression contract (byte-identical Swift API **(Recommended for tooling)** / Other).
- 3. Top risk + mitigation pair (options from scout / Other).
-
-> Release kind is settled at Q9 (versioning), not by phase structure. Commit & Tag records the
-> kind; concrete semver is assigned at land.
+- What does this plan explicitly **not** do? Name things that might seem in-scope but are deferred or out of scope.
+- Name 2 **canonical usage examples** — concrete expressions that should work after the plan. Name 2 **edge cases** that must also work.
+- Name existing types, operators, or behaviors that must remain **unchanged** after this plan. (Regression contract.)
+- What are the top 1–3 risks? For each: what goes wrong, and what is the recovery path if a phase stalls?
 
 ---
 
 ## Step 3 — Synthesize and confirm
 
-Summarize what you heard (structured bullets):
+Summarize what you heard:
 
-- Plan title and release kind (not a hard-coded version)
+- Plan title and version target
 - Key deliverables and explicit non-goals
 - Proposed phase list (one line each, Dewey-decimal numbered)
 - Architectural decisions to record in the Decision Log
@@ -180,15 +168,7 @@ Summarize what you heard (structured bullets):
 - Top risks and mitigations
 - Any open questions that remain unresolved
 
-Present confirmation via **User-question UX** (one question):
-
-- **Accept summary and write the plan (Recommended)**
-- **Edit one section** (then ask which section — options + Other)
-- **← Back to last interview question**
-- **Cancel — do not write a plan**
-- **Other**
-
-Do **not** write the plan until Accept (or Other that clearly accepts).
+Ask the user to confirm or correct the summary **before writing the plan**.
 
 ---
 

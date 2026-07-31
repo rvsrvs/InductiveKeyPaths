@@ -33,7 +33,7 @@ commit_all() {
 
     run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"all relative *.md links resolve"* ]]
+    [[ "$output" == *"all relative *.md links"* ]]
 }
 
 # A file linking to a missing sibling → fails and names the dangling link.
@@ -46,10 +46,47 @@ commit_all() {
     [[ "$output" == *"DANGLING: a.md -> missing.md"* ]]
 }
 
-# An inline link with a #anchor resolves against the file (anchor stripped).
-@test "link with #anchor to an existing file → exit 0" {
+# An inline link with a matching heading fragment.
+@test "link with good #fragment → exit 0" {
     printf '# A\n\nSee [B](b.md#section).\n' >a.md
     printf '# B\n\n## section\n' >b.md
+    commit_all
+
+    run "$BREW_BASH" "$SCRIPT"
+    [ "$status" -eq 0 ]
+}
+
+@test "link with bad #fragment → exit 1" {
+    printf '# A\n\nSee [B](b.md#no-such-heading).\n' >a.md
+    printf '# B\n\n## section\n' >b.md
+    commit_all
+
+    run "$BREW_BASH" "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"BAD-FRAGMENT"* ]]
+}
+
+@test "bare path-like md mention to existing file → exit 0" {
+    mkdir -p sub
+    printf '# A\n\nSee `sub/b.md` for details.\n' >a.md
+    printf '# B\n' >sub/b.md
+    commit_all
+
+    CHECK_DOC_BARE=1 run env CHECK_DOC_BARE=1 "$BREW_BASH" "$SCRIPT"
+    [ "$status" -eq 0 ]
+}
+
+@test "bare path-like md mention missing file → exit 1" {
+    printf '# A\n\nSee `sub/missing.md` for details.\n' >a.md
+    commit_all
+
+    run env CHECK_DOC_BARE=1 "$BREW_BASH" "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"BARE-MISSING"* ]]
+}
+
+@test "free-prose section marks do not fail → exit 0" {
+    printf '# A\n\nSee section §4–§6 of the guide.\n' >a.md
     commit_all
 
     run "$BREW_BASH" "$SCRIPT"
@@ -102,7 +139,7 @@ commit_all() {
 
     run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"all relative *.md links resolve"* ]]
+    [[ "$output" == *"all relative *.md links"* ]]
 }
 
 # Link syntax appearing inside `inline code` or a fenced code block is a documented

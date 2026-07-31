@@ -20,9 +20,7 @@ Invoke with a target argument: `/law-verify <target>`
 | `prism` | Round-trip laws for `InductiveCasePath` GADT values |
 | `algebra` | Operator correctness and Hashable alignment for all optic families |
 
-If no target is given, ask which family to verify via **User-question UX**
-(`coding-standards` → `references/context/03-UserQuestionUX.md`): one question, options for
-each known family, mark a **(Recommended)** default if one is clear, always **Other**.
+If no target is given, ask the user which family to verify.
 
 ## Dispatch
 

@@ -105,12 +105,11 @@ Do not proceed.
 ### `AGENT_ERROR`
 
 Report which phase's subagent returned null (available in the return value's `phase`
-field). Then present **one** User-question UX pause (`coding-standards` →
-`references/context/03-UserQuestionUX.md` — Claude Code `AskUserQuestion` when available):
+field). Then call `AskUserQuestion` (a built-in Claude Code primitive that prompts the
+user to choose from labelled options) with:
 
-- **Retry (Recommended)** — Re-run `/plan-implement PLAN`; ledger skips committed phases.
-- **Abort** — Stop; investigate and restart manually.
-- **Other**
+- **Retry** — "Re-run `/plan-implement PLAN`; the ledger will skip phases already committed."
+- **Abort** — "Stop here. Investigate the failure and restart manually."
 
 ### `STOPPED`
 
@@ -136,14 +135,15 @@ A phase-review check blocked the phase. Proceed as follows:
 
 3. Present the scout summary alongside the review findings.
 
-4. Present **one** User-question UX pause (options + Recommended + Other):
+4. Call `AskUserQuestion` with these options:
 
-   - **Fix and continue (Recommended)** — Fix, then re-run `/plan-implement PLAN` (ledger skips
-     prior phases).
-   - **Override (warning-only)** — Only when **all** remaining findings are warnings: mark Phase
-     [N] complete in the ledger, then re-run. **Omit this option** if any blocking finding remains.
-   - **Abort** — Stop; investigate and restart manually.
-   - **Other**
+   - **Fix and continue** — "Fix the issue, then re-run `/plan-implement PLAN` to resume
+     from this phase (ledger will skip prior phases)."
+   - **Override (warning-only findings)** — "The finding is a false positive. Mark Phase [N]
+     complete in the ledger manually, then re-run."
+     *(Offer this option only when ALL blocking findings have been cleared — i.e. every
+     remaining finding is a warning.)*
+   - **Abort** — "Stop here. Investigate and restart manually."
 
 ### `COMPLETE`
 

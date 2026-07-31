@@ -35,8 +35,10 @@ public extension ProtocolDeclSyntax {
             .filter { !systemProtocols.contains($0) }
     }
 
+    /// Collect protocol requirements active under `activeFlags` (see `BorrowedWitnessIfConfig`).
+    /// Full-Swift expansion defaults to `[]` (`EMBEDDED_SWIFT` unset).
     // swiftlint:disable:next function_body_length
-    func borrowedWitnessRequirements() -> CollectedRequirements {
+    func borrowedWitnessRequirements(activeFlags: Set<String> = []) -> CollectedRequirements {
         var properties: [PropertyRequirement] = []
         var functions: [FunctionRequirement] = []
         var subscripts: [SubscriptRequirement] = []
@@ -46,8 +48,9 @@ public extension ProtocolDeclSyntax {
         var asyncFunctions: [(name: String, node: FunctionDeclSyntax)] = []
         var inoutFunctions: [(name: String, node: FunctionDeclSyntax)] = []
 
-        for member in memberBlock.members {
-            let decl = member.decl
+        // Walk active `#if` arms only (pure injectable evaluator; unknown conditions inactive).
+        let decls = activeDeclsFromMemberBlock(memberBlock.members, activeFlags: activeFlags)
+        for decl in decls {
             if let initDecl = decl.as(InitializerDeclSyntax.self) {
                 initRequirements.append(initDecl)
                 continue

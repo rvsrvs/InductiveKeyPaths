@@ -213,15 +213,5 @@ Forest of independently-versioned GitHub wikis (Brain hub + TypeTheory + Tooling
 Canonical registry: `rvsrvs/Brain` code-repo root (`wiki-forest.json`). Local regenerable
 cache: `.claude/wiki-forest/wiki-forest.json` (gitignored). Scripts under
 `wiki-maintenance`: `wiki-forest-preflight.sh`, `wiki-forest-migrate.sh`,
-`wiki-forest-sync.sh`, `wiki-forest-classify.sh` (pure new-source destination),
-`lib/wiki-slug.sh`; reserved-prefix rewrite on publish. Page map:
-`docs/specs/wiki-federation-page-map.md`.
-
-**Forest ingest (this land):** contracts
-`docs/specs/2026-07-31-forest-ingest-contracts.md`; rehearsal
-`docs/specs/2026-07-31-forest-ingest-rehearsal.md`; `wiki-ingest` invokes the
-classifier when the cache is present (IKP → `$ROOT/wiki`, non-IKP →
-`.claude/wiki-forest/staging/<Destination>/`, REVIEW → no write).
-
-**Kit half (design scaffold only):** `docs/specs/2026-07-31-claude-kit-half-design.md` —
-layout + promote **spec**; install / promote implement / full coalesce deferred.
+`wiki-forest-sync.sh`, `lib/wiki-slug.sh`; `push-wiki.sh --dry-run` rewrites reserved-prefix
+links. Page map: `docs/specs/wiki-federation-page-map.md`.
