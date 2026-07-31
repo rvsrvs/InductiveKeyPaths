@@ -171,7 +171,7 @@ re-executes one command at a time), after subtracting the three disqualifiers:
 |---|---|---|
 | 1 | **MCP-tool step** — `BuildProject`, `RunAllTests`, `XcodeRefresh…` | Bash cannot invoke MCP tools |
 | 2 | **Interleaved judgment** — weigh / interpret / decide / assess | Judgment is the agent's job, not the script's |
-| 3 | **User-consent gate** — pause / confirm / ask the user | Consent must stay an agent decision |
+| 3 | **User-consent gate** — pause / confirm / ask the user | Consent must stay an agent decision; presentation must use **User-question UX** (`coding-standards` → `references/context/03-UserQuestionUX.md`): one question, options + Recommended + Other |
 
 A step already collapsed to a lone `scripts/*.sh` invocation, or a state-mutating VCS/remote
 action (`git commit|push|tag|merge`, `gh pr merge|create`), is not a raw mechanism run — the

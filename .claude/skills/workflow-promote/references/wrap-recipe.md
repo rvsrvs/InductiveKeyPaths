@@ -38,7 +38,9 @@ STOPPED        → print findings; dispatch a Scout to diagnose; offer Fix / Ove
 COMPLETE       → proceed to post-flight (push / PR / merge).
 ```
 
-The skill, not the workflow, calls `AskUserQuestion` and the downstream skills
+The skill, not the workflow, calls `AskUserQuestion` (User-question UX:
+`coding-standards` → `references/context/03-UserQuestionUX.md` — options + Recommended + Other)
+and the downstream skills
 (`/git-push`, `/gh-pr-create`, …). The workflow only computes and returns state.
 
 ## Before and after
