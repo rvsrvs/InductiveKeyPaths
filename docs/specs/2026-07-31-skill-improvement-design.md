@@ -80,6 +80,7 @@ auto-authoring or auto-running drain plans — **not** auto-merge.
 | D7 | Rollout | **Two waves**: capture+backlog first; drain engine second |
 | D8 | Swift code-review | Deferred capture endpoint; documented as future expansion |
 | D9 | Supersession | Mining-design **supply side** / `do/*` replaced by this design; **demand side** remains |
+| D10 | Author/review gate | **Every** `/skill-creator` and `/skill-review` invocation evaluates the target skill for **skill-improvement fit** (mandatory step, not optional); fit failures are fix-in-session where cheap, else filed via the capture library |
 
 ---
 
@@ -93,6 +94,7 @@ auto-authoring or auto-running drain plans — **not** auto-merge.
 | `plan-stop-triage` | May **feed** skill-improvement when STOP is tooling-shaped (co-label or linked bug; open question) |
 | `script-extract` / `workflow-promote` | Drain **reuses** them; Wave 2 adds **session-mode** front-end to `script-extract` |
 | `skill-review` / `script-review` / `workflow-review` | **Capture endpoints** (file envelopes; still print human verdicts) |
+| `skill-creator` + `skill-review` | **Mandatory skill-improvement fit evaluation** on every invocation (D10) — author-time prevention + review-time capture |
 | SkillOpt / skill-optimize design | **Out of scope** for Waves 1–2 |
 
 ### Supersession map (legacy `do/*` → skill-improvement)
@@ -227,11 +229,68 @@ plan landed-delta for DO re-audit.
 **Rules:** detect+queue only; exact dups collapse in-sweep; **near-dup clustering** is the drain
 plan’s job; no continuous hooks.
 
-### Review-time (meta-tooling)
+### Author/review gate — skill-improvement fit (D10)
+
+**Invariant:** no skill is authored or reviewed without an explicit **skill-improvement fit**
+pass. This is the prevention half of the loop (create well-shaped skills; review them for
+capture-ready signals), complementary to land-time mining.
+
+Repo skill names: **`skill-creator`** (create/update) and **`skill-review`** (audit). User-facing
+`/skill-create` maps to `skill-creator`.
+
+#### What “fit” means
+
+A single criteria reference (owned by skill-improvement, cited by both skills), covering:
+
+| Check | Pass means |
+|---|---|
+| **Mechanism vs judgment** | Repeatable steps live in `scripts/` (or a brew CLI); prose is not re-implementing mechanism |
+| **Capture readiness** | If the skill is a meta-tooling review/orchestrator, it either *is* a capture endpoint or documents why not; if it produces transform recommendations, they map to `skill-improvement` signals |
+| **Discovery** | WHEN-only `description:`; shared executables it relies on are INDEX-preferable (not ad-hoc one-liners baked into prose) |
+| **Transform posture** | Graphy skills are candidate for `workflow-promote`; scriptable runs for `script-extract` — fit evaluation *states* the recommendation even when not transforming in-session |
+| **No silent self-edit** | Skill does not claim to auto-rewrite itself outside the drain plan / PR gate |
+| **Future code-review note** | N/A for most skills; product/Swift review skills note deferred capture until that expansion lands |
+
+Fit is **not** “must emit bugs every run.” It is “structured so the skill-improvement system can
+see and improve it,” plus filing when review finds actionable gaps.
+
+#### `skill-creator` (every create/update)
+
+After the existing Validate checklist (Step 5), **before finalising**:
+
+1. Run the skill-improvement fit checklist against the draft skill.
+2. Fix fit failures in-session when cheap (extract a stub script path, sharpen description,
+   add a capture call-site note for review skills).
+3. Record a one-line **Fit: pass | pass-with-notes | fail-fixed** in the creation report.
+4. If a fit gap is real but out of scope for this edit, file via the capture library
+   (`review`/`shape`/`candidate` + `skill`) rather than shipping silently unfit.
+
+Wave 1 delivers the checklist as a reference (and ideally a small advisory script); wiring
+into `skill-creator` prose is a Wave 1 acceptance item.
+
+#### `skill-review` (every review — fast and deep)
+
+**Always** includes a **Skill-improvement fit** dimension (fast single-agent pass *and* deep
+workflow):
+
+1. Apply the same fit criteria reference.
+2. Emit the fit verdict in the recommendation table (always visible to the human).
+3. **File** via capture library when the dimension finds actionable gaps:
+   - Fast (commit gate): Must-fix fit gaps + transform recommendations (scriptability /
+     graphy / SDO) — same noise bar as other dimensions.
+   - Deep: may file Should-fix fit gaps that map cleanly to a signal.
+4. Fit evaluation runs for **every** reviewed skill, not only meta-tooling families. Filing
+   remains signal-mapped; product skills may get `review`/`shape` on the skill package itself
+   without enabling Swift `code-review` capture (still deferred).
+
+This elevates skill-review from “optional capture when we remember” to **mandatory fit
+evaluation + disciplined filing**.
+
+### Review-time capture (other endpoints)
 
 | Review | Typical labels |
 |---|---|
-| `skill-review` | `shape`+`skill` or `review`+`skill` |
+| `skill-review` | `shape`+`skill` or `review`+`skill` (after mandatory fit dimension) |
 | `script-review` | `review`+`script` or `candidate`+`script` |
 | `workflow-review` | `review`+`workflow` or `shape`+`workflow` |
 | `plan-stop-triage` (tooling-shaped STOP) | feed or linked `waste`/`shape` |
@@ -247,6 +306,7 @@ file broader.
 | SCRIPTABILITY / extract | `shape` | `script-extract` |
 | Graphy / promote | `shape` | `workflow-promote` |
 | SDO / weak description or header | `review` | `improve-do` |
+| Skill-improvement fit failure (author/review) | `review` or `shape` | per check |
 | Repeated ad-hoc pattern | `waste` | `promote-script` |
 | Missing shared executable | `candidate` | `promote-script` |
 
@@ -316,12 +376,15 @@ Second front-end onto the shared tail: write parameterized bash-5 script → rou
 - Label vocabulary + envelope parse/validate  
 - Capture library + flock discipline  
 - Land-time mining (transcript + fs + discovery-miss + delta re-audit)  
-- Review-time filing hooks (meta reviews; noise controls as above)  
+- **Skill-improvement fit criteria reference** + wiring into **`skill-creator` and `skill-review`**
+  (mandatory on every invocation; D10)  
+- Review-time filing hooks (skill-review fit dimension; script/workflow-review as designed)  
 - `/skill-improve status`  
-- Tests: bats + route-verify for detectors  
+- Tests: bats + route-verify for detectors; fit-checklist fixture for pass/fail cases  
 - Docs: supersession of mining supply / `do/*`; **Future expansion: Swift code-review**  
 
-**Standalone value:** backlog fills; humans can promote manually from durable bugs.
+**Standalone value:** backlog fills; new/edited skills are born fit-checked; humans can promote
+manually from durable bugs.
 
 ### Wave 2 — Drain engine
 
@@ -352,6 +415,11 @@ tiny-script waste) and one drain promoting at least one parameterized script.
 5. Capture never mutates tracked `.claude` product files beyond git-bug refs.  
 6. `/skill-improve status` lists open bugs by signal×element.  
 7. Design + plan prose document **Swift code-review as deferred expansion**.  
+8. **`skill-creator` SKILL.md** includes a mandatory skill-improvement fit step (checklist or
+   script) before finalise; omission is a skill-review Must-fix on `skill-creator` itself.  
+9. **`skill-review` criteria** include a Skill-improvement fit dimension applied in **both**
+   fast and deep modes; fixture skill with a deliberate fit failure produces a table row and
+   (when Must-fix) a filed envelope.  
 
 ### Wave 2
 
