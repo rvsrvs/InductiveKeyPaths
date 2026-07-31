@@ -1,0 +1,18 @@
+{
+  "Brain": {
+    "url": "https://github.com/rvsrvs/Brain/wiki",
+    "slugStyle": "hyphen"
+  },
+  "TypeTheory": {
+    "url": "https://github.com/rvsrvs/TypeTheory/wiki",
+    "slugStyle": "hyphen"
+  },
+  "Tooling": {
+    "url": "https://github.com/rvsrvs/Tooling/wiki",
+    "slugStyle": "hyphen"
+  },
+  "IKP": {
+    "url": "https://github.com/rvsrvs/InductiveKeyPaths/wiki",
+    "slugStyle": "hyphen"
+  }
+}

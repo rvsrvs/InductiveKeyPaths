@@ -1,0 +1,52 @@
+#!/opt/homebrew/bin/bash
+# when: you need to verify the wiki federation Phase 1 page map against the nested vault sources
+# usage: verify-wiki-federation-page-map.sh [--map PATH] [--wiki PATH]
+# approved: yes
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+MAP="${ROOT}/docs/specs/wiki-federation-page-map.md"
+WIKI="${ROOT}/wiki"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --map)
+            MAP="${2:?}"
+            shift 2
+            ;;
+        --wiki)
+            WIKI="${2:?}"
+            shift 2
+            ;;
+        *)
+            echo "unknown arg: $1" >&2
+            exit 2
+            ;;
+    esac
+done
+[[ -f "$MAP" ]] || {
+    echo "missing map: $MAP" >&2
+    exit 1
+}
+[[ -d "$WIKI" ]] || {
+    echo "missing wiki vault: $WIKI (clone InductiveKeyPaths.wiki.git)" >&2
+    exit 1
+}
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+find "$WIKI"/{Content,Learning,Optics,People,Reference,Tooling,TypeTheory} -name '*.md' |
+    sed "s|^${WIKI}/||" | sort >"$tmp/vault.txt"
+rg '^\| `[^`]+` \|' "$MAP" | sed -E 's/^\| `([^`]+)`.*/\1/' | rg '\.md$' | sort -u >"$tmp/map.txt"
+
+if ! diff -u "$tmp/vault.txt" "$tmp/map.txt"; then
+    echo "FAIL: page map does not match nested vault pages 1:1" >&2
+    exit 1
+fi
+
+# every map row has exactly one destination marker
+if rg '^\| `[^`]+` \|' "$MAP" | rg -v '\*\*(TypeTheory|Tooling|Brain|IKP)\*\*' | rg '\.md'; then
+    echo "FAIL: map row missing destination" >&2
+    exit 1
+fi
+
+echo "OK: $(wc -l <"$tmp/vault.txt" | tr -d ' ') nested pages ↔ map rows"

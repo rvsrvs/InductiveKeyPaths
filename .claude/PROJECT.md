@@ -206,3 +206,12 @@ follow-up plan (D1).
 | `workflow-review` | Carries a **`meta` discoverability quality (SDO)** dimension (`2026-07-30-executable-discovery-optimization-index-and-surfacing`, Phase 4): beyond the existing `meta` presence check, assesses that the surfaced summary (`meta.whenToUse` if set, else `meta.description`) reads as WHEN-shaped triggers, not a capability list (Should-fix, never Must-fix — mirrors `skill-review`'s SDO severity); recommends a dedicated `meta.whenToUse` when the `description` is unavoidably capability-shaped; cites the shared header-convention bar |
 | `learning-capture` | Records a correction for later sessions; escalates a recurrence to a prose hard-rule and, when the lesson is an enforceable check, to a verification loop routed by judgment (deterministic → `/script-extract`, judgment → a verification skill placed via `references/context/02-VerificationLoops.md`) |
 | `coding-standards` | A **hub skill** (`2026-07-30-coding-standards-split`): `SKILL.md` is a **navigation map** routing each file-format/task to exactly one per-format hierarchy under `references/`, each numbered locally from `01` (no global gaps) — `swift/{core,embedded,ui,macros,testing}`, `bash/`, `workflow/`, `context/`, `governance/`. The description is WHEN-scoped across Swift/Bash/workflow-JS/context+markdown standards (D9). Verification-loop and context-engineering refs live at `references/context/02-VerificationLoops.md` / `01-ContextEngineering.md`; the exception process + `References`/`Appendices`/`RevisionHistory` trailers live once at `references/governance/` (D10). The one net-new rule is the scripting-language policy (bash-5 only; JavaScript harness-only; no Python/Perl) enforced by `.claude/scripts/check-scripting-language-policy.sh` (git-commit non-Swift gate) + the `.claude/hooks/block-scripting-language-policy.sh` `PreToolUse` hook |
+
+## Wiki federation (2026-07-30)
+
+Forest of independently-versioned GitHub wikis (Brain hub + TypeTheory + Tooling + IKP).
+Canonical registry: `rvsrvs/Brain` code-repo root (`wiki-forest.json`). Local regenerable
+cache: `.claude/wiki-forest/wiki-forest.json` (gitignored). Scripts under
+`wiki-maintenance`: `wiki-forest-preflight.sh`, `wiki-forest-migrate.sh`,
+`wiki-forest-sync.sh`, `lib/wiki-slug.sh`; `push-wiki.sh --dry-run` rewrites reserved-prefix
+links. Page map: `docs/specs/wiki-federation-page-map.md`.

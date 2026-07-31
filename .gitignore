@@ -3,6 +3,9 @@
 /Package.resolved
 .claude/progress/
 .claude/settings.local.json
+.claude/wiki-forest/staging/
+.claude/wiki-forest/rehearsal/
+.claude/wiki-forest/wiki-forest.json
 .obsidian/
 .worktrees/
 /wiki/
