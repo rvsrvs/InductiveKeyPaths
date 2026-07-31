@@ -28,7 +28,7 @@ description: This skill should be used when the user asks to create or draft a n
   - Phases within a plan remain Dewey-decimal (`1`, `1.2`, `2`, …); a phase `1.2` is an
     interpolated step added when a phase needs splitting after the plan was written.
 - `"<one-line description>"` — user's initial intent; seeds the Overview and title, but the interview may refine it.
-- `--release major|minor|patch` — the plan's release kind (default `minor`). This is the authoritative bump magnitude the land-time tagger applies; it is written into the plan header (Step 4). INDEX is **not** updated at create time (filled post-merge only).
+- `--release major|minor|patch` — the plan's release kind (default `patch`). This is the authoritative bump magnitude the land-time tagger applies; it is written into the plan header (Step 4). INDEX is **not** updated at create time (filled post-merge only). Prefer `patch` for tooling-only plans; use `minor`/`major` only when the library surface or product story warrants it.
 
 Parse arguments by running:
 
@@ -111,7 +111,7 @@ After the scout returns, interview the user **before writing a single line of th
 - What are the key design tradeoffs this plan must resolve? (e.g., protocol vs. struct, operator spelling, macro vs. manual conformance)
 - Are there naming constraints or operator reservations that must be locked in Phase 1 and held across all later phases? (Derive from the scout's NAMING_CONVENTIONS and HARD_CONSTRAINTS fields.)
 - Does this plan require any changes to `Package.swift` dependencies? (**User must approve any dependency changes before they appear in the plan.**)
-- What **release kind** should this plan declare — `major`, `minor`, or `patch`? This is a versioning decision, not a phase-structure one: it sets the bump magnitude the land-time tagger applies to origin's current max tag (Plan 3.2, D1/D4). Default `minor` if the user has no preference; use `--release` if it was passed on invocation.
+- What **release kind** should this plan declare — `major`, `minor`, or `patch`? This is a versioning decision, not a phase-structure one: it sets the bump magnitude the land-time tagger applies to origin's current max tag (Plan 3.2, D1/D4). Default **`patch`** if the user has no preference (tooling-only / additive plans); use `minor` or `major` only when the library API or product story needs it; use `--release` if it was passed on invocation.
 
 ### Group C — Phase structure
 

@@ -90,10 +90,10 @@ _today()  { date -u +%F; }
 # Release kind
 # ---------------------------------------------------------------------------
 
-@test "release defaults to minor when omitted" {
+@test "release defaults to patch when omitted" {
     run "$BREW_BASH" "$PARSE_ARGS" 3 --allow-dewey
     [ "$status" -eq 0 ]
-    [ "$(_field RELEASE)" = "minor" ]
+    [ "$(_field RELEASE)" = "patch" ]
 }
 
 @test "release: explicit major parses" {
