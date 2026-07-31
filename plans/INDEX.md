@@ -1,6 +1,6 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 33 bug(s) vs 37 schedulable plan file(s)).
+> Hybrid INDEX ledger (partial or empty `kind:plan` store: 33 bug(s) vs 38 schedulable plan file(s)).
 > Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
 > Do not whole-file-regenerate from an incomplete store.
 
@@ -39,6 +39,7 @@
 | [2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity](2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity.md) | Scripted, master-safe PR landing & bot commit identity | 0.3.11 | complete | [0.3.11](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.11) |
 | [2026-07-29-verified-git-bug-store-migration-and-mechanical-land](2026-07-29-verified-git-bug-store-migration-and-mechanical-land.md) | Verified git-bug store migration & mechanical land | 0.3.13 | complete | [0.3.13](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.13) |
 | [2026-07-30-coding-standards-split](2026-07-30-coding-standards-split.md) | coding-standards split | 0.3.14 | complete | [0.3.14](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.14) |
+| [2026-07-30-executable-discovery-optimization-index-and-surfacing](2026-07-30-executable-discovery-optimization-index-and-surfacing.md) | Executable Discovery-Optimization index & surfacing | 0.3.18 | complete | [0.3.18](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.18) |
 | [2026-07-30-index-master-only-land-fill](2026-07-30-index-master-only-land-fill.md) | INDEX master-only land fill | 0.3.17 | complete | [0.3.17](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.17) |
 | [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | — (pending) | in-progress | — |
 | [2026-07-30-land-path-hardening](2026-07-30-land-path-hardening.md) | Land-path hardening | 0.3.15 | complete | [0.3.15](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.15) |
