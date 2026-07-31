@@ -1,13 +1,11 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 33 bug(s) vs 38 schedulable plan file(s)).
-> Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
-> Do not whole-file-regenerate from an incomplete store.
+> Generated projection of every `kind:plan` git-bug — do not edit by hand.
+> Whole store only: regenerate with `plan-project.sh index` (or `plan-index.sh` under a complete kind:plan graph).
 
 | Plan | Title | Version | Status | Tag |
 |---|---|---|---|---|
 | [2026-07-09-prism-protocol-layer](2026-07-09-prism-protocol-layer.md) | InductiveKeyPath — Plan 1: Prism Protocol Layer | 0.1.0 | complete | [0.1.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.1.0) |
-| [2026-07-13-inductivecasepath-prism](2026-07-13-inductivecasepath-prism.md) | InductiveKeyPath — Plan 2: InductiveCasePath + @Prism | 0.2.0 | complete | [0.2.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.0) |
 | [2026-07-13-inductivecasepath-prism](2026-07-13-inductivecasepath-prism.md) | InductiveKeyPath — Plan 2: InductiveCasePath + @Prism | 0.2.0 | complete | [0.2.0](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.0) |
 | [2026-07-13-macro-compliance-swiftsyntax-native-code-generation](2026-07-13-macro-compliance-swiftsyntax-native-code-generation.md) | Plan 2.1 — Macro Compliance: SwiftSyntax-Native Code Generation | 0.2.1 | complete | [0.2.1](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.1) |
 | [2026-07-15-string-keyed-component-paths](2026-07-15-string-keyed-component-paths.md) | Plan 2.2 — String-keyed Component Paths | 0.2.2 | complete | [0.2.2](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.2.2) |
@@ -34,6 +32,7 @@
 | [2026-07-27-root-doc-regularization-repo-canon-vs-wiki-knowledge](2026-07-27-root-doc-regularization-repo-canon-vs-wiki-knowledge.md) | Plan 3.6 — Root-Doc Regularization: Repo Canon vs. Wiki Knowledge | 0.3.6 | complete | [0.3.6](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.6) |
 | [2026-07-27-verification-loop-patterns-from-the-anthropic-skills-paper](2026-07-27-verification-loop-patterns-from-the-anthropic-skills-paper.md) | Plan 3.5 — Verification-Loop Patterns from the Anthropic Skills Paper | 0.3.5 | complete | [0.3.5](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.5) |
 | [2026-07-28-date-slug-plan-naming-label-version-binding](2026-07-28-date-slug-plan-naming-label-version-binding.md) | Plan 3.8 — Date-Slug Plan Naming & Label↔Version Binding | 0.3.8 | complete | [0.3.8](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.8) |
+| [2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk](2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk.md) | Existential-Free, Zero-Heap GADT Specification & Erased Walk | 0.3.12 | complete | [0.3.12](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.12) |
 | [2026-07-28-plans-as-a-git-bug-backed-crdt-dag](2026-07-28-plans-as-a-git-bug-backed-crdt-dag.md) | Plans as a git-bug-backed CRDT DAG | 0.3.9 | complete | [0.3.9](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.9) |
 | [2026-07-29-plan-dag-hardening-self-triage](2026-07-29-plan-dag-hardening-self-triage.md) | Plan-DAG hardening & self-triage | 0.3.10 | complete | [0.3.10](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.10) |
 | [2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity](2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity.md) | Scripted, master-safe PR landing & bot commit identity | 0.3.11 | complete | [0.3.11](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.11) |
@@ -41,6 +40,7 @@
 | [2026-07-30-coding-standards-split](2026-07-30-coding-standards-split.md) | coding-standards split | 0.3.14 | complete | [0.3.14](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.14) |
 | [2026-07-30-executable-discovery-optimization-index-and-surfacing](2026-07-30-executable-discovery-optimization-index-and-surfacing.md) | Executable Discovery-Optimization index & surfacing | 0.3.18 | complete | [0.3.18](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.18) |
 | [2026-07-30-index-master-only-land-fill](2026-07-30-index-master-only-land-fill.md) | INDEX master-only land fill | 0.3.17 | complete | [0.3.17](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.17) |
-| [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | — (pending) | in-progress | — |
 | [2026-07-30-land-path-hardening](2026-07-30-land-path-hardening.md) | Land-path hardening | 0.3.15 | complete | [0.3.15](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.15) |
+| [2026-07-30-plan-tracking-store-health-and-shell-safety-hardening](2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md) | Plan 2026-07-30 — Plan-tracking store health and shell-safety hardening | 0.3.19 | complete | [0.3.19](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.19) |
 | [2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement](2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement.md) | SwiftLint YAML low-hanging fruit enforcement | 0.3.16 | complete | [0.3.16](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.16) |
+| [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | — (pending) | in-progress | — |
