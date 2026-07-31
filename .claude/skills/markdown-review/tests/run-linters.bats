@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for run-linters.sh — deterministic markdown lint runner.
 #
 # Fully hermetic: fixtures live under BATS_TMPDIR (outside the repo tree), so the
@@ -27,12 +28,12 @@ teardown() {
 }
 
 @test "clean file passes with exit 0" {
-    run bash "$SCRIPT" "$FIXDIR/clean.md"
+    run "$BREW_BASH" "$SCRIPT" "$FIXDIR/clean.md"
     [ "$status" -eq 0 ]
 }
 
 @test "terminology error fails with exit 1" {
-    run bash "$SCRIPT" "$FIXDIR/error.md"
+    run "$BREW_BASH" "$SCRIPT" "$FIXDIR/error.md"
     [ "$status" -eq 1 ]
     [[ "$output" == *"InductiveKeyPath"* ]]
 }
@@ -42,7 +43,7 @@ teardown() {
     tmp="$BATS_TMPDIR/emptyrepo-$$"
     mkdir -p "$tmp"
     git -C "$tmp" init -q
-    run bash -c "cd '$tmp' && bash '$SCRIPT'"
+    run "$BREW_BASH" -c "cd '$tmp' && "$BREW_BASH" '$SCRIPT'"
     rm -rf "$tmp"
     [ "$status" -eq 0 ]
     [[ "$output" == *"No markdown files to lint."* ]]
@@ -62,7 +63,7 @@ echo "MARKDOWNLINT_INVOKED $*" >&2
 exit 0
 EOF
     chmod +x "$tmp/bin/markdownlint-cli2"
-    run bash -c "cd '$tmp' && PATH='$tmp/bin:$PATH' bash '$SCRIPT'"
+    run "$BREW_BASH" -c "cd '$tmp' && PATH='$tmp/bin:$PATH' "$BREW_BASH" '$SCRIPT'"
     rm -rf "$tmp"
     [ "$status" -eq 0 ]
     [[ "$output" == *"No markdown files to lint."* ]]
@@ -71,7 +72,7 @@ EOF
 
 @test "non-empty list still lints normally" {
     # A clean file with an explicit arg still passes (guard does not block work).
-    run bash "$SCRIPT" "$FIXDIR/clean.md"
+    run "$BREW_BASH" "$SCRIPT" "$FIXDIR/clean.md"
     [ "$status" -eq 0 ]
     [[ "$output" != *"No markdown files to lint."* ]]
 }

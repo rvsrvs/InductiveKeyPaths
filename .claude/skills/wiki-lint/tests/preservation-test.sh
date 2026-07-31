@@ -33,7 +33,7 @@ before="$(cat "$COLD")"
 
 # Run prune with a threshold that makes the fixture page cold (its only access
 # is dated 2020, far past any sane cutoff).
-out="$(bash "$PRUNE" --months 6 "$FIXTURE")"
+out="$(/opt/homebrew/bin/bash "$PRUNE" --months 6 "$FIXTURE")"
 
 # The cold page must be flagged as a demote candidate.
 echo "$out" | grep -qE '^CANDIDATE'$'\t''Tech/Cold-Page'$'\t' ||

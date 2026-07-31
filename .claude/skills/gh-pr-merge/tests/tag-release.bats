@@ -14,6 +14,7 @@
 #           `git fetch --tags` pulls back the competitor's tag after the reject.
 # The retry's `next-version.sh` recompute then sees the bumped max.
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 TAG_RELEASE="${_GH_PR_MERGE_DIR}/scripts/tag-release.sh"
 
@@ -76,7 +77,7 @@ teardown() {
 
 @test "clean push: minor bump of 0.3.0 tags and prints TAGGED=0.4.0" {
     setup_repo 0.3.0 0
-    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
+    run "$BREW_BASH" -c "cd '$TMP' && PATH='$TMP/bin:$PATH' "$BREW_BASH" '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" TAGGED)" = "0.4.0" ]
 }
@@ -87,7 +88,7 @@ teardown() {
 
 @test "one collision: retry recomputes 0.4.0 → 0.5.0 and prints TAGGED=0.5.0" {
     setup_repo 0.3.0 1
-    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
+    run "$BREW_BASH" -c "cd '$TMP' && PATH='$TMP/bin:$PATH' "$BREW_BASH" '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
     [ "$status" -eq 0 ]
     # First attempt computes 0.4.0, push rejected + 0.4.0 planted locally; the
     # retry recomputes against the new max 0.4.0 → 0.5.0 and succeeds.
@@ -102,7 +103,7 @@ teardown() {
 
 @test "--plan-label appends the exact 'plan: <label>' tag-message trailer" {
     setup_repo 0.3.0 0
-    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan 3.8 complete — date-slug naming' --plan-label Plan3.8"
+    run "$BREW_BASH" -c "cd '$TMP' && PATH='$TMP/bin:$PATH' "$BREW_BASH" '$TAG_RELEASE' --bump minor --message 'Plan 3.8 complete — date-slug naming' --plan-label Plan3.8"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" TAGGED)" = "0.4.0" ]
     # Read the annotated tag's message body from the local tag object.
@@ -113,7 +114,7 @@ teardown() {
 
 @test "no --plan-label: tag message has no 'plan:' trailer" {
     setup_repo 0.3.0 0
-    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
+    run "$BREW_BASH" -c "cd '$TMP' && PATH='$TMP/bin:$PATH' "$BREW_BASH" '$TAG_RELEASE' --bump minor --message 'Plan X complete'"
     [ "$status" -eq 0 ]
     local msg
     msg="$(cd "$TMP" && "$REAL_GIT" tag -l --format='%(contents)' 0.4.0)"
@@ -126,7 +127,7 @@ teardown() {
 
 @test "exhausted retries: exits 1 with a message" {
     setup_repo 0.3.0 9
-    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' --bump minor --message 'Plan X complete' --max-retries 2"
+    run "$BREW_BASH" -c "cd '$TMP' && PATH='$TMP/bin:$PATH' "$BREW_BASH" '$TAG_RELEASE' --bump minor --message 'Plan X complete' --max-retries 2"
     [ "$status" -eq 1 ]
     [[ "$output" == *"could not push a unique version tag"* ]]
 }
@@ -136,13 +137,13 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "missing --message exits 1" {
-    run bash "$TAG_RELEASE" --bump minor
+    run "$BREW_BASH" "$TAG_RELEASE" --bump minor
     [ "$status" -eq 1 ]
     [[ "$output" == *"--bump and --message required"* ]]
 }
 
 @test "missing --bump exits 1" {
-    run bash "$TAG_RELEASE" --message "x"
+    run "$BREW_BASH" "$TAG_RELEASE" --message "x"
     [ "$status" -eq 1 ]
     [[ "$output" == *"--bump and --message required"* ]]
 }
@@ -158,7 +159,7 @@ teardown() {
     "$REAL_GIT" -C "$TMP" commit --quiet --allow-empty -m tip
     tip_sha="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
     [[ "$merge_sha" != "$tip_sha" ]]
-    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' \
+    run "$BREW_BASH" -c "cd '$TMP' && PATH='$TMP/bin:$PATH' "$BREW_BASH" '$TAG_RELEASE' \
         --bump minor --message 'land' --commit '$merge_sha'"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" TAGGED)" = "0.4.0" ]
@@ -172,7 +173,7 @@ teardown() {
 @test "--commit with a missing SHA exits 1 without tagging HEAD" {
     setup_repo 0.3.0 0
     tip_sha="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
-    run bash -c "cd '$TMP' && PATH='$TMP/bin:$PATH' bash '$TAG_RELEASE' \
+    run "$BREW_BASH" -c "cd '$TMP' && PATH='$TMP/bin:$PATH' "$BREW_BASH" '$TAG_RELEASE' \
         --bump minor --message 'land' --commit deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
     [ "$status" -eq 1 ]
     [[ "$output" == *"not a commit object"* ]]
@@ -182,7 +183,7 @@ teardown() {
 }
 
 @test "unknown argument exits 1" {
-    run bash "$TAG_RELEASE" --bump minor --message x --bogus y
+    run "$BREW_BASH" "$TAG_RELEASE" --bump minor --message x --bogus y
     [ "$status" -eq 1 ]
     [[ "$output" == *"unknown argument"* ]]
 }

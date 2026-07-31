@@ -153,7 +153,7 @@ node_slugs() {
     json="$(cat)"
     while IFS= read -r -d '' body; do
         [[ -n "$body" ]] || continue
-        slug="$(bash "$LABELS" parse-header --node "$body" 2>/dev/null)" || continue
+        slug="$(/opt/homebrew/bin/bash "$LABELS" parse-header --node "$body" 2>/dev/null)" || continue
         printf '%s\n' "$slug"
     done < <(printf '%s' "$json" | emit_bodies)
 }
@@ -175,8 +175,8 @@ split_deps() {
 node_deps() {
     local json="$1" node="$2" body deps
     while IFS= read -r -d '' body; do
-        [[ "$(bash "$LABELS" parse-header --node "$body" 2>/dev/null)" == "$node" ]] || continue
-        deps="$(bash "$LABELS" parse-header --deps "$body" 2>/dev/null)" || deps=""
+        [[ "$(/opt/homebrew/bin/bash "$LABELS" parse-header --node "$body" 2>/dev/null)" == "$node" ]] || continue
+        deps="$(/opt/homebrew/bin/bash "$LABELS" parse-header --deps "$body" 2>/dev/null)" || deps=""
         printf '%s' "$deps"
         return 0
     done < <(printf '%s' "$json" | emit_bodies)
@@ -187,7 +187,7 @@ node_deps() {
 node_body() {
     local json="$1" node="$2" body rest
     while IFS= read -r -d '' body; do
-        [[ "$(bash "$LABELS" parse-header --node "$body" 2>/dev/null)" == "$node" ]] || continue
+        [[ "$(/opt/homebrew/bin/bash "$LABELS" parse-header --node "$body" 2>/dev/null)" == "$node" ]] || continue
         # Drop the first physical line (the write-once header) and the single
         # newline that follows it, keeping the rest of the body verbatim. Pure
         # parameter expansion — portable, no GNU-vs-BSD sed divergence.
@@ -458,7 +458,7 @@ render_index() {
         fi
         link="[${slug}](${slug}.md)"
         rows+=("${slug}"$'\t'"| ${link} | ${title} | ${version} | ${status} | ${tagcell} |")
-    done < <(bash "$ENUMERATE" --kind plan 2>/dev/null)
+    done < <(/opt/homebrew/bin/bash "$ENUMERATE" --kind plan 2>/dev/null)
 
     if ((${#rows[@]} > 0)); then
         printf '%s\n' "${rows[@]}" | LC_ALL=C sort | cut -f2-

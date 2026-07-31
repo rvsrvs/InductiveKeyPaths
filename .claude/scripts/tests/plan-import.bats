@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-import.sh — the MIGRATION path (importer +
 # retro-labeler + round-trip gate) for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 4).
@@ -107,17 +108,17 @@ plan_id_for() {
 # =========================================================================
 
 @test "no subcommand → usage, exit 1" {
-    run bash "$IMPORT"
+    run "$BREW_BASH" "$IMPORT"
     [ "$status" -eq 1 ]
 }
 
 @test "unknown subcommand → exit 1" {
-    run bash "$IMPORT" frobnicate
+    run "$BREW_BASH" "$IMPORT" frobnicate
     [ "$status" -eq 1 ]
 }
 
 @test "import --file on a missing file → exit 1" {
-    run bash "$IMPORT" import --file /nonexistent/plan.md
+    run "$BREW_BASH" "$IMPORT" import --file /nonexistent/plan.md
     [ "$status" -eq 1 ]
 }
 
@@ -150,7 +151,7 @@ plan_id_for() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    run bash "$IMPORT" import --dry-run --file "plans/$SLUG.md"
+    run "$BREW_BASH" "$IMPORT" import --dry-run --file "plans/$SLUG.md"
     before="$(git bug bug --format json | jq 'length')"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -171,7 +172,7 @@ plan_id_for() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
     labels="$(labels_of "$id")"
     teardown_repo
     [ -n "$id" ]
@@ -188,9 +189,9 @@ plan_id_for() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
     body1="$(git bug bug show "$id" --format json | jq -r '.comments[].message' | grep -F 'node: phase-1')"
-    deps1="$(bash "$LABELS" parse-header --deps "$body1")"
+    deps1="$("$BREW_BASH" "$LABELS" parse-header --deps "$body1")"
     teardown_repo
     [ "$deps1" = "phase-0" ]
 }
@@ -199,7 +200,7 @@ plan_id_for() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
     present=0
     [ -f "$TMP/plans/$SLUG.md" ] && present=1
     teardown_repo
@@ -210,8 +211,8 @@ plan_id_for() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
-    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
     n="$(git bug bug --format json | jq --arg s "slug:$SLUG" '[.[] | select(any(.labels[]?; . == $s))] | length')"
     teardown_repo
     [ "$n" -eq 1 ]
@@ -235,7 +236,7 @@ This is a tooling/meta plan: it modifies the `.claude/` infrastructure only.
 
 - [x] Done
 MD
-    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
     labels="$(labels_of "$id")"
     teardown_repo
     [[ "$labels" == *"type:tooling"* ]]
@@ -259,7 +260,7 @@ Adds a new optic family to the Swift library.
 
 - [x] Done
 MD
-    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
     labels="$(labels_of "$id")"
     teardown_repo
     [[ "$labels" == *"type:swift-macro"* ]]
@@ -280,7 +281,7 @@ MD
 
 - [x] Done
 MD
-    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
     labels="$(labels_of "$id")"
     teardown_repo
     [[ "$labels" == *"landed:0.3.7"* ]]
@@ -309,7 +310,7 @@ MD
 
 - [ ] Not yet done
 MD
-    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
     labels="$(labels_of "$id")"
     teardown_repo
     [ -n "$id" ]
@@ -333,8 +334,8 @@ MD
 
 - [ ] Not yet done
 MD
-    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
-    row="$(bash "$ROOT/.claude/scripts/plan-project.sh" index --stdout | grep -F "$SLUG")"
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    row="$("$BREW_BASH" "$ROOT/.claude/scripts/plan-project.sh" index --stdout | grep -F "$SLUG")"
     teardown_repo
     [[ "$row" == *"— (pending)"* ]]
 }
@@ -353,8 +354,8 @@ MD
 
 - [ ] Not yet done
 MD
-    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
-    bash "$ROOT/.claude/scripts/plan-bug.sh" phase-status --plan "$id" --node phase-0 --state complete
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
+    "$BREW_BASH" "$ROOT/.claude/scripts/plan-bug.sh" phase-status --plan "$id" --node phase-0 --state complete
     labels="$(labels_of "$id")"
     teardown_repo
     [[ "$labels" == *"phase/phase-0:complete"* ]]
@@ -375,8 +376,8 @@ MD
 
 - [ ] Not yet done
 MD
-    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
-    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
     n="$(git bug bug --format json | jq --arg s "slug:$SLUG" '[.[] | select(any(.labels[]?; . == $s))] | length')"
     teardown_repo
     [ "$n" -eq 1 ]
@@ -392,8 +393,8 @@ MD
     write_fixture_plan
     # A real (kind-less) bug and an imported plan-bug.
     realbug="$(git bug bug new --non-interactive -t "a real defect" -m x | head -n1 | awk '{print $1}')"
-    planid="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
-    bash "$IMPORT" retro-label
+    planid="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
+    "$BREW_BASH" "$IMPORT" retro-label
     real_labels="$(labels_of "$realbug")"
     plan_labels="$(labels_of "$planid")"
     teardown_repo
@@ -408,8 +409,8 @@ MD
     gitbug_available || skip "git-bug not installed"
     setup_repo
     realbug="$(git bug bug new --non-interactive -t "a real defect" -m x | head -n1 | awk '{print $1}')"
-    bash "$IMPORT" retro-label
-    bash "$IMPORT" retro-label
+    "$BREW_BASH" "$IMPORT" retro-label
+    "$BREW_BASH" "$IMPORT" retro-label
     count="$(git bug bug show "$realbug" --format json | jq -r '[.labels[] | select(. == "kind:bug")] | length')"
     teardown_repo
     [ "$count" -eq 1 ]
@@ -419,7 +420,7 @@ MD
     gitbug_available || skip "git-bug not installed"
     setup_repo
     realbug="$(git bug bug new --non-interactive -t "a real defect" -m x | head -n1 | awk '{print $1}')"
-    run bash "$IMPORT" retro-label --dry-run
+    run "$BREW_BASH" "$IMPORT" retro-label --dry-run
     labels="$(labels_of "$realbug")"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -435,8 +436,8 @@ MD
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
-    run bash "$IMPORT" round-trip --file "plans/$SLUG.md"
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    run "$BREW_BASH" "$IMPORT" round-trip --file "plans/$SLUG.md"
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"PLAN $SLUG: OK"* ]]
@@ -447,7 +448,7 @@ MD
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    run bash "$IMPORT" round-trip --file "plans/$SLUG.md"
+    run "$BREW_BASH" "$IMPORT" round-trip --file "plans/$SLUG.md"
     teardown_repo
     [ "$status" -ne 0 ]
     [[ "$output" == *"MISMATCH (not imported)"* ]]
@@ -457,10 +458,10 @@ MD
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
     # Drift the projection: flip phase-2 to complete in the bug only.
-    bash "$ROOT/.claude/scripts/plan-bug.sh" phase-status --plan "$id" --node phase-2 --state complete
-    run bash "$IMPORT" round-trip --file "plans/$SLUG.md"
+    "$BREW_BASH" "$ROOT/.claude/scripts/plan-bug.sh" phase-status --plan "$id" --node phase-2 --state complete
+    run "$BREW_BASH" "$IMPORT" round-trip --file "plans/$SLUG.md"
     teardown_repo
     [ "$status" -ne 0 ]
     [[ "$output" == *"PLAN $SLUG: MISMATCH"* ]]

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-bug-enumerate.sh — the reliable, kind-scoped
 # ref-based enumeration of the git-bug store (Plan
 # 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening, Phase 2;
@@ -75,17 +76,17 @@ new_bug() {
 # =========================================================================
 
 @test "enumerate: unknown argument → exit 1" {
-    run bash "$ENUM" --frobnicate
+    run "$BREW_BASH" "$ENUM" --frobnicate
     [ "$status" -eq 1 ]
 }
 
 @test "enumerate: bad --kind → exit 1" {
-    run bash "$ENUM" --kind widget
+    run "$BREW_BASH" "$ENUM" --kind widget
     [ "$status" -eq 1 ]
 }
 
 @test "enumerate: --help → usage, exit 1" {
-    run bash "$ENUM" --help
+    run "$BREW_BASH" "$ENUM" --help
     [ "$status" -eq 1 ]
 }
 
@@ -98,7 +99,7 @@ new_bug() {
     setup_repo
     p="$(new_bug "a plan" kind:plan slug:2026-07-30-x)"
     b="$(new_bug "a bug" kind:bug)"
-    run bash "$ENUM"
+    run "$BREW_BASH" "$ENUM"
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"$p"* ]]
@@ -110,7 +111,7 @@ new_bug() {
     setup_repo
     p="$(new_bug "a plan" kind:plan)"
     b="$(new_bug "a bug" kind:bug)"
-    run bash "$ENUM" --kind bug
+    run "$BREW_BASH" "$ENUM" --kind bug
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"$b"* ]]
@@ -122,7 +123,7 @@ new_bug() {
     setup_repo
     p="$(new_bug "a plan" kind:plan)"
     b="$(new_bug "a bug" kind:bug)"
-    run bash "$ENUM" --kind plan
+    run "$BREW_BASH" "$ENUM" --kind plan
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"$p"* ]]
@@ -134,7 +135,7 @@ new_bug() {
     setup_repo
     landed="$(new_bug "landed plan" kind:plan landed:0.1.0)"
     open="$(new_bug "open plan" kind:plan)"
-    run bash "$ENUM" --kind plan --label landed:0.1.0
+    run "$BREW_BASH" "$ENUM" --kind plan --label landed:0.1.0
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"$landed"* ]]
@@ -147,7 +148,7 @@ new_bug() {
     # `git bug bug new` returns the SHORT id; enumerate emits the full ref id, which
     # begins with the short id — so the id column is asserted by prefix.
     short="$(new_bug "plan title" kind:plan slug:2026-07-30-y)"
-    run bash "$ENUM" --kind plan
+    run "$BREW_BASH" "$ENUM" --kind plan
     teardown_repo
     [ "$status" -eq 0 ]
     # One row, tab-delimited: <id>\t<status>\t<labels>\t<title>
@@ -171,7 +172,7 @@ new_bug() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     kindless="$(new_bug "no discriminator")"
-    run bash "$ENUM" --strict
+    run "$BREW_BASH" "$ENUM" --strict
     teardown_repo
     [ "$status" -eq 2 ]
     [[ "$output" == *"DELINEATION-VIOLATION=${kindless}"* ]]
@@ -182,7 +183,7 @@ new_bug() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     dual="$(new_bug "both kinds" kind:plan kind:bug)"
-    run bash "$ENUM" --strict
+    run "$BREW_BASH" "$ENUM" --strict
     teardown_repo
     [ "$status" -eq 2 ]
     [[ "$output" == *"DELINEATION-VIOLATION=${dual}"* ]]
@@ -193,7 +194,7 @@ new_bug() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     kindless="$(new_bug "no discriminator")"
-    run bash "$ENUM"
+    run "$BREW_BASH" "$ENUM"
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" != *"DELINEATION-VIOLATION"* ]]
@@ -206,7 +207,7 @@ new_bug() {
     setup_repo
     new_bug "a plan" kind:plan >/dev/null
     new_bug "a bug" kind:bug >/dev/null
-    run bash "$ENUM" --strict
+    run "$BREW_BASH" "$ENUM" --strict
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" != *"DELINEATION-VIOLATION"* ]]

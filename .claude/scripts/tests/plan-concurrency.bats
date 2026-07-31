@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Concurrency acceptance for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 6).
 #
@@ -80,10 +81,10 @@ labels_of() {
 # distinct phases in parallel.
 make_two_ready_plan() {
     local id
-    id="$(bash "$BUG" new --slug "$SLUG" --title "Concurrency fixture" \
+    id="$("$BREW_BASH" "$BUG" new --slug "$SLUG" --title "Concurrency fixture" \
         --type tooling --release patch --body "overview")"
-    bash "$BUG" phase-add --plan "$id" --node alpha --body "## Goal"$'\n'"Independent phase A."
-    bash "$BUG" phase-add --plan "$id" --node beta --body "## Goal"$'\n'"Independent phase B."
+    "$BREW_BASH" "$BUG" phase-add --plan "$id" --node alpha --body "## Goal"$'\n'"Independent phase A."
+    "$BREW_BASH" "$BUG" phase-add --plan "$id" --node beta --body "## Goal"$'\n'"Independent phase B."
     printf '%s' "$id"
 }
 
@@ -95,7 +96,7 @@ make_two_ready_plan() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(make_two_ready_plan)"
-    ready="$(bash "$PROJECT" ready "$id")"
+    ready="$("$BREW_BASH" "$PROJECT" ready "$id")"
     teardown_repo
     [[ "$ready" == *"READY alpha"* ]]
     [[ "$ready" == *"READY beta"* ]]
@@ -115,9 +116,9 @@ make_two_ready_plan() {
     # through plan-bug.sh. Backgrounded against the same store, they contend for
     # the one store flock (with_store_lock) — which serializes them rather than
     # letting them deadlock the git-bug read path.
-    bash "$BUG" phase-status --plan "$id" --node alpha --state complete &
+    "$BREW_BASH" "$BUG" phase-status --plan "$id" --node alpha --state complete &
     p1=$!
-    bash "$BUG" phase-status --plan "$id" --node beta --state complete &
+    "$BREW_BASH" "$BUG" phase-status --plan "$id" --node beta --state complete &
     p2=$!
     wait "$p1"
     rc1=$?
@@ -152,8 +153,8 @@ make_two_ready_plan() {
     # whole point of the refs-based store (D5): a status flip is a ref write, so
     # the working tree is byte-identical before and after — nothing to conflict on.
     before="$(git status --porcelain)"
-    bash "$BUG" phase-status --plan "$id" --node alpha --state complete &
-    bash "$BUG" phase-status --plan "$id" --node beta --state complete &
+    "$BREW_BASH" "$BUG" phase-status --plan "$id" --node alpha --state complete &
+    "$BREW_BASH" "$BUG" phase-status --plan "$id" --node beta --state complete &
     wait
     after="$(git status --porcelain)"
     teardown_repo
@@ -175,8 +176,8 @@ make_two_ready_plan() {
     # acquires the lock last wins, but the result must always be exactly one
     # well-formed phase/alpha:<state> label drawn from the lattice — never zero,
     # never two, never a partial write.
-    bash "$BUG" phase-status --plan "$id" --node alpha --state in-progress &
-    bash "$BUG" phase-status --plan "$id" --node alpha --state complete &
+    "$BREW_BASH" "$BUG" phase-status --plan "$id" --node alpha --state in-progress &
+    "$BREW_BASH" "$BUG" phase-status --plan "$id" --node alpha --state complete &
     wait
 
     a_labels="$(git bug bug show "$id" --format json |

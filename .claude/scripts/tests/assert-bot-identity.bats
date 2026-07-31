@@ -53,7 +53,7 @@ provision_signing_ok() {
     stub_gh "rvsrvs-reduced" "false"
     provision_signing_ok
 
-    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"Land identity verified"* ]]
     [[ "$output" == *"rvsrvs-reduced"* ]]
@@ -66,7 +66,7 @@ provision_signing_ok() {
 @test "admin identity: admin==true → HALT (exit 1)" {
     stub_gh "rvsrvs-reduced" "true"
 
-    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"HALT"* ]]
     [[ "$output" == *"admin"* ]]
@@ -80,7 +80,7 @@ provision_signing_ok() {
 @test "maintainer identity: login==rvsrvs → HALT on wrong login (exit 1)" {
     stub_gh "rvsrvs" "true"
 
-    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"HALT"* ]]
     [[ "$output" == *"rvsrvs"* ]]
@@ -94,7 +94,7 @@ provision_signing_ok() {
 @test "wrong non-admin login: login==someone-else, admin==false → HALT (exit 1)" {
     stub_gh "someone-else" "false"
 
-    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"HALT"* ]]
     [[ "$output" == *"not the bot"* ]]
@@ -109,7 +109,7 @@ provision_signing_ok() {
     provision_signing_ok
 
     EXPECTED_BOT_LOGIN="other-bot" BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" \
-        run bash "$ASSERT_BOT"
+        run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"other-bot"* ]]
 }
@@ -124,7 +124,7 @@ provision_signing_ok() {
     stub_gh "rvsrvs-reduced" "false"
     provision_signing_ok
 
-    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"Bot SSH signing configured"* ]]
     # the three repo-local signing settings are actually written
@@ -137,7 +137,7 @@ provision_signing_ok() {
     stub_gh "rvsrvs-reduced" "false"
 
     BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" BOT_SIGNING_KEY="$FIXTURE_ROOT/nope" \
-        run bash "$ASSERT_BOT"
+        run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"HALT"* ]]
     [[ "$output" == *"SSH key not found"* ]]
@@ -149,7 +149,7 @@ provision_signing_ok() {
     printf 'not-a-key\n' >"$FIXTURE_ROOT/badkey"
 
     BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" BOT_SIGNING_KEY="$FIXTURE_ROOT/badkey" \
-        run bash "$ASSERT_BOT"
+        run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"HALT"* ]]
     [[ "$output" == *"could not produce a signature"* ]]
@@ -162,7 +162,7 @@ provision_signing_ok() {
     stub_gh "rvsrvs-reduced" "true"
     provision_signing_ok
 
-    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" != *"Bot SSH signing configured"* ]]
     # signing config must NOT be written when the identity gate fails
@@ -177,7 +177,7 @@ provision_signing_ok() {
 @test "unauthenticated gh: empty login → HALT (exit 1)" {
     stub_gh "" "false"
 
-    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"HALT"* ]]
     [[ "$output" == *"active 'gh' identity"* ]]
@@ -190,7 +190,7 @@ provision_signing_ok() {
 @test "gh not installed: HALT (exit 1)" {
     isolate_path # scrub PATH to a controlled core-utils set (no gh)
 
-    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run bash "$ASSERT_BOT"
+    BOT_IDENTITY_REPO="rvsrvs/InductiveKeyPaths" run "$BREW_BASH" "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"HALT"* ]]
     [[ "$output" == *"'gh' is not installed"* ]]

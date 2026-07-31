@@ -108,7 +108,7 @@ landed_open_plan_ids() {
         # labels is a comma-separated field; a landed: label anywhere in it qualifies.
         [[ ",$labels," == *,landed:* ]] || continue
         printf '%s\n' "$id"
-    done < <(bash "$ENUMERATE" --kind plan)
+    done < <(/opt/homebrew/bin/bash "$ENUMERATE" --kind plan)
 }
 
 # close_one <id> <secs> — close exactly ONE bug in a timeout-bounded child. Returns
@@ -120,9 +120,9 @@ close_one() {
     local id="$1" secs="$2" tb
     tb="$(timeout_bin)"
     if [[ -n "$tb" ]]; then
-        "$tb" "$secs" bash "${BASH_SOURCE[0]}" --close-locked "$id"
+        "$tb" "$secs" /opt/homebrew/bin/bash "${BASH_SOURCE[0]}" --close-locked "$id"
     else
-        bash "${BASH_SOURCE[0]}" --close-locked "$id"
+        /opt/homebrew/bin/bash "${BASH_SOURCE[0]}" --close-locked "$id"
     fi
 }
 

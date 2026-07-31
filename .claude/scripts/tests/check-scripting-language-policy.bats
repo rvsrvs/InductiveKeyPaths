@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/check-scripting-language-policy.sh — the deterministic
 # scripting-language-policy guard (Plan 2026-07-30-coding-standards-split, Phase 11).
 # Asserts the guard FAILS on a planted `.js` outside `.claude/workflows/`, a planted
@@ -13,7 +14,7 @@ setup() {
 
 @test "a .js outside .claude/workflows/ fails" {
     printf 'const x = 1\n' >"$TMP/tool.js"
-    run bash "$SCRIPT" "$TMP/tool.js"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/tool.js"
     [ "$status" -eq 1 ]
     [[ "$output" == *"harness-only"* ]]
 }
@@ -24,40 +25,40 @@ setup() {
     # so the repo-relative harness path resolves under the guard's cwd.
     REPO="$(git rev-parse --show-toplevel)"
     harness="$(cd "$REPO" && ls .claude/workflows/*.js | head -1)"
-    run bash "$SCRIPT" "$harness"
+    run "$BREW_BASH" "$SCRIPT" "$harness"
     [ "$status" -eq 0 ]
 }
 
 @test "a planted .py fails" {
     printf 'print("hi")\n' >"$TMP/tool.py"
-    run bash "$SCRIPT" "$TMP/tool.py"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/tool.py"
     [ "$status" -eq 1 ]
     [[ "$output" == *"Interpreter not permitted"* ]]
 }
 
 @test "a planted .pl fails" {
     printf 'print "hi";\n' >"$TMP/tool.pl"
-    run bash "$SCRIPT" "$TMP/tool.pl"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/tool.pl"
     [ "$status" -eq 1 ]
     [[ "$output" == *"Interpreter not permitted"* ]]
 }
 
 @test "a .sh missing the bash-5 shebang fails" {
     printf '#!/bin/bash\necho hi\n' >"$TMP/bad.sh"
-    run bash "$SCRIPT" "$TMP/bad.sh"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/bad.sh"
     [ "$status" -eq 1 ]
     [[ "$output" == *"bash-5 shebang"* ]]
 }
 
 @test "a .sh with the correct bash-5 shebang passes" {
     printf '#!/opt/homebrew/bin/bash\necho hi\n' >"$TMP/good.sh"
-    run bash "$SCRIPT" "$TMP/good.sh"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/good.sh"
     [ "$status" -eq 0 ]
 }
 
 @test "an extension-less shell script missing the shebang fails" {
     printf '#!/bin/bash\necho hi\n' >"$TMP/runner"
-    run bash "$SCRIPT" "$TMP/runner"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/runner"
     [ "$status" -eq 1 ]
     [[ "$output" == *"bash-5 shebang"* ]]
 }
@@ -67,25 +68,25 @@ setup() {
     printf '# doc\n' >"$TMP/b.md"
     REPO="$(git rev-parse --show-toplevel)"
     harness="$(cd "$REPO" && ls .claude/workflows/*.js | head -1)"
-    run bash "$SCRIPT" "$TMP/a.sh" "$TMP/b.md" "$harness"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/a.sh" "$TMP/b.md" "$harness"
     [ "$status" -eq 0 ]
 }
 
 @test "empty file set is a no-op pass on a nonexistent path" {
-    run bash "$SCRIPT" "$TMP/does-not-exist.sh"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/does-not-exist.sh"
     [ "$status" -eq 0 ]
 }
 
 @test "the shipped guard itself satisfies the policy (dogfood)" {
     REPO="$(git rev-parse --show-toplevel)"
-    run bash "$SCRIPT" ".claude/scripts/check-scripting-language-policy.sh"
+    run "$BREW_BASH" "$SCRIPT" ".claude/scripts/check-scripting-language-policy.sh"
     [ "$status" -eq 0 ]
 }
 
 @test "the default whole-repo scan passes (docs/ DocC output is pruned)" {
     # No-arg mode scans the tracked set minus generated/vendored prune prefixes
     # (docs/ is the Swift-DocC static site). The authored repo must satisfy the policy.
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
 }
 
@@ -97,7 +98,7 @@ setup() {
     REPO="$(git rev-parse --show-toplevel)"
     docjs="$(cd "$REPO" && ls docs/js/*.js 2>/dev/null | head -1)"
     if [ -z "$docjs" ]; then skip "no docs/js/*.js present"; fi
-    run bash "$SCRIPT" "$docjs"
+    run "$BREW_BASH" "$SCRIPT" "$docjs"
     [ "$status" -eq 1 ]
     [[ "$output" == *"harness-only"* ]]
 }

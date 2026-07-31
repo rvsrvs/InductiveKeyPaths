@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-bug.sh — the WRITE path over git-bug for the
 # plan-tracking CRDT DAG (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag,
 # Phase 2).
@@ -76,45 +77,45 @@ labels_of() {
 # =========================================================================
 
 @test "no subcommand → usage, exit 1" {
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 1 ]
 }
 
 @test "unknown subcommand → exit 1" {
-    run bash "$SCRIPT" frobnicate
+    run "$BREW_BASH" "$SCRIPT" frobnicate
     [ "$status" -eq 1 ]
 }
 
 @test "new requires --slug/--title/--release" {
-    run bash "$SCRIPT" new --title t --release patch
+    run "$BREW_BASH" "$SCRIPT" new --title t --release patch
     [ "$status" -eq 1 ]
-    run bash "$SCRIPT" new --slug "$SLUG" --release patch
+    run "$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --release patch
     [ "$status" -eq 1 ]
-    run bash "$SCRIPT" new --slug "$SLUG" --title t
+    run "$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t
     [ "$status" -eq 1 ]
 }
 
 @test "new rejects a non-date slug before any write" {
-    run bash "$SCRIPT" new --slug not-a-date --title t --release patch --body x
+    run "$BREW_BASH" "$SCRIPT" new --slug not-a-date --title t --release patch --body x
     [ "$status" -eq 1 ]
 }
 
 @test "new rejects a bad --type" {
-    run bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --type widget --body x
+    run "$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --type widget --body x
     [ "$status" -eq 1 ]
 }
 
 @test "phase-add requires --plan and --node" {
-    run bash "$SCRIPT" phase-add --node x --body y
+    run "$BREW_BASH" "$SCRIPT" phase-add --node x --body y
     [ "$status" -eq 1 ]
-    run bash "$SCRIPT" phase-add --plan deadbeef --body y
+    run "$BREW_BASH" "$SCRIPT" phase-add --plan deadbeef --body y
     [ "$status" -eq 1 ]
 }
 
 @test "phase-status requires --plan/--node/--state" {
-    run bash "$SCRIPT" phase-status --node x --state complete
+    run "$BREW_BASH" "$SCRIPT" phase-status --node x --state complete
     [ "$status" -eq 1 ]
-    run bash "$SCRIPT" phase-status --plan p --node x
+    run "$BREW_BASH" "$SCRIPT" phase-status --plan p --node x
     [ "$status" -eq 1 ]
 }
 
@@ -128,7 +129,7 @@ labels_of() {
     # succeeds, must return 0 after retrying — not a reimplementation of it.
     STATE="$(mktemp)"
     printf '0' >"$STATE"
-    run env GITBUG_LOCK_SLEEP=0 STATE="$STATE" bash -c '
+    run env GITBUG_LOCK_SLEEP=0 STATE="$STATE" "$BREW_BASH" -c '
         source "'"$SCRIPT"'"
         flaky() {
             local n; n="$(cat "$STATE")"
@@ -142,7 +143,7 @@ labels_of() {
 }
 
 @test "with_gitbug_lock does NOT retry a non-lock failure" {
-    run env GITBUG_LOCK_SLEEP=0 bash -c '
+    run env GITBUG_LOCK_SLEEP=0 "$BREW_BASH" -c '
         source "'"$SCRIPT"'"
         boom() { echo "bad bug id" >&2; return 3; }
         with_gitbug_lock boom
@@ -158,7 +159,7 @@ labels_of() {
 @test "new creates a plan-bug with kind/slug/type/release labels" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title "A fixture plan" \
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title "A fixture plan" \
         --type tooling --release patch --body "overview body")"
     labels="$(labels_of "$id")"
     teardown_repo
@@ -172,7 +173,7 @@ labels_of() {
 @test "new defaults --type to swift-macro" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release minor --body b)"
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release minor --body b)"
     labels="$(labels_of "$id")"
     teardown_repo
     [[ "$labels" == *"type:swift-macro"* ]]
@@ -181,15 +182,15 @@ labels_of() {
 @test "phase-add writes a node comment and a not-started status label" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
-    bash "$SCRIPT" phase-add --plan "$id" --node label-grammar --body "## Goal"$'\n'"Lock the grammar."
-    bash "$SCRIPT" phase-add --plan "$id" --node plan-crud --deps label-grammar \
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node label-grammar --body "## Goal"$'\n'"Lock the grammar."
+    "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node plan-crud --deps label-grammar \
         --body "## Goal"$'\n'"CRUD scripts."
     labels="$(labels_of "$id")"
     # Pull the second comment's header back and parse it.
     body="$(git bug bug show "$id" --format json | jq -r '.comments[] | .message' | grep -F 'node: plan-crud')"
-    node="$(bash "$LABELS" parse-header --node "$body")"
-    deps="$(bash "$LABELS" parse-header --deps "$body")"
+    node="$("$BREW_BASH" "$LABELS" parse-header --node "$body")"
+    deps="$("$BREW_BASH" "$LABELS" parse-header --deps "$body")"
     teardown_repo
     [[ "$labels" == *"phase/label-grammar:not-started"* ]]
     [[ "$labels" == *"phase/plan-crud:not-started"* ]]
@@ -200,9 +201,9 @@ labels_of() {
 @test "phase-add is idempotent per (plan,node)" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
-    bash "$SCRIPT" phase-add --plan "$id" --node projector --body "first"
-    bash "$SCRIPT" phase-add --plan "$id" --node projector --body "second"
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector --body "first"
+    "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector --body "second"
     count="$(git bug bug show "$id" --format json |
         jq -r '[.comments[] | .message | select(contains("node: projector"))] | length')"
     teardown_repo
@@ -212,10 +213,10 @@ labels_of() {
 @test "phase-status flips the label, keeping exactly one phase/<node>:* label" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
-    bash "$SCRIPT" phase-add --plan "$id" --node projector --body "body"
-    bash "$SCRIPT" phase-status --plan "$id" --node projector --state in-progress
-    bash "$SCRIPT" phase-status --plan "$id" --node projector --state complete
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector --body "body"
+    "$BREW_BASH" "$SCRIPT" phase-status --plan "$id" --node projector --state in-progress
+    "$BREW_BASH" "$SCRIPT" phase-status --plan "$id" --node projector --state complete
     mapcount="$(git bug bug show "$id" --format json |
         jq -r '[.labels[] | select(startswith("phase/projector:"))] | length')"
     labels="$(labels_of "$id")"
@@ -229,9 +230,9 @@ labels_of() {
 @test "phase-status setting the current state is a no-op (idempotent)" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
-    bash "$SCRIPT" phase-add --plan "$id" --node projector --body "body"
-    run bash "$SCRIPT" phase-status --plan "$id" --node projector --state not-started
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector --body "body"
+    run "$BREW_BASH" "$SCRIPT" phase-status --plan "$id" --node projector --state not-started
     st="$status"
     labels="$(labels_of "$id")"
     teardown_repo
@@ -242,10 +243,10 @@ labels_of() {
 @test "land computes the version, tags with a plan:<id> trailer, stamps landed:, closes the bug" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
-    bash "$SCRIPT" phase-add --plan "$id" --node only-phase --body "body"
-    bash "$SCRIPT" phase-status --plan "$id" --node only-phase --state complete
-    out="$(bash "$SCRIPT" land --plan "$id" --max-retries 1)"
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node only-phase --body "body"
+    "$BREW_BASH" "$SCRIPT" phase-status --plan "$id" --node only-phase --state complete
+    out="$("$BREW_BASH" "$SCRIPT" land --plan "$id" --max-retries 1)"
     labels="$(labels_of "$id")"
     tagmsg="$(git for-each-ref --format='%(contents)' "refs/tags/0.3.9")"
     st="$(git bug bug show "$id" --field status)"
@@ -262,7 +263,7 @@ labels_of() {
     # A bare bug with only kind:plan — no release: label.
     id="$(git bug bug new --non-interactive -t t -m b | head -n1 | awk '{print $1}')"
     git bug bug label new "$id" "kind:plan" >/dev/null
-    run bash "$SCRIPT" land --plan "$id" --max-retries 1
+    run "$BREW_BASH" "$SCRIPT" land --plan "$id" --max-retries 1
     teardown_repo
     [ "$status" -eq 1 ]
 }
@@ -271,8 +272,8 @@ labels_of() {
 @test "finish-land stamps landed: and closes an open plan-bug" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
-    out="$(bash "$SCRIPT" finish-land --plan "$id" --version 0.3.20)"
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    out="$("$BREW_BASH" "$SCRIPT" finish-land --plan "$id" --version 0.3.20)"
     labels="$(labels_of "$id")"
     st="$(git bug bug show "$id" --field status)"
     teardown_repo
@@ -285,9 +286,9 @@ labels_of() {
 @test "finish-land is idempotent when already landed and closed" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
-    bash "$SCRIPT" finish-land --plan "$id" --version 0.3.20 >/dev/null
-    out="$(bash "$SCRIPT" finish-land --plan "$id" --version 0.3.20)"
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    "$BREW_BASH" "$SCRIPT" finish-land --plan "$id" --version 0.3.20 >/dev/null
+    out="$("$BREW_BASH" "$SCRIPT" finish-land --plan "$id" --version 0.3.20)"
     st="$(git bug bug show "$id" --field status)"
     teardown_repo
     [[ "$out" == *"PLAN_BUG_CLOSED=$id"* ]]
@@ -298,8 +299,8 @@ labels_of() {
 @test "finish-land rejects a non-X.Y.Z version" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
-    run bash "$SCRIPT" finish-land --plan "$id" --version not-a-version
+    id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    run "$BREW_BASH" "$SCRIPT" finish-land --plan "$id" --version not-a-version
     teardown_repo
     [ "$status" -eq 1 ]
 }

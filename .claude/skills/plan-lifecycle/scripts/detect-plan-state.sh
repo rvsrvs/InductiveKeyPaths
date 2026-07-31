@@ -28,7 +28,7 @@ PLAN_ID="$1"
 REPO=$(git rev-parse --show-toplevel)
 
 # Route: git-bug graph when a plan-bug exists, else the file path (D9 fallback).
-RESOLVE="$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN_ID")"
+RESOLVE="$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN_ID")"
 SOURCE="$(sed -n 's/^SOURCE=//p' <<<"$RESOLVE")"
 PLAN_BUG_ID="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$RESOLVE")"
 PLAN_FILE_NAME="$(sed -n 's/^PLAN_FILE=//p' <<<"$RESOLVE")"
@@ -51,7 +51,7 @@ if [[ "$SOURCE" == "gitbug" ]]; then
     # git-bug path: derive from the projected Phases-at-a-glance markers, which
     # the projector renders from the phase/<slug>:<state> labels ([x] complete,
     # [ ]/[~]/[!] otherwise). One read of the projection, no second grammar.
-    MD="$(bash "$REPO/.claude/scripts/plan-project.sh" plan "$PLAN_BUG_ID" --stdout)"
+    MD="$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-project.sh" plan "$PLAN_BUG_ID" --stdout)"
     CHECKED=$(grep -cE '^\| .* \| \[x\] ' <<<"$MD" || true)
     UNCHECKED=$(grep -cE '^\| .* \| \[( |~|!)\] ' <<<"$MD" || true)
     derive_state "$CHECKED" "$UNCHECKED"

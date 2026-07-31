@@ -136,8 +136,8 @@ _do_file() {
     fi
 
     local kind_label priority_label
-    kind_label="$(bash "$LABELS" emit kind bug)" || die "bad kind label"
-    priority_label="$(bash "$LABELS" emit priority "$priority")" || die "bad priority '$priority'"
+    kind_label="$(/opt/homebrew/bin/bash "$LABELS" emit kind bug)" || die "bad kind label"
+    priority_label="$(/opt/homebrew/bin/bash "$LABELS" emit priority "$priority")" || die "bad priority '$priority'"
 
     local body
     # The signature marker line is written verbatim into the body as human context.

@@ -67,7 +67,7 @@ PLAN_ID="$1"
 
 # Resolve the bare file name via the shared dual-form resolver (Plan 3.8). A
 # malformed id exits 1 there and propagates out unchanged.
-PLAN_FILE="$(bash "$PARSE_PLAN_ID" "$PLAN_ID" | sed -n 's/^PLAN_FILE=//p')"
+PLAN_FILE="$(/opt/homebrew/bin/bash "$PARSE_PLAN_ID" "$PLAN_ID" | sed -n 's/^PLAN_FILE=//p')"
 
 # plan_bug_for <slug> — the id of a `kind:plan` bug carrying slug:<slug>, or
 # empty. Uses the canonical projector filter (Phase 0 spike): a kind:plan bug

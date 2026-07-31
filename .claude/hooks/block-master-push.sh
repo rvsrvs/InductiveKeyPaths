@@ -39,19 +39,26 @@ if printf '%s' "$cmd" | grep -Eq "$master_re"; then
     # remote (*.wiki.git), not the code repo (bug 61253e3). Resolve the push remote's URL
     # and allow only when it is clearly a wiki remote; fail closed for the code repo and
     # when the remote cannot be resolved. Tests may inject BLOCK_MASTER_PUSH_REMOTE_URL.
-    # No bash arrays — bats invoke this hook under bare `bash` (may be 3.2).
-    remote_name="$(
-        printf '%s' "$cmd" |
-            sed -E 's/^.*git[[:space:]]+push[[:space:]]+//' |
-            awk '{
-                for (i = 1; i <= NF; i++) {
-                    if ($i ~ /^-/) continue
-                    print $i
-                    exit
-                }
-            }'
-    )"
-    [[ -z "$remote_name" ]] && remote_name="origin"
+    # This hook is brew bash-5 only (`#!/opt/homebrew/bin/bash`); tests must invoke it
+    # with /opt/homebrew/bin/bash, never bare bash / 3.2.
+    remote_name="origin"
+    # `git push [options] <remote> <refspec…>` — first non-option token after `push`.
+    # shellcheck disable=SC2206  # deliberate word-split of the Bash command text
+    tokens=($cmd)
+    saw_push=0
+    for tok in "${tokens[@]}"; do
+        if [[ $saw_push -eq 0 ]]; then
+            [[ "$tok" == "push" ]] && saw_push=1
+            continue
+        fi
+        case "$tok" in
+            -*) continue ;;
+            *)
+                remote_name="$tok"
+                break
+                ;;
+        esac
+    done
     remote_url="${BLOCK_MASTER_PUSH_REMOTE_URL:-}"
     if [[ -z "$remote_url" ]]; then
         remote_url="$(git remote get-url "$remote_name" 2>/dev/null || true)"

@@ -196,7 +196,7 @@ fi
 # → <slug>.md, so route each through it. Letter-suffixed ids (4a) are not a form
 # parse-plan-id.sh accepts, so resolve those directly.
 if [[ "$PLAN" =~ ^[0-9]+(\.[0-9]+)*$ || "$PLAN" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+$ ]]; then
-    plan_file_name="$(bash "$PARSE_PLAN_ID" "$PLAN" | sed -n 's/^PLAN_FILE=//p')"
+    plan_file_name="$(/opt/homebrew/bin/bash "$PARSE_PLAN_ID" "$PLAN" | sed -n 's/^PLAN_FILE=//p')"
 elif [[ "$PLAN" =~ ^([0-9]+)([a-z])$ ]]; then
     # Letter-suffixed ids (e.g. 4a) are not Dewey-decimal; resolve directly.
     plan_file_name="Plan${PLAN}.md"
@@ -220,7 +220,7 @@ fi
 stamp_landed_label() {
     local bug_id="$1" version="$2"
     local landed_label prior has_target=false
-    landed_label="$(bash "$REPO/.claude/scripts/plan-labels.sh" emit landed "$version")" ||
+    landed_label="$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-labels.sh" emit landed "$version")" ||
         {
             echo "Error: '$version' is not a valid semver for a landed: label" >&2
             return 1
@@ -253,7 +253,7 @@ stamp_landed_label() {
 # reversible projection half). Stamp the label when a plan-bug exists; always keep
 # the file header current so a rollback to the file path stays lossless (D9).
 if [[ "$STAMP_LANDED" == true ]]; then
-    resolve="$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN" 2>/dev/null || true)"
+    resolve="$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN" 2>/dev/null || true)"
     landed_source="$(sed -n 's/^SOURCE=//p' <<<"$resolve")"
     landed_bug_id="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$resolve")"
     if [[ "$landed_source" == "gitbug" && -n "$landed_bug_id" ]]; then
@@ -335,7 +335,7 @@ _read_release_label() {
 }
 read_release_kind() {
     local resolve source bug_id kind
-    resolve="$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN" 2>/dev/null || true)"
+    resolve="$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "$PLAN" 2>/dev/null || true)"
     source="$(sed -n 's/^SOURCE=//p' <<<"$resolve")"
     bug_id="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$resolve")"
     if [[ "$source" == "gitbug" && -n "$bug_id" ]]; then

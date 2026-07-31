@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-cutover.sh — the store-IGNITION step for the
 # plan-tracking CRDT DAG (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 2,
 # Decision D2).
@@ -110,12 +111,12 @@ MD
 # =========================================================================
 
 @test "unknown subcommand → exit 1" {
-    run bash "$CUTOVER" frobnicate
+    run "$BREW_BASH" "$CUTOVER" frobnicate
     [ "$status" -eq 1 ]
 }
 
 @test "--help → usage, exit 1" {
-    run bash "$CUTOVER" --help
+    run "$BREW_BASH" "$CUTOVER" --help
     [ "$status" -eq 1 ]
 }
 
@@ -128,7 +129,7 @@ MD
     setup_repo
     write_fixture_plan
     before="$(kind_plan_count)"
-    run bash "$CUTOVER"
+    run "$BREW_BASH" "$CUTOVER"
     after="$(kind_plan_count)"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -141,8 +142,8 @@ MD
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    bash "$CUTOVER" >/dev/null
-    bash "$CUTOVER" >/dev/null
+    "$BREW_BASH" "$CUTOVER" >/dev/null
+    "$BREW_BASH" "$CUTOVER" >/dev/null
     n="$(git bug bug --format json | jq --arg s "slug:$SLUG" '[.[] | select(any(.labels[]?; . == $s))] | length')"
     teardown_repo
     [ "$n" -eq 1 ]
@@ -156,7 +157,7 @@ MD
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    run bash "$CUTOVER" --dry-run
+    run "$BREW_BASH" "$CUTOVER" --dry-run
     after="$(kind_plan_count)"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -171,7 +172,7 @@ MD
 @test "verify on an un-ignited store exits non-zero" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    run bash "$CUTOVER" verify
+    run "$BREW_BASH" "$CUTOVER" verify
     teardown_repo
     [ "$status" -ne 0 ]
     [[ "$output" == *"KIND_PLAN_COUNT=0"* ]]
@@ -181,8 +182,8 @@ MD
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    bash "$CUTOVER" >/dev/null
-    run bash "$CUTOVER" verify --plan "$SLUG"
+    "$BREW_BASH" "$CUTOVER" >/dev/null
+    run "$BREW_BASH" "$CUTOVER" verify --plan "$SLUG"
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"SOURCE=gitbug"* ]]
@@ -198,7 +199,7 @@ MD
     setup_repo
     write_fixture_plan
     write_fixture_plan2
-    run bash "$CUTOVER" chunked
+    run "$BREW_BASH" "$CUTOVER" chunked
     after="$(kind_plan_count)"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -213,10 +214,10 @@ MD
     setup_repo
     write_fixture_plan
     write_fixture_plan2
-    bash "$CUTOVER" chunked >/dev/null
+    "$BREW_BASH" "$CUTOVER" chunked >/dev/null
     # Second run: both plans already carry a kind:plan bug, so both are SKIPped and
     # nothing is re-imported (idempotent upsert; the store count is unchanged).
-    run bash "$CUTOVER" chunked
+    run "$BREW_BASH" "$CUTOVER" chunked
     after="$(kind_plan_count)"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -282,7 +283,7 @@ MD
 # It runs the Phase 4 verified loop (plan-migrate.sh) then the round-trip gate.
 
 @test "migrate --timeout must be a whole number of seconds" {
-    run bash "$CUTOVER" migrate --timeout notanumber
+    run "$BREW_BASH" "$CUTOVER" migrate --timeout notanumber
     [ "$status" -ne 0 ]
     [[ "$output" == *"whole number of seconds"* ]]
 }
@@ -292,7 +293,7 @@ MD
     setup_repo
     write_fixture_plan
     write_fixture_plan2
-    run bash "$CUTOVER" migrate
+    run "$BREW_BASH" "$CUTOVER" migrate
     after="$(kind_plan_count)"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -322,8 +323,8 @@ MD
     setup_repo
     write_fixture_plan
     write_fixture_plan2
-    bash "$CUTOVER" migrate >/dev/null
-    run bash "$CUTOVER" migrate
+    "$BREW_BASH" "$CUTOVER" migrate >/dev/null
+    run "$BREW_BASH" "$CUTOVER" migrate
     after="$(kind_plan_count)"
     teardown_repo
     [ "$status" -eq 0 ]

@@ -139,14 +139,14 @@ shift || true
 if gitbug_is_source; then
     case "$cmd" in
         init | add)
-            bash "$PROJECT" index >/dev/null
+            /opt/homebrew/bin/bash "$PROJECT" index >/dev/null
             echo "plans/INDEX.md regenerated from the kind:plan git-bug graph" >&2
             exit 0
             ;;
         complete)
             # Landing stamps landed: on the plan-bug (plan-bug.sh land); the row's
             # version/tag are then derived. Regenerate to reflect it.
-            bash "$PROJECT" index >/dev/null
+            /opt/homebrew/bin/bash "$PROJECT" index >/dev/null
             echo "plans/INDEX.md regenerated (version/tag derived from landed: label)" >&2
             exit 0
             ;;
@@ -154,7 +154,7 @@ if gitbug_is_source; then
             # Consistent by construction: the projection IS the source. A drifted
             # committed file is repaired by regenerating; check reports the diff.
             local_tmp="$(mktemp)"
-            bash "$PROJECT" index --stdout >"$local_tmp"
+            /opt/homebrew/bin/bash "$PROJECT" index --stdout >"$local_tmp"
             if [[ -f "$INDEX" ]] && diff -q "$INDEX" "$local_tmp" >/dev/null 2>&1; then
                 rm -f "$local_tmp"
                 echo "plans/INDEX.md matches the kind:plan projection"
@@ -165,7 +165,7 @@ if gitbug_is_source; then
             exit 1
             ;;
         repair)
-            bash "$PROJECT" index >/dev/null
+            /opt/homebrew/bin/bash "$PROJECT" index >/dev/null
             echo "plans/INDEX.md regenerated from the kind:plan git-bug graph"
             exit 0
             ;;

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/check-doc-links.sh — the dangling relative-Markdown-link
 # checker. Each test builds a throwaway git repo (the script resolves paths via
 # `git rev-parse --show-toplevel`) with real *.md fixtures, then asserts the checker
@@ -30,7 +31,7 @@ commit_all() {
     printf '# B\n' >b.md
     commit_all
 
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"all relative *.md links resolve"* ]]
 }
@@ -40,7 +41,7 @@ commit_all() {
     printf '# A\n\nSee [Gone](missing.md).\n' >a.md
     commit_all
 
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"DANGLING: a.md -> missing.md"* ]]
 }
@@ -51,7 +52,7 @@ commit_all() {
     printf '# B\n\n## section\n' >b.md
     commit_all
 
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
 }
 
@@ -66,7 +67,7 @@ commit_all() {
     } >a.md
     commit_all
 
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
 }
 
@@ -75,7 +76,7 @@ commit_all() {
     printf '# A\n\nSee [ref][r].\n\n[r]: gone.md\n' >a.md
     commit_all
 
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"DANGLING: a.md -> gone.md"* ]]
 }
@@ -87,7 +88,7 @@ commit_all() {
     printf '# C\n' >sub/c.md
     commit_all
 
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
 }
 
@@ -99,7 +100,7 @@ commit_all() {
     printf '# S\n\nSee [Root](root.md).\n' >sub/s.md
     commit_all
 
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"all relative *.md links resolve"* ]]
 }
@@ -114,6 +115,6 @@ commit_all() {
     } >a.md
     commit_all
 
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
 }

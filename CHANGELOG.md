@@ -1,5 +1,22 @@
 # Changelog
 
+## [brew bash-5 only — no bare bash / 3.2] — 2026-07-30
+
+### Context
+
+**Policy:** every project script and test invocation must use brew bash 5 (`/opt/homebrew/bin/bash`), never bare `bash` or stock `/bin/bash` 3.2.
+
+### Changed
+
+- `.claude/hooks/block-master-push.sh` — removed bash-3.2 accommodation comment; remote parsing uses bash-5 arrays; tests must invoke the hook under brew bash 5.
+- `.claude/scripts/tests/lib/test-utils.bash` — exports `BREW_BASH=/opt/homebrew/bin/bash`; shebang is brew bash 5.
+- Hook/script bats under `.claude/scripts/tests/` and skill `tests/*.bats` — invoke scripts via `"$BREW_BASH"` (or absolute path), not bare `bash`.
+- Production `.claude/**/*.sh` sibling calls — `bash "$script"` / `bash -c` rewritten to `/opt/homebrew/bin/bash …`.
+
+### Build
+
+- Hook bats (master-push, zsh-hazards, scripting-language-policy) green under brew bash 5.
+
 ## [bug triage P0/P1b/P2] — 2026-07-30
 
 ### Context

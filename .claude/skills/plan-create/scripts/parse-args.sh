@@ -108,7 +108,7 @@ if [[ "$PLAN_RAW" =~ $DEWEY_INT || "$PLAN_RAW" =~ $DEWEY_DEC || "$PLAN_RAW" =~ $
     FILE="${PLAN_DIR}/Plan${PLAN}.md"
 else
     # Any other string is a plan TITLE → mint a date-slug label (D1/D5).
-    slug_title="$(bash "$PARSE_PLAN_ID" --slugify "$PLAN_RAW")"
+    slug_title="$(/opt/homebrew/bin/bash "$PARSE_PLAN_ID" --slugify "$PLAN_RAW")"
     if [ -z "$slug_title" ]; then
         echo "Error: title '${PLAN_RAW}' produced an empty slug" >&2
         usage

@@ -161,7 +161,7 @@ done
 }
 
 # Resolve the plan file via the shared dual-form resolver (no title parse, I5).
-resolve="$(bash "$SCRIPTS/plan-resolve.sh" "$PLAN")" || {
+resolve="$(/opt/homebrew/bin/bash "$SCRIPTS/plan-resolve.sh" "$PLAN")" || {
     echo "Error: could not resolve plan label '$PLAN'" >&2
     exit 1
 }
@@ -229,7 +229,7 @@ git -C "$REPO" cat-file -e "${MERGE_COMMIT}^{commit}" 2>/dev/null || {
 }
 nv_args=(--bump "$RELEASE")
 [[ -n "$CURRENT" ]] && nv_args+=(--current "$CURRENT")
-ACTUAL="$(bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VERSION_TAG=//p')"
+ACTUAL="$(/opt/homebrew/bin/bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VERSION_TAG=//p')"
 [[ "$ACTUAL" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
     echo "Error: next-version.sh did not emit a valid VERSION_TAG (got '$ACTUAL')" >&2
     exit 1
@@ -311,7 +311,7 @@ tag_actual() {
     # --commit so a future refactor that drops --commit cannot reintroduce the
     # fail-open path.
     if tagged_line="$(
-        bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "$PLAN" \
+        /opt/homebrew/bin/bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "$PLAN" \
             --message "$tag_msg" --commit "$merge_sha"
     )"; then
         version="$(sed -n 's/^TAGGED=//p' <<<"$tagged_line")"
@@ -342,7 +342,7 @@ finish_plan_bug_at_land() {
         echo "PLAN_BUG_CLOSE_SKIPPED=no-plan-bug-sh"
         return 0
     fi
-    resolve_out="$(bash "$RESOLVE" "$PLAN" 2>/dev/null || true)"
+    resolve_out="$(/opt/homebrew/bin/bash "$RESOLVE" "$PLAN" 2>/dev/null || true)"
     src="$(printf '%s\n' "$resolve_out" | sed -n 's/^SOURCE=//p')"
     bug_id="$(printf '%s\n' "$resolve_out" | sed -n 's/^PLAN_BUG_ID=//p')"
     # Early-import may not exist yet if cutover timed out — import this one plan.
@@ -351,11 +351,11 @@ finish_plan_bug_at_land() {
         if [[ -f "$plan_file" && -f "$IMPORT" ]]; then
             ltb="$(land_timeout_bin)"
             if [[ -n "$ltb" ]]; then
-                "$ltb" "${LAND_CUTOVER_TIMEOUT}" bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || true
+                "$ltb" "${LAND_CUTOVER_TIMEOUT}" /opt/homebrew/bin/bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || true
             else
-                bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || true
+                /opt/homebrew/bin/bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || true
             fi
-            resolve_out="$(bash "$RESOLVE" "$PLAN" 2>/dev/null || true)"
+            resolve_out="$(/opt/homebrew/bin/bash "$RESOLVE" "$PLAN" 2>/dev/null || true)"
             src="$(printf '%s\n' "$resolve_out" | sed -n 's/^SOURCE=//p')"
             bug_id="$(printf '%s\n' "$resolve_out" | sed -n 's/^PLAN_BUG_ID=//p')"
         fi
@@ -365,7 +365,7 @@ finish_plan_bug_at_land() {
         echo "PLAN_BUG_CLOSE_SKIPPED=no-plan-bug"
         return 0
     fi
-    finish_out="$(bash "$PLANBUG" finish-land --plan "$bug_id" --version "$ver" 2>&1)" || finish_rc=$?
+    finish_out="$(/opt/homebrew/bin/bash "$PLANBUG" finish-land --plan "$bug_id" --version "$ver" 2>&1)" || finish_rc=$?
     if [[ "$finish_rc" -ne 0 ]]; then
         echo "Warning: plan-bug finish-land failed for ${PLAN} (${bug_id:0:7}) version ${ver} (rc=${finish_rc}); tag is live. Recovery: bash .claude/scripts/plan-bug.sh finish-land --plan ${bug_id} --version ${ver}" >&2
         printf '%s\n' "$finish_out" | sed 's/^/  /' >&2 || true
@@ -394,7 +394,7 @@ run_index_fill() {
     fi
     # Cutover timeout/deadlock must not skip fill: run fill outside cutover.
     local fill_out fill_rc=0
-    fill_out="$(bash "$INDEX_FILL" --plan "$PLAN" --version "$ver" 2>&1)" || fill_rc=$?
+    fill_out="$(/opt/homebrew/bin/bash "$INDEX_FILL" --plan "$PLAN" --version "$ver" 2>&1)" || fill_rc=$?
     # Forward fill's machine-readable lines (INDEX_FILL=, STATUS= from fill is
     # renamed via prefixing to avoid clobbering land STATUS=).
     while IFS= read -r line; do
@@ -436,9 +436,9 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
         cutover_rc=0
         ltb="$(land_timeout_bin)"
         if [[ -n "$ltb" ]]; then
-            "$ltb" "$LAND_CUTOVER_TIMEOUT" bash "$CUTOVER" migrate || cutover_rc=$?
+            "$ltb" "$LAND_CUTOVER_TIMEOUT" /opt/homebrew/bin/bash "$CUTOVER" migrate || cutover_rc=$?
         else
-            bash "$CUTOVER" migrate || cutover_rc=$?
+            /opt/homebrew/bin/bash "$CUTOVER" migrate || cutover_rc=$?
         fi
         if [[ "$cutover_rc" -eq 124 ]]; then
             echo "Warning: land-time cutover TIMED OUT after ${LAND_CUTOVER_TIMEOUT}s (git-bug 0.10.1 deadlock, 6aacd5b); the tag ref is pushed and the release landed. Run 'plan-cutover.sh migrate' by hand to ignite the store (SOURCE=file fallback stays live)." >&2
@@ -465,7 +465,7 @@ echo "Warning: prospective ($PROSPECTIVE) != actual ($ACTUAL) — a parallel pla
 correction_branch="correction/${PLAN}-${ACTUAL}"
 git -C "$REPO" -c advice.detachedHead=false checkout --quiet -B "$correction_branch" "$MERGE_COMMIT"
 # Re-stamp the plan's Landed: header to the ACTUAL version (idempotent writer).
-bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$ACTUAL" >/dev/null
+/opt/homebrew/bin/bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$ACTUAL" >/dev/null
 git -C "$REPO" add -- "$PLAN_FILE" >/dev/null 2>&1 || true
 if ! git -C "$REPO" diff --cached --quiet; then
     git -C "$REPO" commit -q -m "Correct Landed: for Plan ${PLAN} to ${ACTUAL} (post-merge version drift, D6)"
