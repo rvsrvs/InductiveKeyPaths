@@ -409,6 +409,18 @@ cmd_plan() {
 }
 
 # --- index ------------------------------------------------------------------
+# render_index — whole-store INDEX projection.
+#
+# Enumeration is delegated to plan-bug-enumerate.sh as a SUBPROCESS (not the
+# sourced all_plan_ids + bare `git bug bug show` loop). Reasons:
+#   1. enumerate already does kind-scoped ref-based listing under per-bug
+#      with_store_lock (D3/D6, bug aaf8251) — complete even when bleve is stale;
+#   2. an outer with_store_lock held across the whole INDEX render + many
+#      sequential `git bug bug show` calls hit git-bug 0.10.1 internal lock
+#      races ("repository already locked by pid …") and silently dropped rows,
+#      producing a partial Generated INDEX (observed: ~22 of 39 plans).
+# The TSV columns are: id, status, labels-csv, title. Labels carry slug: and
+# landed: — enough for every INDEX cell without a second full-graph show.
 render_index() {
     # Whole-store projection only (plan-index short-circuits here when
     # gitbug_is_source). Hybrid/partial file-path INDEX uses a different banner
@@ -419,17 +431,22 @@ render_index() {
     printf '| Plan | Title | Version | Status | Tag |\n'
     printf '|---|---|---|---|---|\n'
 
-    # Collect (slug, title, version, status, tag-cell) per plan, then emit sorted
-    # by slug (date-slugs order chronologically by their leading date).
     local -a rows=()
-    local id json slug title landed status version tagcell link
-    while IFS= read -r id; do
+    local id st labels title slug landed status version tagcell link
+    # External enumerate: own process, per-bug store lock, kind:plan only.
+    while IFS=$'\t' read -r id st labels title; do
         [[ -n "$id" ]] || continue
-        json="$(git bug bug show "$id" --format json)"
-        slug="$(label_value "$json" "slug:")"
+        slug=""
+        landed=""
+        # labels-csv is comma-separated; extract slug: and landed: tokens.
+        local lab
+        while IFS= read -r lab; do
+            case "$lab" in
+                slug:*) slug="${lab#slug:}" ;;
+                landed:*) landed="${lab#landed:}" ;;
+            esac
+        done < <(printf '%s' "$labels" | tr ',' '\n')
         [[ -n "$slug" ]] || continue
-        title="$(printf '%s' "$json" | jq -r '.title')"
-        landed="$(label_value "$json" "landed:")"
         if [[ -n "$landed" ]]; then
             status="complete"
             version="$landed"
@@ -440,9 +457,8 @@ render_index() {
             tagcell="—"
         fi
         link="[${slug}](${slug}.md)"
-        # Store slug as a sort key prefix, tab-separated from the row text.
         rows+=("${slug}"$'\t'"| ${link} | ${title} | ${version} | ${status} | ${tagcell} |")
-    done < <(all_plan_ids)
+    done < <(bash "$ENUMERATE" --kind plan 2>/dev/null)
 
     if ((${#rows[@]} > 0)); then
         printf '%s\n' "${rows[@]}" | LC_ALL=C sort | cut -f2-
@@ -515,7 +531,12 @@ main() {
     # lock — they never touch the store (and must work outside a git repo).
     case "$sub" in
         plan) with_store_lock cmd_plan "$@" ;;
-        index) with_store_lock cmd_index "$@" ;;
+        # index: do NOT wrap in with_store_lock — render_index shells out to
+        # plan-bug-enumerate.sh which takes the per-bug store lock itself. An
+        # outer lock held across the whole render + nested/subprocess flock
+        # open is either a self-deadlock or a long exclusive hold that races
+        # git-bug's internal lock (partial INDEX, aaf8251 class).
+        index) cmd_index "$@" ;;
         ready) with_store_lock cmd_ready "$@" ;;
         "" | -h | --help)
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
