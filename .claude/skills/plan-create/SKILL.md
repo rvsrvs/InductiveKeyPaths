@@ -54,7 +54,7 @@ Project Scout agent prompt:
 >
 > If `.claude/PROJECT.md` exists, read it first — it lists the reference documents and their reading order. If it does not exist, read in order: `Vision.md`, `README.md`, `CHANGELOG.md`, and the highest-numbered `PlanN.md` file present.
 >
-> Run `git bug ls` and note any open issues. Read each reference document fully. Return this structured summary and nothing else:
+> Run `bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug` (the kind-scoped, ref-based bug view — a plan item never appears in it, D6; `git bug ls`'s bleve index is stale on git-bug 0.10.1 and is never used for a listing) and note any open issues. Read each reference document fully. Return this structured summary and nothing else:
 >
 > ```text
 > PROJECT_PURPOSE: <one paragraph from the purpose statement>
@@ -81,7 +81,7 @@ Project Scout agent prompt:
 > <bullet list of skills in .claude/skills/ relevant to this project domain>
 >
 > OPEN_BUGS:
-> <list of open git-bug IDs and titles from `git bug ls`, or "none">
+> <list of open git-bug IDs and titles from `plan-bug-enumerate.sh --kind bug`, or "none">
 >
 > PLAN_FILE_PATH: Plan[N].md
 > VERSION_TARGET: <derived from plan numbering rules>

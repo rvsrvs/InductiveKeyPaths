@@ -71,8 +71,12 @@ commit — nothing may be left over.
 
 ### 1. Consult open bugs
 
+Use the kind-scoped, ref-based bug enumeration (a bug view, never a plan view — the
+delineation contract, D6; `git bug ls`'s bleve index is stale/incomplete on git-bug
+0.10.1 and is never used for a listing):
+
 ```bash
-git bug ls
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug
 ```
 
 Include the open bug list in the pre-flight summary so any relevant deferred issues are visible before implementation begins. Do not fix out-of-scope bugs — note them only.

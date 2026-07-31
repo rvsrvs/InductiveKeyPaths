@@ -106,7 +106,22 @@ asserted by the discriminator fixture in `plan-labels.bats`:
 > A `kind:plan` bug never appears in a bug view, and a `kind:bug` bug never appears
 > in a plan view.
 
-Two canonical filters (both blessed by the Phase 0 spike, git-bug v0.10.1):
+The **sanctioned list path** is the ref-based, kind-scoped
+`plan-bug-enumerate.sh --kind plan|bug` (Plan
+`2026-07-30-plan-tracking-store-health-and-shell-safety-hardening`, Phase 2, D3/D6).
+It reads bug ids straight from `refs/bugs/*` and each bug under the store lock, so it
+is complete regardless of index state — unlike the two native filters below, which
+ride the stale bleve index (see "The bleve read-path deadlock" and its rebuild
+finding). `--kind` IS the delineation contract: a `--kind bug` listing excludes every
+`kind:plan` bug and vice versa, so a bug listing can never show a plan. A bug carrying
+neither discriminator, or both, is a delineation violation surfaced under `--strict`
+(`DELINEATION-VIOLATION=<id>`, exit 2) rather than silently mis-filed. Every
+operator-facing bug-view caller (`plan-implement`, `phase-implement`, `git-worktree`,
+`plan-create`) uses `--kind bug`; a bare `git bug ls` is never a listing.
+
+The two native filters (blessed by the Phase 0 spike, git-bug v0.10.1) are correct in
+FORM but ride the unreliable index, so use them only where a result is verified
+complete and kind-scoped — the ref-based enumeration is the default:
 
 - **List isolation** — the native flag: `git bug bug --label kind:plan`.
 - **Projector** (needs full node/comment bodies): `git bug bug --format json | jq
@@ -114,7 +129,7 @@ Two canonical filters (both blessed by the Phase 0 spike, git-bug v0.10.1):
   the `null`-labels shape git-bug emits for an unlabelled bug.
 
 The query-qualifier form `git bug bug label:<x>` is **not** valid (`unknown
-qualifier`); use the two forms above.
+qualifier`); use the forms above.
 
 ## Concurrency & the refs-global rollback trade (D5)
 
@@ -189,3 +204,30 @@ The land-time cutover (`plan-tag-on-merge.sh`) is additionally made **best-effor
 non-blocking** (D6): it runs under a wall-clock timeout **after** the tag ref is already
 pushed, so a cutover hang is a logged warning, never a release-blocking hang, and the
 `SOURCE=file` fallback stays authoritative for any label the cutover has not yet ignited.
+
+### The stale-index read surface and the ref-based enumeration fallback
+
+Beyond the import-time wedge, the bleve **list** surface is separately unreliable on
+0.10.1: `git bug ls` surfaces only a handful of the store's bugs (measured 3–7 of 135+
+at the 2026-07-30 triage) and `git bug bug --format json` fails on ~19, while per-ref
+`git bug bug show` and a direct `refs/bugs/*` scan are complete and reliable (bug
+`aaf8251`).
+
+**Rebuild finding (OQ3, measured 2026-07-30).** Deleting the cache/index under
+`<git-common-dir>/git-bug/` and letting git-bug rebuild does **not** recover the store:
+after a full cache+index removal and rebuild, `git bug bug ls` still surfaced only 6–7
+of 147 bugs. The incompleteness is therefore an **upstream 0.10.1 limitation, not a
+stale-cache artifact** — a rebuild is advisory at best and is not a repair. The
+ref-based fallback ships regardless.
+
+**Fallback contract.** `plan-bug-enumerate.sh` (Phase 2) is the reliable enumeration
+every plan-tracking script uses instead of the native list filters: it lists bug ids
+from `refs/bugs/*` (a plain git ref read, no lock) and reads each bug under the shared
+`with_store_lock`, emitting a stable `id\tstatus\tlabels\ttitle` TSV filterable by
+`--kind plan|bug` and `--label <k>`. `plan-resolve.sh` (slug → plan-bug lookup),
+`plan-project.sh` (`all_plan_ids`), and `plan-bug-backfill-close.sh` (landed-but-open
+work-list) all source or invoke it in place of the whole-store `git bug bug --format
+json`. NOTE: this fixes the *enumeration* (which bugs exist); the per-bug
+`git bug bug show` reads a projection then makes remain subject to the same 0.10.1
+read-path flakiness — the documented upstream limitation this plan works around, not
+fixes.

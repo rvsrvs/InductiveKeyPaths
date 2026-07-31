@@ -104,24 +104,29 @@ bounded-retry `with_gitbug_lock`. The shared lock is mandatory because git-bug's
 deadlocks under contention (D5); a helper never re-wraps a lock a parent already holds (a
 child re-acquiring the same `flock` self-deadlocks).
 
-Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` **populated the
-store**: every plan now resolves `SOURCE=gitbug` (`KIND_PLAN_COUNT` covers every
-`plans/*.md`), migrated one plan per fresh git-bug process by a per-plan-verified loop that
-engineers around the git-bug 0.10.1 bleve read-path deadlock (**0.10.1 is the latest
-release — no upstream fix**; the workaround is chunk-one-plan-per-process, a per-plan
-timeout, and a resumable skip-done loop). The reversible `SOURCE=file` fallback is preserved for any label not
-yet imported. That plan also promoted the additive single-row INDEX edit into a first-class
-`plan-index.sh set-row` subcommand (reachable under partial ignition, never the whole-file
-regen that dropped 28 rows in `0.3.10`), which `plan-land-prep.sh` now calls instead of an
-inline edit.
+Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` **built the
+migration spine** (`plan-import` / `plan-cutover` / `plan-migrate`): import one plan per
+fresh git-bug process (chunk + per-plan timeout + resumable skip-done) around the git-bug
+0.10.1 bleve deadlock (**0.10.1 is latest — no upstream fix**). The reversible `SOURCE=file`
+fallback remains for any not-yet-imported label. That plan also promoted the additive
+single-row INDEX edit into `plan-index.sh set-row` (reachable under partial ignition; never
+the whole-file regen that dropped 28 rows in `0.3.10`).
+
+Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` **hardened store
+health**: `landed:` ⇒ git-bug `closed` (back-fill + land-path close), kind-scoped
+ref-based enumeration (bleve `ls` is incomplete), review-approval import so in-progress
+plans resolve `SOURCE=gitbug` and `phase-ledger` flips fire, and a zsh-hazard `PreToolUse`
+guard. `kind:plan` and `kind:bug` are disjoint views (`plan-bug-enumerate.sh --kind`).
 
 | Script | Role |
 |---|---|
 | `lib/gitbug-store-lock.sh` | Sourced helper — the single definition of `with_store_lock` (exclusive store `flock`) and `with_gitbug_lock` (bounded write-retry); every plan-tracking script sources it and routes all git-bug access through it (D1) |
 | `plan-labels.sh` | Single source for the reserved label vocabulary (`kind:plan`/`kind:bug`, `type:`, `slug:`, `release:`, `landed:`, `priority:high\|med\|low`, `phase/<slug>:<state>`) and the phase-comment `node`/`deps` header grammar (emit/validate/parse) |
-| `plan-bug.sh` | Write path over `git bug`: `new`/`phase-add`/`phase-status`/`land`; store-serialized (`with_store_lock`) with a `with_gitbug_lock` write-retry |
+| `plan-bug.sh` | Write path over `git bug`: `new`/`phase-add`/`phase-status`/`land`; store-serialized (`with_store_lock`) with a `with_gitbug_lock` write-retry; land close is chunk/timeout/resume hardened |
+| `plan-bug-backfill-close.sh` | Idempotent one-shot: close every `kind:plan` bug that carries `landed:` but is still open (chunked, timeout-guarded); asserts the `landed ⇒ closed` invariant |
+| `plan-bug-enumerate.sh` | Kind-scoped store listing via `refs/bugs/*` (not bleve `ls`); `--kind plan\|bug` is the only sanctioned list path so a plan never appears in a bug view (D6) |
 | `plan-project.sh` | Read path (projector): `plan <id>` → `plans/<slug>.md`, `index` → `plans/INDEX.md`, `ready <id>` → ready/blocked report; byte-stable idempotent output; store read under `with_store_lock` |
-| `plan-import.sh` | One-time additive migration: `import` (file → plan-bug), `retro-label` (stamp `kind:bug`), `round-trip` (semantic pre-cutover gate); `--dry-run`-able, leaves files in place; git-bug access under `with_store_lock` |
+| `plan-import.sh` | Additive migration: `import` (file → plan-bug), `retro-label` (stamp `kind:bug`), `round-trip` (semantic gate); also the review-approval import hook (`plan-review`); `--dry-run`-able; git-bug access under `with_store_lock` |
 | `plan-cutover.sh` | Store-**ignition** step (D2): `chunked`/`migrate` import one plan per **fresh git-bug process** under a per-plan `CUTOVER_PLAN_TIMEOUT`, resumable (skip already-ignited), to engineer around the git-bug 0.10.1 bleve deadlock; `verify` (`KIND_PLAN_COUNT=` + `SOURCE=gitbug` for a date-slug); gated on `round-trip`; wired into the land path (best-effort non-blocking there, D6); idempotent, additive, reversible (files stay; `SOURCE=file` fallback preserved) |
 | `plan-migrate.sh` | The per-plan **verified migration loop**: for each `plans/*.md` runs the chunked import, then verifies `SOURCE=gitbug` **and** a `kind:plan` bug for the slug **and** a byte-stable projection before advancing; fail-fast per invocation (STOPs + names the wedged plan), idempotent + resumable across re-runs to the all-`SOURCE=gitbug` hard bar (D1); all git-bug access under `with_store_lock` |
 | `plan-resolve.sh` | Single cutover routing point: resolves a label to `SOURCE=gitbug\|file` + `PLAN_BUG_ID`; a not-yet-imported (or Dewey) plan routes `SOURCE=file`, the reversible fallback; store read under `with_store_lock` |
@@ -155,6 +160,7 @@ shell. A genuinely required exception goes through the `coding-standards` →
 |---|---|
 | `check-scripting-language-policy.sh` | Deterministic guard: over a file set (git-commit's staged set, or the tracked repo minus generated/vendored prune prefixes) it fails on a shell script lacking the bash-5 shebang, a `.js` outside `.claude/workflows/`, or a tracked `.py`/`.pl`. Wired into the `git-commit` non-Swift gate; the interpreter set is a single `EXTRA_INTERP` array so it extends (e.g. Ruby) without restructuring |
 | `hooks/block-scripting-language-policy.sh` | `PreToolUse` hook (modeled on `block-master-push.sh`, registered in `.claude/settings.json` under an `Edit\|Write\|MultiEdit\|Bash` matcher): denies non-harness `.js` writes; Bash `python`/`python3`/`perl`; bare `bash` / `/bin/bash` / `zsh`; and unwrapped `mapfile`/`readarray` (must re-enter `/opt/homebrew/bin/bash`) |
+| `hooks/block-zsh-hazards.sh` | `PreToolUse` `Bash` hook (store-health plan): denies high-signal zsh hazards in raw agent commands — `mapfile`/`readarray`, assignment to read-only `status`/`path`, unguarded array expansion into `--fix`/`rm`/`--restore` — with a remedy pointing at brew bash-5 scripts / `/opt/homebrew/bin/bash -c` |
 
 Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` added the **executable
 Discovery-Optimization surface** (bash 5, `bats`-tested; `route-verify` fixtures) — the demand side
@@ -180,7 +186,7 @@ follow-up plan (D1).
 | Skill | Project-local setting |
 |---|---|
 | `plan-create` | Template: `.claude/skills/plan-create/references/plan-template.md`; prefers code-based acceptance criteria (`law-verify`/snapshot/`Vision.md` example) over prose restating a testable property; template carries an optional "Verified by" reference line; `parse-args.sh` blocks a Dewey-form label for a new plan (exit 2, `--allow-dewey` escape hatch), steering authors to date-slugs — resolvers stay dual-form and untouched (D4) |
-| `plan-review` | Evaluates a plan file for structural conformance before Phase 1; flags a prose acceptance criterion that restates a `law-verify`/snapshot/example-checkable property (rich-reference dimension) |
+| `plan-review` | Evaluates a plan file for structural conformance before Phase 1; flags a prose acceptance criterion that restates a `law-verify`/snapshot/example-checkable property (rich-reference dimension); on **Ready to implement** runs idempotent `plan-import.sh import --file` so the plan resolves `SOURCE=gitbug` and live `phase-ledger` flips activate (`e636deb`) |
 | `phase-implement` | Drives a single phase end-to-end including build, format, lint, code-review, commit; reads completion and flips per-phase status via the git-bug `phase/<slug>:<state>` label (file-checklist fallback for an un-imported plan) |
 | `phase-ledger` | The durable audit/resume trace is the git-bug `phase/<slug>:complete` label set (in `refs/bugs/*`), not a `.claude/progress/*` file; plan-start reads `plan-project.sh ready`, post-commit flips the label + regenerates the projection |
 | `plan-implement` | Drives all phases of a plan end-to-end via Workflow; per-phase review gate; Discover keys completion off the plan-file checklist `[x]` marks and commit-verify gates on the `Phase N` commit + clean tree (no retired `.claude/progress` dependency, `af2bd3c`); a genuine STOP surfaces the phase agent's captured handoff (`d9d2614`) and routes through `stopWithTriage` → `plan-stop-triage.sh` to auto-file one prioritized, de-duplicated `kind:bug` (`5eddbb1`, D3) |

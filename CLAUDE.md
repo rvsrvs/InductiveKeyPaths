@@ -76,8 +76,9 @@ match; author new only when nothing fits (then add the `# when:`/`# usage:`/`# a
 > re-enter brew bash 5 immediately (`/opt/homebrew/bin/bash -c '…'` or a checked-in script).
 > Putting `mapfile` in the raw tool shell silently yields an empty array in zsh; expanding it then
 > runs unscoped (`--fix`/`rm` over the tree). Always guard a non-empty list before any mutating
-> expansion. Enforced by commit-gate shebang check + `PreToolUse` hook (deny bare `bash`,
-> `/bin/bash`, `zsh`, and unwrapped `mapfile`/`readarray`).
+> expansion. Enforced by commit-gate shebang check + the `.claude/hooks/block-zsh-hazards.sh`
+> `PreToolUse` hook (denies `mapfile`/`readarray`, read-only `status=`/`path=` assignment, and an
+> unguarded array expansion into `--fix`/`rm`/`--restore`).
 
 **Build and test only via the Xcode MCP tools** — `BuildProject` to build, `RunAllTests`
 to run tests. Raw command-line builds (`xcodebuild`, `swift build`, `swift test`) are blocked
@@ -145,7 +146,7 @@ Plan **labels** are date-prefixed slugs (`plans/YYYY-MM-DD-kebab-title.md`); pha
 
 A label is not a version. A plan declares a **release kind** (`major`/`minor`/`patch`) at creation via a `> **Release:** <kind>` header; at land the concrete semver tag is **computed** from the current max tag plus that bump (Plan 3.2) and the binding is stamped into two immutable places — a `> **Landed:** X.Y.Z` plan-header line and a `plan: <label>` line in the annotated tag (Plan 3.8). The legacy Dewey label form (`PlanN.md`) is **deprecated**; no plan file uses it any longer (the former `Plan3.8.md` boundary was converted to a date-slug), but every resolver stays dual-form so historical Dewey labels — e.g. the `plan: Plan3.8` trailer on the immutable `0.3.8` tag — still resolve. See `.claude/PROJECT.md` for the full model.
 
-Plan/phase state lives in **git-bug** (`kind:plan` bug; each phase a comment node with `deps`; per-phase status a `phase/<slug>:<state>` label), out of the working tree so concurrent sessions on one worktree never contend. `plans/<slug>.md` and `plans/INDEX.md` are **generated projections** (`plan-project.sh`); the `.claude/progress/*` file ledger is **retired**. Every plan now resolves `SOURCE=gitbug` (the store was populated by `2026-07-29-verified-git-bug-store-migration-and-mechanical-land`); the reversible file-checklist fallback (`plan-resolve.sh` emits `SOURCE=file`) stays authoritative only for a label not yet imported. git-bug 0.10.1 is the latest release; its bleve read-path deadlock is engineered around (chunk-per-process + per-plan timeout + resumable skip-done), not upgraded. Grammar, the deadlock workaround, and the refs-global rollback trade: `plan-archive` → `references/gitbug-plan-grammar.md`.
+Plan/phase state lives in **git-bug** (`kind:plan` bug; each phase a comment node with `deps`; per-phase status a `phase/<slug>:<state>` label), out of the working tree so concurrent sessions on one worktree never contend. `plans/<slug>.md` and `plans/INDEX.md` are **projections** (`plan-project.sh`); the file ledger is **retired**. Imported plans resolve `SOURCE=gitbug` (`plan-resolve.sh`); not-yet-imported / Dewey labels keep the reversible `SOURCE=file` fallback. **Store-health invariants:** `landed:` ⇒ bug `closed` (`plan-bug-backfill-close.sh`); list via `plan-bug-enumerate.sh --kind plan|bug` (not bare `git bug ls`); review-approval import (`plan-review` → `plan-import.sh`) so in-progress plans enter the live DAG. git-bug 0.10.1 bleve deadlocks are worked around (chunk-per-process + timeout + resume), not upgraded. Grammar: `plan-archive` → `references/gitbug-plan-grammar.md`.
 
 The index of all plans with status, PR, and version tag links is the generated `plans/INDEX.md`.
 

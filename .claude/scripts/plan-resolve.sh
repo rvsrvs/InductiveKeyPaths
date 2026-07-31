@@ -42,14 +42,22 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly PARSE_PLAN_ID="$DIR/parse-plan-id.sh"
 
-# The single git-bug read below serializes on the SAME shared store lock as the
-# write path (with_store_lock): git-bug 0.10.1's read blocks under concurrent
-# store access, so an unlocked resolve running against a plan-bug.sh write can
-# deadlock (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 1, D1). This
-# script defines no die of its own, so the helper's die is used.
+# The git-bug reads below serialize on the SAME shared store lock as the write path
+# (with_store_lock): git-bug 0.10.1's read blocks under concurrent store access, so
+# an unlocked resolve running against a plan-bug.sh write can deadlock (Plan
+# 2026-07-29-plan-dag-hardening-self-triage, Phase 1, D1). This script defines no die
+# of its own, so the helper's die is used.
 # shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$DIR/lib/gitbug-store-lock.sh"
+
+# Sourced for its `all_bug_ids` primitive — the single canonical `refs/bugs/*` scan
+# (Phase 2, D3) the slug lookup below reuses instead of the stale-index
+# `git bug bug --format json`. Sourcing only defines functions (enumerate's `main`
+# is BASH_SOURCE-guarded); its idempotent re-source of the lock lib is a no-op here.
+# shellcheck source-path=SCRIPTDIR source=plan-bug-enumerate.sh
+# shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
+source "$DIR/plan-bug-enumerate.sh"
 
 if [[ $# -ne 1 || -z "${1:-}" ]]; then
     echo "Usage: plan-resolve.sh <plan-id>" >&2
@@ -66,14 +74,26 @@ PLAN_FILE="$(bash "$PARSE_PLAN_ID" "$PLAN_ID" | sed -n 's/^PLAN_FILE=//p')"
 # whose slug: label matches. git-bug being absent, or the store empty, both
 # yield empty — SOURCE then falls back to file, keeping the tooling working on a
 # host with no git-bug or a not-yet-populated store.
-# _read_plan_bug <slug> — the raw git-bug read, factored out so it can run under
-# with_store_lock. Never called except through plan_bug_for's lock wrapper.
+# _read_plan_bug <slug> — the id of a `kind:plan` bug carrying slug:<slug>, or
+# empty. Enumeration is a DIRECT `refs/bugs/*` scan (via the shared
+# plan-bug-enumerate.sh `all_bug_ids` primitive), NOT the whole-store
+# `git bug bug --format json` whose bleve index is stale/incomplete on git-bug
+# 0.10.1 (bug aaf8251, Phase 2 D3). Factored out so it runs under with_store_lock:
+# the ref scan is lock-free, and each per-bug `git bug bug show` runs under the held
+# lock (called only through plan_bug_for's wrapper), so it is NOT re-wrapped.
 _read_plan_bug() {
-    local slug="$1"
-    git bug bug --format json 2>/dev/null |
-        jq -r --arg s "slug:$slug" \
-            'map(select(any(.labels[]?; . == "kind:plan") and any(.labels[]?; . == $s))) | .[].id' \
-            2>/dev/null | head -n1 || true
+    local slug="$1" id match
+    while IFS= read -r id; do
+        [[ -n "$id" ]] || continue
+        match="$(git bug bug show "$id" --format json 2>/dev/null |
+            jq -r --arg s "slug:$slug" \
+                'select(any(.labels[]?; . == "kind:plan") and any(.labels[]?; . == $s)) | .id' \
+                2>/dev/null || true)"
+        if [[ -n "$match" ]]; then
+            printf '%s' "$match"
+            return 0
+        fi
+    done < <(all_bug_ids)
 }
 
 plan_bug_for() {

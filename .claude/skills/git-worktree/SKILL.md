@@ -118,7 +118,7 @@ This syncs deferred issues filed in other worktrees or sessions. A failure here 
 ```text
 Worktree ready at <full-path>
 Build: clean (0 errors, 0 warnings)
-Open bugs: N (run `git bug ls` to review)
+Open bugs: N (run `plan-bug-enumerate.sh --kind bug` to review — the kind-scoped bug view)
 Ready to implement <feature-name>
 ```
 
