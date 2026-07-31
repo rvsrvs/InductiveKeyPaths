@@ -159,7 +159,19 @@ bash .claude/skills/wiki-maintenance/scripts/push-wiki.sh "describe your changes
 
 `push-wiki.sh` internally runs the full Sync, `git add -A`, exits 0 with
 `Nothing to commit.` if nothing staged, otherwise commits and
-`git push origin HEAD:master`.
+`git push origin HEAD:master` (the vault's wiki remote — the code-repo
+`block-master-push` hook allows `*.wiki` / `*.wiki.git` remotes).
+
+**Dirty-vault preflight:** if the vault already has uncommitted work, the script
+**HALTs** so a concurrent session's edits are not bundled into the publish. Fix
+with commit/stash, or override:
+
+```bash
+# intentional full publish of a dirty tree
+bash .claude/skills/wiki-maintenance/scripts/push-wiki.sh --allow-dirty "message"
+# path-scoped publish (skips the clean-tree preflight; stages only listed paths)
+bash .claude/skills/wiki-maintenance/scripts/push-wiki.sh "message" -- Content/Foo.md Home.md
+```
 
 Do **not** use bare `git push` (it skips slug sync), force-push, or amend
 published commits unless the user explicitly requests it.

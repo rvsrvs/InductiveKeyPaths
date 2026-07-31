@@ -51,9 +51,15 @@ case "$tool" in
         cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // ""')"
         [[ -z "$cmd" ]] && exit 0
 
-        # Facet (c): no python/perl invocation as a command.
-        interp_re='(^|[;&|(`]|[[:space:]])(python3?|perl)([[:space:]]|$)'
-        if printf '%s' "$cmd" | grep -Eq "$interp_re"; then
+        # Facet (c): no python/perl invocation as a *command*.
+        # Strip quoted strings first so a message/arg mention
+        # (`git commit -m "add python support"`, `grep python file`) is not a false positive
+        # (bug ec8c04c). Match only at true command position: start of the string, or after a
+        # shell separator — never a bare mid-line whitespace word.
+        # shellcheck disable=SC2001  # deliberate quote-strip for command-position matching
+        unquoted="$(printf '%s' "$cmd" | sed -e 's/"[^"]*"//g' -e "s/'[^']*'//g")"
+        interp_re='(^|&&|\|\||[;&|(`])[[:space:]]*(python3?|perl)([[:space:]]|$)'
+        if printf '%s' "$unquoted" | grep -Eq "$interp_re"; then
             # shellcheck disable=SC2016
             deny 'Python/Perl are not used for scripting or ad-hoc terminal commands in this project. Mechanism scripting is bash-5 only (`#!/opt/homebrew/bin/bash`); JavaScript is harness-only. If an interpreter is genuinely required, request a governance/ exception. See references/bash/01-ScriptDevelopment.md § Bash-Only Mechanism-Scripting Mandate.'
         fi

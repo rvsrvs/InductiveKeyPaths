@@ -129,3 +129,22 @@ assert_allow() {
     run_hook ""
     assert_allow
 }
+
+@test "allow: HEAD:master against a GitHub wiki remote" {
+    # push-wiki.sh publishes the separate *.wiki.git remote; not the code master (bug 61253e3).
+    BLOCK_MASTER_PUSH_REMOTE_URL="git@github.com:rvsrvs/InductiveKeyPaths.wiki.git" \
+        run_hook "git push origin HEAD:master"
+    assert_allow
+}
+
+@test "allow: HEAD:master against https wiki remote" {
+    BLOCK_MASTER_PUSH_REMOTE_URL="https://github.com/rvsrvs/InductiveKeyPaths.wiki.git" \
+        run_hook "git push origin HEAD:master"
+    assert_allow
+}
+
+@test "deny: HEAD:master against the code remote even when env override names it" {
+    BLOCK_MASTER_PUSH_REMOTE_URL="git@github.com:rvsrvs/InductiveKeyPaths.git" \
+        run_hook "git push origin HEAD:master"
+    assert_deny
+}

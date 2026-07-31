@@ -80,8 +80,28 @@ assert_allow() {
     assert_deny
 }
 
+@test "deny: python after a semicolon separator" {
+    run_bash "cd /tmp; python script.py"
+    assert_deny
+}
+
 @test "allow: a path merely containing 'python' is not an invocation" {
     run_bash "ls /usr/bin/python-shim.txt"
+    assert_allow
+}
+
+@test "allow: python as a mid-line word (grep) is not an invocation" {
+    run_bash "grep python file.txt"
+    assert_allow
+}
+
+@test "allow: python inside a quoted commit message is not an invocation" {
+    run_bash 'git commit -m "add python support"'
+    assert_allow
+}
+
+@test "allow: perl inside single-quoted argument is not an invocation" {
+    run_bash "echo 'learn perl later'"
     assert_allow
 }
 

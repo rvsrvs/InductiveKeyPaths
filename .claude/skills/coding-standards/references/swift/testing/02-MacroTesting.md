@@ -1,6 +1,6 @@
 # Testing Requirements — Macro Development
 
-> **Conditional:** Load this document only when `Package.swift` contains macro targets
+> **Conditional:** Load `02-MacroTesting.md` only when `Package.swift` contains macro targets
 > (`.macro(name:…)`) or `README.md` explicitly declares macro development.
 
 ## 9.1 Macro Testing Requirements
@@ -17,7 +17,7 @@ Test successful macro expansions with various inputs:
 
 #### 9.1.2 Type Parameter Testing
 
-**REQUIRED:** When macros accept type parameters, tests MUST verify that the following type categories work correctly:
+**REQUIRED:** When macros accept type parameters, tests MUST verify that these type categories work correctly:
 
 ✅ **REQUIRED Type Categories to Test:**
 

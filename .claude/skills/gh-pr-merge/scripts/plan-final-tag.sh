@@ -37,6 +37,10 @@ set -euo pipefail
 #   plan-final-tag.sh --plan 2.16 --phase 7
 #   plan-final-tag.sh --stamp-landed --plan <label> --version X.Y.Z   (plan→tag binding)
 #
+# Live land path: only --stamp-landed is invoked (plan-land-prep / plan-tag-on-merge).
+# --title remains for dual-form / historical VERSION_TAG derivation and fixtures
+# (bug 29cd2d3) — do not prune until a deliberate dual-form retirement plan says so.
+#
 # --stamp-landed mode (Plan 3.8 D2, plan→tag direction): resolve the plan file for
 # <label> and write/replace `> **Landed:** X.Y.Z` immediately beneath its
 # `> **Release:** <kind>` header line. The stamp is IDEMPOTENT — a re-run leaves

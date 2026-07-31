@@ -1,5 +1,32 @@
 # Changelog
 
+## [bug triage P0/P1b/P2] — 2026-07-30
+
+### Context
+
+**Scope:** git-bug label hygiene (`kind:bug` retro-label) plus P0/P1b/P2 fixes from open-bug triage.
+
+### Fixed
+
+- `ec8c04c` — `block-scripting-language-policy.sh` facet (c): command-position + quote-strip so mid-line/`grep python` and quoted commit messages are not false-denied; bats expanded.
+- `61253e3` — `block-master-push.sh`: allow `HEAD:master` only when the push remote resolves to a `*.wiki` / `*.wiki.git` URL (wiki publish); code-repo master still denied; bats + `BLOCK_MASTER_PUSH_REMOTE_URL` override.
+- `a20a8a3` — `push-wiki.sh`: dirty-vault preflight HALT; `--allow-dirty` and path-scoped `-- paths…` modes; skill docs updated.
+- `a15bb99` — design spec bot name reconciled to `rvsrvs-reduced`.
+- `a835a79` — `plan-archive` `test-utils.bash` shfmt/shellcheck debt (`cd || return`, SC2034, redirect spacing).
+- `ed0e8c4` / vale prose — `phase-implement` LeadIns; `02-MacroTesting.md` AmbiguousRefs; Appendices LeadIns.
+- `b0ae1ee` / `bc70351` — local `graph.md` for `gh-pr-merge` and `coding-standards`.
+- `29cd2d3` — documented retained `--title` path on `plan-final-tag.sh` (live path is `--stamp-landed` only).
+
+### Changed
+
+- git-bug store: `plan-import.sh retro-label` stamped `kind:bug` on 81 kindless issues (0 delineation violations remain).
+- Closed superseded `standards-split` B1–B10 backlog (landed under coding-standards-split `0.3.14`) and other P1b/P2 issues via git-bug comments.
+
+### Build
+
+- `block-scripting-language-policy.bats` + `block-master-push.bats` — 45/45.
+- shellcheck/shfmt clean on touched hooks/scripts.
+
 ## [plan-tag-on-merge finish-land] — 2026-07-31
 
 ### Context
