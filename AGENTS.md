@@ -235,7 +235,7 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
 | `wiki-standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |
-| `wiki-ingest` | Ingest a URL/file/note into the wiki, or import existing notes into it |
+| `wiki-ingest` | Ingest a URL/file/note into the wiki/forest (classifier + staging write path), or import notes |
 | `wiki-query` | Answer a question from wiki knowledge via two-stage hub-index routing |
 | `wiki-lint` | Lint, prune, health-check, or report status of the wiki |
 | `wiki-maintenance` | Publish/push the wiki to GitHub; sync GitHub root hyphen slugs |

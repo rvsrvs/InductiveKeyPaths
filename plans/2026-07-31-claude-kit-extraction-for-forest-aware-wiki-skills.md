@@ -1,7 +1,7 @@
 # Forest-aware wiki-ingest hardening + kit half design scaffold
 
 > **Release:** patch
-> **Landed:** _assigned at land_
+> **Landed:** 0.3.22
 
 **Label / filename:** `2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills`  
 (Product-first title; slug kept for continuity with the draft commit.)
@@ -225,13 +225,13 @@ Plan `2026-07-30-wiki-federation-split-design` landed (`0.3.21`).
 
 ### Checklist
 
-- [ ] Worktree preflight passed
-- [ ] Working tree clean (this plan's files only) after Phase 0 work
-- [ ] `wiki-forest-preflight.sh` exits 0
-- [ ] Wiki vault present
-- [ ] Canonical registry + federation scripts confirmed
-- [ ] Cache installable via `wiki-forest-sync.sh --cache-only`
-- [ ] Max origin tag recorded (commit message body of this phase or first content phase)
+- [x] Worktree preflight passed
+- [x] Working tree clean (this plan's files only) after Phase 0 work
+- [x] `wiki-forest-preflight.sh` exits 0
+- [x] Wiki vault present
+- [x] Canonical registry + federation scripts confirmed
+- [x] Cache installable via `wiki-forest-sync.sh --cache-only`
+- [x] Max origin tag recorded (commit message body of this phase or first content phase)
 
 ---
 
@@ -272,12 +272,12 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Kit-half design doc at `docs/specs/2026-07-31-claude-kit-half-design.md`
-- [ ] Handoff inventory section present (install / promote / coalesce / user-based)
-- [ ] Full skill-set coalescing marked deferred in design + this plan Non-Goals
-- [ ] `skill promote` documented as future implement (not this land)
-- [ ] Federation design §2a/§2c status updated
-- [ ] `markdown-review` + `check-doc-links.sh` clean on changed docs
+- [x] Kit-half design doc at `docs/specs/2026-07-31-claude-kit-half-design.md`
+- [x] Handoff inventory section present (install / promote / coalesce / user-based)
+- [x] Full skill-set coalescing marked deferred in design + this plan Non-Goals
+- [x] `skill promote` documented as future implement (not this land)
+- [x] Federation design §2a/§2c status updated
+- [x] `markdown-review` + `check-doc-links.sh` clean on changed docs
 
 ---
 
@@ -317,15 +317,15 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Contracts doc at `docs/specs/2026-07-31-forest-ingest-contracts.md`
-- [ ] `wiki-forest-classify.sh` exists and is pure
-- [ ] Fixtures cover TypeTheory / Tooling / Brain / IKP / REVIEW
-- [ ] Verified by — `bats` and/or `route-verify` on the classifier (not skill prose)
-- [ ] Fallback when **cache** missing locked
-- [ ] Write path locked for non-IKP vs IKP vs REVIEW
-- [ ] `markdown-review` + `check-doc-links.sh` on contracts doc
-- [ ] `shellcheck` clean; `shfmt -d` no diff; `script-review` on `wiki-forest-classify.sh`
-- [ ] `bats` green when harness added
+- [x] Contracts doc at `docs/specs/2026-07-31-forest-ingest-contracts.md`
+- [x] `wiki-forest-classify.sh` exists and is pure
+- [x] Fixtures cover TypeTheory / Tooling / Brain / IKP / REVIEW
+- [x] Verified by — `bats` and/or `route-verify` on the classifier (not skill prose)
+- [x] Fallback when **cache** missing locked
+- [x] Write path locked for non-IKP vs IKP vs REVIEW
+- [x] `markdown-review` + `check-doc-links.sh` on contracts doc
+- [x] `shellcheck` clean; `shfmt -d` no diff; `script-review` on `wiki-forest-classify.sh`
+- [x] `bats` green when harness added
 
 ---
 
@@ -359,13 +359,13 @@ Phase 2 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Skill invokes `wiki-forest-classify.sh`
-- [ ] Write path matches D6 for each destination
-- [ ] REVIEW does not write
-- [ ] Missing-cache fallback behaves as locked
-- [ ] Verified by — Phase 2 fixtures still pass; add skill-path smoke if needed
-- [ ] `skill-review` + `markdown-review` on `wiki-ingest`
-- [ ] Any new I/O scripts: `shellcheck`, `shfmt -d`, `script-review`
+- [x] Skill invokes `wiki-forest-classify.sh`
+- [x] Write path matches D6 for each destination
+- [x] REVIEW does not write
+- [x] Missing-cache fallback behaves as locked
+- [x] Verified by — Phase 2 fixtures still pass; add skill-path smoke if needed
+- [x] `skill-review` + `markdown-review` on `wiki-ingest`
+- [x] Any new I/O scripts: `shellcheck`, `shfmt -d`, `script-review`
 
 ---
 
@@ -396,11 +396,11 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Classification fixtures green
-- [ ] Sample write for each destination documented (or REVIEW no-write)
-- [ ] Verified by — commands in rehearsal note (preflight / classify bats / dry-run / lint as applicable)
-- [ ] Rehearsal note at `docs/specs/2026-07-31-forest-ingest-rehearsal.md`
-- [ ] `markdown-review` + `check-doc-links.sh` on the note
+- [x] Classification fixtures green
+- [x] Sample write for each destination documented (or REVIEW no-write)
+- [x] Verified by — commands in rehearsal note (preflight / classify bats / dry-run / lint as applicable)
+- [x] Rehearsal note at `docs/specs/2026-07-31-forest-ingest-rehearsal.md`
+- [x] `markdown-review` + `check-doc-links.sh` on the note
 
 ---
 
@@ -430,16 +430,16 @@ Phase 4 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Public symbols / DocC / Vision — **N/A**
-- [ ] Evolution overall-progress table — **N/A** (tooling/meta plan)
-- [ ] New skills via skill-creator — **N/A** (extend `wiki-ingest` + maintenance scripts)
-- [ ] CLAUDE.md overview table / stale skill refs reviewed — updated or **N/A**
-- [ ] PROJECT.md updated
-- [ ] CHANGELOG complete for prior phases
-- [ ] Design statuses updated
-- [ ] `wiki-ingest` WHEN line accurate
-- [ ] `/context-review` clean; sync/link gates if applicable
-- [ ] `markdown-review` / `skill-review` as needed
+- [x] Public symbols / DocC / Vision — **N/A**
+- [x] Evolution overall-progress table — **N/A** (tooling/meta plan)
+- [x] New skills via skill-creator — **N/A** (extend `wiki-ingest` + maintenance scripts)
+- [x] CLAUDE.md overview table / stale skill refs reviewed — updated or **N/A**
+- [x] PROJECT.md updated
+- [x] CHANGELOG complete for prior phases
+- [x] Design statuses updated
+- [x] `wiki-ingest` WHEN line accurate
+- [x] `/context-review` clean; sync/link gates if applicable
+- [x] `markdown-review` / `skill-review` as needed
 
 ---
 
@@ -499,3 +499,14 @@ Findings from plan-review (structure/gates/code/interfaces) applied: honest prod
 existing wiki-ingest forest notes; pure classifier + staging write path; interface chain;
 locked paths; gate wording; Non-Goals for grounded-ingest; Decision Log as Architectural Notes
 stand-in; OQ1–OQ3 resolved.
+
+---
+
+## Implementation History
+
+- `61347de` Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills · Phase 0 — Housekeeping
+- `31268cc` Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills · Phase 1 — Kit half design scaffold
+- `e2dff3b` Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills · Phase 2 — Forest-ingest contracts
+- `d5b7540` Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills · Phase 3 — wiki-ingest wiring
+- `46041e2` Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills · Phase 4 — Verify & rehearse
+- `5015dd2` Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills · Phase 5 — Exports, Docs, CHANGELOG
