@@ -339,6 +339,6 @@ Phase 7 checklist all `[x]`.
 - [ ] Working tree clean; all phases committed
 - [ ] Plan-final PR opened by the non-admin bot; never pushed to `master`, never self-merged
 - [ ] `gh-pr-review` gate green (CI + code-review); PR merge-ready
-- [ ] Version computed at land from `minor` bump on `0.3.11` (`0.4.0`); tag stamped post-merge only
+- [ ] Version computed at land from `patch` bump (landed `0.3.21`); tag stamped post-merge only
 
 ---
