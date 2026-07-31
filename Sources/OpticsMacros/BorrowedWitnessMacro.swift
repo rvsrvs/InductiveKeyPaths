@@ -180,16 +180,23 @@ extension BorrowedWitnessMacro {
             whereInfo.structWhere.isEmpty ? "" : " \(whereInfo.structWhere)"
         }
 
+        /// - Parameter activeFlags: Expansion-unit compilation flags for `#if` evaluation.
+        ///   Preferred production path: derive from `MacroExpansionContext` / SwiftIfConfig
+        ///   `buildConfiguration` when available. Full-Swift package targets use `[]`
+        ///   (`EMBEDDED_SWIFT` unset). Unit tests inject `["EMBEDDED_SWIFT"]` for flag-set proof.
         init(
             from proto: ProtocolDeclSyntax,
             emitDiagnostics: Bool,
             context: (any MacroExpansionContext)?,
-            node: AttributeSyntax?
+            node: AttributeSyntax?,
+            activeFlags: Set<String> = []
         ) {
             protoName = proto.name.text
             access = proto.borrowedWitnessAccessPrefix
             assocTypes = proto.borrowedWitnessAssociatedTypes
-            requirements = proto.borrowedWitnessRequirements()
+            // Production default: empty flags (EMBEDDED_SWIFT unset). Wire buildConfiguration
+            // into activeFlags when the toolchain surfaces it for Embedded expansions.
+            requirements = proto.borrowedWitnessRequirements(activeFlags: activeFlags)
             whereInfo = proto.borrowedWitnessWhereClause()
             if emitDiagnostics, let context, let node {
                 BorrowedWitnessMacro.emitAllDiagnostics(

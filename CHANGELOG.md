@@ -1,134 +1,120 @@
 # Changelog
 
-## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 5] — 2026-07-31
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 6] — 2026-07-31
 
 ### Context
 
-**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
-**Phase goal:** Finalize docs and skill WHEN lines; no public Swift API work.
+**Phase goal:** Exports audit — Fixed entries recorded; no public API / skill surface churn.
 
 ### Changed
 
-- `.claude/PROJECT.md` — forest-ingest contracts, classifier, kit-half design pointers.
-- `.claude/skills/wiki-ingest/SKILL.md` — WHEN line reflects classifier + staging path.
-- `AGENTS.md` — wiki-ingest map line updated.
+- Plan checklist Phase 6 complete (N/A for DocC/skills/Evolution/context-review).
 
 ### Build
 
-- Docs/skill map only; link gate clean. No Swift.
+- N/A this phase (docs bookkeeping only).
 
-## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 4] — 2026-07-31
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 5] — 2026-07-31
 
 ### Context
 
-**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
-**Phase goal:** Prove classification and write-path gates without live multi-wiki publish.
+**Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
+
+### Changed
+
+- `.claude/scripts/check-doc-links.sh` — GFM-ish fragment validation; separate bare-mention pass (`CHECK_DOC_BARE=1`); smarter path resolve.
+- `.claude/skills/plan-archive/SKILL.md` — fragment slug align for gitbug grammar heading.
+
+### Fixed
+
+- git-bug `0d38566` closed.
+
+### Build
+
+- Full tree green under default checker; bats 12/12.
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 4] — 2026-07-31
+
+### Context
+
+**Phase goal:** Mechanical coding-standards hierarchy README completeness; reconcile residual `1b00d83`.
 
 ### Added
 
-- `docs/specs/2026-07-31-forest-ingest-rehearsal.md` — bats results, classify samples, staging
-  dry-runs, preflight cite.
+- `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
+
+### Fixed
+
+- git-bug `1b00d83` closed as residual process gap (flat 17/18 obsolete post-0.3.14).
 
 ### Build
 
-- bats 14/14; preflight green. No Swift.
+- bats 4/4; live tree clean under checker.
 
-## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 3] — 2026-07-31
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 3] — 2026-07-31
 
 ### Context
 
-**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
-**Phase goal:** Wire wiki-ingest to pure classifier and locked write path.
+**Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
 
-### Changed
+### Fixed
 
-- `.claude/skills/wiki-ingest/SKILL.md` — invokes `wiki-forest-classify.sh` when cache
-  present; D6 write path (IKP→vault, non-IKP→staging, REVIEW→no write); missing-cache
-  single-wiki fallback with warning.
+- `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
+- git-bug `9fc4e06` closed.
 
 ### Build
 
-- Phase 2 bats still green; docs/skill prose only. No Swift.
+- `swift build` clean with gated ops protocols.
 
-## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 2] — 2026-07-31
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 2] — 2026-07-31
 
 ### Context
 
-**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
-**Phase goal:** Pure classification + write path for new sources before wiring wiki-ingest.
+**Phase goal:** `@BorrowedWitness` includes only members active under `#if` via a pure injectable evaluator.
 
 ### Added
 
-- `docs/specs/2026-07-31-forest-ingest-contracts.md` — matrix, cache fallback, D6 write path.
-- `.claude/skills/wiki-maintenance/scripts/wiki-forest-classify.sh` — pure destination
-  classifier (`TypeTheory|Tooling|Brain|IKP|REVIEW`).
-- `.claude/skills/wiki-maintenance/tests/wiki-forest-classify.bats` — 14 fixtures.
-
-### Build
-
-- `shellcheck` clean; `bats` green (14/14). No Swift.
-
-## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 1] — 2026-07-31
-
-### Context
-
-**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
-**Phase goal:** Freeze kit half as in-repo design (layout + promote spec; coalesce deferred).
-
-### Added
-
-- `docs/specs/2026-07-31-claude-kit-half-design.md` — distribution layout, promote pipeline
-  spec, Non-Goals, handoff inventory for install/promote/coalesce/user-based migration.
+- `Sources/InductiveCasePathSyntax/BorrowedWitnessIfConfig.swift` — pure `activeFlags` condition evaluator + member walk.
+- `Tests/InductiveMacroTests/BorrowedWitnessIfConfigTests.swift` — flag set/unset unit matrix.
+- MacroTesting case for default-unset `#if false` / `#if !EMBEDDED_SWIFT` expansion.
 
 ### Changed
 
-- `docs/specs/2026-07-29-wiki-federation-split-design.md` §2a/§2c — design-scaffold status and
-  sequence pointers (install/implement still deferred).
+- `ProtocolDeclSyntax+BorrowedWitness` — `borrowedWitnessRequirements(activeFlags:)` walks active `#if` arms.
+- `BorrowedWitnessMacro.GenerationContext` — defaults `activeFlags = []` (full Swift).
 
 ### Build
 
-- Docs-only; no Swift.
+- `swift build` clean; pure evaluator suite + ifConfig MacroTesting green.
 
-## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 0] — 2026-07-31
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 1] — 2026-07-31
 
 ### Context
 
-**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
-**Phase goal:** Confirm federation baseline required for forest-ingest hardening.
+**Phase goal:** Plan-store labels for Wiki Federation match evidence (no federation implementation).
 
-### Changed
+### Fixed
 
-- Re-verified `wiki-forest-preflight.sh` (Brain / TypeTheory / Tooling present).
-- Confirmed vault `$ROOT/wiki`, canonical registry, federation scripts.
-- Installed runtime cache via `wiki-forest-sync.sh --cache-only`.
+- git-bug `3c57862` — removed false `landed:0.4.0`; phases 0–8 → `complete`; `finish-land` → `landed:0.3.21` + closed (matches annotated tag / INDEX).
 
 ### Build
 
-- No Swift; baseline only. Max origin tag at Phase 0: **0.3.21**.
+- Store hygiene only; no product code; no `plans/INDEX.md` on branch.
 
-## [User-question UX contract for all skills] — 2026-07-31
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 0] — 2026-07-31
 
 ### Context
 
-**Rule:** every `AskUserQuestion` / interview pause must minimize typing: one question,
-options + Recommended + Other + Back; harness-appropriate UI (Claude Code, CLI, Xcode).
-
-### Added
-
-- `coding-standards/references/context/03-UserQuestionUX.md` — HARD contract + harness mapping.
+**Plan series:** P0/P1 bug backlog (plan-store hygiene, BorrowedWitness `#if`, doc integrity, standards index).
+**Phase goal:** Evidence-based baseline before label or code edits.
 
 ### Changed
 
-- `plan-create` — interview is sequential option-based question bank (no free-form Group A–G batches).
-- `plan-implement`, `phase-implement`, `law-verify`, `package-standards-review`, `git-push` —
-  user pauses cite User-question UX.
-- `skill-creator` — authoring checklist requires User-question UX for any ask.
-- `AGENTS.md`, `.grok/rules/02-skills.md` — AskUserQuestion mapping updated.
-- `workflow-promote` wrap-recipe — skill-side AskUserQuestion cites the contract.
+- `plans/2026-07-31-p0-p1-bug-backlog-plan-store-hygiene-borrowedwitness-ifconfig-doc-integrity-standards-index.md` — Phase 0 checklist complete; land-truth notes for `3c57862` (false `landed:0.4.0` vs real `0.3.21` land), open `9fc4e06`/`0d38566`, still-open residual `1b00d83`.
 
 ### Build
 
-- Docs-only; markdownlint on touched files.
+- Audit-only phase; no product code.
 
 ## [plan-create default release kind is patch] — 2026-07-31
 

@@ -1,6 +1,6 @@
 ---
 name: wiki-ingest
-description: This skill should be used when asked to ingest, add, capture, or file a source — a URL, file, or note — into the project wiki or forest (pure classifier wiki-forest-classify.sh + staging write path when registry cache present), or to import existing notes into it.
+description: This skill should be used when asked to ingest, add, capture, or file a source — a URL, file, or note — into the project wiki or forest (route by concern via wiki-forest registry), or to import existing notes into it.
 ---
 
 # Wiki Ingest
@@ -35,47 +35,21 @@ Before writing to the wiki, classify the knowledge (decision D4):
 The test: *"Would a mistake without this knowledge be dangerous or embarrassing?
 → L1. Merely inconvenient? → L2."*
 
-## Forest routing (when a wiki-forest registry **cache** is present)
+## Forest routing (when a wiki-forest registry is present)
 
-**Cache path (runtime gate):** `.claude/wiki-forest/wiki-forest.json` (gitignored;
-install with `wiki-forest-sync.sh --cache-only`). Canonical-only presence is **not**
-enough — see `docs/specs/2026-07-31-forest-ingest-contracts.md`.
+If `.claude/wiki-forest/wiki-forest.json` exists (refreshed by
+`wiki-forest-sync.sh`), classify the ingest **destination wiki** by concern before
+choosing a vault namespace:
 
-### Missing cache → single-wiki fallback
-
-If the cache file is **absent**:
-
-1. Warn that forest routing is unavailable.
-2. Fall back to the **single-wiki** path: write only to `$ROOT/wiki`.
-3. Do **not** hard-fail the ingest.
-
-### Cache present → pure classifier + locked write path
-
-1. Build a short concern summary (title + tags + optional namespace hint).
-2. **Invoke** the pure classifier (do not re-encode the matrix only in prose):
-
-   ```bash
-   ROOT="$(git rev-parse --show-toplevel)"
-   DEST="$(/opt/homebrew/bin/bash \
-     "$ROOT/.claude/skills/wiki-maintenance/scripts/wiki-forest-classify.sh" \
-     --text "$SUMMARY" [--namespace "$NS"] [--tags "$TAGS"])"
-   ```
-
-3. Honor destination and **write path** (plan D6 / contracts doc):
-
-| `$DEST` | Action |
+| Concern | Destination wiki |
 |---|---|
-| `IKP` | Write to local vault `$ROOT/wiki` (as today) |
-| `TypeTheory` / `Tooling` / `Brain` | Write under `.claude/wiki-forest/staging/<Destination>/` (same layout as migrate); do **not** treat staging as live publish |
-| `REVIEW` | **No write** — report for human; stop page ops for this source |
+| Subject / type theory / optics theory | **TypeTheory** |
+| Technique / skills / agent harness / tooling | **Tooling** |
+| Cross-cutting people / hub | **Brain** |
+| Project-specific IKP design/impl | **IKP** (local vault) |
 
-Cross-wiki links use reserved prefixes (`[[TypeTheory/…]]`, `[[Tooling/…]]`,
-`[[Brain/…]]`, `[[IKP/…]]`). Concern → destination examples (classifier is source of
-truth): subject/type-theory → TypeTheory; skills/agent harness → Tooling; people/hub →
-Brain; project IKP design/impl → IKP; ambiguous → REVIEW.
-
-Contracts + fixtures:
-[`2026-07-31-forest-ingest-contracts.md`](../../../docs/specs/2026-07-31-forest-ingest-contracts.md).
+Ambiguous sources → flag for review (do not guess). Cross-wiki links use reserved
+prefixes (`[[TypeTheory/…]]`, `[[Tooling/…]]`, `[[Brain/…]]`, `[[IKP/…]]`).
 
 ## Ingest (single source)
 
@@ -88,13 +62,10 @@ references named at each step.
   [`obsidian-defuddle`](../obsidian-defuddle/SKILL.md); file path → read it; raw
   text → parse it directly.
 - Extract entities, facts, relationships, dates, and decisions.
-- Assign forest destination via `wiki-forest-classify.sh` when the cache is present
-  (Forest routing above); on `REVIEW` stop before page ops. Then assign a page
-  `type` and namespace per
+- Assign forest destination (above) then a page `type` and namespace per
   [`wiki-standards/references/schema.md`](../wiki-standards/references/schema.md)
   (5 types, **7 vault namespaces**: Optics, TypeTheory, Content, People,
-  Learning, Reference, Tooling). Never create knowledge pages at the vault root
-  of the chosen write target.
+  Learning, Reference, Tooling). Never create knowledge pages at the vault root.
 - Run the L1/L2 routing test above; stop here for anything that belongs in
   `MEMORY.md`.
 
@@ -108,11 +79,6 @@ references named at each step.
 
 ### Phase 3 — Page operations
 
-Write root is `$ROOT/wiki` for `IKP` (or missing-cache fallback). For forest
-destinations `TypeTheory` / `Tooling` / `Brain`, write under
-`.claude/wiki-forest/staging/<Destination>/` instead. On `REVIEW`, skip this phase
-for the source (no write).
-
 - **Create** new pages with every required property for their `type` (per
   [schema.md](../wiki-standards/references/schema.md)) and Obsidian syntax per
   [`obsidian-markdown`](../obsidian-markdown/SKILL.md).
@@ -125,8 +91,6 @@ for the source (no write).
   (`[[NS/Page]] -- description #tags`). A new page appends a line; a refocused page
   refreshes its description. A page with no routing line is unroutable.
 - **Add `[[cross-references]]`** between all affected pages (every page needs ≥ 1).
-- **Staging provenance (non-IKP):** when writing under staging, include brief
-  ingest provenance (source URL/path + date) so maintainer publish can audit.
 
 ### Phase 4 — Quality gate
 

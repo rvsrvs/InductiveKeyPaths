@@ -289,4 +289,79 @@ struct BorrowedWitnessExpansionTests {
             """
         }
     }
+
+    /// Default-unset expansion: `#if false` members absent; `#if !EMBEDDED_SWIFT` members present.
+    @Test
+    // swiftlint:disable:next function_body_length
+    func borrowedWitness_ifConfig_defaultUnset_filtersInactiveArms() {
+        assertMacro {
+            """
+            @BorrowedWitness
+            protocol GatedMembers {
+            #if false
+                var hidden: Int { get }
+            #endif
+            #if !EMBEDDED_SWIFT
+                var componentKeyPaths: [String] { get }
+            #endif
+                var name: String { get }
+            }
+            """
+        } expansion: {
+            """
+            protocol GatedMembers {
+            #if false
+                var hidden: Int { get }
+            #endif
+            #if !EMBEDDED_SWIFT
+                var componentKeyPaths: [String] { get }
+            #endif
+                var name: String { get }
+            }
+
+            struct GatedMembersVTable {
+                let componentKeyPaths: (UnsafeRawPointer) -> [String]
+                let name: (UnsafeRawPointer) -> String
+            }
+
+            struct BorrowedGatedMembers: ~Copyable, ~Escapable {
+                private let _ptr: UnsafeRawPointer
+                private let _vtable: GatedMembersVTable
+
+                @_lifetime(borrow _ptr)
+                init(_ptr: UnsafeRawPointer, _vtable: GatedMembersVTable) {
+                    self._ptr = _ptr
+                    self._vtable = _vtable
+                }
+
+                var componentKeyPaths: [String] {
+                    _vtable.componentKeyPaths(_ptr)
+                }
+                var name: String {
+                    _vtable.name(_ptr)
+                }
+            }
+
+            extension GatedMembers {
+                func withBorrowedWitness<R>(_ body: (borrowing BorrowedGatedMembers) -> R) -> R {
+                    withUnsafePointer(to: self) { ptr in
+                        let vtable = GatedMembersVTable(
+                        componentKeyPaths: {
+                            UnsafePointer<Self>(OpaquePointer($0)).pointee.componentKeyPaths
+                        },
+                        name: {
+                            UnsafePointer<Self>(OpaquePointer($0)).pointee.name
+                        }
+                        )
+                        let bw = BorrowedGatedMembers(
+                            _ptr: UnsafeRawPointer(ptr),
+                            _vtable: vtable
+                        )
+                        return body(bw)
+                    }
+                }
+            }
+            """
+        }
+    }
 }

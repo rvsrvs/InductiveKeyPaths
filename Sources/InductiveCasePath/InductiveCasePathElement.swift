@@ -20,10 +20,17 @@ public protocol CasePathOperations<Root, Value> {
     associatedtype Root
     associatedtype Value
 
-    /// Not `#if !EMBEDDED_SWIFT`-gated: the `@BorrowedWitness` macro does not evaluate `#if`, so a gated
-    /// member would drop from the generated vtable in every build. The gate for the `[String]` normal
-    /// form lives on the base `ComponentPathReflecting` requirement and the concrete witnesses/algebra.
-    var componentKeyPaths: [String] { get }
+    #if !EMBEDDED_SWIFT
+        /// Cut-eliminated component path names (heap `[String]` normal form).
+        ///
+        /// Restated so the ``BorrowedWitness`` vtable still sees the member. Gated like the heap
+        /// normal form elsewhere; safe now that `@BorrowedWitness` evaluates `#if` via the pure
+        /// `activeFlags` evaluator. (`CasePathOperations` does not refine `ComponentPathReflecting`
+        /// but uses the same restatement gate as the KeyPath ops protocols.)
+        var componentKeyPaths: [String] {
+            get
+        }
+    #endif
 
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveCasePath.Match { get }
