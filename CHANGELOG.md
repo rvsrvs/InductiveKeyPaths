@@ -1,5 +1,22 @@
 # Changelog
 
+## [Plan 2026-07-31-claude-md-context-rightsizing — projection fix] — 2026-07-30
+
+### Context
+
+**Bug:** regenerating a SOURCE=gitbug plan via plan-project.sh wiped non-phase authoring content (Overview, Decision Log, …) because import only stored phase comments and the projector never re-emitted the create-message preamble. Body checklist bullets also stayed `[ ]` after phases completed.
+
+### Changed
+
+- `.claude/scripts/plan-import.sh` — stores pre-phase preamble as the plan-bug create-message body.
+- `.claude/scripts/plan-project.sh` — re-emits create-message preamble; rewrites phase body checklist markers from status labels.
+- `.claude/scripts/tests/plan-project.bats` / `plan-import.bats` — preamble + body-checklist fixtures.
+- `plans/2026-07-31-claude-md-context-rightsizing.md` — re-projected with preamble + complete checklists.
+
+### Build
+
+- plan-project.bats 18/18; plan-import.bats 25/25.
+
 ## [Plan 2026-07-31-claude-md-context-rightsizing — Phase 3] — 2026-07-30
 
 ### Context

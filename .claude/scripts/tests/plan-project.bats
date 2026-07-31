@@ -238,6 +238,41 @@ build_fixture_dag() {
     [[ "$md" == *"| docs | [!] blocked |"* ]]
 }
 
+@test "plan projection re-emits create-message preamble (non-phase authoring)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "Preamble plan" \
+        --type tooling --release patch --body $'## Overview\n\nKeep this prose.\n\n## Decision Log\n\nD1 stays.')"
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node phase-0 \
+        --body $'## Phase 0\n\n- [ ] do thing'
+    md="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    [[ "$md" == *"## Overview"* ]]
+    [[ "$md" == *"Keep this prose."* ]]
+    [[ "$md" == *"## Decision Log"* ]]
+    [[ "$md" == *"D1 stays."* ]]
+    # Preamble appears before the glance table.
+    ov="$(grep -n '^## Overview$' <<<"$md" | head -1 | cut -d: -f1)"
+    gl="$(grep -n '^## Phases at a Glance$' <<<"$md" | head -1 | cut -d: -f1)"
+    [ -n "$ov" ] && [ -n "$gl" ] && [ "$ov" -lt "$gl" ]
+}
+
+@test "phase body checklist bullets track status labels" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "Checklist plan" \
+        --type tooling --release patch --body "overview")"
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node phase-0 \
+        --body $'Goal.\n\n- [ ] step one\n- [ ] step two'
+    "$BREW_BASH" "$PLANBUG" phase-status --plan "$id" --node phase-0 --state complete
+    md="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    # Stored body still has [ ] in the bug; projection rewrites to [x].
+    [[ "$md" == *"- [x] step one"* ]]
+    [[ "$md" == *"- [x] step two"* ]]
+    [[ "$md" != *"- [ ] step"* ]]
+}
+
 # =========================================================================
 # index row shape — version/tag derived from landed: (D7)
 # =========================================================================

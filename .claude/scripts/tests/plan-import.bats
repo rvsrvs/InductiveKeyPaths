@@ -168,6 +168,75 @@ plan_id_for() {
 # import creates a plan-bug with the expected labels + phase nodes + states
 # =========================================================================
 
+@test "plan_preamble captures content before the first ## Phase heading" {
+    # shellcheck source=/dev/null
+    source "$IMPORT"
+    f="$(mktemp)"
+    cat >"$f" <<'MD'
+# Title
+
+> **Release:** patch
+
+## Overview
+
+Keep me.
+
+## Phases at a Glance
+
+| Phase | Status |
+|---|---|
+| 0 | open |
+
+## Decision Log
+
+D1 stays.
+
+## Phase 0 — Go
+
+- [ ] x
+MD
+    pre="$(plan_preamble "$f")"
+    rm -f "$f"
+    # Projector owns H1 / Release / Phases-at-a-Glance — preamble must not duplicate them.
+    [[ "$pre" != *"# Title"* ]]
+    [[ "$pre" != *"**Release:**"* ]]
+    [[ "$pre" != *"Phases at a Glance"* ]]
+    [[ "$pre" == *"## Overview"* ]]
+    [[ "$pre" == *"Keep me."* ]]
+    [[ "$pre" == *"## Decision Log"* ]]
+    [[ "$pre" == *"D1 stays."* ]]
+    [[ "$pre" != *"## Phase 0"* ]]
+    [[ "$pre" != *"- [ ] x"* ]]
+}
+
+@test "import stores pre-phase preamble as the plan-bug create-message" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# Preamble fixture
+
+> **Release:** patch
+> **Type:** tooling
+
+## Overview
+
+Decision Log lives here.
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] go
+MD
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
+    msg="$(git bug bug show "$id" --format json | jq -r '.comments[0].message')"
+    teardown_repo
+    [ -n "$id" ]
+    [[ "$msg" == *"## Overview"* ]]
+    [[ "$msg" == *"Decision Log lives here."* ]]
+    [[ "$msg" != *"## Phase 0"* ]]
+}
+
 @test "import creates a plan-bug with kind:plan/slug/type/release and per-phase state labels" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
