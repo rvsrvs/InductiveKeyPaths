@@ -59,6 +59,9 @@ set -euo pipefail
 #   TAGGED=<X.Y.Z>                 (on success — the tag pushed)
 #   CORRECTION_BRANCH=<name>       (only on DRIFT — the prepared correction branch)
 #   INDEX_FILL=…                  (from plan-index-fill-on-land.sh when run)
+#   PLAN_BUG_CLOSED=<id>          (finish-land succeeded; bug 60ad96f)
+#   PLAN_BUG_CLOSE_SKIPPED=…      (no git-bug / no plan-bug; hermetic or pre-import)
+#   PLAN_BUG_CLOSE_FAILED=<id>    (finish-land failed; tag still live)
 #   STATUS=tagged|drift-correction
 #
 # Exit codes:
@@ -77,6 +80,9 @@ TAG_RELEASE="$GHPRM/tag-release.sh"
 FINAL_TAG="$GHPRM/plan-final-tag.sh"
 CUTOVER="$SCRIPTS/plan-cutover.sh"
 INDEX_FILL="$SCRIPTS/plan-index-fill-on-land.sh"
+PLANBUG="$SCRIPTS/plan-bug.sh"
+RESOLVE="$SCRIPTS/plan-resolve.sh"
+IMPORT="$SCRIPTS/plan-import.sh"
 
 # Wall-clock bound (seconds) for the best-effort land-time cutover (D6). The
 # git-bug 0.10.1 (bleve) read/import path can deadlock and hang at 0% CPU with no
@@ -321,6 +327,60 @@ tag_actual() {
     return $rc
 }
 
+# finish_plan_bug_at_land <version> — stamp landed: + close the plan-bug after the
+# annotated tag is already pushed (bug 60ad96f). Best-effort / NON-BLOCKING like
+# cutover: the release has landed; a git-bug wedge must not fail STATUS=tagged.
+# Hermetic tests without git-bug skip cleanly (PLAN_BUG_CLOSE_SKIPPED=no-gitbug).
+finish_plan_bug_at_land() {
+    local ver="$1" resolve_out src bug_id finish_out finish_rc=0 ltb
+    if ! command -v git-bug >/dev/null 2>&1 && ! git bug version >/dev/null 2>&1; then
+        echo "PLAN_BUG_CLOSE_SKIPPED=no-gitbug"
+        return 0
+    fi
+    if [[ ! -x "$PLANBUG" && ! -f "$PLANBUG" ]]; then
+        echo "Warning: plan-bug.sh missing; plan-bug not closed after tag." >&2
+        echo "PLAN_BUG_CLOSE_SKIPPED=no-plan-bug-sh"
+        return 0
+    fi
+    resolve_out="$(bash "$RESOLVE" "$PLAN" 2>/dev/null || true)"
+    src="$(printf '%s\n' "$resolve_out" | sed -n 's/^SOURCE=//p')"
+    bug_id="$(printf '%s\n' "$resolve_out" | sed -n 's/^PLAN_BUG_ID=//p')"
+    # Early-import may not exist yet if cutover timed out — import this one plan.
+    if [[ "$src" != "gitbug" || -z "$bug_id" ]]; then
+        local plan_file="$REPO/plans/${PLAN}.md"
+        if [[ -f "$plan_file" && -f "$IMPORT" ]]; then
+            ltb="$(land_timeout_bin)"
+            if [[ -n "$ltb" ]]; then
+                "$ltb" "${LAND_CUTOVER_TIMEOUT}" bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || true
+            else
+                bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || true
+            fi
+            resolve_out="$(bash "$RESOLVE" "$PLAN" 2>/dev/null || true)"
+            src="$(printf '%s\n' "$resolve_out" | sed -n 's/^SOURCE=//p')"
+            bug_id="$(printf '%s\n' "$resolve_out" | sed -n 's/^PLAN_BUG_ID=//p')"
+        fi
+    fi
+    if [[ "$src" != "gitbug" || -z "$bug_id" ]]; then
+        echo "Warning: plan-bug for '${PLAN}' not in store after land; cannot stamp landed:/close (SOURCE=${src:-?}). Run plan-import + plan-bug finish-land by hand." >&2
+        echo "PLAN_BUG_CLOSE_SKIPPED=no-plan-bug"
+        return 0
+    fi
+    finish_out="$(bash "$PLANBUG" finish-land --plan "$bug_id" --version "$ver" 2>&1)" || finish_rc=$?
+    if [[ "$finish_rc" -ne 0 ]]; then
+        echo "Warning: plan-bug finish-land failed for ${PLAN} (${bug_id:0:7}) version ${ver} (rc=${finish_rc}); tag is live. Recovery: bash .claude/scripts/plan-bug.sh finish-land --plan ${bug_id} --version ${ver}" >&2
+        printf '%s\n' "$finish_out" | sed 's/^/  /' >&2 || true
+        echo "PLAN_BUG_CLOSE_FAILED=${bug_id}"
+        return 0
+    fi
+    # Forward machine-readable lines from finish-land.
+    while IFS= read -r line; do
+        case "$line" in
+            PLAN_BUG_CLOSED=* | LANDED=*) printf '%s\n' "$line" ;;
+        esac
+    done <<<"$finish_out"
+    return 0
+}
+
 # run_index_fill <version> — post-merge INDEX fill + correction PR (D6/D7).
 # Best-effort: never fails the land path (tag is already pushed). --no-index-fill
 # skips entirely. Network is live by default; tests use --no-index-fill or the
@@ -386,6 +446,8 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
             echo "Warning: land-time cutover exited ${cutover_rc} (round-trip drift or import error); the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
         fi
     fi
+    # Store-side land half (60ad96f): stamp landed: + close after tag (best-effort).
+    finish_plan_bug_at_land "$ACTUAL"
     # INDEX fill runs even if cutover timed out / failed (must not skip fill).
     run_index_fill "$ACTUAL"
     echo "STATUS=tagged"
@@ -414,6 +476,8 @@ tag_actual || {
     echo "Error: tag-release.sh failed to push the tag ref for $ACTUAL (drift path)" >&2
     exit 1
 }
+# Store-side land half on drift path too (60ad96f).
+finish_plan_bug_at_land "$ACTUAL"
 # INDEX fill for ACTUAL (separate index-fill/* PR; does not push master).
 run_index_fill "$ACTUAL"
 echo "CORRECTION_BRANCH=${correction_branch}"

@@ -2,7 +2,7 @@
 # when: you must MUTATE plan/phase state in the git-bug CRDT DAG — create a plan-bug, add a
 #   phase node, flip a phase's status label, or run the land op — rather than reading it
 #   (plan-project.sh is the read path).
-# usage: plan-bug.sh {new|phase-add|phase-status|land} [args…]   (all writes run under the store flock)
+# usage: plan-bug.sh {new|phase-add|phase-status|land|finish-land} [args…]   (all writes run under the store flock)
 # approved: yes
 # plan-bug.sh — the WRITE path over git-bug for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 2).
@@ -16,8 +16,9 @@
 #   phase-add    — add a phase-node comment + its phase/<slug>:not-started label
 #   phase-status — flip a phase's status label (pure label op, per-phase)
 #   land         — compute + tag the release, stamp landed:, close the bug
+#   finish-land  — stamp landed:<version> (if missing) + close the bug (no tag push)
 #
-# All four are deterministic mechanism (the Repeatable-process principle): the
+# All five are deterministic mechanism (the Repeatable-process principle): the
 # label/header grammar is delegated to plan-labels.sh, and version computation
 # to next-version.sh / tag-release.sh — this script owns only the git-bug
 # orchestration, never a second copy of a grammar or the versioning rule.
@@ -61,6 +62,13 @@
 #         NOTE: the actual `git tag` runs wherever this is invoked; the plan
 #         wires the call onto the master-merge path (Phase 5), never a worktree
 #         branch — this script performs only the mechanism.
+#
+#   plan-bug.sh finish-land --plan <id> --version <X.Y.Z>
+#       → the post-tag half of land (bug 60ad96f): stamps landed:<X.Y.Z> when the
+#         plan-bug does not already carry a landed: label, then closes the bug via
+#         the same timeout-guarded close_plan_bug path as `land`. Does NOT tag or
+#         push — plan-tag-on-merge.sh already pushed the annotated tag. Idempotent:
+#         already-landed + already-closed is a no-op success.
 #
 # Exit: 0 on success; 1 on bad arguments or a failed git-bug / version step.
 
@@ -345,6 +353,50 @@ cmd_land() {
     printf 'LANDED=%s\n' "$version"
 }
 
+# --- finish-land ------------------------------------------------------------
+# Post-tag stamp+close for the bot land path (plan-tag-on-merge). Tag push is
+# already done; this is the store-side half of land so landed: never re-accumulates
+# as open (60ad96f).
+cmd_finish_land() {
+    local id="" version=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --plan) id="${2:-}" && shift 2 ;;
+            --version) version="${2:-}" && shift 2 ;;
+            *) die "finish-land: unknown argument '$1'" ;;
+        esac
+    done
+    [[ -n "$id" ]] || die "finish-land: --plan is required"
+    [[ -n "$version" ]] || die "finish-land: --version is required"
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+        die "finish-land: --version must be X.Y.Z (got '$version')"
+
+    # Assert kind:plan (never finish-land a real defect bug).
+    git bug bug show "$id" --format json |
+        jq -e 'any(.labels[]?; . == "kind:plan")' >/dev/null ||
+        die "finish-land: bug $id is not a kind:plan bug"
+
+    local existing
+    existing="$(git bug bug show "$id" --format json |
+        jq -r '[.labels[]? | select(startswith("landed:"))] | first // empty')"
+    if [[ -z "$existing" ]]; then
+        local landed_label
+        landed_label="$(bash "$LABELS" emit landed "$version")" ||
+            die "finish-land: bad version '$version'"
+        with_gitbug_lock git bug bug label new "$id" "$landed_label" ||
+            die "finish-land: stamping landed: failed"
+    fi
+
+    close_plan_bug "$id" ||
+        die "finish-land: closing the plan-bug failed (re-run finish-land to resume the close)"
+    printf 'PLAN_BUG_CLOSED=%s\n' "$id"
+    if [[ -z "$existing" ]]; then
+        printf 'LANDED=%s\n' "$version"
+    else
+        printf 'LANDED=%s\n' "${existing#landed:}"
+    fi
+}
+
 main() {
     local sub="${1:-}"
     shift || true
@@ -357,12 +409,13 @@ main() {
         phase-add) with_store_lock cmd_phase_add "$@" ;;
         phase-status) with_store_lock cmd_phase_status "$@" ;;
         land) with_store_lock cmd_land "$@" ;;
+        finish-land) with_store_lock cmd_finish_land "$@" ;;
         "" | -h | --help)
-            sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,70p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
         *)
-            die "unknown subcommand '$sub' (expected: new|phase-add|phase-status|land)"
+            die "unknown subcommand '$sub' (expected: new|phase-add|phase-status|land|finish-land)"
             ;;
     esac
 }

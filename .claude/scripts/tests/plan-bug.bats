@@ -266,3 +266,40 @@ labels_of() {
     teardown_repo
     [ "$status" -eq 1 ]
 }
+
+# finish-land — post-tag stamp+close (bug 60ad96f); no tag push
+@test "finish-land stamps landed: and closes an open plan-bug" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    out="$(bash "$SCRIPT" finish-land --plan "$id" --version 0.3.20)"
+    labels="$(labels_of "$id")"
+    st="$(git bug bug show "$id" --field status)"
+    teardown_repo
+    [[ "$out" == *"PLAN_BUG_CLOSED=$id"* ]]
+    [[ "$out" == *"LANDED=0.3.20"* ]]
+    [[ "$labels" == *"landed:0.3.20"* ]]
+    [ "$st" = "closed" ]
+}
+
+@test "finish-land is idempotent when already landed and closed" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    bash "$SCRIPT" finish-land --plan "$id" --version 0.3.20 >/dev/null
+    out="$(bash "$SCRIPT" finish-land --plan "$id" --version 0.3.20)"
+    st="$(git bug bug show "$id" --field status)"
+    teardown_repo
+    [[ "$out" == *"PLAN_BUG_CLOSED=$id"* ]]
+    [[ "$out" == *"LANDED=0.3.20"* ]]
+    [ "$st" = "closed" ]
+}
+
+@test "finish-land rejects a non-X.Y.Z version" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(bash "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
+    run bash "$SCRIPT" finish-land --plan "$id" --version not-a-version
+    teardown_repo
+    [ "$status" -eq 1 ]
+}

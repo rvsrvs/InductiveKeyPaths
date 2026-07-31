@@ -1,5 +1,23 @@
 # Changelog
 
+## [plan-tag-on-merge finish-land] — 2026-07-31
+
+### Context
+
+**Bug:** `60ad96f` — land path did not close the plan-bug after tagging, so finished plans could re-accumulate as open.
+
+### Added
+
+- `.claude/scripts/plan-bug.sh` `finish-land` — post-tag stamp `landed:<X.Y.Z>` (if missing) + timeout-guarded close (no tag push).
+
+### Changed
+
+- `.claude/scripts/plan-tag-on-merge.sh` — after a successful tag (match and drift paths), calls `finish_plan_bug_at_land` (resolve → optional one-plan import → `finish-land`); best-effort so a store wedge never fails `STATUS=tagged`.
+
+### Build
+
+- `plan-bug.bats` 20/20; `plan-tag-on-merge.bats` 12/12.
+
 ## [Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening — Phase 6] — 2026-07-30
 
 ### Context
