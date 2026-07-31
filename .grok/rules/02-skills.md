@@ -62,7 +62,7 @@ When a skill says `BuildProject`, `XcodeRefreshCodeIssuesInFile`, or `AskUserQue
 |---|---|
 | `BuildProject` | `swift build` (clean = zero warnings) |
 | `XcodeRefreshCodeIssuesInFile` | targeted `swift build --target …` or full `swift build` |
-| `AskUserQuestion` | ask the user in chat (or Grok’s question UI if available) |
+| `AskUserQuestion` | **User-question UX** (HARD — `coding-standards` → `references/context/03-UserQuestionUX.md`): one question; options with **(Recommended)**; always **Other**; multi-step **← Back**. Prefer Grok question UI if available; else numbered options in chat. Never free-form multi-question batches |
 | Claude `Task` / scout subagent | Grok `spawn_subagent` (read-only explore/plan when appropriate) |
 | Claude `Workflow` by name | Grok `workflow` tool with the same `name` + `.grok/workflows/<name>.rhai` |
 | `parallel-agents` / `for-each` | follow those skills; map fan-out to Grok subagents |

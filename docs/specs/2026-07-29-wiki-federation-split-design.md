@@ -35,7 +35,14 @@ kind) is also currently **siloed** inside this one project's wiki and should be 
 
 Two halves, one organizing principle — **code pins; knowledge flows** — realized as follows.
 
-### 2a. Kit half (DEFERRED)
+### 2a. Kit half (DESIGN SCAFFOLD — install deferred)
+
+> **Status (2026-07-31):** In-repo design scaffold owned by plan
+> `2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills`. Canonical detail:
+> `docs/specs/2026-07-31-claude-kit-half-design.md`. Machine-wide install, `skill promote`
+> **implementation**, full skill-set coalescing, and user-based migration remain **deferred**
+> (handoff inventory in that doc). Project-local `.claude/` stays authoritative until a later
+> install plan revises standing law.
 
 - **Distribution:** a general kit repo checked out at **`~/.claude`** (global-latest; updated by
   `git pull`) + a per-project **`<project>/.claude`** overlay. Claude Code natively merges both
@@ -48,9 +55,11 @@ Two halves, one organizing principle — **code pins; knowledge flows** — real
 - **Skill-set coalescing:** ~51 skills collapse to ~22 "skill sets" — one skill, subcommands
   chosen by an **explicit arg** and dispatched by a **deterministic route script** (e.g.
   `/plan create|review|implement|archive|brainstorm|lifecycle`). One WHEN description per set.
+  **Full coalesce deferred** (scaffold/mark only this land).
 - **Promotion (third transform axis):** `skill-review` (detect general-enough) → **`skill promote`**
   (project → `~/.claude`, generalizing project vocabulary into the config interface as it lifts) →
   kit review. Vocabulary extraction is incremental at promotion time, not a big-bang pass.
+  **`skill promote` is docs/spec only this land** — implement later.
 - **Enabling interface:** generic kit skills read project vocabulary (namespaces, reference docs,
   acceptance-criteria preference, numbering specifics) from a **`PROJECT.md`-driven config**.
 
@@ -84,9 +93,17 @@ subject ↔ TypeTheory.
 
 ### 2c. Sequence
 
-1. **Plan #1 — Brain hub + TypeTheory + Tooling wikis + four-way vault split + resolver** *(this spec)*
-2. Forest fan-out (further topic wikis as they arise)
+1. **Plan #1 — Brain hub + TypeTheory + Tooling wikis + four-way vault split + resolver** *(landed
+   as `2026-07-30-wiki-federation-split-design` / **0.3.21**)*
+2. Forest fan-out (further topic wikis as they arise) — still open
 3. Kit half: two-layer `~/.claude` + coalescing + `skill promote` (Tooling wiki pairs with it)
+   - **Design scaffold** for layout + promote **spec** + deferred coalesce: plan
+     `2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills` →
+     `docs/specs/2026-07-31-claude-kit-half-design.md`
+   - **Install / promote implement / full coalesce / user-based migration:** later plan(s)
+     (handoff inventory in the kit-half design doc)
+4. Same plan product track: **forest-ingest hardening** (pure classifier + staging write path) —
+   contracts in `docs/specs/2026-07-31-forest-ingest-contracts.md`
 
 ---
 

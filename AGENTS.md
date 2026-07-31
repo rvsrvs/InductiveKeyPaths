@@ -142,7 +142,7 @@ not skip the gate:
 |---|---|
 | `BuildProject` | `swift build` (clean build = zero warnings) |
 | `XcodeRefreshCodeIssuesInFile` | targeted `swift build --target …` or full `swift build` |
-| `AskUserQuestion` | ask the user in chat |
+| `AskUserQuestion` | **User-question UX** (HARD): one question at a time; labelled options; mark **(Recommended)**; always **Other**; multi-step interviews include **← Back** / Cancel. Claude Code → native `AskUserQuestion`; CLI/Grok → same option list in chat; Xcode/GUI → host picker if available. Never free-form multi-question batches. Canonical: `coding-standards` → `references/context/03-UserQuestionUX.md` |
 | `Task` / scout subagent | your tool's subagent mechanism |
 
 ---
@@ -235,7 +235,7 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
 | `wiki-standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |
-| `wiki-ingest` | Ingest a URL/file/note into the wiki, or import existing notes into it |
+| `wiki-ingest` | Ingest a URL/file/note into the wiki/forest (classifier + staging write path), or import notes |
 | `wiki-query` | Answer a question from wiki knowledge via two-stage hub-index routing |
 | `wiki-lint` | Lint, prune, health-check, or report status of the wiki |
 | `wiki-maintenance` | Publish/push the wiki to GitHub; sync GitHub root hyphen slugs |
