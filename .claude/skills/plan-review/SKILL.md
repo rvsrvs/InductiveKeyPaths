@@ -48,11 +48,19 @@ If the argument is omitted, use the most recent un-landed plan in `plans/INDEX.m
 
 ## Invoke the workflow
 
-Launch by name through the `Workflow` tool, passing the plan id and the absolute plan path:
+**Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
-```text
-Workflow({name: 'plan-review', args: {plan: PLAN, planFile: '<REPO>/plans/<PLAN_FILE>'}})
+```bash
+HARNESS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/detect-agent-harness.sh" --print) \
+  || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
+
+| Host | Require | Invoke |
+|---|---|---|
+| `claude` | `.claude/workflows/plan-review.js` | Claude `Workflow` tool: `Workflow({name: 'plan-review', args: {plan: PLAN, planFile: '…'}})` |
+| `grok` | `.grok/workflows/plan-review.rhai` | Grok `workflow` tool: `{name: 'plan-review', args: {plan: PLAN, planFile: '…'}}` |
+
+Missing file for host → fail-closed (do not hand-roll subagents when a port exists).
 
 Print the workflow run ID after launch so the user can `--resume` if the session is
 interrupted.

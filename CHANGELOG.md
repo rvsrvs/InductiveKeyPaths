@@ -1,5 +1,51 @@
 # Changelog
 
+## [Plan 2026-07-31-claude-workflow-uplift-to-grok-workflows · Phases 0–6] — 2026-07-31
+
+### Context
+
+**Plan series:** Dual-runtime workflow parity (Claude JS + Grok Rhai).
+**Phase goal:** Port four workflows, dual-dispatch skills, Rhai policy gate, design bugs.
+
+### Added
+
+- `.grok/workflows/{plan-review,plan-implement,skill-review,wiki-audit}.rhai` + `README.md` contract
+- `.claude/scripts/detect-agent-harness.sh` + bats
+- `.claude/skills/wiki-audit/SKILL.md` thin dual-dispatch wrapper
+- Policy facet: `.rhai` only under `.grok/workflows/` (script check + PreToolUse)
+
+### Changed
+
+- Dual-dispatch in `plan-review`, `plan-implement`, `skill-review` skills
+- `.grok/rules/02-skills.md` workflow dual-dispatch section
+
+### Fixed
+
+- Design bugs filed (open): `1c58df1`, `bf48815`, `698784c`; kind-taxonomy eval `e0a4d80`; `f38d50b` still open
+
+### Build
+
+- Rhai `validate_only` smoke green for all four; detect/policy bats green
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 6] — 2026-07-31
+
+### Context
+
+**Phase goal:** Exports audit — Fixed entries recorded; no public API / skill surface churn.
+
+### Changed
+
+- Plan checklist Phase 6 complete (N/A for DocC/skills/Evolution/context-review).
+
+### Build
+
+- N/A this phase (docs bookkeeping only).
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 5] — 2026-07-31
+
+### Context
+
+**Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
 ## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 6] — 2026-07-31
 
 ### Context
@@ -41,6 +87,22 @@
 
 ### Added
 
+- `.claude/scripts/check-doc-links.sh` — GFM-ish fragment validation; separate bare-mention pass (`CHECK_DOC_BARE=1`); smarter path resolve.
+- `.claude/skills/plan-archive/SKILL.md` — fragment slug align for gitbug grammar heading.
+
+### Fixed
+
+- git-bug `0d38566` closed.
+
+### Build
+
+- Full tree green under default checker; bats 12/12.
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 4] — 2026-07-31
+
+### Context
+
+**Phase goal:** Mechanical coding-standards hierarchy README completeness; reconcile residual `1b00d83`.
 - `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
 
 ### Fixed
@@ -58,6 +120,35 @@
 **Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
 
 ### Fixed
+
+- `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
+
+### Fixed
+
+- git-bug `1b00d83` closed as residual process gap (flat 17/18 obsolete post-0.3.14).
+
+### Build
+
+- bats 4/4; live tree clean under checker.
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 3] — 2026-07-31
+
+### Context
+
+**Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
+
+### Fixed
+
+- `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
+- git-bug `9fc4e06` closed.
+
+### Build
+
+- `swift build` clean with gated ops protocols.
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 2] — 2026-07-31
+
+### Context
 
 - `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
 - git-bug `9fc4e06` closed.

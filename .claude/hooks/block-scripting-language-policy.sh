@@ -8,6 +8,8 @@
 #
 #   (b) JavaScript is harness-only — an Edit/Write to a `.js` file outside
 #       `.claude/workflows/` is denied.
+#   (b2) Rhai is Grok-harness-only — an Edit/Write to a `.rhai` file outside
+#       `.grok/workflows/` is denied.
 #   (c) no other interpreters — a Bash command invoking `python`/`python3`/`perl`
 #       as a command is denied.
 #   (d) brew bash-5 only for project shell logic — deny bare `bash`, `/bin/bash`,
@@ -44,6 +46,10 @@ case "$tool" in
             # shellcheck disable=SC2016  # backticks are literal Markdown in the deny
             # reason string, not command substitution; single quotes are intentional.
             deny 'JavaScript is harness-only in this project. A `.js` file is permitted only under `.claude/workflows/` (Workflow-tool harness code). Mechanism scripting is bash-5 only. If this is genuinely required, request a governance/ exception — do not write a non-harness `.js`. See references/workflow/01-WorkflowRouteDiscipline.md § JavaScript Is Harness-Only.'
+        fi
+        if [[ "$fp" == *.rhai && "$fp" != *.grok/workflows/*.rhai ]]; then
+            # shellcheck disable=SC2016
+            deny 'Rhai is Grok-harness-only in this project. A `.rhai` file is permitted only under `.grok/workflows/` (Grok Build workflow tool). Mechanism scripting is bash-5 only. If this is genuinely required, request a governance/ exception.'
         fi
         exit 0
         ;;

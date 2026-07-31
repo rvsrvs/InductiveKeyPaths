@@ -39,6 +39,21 @@ Same pattern for commands: read `.claude/commands/<name>.md` and execute its ins
 | Optic laws | `law-verify` |
 | Wiki notes under `wiki/` | `obsidian-markdown` (+ `wiki` command, `obsidian-cli` if needed) |
 
+## Workflow dual-dispatch (Claude JS vs Grok Rhai)
+
+Project workflows are dual-runtime. Contract: `.grok/workflows/README.md`.
+
+| Host | Scripts | Tool |
+|---|---|---|
+| Claude Code | `.claude/workflows/<name>.js` | Claude `Workflow` |
+| Grok Build | `.grok/workflows/<name>.rhai` | Grok `workflow` |
+
+Detect: `.claude/scripts/detect-agent-harness.sh` (or `AGENT_HARNESS=claude|grok`).
+
+Named ports: `plan-review`, `plan-implement`, `skill-review`, `wiki-audit` (same `meta.name`).
+
+Skills `plan-review`, `plan-implement`, `skill-review` (`--deep`), and `wiki-audit` include dual-dispatch steps. Prefer the Rhai port on Grok — do not hand-roll subagents when `.rhai` exists.
+
 ## Skill steps that name Claude-only tools
 
 When a skill says `BuildProject`, `XcodeRefreshCodeIssuesInFile`, or `AskUserQuestion`:
@@ -49,6 +64,7 @@ When a skill says `BuildProject`, `XcodeRefreshCodeIssuesInFile`, or `AskUserQue
 | `XcodeRefreshCodeIssuesInFile` | targeted `swift build --target …` or full `swift build` |
 | `AskUserQuestion` | ask the user in chat (or Grok’s question UI if available) |
 | Claude `Task` / scout subagent | Grok `spawn_subagent` (read-only explore/plan when appropriate) |
+| Claude `Workflow` by name | Grok `workflow` tool with the same `name` + `.grok/workflows/<name>.rhai` |
 | `parallel-agents` / `for-each` | follow those skills; map fan-out to Grok subagents |
 
 Do not skip skill gates (build, review, format, checklist, CHANGELOG, commit) because a tool name differs.

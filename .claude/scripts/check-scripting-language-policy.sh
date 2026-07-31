@@ -8,12 +8,14 @@ set -euo pipefail
 # check-scripting-language-policy.sh — the deterministic scripting-language-policy
 # guard (Plan 2026-07-30-coding-standards-split, Phase 11 / D5).
 #
-# One policy, three facets, enforced over a set of files:
+# One policy, four facets, enforced over a set of files:
 #   (a) bash-5 shebang — every tracked shell script (a *.sh, or an extension-less
 #       file whose first line is a shebang naming bash/sh) MUST start with the brew
 #       bash-5 shebang `#!/opt/homebrew/bin/bash`. Stock /bin/bash is 3.2.
 #   (b) JavaScript is harness-only — a tracked `.js` file is permitted ONLY under
 #       `.claude/workflows/`. Any other `.js` fails.
+#   (b2) Rhai is Grok-harness-only — a tracked `.rhai` file is permitted ONLY under
+#       `.grok/workflows/` (Grok Build workflow tool). Any other `.rhai` fails.
 #   (c) no other interpreters — a tracked `.py` or `.pl` fails. The interpreter set
 #       is a single array (EXTRA_INTERP) so the guard extends to Ruby etc. later.
 #
@@ -96,6 +98,13 @@ for f in "${files[@]}"; do
             # Facet (b): JavaScript is harness-only.
             if [[ "$f" != .claude/workflows/*.js ]]; then
                 fail "JavaScript is harness-only — '$f' is outside .claude/workflows/. JS is permitted only for Workflow-tool harness code; request a governance/ exception (see references/workflow/01-WorkflowRouteDiscipline.md § JavaScript Is Harness-Only)."
+            fi
+            continue
+            ;;
+        *.rhai)
+            # Facet (b2): Rhai is Grok-harness-only.
+            if [[ "$f" != .grok/workflows/*.rhai ]]; then
+                fail "Rhai is Grok-harness-only — '$f' is outside .grok/workflows/. .rhai is permitted only for Grok Build workflow scripts; request a governance/ exception if genuinely required."
             fi
             continue
             ;;

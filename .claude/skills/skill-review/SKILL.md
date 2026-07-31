@@ -34,12 +34,18 @@ Report the agent's verdict and recommendation table.
 ## Deep mode (--deep)
 
 When invoked with `--deep`, resolve the target to a skill name or `SKILL.md` path, then
-invoke the `Workflow` tool (a built-in Claude Code primitive that runs `.claude/workflows/*.js`
-scripts):
+**dual-dispatch** the `skill-review` workflow (contract: `.grok/workflows/README.md`):
 
-```text
-Workflow({name: 'skill-review', args: {target: '<skill name or SKILL.md path>'}})
+```bash
+HARNESS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/detect-agent-harness.sh" --print)
 ```
+
+| Host | Require | Invoke |
+|---|---|---|
+| `claude` | `.claude/workflows/skill-review.js` | Claude `Workflow` tool |
+| `grok` | `.grok/workflows/skill-review.rhai` | Grok `workflow` tool |
+
+Args: `{ target: '<skill name or SKILL.md path>' }`.
 
 The workflow returns `{verdict, findings}`. Report the verdict and render `findings` as the
 recommendation table (columns: Priority, Item, Location).
