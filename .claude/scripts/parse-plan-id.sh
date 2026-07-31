@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you have a plan identifier (Dewey `N.M` or a date-slug label) and need its bare plan
+#   file name, or you need the shared title→kebab slugify rule; the dual-form resolver every
+#   plan-tracking script reuses so the parse lives in one place.
+# usage: parse-plan-id.sh <plan-id>   (or: parse-plan-id.sh --slugify <title>)
+# approved: yes
 # Resolve a plan identifier to a plan file name — dual-form (Plan 3.8).
 #
 # Two mutually-exclusive, anchored label forms are accepted:

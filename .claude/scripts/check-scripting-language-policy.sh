@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you are wiring or debugging the scripting-language-policy gate (git-commit non-Swift
+#   gate or the block-scripting-language-policy PreToolUse hook), or must verify a set of files
+#   obeys the bash-5-shebang / JS-harness-only / no-other-interpreter policy before a commit.
+# usage: check-scripting-language-policy.sh [file ...]   (no args → gate the tracked repo file set)
+# approved: yes
 set -euo pipefail
 # check-scripting-language-policy.sh — the deterministic scripting-language-policy
 # guard (Plan 2026-07-30-coding-standards-split, Phase 11 / D5).

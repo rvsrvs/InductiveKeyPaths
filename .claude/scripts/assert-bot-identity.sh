@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you are about to run ANY land operation (push, PR, tag) and must prove the active `gh`
+#   identity is the expected non-admin bot with admin==false — the security boundary of the
+#   master-safe land — before proceeding.
+# usage: assert-bot-identity.sh   (no args; HALTs with exit 1 if the identity gate fails)
+# approved: yes
 # assert-bot-identity.sh — land-preflight identity + admin-bypass gate.
 #
 # The master-safe land model (plan 2026-07-29-scripted-master-safe-pr-landing-and-

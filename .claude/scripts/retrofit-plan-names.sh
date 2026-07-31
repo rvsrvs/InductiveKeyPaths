@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: a one-time cleanup — rename any historical plans/Plan<ID>.md file to its date-slug label
+#   (dry-run by default; --apply to git-mv). Tags are never touched; reach for this only when
+#   migrating legacy Dewey plan filenames.
+# usage: retrofit-plan-names.sh [--apply]   (no flag → dry-run report)
+# approved: yes
 # Retrofit historical Dewey plan file names to date-slug labels (Plan 3.8, Phase 5).
 #
 # For each `plans/Plan<ID>.md` present on THIS branch, derive a date-slug label

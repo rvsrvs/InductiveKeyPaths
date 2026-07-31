@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you must READ plan/phase state out of the git-bug DAG — regenerate a plans/<slug>.md
+#   projection, regenerate plans/INDEX.md, or read a plan's ready/blocked phase partition — as
+#   opposed to mutating it (plan-bug.sh is the write path).
+# usage: plan-project.sh {plan|index|ready} <plan-id>
+# approved: yes
 # plan-project.sh — the READ path over git-bug for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 3).
 #

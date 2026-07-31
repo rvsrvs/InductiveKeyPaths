@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: the plan-implement workflow STOPped on a genuine failure and its stop-cause must become a
+#   prioritized, de-duplicated kind:bug — the judgment-free triage step the workflow invokes once
+#   per STOP (never on clean completion).
+# usage: plan-stop-triage.sh --plan <label> --phase <N> --class <cause> {--handoff <text>|--handoff-file <path>}
+# approved: yes
 # plan-stop-triage.sh — auto-triage a plan-implement STOP into a prioritized,
 # de-duplicated kind:bug (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 4,
 # Decision D3).

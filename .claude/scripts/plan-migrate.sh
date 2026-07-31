@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you must migrate the plan store with a per-plan ACCEPTANCE gate — import one plan at a
+#   time and verify it resolves SOURCE=gitbug with a byte-stable projection before advancing —
+#   rather than the bulk chunked import (plan-cutover.sh chunked), which only checks presence.
+# usage: plan-migrate.sh [--timeout <secs>] | --status
+# approved: yes
 # plan-migrate.sh — the PER-PLAN VERIFIED migration loop
 # (Plan 2026-07-29-verified-git-bug-store-migration-and-mechanical-land, Phase 4,
 # Decision D1).

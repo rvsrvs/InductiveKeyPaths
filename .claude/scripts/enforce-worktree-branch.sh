@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: the mandatory FIRST action of any work in a .worktrees/* tree — run --preflight (add
+#   --rebase to also rebase onto origin/master) to prove the tree is on its assigned branch
+#   before reading, editing, building, or committing; also the lefthook post-checkout guard.
+# usage: enforce-worktree-branch.sh --preflight [--rebase]   (no args → preflight; hook mode takes git's checkout args)
+# approved: yes
 # Keeps each working tree locked to its assigned branch, so a directory's name always
 # means what it is for. The primary clone is pinned to master; each linked worktree is
 # pinned by its directory name.

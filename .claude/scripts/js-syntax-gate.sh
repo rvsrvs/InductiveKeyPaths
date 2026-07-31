@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you added or edited a .claude/workflows/*.js file and must confirm it still parses before
+#   committing (no JS linter understands the workflow dialect, so node --check is the gate); the
+#   blocking parse gate git-commit and workflow-review both run.
+# usage: js-syntax-gate.sh [file ...]   (no args → gate the staged .claude/workflows/*.js set)
+# approved: yes
 set -euo pipefail
 # js-syntax-gate.sh — blocking parse gate for Workflow orchestration scripts
 # (.claude/workflows/*.js). Shared by git-commit (pre-commit Step 6b) and the

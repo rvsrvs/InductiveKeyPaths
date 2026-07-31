@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you are running (or debugging) the one-time additive migration of file-based plans into
+#   git-bug — create plan-bugs from plans/*.md, retro-label existing real bugs, or prove the
+#   file↔projection round-trip; the low-level steps plan-cutover.sh orchestrates.
+# usage: plan-import.sh {import|retro-label|round-trip} [args…]   (import supports --dry-run)
+# approved: yes
 # plan-import.sh — the MIGRATION path: import existing plans/*.md into plan-bugs
 # and retro-label existing real bugs, then prove the round-trip
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 4).

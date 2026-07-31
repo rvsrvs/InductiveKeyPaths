@@ -38,4 +38,5 @@ exec bats "$@" \
     "$TESTS_DIR/block-master-push.bats" \
     "$TESTS_DIR/plan-land-prep.bats" \
     "$TESTS_DIR/plan-tag-on-merge.bats" \
-    "$TESTS_DIR/plan-index-fill-on-land.bats"
+    "$TESTS_DIR/plan-index-fill-on-land.bats" \
+    "$TESTS_DIR/build-executable-index.bats"
