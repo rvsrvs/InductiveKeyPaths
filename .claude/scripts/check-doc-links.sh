@@ -1,4 +1,8 @@
 #!/opt/homebrew/bin/bash
+# when: you added, moved, or edited a Markdown file and must confirm no relative *.md link dangles
+#   (target resolves against neither the file's dir nor the repo root) before committing docs.
+# usage: check-doc-links.sh [path ...]   (no args → scan every tracked *.md)
+# approved: yes
 # Dangling relative-Markdown-link checker (Plan 3.6).
 #
 # Scans every tracked *.md file for relative links to other *.md files and reports

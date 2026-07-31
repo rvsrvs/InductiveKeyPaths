@@ -1,13 +1,14 @@
 ---
 name: script-review
-description: This skill should be used when bash scripts in .claude/skills/*/scripts/ have been written or modified, or before marking a phase complete.
+description: This skill should be used when bash scripts in .claude/skills/*/scripts/ or the shared .claude/scripts/ have been written or modified, or before marking a phase complete.
 ---
 
 # Script Review
 
-Reviews bash scripts in skill `scripts/` directories for correctness, safety, and
-maintainability. Analogous to `/code-review` for Swift — automated linters
-(`shellcheck` for correctness, `shfmt` for formatting) first, then a focused LLM pass.
+Reviews bash scripts — both skill-local `.claude/skills/*/scripts/` and the shared
+`.claude/scripts/` corpus — for correctness, safety, and maintainability. Analogous to
+`/code-review` for Swift — automated linters (`shellcheck` for correctness, `shfmt` for
+formatting) first, then a focused LLM pass.
 
 ## Invocation
 
@@ -147,6 +148,27 @@ Read each script in full and evaluate these categories. Report findings as
 
 ---
 
+## Step 5 — Discoverability (SDO)
+
+The demand-side discoverability check — the script analog of `skill-review`'s Description
+(SDO) dimension. A script that no one can find is re-authored ad hoc; the executable header
+is what makes it discoverable via `.claude/scripts/INDEX.md`. The header convention is
+`.claude/scripts/lib/executable-header.md` — the **single source of truth** for the bar.
+
+| Check | Requirement | Severity |
+|---|---|---|
+| Header present | The three-field block (`# when:` / `# usage:` / `# approved:`) appears as the first comment lines after the shebang, in that order. The generator keys off `# when:` as the presence marker (its `header_is_present` decision, route-verified by `.claude/scripts/tests/fixtures/build-executable-index.contract`: non-empty `# when:` → present, empty → missing). | **Must fix** if absent |
+| Crisp WHEN triggers | `# when:` states the **conditions under which to reach for the script** — WHEN, not WHAT. A vague WHEN that merely paraphrases the script's mechanism ("runs the index generator") is below-bar; it must state the situation that should make a reader prefer the reviewed script over re-authoring. | **Should fix** if vague |
+| `# usage:` invocable | A reader can invoke the script correctly from the `# usage:` line alone. | **Should fix** if incomplete |
+| `# approved:` accurate | `yes`/`no` matches the actual `.claude/settings.json` `permissions.allow[]` coverage (shared scripts under `Bash(bash .claude/scripts/*)` are `yes`). | **Should fix** if wrong |
+
+**Scope:** the header convention applies to **every** reviewed script, skill-local included.
+A shared `.claude/scripts/*.sh` with no `# when:` header also **fails the generator** (D4), so
+a missing header there is doubly blocking. Skill-local scripts follow the convention but are not
+indexed (D2).
+
+---
+
 ## Reporting format
 
 ```text
@@ -154,6 +176,7 @@ Script: .claude/skills/plan-archive/scripts/plan-index.sh
 shellcheck: PASS (0 errors, 2 style notes — see below)
 Structural: PASS
 Tests: PASS (52/52)
+Discoverability: PASS (header present; WHEN triggers crisp)
 
 Must fix:
   (none)

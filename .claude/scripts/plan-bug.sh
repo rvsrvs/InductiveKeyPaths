@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you must MUTATE plan/phase state in the git-bug CRDT DAG — create a plan-bug, add a
+#   phase node, flip a phase's status label, or run the land op — rather than reading it
+#   (plan-project.sh is the read path).
+# usage: plan-bug.sh {new|phase-add|phase-status|land} [args…]   (all writes run under the store flock)
+# approved: yes
 # plan-bug.sh — the WRITE path over git-bug for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 2).
 #

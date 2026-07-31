@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: the maintainer has told you a plan-final PR is merged and the bot must run its post-merge
+#   land step — assert actual==prospective version, push the annotated tag ref (with `plan:`
+#   trailer) on the master merge commit, and run cutover. Never merges or pushes master.
+# usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--no-index-fill]
+# approved: yes
 set -euo pipefail
 # plan-tag-on-merge.sh — the bot's post-merge land step (master-safe land, D5/D6).
 #

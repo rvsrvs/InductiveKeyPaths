@@ -1,5 +1,132 @@
 # Changelog
 
+## [Plan 2026-07-30-executable-discovery-optimization-index-and-surfacing — Phase 6] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` (executable Discovery-Optimization index & surfacing).
+**Phase goal:** Land the plan with a land-time-computed patch version tag (≥ `0.3.14`) via the master-safe land: Claude prepares the PR, the maintainer merges, and the bot pushes the tag ref.
+
+### Changed
+
+- `plans/2026-07-30-executable-discovery-optimization-index-and-surfacing.md` — marked Phase 6's "working tree clean" checklist item `[x]` (verified); annotated the five land-outcome items as delegated to the orchestrating land workflow (they are satisfied by the workflow's `plan-land-prep` → `gh-pr-create` → `gh-pr-review` → maintainer-merge → `plan-tag-on-merge` sequence, not by this phase-implement run).
+- `CHANGELOG.md` — this Phase 6 entry.
+
+### Notes
+
+- **Land delegated.** Phase 6 is the terminal land phase; its Steps 2–4 (`plan-land-prep.sh` squash, `gh-pr-create`, `gh-pr-review`, `plan-tag-on-merge.sh`) are exactly the `/land-branch` / phase-implement Step-14 pipeline. This run was invoked with an explicit instruction to skip Step 14 — do not push, create a PR, or merge — because the orchestrating workflow performs the land. Accordingly this commit records the phase and stops; it does **not** run `plan-land-prep.sh`, open a PR, push, or tag.
+- **No version hard-coded here.** The prospective patch tag is computed at land time by the workflow from `max origin tag + patch`. Note the max origin tag has advanced to `0.3.17` since this plan was drafted (concurrent tooling plans landed), so the land-time bump is ≥ `0.3.18`, not the plan-text `0.3.14` — the version is computed, never hard-coded (D5).
+- **Assumption (unattended run).** Phase 6's own checklist items describe the land outcome (PR opened, tag pushed, INDEX Version column reflects the tag). These are not truthfully markable before the workflow lands the branch, so they are left `[ ]` with a delegated-to-workflow annotation rather than falsely marked complete.
+
+### Build
+
+- N/A (plan markdown + `CHANGELOG.md` only — no Swift, `Package.swift`, scripts, or workflows changed). Verification: working tree clean; `build-executable-index.sh --check` reports the committed `INDEX.md` up to date (exit 0); `build-executable-index.sh` exits 0 on the real corpus (Phase 2 no-headerless-script invariant holds); `markdownlint` clean on both edited docs.
+
+## [Plan 2026-07-30-executable-discovery-optimization-index-and-surfacing — Phase 5] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` (executable Discovery-Optimization index & surfacing).
+**Phase goal:** Record the new discovery surface in the project docs, wire the CLAUDE.md pointer into the reference map, add the CHANGELOG entry, and pass `/context-review`.
+
+### Changed
+
+- `.claude/PROJECT.md` — added a mechanism-scripts block for the executable Discovery-Optimization surface (`lib/executable-header.md` header convention, `build-executable-index.sh` generator, the generated `INDEX.md` catalog, the best-effort `surface-executable-index.sh` `SessionStart` hook), plus new Skill-Configuration rows for `script-review` (widened shared-script intake + the Discoverability SDO dimension) and `workflow-review` (the `meta`/`whenToUse` quality SDO dimension).
+- `CHANGELOG.md` — this Phase 5 entry; backfilled the missing **Phase 1** entry (header convention + `build-executable-index.sh`); the Evolution-series overall-progress table gains a row for this plan.
+
+### Notes
+
+- **CLAUDE.md unchanged this phase:** the INDEX pointer + prefer-approved rule already landed in Phase 3 and is coherent with the reference map. The reference-document overview table lists foundational docs + `plans/INDEX.md`; the executable `INDEX.md` is surfaced by its Tools-section pointer (its natural home), so adding an overview-table row would duplicate — CLAUDE.md stays a map.
+- **No `Evolution.md` entry:** tooling/meta plan touching only `.claude/` — no Swift, `Package.swift`, or public API, so it prohibits no construct; the Evolution obligation is discharged by the overall-progress table row.
+- **`/context-review` (inline):** the changed docs are tooling/meta only (PROJECT.md tables + CHANGELOG); no new skill description, hook, or allow-list entry was added this phase (the SDO reviewer edits + the surfacing hook landed in Phases 3–4). No Must-fix.
+
+### Build
+
+- N/A (`.claude/PROJECT.md` + `CHANGELOG.md` markdown only — no Swift, `Package.swift`, scripts, or workflows changed). Gates: `markdownlint` clean on both edited docs; `check-doc-links.sh` resolves all relative links; `check-agents-claude-sync.sh` passes (CLAUDE.md/AGENTS.md untouched).
+
+## [Plan 2026-07-30-executable-discovery-optimization-index-and-surfacing — Phase 4] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` (executable Discovery-Optimization index & surfacing).
+**Phase goal:** Make new executables born discoverable — add a discoverability (SDO) dimension to `script-review` and a `meta`/`whenToUse` quality dimension to `workflow-review`.
+
+### Changed
+
+- `.claude/skills/script-review/SKILL.md` — widened the skill's `description:` + intake from skill-local scripts only to also cover the shared `.claude/scripts/*.sh` corpus (description stays WHEN-only). Added Step 5 — a **Discoverability (SDO)** dimension: the three-field header must be present (missing = Must-fix, doubly blocking on a shared script since the generator also fails) and `# when:` must state crisp WHEN triggers (vague = Should-fix), plus `# usage:`/`# approved:` accuracy checks. Cites `.claude/scripts/lib/executable-header.md` as the single-source-of-truth bar and the route-verified `header_is_present` contract (`.claude/scripts/tests/fixtures/build-executable-index.contract`) as the deterministic present/missing anchor. Added a Discoverability line to the reporting-format example.
+- `.claude/skills/workflow-review/SKILL.md` — added Step 2b, a **`meta` discoverability quality (SDO)** dimension to the Dispatch brief: beyond the existing presence check, assess that the surfaced summary (`meta.whenToUse` if set, else `meta.description`) reads as WHEN-shaped triggers, not a capability list (Should-fix), and recommend a dedicated `meta.whenToUse` when the `description` is unavoidably capability-shaped. Mirrors `skill-review`'s SDO severity (never Must-fix) and cites the shared header-convention bar. Updated the Review-stages summary to list the new SDO facet.
+
+### Build
+
+- N/A (`.claude/` skill markdown only — no Swift, `Package.swift`, scripts, or workflows changed). Gates green: `markdownlint` clean on both edited skills; `check-doc-links.sh` resolves all relative links; `vale` 0 errors (fixed an introduced `AmbiguousRefs` on "this script"); `route-verify` contract 9/9 (the `header_is_present` present/missing decision the discoverability dimension cites); `skill-review` signals confirm both descriptions stay WHEN-only third-person (< 500 chars, 0 nuance hits), 0 second-person hits, `SCRIPTABILITY_RUN=0`.
+
+## [Plan 2026-07-30-executable-discovery-optimization-index-and-surfacing — Phase 3] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` (executable Discovery-Optimization index & surfacing).
+**Phase goal:** Make the index visible before authoring — a CLAUDE.md pointer + prefer-approved authoring rule (the authoritative baseline) plus a best-effort `SessionStart` hook that loads `INDEX.md`.
+
+### Added
+
+- `.claude/hooks/surface-executable-index.sh` — best-effort `SessionStart` hook that loads `.claude/scripts/INDEX.md` into session context as `additionalContext` (read-only; guards `jq` and a missing index; never fails the session). Per D3 this is additive surfacing; the CLAUDE.md pointer is the acceptance-bearing baseline.
+
+### Changed
+
+- `CLAUDE.md` — added a concise "Prefer an approved executable over a fresh one-liner" pointer under Tools: consult `.claude/scripts/INDEX.md` before authoring a script/one-liner, prefer an approved indexed match, author new only when nothing fits. Kept a map (a pointer, not duplicated procedure).
+- `.claude/settings.json` — registered the additive `SessionStart` hook with a relative `$CLAUDE_PROJECT_DIR` path (mirroring the `block-raw-build.sh` `PreToolUse` shape); existing `PreToolUse`/`PostToolUse` hooks unchanged.
+
+### Notes
+
+- **Hook-firing outcome (D3):** the hook is well-formed, registered, and verified to emit the correct `SessionStart` `hookSpecificOutput` schema when invoked, but a `SessionStart` hook fires only at the start of a fresh session and cannot be observed mid-session; recorded as best-effort. The CLAUDE.md pointer delivers surfacing regardless, satisfying the acceptance.
+
+### Build
+
+- N/A (`.claude/` tooling only — no Swift or `Package.swift`). Gates green: `shellcheck` + `shfmt -d -i 4 -ci` clean on the new hook; `settings.json` valid JSON and the absolute-path `PostToolUse` guard passes (it inspects only `.permissions.allow[]`); `check-doc-links.sh` and `check-agents-claude-sync.sh` pass.
+
+## [Plan 2026-07-30-executable-discovery-optimization-index-and-surfacing — Phase 2] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` (executable Discovery-Optimization index & surfacing).
+**Phase goal:** Bring every shared script into header-convention compliance, generate the seed `INDEX.md`, and lock the corpus green with a coverage invariant.
+
+### Added
+
+- `.claude/scripts/INDEX.md` — the first real generated executable index: 22 shared `.claude/scripts/*.sh` + 4 `.claude/workflows/*.js`, approved-first, each with its WHEN summary, path, and approval.
+- `.claude/scripts/tests/build-executable-index.bats` — a corpus invariant asserting `build-executable-index.sh --check` exits zero on the real repo (no shared script is headerless; committed INDEX is current).
+
+### Changed
+
+- Every shared `.claude/scripts/*.sh` (21 previously headerless scripts) — added the three-field `# when:`/`# usage:`/`# approved:` header (accurate WHEN triggers; inert comment lines, no runtime change).
+- `.claude/scripts/build-executable-index.sh` — fixed a terminal-field over-capture bug in `parse_header_field`: only `# when:` wraps across continuation lines; `# usage:`/`# approved:` are single-line, so a purpose comment following `# approved:` is no longer swallowed into the value (which had mis-rendered every backfilled script's `approved` as `no`).
+
+### Build
+
+- Clean ✓ — `build-executable-index.bats` 12/12 pass (incl. route-verify contract and the new corpus invariant); INDEX.md + reference doc markdownlint-clean under the repo config (`MD013`/`MD033` disabled); no new `shellcheck`/`shfmt` findings on changed scripts.
+
+## [Plan 2026-07-30-executable-discovery-optimization-index-and-surfacing — Phase 1] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` (executable Discovery-Optimization index & surfacing).
+**Phase goal:** Lock the standard executable header block and deliver the generator that harvests it (plus workflow `meta`) into a unified, approved-first `.claude/scripts/INDEX.md`.
+
+### Added
+
+- `.claude/scripts/lib/executable-header.md` — the locked three-field header convention (`# when:` / `# usage:` / `# approved:`), the script analog of a skill `description:`; documented as the single source of truth both the generator and `script-review` cite (field semantics, rules, example).
+- `.claude/scripts/build-executable-index.sh` — the generator (brew bash-5, `set -euo pipefail`): enumerates shared `.claude/scripts/*.sh` + `.claude/workflows/*.js`, parses each script header (**fails** listing every headerless shared script, D4), harvests each workflow's `meta` (WHEN = `whenToUse` else `description`), resolves `approved` from the allow-list, and emits `.claude/scripts/INDEX.md` (kind, WHEN summary, path, approved; approved-first then path; byte-stable). Carries a `--check` mode that regenerates to a temp file and exits non-zero on drift. The pure decision functions `header_is_present` / `approval_status` / `sort_key` are `route-verify`-testable.
+- `.claude/scripts/tests/build-executable-index.bats` — generator-behaviour coverage + byte-stable-across-two-runs assertion.
+- `.claude/scripts/tests/fixtures/build-executable-index.contract` — the `route-verify` fixtures for `header_is_present` / `approval_status` / `sort_key`.
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — chained the new `build-executable-index.bats` into the aggregate runner.
+
+### Build
+
+- Clean ✓ — `shellcheck` + `shfmt -d -i 4 -ci` clean on the generator; `markdownlint` clean on the header-convention reference; `bats` 11/11; `route-verify` contracts 9/9.
+
 ## [Plan 2026-07-30-index-master-only-land-fill — Phase 6] — 2026-07-30
 
 ### Context
@@ -450,6 +577,21 @@
 ### Build
 
 - No Swift or `Package.swift` change (tooling/meta plan); no script touched, so `shellcheck` / `shfmt -d -i 4 -ci` are vacuously clean for this phase.
+
+## [Plan (executable discovery-optimization) — Phase 0] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` (Executable Discovery-Optimization index & surfacing — see plan overview).
+**Phase goal:** Confirm a clean-enough tree on `wt/slot1`, verify the max tag, and commit only this plan's own files — leaving edits owned by concurrently-running agents untouched.
+
+### Changed
+
+- `plans/2026-07-30-executable-discovery-optimization-index-and-surfacing.md` — marked the Phase 0 checklist `[x]` (file-fallback ledger, `SOURCE=file`). Verification-only housekeeping phase: worktree pre-flight passed with `--preflight --rebase` (no concurrent-agent conflict, so the `--preflight`-only fallback was not needed); working tree clean; max origin tag confirmed `0.3.13`; design spec `docs/specs/2026-07-29-session-script-mining-design.md` confirmed tracked (referenced, not modified); the plan file + its `plans/INDEX.md` row were already committed at plan registration (`b733346`), so no other-agent files were staged.
+
+### Build
+
+- No Swift or `Package.swift` change (tooling/meta plan); no scripts or skills touched this phase. `markdownlint` clean on the committed plan file (linted outside the worktree to escape the `.worktrees/**` full-tree ignore glob, using the repo's `.markdownlint.json` rule config).
 
 ## [Plan (verified git-bug store migration) — Phase 7] — 2026-07-30
 
@@ -5966,6 +6108,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` | assigned at land (patch, ≥ `0.3.12`) | Verified git-bug store migration & mechanical land | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan `2026-07-30-land-path-hardening` | assigned at land (patch; next after origin max, currently ≥ `0.3.15`) | Land-path hardening | In progress (Phases 0–7 complete; Phase 8 land pending) |
 | Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` | assigned at land (patch) | SwiftLint YAML low-hanging fruit enforcement | In progress (Phases 0–7 complete; Phase 8 land pending) |
+| Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` | assigned at land (patch, ≥ `0.3.14`) | Executable Discovery-Optimization index & surfacing | In progress (Phases 0–5 complete; Phase 6 land pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

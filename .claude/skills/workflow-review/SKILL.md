@@ -60,6 +60,23 @@ Use the Agent tool with this prompt:
 > Mark each **Present**, **Missing**, or **Deviation**. Any `meta` with a variable,
 > call, spread, or interpolation is a **Must fix**.
 >
+> **Step 2b — `meta` discoverability quality (SDO)**
+>
+> Beyond the presence checks above, assess whether the `meta` triggering text reads as
+> **WHEN to reach for this workflow**, not a capability list — the workflow analog of
+> `skill-review`'s Description (SDO) bar and the shared executable-header `# when:` bar
+> (`<ROOT>/.claude/scripts/lib/executable-header.md`). This is what surfaces the workflow in
+> `.claude/scripts/INDEX.md`, whose WHEN summary is `meta.whenToUse` when present, else
+> `meta.description`.
+>
+> | Check | Standard | Severity |
+> |---|---|---|
+> | WHEN-shaped triggers | The surfaced summary (`meta.whenToUse` if set, else `meta.description`) states the conditions under which to invoke the workflow — triggering situations, not a paraphrase of what it does ("fans four dimensions out and synthesizes"). | **Should fix** if it reads as a capability list |
+> | `whenToUse` when description is capability-shaped | If `meta.description` is unavoidably a capability blurb, a dedicated `meta.whenToUse` should carry the crisp WHEN triggers so the index summary is discoverable. | **Should fix** if a capability-only `description` has no `whenToUse` to complement it |
+>
+> This mirrors `skill-review`'s SDO severity: discoverability quality is a **Should fix**
+> judgment, never a **Must fix** — a present-but-imperfect trigger still surfaces the workflow.
+>
 > **Step 3 — Control flow**
 >
 > | Check | Standard |
@@ -114,5 +131,5 @@ If omitted, ask which workflow to review.
 ## Review stages
 
 The Dispatch block above is the single source of truth for all evaluation criteria
-(references → structure → control flow → robustness → forbidden APIs → altitude → verdict).
-To update any criterion, edit the Dispatch block only.
+(references → structure → `meta` discoverability (SDO) → control flow → robustness →
+forbidden APIs → altitude → verdict). To update any criterion, edit the Dispatch block only.

@@ -58,6 +58,13 @@ the Xcode project tree (e.g. `CHANGELOG.md`, `CLAUDE.md`, `Evolution.md`).
 
 Skills are project-local: use `.claude/skills/`, never `~/.claude/skills/`.
 
+**Prefer an approved executable over a fresh one-liner.** `.claude/scripts/INDEX.md` is the
+approved-first catalog of every shared `.claude/scripts/*.sh` and `.claude/workflows/*.js` with a
+WHEN summary. Consult it before authoring a script or ad-hoc command; prefer an approved indexed
+match; author new only when nothing fits (then add the `# when:`/`# usage:`/`# approved:` header —
+`.claude/scripts/lib/executable-header.md` — and regenerate the index with
+`build-executable-index.sh`).
+
 > **Bash-5 only — never zsh, never stock macOS bash 3.2 (HARD).** Mechanism scripting and
 > every non-trivial agent shell invocation MUST use brew bash 5:
 > `#!/opt/homebrew/bin/bash` on every script; invoke as `/opt/homebrew/bin/bash path/to/script.sh`

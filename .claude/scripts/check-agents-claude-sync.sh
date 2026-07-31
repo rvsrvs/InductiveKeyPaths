@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you edited CLAUDE.md or AGENTS.md and must confirm the two files still agree on the two
+#   blocks that MUST match (the worktree→branch table and the hard-constraint markers) before
+#   committing.
+# usage: check-agents-claude-sync.sh [CLAUDE.md AGENTS.md]   (defaults to the repo-root pair)
+# approved: yes
 # AGENTS.md ↔ CLAUDE.md drift guard (Plan 3.6, Phase 3 / D2).
 #
 # CLAUDE.md is the canonical source for the project law that AGENTS.md reproduces

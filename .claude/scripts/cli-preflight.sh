@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you are about to commit or push and want to run the CLI-runnable pre-flight subset
+#   (examples, swiftformat, swiftlint) up front — the shared gate git-commit and git-push both
+#   invoke — rather than re-deriving those checks by hand.
+# usage: cli-preflight.sh   (runs examples + format + lint; no args)
+# approved: yes
 set -euo pipefail
 # cli-preflight.sh — the shared CLI-only pre-flight gate for git-commit and git-push.
 #

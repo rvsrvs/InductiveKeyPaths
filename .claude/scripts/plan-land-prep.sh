@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: you are landing a plan's final phase and must prepare the merge-ready PR on the branch —
+#   compute the prospective version, stamp `Landed:`, append implementation history, and squash
+#   the branch into one reviewable commit — before handing off to gh-pr-create.
+# usage: plan-land-prep.sh --plan <label> --final-phase <N> [--current X.Y.Z] [--base <ref>] [--no-squash] [--repo-url <url>]
+# approved: yes
 set -euo pipefail
 # plan-land-prep.sh — scripted, on-branch PR preparation for a plan-final land.
 #

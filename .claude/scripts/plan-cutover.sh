@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: the git-bug plan store is empty/stale and you must IGNITE it — import every plans/*.md
+#   into plan-bugs and prove the round-trip so resolvers return SOURCE=gitbug; the single
+#   command the land path runs and a developer runs by hand to populate the store.
+# usage: plan-cutover.sh [--dry-run] | chunked [--timeout <secs>|--status] | migrate | verify
+# approved: yes
 # plan-cutover.sh — the store-IGNITION step for the plan-tracking CRDT DAG
 # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 2, Decision D2).
 #
