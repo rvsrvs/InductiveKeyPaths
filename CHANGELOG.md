@@ -1,5 +1,24 @@
 # Changelog
 
+## [plan-create default release kind is patch] — 2026-07-31
+
+### Context
+
+**Correction:** new plans were defaulting to `minor` (which drove the wiki-federation land
+to a mistaken `0.4.0` before retag). Default release kind is **`patch`**.
+
+### Changed
+
+- `.claude/skills/plan-create/scripts/parse-args.sh` — `RELEASE` default `minor` → **`patch`**.
+- `.claude/skills/plan-create/SKILL.md` — docs + interview Group B prefer `patch` unless the
+  library/product story needs `minor`/`major`.
+- `.claude/skills/plan-archive/tests/parse-args.bats` — default-release case expects `patch`.
+- `.claude/learnings.md` — capture the rule for future sessions.
+
+### Build
+
+- `parse-args.bats` release filter green.
+
 ## [Plan 2026-07-31-claude-md-context-rightsizing — projection fix] — 2026-07-30
 
 ### Context
@@ -16,6 +35,7 @@
 ### Build
 
 - plan-project.bats 18/18; plan-import.bats 25/25.
+
 ## [Plan 2026-07-30-wiki-federation-split-design — Phases 3–7] — 2026-07-31
 
 ### Context

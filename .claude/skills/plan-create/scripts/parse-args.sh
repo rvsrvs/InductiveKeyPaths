@@ -17,7 +17,7 @@ set -euo pipefail
 #       a date-slug. The dual-form RESOLVERS are untouched — historical Dewey
 #       labels (e.g. the immutable `plan: Plan3.8` tag trailer) still resolve.
 #   description   optional quoted string (must be asked if omitted).
-#   --release     optional bump kind; default minor. Validated against major|minor|patch.
+#   --release     optional bump kind; default patch. Validated against major|minor|patch.
 #   --allow-dewey escape hatch for the rare legitimate case (resurrecting an
 #                 in-flight historical Dewey plan): keeps the deprecated Dewey
 #                 authoring path.
@@ -51,7 +51,7 @@ usage() {
     exit 1
 }
 
-RELEASE="minor"
+RELEASE="patch"
 ALLOW_DEWEY=0
 POSITIONAL=()
 
