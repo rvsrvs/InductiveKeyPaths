@@ -140,8 +140,8 @@ provision_signing_ok() {
         run bash "$ASSERT_BOT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"HALT"* ]]
-    [[ "$output" == *"signing key not found"* ]]
-    [[ "$output" == *"ssh-keygen"* ]]
+    [[ "$output" == *"SSH key not found"* ]]
+    [[ "$output" == *"auth + signing are the same key"* ]]
 }
 
 @test "signing: present but unusable key → HALT (exit 1), no config written" {
