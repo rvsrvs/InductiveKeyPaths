@@ -1,9 +1,18 @@
 # Design — Self-Improving Discovery Optimization for AI Tooling
 
-> **Status:** design (brainstorm output; not yet a plan)
+> **Status:** design (brainstorm output; partial delivery)
 > **Date:** 2026-07-29
 > **Author:** brainstorm session (slot3)
 > **Release kind (proposed):** minor — new tooling surface, additive
+>
+> **Supersession (2026-07-31):** The **demand side** (executable INDEX, headers,
+> prefer-approved, SDO) **shipped** as plan
+> `2026-07-30-executable-discovery-optimization-index-and-surfacing` (`0.3.18`) and
+> remains authoritative. The **supply side** (land-time mining, `do/*` backlog,
+> session-mode `script-extract`, promotion plans) is **superseded** by
+> [`2026-07-31-skill-improvement-design.md`](2026-07-31-skill-improvement-design.md)
+> (product name **skill-improvement**, labels `skill-improvement/*`). Do not implement
+> new `do/*` writers; map legacy terms via that spec’s supersession table.
 
 ---
 
