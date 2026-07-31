@@ -45,3 +45,4 @@
 | [2026-07-30-executable-discovery-optimization-index-and-surfacing](2026-07-30-executable-discovery-optimization-index-and-surfacing.md) | Executable Discovery-Optimization index & surfacing | 0.3.18 | complete | [0.3.18](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.18) |
 | [2026-07-30-plan-tracking-store-health-and-shell-safety-hardening](2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md) | Plan 2026-07-30 — Plan-tracking store health and shell-safety hardening | 0.3.19 | complete | [0.3.19](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.19) |
 | [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | — (pending) | in-progress | — |
+| [2026-07-31-claude-md-context-rightsizing](2026-07-31-claude-md-context-rightsizing.md) | CLAUDE.md context rightsizing | 0.3.20 | complete | [0.3.20](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.20) |
