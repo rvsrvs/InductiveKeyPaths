@@ -147,10 +147,10 @@ cmd_new() {
     # Validate every label part up front (via the grammar single-source) so a
     # bad part fails before any git-bug write, keeping create atomic.
     local slug_label type_label release_label kind_label
-    kind_label="$(bash "$LABELS" emit kind plan)" || die "new: bad kind"
-    slug_label="$(bash "$LABELS" emit slug "$slug")" || die "new: bad --slug"
-    type_label="$(bash "$LABELS" emit type "$type")" || die "new: bad --type"
-    release_label="$(bash "$LABELS" emit release "$release")" || die "new: bad --release"
+    kind_label="$(/opt/homebrew/bin/bash "$LABELS" emit kind plan)" || die "new: bad kind"
+    slug_label="$(/opt/homebrew/bin/bash "$LABELS" emit slug "$slug")" || die "new: bad --slug"
+    type_label="$(/opt/homebrew/bin/bash "$LABELS" emit type "$type")" || die "new: bad --type"
+    release_label="$(/opt/homebrew/bin/bash "$LABELS" emit release "$release")" || die "new: bad --release"
 
     local msg
     msg="$(require_body "$body_file" "$body" 2>/dev/null || printf '%s' "$title")"
@@ -182,7 +182,7 @@ node_present() {
         [[ -n "$body" ]] || continue
         # Only the FIRST line of a comment is a header; parse-header ignores the
         # rest and rejects a non-header comment (the plan overview) with exit 1.
-        if [[ "$(bash "$LABELS" parse-header --node "$body" 2>/dev/null)" == "$node" ]]; then
+        if [[ "$(/opt/homebrew/bin/bash "$LABELS" parse-header --node "$body" 2>/dev/null)" == "$node" ]]; then
             return 0
         fi
     done < <(git bug bug show "$id" --format json | jq -r '.comments[]?.message')
@@ -206,7 +206,7 @@ cmd_phase_add() {
     [[ -n "$node" ]] || die "phase-add: --node is required"
 
     local header
-    header="$(bash "$LABELS" header "$node" "$deps")" || die "phase-add: bad node/deps grammar"
+    header="$(/opt/homebrew/bin/bash "$LABELS" header "$node" "$deps")" || die "phase-add: bad node/deps grammar"
 
     # Idempotent per (plan,node): if the node's comment is already present, do
     # not add a duplicate — a re-run of a partially-applied phase-add is safe.
@@ -222,7 +222,7 @@ cmd_phase_add() {
     tmp="$(mktemp)"
     printf '%s' "$comment" >"$tmp"
     # Header must validate as a whole before it is written (write-once block).
-    bash "$LABELS" validate-comment "$tmp" || {
+    /opt/homebrew/bin/bash "$LABELS" validate-comment "$tmp" || {
         rm -f "$tmp"
         die "phase-add: assembled comment is not a well-formed node block"
     }
@@ -233,7 +233,7 @@ cmd_phase_add() {
     rm -f "$tmp"
 
     local status_label
-    status_label="$(bash "$LABELS" emit phase "$node" not-started)"
+    status_label="$(/opt/homebrew/bin/bash "$LABELS" emit phase "$node" not-started)"
     with_gitbug_lock git bug bug label new "$id" "$status_label" ||
         die "phase-add: stamping the initial status label failed"
 }
@@ -254,7 +254,7 @@ cmd_phase_status() {
     [[ -n "$state" ]] || die "phase-status: --state is required"
 
     local new_label current
-    new_label="$(bash "$LABELS" emit phase "$node" "$state")" || die "phase-status: bad state"
+    new_label="$(/opt/homebrew/bin/bash "$LABELS" emit phase "$node" "$state")" || die "phase-status: bad state"
     current="$(node_status_label "$id" "$node")"
 
     # Already at the target state → no-op (idempotent; a concurrent identical
@@ -297,10 +297,10 @@ close_plan_bug() {
     tb="$(timeout_bin)"
     rc=0
     if [[ -n "$tb" ]]; then
-        # $1/$2 are the child bash -c's positionals (the lock lib + the id), expanded
+        # $1/$2 are the child /opt/homebrew/bin/bash -c's positionals (the lock lib + the id), expanded
         # by the child, not this shell — the single quotes are intentional.
         # shellcheck disable=SC2016
-        "$tb" "$LAND_CLOSE_TIMEOUT" bash -c '
+        "$tb" "$LAND_CLOSE_TIMEOUT" /opt/homebrew/bin/bash -c '
             set -euo pipefail
             source "$1"
             with_gitbug_lock git bug bug status close "$2"
@@ -332,14 +332,14 @@ cmd_land() {
     local tag_args=(--bump "$release" --message "Release ($release) for plan $id" --plan-label "$id")
     [[ -n "$retries" ]] && tag_args+=(--max-retries "$retries")
     local tag_out
-    tag_out="$(bash "$TAG_RELEASE" "${tag_args[@]}")" || die "land: tag-release.sh failed"
+    tag_out="$(/opt/homebrew/bin/bash "$TAG_RELEASE" "${tag_args[@]}")" || die "land: tag-release.sh failed"
     # tag-release.sh prints TAGGED=X.Y.Z on success.
     local version="${tag_out#TAGGED=}"
     [[ "$tag_out" == TAGGED=* && -n "$version" ]] || die "land: could not read the tagged version"
 
     # Stamp the plan→tag binding as a label, then close the plan-bug.
     local landed_label
-    landed_label="$(bash "$LABELS" emit landed "$version")" || die "land: bad computed version '$version'"
+    landed_label="$(/opt/homebrew/bin/bash "$LABELS" emit landed "$version")" || die "land: bad computed version '$version'"
     with_gitbug_lock git bug bug label new "$id" "$landed_label" || die "land: stamping landed: failed"
 
     # Hardened close (D1/R1): idempotent + timeout-guarded so a future land actually
@@ -381,7 +381,7 @@ cmd_finish_land() {
         jq -r '[.labels[]? | select(startswith("landed:"))] | first // empty')"
     if [[ -z "$existing" ]]; then
         local landed_label
-        landed_label="$(bash "$LABELS" emit landed "$version")" ||
+        landed_label="$(/opt/homebrew/bin/bash "$LABELS" emit landed "$version")" ||
             die "finish-land: bad version '$version'"
         with_gitbug_lock git bug bug label new "$id" "$landed_label" ||
             die "finish-land: stamping landed: failed"

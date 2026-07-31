@@ -19,7 +19,7 @@ teardown() { teardown_squash_fixture; }
     make_feature_branch feature
     squash_merge_to_master feature
 
-    run bash "$RESYNC_SCRIPT"
+    run "$BREW_BASH" "$RESYNC_SCRIPT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"Resynced"* ]]
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/master)" ]
@@ -31,7 +31,7 @@ teardown() { teardown_squash_fixture; }
 @test "already in sync: no-op → exit 0" {
     git checkout -q -b feature master
 
-    run bash "$RESYNC_SCRIPT"
+    run "$BREW_BASH" "$RESYNC_SCRIPT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"already in sync"* ]]
 }
@@ -40,7 +40,7 @@ teardown() { teardown_squash_fixture; }
 # Safety: never force-push the base branch itself.
 # ---------------------------------------------------------------------------
 @test "on base branch: resync N/A → exit 0, no push" {
-    run bash "$RESYNC_SCRIPT"
+    run "$BREW_BASH" "$RESYNC_SCRIPT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"resync N/A"* ]]
 }
@@ -52,7 +52,7 @@ teardown() { teardown_squash_fixture; }
     make_feature_branch feature
     echo dirty >f1.txt   # modify a tracked file, leave uncommitted
 
-    run bash "$RESYNC_SCRIPT"
+    run "$BREW_BASH" "$RESYNC_SCRIPT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"uncommitted changes"* ]]
 }
@@ -68,7 +68,7 @@ teardown() { teardown_squash_fixture; }
     squash_merge_to_master feature   # master gets f1,f2 only — NOT f3
     local tip; tip="$(git rev-parse HEAD)"
 
-    run bash "$RESYNC_SCRIPT"
+    run "$BREW_BASH" "$RESYNC_SCRIPT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"not contained"* ]]
     [ "$(git rev-parse HEAD)" = "$tip" ]   # original tip restored

@@ -112,7 +112,7 @@ done
     usage
 }
 
-resolve="$(bash "$SCRIPTS/plan-resolve.sh" "$PLAN" 2>/dev/null)" || {
+resolve="$(/opt/homebrew/bin/bash "$SCRIPTS/plan-resolve.sh" "$PLAN" 2>/dev/null)" || {
     echo "Error: could not resolve plan label '$PLAN'" >&2
     exit 1
 }
@@ -165,16 +165,16 @@ fi
 tag_url="${REPO_URL}/${VERSION}"
 
 # --- ensure INDEX + pending row, then set-row (always additive) -----------------
-bash "$PLAN_INDEX" init >/dev/null
+/opt/homebrew/bin/bash "$PLAN_INDEX" init >/dev/null
 if ! grep -qF "$INDEX_LINK" "$INDEX" 2>/dev/null; then
     title="$(plan_title)"
     release="$(plan_release)"
-    bash "$PLAN_INDEX" add "$PLAN" "$title" --release "$release" >/dev/null || {
+    /opt/homebrew/bin/bash "$PLAN_INDEX" add "$PLAN" "$title" --release "$release" >/dev/null || {
         echo "Error: plan-index add failed for '$PLAN'" >&2
         exit 1
     }
 fi
-bash "$PLAN_INDEX" set-row "$PLAN" "$tag_url" >/dev/null || {
+/opt/homebrew/bin/bash "$PLAN_INDEX" set-row "$PLAN" "$tag_url" >/dev/null || {
     echo "Error: plan-index set-row failed for '$PLAN' → $tag_url" >&2
     exit 1
 }
@@ -232,13 +232,13 @@ fi
 # Re-apply ensure+set-row inside the worktree (clean base; pure INDEX delta).
 (
     cd "$wt_dir" || exit 1
-    bash "$PLAN_INDEX" init >/dev/null
+    /opt/homebrew/bin/bash "$PLAN_INDEX" init >/dev/null
     if ! grep -qF "$INDEX_LINK" plans/INDEX.md 2>/dev/null; then
         title="$(plan_title)"
         release="$(plan_release)"
-        bash "$PLAN_INDEX" add "$PLAN" "$title" --release "$release" >/dev/null
+        /opt/homebrew/bin/bash "$PLAN_INDEX" add "$PLAN" "$title" --release "$release" >/dev/null
     fi
-    bash "$PLAN_INDEX" set-row "$PLAN" "$tag_url" >/dev/null
+    /opt/homebrew/bin/bash "$PLAN_INDEX" set-row "$PLAN" "$tag_url" >/dev/null
     git add -- plans/INDEX.md
     if git diff --cached --quiet; then
         exit 2

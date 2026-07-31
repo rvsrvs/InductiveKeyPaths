@@ -76,7 +76,7 @@ while ((attempt < RETRIES)); do
     attempt=$((attempt + 1))
     # Capture separately so a next-version.sh failure surfaces here, not later as an
     # opaque `set -u` unbound-$VERSION_TAG error (eval hides a failing command sub).
-    NV_OUT="$(bash "$DIR/next-version.sh" --bump "$BUMP")" || {
+    NV_OUT="$(/opt/homebrew/bin/bash "$DIR/next-version.sh" --bump "$BUMP")" || {
         echo "Error: next-version.sh failed" >&2
         exit 1
     }

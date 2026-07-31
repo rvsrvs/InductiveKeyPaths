@@ -6,8 +6,10 @@
 # (deprecated). Its version is data written on completion, NOT derived from the ID
 # (see Plan 3.2, D1/D4). Version is "— (pending)" until the plan lands; the declared
 # release bump kind lives in the plan file's `> **Release:**` header, not in INDEX.
-# Rows are ordered mixed-form: date-slugs chronologically, residual Dewey ids by
-# ordinal after all dated slugs (OQ2).
+# Rows (whole-store projection via plan-project.sh index): plan date from the
+# date-slug, then landed semver ascending, pending last (slug tie-break).
+# File-path hybrid path keeps mixed-form insert order (date-slugs chronologically,
+# residual Dewey after dated slugs — OQ2).
 #
 # Post-cutover (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5, D6):
 # when the `kind:plan` store is WHOLE (its bug count equals the on-disk count of
@@ -139,14 +141,14 @@ shift || true
 if gitbug_is_source; then
     case "$cmd" in
         init | add)
-            bash "$PROJECT" index >/dev/null
+            /opt/homebrew/bin/bash "$PROJECT" index >/dev/null
             echo "plans/INDEX.md regenerated from the kind:plan git-bug graph" >&2
             exit 0
             ;;
         complete)
             # Landing stamps landed: on the plan-bug (plan-bug.sh land); the row's
             # version/tag are then derived. Regenerate to reflect it.
-            bash "$PROJECT" index >/dev/null
+            /opt/homebrew/bin/bash "$PROJECT" index >/dev/null
             echo "plans/INDEX.md regenerated (version/tag derived from landed: label)" >&2
             exit 0
             ;;
@@ -154,7 +156,7 @@ if gitbug_is_source; then
             # Consistent by construction: the projection IS the source. A drifted
             # committed file is repaired by regenerating; check reports the diff.
             local_tmp="$(mktemp)"
-            bash "$PROJECT" index --stdout >"$local_tmp"
+            /opt/homebrew/bin/bash "$PROJECT" index --stdout >"$local_tmp"
             if [[ -f "$INDEX" ]] && diff -q "$INDEX" "$local_tmp" >/dev/null 2>&1; then
                 rm -f "$local_tmp"
                 echo "plans/INDEX.md matches the kind:plan projection"
@@ -165,7 +167,7 @@ if gitbug_is_source; then
             exit 1
             ;;
         repair)
-            bash "$PROJECT" index >/dev/null
+            /opt/homebrew/bin/bash "$PROJECT" index >/dev/null
             echo "plans/INDEX.md regenerated from the kind:plan git-bug graph"
             exit 0
             ;;

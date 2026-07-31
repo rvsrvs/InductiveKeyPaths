@@ -144,7 +144,7 @@ verify_one() {
     local slug="$1" resolve_out src bug_id json_id proj_a proj_b
 
     # 1. resolver route
-    resolve_out="$(bash "$RESOLVE" "$slug")" || {
+    resolve_out="$(/opt/homebrew/bin/bash "$RESOLVE" "$slug")" || {
         echo "verify: plan-resolve.sh failed for '$slug'" >&2
         return 1
     }
@@ -169,11 +169,11 @@ verify_one() {
     # 3. byte-stable projection: projecting the bug twice yields identical bytes.
     # The projector takes a plan-bug ID, not a slug (cmd_plan). Use the ID the
     # resolver already returned in step 1.
-    proj_a="$(bash "$PROJECT" plan "$bug_id" --stdout)" || {
+    proj_a="$(/opt/homebrew/bin/bash "$PROJECT" plan "$bug_id" --stdout)" || {
         echo "verify: plan-project.sh failed for '$slug'" >&2
         return 1
     }
-    proj_b="$(bash "$PROJECT" plan "$bug_id" --stdout)" || {
+    proj_b="$(/opt/homebrew/bin/bash "$PROJECT" plan "$bug_id" --stdout)" || {
         echo "verify: plan-project.sh failed for '$slug' (second projection)" >&2
         return 1
     }
@@ -195,9 +195,9 @@ import_one() {
     local file="$1" secs="$2" tb
     tb="$(timeout_bin)"
     if [[ -n "$tb" ]]; then
-        "$tb" "$secs" bash "$IMPORT" import --file "$file" >/dev/null
+        "$tb" "$secs" /opt/homebrew/bin/bash "$IMPORT" import --file "$file" >/dev/null
     else
-        bash "$IMPORT" import --file "$file" >/dev/null
+        /opt/homebrew/bin/bash "$IMPORT" import --file "$file" >/dev/null
     fi
 }
 

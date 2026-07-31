@@ -214,7 +214,7 @@ import_one() {
     slug="$base"
     # Only date-slug plan files are importable; a Dewey PlanN.md (none remain) or a
     # DRAFT is skipped so a bad slug never reaches plan-labels.sh.
-    bash "$LABELS" emit slug "$slug" >/dev/null 2>&1 || {
+    /opt/homebrew/bin/bash "$LABELS" emit slug "$slug" >/dev/null 2>&1 || {
         echo "SKIP $file (not a date-slug plan file)" >&2
         return 0
     }
@@ -249,7 +249,7 @@ import_one() {
     local id
     id="$(existing_plan_id "$slug")"
     if [[ -z "$id" ]]; then
-        id="$(bash "$PLANBUG" new --slug "$slug" --title "$title" \
+        id="$(/opt/homebrew/bin/bash "$PLANBUG" new --slug "$slug" --title "$title" \
             --type "$type" --release "$release" --body "Imported from $file")"
     fi
     [[ -n "$id" ]] || die "import: could not create/find plan-bug for '$slug'"
@@ -264,11 +264,11 @@ import_one() {
         block="$(phase_block "$file" "$n")"
         state="$(checklist_state "$block")"
         if [[ -n "$prev" ]]; then
-            bash "$PLANBUG" phase-add --plan "$id" --node "$node" --deps "$prev" --body "$block"
+            /opt/homebrew/bin/bash "$PLANBUG" phase-add --plan "$id" --node "$node" --deps "$prev" --body "$block"
         else
-            bash "$PLANBUG" phase-add --plan "$id" --node "$node" --body "$block"
+            /opt/homebrew/bin/bash "$PLANBUG" phase-add --plan "$id" --node "$node" --body "$block"
         fi
-        bash "$PLANBUG" phase-status --plan "$id" --node "$node" --state "$state"
+        /opt/homebrew/bin/bash "$PLANBUG" phase-status --plan "$id" --node "$node" --state "$state"
         prev="$node"
     done < <(phase_numbers "$file")
 
@@ -276,7 +276,7 @@ import_one() {
     # INDEX row shows the same version/tag the file recorded.
     if [[ -n "$landed" ]]; then
         local landed_label
-        landed_label="$(bash "$LABELS" emit landed "$landed")"
+        landed_label="$(/opt/homebrew/bin/bash "$LABELS" emit landed "$landed")"
         with_store_lock git bug bug label new "$id" "$landed_label" >/dev/null 2>&1 || true
     fi
     printf '%s\n' "$id"
@@ -334,7 +334,7 @@ cmd_retro_label() {
     done
 
     local kind_bug count=0 id
-    kind_bug="$(bash "$LABELS" emit kind bug)"
+    kind_bug="$(/opt/homebrew/bin/bash "$LABELS" emit kind bug)"
     # Drain the read (under its lock) into an array FIRST so the read-lock is fully
     # released before any per-id write reacquires it — no self-deadlock window.
     local ids=()
@@ -382,7 +382,7 @@ file_signature() {
 # Phases-at-a-glance table the projector renders.
 bug_signature() {
     local id="$1" md
-    md="$(bash "$PROJECT" plan "$id" --stdout)"
+    md="$(/opt/homebrew/bin/bash "$PROJECT" plan "$id" --stdout)"
     printf 'title=%s\n' "$(sed -n 's/^# \(.*\)$/\1/p' <<<"$md" | head -n1)"
     # The glance table rows are `| <node> | <marker> <state> |`; pull node+state.
     sed -n 's/^| \([a-z0-9-]*\) | \[[ x~!]\] \([a-z-]*\) |$/node=\1 state=\2/p' \
@@ -411,7 +411,7 @@ cmd_round_trip() {
     local ok=0 bad=0 slug id fsig bsig
     for f in "${files[@]}"; do
         slug="$(basename "$f" .md)"
-        bash "$LABELS" emit slug "$slug" >/dev/null 2>&1 || continue
+        /opt/homebrew/bin/bash "$LABELS" emit slug "$slug" >/dev/null 2>&1 || continue
         id="$(existing_plan_id "$slug")"
         if [[ -z "$id" ]]; then
             printf 'PLAN %s: MISMATCH (not imported)\n' "$slug"

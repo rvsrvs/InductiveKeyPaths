@@ -3,6 +3,7 @@
 # (Plan 3.2 Phase 1). Computes the next semver tag from a bump kind and the
 # current max tag, with a deterministic --current injection for tests.
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 NEXT_VERSION="${_GH_PR_MERGE_DIR}/scripts/next-version.sh"
 
@@ -11,19 +12,19 @@ NEXT_VERSION="${_GH_PR_MERGE_DIR}/scripts/next-version.sh"
 # ---------------------------------------------------------------------------
 
 @test "minor bump of 0.3.0 → 0.4.0" {
-    run bash "$NEXT_VERSION" --bump minor --current 0.3.0
+    run "$BREW_BASH" "$NEXT_VERSION" --bump minor --current 0.3.0
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" VERSION_TAG)" = "0.4.0" ]
 }
 
 @test "patch bump of 0.3.0 → 0.3.1" {
-    run bash "$NEXT_VERSION" --bump patch --current 0.3.0
+    run "$BREW_BASH" "$NEXT_VERSION" --bump patch --current 0.3.0
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" VERSION_TAG)" = "0.3.1" ]
 }
 
 @test "major bump of 0.3.0 → 1.0.0" {
-    run bash "$NEXT_VERSION" --bump major --current 0.3.0
+    run "$BREW_BASH" "$NEXT_VERSION" --bump major --current 0.3.0
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" VERSION_TAG)" = "1.0.0" ]
 }
@@ -33,25 +34,25 @@ NEXT_VERSION="${_GH_PR_MERGE_DIR}/scripts/next-version.sh"
 # ---------------------------------------------------------------------------
 
 @test "minor bump carries into two digits: 0.9.0 → 0.10.0" {
-    run bash "$NEXT_VERSION" --bump minor --current 0.9.0
+    run "$BREW_BASH" "$NEXT_VERSION" --bump minor --current 0.9.0
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" VERSION_TAG)" = "0.10.0" ]
 }
 
 @test "patch bump carries into two digits: 0.3.9 → 0.3.10" {
-    run bash "$NEXT_VERSION" --bump patch --current 0.3.9
+    run "$BREW_BASH" "$NEXT_VERSION" --bump patch --current 0.3.9
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" VERSION_TAG)" = "0.3.10" ]
 }
 
 @test "minor bump resets patch to 0: 0.3.7 → 0.4.0" {
-    run bash "$NEXT_VERSION" --bump minor --current 0.3.7
+    run "$BREW_BASH" "$NEXT_VERSION" --bump minor --current 0.3.7
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" VERSION_TAG)" = "0.4.0" ]
 }
 
 @test "major bump resets minor and patch to 0: 1.4.7 → 2.0.0" {
-    run bash "$NEXT_VERSION" --bump major --current 1.4.7
+    run "$BREW_BASH" "$NEXT_VERSION" --bump major --current 1.4.7
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" VERSION_TAG)" = "2.0.0" ]
 }
@@ -69,7 +70,7 @@ NEXT_VERSION="${_GH_PR_MERGE_DIR}/scripts/next-version.sh"
         git config user.name t
         git commit --quiet --allow-empty -m init
         # No version tags exist → CURRENT falls back to 0.0.0.
-        run bash "$NEXT_VERSION" --bump minor
+        run "$BREW_BASH" "$NEXT_VERSION" --bump minor
         [ "$status" -eq 0 ]
         [ "$(emitted "$output" VERSION_TAG)" = "0.1.0" ]
     )
@@ -87,7 +88,7 @@ NEXT_VERSION="${_GH_PR_MERGE_DIR}/scripts/next-version.sh"
         git tag 1.2.3
         git tag 1.2.4
         git tag 0.9.0
-        run bash "$NEXT_VERSION" --bump patch
+        run "$BREW_BASH" "$NEXT_VERSION" --bump patch
         [ "$status" -eq 0 ]
         [ "$(emitted "$output" VERSION_TAG)" = "1.2.5" ]
     )
@@ -99,25 +100,25 @@ NEXT_VERSION="${_GH_PR_MERGE_DIR}/scripts/next-version.sh"
 # ---------------------------------------------------------------------------
 
 @test "invalid --bump exits 1" {
-    run bash "$NEXT_VERSION" --bump sideways --current 0.3.0
+    run "$BREW_BASH" "$NEXT_VERSION" --bump sideways --current 0.3.0
     [ "$status" -eq 1 ]
     [[ "$output" == *"--bump must be major|minor|patch"* ]]
 }
 
 @test "missing --bump exits 1" {
-    run bash "$NEXT_VERSION" --current 0.3.0
+    run "$BREW_BASH" "$NEXT_VERSION" --current 0.3.0
     [ "$status" -eq 1 ]
     [[ "$output" == *"--bump must be major|minor|patch"* ]]
 }
 
 @test "unparseable --current exits 1" {
-    run bash "$NEXT_VERSION" --bump minor --current 1.2
+    run "$BREW_BASH" "$NEXT_VERSION" --bump minor --current 1.2
     [ "$status" -eq 1 ]
     [[ "$output" == *"unparseable current version"* ]]
 }
 
 @test "unknown argument exits 1" {
-    run bash "$NEXT_VERSION" --bump minor --bogus x
+    run "$BREW_BASH" "$NEXT_VERSION" --bump minor --bogus x
     [ "$status" -eq 1 ]
     [[ "$output" == *"unknown argument"* ]]
 }

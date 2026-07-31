@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-tag-on-merge.sh — the bot's post-merge land step
 # (Plan 2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity, Phase 5).
 #
@@ -177,7 +178,7 @@ assert_all_pushes_are_tag_refs() {
     write_plan "$SLUG" patch
     GH_STATE="OPEN" GH_MERGE=""
     export GH_STATE GH_MERGE
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
     push_count="$(wc -l <"$PUSH_LOG" | tr -d ' ')"
     teardown_repo
     [ "$status" -eq 1 ]
@@ -188,9 +189,9 @@ assert_all_pushes_are_tag_refs() {
 @test "HALTs on missing --plan / --prospective" {
     setup_repo
     write_plan "$SLUG" patch
-    run bash "$TAGSCRIPT" --prospective 0.3.11
+    run "$BREW_BASH" "$TAGSCRIPT" --prospective 0.3.11
     st1=$status
-    run bash "$TAGSCRIPT" --plan "$SLUG"
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG"
     st2=$status
     teardown_repo
     [ "$st1" -eq 1 ]
@@ -211,7 +212,7 @@ assert_all_pushes_are_tag_refs() {
     # than fall through and tag HEAD (the branch tip).
     GH_MERGE="deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
     export GH_MERGE
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
     push_count="$(wc -l <"$PUSH_LOG" | tr -d ' ')"
     stray_tag="$("$REAL_GIT" -C "$TMP" tag --list 0.3.11 | wc -l | tr -d ' ')"
     teardown_repo
@@ -228,7 +229,7 @@ assert_all_pushes_are_tag_refs() {
 @test "actual == prospective: tags the merge commit, DRIFT=false, tag-ref push only" {
     setup_repo
     write_plan "$SLUG" patch
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
     st=$status
     out="$output"   # save before the second `run` overwrites $output
     # the tag was created on the merge commit
@@ -251,7 +252,7 @@ assert_all_pushes_are_tag_refs() {
 @test "the annotated tag carries the plan: trailer (tag->plan binding)" {
     setup_repo
     write_plan "$SLUG" patch
-    bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill >/dev/null
+    "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill >/dev/null
     trailer="$("$REAL_GIT" -C "$TMP" cat-file -p 0.3.11 | grep -c "^plan: $SLUG$" || true)"
     teardown_repo
     [ "$trailer" -eq 1 ]
@@ -266,7 +267,7 @@ assert_all_pushes_are_tag_refs() {
     write_plan "$SLUG" patch
     # prospective is stale (a parallel plan-final bumped past it): actual = 0.3.11
     # but the squash baked 0.3.10 (< actual). The drift path must engage.
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.10 --no-cutover --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.10 --no-cutover --no-index-fill
     st=$status
     out="$output"   # save before the second `run` overwrites $output
     correction_exists="$("$REAL_GIT" -C "$TMP" branch --list 'correction/*' | wc -l | tr -d ' ')"
@@ -284,7 +285,7 @@ assert_all_pushes_are_tag_refs() {
 @test "drift path still tags the ACTUAL version on the merge commit" {
     setup_repo
     write_plan "$SLUG" patch
-    bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.10 --no-cutover --no-index-fill >/dev/null
+    "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.10 --no-cutover --no-index-fill >/dev/null
     tag_on_merge="$("$REAL_GIT" -C "$TMP" tag --points-at "$MERGE_SHA" | grep -c '^0.3.11$' || true)"
     teardown_repo
     [ "$tag_on_merge" -eq 1 ]
@@ -301,7 +302,7 @@ assert_all_pushes_are_tag_refs() {
     # simulates a git-bug hang expiring the per-cutover timeout (124).
     FAKE_TIMEOUT_RC=124
     export FAKE_TIMEOUT_RC
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-index-fill
     st=$status
     out="$output"
     tag_on_merge="$("$REAL_GIT" -C "$TMP" tag --points-at "$MERGE_SHA" | grep -c '^0.3.11$' || true)"
@@ -317,7 +318,7 @@ assert_all_pushes_are_tag_refs() {
     write_plan "$SLUG" patch
     FAKE_TIMEOUT_RC=3                            # a cutover error (e.g. round-trip drift)
     export FAKE_TIMEOUT_RC
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-index-fill
     st=$status
     out="$output"
     teardown_repo
@@ -335,7 +336,7 @@ assert_all_pushes_are_tag_refs() {
 @test "post-tag assertion: tag on merge commit that is ancestor of origin/master → pass" {
     setup_repo
     write_plan "$SLUG" patch
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
     st=$status
     out="$output"
     # tag identity: points at MERGE_SHA (capture both before teardown unsets them)
@@ -363,7 +364,7 @@ assert_all_pushes_are_tag_refs() {
     tip_sha="$("$REAL_GIT" -C "$TMP" rev-parse HEAD)"
     [[ "$tip_sha" != "$MERGE_SHA" ]]
     # Stay on wt/fixture at tip_sha; gh still reports MERGE_SHA as mergeCommit.
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
     st=$status
     out="$output"
     tag_sha="$("$REAL_GIT" -C "$TMP" rev-list -n1 0.3.11 2>/dev/null || true)"
@@ -398,7 +399,7 @@ assert_all_pushes_are_tag_refs() {
     "$REAL_GIT" -C "$TMP" checkout -q wt/fixture
     GH_MERGE="$ORPHAN_SHA"
     export GH_MERGE
-    run bash "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover --no-index-fill
     st=$status
     out="$output"
     # push may have been attempted by tag-release before the post-assert rolled it

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/build-executable-index.sh — the Discovery-Optimization index
 # generator (plan 2026-07-30-executable-discovery-optimization-index-and-surfacing, Phase 1).
 #
@@ -48,7 +49,7 @@ headered_script() {
     printf '#!/opt/homebrew/bin/bash\necho a\n' >.claude/scripts/aaa.sh
     printf '#!/opt/homebrew/bin/bash\necho b\n' >.claude/scripts/bbb.sh
 
-    run bash .claude/scripts/build-executable-index.sh
+    run "$BREW_BASH" .claude/scripts/build-executable-index.sh
     [ "$status" -ne 0 ]
     [[ "$output" == *".claude/scripts/aaa.sh"* ]]
     [[ "$output" == *".claude/scripts/bbb.sh"* ]]
@@ -59,7 +60,7 @@ headered_script() {
 @test "generates INDEX.md with kind/when/path/approved columns" {
     headered_script "one.sh" "when you need one" "yes"
 
-    run bash .claude/scripts/build-executable-index.sh
+    run "$BREW_BASH" .claude/scripts/build-executable-index.sh
     [ "$status" -eq 0 ]
     [ -f .claude/scripts/INDEX.md ]
     run cat .claude/scripts/INDEX.md
@@ -71,7 +72,7 @@ headered_script() {
     headered_script "zulu.sh" "zulu when" "yes"     # approved, late path
     headered_script "alpha.sh" "alpha when" "no"    # not approved, early path
 
-    bash .claude/scripts/build-executable-index.sh
+    "$BREW_BASH" .claude/scripts/build-executable-index.sh
     # An approved script (zulu) must appear before a non-approved one (alpha) despite path order.
     zulu_line=$(grep -n 'zulu.sh' .claude/scripts/INDEX.md | cut -d: -f1)
     alpha_line=$(grep -n 'alpha.sh' .claude/scripts/INDEX.md | cut -d: -f1)
@@ -94,7 +95,7 @@ headered_script() {
         printf '}\n'
     } >.claude/workflows/desc-flow.js
 
-    bash .claude/scripts/build-executable-index.sh
+    "$BREW_BASH" .claude/scripts/build-executable-index.sh
     run cat .claude/scripts/INDEX.md
     [[ "$output" == *"the whenToUse text"* ]]
     [[ "$output" != *"the description"* ]]   # whenToUse wins for wt-flow
@@ -117,7 +118,7 @@ headered_script() {
         printf '}\n'
     } >.claude/workflows/no-flow.js
 
-    bash .claude/scripts/build-executable-index.sh
+    "$BREW_BASH" .claude/scripts/build-executable-index.sh
     run grep -F 'ok-flow.js' .claude/scripts/INDEX.md
     [[ "$output" == *"| yes |"* ]]
     run grep -F 'no-flow.js' .claude/scripts/INDEX.md
@@ -135,28 +136,28 @@ headered_script() {
         printf '}\n'
     } >.claude/workflows/f.js
 
-    bash .claude/scripts/build-executable-index.sh
+    "$BREW_BASH" .claude/scripts/build-executable-index.sh
     first="$(cat .claude/scripts/INDEX.md)"
-    bash .claude/scripts/build-executable-index.sh
+    "$BREW_BASH" .claude/scripts/build-executable-index.sh
     second="$(cat .claude/scripts/INDEX.md)"
     [ "$first" = "$second" ]
 }
 
 @test "--check passes on an up-to-date INDEX.md" {
     headered_script "one.sh" "one when" "yes"
-    bash .claude/scripts/build-executable-index.sh
+    "$BREW_BASH" .claude/scripts/build-executable-index.sh
 
-    run bash .claude/scripts/build-executable-index.sh --check
+    run "$BREW_BASH" .claude/scripts/build-executable-index.sh --check
     [ "$status" -eq 0 ]
     [[ "$output" == *"up to date"* ]]
 }
 
 @test "--check fails on drift" {
     headered_script "one.sh" "one when" "yes"
-    bash .claude/scripts/build-executable-index.sh
+    "$BREW_BASH" .claude/scripts/build-executable-index.sh
     printf 'stray line\n' >>.claude/scripts/INDEX.md
 
-    run bash .claude/scripts/build-executable-index.sh --check
+    run "$BREW_BASH" .claude/scripts/build-executable-index.sh --check
     [ "$status" -ne 0 ]
     [[ "$output" == *"out of date"* ]]
 }
@@ -171,19 +172,19 @@ headered_script() {
         printf 'echo hi\n'
     } >.claude/scripts/m.sh
 
-    bash .claude/scripts/build-executable-index.sh
+    "$BREW_BASH" .claude/scripts/build-executable-index.sh
     run cat .claude/scripts/INDEX.md
     [[ "$output" == *"first line second line"* ]]
 }
 
 @test "unknown argument → exit 2" {
     headered_script "one.sh" "one when" "yes"
-    run bash .claude/scripts/build-executable-index.sh --bogus
+    run "$BREW_BASH" .claude/scripts/build-executable-index.sh --bogus
     [ "$status" -eq 2 ]
 }
 
 @test "route-verify contracts for the decision functions all pass" {
-    run bash "$ASSERT_ROUTE" "$GEN" "$CONTRACT"
+    run "$BREW_BASH" "$ASSERT_ROUTE" "$GEN" "$CONTRACT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"9/9 passed"* ]]
 }
@@ -195,7 +196,7 @@ headered_script() {
 # addition (or a stale INDEX) fails this case.
 @test "no shared script is headerless — generator passes --check on the real corpus" {
     cd "$REPO_ROOT"
-    run bash "$GEN" --check
+    run "$BREW_BASH" "$GEN" --check
     [ "$status" -eq 0 ]
     [[ "$output" == *"up to date"* ]]
 }

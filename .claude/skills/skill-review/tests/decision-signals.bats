@@ -4,6 +4,7 @@
 # fixture must recommend a transform (promote|extract); a signal-poor fixture must
 # recommend keep. Both directions — true-positive and true-negative — are covered.
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 setup() { setup_fixture; }
 teardown() { teardown_fixture; }
@@ -14,13 +15,13 @@ teardown() { teardown_fixture; }
 
 @test "advisory: signal-rich fixture exits 0 (never blocks)" {
     install_fixture "signal-rich-skill"
-    run bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh" "signal-rich-skill"
+    run "$BREW_BASH" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh" "signal-rich-skill"
     [ "$status" -eq 0 ]
 }
 
 @test "advisory: signal-poor fixture exits 0 (never blocks)" {
     install_fixture "signal-poor-skill"
-    run bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh" "signal-poor-skill"
+    run "$BREW_BASH" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh" "signal-poor-skill"
     [ "$status" -eq 0 ]
 }
 

@@ -171,7 +171,7 @@ One targeted question beats proceeding on a wrong assumption.
 
 ## Handoff — implementation
 
-State the following explicitly before writing any code:
+State these points explicitly before writing any code:
 
 > Pre-flight complete. Implementing Phase N of Plan M: [phase title].
 > Prerequisites verified. Proceeding with the Steps section of the phase.

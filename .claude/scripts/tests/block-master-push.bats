@@ -10,14 +10,16 @@
 load 'lib/test-utils.bash'
 
 HOOK="${BATS_TEST_DIRNAME}/../../hooks/block-master-push.sh"
+# shellcheck disable=SC2034  # BREW_BASH may also come from lib/test-utils.bash
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 # run_hook <command>
 # Builds the minimal hook JSON payload for the given Bash command and runs the hook
-# on it, capturing stdout in $output and the exit status in $status.
+# on it under brew bash 5 (never bare bash / stock 3.2).
 run_hook() {
     local cmd="$1" payload
     payload="$(jq -cn --arg c "$cmd" '{tool_input: {command: $c}}')"
-    run bash -c 'printf "%s" "$1" | bash "$2"' _ "$payload" "$HOOK"
+    run "$BREW_BASH" -c 'printf "%s" "$1" | '"$BREW_BASH"' "$2"' _ "$payload" "$HOOK"
 }
 
 # assert_deny — the last run emitted a deny decision.
@@ -128,4 +130,23 @@ assert_allow() {
 @test "allow: empty command (non-Bash tool)" {
     run_hook ""
     assert_allow
+}
+
+@test "allow: HEAD:master against a GitHub wiki remote" {
+    # push-wiki.sh publishes the separate *.wiki.git remote; not the code master (bug 61253e3).
+    BLOCK_MASTER_PUSH_REMOTE_URL="git@github.com:rvsrvs/InductiveKeyPaths.wiki.git" \
+        run_hook "git push origin HEAD:master"
+    assert_allow
+}
+
+@test "allow: HEAD:master against https wiki remote" {
+    BLOCK_MASTER_PUSH_REMOTE_URL="https://github.com/rvsrvs/InductiveKeyPaths.wiki.git" \
+        run_hook "git push origin HEAD:master"
+    assert_allow
+}
+
+@test "deny: HEAD:master against the code remote even when env override names it" {
+    BLOCK_MASTER_PUSH_REMOTE_URL="git@github.com:rvsrvs/InductiveKeyPaths.git" \
+        run_hook "git push origin HEAD:master"
+    assert_deny
 }

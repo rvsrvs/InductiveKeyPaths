@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for the route-contract harness in route-verify/scripts/assert-route.sh.
 #
 # The harness verifies route/state-transition contracts (D4): given a state, a
@@ -83,12 +84,12 @@ setup() {
 # ---------------------------------------------------------------------------
 
 @test "CLI: assert-route.sh runs the sample contract file and passes" {
-    run bash "$HARNESS" "$SAMPLE" "$CONTRACT"
+    run "$BREW_BASH" "$HARNESS" "$SAMPLE" "$CONTRACT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"5/5 passed"* ]]
 }
 
 @test "CLI: missing target script fails closed" {
-    run bash "$HARNESS" "/no/such/script.sh" "$CONTRACT"
+    run "$BREW_BASH" "$HARNESS" "/no/such/script.sh" "$CONTRACT"
     [ "$status" -ne 0 ]
 }

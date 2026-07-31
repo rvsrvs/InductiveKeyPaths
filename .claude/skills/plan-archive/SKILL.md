@@ -202,7 +202,10 @@ date-slug-then-Dewey order. Never runs the gitbug whole-file projection path.
 
 ## Tests
 
-Run `bash tests/run-tests.sh` from this skill directory to verify the bundled scripts. Tests use bats and cover `parse-args.sh`, `plan-index.sh`, and `plan-log.sh`.
+Run `bash tests/run-tests.sh` from this skill directory to verify the bundled scripts. Tests use
+bats and cover `plan-index.sh` and `plan-log.sh` (this skill's `scripts/`). `parse-args.sh` lives
+in `plan-create/scripts/` and is exercised cross-skill via the shared test fixture — it is not a
+plan-archive-bundled script.
 
 ---
 

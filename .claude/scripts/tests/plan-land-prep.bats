@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-land-prep.sh and the hardened plan-log.sh anchor
 # (Plan 2026-07-29-scripted-master-safe-pr-landing-and-bot-commit-identity, Phase 3).
 #
@@ -131,7 +132,7 @@ make_phase_commit() {
     setup_repo
     write_plan "$SLUG" patch
     write_index
-    run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
+    run "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"RELEASE=patch"* ]]
@@ -142,7 +143,7 @@ make_phase_commit() {
     setup_repo
     write_plan "$SLUG" minor
     write_index
-    run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
+    run "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"PROSPECTIVE_VERSION=0.4.0"* ]]    # 0.3.10 + minor
@@ -152,7 +153,7 @@ make_phase_commit() {
     setup_repo
     write_plan "$SLUG" patch
     write_index
-    run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash --current 0.5.9
+    run "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 --no-squash --current 0.5.9
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"PROSPECTIVE_VERSION=0.5.10"* ]]
@@ -160,9 +161,9 @@ make_phase_commit() {
 
 @test "missing --plan / --final-phase → usage exit 1" {
     setup_repo
-    run bash "$PREP" --final-phase 0
+    run "$BREW_BASH" "$PREP" --final-phase 0
     st1=$status
-    run bash "$PREP" --plan "$SLUG"
+    run "$BREW_BASH" "$PREP" --plan "$SLUG"
     st2=$status
     teardown_repo
     [ "$st1" -eq 1 ]
@@ -179,7 +180,7 @@ make_phase_commit() {
     write_index
     before_index="$(cat "$TMP/plans/INDEX.md")"
 
-    run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
+    run "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
     st=$status
     after_index="$(cat "$TMP/plans/INDEX.md")"
     teardown_repo
@@ -202,7 +203,7 @@ make_phase_commit() {
 | [$OTHER]($OTHER.md) | An earlier plan | 0.1.0 | complete | [0.1.0](https://example/tag/0.1.0) |
 MD
     before_index="$(cat "$TMP/plans/INDEX.md")"
-    run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
+    run "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
     after_index="$(cat "$TMP/plans/INDEX.md")"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -214,7 +215,7 @@ MD
     setup_repo
     write_plan "$SLUG" patch
     rm -f "$TMP/plans/INDEX.md"
-    run bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
+    run "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 --no-squash
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"PROSPECTIVE_VERSION=0.3.11"* ]]
@@ -229,10 +230,10 @@ MD
     setup_repo
     write_plan "$SLUG" patch
     write_index
-    bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash >/dev/null
+    "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 --no-squash >/dev/null
     plan_after1="$(cat "$TMP/plans/$SLUG.md")"
     index_after1="$(cat "$TMP/plans/INDEX.md")"
-    bash "$PREP" --plan "$SLUG" --final-phase 0 --no-squash >/dev/null
+    "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 --no-squash >/dev/null
     plan_after2="$(cat "$TMP/plans/$SLUG.md")"
     index_after2="$(cat "$TMP/plans/INDEX.md")"
     # exactly one Landed line, carrying the prospective version
@@ -254,7 +255,7 @@ MD
     make_phase_commit "2026-07-30-a-fixture" 0
     make_phase_commit "2026-07-30-a-fixture-landing" 1
     before="$(git -C "$TMP" log --oneline origin/master..HEAD | wc -l | tr -d ' ')"
-    run bash "$PREP" --plan "$SLUG" --final-phase 0
+    run "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0
     after="$(git -C "$TMP" log --oneline origin/master..HEAD | wc -l | tr -d ' ')"
     subject="$(git -C "$TMP" log -1 --format=%s)"
     # No TRACKED file is left modified/staged after the squash (the fixture's own
@@ -275,8 +276,8 @@ MD
     write_plan "$SLUG" patch
     write_index
     make_phase_commit "2026-07-30-a-fixture" 0
-    bash "$PREP" --plan "$SLUG" --final-phase 0 >/dev/null
-    run bash "$PREP" --plan "$SLUG" --final-phase 0
+    "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0 >/dev/null
+    run "$BREW_BASH" "$PREP" --plan "$SLUG" --final-phase 0
     after="$(git -C "$TMP" log --oneline origin/master..HEAD | wc -l | tr -d ' ')"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -293,7 +294,7 @@ MD
     # commit subjects use a SHORT TITLE — a prefix of the full slug — not the slug.
     make_phase_commit "2026-07-30-a-fixture" 0
     make_phase_commit "2026-07-30-a-fixture-landing" 1
-    run bash "$LOG" "$SLUG" --base origin/master
+    run "$BREW_BASH" "$LOG" "$SLUG" --base origin/master
     hist="$(grep -c '^## Implementation History' "$TMP/plans/$SLUG.md" || true)"
     body="$(cat "$TMP/plans/$SLUG.md")"
     teardown_repo
@@ -310,7 +311,7 @@ MD
     write_plan "$SLUG" patch
     # A phase commit for a DIFFERENT plan whose slug is not a prefix of $SLUG.
     make_phase_commit "2026-08-15-unrelated-plan" 0
-    run bash "$LOG" "$SLUG" --base origin/master
+    run "$BREW_BASH" "$LOG" "$SLUG" --base origin/master
     body_has_history="$(grep -c '^## Implementation History' "$TMP/plans/$SLUG.md" || true)"
     teardown_repo
     [ "$status" -eq 0 ]

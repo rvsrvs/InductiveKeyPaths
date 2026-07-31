@@ -194,7 +194,7 @@ done
 echo "RESOURCE_COUNT=$resource_count"
 # Capture edges first so the trailing `|| true` guards only the grep-no-match,
 # not a find-edges.sh failure.
-edges=$(bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh" 2>/dev/null) || edges=""
+edges=$(/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh" 2>/dev/null) || edges=""
 fanout=$(printf '%s\n' "$edges" | grep "^${SKILL} --> " | sort -u | wc -l | tr -d ' ' || true)
 echo "INVOCATION_FANOUT=$fanout"
 

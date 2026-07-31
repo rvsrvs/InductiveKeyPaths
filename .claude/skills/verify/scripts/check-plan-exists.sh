@@ -23,7 +23,7 @@ REPO=$(git rev-parse --show-toplevel)
 # Resolve the plan id (Dewey or date-slug) to its bare file name via the shared
 # dual-form resolver. A malformed id has no resolvable file → MISSING, matching
 # the existing OK/MISSING contract (never propagate the resolver's exit 1).
-PLAN_FILE_NAME="$(bash "$REPO/.claude/scripts/parse-plan-id.sh" "$PLAN" 2>/dev/null | sed -n 's/^PLAN_FILE=//p' || true)"
+PLAN_FILE_NAME="$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/parse-plan-id.sh" "$PLAN" 2>/dev/null | sed -n 's/^PLAN_FILE=//p' || true)"
 
 if [[ -n "$PLAN_FILE_NAME" && -f "$REPO/plans/${PLAN_FILE_NAME}" ]]; then
     echo "OK"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Tests for plan-archive/scripts/plan-index.sh
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 setup()    { setup_fixture; }
 teardown() { teardown_fixture; }
@@ -11,19 +12,19 @@ teardown() { teardown_fixture; }
 
 @test "init: creates plans/INDEX.md" {
     rm -f "$FIXTURE_ROOT/plans/INDEX.md"
-    run bash "$PLAN_INDEX" init
+    run "$BREW_BASH" "$PLAN_INDEX" init
     [ "$status" -eq 0 ]
     [ -f "$FIXTURE_ROOT/plans/INDEX.md" ]
 }
 
 @test "init: created file has header row" {
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     grep -q "| Plan | Title |" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "init: hybrid banner under empty store (3c9625e)" {
     rm -f "$FIXTURE_ROOT/plans/INDEX.md"
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     grep -qF "Hybrid INDEX ledger" "$FIXTURE_ROOT/plans/INDEX.md"
     grep -qF "plan-index.sh" "$FIXTURE_ROOT/plans/INDEX.md"
     # Must NOT claim pure projection under an empty/partial store.
@@ -31,24 +32,24 @@ teardown() { teardown_fixture; }
 }
 
 @test "add: stamps hybrid banner with store-vs-file counts on file path" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2026-08-01-banner-test "Banner Test" --release patch
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 2026-08-01-banner-test "Banner Test" --release patch
     grep -qF "Hybrid INDEX ledger" "$FIXTURE_ROOT/plans/INDEX.md"
     grep -qE "bug\(s\) vs .* schedulable plan file\(s\)" "$FIXTURE_ROOT/plans/INDEX.md"
     ! grep -qF "do not edit by hand" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "init: idempotent — second call does not corrupt" {
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     local before; before=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     local after; after=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
     [ "$before" = "$after" ]
 }
 
 @test "init: creates plans/ directory if missing" {
     rm -rf "$FIXTURE_ROOT/plans"
-    run bash "$PLAN_INDEX" init
+    run "$BREW_BASH" "$PLAN_INDEX" init
     [ "$status" -eq 0 ]
     [ -d "$FIXTURE_ROOT/plans" ]
 }
@@ -58,26 +59,26 @@ teardown() { teardown_fixture; }
 # ---------------------------------------------------------------------------
 
 @test "add: exit 0" {
-    bash "$PLAN_INDEX" init
-    run bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" init
+    run "$BREW_BASH" "$PLAN_INDEX" add 3 "Title" "0.3.0"
     [ "$status" -eq 0 ]
 }
 
 @test "add: row appears in INDEX.md" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Title" "0.3.0"
     grep -q "\[3\](Plan3.md)" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "add: status is in-progress" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Title" "0.3.0"
     grep -q "in-progress" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "add: row has 5 columns" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Title" "0.3.0"
     local row; row=$(grep "\[3\](Plan3.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     # Count pipes: a 5-column row has 6 pipes
     local pipes; pipes=$(echo "$row" | tr -cd '|' | wc -c | tr -d ' ')
@@ -89,8 +90,8 @@ teardown() { teardown_fixture; }
 # ---------------------------------------------------------------------------
 
 @test "add --release: records a pending version (kind not stored in INDEX)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 4 "Title" --release minor
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 4 "Title" --release minor
     local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     [[ "$row" == *"— (pending)"* ]]
     [[ "$row" == *"in-progress"* ]]
@@ -99,38 +100,38 @@ teardown() { teardown_fixture; }
 }
 
 @test "add --release: each kind is accepted (pending row inserted)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 4 "Maj" --release major
-    bash "$PLAN_INDEX" add 5 "Pat" --release patch
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 4 "Maj" --release major
+    $BREW_BASH" "$PLAN_INDEX" add 5 "Pat" --release patch
     grep -q "\[4\](Plan4.md).*— (pending).*in-progress" "$FIXTURE_ROOT/plans/INDEX.md"
     grep -q "\[5\](Plan5.md).*— (pending).*in-progress" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "add --release: invalid kind exits 1" {
-    bash "$PLAN_INDEX" init
-    run bash "$PLAN_INDEX" add 4 "Title" --release huge
+    $BREW_BASH" "$PLAN_INDEX" init
+    run "$BREW_BASH" "$PLAN_INDEX" add 4 "Title" --release huge
     [ "$status" -eq 1 ]
 }
 
 @test "add: back-compat literal version" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Title" "0.3.0"
     local row; row=$(grep "\[3\](Plan3.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     [[ "$row" == *"| 0.3.0 |"* ]]
     [[ "$row" == *"in-progress"* ]]
 }
 
 @test "add: missing version and release exits 1" {
-    bash "$PLAN_INDEX" init
-    run bash "$PLAN_INDEX" add 3 "Title"
+    $BREW_BASH" "$PLAN_INDEX" init
+    run "$BREW_BASH" "$PLAN_INDEX" add 3 "Title"
     [ "$status" -eq 1 ]
 }
 
 @test "add: idempotent — duplicate add is silent no-op" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Title" "0.3.0"
     local before; before=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
-    run bash "$PLAN_INDEX" add 3 "Different Title" "0.3.0"
+    run "$BREW_BASH" "$PLAN_INDEX" add 3 "Different Title" "0.3.0"
     [ "$status" -eq 0 ]
     local after; after=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
     [ "$before" = "$after" ]
@@ -141,9 +142,9 @@ teardown() { teardown_fixture; }
 # ---------------------------------------------------------------------------
 
 @test "add: 2 < 3 (integer order)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Three" "0.3.0"
-    bash "$PLAN_INDEX" add 2 "Two"   "0.2.0"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Three" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" add 2 "Two"   "0.2.0"
     local lines; lines=$(grep -n "Plan" "$FIXTURE_ROOT/plans/INDEX.md")
     local line2; line2=$(echo "$lines" | grep "\[2\]" | cut -d: -f1)
     local line3; line3=$(echo "$lines" | grep "\[3\]" | cut -d: -f1)
@@ -151,10 +152,10 @@ teardown() { teardown_fixture; }
 }
 
 @test "add: 2.1 < 2.2 < 3 (decimal sub-plan order)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3   "Three"      "0.3.0"
-    bash "$PLAN_INDEX" add 2.2 "Two-Two"    "0.2.2"
-    bash "$PLAN_INDEX" add 2.1 "Two-One"    "0.2.1"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3   "Three"      "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" add 2.2 "Two-Two"    "0.2.2"
+    $BREW_BASH" "$PLAN_INDEX" add 2.1 "Two-One"    "0.2.1"
     local out; out=$(grep -n "Plan[0-9]" "$FIXTURE_ROOT/plans/INDEX.md")
     local l21; l21=$(echo "$out" | grep "\[2.1\]" | cut -d: -f1)
     local l22; l22=$(echo "$out" | grep "\[2.2\]" | cut -d: -f1)
@@ -164,9 +165,9 @@ teardown() { teardown_fixture; }
 }
 
 @test "add: 4a < 4b (letter suffix order)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 4b "Four-B" "0.4.2"
-    bash "$PLAN_INDEX" add 4a "Four-A" "0.4.1"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 4b "Four-B" "0.4.2"
+    $BREW_BASH" "$PLAN_INDEX" add 4a "Four-A" "0.4.1"
     local out; out=$(grep -n "Plan4" "$FIXTURE_ROOT/plans/INDEX.md")
     local la; la=$(echo "$out" | grep "\[4a\]" | cut -d: -f1)
     local lb; lb=$(echo "$out" | grep "\[4b\]" | cut -d: -f1)
@@ -174,10 +175,10 @@ teardown() { teardown_fixture; }
 }
 
 @test "add: 2.5 < 2.6 < 2.51 (numeric component comparison)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2.51 "Two-51" "0.2.51"
-    bash "$PLAN_INDEX" add 2.6  "Two-6"  "0.2.6"
-    bash "$PLAN_INDEX" add 2.5  "Two-5"  "0.2.5"
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 2.51 "Two-51" "0.2.51"
+    $BREW_BASH" "$PLAN_INDEX" add 2.6  "Two-6"  "0.2.6"
+    $BREW_BASH" "$PLAN_INDEX" add 2.5  "Two-5"  "0.2.5"
     local out; out=$(grep -n "Plan2\." "$FIXTURE_ROOT/plans/INDEX.md")
     local l5;  l5=$(echo  "$out" | grep "\[2.5\]"  | cut -d: -f1)
     local l6;  l6=$(echo  "$out" | grep "\[2.6\]"  | cut -d: -f1)
@@ -191,15 +192,15 @@ teardown() { teardown_fixture; }
 # ---------------------------------------------------------------------------
 
 @test "add: date-slug row uses [<slug>](<slug>.md) link" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine Traversal" --release patch
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine Traversal" --release patch
     grep -qF "[2026-07-27-affine-traversal](2026-07-27-affine-traversal.md)" \
         "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "add: date-slug row records a pending version (kind not stored in INDEX)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine Traversal" --release patch
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine Traversal" --release patch
     local row; row=$(grep -F "2026-07-27-affine-traversal.md" "$FIXTURE_ROOT/plans/INDEX.md")
     [[ "$row" == *"— (pending)"* ]]
     [[ "$row" == *"in-progress"* ]]
@@ -207,19 +208,19 @@ teardown() { teardown_fixture; }
 }
 
 @test "add: duplicate date-slug is a silent no-op" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine" --release patch
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 2026-07-27-affine-traversal "Affine" --release patch
     local before; before=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
-    run bash "$PLAN_INDEX" add 2026-07-27-affine-traversal "Other" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add 2026-07-27-affine-traversal "Other" --release patch
     [ "$status" -eq 0 ]
     local after; after=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
     [ "$before" = "$after" ]
 }
 
 @test "add: two date-slugs order chronologically" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2026-08-01-later   "Later"   --release patch
-    bash "$PLAN_INDEX" add 2026-07-27-earlier "Earlier" --release patch
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 2026-08-01-later   "Later"   --release patch
+    $BREW_BASH" "$PLAN_INDEX" add 2026-07-27-earlier "Earlier" --release patch
     local out; out=$(grep -n "\.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     local le; le=$(echo "$out" | grep "2026-07-27-earlier" | cut -d: -f1)
     local ll; ll=$(echo "$out" | grep "2026-08-01-later"   | cut -d: -f1)
@@ -227,9 +228,9 @@ teardown() { teardown_fixture; }
 }
 
 @test "add: mixed-form — date-slugs precede residual Dewey (OQ2)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3.8 "Dewey Boundary" --release patch
-    bash "$PLAN_INDEX" add 2026-07-27-affine "Affine" --release patch
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3.8 "Dewey Boundary" --release patch
+    $BREW_BASH" "$PLAN_INDEX" add 2026-07-27-affine "Affine" --release patch
     local out; out=$(grep -n "\.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     local lslug; lslug=$(echo "$out" | grep "2026-07-27-affine" | cut -d: -f1)
     local ldewey; ldewey=$(echo "$out" | grep "\[3.8\](Plan3.8.md)" | cut -d: -f1)
@@ -241,26 +242,26 @@ teardown() { teardown_fixture; }
 # ---------------------------------------------------------------------------
 
 @test "complete: status changes to 'complete'" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
-    bash "$PLAN_INDEX" complete 3 \
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" complete 3 \
         "https://github.com/test/repo/releases/tag/0.3.0"
     grep -q "| \[3\].*| complete |" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "complete: tag link uses basename of tag_url as label" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Title" "0.3.0"
-    bash "$PLAN_INDEX" complete 3 \
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Title" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" complete 3 \
         "https://github.com/test/repo/releases/tag/0.3.0"
     grep -q "\[0.3.0\](https://github.com/test/repo/releases/tag/0.3.0)" \
         "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "complete: fills Version column from the tag URL basename" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 4 "Title" --release minor
-    bash "$PLAN_INDEX" complete 4 \
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 4 "Title" --release minor
+    $BREW_BASH" "$PLAN_INDEX" complete 4 \
         "https://github.com/test/repo/releases/tag/0.4.0"
     local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     [[ "$row" == *"| 0.4.0 |"* ]]
@@ -268,8 +269,8 @@ teardown() { teardown_fixture; }
 }
 
 @test "complete: exits 1 when plan not in index" {
-    bash "$PLAN_INDEX" init
-    run bash "$PLAN_INDEX" complete 99 "https://example.com/tag/0.99.0"
+    $BREW_BASH" "$PLAN_INDEX" init
+    run "$BREW_BASH" "$PLAN_INDEX" complete 99 "https://example.com/tag/0.99.0"
     [ "$status" -eq 1 ]
 }
 
@@ -279,33 +280,33 @@ teardown() { teardown_fixture; }
 # ---------------------------------------------------------------------------
 
 @test "check: exits 0 when there are no tagged rows" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 4 "Pending" --release minor   # no tag URL yet
-    run bash "$PLAN_INDEX" check
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 4 "Pending" --release minor   # no tag URL yet
+    run "$BREW_BASH" "$PLAN_INDEX" check
     [ "$status" -eq 0 ]
 }
 
 @test "check: exits 0 when a completed row matches its tag URL" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 4 "Latest" --release minor
-    bash "$PLAN_INDEX" complete 4 \
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 4 "Latest" --release minor
+    $BREW_BASH" "$PLAN_INDEX" complete 4 \
         "https://github.com/test/testrepo/releases/tag/0.4.0"
-    run bash "$PLAN_INDEX" check
+    run "$BREW_BASH" "$PLAN_INDEX" check
     [ "$status" -eq 0 ]
 }
 
 @test "check: does not consult git tags (a stray tag is ignored)" {
     add_plan_final_commit 9 90 "9.9.9"   # a git tag with no matching row
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 4 "Latest" --release minor
-    bash "$PLAN_INDEX" complete 4 \
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 4 "Latest" --release minor
+    $BREW_BASH" "$PLAN_INDEX" complete 4 \
         "https://github.com/test/testrepo/releases/tag/0.4.0"
-    run bash "$PLAN_INDEX" check
+    run "$BREW_BASH" "$PLAN_INDEX" check
     [ "$status" -eq 0 ]
 }
 
 @test "check: exits 1 when a row's Version disagrees with its tag URL" {
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     # Hand-seed a row whose Version cell (0.3.0) contradicts its tag URL (0.4.0).
     seed_index <<'INDEX'
 # Test Index
@@ -314,13 +315,13 @@ teardown() { teardown_fixture; }
 |---|---|---|---|---|
 | [4](Plan4.md) | Drifted | 0.3.0 | complete | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
-    run bash "$PLAN_INDEX" check
+    run "$BREW_BASH" "$PLAN_INDEX" check
     [ "$status" -eq 1 ]
     [[ "$output" == *"4"* ]]
 }
 
 @test "check: exits 1 when a tagged row is still in-progress" {
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     seed_index <<'INDEX'
 # Test Index
 
@@ -328,13 +329,13 @@ INDEX
 |---|---|---|---|---|
 | [4](Plan4.md) | Stale | 0.4.0 | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
-    run bash "$PLAN_INDEX" check
+    run "$BREW_BASH" "$PLAN_INDEX" check
     [ "$status" -eq 1 ]
     [[ "$output" == *"4"* ]]
 }
 
 @test "check: --dry-run alias behaves identically to check" {
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     seed_index <<'INDEX'
 # Test Index
 
@@ -342,9 +343,9 @@ INDEX
 |---|---|---|---|---|
 | [4](Plan4.md) | Stale | 0.4.0 | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
-    run bash "$PLAN_INDEX" check
+    run "$BREW_BASH" "$PLAN_INDEX" check
     local check_status="$status"
-    run bash "$PLAN_INDEX" repair --dry-run
+    run "$BREW_BASH" "$PLAN_INDEX" repair --dry-run
     [ "$status" -eq "$check_status" ]
 }
 
@@ -353,16 +354,16 @@ INDEX
 # ---------------------------------------------------------------------------
 
 @test "repair: exits 0 when index is already clean" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 4 "Latest" --release minor
-    bash "$PLAN_INDEX" complete 4 \
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 4 "Latest" --release minor
+    $BREW_BASH" "$PLAN_INDEX" complete 4 \
         "https://github.com/test/testrepo/releases/tag/0.4.0"
-    run bash "$PLAN_INDEX" repair
+    run "$BREW_BASH" "$PLAN_INDEX" repair
     [ "$status" -eq 0 ]
 }
 
 @test "repair: marks a tagged in-progress row complete from its own tag URL" {
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     seed_index <<'INDEX'
 # Test Index
 
@@ -370,12 +371,12 @@ INDEX
 |---|---|---|---|---|
 | [4](Plan4.md) | Stale | 0.4.0 | in-progress | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
-    bash "$PLAN_INDEX" repair
+    $BREW_BASH" "$PLAN_INDEX" repair
     grep -q "| \[4\].*| complete |" "$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 @test "repair: rewrites a drifted Version from its own tag URL" {
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     seed_index <<'INDEX'
 # Test Index
 
@@ -383,14 +384,14 @@ INDEX
 |---|---|---|---|---|
 | [4](Plan4.md) | Drifted | 0.3.0 | complete | [0.4.0](https://github.com/test/testrepo/releases/tag/0.4.0) |
 INDEX
-    bash "$PLAN_INDEX" repair
+    $BREW_BASH" "$PLAN_INDEX" repair
     local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
     [[ "$row" == *"| 0.4.0 |"* ]]
     [[ "$row" != *"| 0.3.0 |"* ]]
 }
 
 @test "repair --dry-run: does not modify file" {
-    bash "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" init
     seed_index <<'INDEX'
 # Test Index
 
@@ -400,7 +401,7 @@ INDEX
 INDEX
     local before; before=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
 
-    run bash "$PLAN_INDEX" repair --dry-run
+    run "$BREW_BASH" "$PLAN_INDEX" repair --dry-run
     [ "$status" -eq 1 ]
 
     local after; after=$(cat "$FIXTURE_ROOT/plans/INDEX.md")
@@ -408,7 +409,7 @@ INDEX
 }
 
 @test "repair: unknown command exits 1" {
-    run bash "$PLAN_INDEX" foobar
+    run "$BREW_BASH" "$PLAN_INDEX" foobar
     [ "$status" -eq 1 ]
 }
 
@@ -465,7 +466,7 @@ setup_store_fixture() {
 
     IGNITED_SLUG="2026-07-28-a-fixture-plan"
     cd "$IGNITED_ROOT" || return 1
-    IGNITED_ID="$(bash "$planbug" new --slug "$IGNITED_SLUG" --title "A fixture plan" \
+    IGNITED_ID="$($BREW_BASH" "$planbug" new --slug "$IGNITED_SLUG" --title "A fixture plan" \
         --type tooling --release patch --body "overview")"
     # The bug's own on-disk plan file — counted by _count_plan_files (store_n=1).
     printf '# A fixture plan\n' >"$IGNITED_ROOT/plans/${IGNITED_SLUG}.md"
@@ -494,18 +495,18 @@ teardown_ignited_fixture() {
 }
 
 @test "set-row: missing args exits 1" {
-    bash "$PLAN_INDEX" init
-    run bash "$PLAN_INDEX" set-row
+    $BREW_BASH" "$PLAN_INDEX" init
+    run "$BREW_BASH" "$PLAN_INDEX" set-row
     [ "$status" -eq 1 ]
-    run bash "$PLAN_INDEX" set-row 3
+    run "$BREW_BASH" "$PLAN_INDEX" set-row 3
     [ "$status" -eq 1 ]
 }
 
 @test "set-row: additive edit fills exactly the target row (file fallback)" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 3 "Keep Me" "0.3.0"
-    bash "$PLAN_INDEX" add 4 "Fill Me" --release minor
-    bash "$PLAN_INDEX" set-row 4 \
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 3 "Keep Me" "0.3.0"
+    $BREW_BASH" "$PLAN_INDEX" add 4 "Fill Me" --release minor
+    $BREW_BASH" "$PLAN_INDEX" set-row 4 \
         "https://github.com/test/testrepo/releases/tag/0.4.0"
     # target row filled
     local row; row=$(grep "\[4\](Plan4.md)" "$FIXTURE_ROOT/plans/INDEX.md")
@@ -521,7 +522,7 @@ teardown_ignited_fixture() {
     setup_store_fixture 0 # WHOLE store → gitbug_is_source true
 
     # Sanity: with a whole store, `add` short-circuits to a whole-file regen.
-    run bash "$PLAN_INDEX" add zzz "Z" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add zzz "Z" --release patch
     [ "$status" -eq 0 ]
     [[ "$output" == *"regenerated"* ]]
 
@@ -536,7 +537,7 @@ EOF
 
     # `set-row` is deliberately absent from the regen short-circuit, so it does an
     # additive single-row edit even under a whole store (the land path uses this).
-    run bash "$PLAN_INDEX" set-row "$IGNITED_SLUG" \
+    run "$BREW_BASH" "$PLAN_INDEX" set-row "$IGNITED_SLUG" \
         "https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.9"
     [ "$status" -eq 0 ]
 
@@ -545,7 +546,7 @@ EOF
     additive_row=$(grep -F "$IGNITED_SLUG" "$IGNITED_ROOT/plans/INDEX.md")
     git bug bug label new "$IGNITED_ID" "landed:0.3.9" >/dev/null
     local projected_row
-    projected_row=$(bash "$_REPO_ROOT/.claude/scripts/plan-project.sh" index --stdout |
+    projected_row=$($BREW_BASH" "$_REPO_ROOT/.claude/scripts/plan-project.sh" index --stdout |
         grep -F "$IGNITED_SLUG")
 
     teardown_ignited_fixture
@@ -561,7 +562,7 @@ EOF
 @test "gate: whole store (bugs == plan files) → gitbug is INDEX source, add regenerates" {
     _gitbug_available || skip "git-bug not installed"
     setup_store_fixture 0
-    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
     [ "$status" -eq 0 ]
     [[ "$output" == *"regenerated"* ]]
     # Whole-store projection banner (not hybrid).
@@ -573,7 +574,7 @@ EOF
 @test "gate: partial store (fewer bugs than files) → add file-appends, file-only row preserved (327a9c3)" {
     _gitbug_available || skip "git-bug not installed"
     setup_store_fixture 1 # 2 plan files, 1 bug → PARTIAL
-    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
     [ "$status" -eq 0 ]
     [[ "$output" == *"Added"* ]]
     [[ "$output" != *"regenerated"* ]]
@@ -589,17 +590,17 @@ EOF
 @test "gate: partial store emits a store-vs-file drift notice (OQ2, no silent caps)" {
     _gitbug_available || skip "git-bug not installed"
     setup_store_fixture 1
-    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
     [ "$status" -eq 0 ]
     [[ "$output" == *"partial kind:plan store"* ]]
     teardown_ignited_fixture
 }
 
 @test "gate: empty store (no kind:plan bugs) with plan files present → file-append, no regen" {
-    bash "$PLAN_INDEX" init
-    bash "$PLAN_INDEX" add 2026-07-09-fileonly0 "File Only" --release patch
+    $BREW_BASH" "$PLAN_INDEX" init
+    $BREW_BASH" "$PLAN_INDEX" add 2026-07-09-fileonly0 "File Only" --release patch
     printf '# f\n' >"$FIXTURE_ROOT/plans/2026-07-09-fileonly0.md"
-    run bash "$PLAN_INDEX" add 2026-08-01-new "New" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add 2026-08-01-new "New" --release patch
     [ "$status" -eq 0 ]
     [[ "$output" == *"Added"* ]]
     [[ "$output" != *"regenerated"* ]]
@@ -622,7 +623,7 @@ JQ
     chmod +x "$stubdir/jq"
     local oldpath="$PATH"
     PATH="$stubdir:$PATH"
-    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
     PATH="$oldpath"
     [ "$status" -eq 0 ]
     [[ "$output" == *"Added"* ]]
@@ -644,7 +645,7 @@ JQ
     printf '# design draft\n' >"$IGNITED_ROOT/plans/wiki-federation-split-design.md"
     printf '# residual Dewey\n' >"$IGNITED_ROOT/plans/Plan99.md"
     printf '# uppercase draft\n' >"$IGNITED_ROOT/plans/PlanBorrowedWitnessUpgrades-DRAFT.md"
-    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
     [ "$status" -eq 0 ]
     # Still whole: kind:plan count matches schedulable-only file count.
     [[ "$output" == *"regenerated"* ]]
@@ -657,7 +658,7 @@ JQ
     setup_store_fixture 0 # WHOLE
     # An extra *schedulable* slug with no bug → PARTIAL (file_n becomes 2).
     printf '# extra slug\n' >"$IGNITED_ROOT/plans/2026-08-01-extra-schedulable.md"
-    run bash "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
+    run "$BREW_BASH" "$PLAN_INDEX" add 2026-08-09-zzz "Z" --release patch
     [ "$status" -eq 0 ]
     [[ "$output" == *"partial kind:plan store"* ]]
     [[ "$output" == *"Added"* ]]
@@ -690,7 +691,7 @@ MD
 | [2026-07-01-alpha](2026-07-01-alpha.md) | Alpha | 0.1.0 | complete | [0.1.0](https://example/tag/0.1.0) |
 | [2026-07-20-only-theirs](2026-07-20-only-theirs.md) | Only Theirs | 0.2.0 | complete | [0.2.0](https://example/tag/0.2.0) |
 MD
-    run bash "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
+    run "$BREW_BASH" "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
     [ "$status" -eq 0 ]
     grep -qF "2026-07-01-alpha" "$out"
     grep -qF "2026-07-10-only-ours" "$out"
@@ -713,7 +714,7 @@ MD
 |---|---|---|---|---|
 | [2026-07-15-shared](2026-07-15-shared.md) | Shared | 0.3.9 | complete | [0.3.9](https://example/tag/0.3.9) |
 MD
-    run bash "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
+    run "$BREW_BASH" "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
     [ "$status" -eq 0 ]
     row="$(grep -F "2026-07-15-shared" "$out")"
     [[ "$row" == *"0.3.9"* ]]
@@ -739,7 +740,7 @@ MD
 |---|---|---|---|---|
 | [${IGNITED_SLUG}](${IGNITED_SLUG}.md) | A fixture plan | 0.3.9 | complete | [0.3.9](https://example/tag/0.3.9) |
 MD
-    run bash "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
+    run "$BREW_BASH" "$PLAN_INDEX" merge-resolve --ours "$ours" --theirs "$theirs" --out "$out"
     [ "$status" -eq 0 ]
     [[ "$output" != *"regenerated"* ]]
     grep -qF "2026-07-09-fileonly0" "$out"

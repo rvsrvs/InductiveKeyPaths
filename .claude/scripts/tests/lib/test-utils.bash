@@ -1,6 +1,15 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Shared fixture helpers for the .claude/scripts test suites.
 # Loaded via:  load 'lib/test-utils.bash'  inside each .bats file.
+#
+# Brew bash-5 only (CLAUDE.md / coding-standards bash §5.1.5). Never bare bash,
+# never stock /bin/bash 3.2. Suites should invoke scripts as:
+#   run "$BREW_BASH" "$SCRIPT" …
+# not `run bash "$SCRIPT"`.
+
+# Absolute path to brew bash 5 — every test invocation of a project script.
+# shellcheck disable=SC2034  # consumed by every suite that loads this helper
+BREW_BASH="/opt/homebrew/bin/bash"
 
 # Absolute path to the shared scripts dir, resolved relative to this file
 # (scripts/tests/lib/ → scripts/).

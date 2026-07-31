@@ -24,7 +24,7 @@ shift
 # Never hardcode a "Plan" prefix — it is invalid for date-slug plans and would
 # point every downstream ledger/plan-file read at a nonexistent path.
 REPO="$(git rev-parse --show-toplevel)"
-PLAN_FILE="$(bash "$REPO/.claude/scripts/parse-plan-id.sh" "$PLAN" | sed -n 's/^PLAN_FILE=//p')"
+PLAN_FILE="$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/parse-plan-id.sh" "$PLAN" | sed -n 's/^PLAN_FILE=//p')"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in

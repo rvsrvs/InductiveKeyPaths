@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-project.sh — the READ path (projector) over
 # git-bug for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 3).
@@ -65,16 +66,16 @@ teardown_repo() {
 #   BLOCKED: projector (dep crud is in-progress)
 build_fixture_dag() {
     local id
-    id="$(bash "$PLANBUG" new --slug "$SLUG" --title "A fixture plan" \
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "A fixture plan" \
         --type tooling --release patch --body "overview")"
-    bash "$PLANBUG" phase-add --plan "$id" --node housekeeping --body "## Goal"$'\n'"Guard."
-    bash "$PLANBUG" phase-add --plan "$id" --node label-grammar --deps housekeeping --body "## Goal"$'\n'"Grammar."
-    bash "$PLANBUG" phase-add --plan "$id" --node crud --deps label-grammar --body "## Goal"$'\n'"CRUD."
-    bash "$PLANBUG" phase-add --plan "$id" --node projector --deps crud --body "## Goal"$'\n'"Project."
-    bash "$PLANBUG" phase-add --plan "$id" --node docs --body "## Goal"$'\n'"Docs."
-    bash "$PLANBUG" phase-status --plan "$id" --node housekeeping --state complete
-    bash "$PLANBUG" phase-status --plan "$id" --node label-grammar --state complete
-    bash "$PLANBUG" phase-status --plan "$id" --node crud --state in-progress
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node housekeeping --body "## Goal"$'\n'"Guard."
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node label-grammar --deps housekeeping --body "## Goal"$'\n'"Grammar."
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node crud --deps label-grammar --body "## Goal"$'\n'"CRUD."
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node projector --deps crud --body "## Goal"$'\n'"Project."
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node docs --body "## Goal"$'\n'"Docs."
+    "$BREW_BASH" "$PLANBUG" phase-status --plan "$id" --node housekeeping --state complete
+    "$BREW_BASH" "$PLANBUG" phase-status --plan "$id" --node label-grammar --state complete
+    "$BREW_BASH" "$PLANBUG" phase-status --plan "$id" --node crud --state in-progress
     printf '%s' "$id"
 }
 
@@ -83,22 +84,22 @@ build_fixture_dag() {
 # =========================================================================
 
 @test "no subcommand → usage, exit 1" {
-    run bash "$PROJECT"
+    run "$BREW_BASH" "$PROJECT"
     [ "$status" -eq 1 ]
 }
 
 @test "unknown subcommand → exit 1" {
-    run bash "$PROJECT" frobnicate
+    run "$BREW_BASH" "$PROJECT" frobnicate
     [ "$status" -eq 1 ]
 }
 
 @test "plan without an id → exit 1" {
-    run bash "$PROJECT" plan
+    run "$BREW_BASH" "$PROJECT" plan
     [ "$status" -eq 1 ]
 }
 
 @test "ready without an id → exit 1" {
-    run bash "$PROJECT" ready
+    run "$BREW_BASH" "$PROJECT" ready
     [ "$status" -eq 1 ]
 }
 
@@ -111,7 +112,7 @@ build_fixture_dag() {
     setup_repo
     id="$(git bug bug new --non-interactive -t realbug -m x | head -n1 | awk '{print $1}')"
     git bug bug label new "$id" kind:bug >/dev/null
-    run bash "$PROJECT" plan "$id"
+    run "$BREW_BASH" "$PROJECT" plan "$id"
     teardown_repo
     [ "$status" -eq 1 ]
     [[ "$output" == *"not a kind:plan"* ]]
@@ -122,7 +123,7 @@ build_fixture_dag() {
     setup_repo
     id="$(git bug bug new --non-interactive -t realbug -m x | head -n1 | awk '{print $1}')"
     git bug bug label new "$id" kind:bug >/dev/null
-    run bash "$PROJECT" ready "$id"
+    run "$BREW_BASH" "$PROJECT" ready "$id"
     teardown_repo
     [ "$status" -eq 1 ]
 }
@@ -135,8 +136,8 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(build_fixture_dag)"
-    a="$(bash "$PROJECT" plan "$id" --stdout)"
-    b="$(bash "$PROJECT" plan "$id" --stdout)"
+    a="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
+    b="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
     teardown_repo
     [ "$a" = "$b" ]
     [ -n "$a" ]
@@ -146,8 +147,8 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     build_fixture_dag >/dev/null
-    a="$(bash "$PROJECT" index --stdout)"
-    b="$(bash "$PROJECT" index --stdout)"
+    a="$("$BREW_BASH" "$PROJECT" index --stdout)"
+    b="$("$BREW_BASH" "$PROJECT" index --stdout)"
     teardown_repo
     [ "$a" = "$b" ]
 }
@@ -156,7 +157,7 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(build_fixture_dag)"
-    bash "$PROJECT" plan "$id" >/dev/null
+    "$BREW_BASH" "$PROJECT" plan "$id" >/dev/null
     present=0
     [ -f "$TMP/plans/$SLUG.md" ] && present=1
     teardown_repo
@@ -171,7 +172,7 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(build_fixture_dag)"
-    out="$(bash "$PROJECT" ready "$id")"
+    out="$("$BREW_BASH" "$PROJECT" ready "$id")"
     teardown_repo
     # crud: both deps complete → READY. docs: a root → READY.
     [[ "$out" == *"READY crud"* ]]
@@ -189,8 +190,8 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(build_fixture_dag)"
-    bash "$PLANBUG" phase-status --plan "$id" --node crud --state complete
-    out="$(bash "$PROJECT" ready "$id")"
+    "$BREW_BASH" "$PLANBUG" phase-status --plan "$id" --node crud --state complete
+    out="$("$BREW_BASH" "$PROJECT" ready "$id")"
     teardown_repo
     # crud now complete → projector becomes READY, and crud drops out.
     [[ "$out" == *"READY projector"* ]]
@@ -207,7 +208,7 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(build_fixture_dag)"
-    md="$(bash "$PROJECT" plan "$id" --stdout)"
+    md="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
     teardown_repo
     # In the per-phase sections a dependency must appear before its dependent.
     # shellcheck disable=SC2016  # backticks are literal markdown code spans in the heading pattern, not shell
@@ -227,8 +228,8 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(build_fixture_dag)"
-    bash "$PLANBUG" phase-status --plan "$id" --node docs --state blocked
-    md="$(bash "$PROJECT" plan "$id" --stdout)"
+    "$BREW_BASH" "$PLANBUG" phase-status --plan "$id" --node docs --state blocked
+    md="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
     teardown_repo
     # complete → [x], in-progress → [~], not-started → [ ], blocked → [!].
     [[ "$md" == *"| housekeeping | [x] complete |"* ]]
@@ -245,10 +246,10 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(build_fixture_dag)"
-    pending="$(bash "$PROJECT" index --stdout)"
+    pending="$("$BREW_BASH" "$PROJECT" index --stdout)"
     # Stamp a landed: label directly (land's tag path is tested in plan-bug.bats).
     git bug bug label new "$id" "landed:0.3.9" >/dev/null
-    landed="$(bash "$PROJECT" index --stdout)"
+    landed="$("$BREW_BASH" "$PROJECT" index --stdout)"
     teardown_repo
     [[ "$pending" == *"| [$SLUG]($SLUG.md) | A fixture plan | — (pending) | in-progress | — |"* ]]
     [[ "$landed" == *"| A fixture plan | 0.3.9 | complete | [0.3.9]("* ]]
@@ -258,9 +259,33 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     build_fixture_dag >/dev/null
-    out="$(bash "$PROJECT" index --stdout)"
+    out="$("$BREW_BASH" "$PROJECT" index --stdout)"
     teardown_repo
     [[ "$out" == *"do not edit by hand"* ]]
     [[ "$out" == *"Whole store only"* ]]
+    [[ "$out" == *"Sorted by plan date, then landed version"* ]]
     [[ "$out" != *"Hybrid INDEX ledger"* ]]
+}
+
+@test "index_sort_key: date primary, landed semver secondary, pending last" {
+    # plan-project.sh is sourceable (main only runs when executed).
+    # shellcheck disable=SC1091
+    source "$PROJECT"
+    out="$(
+        {
+            index_sort_key "2026-07-18-plan-implement-workflow" "0.2.5"
+            echo
+            index_sort_key "2026-07-18-gadt-keypath" "0.2.6"
+            echo
+            index_sort_key "2026-07-18-gadt-constructor" "0.2.7"
+            echo
+            index_sort_key "2026-07-18-pending-plan" ""
+            echo
+            index_sort_key "2026-07-19-later" "0.2.8"
+            echo
+        } | LC_ALL=C sort -t $'\t' -k1,1 -k2,2n -k3,3 -k4,4 | cut -f4
+    )"
+    # Expected order: 0.2.5, 0.2.6, 0.2.7, pending (same day), then next day.
+    expected=$'2026-07-18-plan-implement-workflow\n2026-07-18-gadt-keypath\n2026-07-18-gadt-constructor\n2026-07-18-pending-plan\n2026-07-19-later'
+    [[ "$out" == "$expected" ]]
 }

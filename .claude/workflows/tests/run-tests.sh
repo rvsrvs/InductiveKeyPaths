@@ -13,7 +13,7 @@ set -euo pipefail
 REPO="$(git rev-parse --show-toplevel)"
 
 echo "== workflow parse gate (node --check over all workflows) =="
-bash "$REPO/.claude/scripts/js-syntax-gate.sh" "$REPO"/.claude/workflows/*.js
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/js-syntax-gate.sh" "$REPO"/.claude/workflows/*.js
 
 # Static workflow parse checks for plan-implement.js's STOP-path contracts
 # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 3). These assert the

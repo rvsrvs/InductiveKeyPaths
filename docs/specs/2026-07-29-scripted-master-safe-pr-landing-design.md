@@ -88,7 +88,7 @@ Claude (as bot, told "merged"):
 ### A. Bot identity
 
 - **Human prerequisite (Phase 0):** the maintainer creates a GitHub machine
-  account (working name `ikp-claude-bot`), adds it as a **write** (not admin)
+  account (`rvsrvs-reduced`), adds it as a **write** (not admin)
   collaborator on `rvsrvs/InductiveKeyPaths`, and provisions its auth for this
   environment (token/SSH). Claude cannot create the account itself.
 - A repo-local config step sets git `author` + `committer` to the bot and points

@@ -1,19 +1,20 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Shared fixture helpers for plan-archive test suites.
 # Loaded via:  load 'lib/test-utils.bash'  inside each .bats file.
 
 # Absolute paths to the scripts under test, resolved relative to the
 # directory containing this file (tests/lib/ → scripts/).
-_ARCHIVE_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
+# shellcheck disable=SC2034  # PLAN_INDEX/PLAN_LOG/PARSE_ARGS are consumed by sourcing .bats suites
+_ARCHIVE_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)" || return 1
 PLAN_INDEX="${_ARCHIVE_DIR}/scripts/plan-index.sh"
 PLAN_LOG="${_ARCHIVE_DIR}/scripts/plan-log.sh"
 
-_PLAN_CREATE_DIR="$(cd "${_ARCHIVE_DIR}/../plan-create" && pwd)"
+_PLAN_CREATE_DIR="$(cd "${_ARCHIVE_DIR}/../plan-create" && pwd)" || return 1
 PARSE_ARGS="${_PLAN_CREATE_DIR}/scripts/parse-args.sh"
 
 # The shared dual-form resolver (Plan 3.8). plan-log.sh resolves its plan file
 # through it, so setup_fixture copies it into the fixture repo.
-_REPO_ROOT="$(cd "${_ARCHIVE_DIR}/../../.." && pwd)"
+_REPO_ROOT="$(cd "${_ARCHIVE_DIR}/../../.." && pwd)" || return 1
 PARSE_PLAN_ID="${_REPO_ROOT}/.claude/scripts/parse-plan-id.sh"
 
 # ---------------------------------------------------------------------------
@@ -58,11 +59,11 @@ setup_fixture() {
     cp "$(dirname "$PARSE_PLAN_ID")/lib/gitbug-store-lock.sh" \
         "$FIXTURE_ROOT/.claude/scripts/lib/gitbug-store-lock.sh"
 
-    cd "$FIXTURE_ROOT"
+    cd "$FIXTURE_ROOT" || return 1
 }
 
 teardown_fixture() {
-    cd "$_OLD_PWD"
+    cd "$_OLD_PWD" || return 1
     rm -rf "$FIXTURE_ROOT"
     unset FIXTURE_ROOT _OLD_PWD _OLD_HOME
 }
@@ -99,7 +100,7 @@ add_phase_commit() {
 # Writes a pre-populated INDEX.md to the fixture.
 # ---------------------------------------------------------------------------
 seed_index() {
-    cat > "$FIXTURE_ROOT/plans/INDEX.md"
+    cat >"$FIXTURE_ROOT/plans/INDEX.md"
 }
 
 # ---------------------------------------------------------------------------

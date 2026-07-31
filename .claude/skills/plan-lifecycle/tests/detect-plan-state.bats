@@ -6,6 +6,7 @@
 # so each test runs inside a throwaway git repo with its own plans/ dir. That
 # keeps the real repo untouched and lets us pin every state with temp fixtures.
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 setup() {
     TMP_REPO="$(mktemp -d)"
@@ -33,7 +34,7 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "MISSING: no plan file" {
-    run bash "$DETECT_PLAN_STATE" 5
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 5
     [ "$status" -eq 0 ]
     [ "$output" = "MISSING" ]
 }
@@ -44,14 +45,14 @@ teardown() {
 
 @test "UNREVIEWED: plan exists, zero [x] items" {
     printf -- '- [ ] item one\n- [ ] item two\n' > plans/Plan5.md
-    run bash "$DETECT_PLAN_STATE" 5
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 5
     [ "$status" -eq 0 ]
     [ "$output" = "UNREVIEWED" ]
 }
 
 @test "UNREVIEWED: plan with no checklist items at all" {
     printf -- '# Plan 5\n\nSome prose, no checklist.\n' > plans/Plan5.md
-    run bash "$DETECT_PLAN_STATE" 5
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 5
     [ "$status" -eq 0 ]
     [ "$output" = "UNREVIEWED" ]
 }
@@ -62,21 +63,21 @@ teardown() {
 
 @test "IN_PROGRESS: some [x], some [ ]" {
     printf -- '- [x] done\n- [ ] todo\n' > plans/Plan5.md
-    run bash "$DETECT_PLAN_STATE" 5
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 5
     [ "$status" -eq 0 ]
     [ "$output" = "IN_PROGRESS" ]
 }
 
 @test "IN_PROGRESS: [x] alongside [~] in-progress marker" {
     printf -- '- [x] done\n- [~] wip\n' > plans/Plan5.md
-    run bash "$DETECT_PLAN_STATE" 5
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 5
     [ "$status" -eq 0 ]
     [ "$output" = "IN_PROGRESS" ]
 }
 
 @test "IN_PROGRESS: [x] alongside [!] blocked marker" {
     printf -- '- [x] done\n- [!] blocked\n' > plans/Plan5.md
-    run bash "$DETECT_PLAN_STATE" 5
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 5
     [ "$status" -eq 0 ]
     [ "$output" = "IN_PROGRESS" ]
 }
@@ -87,7 +88,7 @@ teardown() {
 
 @test "COMPLETE: all [x]" {
     printf -- '- [x] one\n- [x] two\n- [x] three\n' > plans/Plan5.md
-    run bash "$DETECT_PLAN_STATE" 5
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 5
     [ "$status" -eq 0 ]
     [ "$output" = "COMPLETE" ]
 }
@@ -98,7 +99,7 @@ teardown() {
 
 @test "COMPLETE: Dewey sub-plan id (2.16) resolves to Plan2.16.md" {
     printf -- '- [x] one\n- [x] two\n' > plans/Plan2.16.md
-    run bash "$DETECT_PLAN_STATE" 2.16
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 2.16
     [ "$status" -eq 0 ]
     [ "$output" = "COMPLETE" ]
 }
@@ -108,21 +109,21 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "MISSING: date-slug with no plan file" {
-    run bash "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
     [ "$status" -eq 0 ]
     [ "$output" = "MISSING" ]
 }
 
 @test "IN_PROGRESS: date-slug resolves to <slug>.md" {
     printf -- '- [x] done\n- [ ] todo\n' > plans/2026-07-27-affine-traversal.md
-    run bash "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
     [ "$status" -eq 0 ]
     [ "$output" = "IN_PROGRESS" ]
 }
 
 @test "COMPLETE: date-slug resolves to <slug>.md" {
     printf -- '- [x] one\n- [x] two\n' > plans/2026-07-27-affine-traversal.md
-    run bash "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 2026-07-27-affine-traversal
     [ "$status" -eq 0 ]
     [ "$output" = "COMPLETE" ]
 }
@@ -132,16 +133,16 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "malformed plan id: resolver rejects, exits non-zero" {
-    run bash "$DETECT_PLAN_STATE" 2026-7-1-x
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 2026-7-1-x
     [ "$status" -ne 0 ]
 }
 
 @test "no argument: exits 1" {
-    run bash "$DETECT_PLAN_STATE"
+    run "$BREW_BASH" "$DETECT_PLAN_STATE"
     [ "$status" -eq 1 ]
 }
 
 @test "too many arguments: exits 1" {
-    run bash "$DETECT_PLAN_STATE" 5 6
+    run "$BREW_BASH" "$DETECT_PLAN_STATE" 5 6
     [ "$status" -eq 1 ]
 }

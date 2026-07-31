@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for the shared git-bug store lock helper
 # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 1, Decision D1).
 #
@@ -109,7 +110,7 @@ teardown_repo() {
 }
 
 @test "sourcing the helper twice is idempotent (source guard)" {
-    run env bash -c '
+    run env "$BREW_BASH" -c '
         source "'"$HELPER"'"
         source "'"$HELPER"'"
         declare -F with_store_lock >/dev/null && declare -F with_gitbug_lock >/dev/null
@@ -125,7 +126,7 @@ teardown_repo() {
 @test "with_gitbug_lock (from the helper) retries a lock failure then succeeds" {
     STATE="$(mktemp)"
     printf '0' >"$STATE"
-    run env GITBUG_LOCK_SLEEP=0 STATE="$STATE" bash -c '
+    run env GITBUG_LOCK_SLEEP=0 STATE="$STATE" "$BREW_BASH" -c '
         source "'"$HELPER"'"
         flaky() {
             local n; n="$(cat "$STATE")"
@@ -139,7 +140,7 @@ teardown_repo() {
 }
 
 @test "with_gitbug_lock (from the helper) does NOT retry a non-lock failure" {
-    run env GITBUG_LOCK_SLEEP=0 bash -c '
+    run env GITBUG_LOCK_SLEEP=0 "$BREW_BASH" -c '
         source "'"$HELPER"'"
         boom() { echo "bad bug id" >&2; return 3; }
         with_gitbug_lock boom
@@ -158,9 +159,9 @@ teardown_repo() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
 
-    id="$(bash "$BUG" new --slug "$SLUG" --title "Lock fixture" \
+    id="$("$BREW_BASH" "$BUG" new --slug "$SLUG" --title "Lock fixture" \
         --type tooling --release patch --body "overview")"
-    bash "$BUG" phase-add --plan "$id" --node alpha --body "## Goal"$'\n'"A."
+    "$BREW_BASH" "$BUG" phase-add --plan "$id" --node alpha --body "## Goal"$'\n'"A."
 
     # Fire a projector READ and a status WRITE concurrently against the one store.
     # Before Phase 1 the read (plan-project.sh) was unlocked and could deadlock
@@ -169,9 +170,9 @@ teardown_repo() {
     # rather than stalling the suite.
     tmo() { if command -v timeout >/dev/null; then timeout 30 "$@"; else "$@"; fi; }
 
-    tmo bash "$PROJECT" ready "$id" >/dev/null &
+    tmo "$BREW_BASH" "$PROJECT" ready "$id" >/dev/null &
     r=$!
-    tmo bash "$BUG" phase-status --plan "$id" --node alpha --state complete &
+    tmo "$BREW_BASH" "$BUG" phase-status --plan "$id" --node alpha --state complete &
     w=$!
     wait "$r"
     rc_r=$?

@@ -22,7 +22,7 @@ teardown() { teardown_fixture; }
     stub_tool swiftformat 0
     stub_tool swiftlint 0
 
-    run bash "$CLI_PREFLIGHT"
+    run "$BREW_BASH" "$CLI_PREFLIGHT"
     [ "$status" -eq 0 ]
 }
 
@@ -35,7 +35,7 @@ teardown() { teardown_fixture; }
     stub_tool swiftformat 0
     stub_tool swiftlint 0
 
-    run bash "$CLI_PREFLIGHT"
+    run "$BREW_BASH" "$CLI_PREFLIGHT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"no example executables"* ]]
 }
@@ -50,7 +50,7 @@ teardown() { teardown_fixture; }
     stub_tool swiftformat 0
     stub_tool swiftlint 0
 
-    run bash "$CLI_PREFLIGHT"
+    run "$BREW_BASH" "$CLI_PREFLIGHT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"BrokenExample"* ]]
 }
@@ -64,7 +64,7 @@ teardown() { teardown_fixture; }
     stub_tool swiftformat 0
     stub_tool swiftlint 1
 
-    run bash "$CLI_PREFLIGHT"
+    run "$BREW_BASH" "$CLI_PREFLIGHT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"swiftlint reported violations"* ]]
 }
@@ -77,7 +77,7 @@ teardown() { teardown_fixture; }
     write_project_examples # no examples, no swift stub needed
     isolate_path           # scrub PATH so host swiftformat/swiftlint are gone
 
-    run bash "$CLI_PREFLIGHT"
+    run "$BREW_BASH" "$CLI_PREFLIGHT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"swiftformat not installed"* ]]
     [[ "$output" == *"swiftlint not installed"* ]]

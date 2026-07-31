@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/opt/homebrew/bin/bash
 # Shared fixture helpers for plan-lifecycle test suites.
 # Loaded via:  load 'lib/test-utils.bash'  inside each .bats file.
 

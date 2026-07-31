@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-bug-backfill-close.sh and plan-bug-verify.sh —
 # the landed ⇒ closed back-fill + invariant (Plan
 # 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening, Phase 1;
@@ -81,22 +82,22 @@ status_of() {
 # =========================================================================
 
 @test "backfill: unknown argument → exit 1" {
-    run bash "$BACKFILL" --frobnicate
+    run "$BREW_BASH" "$BACKFILL" --frobnicate
     [ "$status" -eq 1 ]
 }
 
 @test "backfill: non-numeric --timeout → exit 1" {
-    run bash "$BACKFILL" --timeout abc
+    run "$BREW_BASH" "$BACKFILL" --timeout abc
     [ "$status" -eq 1 ]
 }
 
 @test "verify: unknown subcommand → exit 1" {
-    run bash "$VERIFY" frobnicate
+    run "$BREW_BASH" "$VERIFY" frobnicate
     [ "$status" -eq 1 ]
 }
 
 @test "verify: no subcommand → usage, exit 1" {
-    run bash "$VERIFY"
+    run "$BREW_BASH" "$VERIFY"
     [ "$status" -eq 1 ]
 }
 
@@ -108,7 +109,7 @@ status_of() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(new_plan_bug "landed plan" kind:plan landed:0.1.0)"
-    run bash "$BACKFILL"
+    run "$BREW_BASH" "$BACKFILL"
     st="$(status_of "$id")"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -120,7 +121,7 @@ status_of() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(new_plan_bug "in-progress plan" kind:plan)"
-    run bash "$BACKFILL"
+    run "$BREW_BASH" "$BACKFILL"
     st="$(status_of "$id")"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -134,7 +135,7 @@ status_of() {
     # A kind:bug carrying a landed:-shaped label must NOT be closed by the plan
     # back-fill — it is not a kind:plan bug.
     id="$(new_plan_bug "a real bug" kind:bug landed:9.9.9)"
-    run bash "$BACKFILL"
+    run "$BREW_BASH" "$BACKFILL"
     st="$(status_of "$id")"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -146,8 +147,8 @@ status_of() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(new_plan_bug "landed plan" kind:plan landed:0.1.0)"
-    bash "$BACKFILL" >/dev/null
-    run bash "$BACKFILL"
+    "$BREW_BASH" "$BACKFILL" >/dev/null
+    run "$BREW_BASH" "$BACKFILL"
     st="$(status_of "$id")"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -159,7 +160,7 @@ status_of() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(new_plan_bug "landed plan" kind:plan landed:0.1.0)"
-    run bash "$BACKFILL" --dry-run
+    run "$BREW_BASH" "$BACKFILL" --dry-run
     st="$(status_of "$id")"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -172,10 +173,10 @@ status_of() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(new_plan_bug "landed plan" kind:plan landed:0.1.0)"
-    run bash "$BACKFILL" --one "$id"
+    run "$BREW_BASH" "$BACKFILL" --one "$id"
     first_status="$status"
     first_out="$output"
-    run bash "$BACKFILL" --one "$id"
+    run "$BREW_BASH" "$BACKFILL" --one "$id"
     st="$(status_of "$id")"
     teardown_repo
     [ "$first_status" -eq 0 ]
@@ -195,8 +196,8 @@ status_of() {
     new_plan_bug "landed A" kind:plan landed:0.1.0 >/dev/null
     new_plan_bug "landed B" kind:plan landed:0.2.0 >/dev/null
     new_plan_bug "open in-progress" kind:plan >/dev/null
-    bash "$BACKFILL" >/dev/null
-    run bash "$VERIFY" landed-implies-closed
+    "$BREW_BASH" "$BACKFILL" >/dev/null
+    run "$BREW_BASH" "$VERIFY" landed-implies-closed
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"landed ⇒ closed holds"* ]]
@@ -206,7 +207,7 @@ status_of() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(new_plan_bug "landed but never closed" kind:plan landed:0.3.0)"
-    run bash "$VERIFY" landed-implies-closed
+    run "$BREW_BASH" "$VERIFY" landed-implies-closed
     teardown_repo
     [ "$status" -eq 1 ]
     [[ "$output" == *"VIOLATION=${id}"* ]]

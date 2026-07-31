@@ -46,7 +46,7 @@ done
 }
 
 # Route: git-bug graph when a plan-bug exists, else the commit-scraping fallback.
-resolve="$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$plan_id")"
+resolve="$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "$plan_id")"
 source="$(sed -n 's/^SOURCE=//p' <<<"$resolve")"
 plan_bug_id="$(sed -n 's/^PLAN_BUG_ID=//p' <<<"$resolve")"
 plan_file_name="$(sed -n 's/^PLAN_FILE=//p' <<<"$resolve")"
@@ -54,7 +54,7 @@ plan_file_name="$(sed -n 's/^PLAN_FILE=//p' <<<"$resolve")"
 if [[ "$source" == "gitbug" ]]; then
     # The plan file is a projection; the phase comments are the history. Regenerate
     # so the committed file reflects the graph — no hand-appended commit list.
-    bash "$REPO/.claude/scripts/plan-project.sh" plan "$plan_bug_id" >/dev/null
+    /opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-project.sh" plan "$plan_bug_id" >/dev/null
     echo "plans/${plan_file_name} regenerated from the kind:plan git-bug graph (history = phase nodes)"
     exit 0
 fi

@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Tests for plan-create/scripts/parse-args.sh
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 # Plan 3.8: parse-args mints a date-slug from a title and checks the fixture's
 # plans/ for same-day collisions, so a hermetic git fixture is used.
@@ -18,18 +19,18 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "integer: PLAN is set" {
-    run bash "$PARSE_ARGS" 3 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "3" ]
 }
 
 @test "integer: FILE has plans/ prefix" {
-    run bash "$PARSE_ARGS" 3 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --allow-dewey
     [ "$(_field FILE)" = "plans/Plan3.md" ]
 }
 
 @test "integer: PLAN_DIR is plans" {
-    run bash "$PARSE_ARGS" 3 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --allow-dewey
     [ "$(_field PLAN_DIR)" = "plans" ]
 }
 
@@ -38,15 +39,15 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "no VERSION= line is emitted" {
-    run bash "$PARSE_ARGS" 3 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --allow-dewey
     [ "$status" -eq 0 ]
     ! echo "$output" | grep -q "^VERSION="
 }
 
 @test "no VERSION= line for decimal or letter-suffix IDs either" {
-    run bash "$PARSE_ARGS" 2.3 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 2.3 --allow-dewey
     ! echo "$output" | grep -q "^VERSION="
-    run bash "$PARSE_ARGS" 4a --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 4a --allow-dewey
     ! echo "$output" | grep -q "^VERSION="
 }
 
@@ -55,14 +56,14 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "decimal: PLAN=2.3 FILE=plans/Plan2.3.md" {
-    run bash "$PARSE_ARGS" 2.3 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 2.3 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "2.3" ]
     [ "$(_field FILE)" = "plans/Plan2.3.md" ]
 }
 
 @test "decimal: double-digit sub-plan 2.10" {
-    run bash "$PARSE_ARGS" 2.10 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 2.10 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "2.10" ]
     [ "$(_field FILE)" = "plans/Plan2.10.md" ]
@@ -73,14 +74,14 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "letter-a: PLAN and FILE preserve the label" {
-    run bash "$PARSE_ARGS" 4a --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 4a --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "4a" ]
     [ "$(_field FILE)" = "plans/Plan4a.md" ]
 }
 
 @test "letter-b: PLAN and FILE preserve the label" {
-    run bash "$PARSE_ARGS" 4b --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 4b --allow-dewey
     [ "$(_field PLAN)" = "4b" ]
     [ "$(_field FILE)" = "plans/Plan4b.md" ]
 }
@@ -90,31 +91,31 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "release defaults to minor when omitted" {
-    run bash "$PARSE_ARGS" 3 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field RELEASE)" = "minor" ]
 }
 
 @test "release: explicit major parses" {
-    run bash "$PARSE_ARGS" 3 --release major --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --release major --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field RELEASE)" = "major" ]
 }
 
 @test "release: explicit minor parses" {
-    run bash "$PARSE_ARGS" 3 --release minor --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --release minor --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field RELEASE)" = "minor" ]
 }
 
 @test "release: explicit patch parses" {
-    run bash "$PARSE_ARGS" 3 --release patch --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --release patch --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field RELEASE)" = "patch" ]
 }
 
 @test "release: works with a description present" {
-    run bash "$PARSE_ARGS" 2 "Add traversals" --release patch --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 2 "Add traversals" --release patch --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "2" ]
     [ "$(_field DESCRIPTION)" = "Add traversals" ]
@@ -122,7 +123,7 @@ _today()  { date -u +%F; }
 }
 
 @test "release: invalid kind exits 1" {
-    run bash "$PARSE_ARGS" 3 --release huge --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 3 --release huge --allow-dewey
     [ "$status" -eq 1 ]
 }
 
@@ -131,13 +132,13 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "description is captured when provided" {
-    run bash "$PARSE_ARGS" 2 "Add traversals" --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 2 "Add traversals" --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field DESCRIPTION)" = "Add traversals" ]
 }
 
 @test "description is empty when omitted" {
-    run bash "$PARSE_ARGS" 2 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 2 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field DESCRIPTION)" = "" ]
 }
@@ -147,20 +148,20 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "slug: a title mints PLAN=<today>-<kebab> and FILE=plans/<slug>.md" {
-    run bash "$PARSE_ARGS" "Affine Traversal"
+    run "$BREW_BASH" "$PARSE_ARGS" "Affine Traversal"
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "$(_today)-affine-traversal" ]
     [ "$(_field FILE)" = "plans/$(_today)-affine-traversal.md" ]
 }
 
 @test "slug: punctuation and mixed case are kebabed" {
-    run bash "$PARSE_ARGS" "Prism/Lens Algebra!"
+    run "$BREW_BASH" "$PARSE_ARGS" "Prism/Lens Algebra!"
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "$(_today)-prism-lens-algebra" ]
 }
 
 @test "slug: description and release parse alongside a title" {
-    run bash "$PARSE_ARGS" "Add traversals" "Fold and traverse" --release patch
+    run "$BREW_BASH" "$PARSE_ARGS" "Add traversals" "Fold and traverse" --release patch
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "$(_today)-add-traversals" ]
     [ "$(_field DESCRIPTION)" = "Fold and traverse" ]
@@ -171,7 +172,7 @@ _today()  { date -u +%F; }
     # Pre-create the base slug file in the fixture so the generator must bump.
     local base; base="$(_today)-affine-traversal"
     touch "$FIXTURE_ROOT/plans/${base}.md"
-    run bash "$PARSE_ARGS" "Affine Traversal"
+    run "$BREW_BASH" "$PARSE_ARGS" "Affine Traversal"
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "${base}-2" ]
     [ "$(_field FILE)" = "plans/${base}-2.md" ]
@@ -180,7 +181,7 @@ _today()  { date -u +%F; }
 @test "slug: a second clash appends -3" {
     local base; base="$(_today)-affine-traversal"
     touch "$FIXTURE_ROOT/plans/${base}.md" "$FIXTURE_ROOT/plans/${base}-2.md"
-    run bash "$PARSE_ARGS" "Affine Traversal"
+    run "$BREW_BASH" "$PARSE_ARGS" "Affine Traversal"
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "${base}-3" ]
 }
@@ -190,17 +191,17 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "no arguments: exits 1" {
-    run bash "$PARSE_ARGS"
+    run "$BREW_BASH" "$PARSE_ARGS"
     [ "$status" -eq 1 ]
 }
 
 @test "empty-slug title (all punctuation): exits 1" {
-    run bash "$PARSE_ARGS" "!!!"
+    run "$BREW_BASH" "$PARSE_ARGS" "!!!"
     [ "$status" -eq 1 ]
 }
 
 @test "too many arguments: exits 1" {
-    run bash "$PARSE_ARGS" 3 "title" "extra"
+    run "$BREW_BASH" "$PARSE_ARGS" 3 "title" "extra"
     [ "$status" -eq 1 ]
 }
 
@@ -212,29 +213,29 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "guard: a date-slug title is accepted (exit 0)" {
-    run bash "$PARSE_ARGS" "Affine Traversal"
+    run "$BREW_BASH" "$PARSE_ARGS" "Affine Traversal"
     [ "$status" -eq 0 ]
     [ "$(_field PLAN)" = "$(_today)-affine-traversal" ]
 }
 
 @test "guard: an integer Dewey id is rejected (exit 2)" {
-    run bash "$PARSE_ARGS" 3
+    run "$BREW_BASH" "$PARSE_ARGS" 3
     [ "$status" -eq 2 ]
     [[ "$output" == *"Dewey"* ]]
 }
 
 @test "guard: a decimal Dewey id is rejected (exit 2)" {
-    run bash "$PARSE_ARGS" 2.3
+    run "$BREW_BASH" "$PARSE_ARGS" 2.3
     [ "$status" -eq 2 ]
 }
 
 @test "guard: a letter-suffix Dewey id is rejected (exit 2)" {
-    run bash "$PARSE_ARGS" 4a
+    run "$BREW_BASH" "$PARSE_ARGS" 4a
     [ "$status" -eq 2 ]
 }
 
 @test "guard: --allow-dewey escape hatch re-enables Dewey authoring" {
-    run bash "$PARSE_ARGS" 2.3 --allow-dewey
+    run "$BREW_BASH" "$PARSE_ARGS" 2.3 --allow-dewey
     [ "$status" -eq 0 ]
     [ "$(_field FILE)" = "plans/Plan2.3.md" ]
 }
@@ -247,7 +248,7 @@ _today()  { date -u +%F; }
 # ---------------------------------------------------------------------------
 
 @test "regression: historical Dewey still resolves via parse-plan-id.sh" {
-    run bash "$PARSE_PLAN_ID" 3.8
+    run "$BREW_BASH" "$PARSE_PLAN_ID" 3.8
     [ "$status" -eq 0 ]
     [[ "$output" == *"PLAN_FILE=Plan3.8.md"* ]]
 }

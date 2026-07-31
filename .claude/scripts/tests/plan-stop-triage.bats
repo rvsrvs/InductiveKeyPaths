@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-stop-triage.sh — plan-implement STOP self-triage
 # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 4, Decision D3).
 #
@@ -74,7 +75,7 @@ open_bug_count() {
 
 @test "priority: blocking gate classes map to high" {
     for c in test-failure test-validity completeness; do
-        run bash "$SCRIPT" priority --class "$c"
+        run "$BREW_BASH" "$SCRIPT" priority --class "$c"
         [ "$status" -eq 0 ]
         [ "$output" = "high" ] || {
             echo "class $c expected high, got $output"
@@ -84,19 +85,19 @@ open_bug_count() {
 }
 
 @test "priority: scope maps to med" {
-    run bash "$SCRIPT" priority --class scope
+    run "$BREW_BASH" "$SCRIPT" priority --class scope
     [ "$status" -eq 0 ]
     [ "$output" = "med" ]
 }
 
 @test "priority: an unknown / warning class maps to low" {
-    run bash "$SCRIPT" priority --class whatever
+    run "$BREW_BASH" "$SCRIPT" priority --class whatever
     [ "$status" -eq 0 ]
     [ "$output" = "low" ]
 }
 
 @test "priority: missing --class → exit 1" {
-    run bash "$SCRIPT" priority
+    run "$BREW_BASH" "$SCRIPT" priority
     [ "$status" -eq 1 ]
 }
 
@@ -105,19 +106,19 @@ open_bug_count() {
 # ===========================================================================
 
 @test "signature is stable and encodes plan/phase/class" {
-    run bash "$SCRIPT" signature --plan "$PLAN" --phase 4 --class scope
+    run "$BREW_BASH" "$SCRIPT" signature --plan "$PLAN" --phase 4 --class scope
     [ "$status" -eq 0 ]
     [ "$output" = "stop-cause: plan=$PLAN phase=4 class=scope" ]
 }
 
 @test "signature differs when the class differs" {
-    a="$(bash "$SCRIPT" signature --plan "$PLAN" --phase 4 --class scope)"
-    b="$(bash "$SCRIPT" signature --plan "$PLAN" --phase 4 --class completeness)"
+    a="$("$BREW_BASH" "$SCRIPT" signature --plan "$PLAN" --phase 4 --class scope)"
+    b="$("$BREW_BASH" "$SCRIPT" signature --plan "$PLAN" --phase 4 --class completeness)"
     [ "$a" != "$b" ]
 }
 
 @test "signature: missing a required field → exit 1" {
-    run bash "$SCRIPT" signature --plan "$PLAN" --phase 4
+    run "$BREW_BASH" "$SCRIPT" signature --plan "$PLAN" --phase 4
     [ "$status" -eq 1 ]
 }
 
@@ -129,7 +130,7 @@ open_bug_count() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
 
-    run bash "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness --handoff "phase agent gave up"
+    run "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness --handoff "phase agent gave up"
     status_1="$status"
     output_1="$output"
     count="$(open_bug_count)"
@@ -149,9 +150,9 @@ open_bug_count() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
 
-    bash "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness --handoff "first" >/dev/null
+    "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness --handoff "first" >/dev/null
     # Same plan+phase+class → same signature → must DEDUP, not file again.
-    run bash "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness --handoff "second"
+    run "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness --handoff "second"
     status_2="$status"
     output_2="$output"
     count="$(open_bug_count)"
@@ -166,9 +167,9 @@ open_bug_count() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
 
-    bash "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness --handoff "first" >/dev/null
+    "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness --handoff "first" >/dev/null
     # Different class → different signature → a genuinely new stop-cause.
-    run bash "$SCRIPT" --plan "$PLAN" --phase 4 --class scope --handoff "second"
+    run "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4 --class scope --handoff "second"
     status_2="$status"
     output_2="$output"
     count="$(open_bug_count)"
@@ -180,6 +181,6 @@ open_bug_count() {
 }
 
 @test "triage requires --plan, --phase, and --class" {
-    run bash "$SCRIPT" --plan "$PLAN" --phase 4
+    run "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4
     [ "$status" -eq 1 ]
 }

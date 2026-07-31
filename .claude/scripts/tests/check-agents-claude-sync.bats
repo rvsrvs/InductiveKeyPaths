@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/check-agents-claude-sync.sh — the AGENTS.md ↔ CLAUDE.md
 # drift guard. Each test writes a throwaway canonical/reproduction pair and passes
 # them to the guard as its two positional arguments, then asserts it passes when the
@@ -51,7 +52,7 @@ EOF
 
 @test "identical blocks (differing prose) → exit 0" {
     write_in_sync
-    run bash "$SCRIPT" "$CANON" "$REPRO"
+    run "$BREW_BASH" "$SCRIPT" "$CANON" "$REPRO"
     [ "$status" -eq 0 ]
     [[ "$output" == *"in sync"* ]]
 }
@@ -60,7 +61,7 @@ EOF
     write_in_sync
     # AGENTS.md renames a branch: the tables now diverge.
     sed -i '' 's#`wt/vision`#`wt/WRONG`#' "$REPRO"
-    run bash "$SCRIPT" "$CANON" "$REPRO"
+    run "$BREW_BASH" "$SCRIPT" "$CANON" "$REPRO"
     [ "$status" -eq 1 ]
     [[ "$output" == *"worktree->branch table differs"* ]]
 }
@@ -69,7 +70,7 @@ EOF
     write_in_sync
     # Drop the vision row from AGENTS.md only.
     sed -i '' '/wt\/vision/d' "$REPRO"
-    run bash "$SCRIPT" "$CANON" "$REPRO"
+    run "$BREW_BASH" "$SCRIPT" "$CANON" "$REPRO"
     [ "$status" -eq 1 ]
     [[ "$output" == *"worktree->branch table differs"* ]]
 }
@@ -78,20 +79,20 @@ EOF
     write_in_sync
     # Remove the zero-warnings constraint from AGENTS.md only.
     sed -i '' '/ZERO WARNINGS IS MANDATORY/d' "$REPRO"
-    run bash "$SCRIPT" "$CANON" "$REPRO"
+    run "$BREW_BASH" "$SCRIPT" "$CANON" "$REPRO"
     [ "$status" -eq 1 ]
     [[ "$output" == *"present in only one file"* ]]
 }
 
 @test "the real repo CLAUDE.md and AGENTS.md are in sync → exit 0" {
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"in sync"* ]]
 }
 
 @test "a missing file → exit 1" {
     write_in_sync
-    run bash "$SCRIPT" "$CANON" "$FIXTURE/nope.md"
+    run "$BREW_BASH" "$SCRIPT" "$CANON" "$FIXTURE/nope.md"
     [ "$status" -eq 1 ]
     [[ "$output" == *"not a file"* ]]
 }

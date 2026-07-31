@@ -122,7 +122,7 @@ done
 }
 
 # Resolve the plan file via the shared dual-form resolver.
-resolve="$(bash "$SCRIPTS/plan-resolve.sh" "$PLAN")" || {
+resolve="$(/opt/homebrew/bin/bash "$SCRIPTS/plan-resolve.sh" "$PLAN")" || {
     echo "Error: could not resolve plan label '$PLAN'" >&2
     exit 1
 }
@@ -154,14 +154,14 @@ esac
 
 nv_args=(--bump "$RELEASE")
 [[ -n "$CURRENT" ]] && nv_args+=(--current "$CURRENT")
-PROSPECTIVE="$(bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VERSION_TAG=//p')"
+PROSPECTIVE="$(/opt/homebrew/bin/bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VERSION_TAG=//p')"
 [[ "$PROSPECTIVE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
     echo "Error: next-version.sh did not emit a valid VERSION_TAG (got '$PROSPECTIVE')" >&2
     exit 1
 }
 
 # --- Step 3: stamp `> **Landed:** X.Y.Z` (idempotent) ---------------------------
-bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$PROSPECTIVE" >/dev/null
+/opt/homebrew/bin/bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$PROSPECTIVE" >/dev/null
 
 # --- Step 4: INDEX deferred (feature branch never stages INDEX) ---------------
 # Plan 2026-07-30-index-master-only-land-fill D1/D8 / bugs 40837a2 + cf0d897:
@@ -169,7 +169,7 @@ bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$PROSPECTIVE" >/dev/n
 # plans/INDEX.md. Post-merge index-fill (Phase 4 of that plan) owns INDEX.
 
 # --- Step 5: append implementation history via the hardened plan-log.sh anchor --
-bash "$PLAN_LOG" "$PLAN" --base "$BASE" >/dev/null || {
+/opt/homebrew/bin/bash "$PLAN_LOG" "$PLAN" --base "$BASE" >/dev/null || {
     echo "Error: plan-log.sh failed" >&2
     exit 1
 }

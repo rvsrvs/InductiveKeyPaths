@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/retrofit-plan-names.sh — the Plan 3.8 Phase 5
 # historical filename retrofit mapper.
 #
@@ -62,7 +63,7 @@ tag_dated() {
 }
 
 run_retrofit() {
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/scripts/retrofit-plan-names.sh' $*"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/scripts/retrofit-plan-names.sh' $*"
 }
 
 # --- Dry-run mapping is deterministic --------------------------------------
@@ -155,7 +156,7 @@ run_retrofit() {
     [[ "${lines[0]}" == *'**Release:**'* ]]
     [[ "${lines[1]}" == *'**Landed:**'* ]]
     # git recorded the rename (path is staged/tracked under the new name).
-    run bash -c "cd '$TMP' && '$GIT' status --porcelain plans"
+    run "$BREW_BASH" -c "cd '$TMP' && '$GIT' status --porcelain plans"
     [[ "$output" == *"2026-07-27-verification-loop-patterns.md"* ]]
 }
 

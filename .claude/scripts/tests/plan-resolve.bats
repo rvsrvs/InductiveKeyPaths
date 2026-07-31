@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for the Phase 5 CUTOVER routing of the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5).
 #
@@ -73,9 +74,9 @@ teardown_repo() {
 # one root phase. Echoes the bug id.
 make_plan_bug() {
     local id
-    id="$(bash "$PLANBUG" new --slug "$SLUG" --title "A fixture plan" \
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "A fixture plan" \
         --type tooling --release patch --body "overview")"
-    bash "$PLANBUG" phase-add --plan "$id" --node phase-0 --body "## Goal"$'\n'"Only."
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node phase-0 --body "## Goal"$'\n'"Only."
     printf '%s' "$id"
 }
 
@@ -84,17 +85,17 @@ make_plan_bug() {
 # =========================================================================
 
 @test "resolve with no arg → usage, exit 1" {
-    run bash "$ROOT/.claude/scripts/plan-resolve.sh"
+    run "$BREW_BASH" "$ROOT/.claude/scripts/plan-resolve.sh"
     [ "$status" -eq 1 ]
 }
 
 @test "resolve a malformed id → exit 1 (propagated from parse-plan-id.sh)" {
-    run bash "$ROOT/.claude/scripts/plan-resolve.sh" "Not A Plan Id"
+    run "$BREW_BASH" "$ROOT/.claude/scripts/plan-resolve.sh" "Not A Plan Id"
     [ "$status" -eq 1 ]
 }
 
 @test "resolve a Dewey id always routes SOURCE=file (no slug: plan-bug form)" {
-    run bash "$ROOT/.claude/scripts/plan-resolve.sh" 2.5
+    run "$BREW_BASH" "$ROOT/.claude/scripts/plan-resolve.sh" 2.5
     [ "$status" -eq 0 ]
     [[ "$output" == *"SOURCE=file"* ]]
     [[ "$output" == *"PLAN_FILE=Plan2.5.md"* ]]
@@ -108,7 +109,7 @@ make_plan_bug() {
 @test "resolve routes SOURCE=file for a date-slug with no plan-bug (un-imported)" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    run bash "$RESOLVE" "$SLUG"
+    run "$BREW_BASH" "$RESOLVE" "$SLUG"
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"SOURCE=file"* ]]
@@ -121,7 +122,7 @@ make_plan_bug() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(make_plan_bug)"
-    out="$(bash "$RESOLVE" "$SLUG")"
+    out="$("$BREW_BASH" "$RESOLVE" "$SLUG")"
     teardown_repo
     [[ "$out" == *"SOURCE=gitbug"* ]]
     [[ "$out" == *"PLAN_BUG_ID=$id"* ]]
@@ -146,8 +147,8 @@ make_plan_bug() {
 
 - [ ] Not yet done
 MD
-    id="$(bash "$TMP/.claude/scripts/plan-import.sh" import --file "plans/$SLUG.md")"
-    out="$(bash "$RESOLVE" "$SLUG")"
+    id="$("$BREW_BASH" "$TMP/.claude/scripts/plan-import.sh" import --file "plans/$SLUG.md")"
+    out="$("$BREW_BASH" "$RESOLVE" "$SLUG")"
     labels="$(git bug bug show "$id" --format json | jq -r '.labels[]?')"
     teardown_repo
     [[ "$out" == *"SOURCE=gitbug"* ]]
@@ -171,7 +172,7 @@ MD
 
 - [x] done
 MD
-    run bash "$STATE" "$SLUG"
+    run "$BREW_BASH" "$STATE" "$SLUG"
     teardown_repo
     [ "$status" -eq 0 ]
     [ "$output" = "COMPLETE" ]
@@ -182,9 +183,9 @@ MD
     setup_repo
     id="$(make_plan_bug)"
     # A single not-started phase → UNREVIEWED (no phase complete). Flip it → COMPLETE.
-    unrev="$(bash "$STATE" "$SLUG")"
-    bash "$PLANBUG" phase-status --plan "$id" --node phase-0 --state complete
-    comp="$(bash "$STATE" "$SLUG")"
+    unrev="$("$BREW_BASH" "$STATE" "$SLUG")"
+    "$BREW_BASH" "$PLANBUG" phase-status --plan "$id" --node phase-0 --state complete
+    comp="$("$BREW_BASH" "$STATE" "$SLUG")"
     teardown_repo
     [ "$unrev" = "UNREVIEWED" ]
     [ "$comp" = "COMPLETE" ]
@@ -206,7 +207,7 @@ MD
 
 ## Phase 0 — Only
 MD
-    run bash "$FINALTAG" --plan "$SLUG" --phase 0
+    run "$BREW_BASH" "$FINALTAG" --plan "$SLUG" --phase 0
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"RELEASE=patch"* ]]   # the label (patch), not the header (major)
@@ -223,7 +224,7 @@ MD
 
 ## Phase 0 — Only
 MD
-    run bash "$FINALTAG" --plan "$SLUG" --phase 0
+    run "$BREW_BASH" "$FINALTAG" --plan "$SLUG" --phase 0
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"RELEASE=minor"* ]]   # header wins when no plan-bug exists
@@ -240,7 +241,7 @@ MD
 
 ## Phase 0 — Only
 MD
-    bash "$FINALTAG" --stamp-landed --plan "$SLUG" --version 0.3.9 >/dev/null
+    "$BREW_BASH" "$FINALTAG" --stamp-landed --plan "$SLUG" --version 0.3.9 >/dev/null
     labels="$(git bug bug show "$id" --format json | jq -r '.labels[]?')"
     header_line="$(grep -c '^> \*\*Landed:\*\* 0.3.9' "$TMP/plans/$SLUG.md")"
     teardown_repo

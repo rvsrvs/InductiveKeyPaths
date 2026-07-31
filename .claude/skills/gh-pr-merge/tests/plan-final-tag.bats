@@ -8,6 +8,7 @@
 # its own throwaway fixture repo via setup_plan / setup_plan_named rather than
 # leaning on a real committed plan file.
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 # setup_plan / setup_plan_named / teardown are defined further down; bats hoists
 # @test bodies at run time, so the helpers are in scope for the cases above too.
@@ -15,7 +16,7 @@ load 'lib/test-utils.bash'
 # run_in_fixture <plan-final-tag args...>
 # Run the fixture's copy of plan-final-tag.sh from inside $TMP.
 run_in_fixture() {
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' $*"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' $*"
 }
 
 # ---------------------------------------------------------------------------
@@ -96,12 +97,12 @@ seven_phase_body() { printf '# Plan X\n\n## Phase 1\n\n## Phase 2\n\n## Phase 3\
 # ---------------------------------------------------------------------------
 
 @test "unparseable PR title: exits 2 (distinct from not-plan-final so the caller halts)" {
-    run bash "$PLAN_FINAL_TAG" --title "just some text"
+    run "$BREW_BASH" "$PLAN_FINAL_TAG" --title "just some text"
     [ "$status" -eq 2 ]
 }
 
 @test "missing plan file: exits 1" {
-    run bash "$PLAN_FINAL_TAG" --plan 99 --phase 1
+    run "$BREW_BASH" "$PLAN_FINAL_TAG" --plan 99 --phase 1
     [ "$status" -eq 1 ]
 }
 
@@ -148,7 +149,7 @@ teardown() {
 
 @test "plan-final with Release header: emits RELEASE=minor, no VERSION_TAG" {
     setup_plan "$(printf '# Plan 7\n\n> **Release:** minor\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
     [ "$(emitted "$output" RELEASE)" = "minor" ]
@@ -157,7 +158,7 @@ teardown() {
 
 @test "plan-final with Release: major header: emits RELEASE=major" {
     setup_plan "$(printf '# Plan 7\n\n> **Release:** major\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" RELEASE)" = "major" ]
     [ -z "$(emitted "$output" VERSION_TAG)" ]
@@ -165,7 +166,7 @@ teardown() {
 
 @test "plan-final without Release header: legacy VERSION_TAG, no RELEASE" {
     setup_plan "$(printf '# Plan 7\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" IS_PLAN_FINAL)" = "true" ]
     [ "$(emitted "$output" VERSION_TAG)" = "0.7.0" ]
@@ -174,7 +175,7 @@ teardown() {
 
 @test "mid-plan with Release header: no RELEASE, no VERSION_TAG" {
     setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n\n## Phase 1 — A\n\n## Phase 2 — B\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 7 --phase 1"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" IS_PLAN_FINAL)" = "false" ]
     [ -z "$(emitted "$output" RELEASE)" ]
@@ -197,7 +198,7 @@ setup_plan_named() {
 @test "date-slug --plan resolves the slug plan file and emits RELEASE" {
     setup_plan_named "2026-07-27-affine-traversal.md" \
         "$(printf '# Plan Affine Traversal\n\n> **Release:** patch\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 2026-07-27-affine-traversal --phase 1"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --plan 2026-07-27-affine-traversal --phase 1"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" PLAN)" = "2026-07-27-affine-traversal" ]
     # PLAN_LABEL for a slug is the slug itself (the file stem).
@@ -216,7 +217,7 @@ setup_plan_named() {
 @test "date-slug phase-level PR title parses label + phase" {
     setup_plan_named "2026-07-27-affine-traversal.md" \
         "$(printf '# Plan Affine Traversal\n\n> **Release:** patch\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --title 'Plan 2026-07-27-affine-traversal · Phase 1 — Only'"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --title 'Plan 2026-07-27-affine-traversal · Phase 1 — Only'"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" PLAN)" = "2026-07-27-affine-traversal" ]
     [ "$(emitted "$output" PHASE)" = "1" ]
@@ -227,7 +228,7 @@ setup_plan_named() {
 @test "date-slug plan-level PR title resolves to max phase" {
     setup_plan_named "2026-07-27-affine-traversal.md" \
         "$(printf '# Plan Affine Traversal\n\n> **Release:** patch\n\n## Phase 1 — A\n\n## Phase 2 — B\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --title 'Plan 2026-07-27-affine-traversal — Affine traversal (0.4.0)'"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --title 'Plan 2026-07-27-affine-traversal — Affine traversal (0.4.0)'"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" PLAN)" = "2026-07-27-affine-traversal" ]
     [ "$(emitted "$output" TITLE_FORM)" = "plan-level" ]
@@ -251,7 +252,7 @@ setup_plan_named() {
 
 @test "--stamp-landed replaces the _assigned at land_ placeholder in place" {
     setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n> **Landed:** _assigned at land_\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" LANDED_STAMPED)" = "0.3.9" ]
     grep -qxF '> **Landed:** 0.3.9' "$TMP/plans/Plan7.md"
@@ -265,7 +266,7 @@ setup_plan_named() {
 
 @test "--stamp-landed inserts Landed when no placeholder exists" {
     setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
     [ "$status" -eq 0 ]
     grep -qxF '> **Landed:** 0.3.9' "$TMP/plans/Plan7.md"
     [ "$(grep -c '^> \*\*Landed:\*\*' "$TMP/plans/Plan7.md")" -eq 1 ]
@@ -273,8 +274,8 @@ setup_plan_named() {
 
 @test "--stamp-landed is idempotent: a second run leaves exactly one Landed line" {
     setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n> **Landed:** _assigned at land_\n\n## Phase 1 — Only\n')"
-    bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
+    "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7 --version 0.3.9"
     [ "$status" -eq 0 ]
     [ "$(grep -c '^> \*\*Landed:\*\*' "$TMP/plans/Plan7.md")" -eq 1 ]
     grep -qxF '> **Landed:** 0.3.9' "$TMP/plans/Plan7.md"
@@ -283,14 +284,14 @@ setup_plan_named() {
 @test "--stamp-landed on a slug plan resolves and stamps the slug file" {
     setup_plan_named "2026-07-27-affine-traversal.md" \
         "$(printf '# Plan Affine Traversal\n\n> **Release:** patch\n> **Landed:** _assigned at land_\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 2026-07-27-affine-traversal --version 0.4.0"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 2026-07-27-affine-traversal --version 0.4.0"
     [ "$status" -eq 0 ]
     grep -qxF '> **Landed:** 0.4.0' "$TMP/plans/2026-07-27-affine-traversal.md"
 }
 
 @test "--stamp-landed without --version exits 1" {
     setup_plan "$(printf '# Plan 7\n\n> **Release:** patch\n\n## Phase 1 — Only\n')"
-    run bash -c "cd '$TMP' && bash '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7"
+    run "$BREW_BASH" -c "cd '$TMP' && "$BREW_BASH" '$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh' --stamp-landed --plan 7"
     [ "$status" -eq 1 ]
     [[ "$output" == *"requires --version"* ]]
 }
@@ -339,7 +340,7 @@ setup_gitbug_stamp_repo() {
 - [x] done
 MD
     cd "$TMP" || return 1
-    BUG_ID="$(bash "$REPO_ROOT/.claude/scripts/plan-bug.sh" new \
+    BUG_ID="$($BREW_BASH" "$REPO_ROOT/.claude/scripts/plan-bug.sh" new \
         --slug "$slug" --title "Fixture land plan" \
         --type tooling --release patch --body "overview")"
     [[ -n "$BUG_ID" ]] || return 1
@@ -350,11 +351,11 @@ MD
     local slug="2026-07-30-fixture-land-stamp"
     setup_gitbug_stamp_repo "$slug"
     # First stamp → one landed: label.
-    bash "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    $BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
         --stamp-landed --plan "$slug" --version 0.3.14 >/dev/null
     # Second stamp with a NEW version (drift correction) → still exactly one
     # landed: label (the new version), not two.
-    bash "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    $BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
         --stamp-landed --plan "$slug" --version 0.3.15 >/dev/null
     local landed_labels header_count
     landed_labels="$(git bug bug show "$BUG_ID" --format json | jq -r '.labels[]? | select(startswith("landed:"))')"
@@ -374,9 +375,9 @@ MD
     gitbug_available || skip "git-bug not installed"
     local slug="2026-07-30-fixture-land-stamp-same"
     setup_gitbug_stamp_repo "$slug"
-    bash "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    $BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
         --stamp-landed --plan "$slug" --version 0.3.11 >/dev/null
-    bash "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    $BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
         --stamp-landed --plan "$slug" --version 0.3.11 >/dev/null
     local landed_n
     landed_n="$(git bug bug show "$BUG_ID" --format json |

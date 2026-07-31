@@ -184,25 +184,25 @@ cmd_cutover() {
         # A dry run mutates nothing, so there is no post-import projection to gate;
         # just show what import/retro-label WOULD do.
         echo "# cutover: import (dry-run)"
-        bash "$IMPORT" import --dry-run
+        /opt/homebrew/bin/bash "$IMPORT" import --dry-run
         echo "# cutover: retro-label (dry-run)"
-        bash "$IMPORT" retro-label --dry-run
+        /opt/homebrew/bin/bash "$IMPORT" retro-label --dry-run
         echo "# cutover: dry-run only — store unchanged"
         return 0
     fi
 
     # IGNITE: idempotent import + retro-label. Both are no-ops on a re-run.
     echo "# cutover: import"
-    bash "$IMPORT" import
+    /opt/homebrew/bin/bash "$IMPORT" import
     echo "# cutover: retro-label"
-    bash "$IMPORT" retro-label
+    /opt/homebrew/bin/bash "$IMPORT" retro-label
 
     # GATE (post-import, D2/D9): every imported plan's projection must match its
     # file. round-trip exits non-zero on any MISMATCH; the store stays populated
     # (import is additive) but must not be trusted until the drift is resolved —
     # the SOURCE=file fallback keeps the tooling working meanwhile (grammar §D9).
     echo "# cutover: round-trip gate"
-    bash "$IMPORT" round-trip ||
+    /opt/homebrew/bin/bash "$IMPORT" round-trip ||
         die "round-trip gate FAILED after import — a projection drifted from its file; store populated but NOT to be trusted until resolved (SOURCE=file fallback stays live)"
     echo "# cutover: store ignited and round-trip clean"
 }
@@ -218,10 +218,10 @@ import_one_chunked() {
     local file="$1" secs="$2" tb
     tb="$(timeout_bin)"
     if [[ -n "$tb" ]]; then
-        "$tb" "$secs" bash "$IMPORT" import --file "$file" >/dev/null
+        "$tb" "$secs" /opt/homebrew/bin/bash "$IMPORT" import --file "$file" >/dev/null
     else
         # No timeout binary: run unbounded — chunk-per-process + resume still hold.
-        bash "$IMPORT" import --file "$file" >/dev/null
+        /opt/homebrew/bin/bash "$IMPORT" import --file "$file" >/dev/null
     fi
 }
 
@@ -277,9 +277,9 @@ cmd_chunked() {
     # All plans imported in fresh processes; now the store-wide steps in this
     # process (retro-label + the round-trip gate), same as the single-shot cutover.
     echo "# chunked cutover: retro-label"
-    bash "$IMPORT" retro-label
+    /opt/homebrew/bin/bash "$IMPORT" retro-label
     echo "# chunked cutover: round-trip gate"
-    bash "$IMPORT" round-trip ||
+    /opt/homebrew/bin/bash "$IMPORT" round-trip ||
         die "round-trip gate FAILED after chunked import — a projection drifted from its file; store populated but NOT to be trusted until resolved (SOURCE=file fallback stays live)"
     echo "# chunked cutover: store ignited and round-trip clean"
 }
@@ -316,13 +316,13 @@ cmd_migrate() {
     # on the first wedge (naming the plan), resumable on re-run. Its own non-zero exit
     # already names the wedged plan and tells the operator to re-run to resume.
     echo "# migrate: verified per-plan loop (import + three-way verify)"
-    bash "$MIGRATE" --timeout "$secs"
+    /opt/homebrew/bin/bash "$MIGRATE" --timeout "$secs"
 
     # GATE (post-migration, D9): every imported plan's projection must still match its
     # file. A MISMATCH means the store is populated but not to be trusted until the
     # drift is resolved; the SOURCE=file fallback keeps the tooling working meanwhile.
     echo "# migrate: round-trip gate"
-    bash "$IMPORT" round-trip ||
+    /opt/homebrew/bin/bash "$IMPORT" round-trip ||
         die "round-trip gate FAILED after migration — a projection drifted from its file; store populated but NOT to be trusted until resolved (SOURCE=file fallback stays live)"
     echo "# migrate: store migrated and round-trip clean"
 }
@@ -345,7 +345,7 @@ cmd_verify() {
 
     if [[ -n "$plan" ]]; then
         local src
-        src="$(bash "$RESOLVE" "$plan" | sed -n 's/^SOURCE=//p')"
+        src="$(/opt/homebrew/bin/bash "$RESOLVE" "$plan" | sed -n 's/^SOURCE=//p')"
         echo "PLAN=${plan}"
         echo "SOURCE=${src}"
         [[ "$src" == "gitbug" ]] ||

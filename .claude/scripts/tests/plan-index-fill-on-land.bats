@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-index-fill-on-land.sh (Plan
 # 2026-07-30-index-master-only-land-fill Phase 4, D6/D7).
 #
@@ -90,7 +91,7 @@ teardown_repo() {
     setup_repo
     before_other="$(grep -F "[$OTHER]" "$TMP/plans/INDEX.md")"
     before_count="$(grep -c '^| \[' "$TMP/plans/INDEX.md")"
-    run bash "$FILL" --plan "$SLUG" --version 0.3.11 --no-network
+    run "$BREW_BASH" "$FILL" --plan "$SLUG" --version 0.3.11 --no-network
     st=$status
     landing="$(grep -F "[$SLUG]" "$TMP/plans/INDEX.md" || true)"
     # After fill the script may restore the original branch; re-read from the
@@ -128,7 +129,7 @@ MD
     git -C "$TMP" commit -q -m "drop landing row"
     git -C "$TMP" update-ref refs/remotes/origin/master HEAD
 
-    run bash "$FILL" --plan "$SLUG" --version 0.3.12 --no-network
+    run "$BREW_BASH" "$FILL" --plan "$SLUG" --version 0.3.12 --no-network
     st=$status
     # Prefer the index-fill branch content (working tree may be restored).
     if git -C "$TMP" rev-parse --verify --quiet "index-fill/${SLUG}-0.3.12" >/dev/null; then
@@ -145,7 +146,7 @@ MD
 
 @test "index-fill branch names index-fill/<plan>-<version>; no master push" {
     setup_repo
-    run bash "$FILL" --plan "$SLUG" --version 0.3.11 --no-network
+    run "$BREW_BASH" "$FILL" --plan "$SLUG" --version 0.3.11 --no-network
     st=$status
     branch_ok=false
     git -C "$TMP" rev-parse --verify --quiet "index-fill/${SLUG}-0.3.11" >/dev/null && branch_ok=true
@@ -166,19 +167,19 @@ MD
     # This case only asserts the flag is accepted without usage error.
     setup_repo
     # Minimal merge-like history not required — just CLI acceptance.
-    run bash "$ROOT/.claude/scripts/plan-tag-on-merge.sh" --help 2>&1 || true
-    run bash "$ROOT/.claude/scripts/plan-tag-on-merge.sh" 2>&1
+    run "$BREW_BASH" "$ROOT/.claude/scripts/plan-tag-on-merge.sh" --help 2>&1 || true
+    run "$BREW_BASH" "$ROOT/.claude/scripts/plan-tag-on-merge.sh" 2>&1
     # missing required args → usage exit 1, and usage mentions --no-index-fill
-    usage_out="$(bash "$ROOT/.claude/scripts/plan-tag-on-merge.sh" 2>&1 || true)"
+    usage_out="$("$BREW_BASH" "$ROOT/.claude/scripts/plan-tag-on-merge.sh" 2>&1 || true)"
     teardown_repo
     [[ "$usage_out" == *"--no-index-fill"* || "$usage_out" == *"Usage:"* ]]
 }
 
 @test "missing --plan / --version → exit 1" {
     setup_repo
-    run bash "$FILL" --version 0.3.11 --no-network
+    run "$BREW_BASH" "$FILL" --version 0.3.11 --no-network
     st1=$status
-    run bash "$FILL" --plan "$SLUG" --no-network
+    run "$BREW_BASH" "$FILL" --plan "$SLUG" --no-network
     st2=$status
     teardown_repo
     [ "$st1" -eq 1 ]

@@ -6,6 +6,7 @@
 # master deterministically (the wt/* rule needs no gh). `gh pr view` in a repo with no GitHub
 # remote fails, so EXISTING_PR is a stable `false` regardless of whether gh is installed.
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 setup() {
     ORIGIN="$(mktemp -d)"
@@ -39,7 +40,7 @@ teardown() {
 
 @test "all clear: pushed, rebased, no PR" {
     git push -q origin wt/test
-    run bash "$PR_PREFLIGHT"
+    run "$BREW_BASH" "$PR_PREFLIGHT"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" BRANCH)" = "wt/test" ]
     [ "$(emitted "$output" REMOTE_EXISTS)" = "true" ]
@@ -59,7 +60,7 @@ teardown() {
     git push -q origin wt/test
     printf 'more\n' >> f.txt
     git commit -qam "feature: another line"
-    run bash "$PR_PREFLIGHT"
+    run "$BREW_BASH" "$PR_PREFLIGHT"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" REMOTE_EXISTS)" = "true" ]
     [ "$(emitted "$output" UNPUSHED)" = "1" ]
@@ -70,7 +71,7 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "no remote branch: REMOTE_EXISTS=false, UNPUSHED=0" {
-    run bash "$PR_PREFLIGHT"
+    run "$BREW_BASH" "$PR_PREFLIGHT"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" REMOTE_EXISTS)" = "false" ]
     [ "$(emitted "$output" UNPUSHED)" = "0" ]
@@ -88,7 +89,7 @@ teardown() {
     git commit -qam "master: later work"
     git push -q origin master
     git checkout -q wt/test
-    run bash "$PR_PREFLIGHT"
+    run "$BREW_BASH" "$PR_PREFLIGHT"
     [ "$status" -eq 0 ]
     [ "$(emitted "$output" BEHIND_BASE)" = "1" ]
 }
@@ -99,7 +100,7 @@ teardown() {
 
 @test "commit material: COMMITS / MESSAGES / RECENT BASE sections present" {
     git push -q origin wt/test
-    run bash "$PR_PREFLIGHT"
+    run "$BREW_BASH" "$PR_PREFLIGHT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"===COMMITS (oneline, origin/master..HEAD)==="* ]]
     [[ "$output" == *"===MESSAGES (full, origin/master..HEAD)==="* ]]
@@ -112,6 +113,6 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "unexpected argument: exits 1" {
-    run bash "$PR_PREFLIGHT" --bogus
+    run "$BREW_BASH" "$PR_PREFLIGHT" --bogus
     [ "$status" -eq 1 ]
 }

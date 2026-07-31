@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-migrate.sh — the PER-PLAN VERIFIED migration loop
 # (Plan 2026-07-29-verified-git-bug-store-migration-and-mechanical-land, Phase 4,
 # Decision D1).
@@ -100,17 +101,17 @@ kind_plan_count() {
 # =========================================================================
 
 @test "unknown subcommand → exit 1" {
-    run bash "$MIGRATE" frobnicate
+    run "$BREW_BASH" "$MIGRATE" frobnicate
     [ "$status" -eq 1 ]
 }
 
 @test "--help → usage, exit 1" {
-    run bash "$MIGRATE" --help
+    run "$BREW_BASH" "$MIGRATE" --help
     [ "$status" -eq 1 ]
 }
 
 @test "--timeout must be a whole number of seconds" {
-    run bash "$MIGRATE" --timeout notanumber
+    run "$BREW_BASH" "$MIGRATE" --timeout notanumber
     [ "$status" -ne 0 ]
     [[ "$output" == *"whole number of seconds"* ]]
 }
@@ -120,7 +121,7 @@ kind_plan_count() {
 # =========================================================================
 
 @test "route_after_verify contract holds (advance/stop/skip)" {
-    run bash "$ASSERT_ROUTE" "$MIGRATE" "$ROUTE_FIXTURE"
+    run "$BREW_BASH" "$ASSERT_ROUTE" "$MIGRATE" "$ROUTE_FIXTURE"
     [ "$status" -eq 0 ]
     [[ "$output" == *"ROUTE CONTRACTS:"* ]]
     [[ "$output" == *"passed"* ]]
@@ -136,7 +137,7 @@ kind_plan_count() {
     write_fixture_plan
     write_fixture_plan2
     before="$(kind_plan_count)"
-    run bash "$MIGRATE"
+    run "$BREW_BASH" "$MIGRATE"
     after="$(kind_plan_count)"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -156,8 +157,8 @@ kind_plan_count() {
     setup_repo
     write_fixture_plan
     write_fixture_plan2
-    bash "$MIGRATE" >/dev/null
-    run bash "$MIGRATE"
+    "$BREW_BASH" "$MIGRATE" >/dev/null
+    run "$BREW_BASH" "$MIGRATE"
     after="$(kind_plan_count)"
     teardown_repo
     [ "$status" -eq 0 ]
@@ -175,7 +176,7 @@ kind_plan_count() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    run bash "$MIGRATE" --status
+    run "$BREW_BASH" "$MIGRATE" --status
     teardown_repo
     [ "$status" -ne 0 ]
     [[ "$output" == *"MIGRATED=0"* ]]
@@ -187,8 +188,8 @@ kind_plan_count() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     write_fixture_plan
-    bash "$MIGRATE" >/dev/null
-    run bash "$MIGRATE" --status
+    "$BREW_BASH" "$MIGRATE" >/dev/null
+    run "$BREW_BASH" "$MIGRATE" --status
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" == *"MIGRATED=1"* ]]

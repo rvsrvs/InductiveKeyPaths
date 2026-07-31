@@ -138,7 +138,7 @@ for file in "$REPO"/plans/Plan*.md; do
     fi
 
     title="$(plan_title "$file")"
-    slug_title="$(bash "$PARSE_PLAN_ID" --slugify "$title")"
+    slug_title="$(/opt/homebrew/bin/bash "$PARSE_PLAN_ID" --slugify "$title")"
     if [ -z "$slug_title" ]; then
         echo "Error: empty slug title derived from $base" >&2
         status=1

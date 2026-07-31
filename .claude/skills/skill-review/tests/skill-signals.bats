@@ -3,6 +3,7 @@
 # the dual of graphy-ness. A positive fixture (un-extracted mechanism run) must
 # fire; a negative (judgment/MCP/consent-gated) fixture must stay silent.
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 setup() { setup_fixture; }
 teardown() { teardown_fixture; }
@@ -36,14 +37,14 @@ teardown() { teardown_fixture; }
 
 @test "extracted git-commit reports clean scriptability (0)" {
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
-    run bash -c "cd '$REPO' && bash .claude/skills/skill-review/scripts/skill-signals.sh git-commit"
+    run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh git-commit"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=0$'
 }
 
 @test "extracted gh-pr-merge reports clean scriptability (0)" {
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
-    run bash -c "cd '$REPO' && bash .claude/skills/skill-review/scripts/skill-signals.sh gh-pr-merge"
+    run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh gh-pr-merge"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=0$'
 }

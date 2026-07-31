@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for context-size.sh — the advisory wc-based standing-context size estimator
 # (coding-standards -> references/context/01-ContextEngineering.md §18.4).
 #
@@ -25,7 +26,7 @@ teardown() {
 }
 
 @test "whole file reports exact line count and estimated tokens" {
-    run bash "$SCRIPT" "$FIX"
+    run "$BREW_BASH" "$SCRIPT" "$FIX"
     [ "$status" -eq 0 ]
     [[ "$output" == *"5 lines"* ]]
     # 31 chars / 4 = 7 tokens (integer division).
@@ -34,7 +35,7 @@ teardown() {
 }
 
 @test "line range restricts the count to the inclusive window" {
-    run bash "$SCRIPT" "$FIX" 2 4
+    run "$BREW_BASH" "$SCRIPT" "$FIX" 2 4
     [ "$status" -eq 0 ]
     # beta, gamma, delta => 3 lines; "beta\ngamma\ndelta\n" = 17 chars, 17/4 = 4 tokens.
     [[ "$output" == *"[2,4]"* ]]
@@ -43,26 +44,26 @@ teardown() {
 }
 
 @test "single-line range reports 1 line" {
-    run bash "$SCRIPT" "$FIX" 1 1
+    run "$BREW_BASH" "$SCRIPT" "$FIX" 1 1
     [ "$status" -eq 0 ]
     [[ "$output" == *"1 lines"* ]]
 }
 
 @test "missing file never blocks: exit 0 with a zero estimate" {
-    run bash "$SCRIPT" "$FIXDIR/does-not-exist.txt"
+    run "$BREW_BASH" "$SCRIPT" "$FIXDIR/does-not-exist.txt"
     [ "$status" -eq 0 ]
     [[ "$output" == *"not found"* ]]
     [[ "$output" == *"0 lines"* ]]
 }
 
 @test "invalid range never blocks: exit 0 with a zero estimate" {
-    run bash "$SCRIPT" "$FIX" 5 3
+    run "$BREW_BASH" "$SCRIPT" "$FIX" 5 3
     [ "$status" -eq 0 ]
     [[ "$output" == *"invalid range"* ]]
     [[ "$output" == *"0 lines"* ]]
 }
 
 @test "wrong argument count never blocks: exit 0" {
-    run bash "$SCRIPT"
+    run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
 }

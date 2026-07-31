@@ -60,7 +60,7 @@ hide_aliases_unless_kept() {
     return 0
   fi
   if [[ -f "$SLUGS_HELPER" ]]; then
-    bash "$SLUGS_HELPER" hide || true
+    /opt/homebrew/bin/bash "$SLUGS_HELPER" hide || true
   fi
 }
 
@@ -68,7 +68,7 @@ hide_aliases_unless_kept() {
 # paths so sync/check can write and verify root slug files.
 if [[ "$MODE" != "list" ]]; then
   if [[ -f "$SLUGS_HELPER" ]]; then
-    bash "$SLUGS_HELPER" restore >/dev/null || true
+    /opt/homebrew/bin/bash "$SLUGS_HELPER" restore >/dev/null || true
   fi
 fi
 

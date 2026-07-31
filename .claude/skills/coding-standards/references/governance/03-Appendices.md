@@ -2,7 +2,7 @@
 
 ## Appendix A: Current Known Violations
 
-Track violations to be remediated:
+Track known violations for remediation:
 
 1. **@escaping usage** in:
 
@@ -19,7 +19,7 @@ Track violations to be remediated:
 
 ## Appendix B: Recently Resolved Violations
 
-The following violations have been successfully remediated:
+These violations have been successfully remediated:
 
 ### ✅ String-Based Macro Expansion (Resolved 2025-10-08)
 
@@ -69,7 +69,7 @@ into:
 3. Shared patterns identified and coalesced (empty conformances, dimension structs, zero initializers)
 
 The monolithic `CainsSyntax.swift` file was split into 24 type-specific extension files, organized by the type being
-extended. All expansion methods in StorageMacros are now 1-6 lines long, simply calling the appropriate initializers.
+extended. All expansion methods in StorageMacros are now 1-6 lines long, simply calling those type-specific initializers.
 
 See `StorageRefactoringPlan.md` for detailed refactoring documentation and `Sources/CainsSyntax/README.md` for file
 organization guide.

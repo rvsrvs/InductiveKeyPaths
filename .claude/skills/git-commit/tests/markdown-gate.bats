@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Tests for git-commit/scripts/markdown-gate.sh — the extracted Steps 8–9 gate.
 load 'lib/test-utils.bash'
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 setup() { setup_fixture; }
 teardown() { teardown_fixture; }
@@ -10,7 +11,7 @@ teardown() { teardown_fixture; }
 # ---------------------------------------------------------------------------
 
 @test "no staged markdown: exits 0" {
-    run bash "$MARKDOWN_GATE"
+    run "$BREW_BASH" "$MARKDOWN_GATE"
     [ "$status" -eq 0 ]
 }
 
@@ -28,7 +29,7 @@ Some text with trailing space
 
 More text.
 MD
-    run bash "$MARKDOWN_GATE" fix.md
+    run "$BREW_BASH" "$MARKDOWN_GATE" fix.md
     [ "$status" -eq 0 ]
 }
 
@@ -42,7 +43,7 @@ Some text with trailing space
 
 More text.
 MD
-    bash "$MARKDOWN_GATE" fix.md
+    $BREW_BASH" "$MARKDOWN_GATE" fix.md
     # The staged blob must reflect the auto-fix, proving re-staging happened.
     run staged_blob "fix.md"
     [ "$status" -eq 0 ]
@@ -65,7 +66,7 @@ text
 
 more
 MD
-    run bash "$MARKDOWN_GATE" unfix.md
+    run "$BREW_BASH" "$MARKDOWN_GATE" unfix.md
     [ "$status" -eq 1 ]
 }
 
@@ -79,7 +80,7 @@ MD
 
 An inductive keypath composes cleanly.
 MD
-    run bash "$MARKDOWN_GATE" vale.md
+    run "$BREW_BASH" "$MARKDOWN_GATE" vale.md
     [ "$status" -eq 1 ]
 }
 
@@ -89,6 +90,6 @@ MD
 
 An InductiveKeyPath composes cleanly.
 MD
-    run bash "$MARKDOWN_GATE" clean.md
+    run "$BREW_BASH" "$MARKDOWN_GATE" clean.md
     [ "$status" -eq 0 ]
 }

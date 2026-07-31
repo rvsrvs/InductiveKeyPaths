@@ -37,7 +37,7 @@ while IFS= read -r line; do
         echo "STALE:$target"
         exit 0
     fi
-done < <(bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh" 2>/dev/null |
+done < <(/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh" 2>/dev/null |
     grep "^${SKILL} --> " || true)
 
 echo "CURRENT"
