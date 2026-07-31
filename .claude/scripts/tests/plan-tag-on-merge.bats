@@ -241,6 +241,9 @@ assert_all_pushes_are_tag_refs() {
     [[ "$out" == *"DRIFT=false"* ]]
     [[ "$out" == *"TAGGED=0.3.11"* ]]
     [[ "$out" == *"STATUS=tagged"* ]]
+    # Post-tag plan-bug finish-land always reports a PLAN_BUG_CLOSE_* line (60ad96f);
+    # hermetic fixtures typically SKIP (no plan-bug) without failing the land.
+    [[ "$out" == *"PLAN_BUG_CLOSE"* ]]
     [ "$tag_on_merge" -eq 1 ]
     [ "$push_ok" -eq 0 ]
 }
