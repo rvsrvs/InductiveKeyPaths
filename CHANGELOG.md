@@ -46,6 +46,25 @@
 ### Context
 
 **Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 6] — 2026-07-31
+
+### Context
+
+**Phase goal:** Exports audit — Fixed entries recorded; no public API / skill surface churn.
+
+### Changed
+
+- Plan checklist Phase 6 complete (N/A for DocC/skills/Evolution/context-review).
+
+### Build
+
+- N/A this phase (docs bookkeeping only).
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 5] — 2026-07-31
+
+### Context
+
+**Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
 
 ### Changed
 
@@ -68,6 +87,22 @@
 
 ### Added
 
+- `.claude/scripts/check-doc-links.sh` — GFM-ish fragment validation; separate bare-mention pass (`CHECK_DOC_BARE=1`); smarter path resolve.
+- `.claude/skills/plan-archive/SKILL.md` — fragment slug align for gitbug grammar heading.
+
+### Fixed
+
+- git-bug `0d38566` closed.
+
+### Build
+
+- Full tree green under default checker; bats 12/12.
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 4] — 2026-07-31
+
+### Context
+
+**Phase goal:** Mechanical coding-standards hierarchy README completeness; reconcile residual `1b00d83`.
 - `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
 
 ### Fixed
@@ -85,6 +120,35 @@
 **Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
 
 ### Fixed
+
+- `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
+
+### Fixed
+
+- git-bug `1b00d83` closed as residual process gap (flat 17/18 obsolete post-0.3.14).
+
+### Build
+
+- bats 4/4; live tree clean under checker.
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 3] — 2026-07-31
+
+### Context
+
+**Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
+
+### Fixed
+
+- `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
+- git-bug `9fc4e06` closed.
+
+### Build
+
+- `swift build` clean with gated ops protocols.
+
+## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 2] — 2026-07-31
+
+### Context
 
 - `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
 - git-bug `9fc4e06` closed.
