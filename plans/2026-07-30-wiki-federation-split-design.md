@@ -1,7 +1,7 @@
 # Wiki Federation Split Design
 
-> **Release:** minor
-> **Landed:** 0.4.0
+> **Release:** patch
+> **Landed:** 0.3.21
 >
 > Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
 > Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
@@ -325,7 +325,7 @@ Phase 6 checklist all `[x]`.
 > **Depends on:** phase-7
 
 Land the plan as a merge-ready PR; the concrete version is computed at land from the declared
-`minor` release kind (max tag `0.3.11` → `0.4.0`).
+`patch` release kind (land-time computed; this land is `0.3.21`).
 
 Phase 7 checklist all `[x]`.
 
@@ -334,11 +334,11 @@ Phase 7 checklist all `[x]`.
 3. Gate to merge-ready via `gh-pr-review` (CI + code-review); **stop at merge-ready** — the
    maintainer merges.
 4. After the maintainer merges, the annotated version tag ref is pushed on the master merge commit
-   (`plan-tag-on-merge.sh`); the version is computed from the `minor` bump, not the plan label.
+   (`plan-tag-on-merge.sh`); the version is computed from the `patch` bump, not the plan label.
 
 - [ ] Working tree clean; all phases committed
 - [ ] Plan-final PR opened by the non-admin bot; never pushed to `master`, never self-merged
 - [ ] `gh-pr-review` gate green (CI + code-review); PR merge-ready
-- [ ] Version computed at land from `minor` bump on `0.3.11` (`0.4.0`); tag stamped post-merge only
+- [ ] Version computed at land from `patch` bump (landed `0.3.21`); tag stamped post-merge only
 
 ---
