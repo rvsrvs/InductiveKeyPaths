@@ -142,7 +142,7 @@ not skip the gate:
 |---|---|
 | `BuildProject` | `swift build` (clean build = zero warnings) |
 | `XcodeRefreshCodeIssuesInFile` | targeted `swift build --target …` or full `swift build` |
-| `AskUserQuestion` | ask the user in chat |
+| `AskUserQuestion` | **User-question UX** (HARD): one question at a time; labelled options; mark **(Recommended)**; always **Other**; multi-step interviews include **← Back** / Cancel. Claude Code → native `AskUserQuestion`; CLI/Grok → same option list in chat; Xcode/GUI → host picker if available. Never free-form multi-question batches. Canonical: `coding-standards` → `references/context/03-UserQuestionUX.md` |
 | `Task` / scout subagent | your tool's subagent mechanism |
 
 ---

@@ -157,13 +157,13 @@ If the brief indicates the codebase state conflicts with a checked item (e.g. a 
 
 ### 6. Surface ambiguities
 
-Before writing any code, ask the user about anything in Phase N that is:
+Before writing any code, if Phase N has anything **not specified**, **contradictory**, or a
+**genuine open design choice**, pause with **User-question UX** (`coding-standards` →
+`references/context/03-UserQuestionUX.md`): **one question at a time**, labelled options,
+mark **(Recommended)**, always **Other**, and **Cancel** (skip remaining ambiguities and use
+conservative defaults). Never batch free-form multi-question prompts.
 
-- Not specified
-- Contradictory
-- A genuine design choice the plan leaves open
-
-One targeted question beats proceeding on a wrong assumption.
+One targeted structured question beats proceeding on a wrong assumption.
 
 **Unattended runs (invoked by `plan-implement`):** Skip this step entirely. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous. Note each assumption in the commit message body.
 

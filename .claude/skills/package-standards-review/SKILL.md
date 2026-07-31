@@ -79,7 +79,9 @@ Heuristics for identifying a macro implementation target:
 - Target depends on `SwiftSyntax`, `SwiftSyntaxMacros`, or `SwiftCompilerPlugin`
 - Target type is `.macro(...)` in `Package.swift`
 
-If the classification is ambiguous, ask the user before excluding a target.
+If the classification is ambiguous, pause with **User-question UX**
+(`coding-standards` → `references/context/03-UserQuestionUX.md`) before excluding a target:
+one question, options (include / exclude / Other), mark **(Recommended)**.
 
 Record two lists:
 

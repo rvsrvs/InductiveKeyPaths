@@ -1,5 +1,29 @@
 # Changelog
 
+## [User-question UX contract for all skills] — 2026-07-31
+
+### Context
+
+**Rule:** every `AskUserQuestion` / interview pause must minimize typing: one question,
+options + Recommended + Other + Back; harness-appropriate UI (Claude Code, CLI, Xcode).
+
+### Added
+
+- `coding-standards/references/context/03-UserQuestionUX.md` — HARD contract + harness mapping.
+
+### Changed
+
+- `plan-create` — interview is sequential option-based question bank (no free-form Group A–G batches).
+- `plan-implement`, `phase-implement`, `law-verify`, `package-standards-review`, `git-push` —
+  user pauses cite User-question UX.
+- `skill-creator` — authoring checklist requires User-question UX for any ask.
+- `AGENTS.md`, `.grok/rules/02-skills.md` — AskUserQuestion mapping updated.
+- `workflow-promote` wrap-recipe — skill-side AskUserQuestion cites the contract.
+
+### Build
+
+- Docs-only; markdownlint on touched files.
+
 ## [plan-create default release kind is patch] — 2026-07-31
 
 ### Context
