@@ -88,6 +88,29 @@ auto-authoring or auto-running drain plans — **not** auto-merge.
 | D10 | Author/review gate | **Every** `/skill-creator` and `/skill-review` invocation evaluates the target skill for **skill-improvement fit** (mandatory step, not optional); fit failures are fix-in-session where cheap, else filed via the capture library |
 | D11 | Research-on-improve | Before transforming a skill (or skill-owned script/workflow cluster) in a drain plan, **web-research that particular skill’s problem space** for external patterns; **ingest** durable findings into the **Tooling** wiki via `wiki-ingest` (or the forest Tooling vault once federation lands). Applies to the bootstrap plan and every future skill-improvement drain plan |
 | D12 | Prior-art account | Design permanently carries a prior-art map; adopted external ideas are R1–R8 (below). Continuous hooks stay non-primary detectors; outcome fields, success mining, evaluate-after-amend, feedback, and threshold nudges are in-scope |
+| D13 | Standing skill bar | **Every skill, at all times, must be useful, discoverable, and improvable.** Evaluate those three attributes at **creation**, **review**, and **during use** (capture/outcome/feedback). Design and maintain skills so the bar holds continuously—not only at land or drain time. |
+
+---
+
+## Standing skill bar (D13)
+
+All project skills are designed and kept under three standing attributes:
+
+| Attribute | Means |
+|---|---|
+| **Usefulness** | Solves a real, recurring job; mechanism vs judgment is split correctly; outcomes justify the tokens |
+| **Discoverability** | WHEN-only `description:` (SDO); agents find it when appropriate and not when not; shared executables it depends on are INDEX-preferable |
+| **Improvability** | Fit for skill-improvement: capture-ready signals, extract/promote posture clear, no silent self-edit; gaps can enter the `skill-improvement/*` backlog |
+
+**Evaluate at every lifecycle point:**
+
+| When | Who / what | Bar |
+|---|---|---|
+| **Creation** | `skill-creator` | Draft fails finalise until usefulness, discoverability, and improvability are assessed (fit checklist includes all three) |
+| **Review** | `skill-review` (fast and deep) | Mandatory dimension: all three attributes; file envelopes on actionable gaps |
+| **During use** | Land capture, plan-stop, feedback, outcomes | Runtime evidence of waste, discovery-miss, stop, or user-bad updates the backlog so the bar can be restored via drain |
+
+The skill-improvement system exists to **keep this bar**, not only to promote scripts. New skills are born on the bar; old skills are returned to it.
 
 ---
 
@@ -261,19 +284,22 @@ Repo skill names: **`skill-creator`** (create/update) and **`skill-review`** (au
 
 #### What “fit” means
 
-A single criteria reference (owned by skill-improvement, cited by both skills), covering:
+Fit is the operational check for the **standing skill bar (D13)** — usefulness, discoverability,
+improvability — at create and review. A single criteria reference (owned by skill-improvement,
+cited by both skills) covers:
 
-| Check | Pass means |
-|---|---|
-| **Mechanism vs judgment** | Repeatable steps live in `scripts/` (or a brew CLI); prose is not re-implementing mechanism |
-| **Capture readiness** | If the skill is a meta-tooling review/orchestrator, it either *is* a capture endpoint or documents why not; if it produces transform recommendations, they map to `skill-improvement` signals |
-| **Discovery** | WHEN-only `description:`; shared executables it relies on are INDEX-preferable (not ad-hoc one-liners baked into prose) |
-| **Transform posture** | Graphy skills are candidate for `workflow-promote`; scriptable runs for `script-extract` — fit evaluation *states* the recommendation even when not transforming in-session |
-| **No silent self-edit** | Skill does not claim to auto-rewrite itself outside the drain plan / PR gate |
-| **Future code-review note** | N/A for most skills; product/Swift review skills note deferred capture until that expansion lands |
+| Check | Bar attribute | Pass means |
+|---|---|---|
+| **Mechanism vs judgment** | Usefulness | Repeatable steps live in `scripts/` (or a brew CLI); prose is not re-implementing mechanism |
+| **Job clarity / non-vacuity** | Usefulness | Skill has a crisp recurring job; not a one-off note disguised as a skill |
+| **Discovery (SDO + INDEX)** | Discoverability | WHEN-only `description:`; shared executables it relies on are INDEX-preferable |
+| **Capture readiness** | Improvability | Meta review/orchestrators are capture endpoints or document why not; transform recommendations map to `skill-improvement` signals |
+| **Transform posture** | Improvability | Graphy → `workflow-promote`; scriptable runs → `script-extract` — stated even when not transforming in-session |
+| **No silent self-edit** | Improvability | Does not claim to auto-rewrite itself outside the drain plan / PR gate |
+| **Future code-review note** | Improvability | Product/Swift review skills note deferred capture until that expansion lands |
 
-Fit is **not** “must emit bugs every run.” It is “structured so the skill-improvement system can
-see and improve it,” plus filing when review finds actionable gaps.
+Fit is **not** “must emit bugs every run.” It is “on the D13 bar, and structured so gaps can re-enter
+the backlog,” plus filing when review finds actionable gaps.
 
 #### `skill-creator` (every create/update)
 
