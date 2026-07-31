@@ -1,5 +1,32 @@
 # Changelog
 
+## [Plan 2026-07-31-claude-workflow-uplift-to-grok-workflows · Phases 0–6] — 2026-07-31
+
+### Context
+
+**Plan series:** Dual-runtime workflow parity (Claude JS + Grok Rhai).
+**Phase goal:** Port four workflows, dual-dispatch skills, Rhai policy gate, design bugs.
+
+### Added
+
+- `.grok/workflows/{plan-review,plan-implement,skill-review,wiki-audit}.rhai` + `README.md` contract
+- `.claude/scripts/detect-agent-harness.sh` + bats
+- `.claude/skills/wiki-audit/SKILL.md` thin dual-dispatch wrapper
+- Policy facet: `.rhai` only under `.grok/workflows/` (script check + PreToolUse)
+
+### Changed
+
+- Dual-dispatch in `plan-review`, `plan-implement`, `skill-review` skills
+- `.grok/rules/02-skills.md` workflow dual-dispatch section
+
+### Fixed
+
+- Design bugs filed (open): `1c58df1`, `bf48815`, `698784c`; kind-taxonomy eval `e0a4d80`; `f38d50b` still open
+
+### Build
+
+- Rhai `validate_only` smoke green for all four; detect/policy bats green
+
 ## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 6] — 2026-07-31
 
 ### Context

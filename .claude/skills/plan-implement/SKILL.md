@@ -73,20 +73,31 @@ REPO=$(git rev-parse --show-toplevel)
 eval "$(bash "$REPO/.claude/skills/plan-implement/scripts/parse-args.sh" <args>)"
 ```
 
-Invoke using the `Workflow` tool (a built-in Claude Code primitive that runs `.claude/workflows/*.js` scripts). See Claude Code's built-in `Workflow` and `AskUserQuestion` tool schemas for parameter details. Both are available as native tools in any Claude Code session.
+**Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
-```text
-If RESUME_RUN_ID is non-empty:
-  Workflow({name: 'plan-implement', args: {plan: PLAN, endPhase: END_PHASE,
-           pauseBeforePR: PAUSE_BEFORE_PR, pauseBeforeMerge: PAUSE_BEFORE_MERGE},
-           resumeFromRunId: RESUME_RUN_ID})
-Otherwise:
-  Workflow({name: 'plan-implement', args: {plan: PLAN, endPhase: END_PHASE,
-           pauseBeforePR: PAUSE_BEFORE_PR, pauseBeforeMerge: PAUSE_BEFORE_MERGE}})
+```bash
+HARNESS=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-agent-harness.sh" --print) \
+  || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 
-Print the workflow run ID prominently after launch so the user can use --resume
-if the session remains active after an interruption.
+| Host | Require | Invoke |
+|---|---|---|
+| `claude` | `.claude/workflows/plan-implement.js` | Claude `Workflow` tool with `name: 'plan-implement'` and args below |
+| `grok` | `.grok/workflows/plan-implement.rhai` | Grok `workflow` tool with `name: 'plan-implement'` and args below |
+
+Args (both hosts):
+
+```text
+If RESUME_RUN_ID is non-empty (Claude journal / host resume if supported):
+  {plan: PLAN, endPhase: END_PHASE, pauseBeforePR: PAUSE_BEFORE_PR,
+   pauseBeforeMerge: PAUSE_BEFORE_MERGE, resumeFromRunId: RESUME_RUN_ID}
+Otherwise:
+  {plan: PLAN, endPhase: END_PHASE, pauseBeforePR: PAUSE_BEFORE_PR,
+   pauseBeforeMerge: PAUSE_BEFORE_MERGE}
+```
+
+Missing file for host → fail-closed. Print the workflow run ID after launch for `--resume`
+when the host supports journal resume.
 
 ## Dispatch
 
