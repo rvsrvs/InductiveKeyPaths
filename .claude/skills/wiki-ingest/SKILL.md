@@ -1,6 +1,6 @@
 ---
 name: wiki-ingest
-description: This skill should be used when asked to ingest, add, capture, or file a source — a URL, file, or note — into the project wiki, or to import existing notes into it.
+description: This skill should be used when asked to ingest, add, capture, or file a source — a URL, file, or note — into the project wiki or forest (route by concern via wiki-forest registry), or to import existing notes into it.
 ---
 
 # Wiki Ingest
@@ -35,6 +35,22 @@ Before writing to the wiki, classify the knowledge (decision D4):
 The test: *"Would a mistake without this knowledge be dangerous or embarrassing?
 → L1. Merely inconvenient? → L2."*
 
+## Forest routing (when a wiki-forest registry is present)
+
+If `.claude/wiki-forest/wiki-forest.json` exists (refreshed by
+`wiki-forest-sync.sh`), classify the ingest **destination wiki** by concern before
+choosing a vault namespace:
+
+| Concern | Destination wiki |
+|---|---|
+| Subject / type theory / optics theory | **TypeTheory** |
+| Technique / skills / agent harness / tooling | **Tooling** |
+| Cross-cutting people / hub | **Brain** |
+| Project-specific IKP design/impl | **IKP** (local vault) |
+
+Ambiguous sources → flag for review (do not guess). Cross-wiki links use reserved
+prefixes (`[[TypeTheory/…]]`, `[[Tooling/…]]`, `[[Brain/…]]`, `[[IKP/…]]`).
+
 ## Ingest (single source)
 
 Five phases, at map altitude. Format details are in the `wiki-standards`
@@ -46,7 +62,7 @@ references named at each step.
   [`obsidian-defuddle`](../obsidian-defuddle/SKILL.md); file path → read it; raw
   text → parse it directly.
 - Extract entities, facts, relationships, dates, and decisions.
-- Assign a page `type` and namespace per
+- Assign forest destination (above) then a page `type` and namespace per
   [`wiki-standards/references/schema.md`](../wiki-standards/references/schema.md)
   (5 types, **7 vault namespaces**: Optics, TypeTheory, Content, People,
   Learning, Reference, Tooling). Never create knowledge pages at the vault root.

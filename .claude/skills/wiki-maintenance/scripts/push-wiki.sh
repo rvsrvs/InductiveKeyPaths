@@ -8,22 +8,36 @@
 #   .claude/skills/wiki-maintenance/scripts/push-wiki.sh "commit message"
 #   .claude/skills/wiki-maintenance/scripts/push-wiki.sh "commit message" -- path1 path2
 #   .claude/skills/wiki-maintenance/scripts/push-wiki.sh --allow-dirty "commit message"
+#   .claude/skills/wiki-maintenance/scripts/push-wiki.sh --dry-run
 # Or via thin wrapper: ./push-wiki.sh "commit message"
+#
+# --dry-run: run cross-wiki registered-prefix rewrite in-memory/print plan; no commit/push.
 #
 # Preflight (bug a20a8a3): by default HALTs when the vault is already dirty so a
 # concurrent session's uncommitted work cannot be bundled into this publish. Use
-# --allow-dirty to override, or pass `-- path…` for a path-scoped publish (still
-# requires those paths to be the intentional set — does not auto-add foreign dirt).
+# --allow-dirty to override, or pass `-- path…` for a path-scoped publish.
 set -euo pipefail
 
-# scripts/ -> wiki-maintenance/ -> skills/ -> .claude/ -> vault root
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+# scripts/ -> wiki-maintenance/ -> skills/ -> .claude/ -> package root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PKG_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
+# Prefer package/wiki when it is a standalone wiki git repo; else package root.
+if [[ -d "${PKG_ROOT}/wiki/.git" ]]; then
+    ROOT="${PKG_ROOT}/wiki"
+else
+    ROOT="$PKG_ROOT"
+fi
 cd "$ROOT"
 
-SYNC="$ROOT/.claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh"
-SLUGS="$ROOT/.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh"
+SYNC="$SCRIPT_DIR/sync-github-wiki-slugs.sh"
+SLUGS="$SCRIPT_DIR/obsidian-github-slugs.sh"
+# shellcheck source=lib/wiki-slug.sh
+source "$SCRIPT_DIR/lib/wiki-slug.sh"
+
+FOREST_CACHE="${PKG_ROOT}/.claude/wiki-forest/wiki-forest.json"
 
 ALLOW_DIRTY=0
+DRY_RUN=0
 MSG=""
 PATHS=()
 parse_paths=0
@@ -34,9 +48,10 @@ for arg in "$@"; do
     fi
     case "$arg" in
         --allow-dirty) ALLOW_DIRTY=1 ;;
+        --dry-run) DRY_RUN=1 ;;
         --) parse_paths=1 ;;
         -*)
-            echo "Error: unknown option '$arg' (supported: --allow-dirty, -- <paths…>)" >&2
+            echo "Error: unknown option '$arg' (supported: --allow-dirty, --dry-run, -- <paths…>)" >&2
             exit 1
             ;;
         *)
@@ -51,6 +66,72 @@ for arg in "$@"; do
 done
 MSG="${MSG:-Wiki update}"
 
+# Rewrite registered-prefix wikilinks using local forest cache.
+# [[TypeTheory/Optics/Yoneda]] → [Yoneda](https://github.com/rvsrvs/TypeTheory/wiki/Optics-Yoneda)
+rewrite_cross_wiki_links() {
+    local file="$1" dry="$2"
+    [[ -f "$FOREST_CACHE" ]] || return 0
+    command -v jq >/dev/null 2>&1 || return 0
+    local content new_content
+    content="$(cat "$file")"
+    new_content="$content"
+    local prefixes
+    prefixes="$(jq -r 'keys[]' "$FOREST_CACHE")"
+    local pref url path slug label md
+    while IFS= read -r pref; do
+        [[ -n "$pref" ]] || continue
+        url="$(jq -r --arg p "$pref" '.[$p].url' "$FOREST_CACHE")"
+        [[ "$url" != "null" && -n "$url" ]] || continue
+        # Match [[Prefix/rest]] optionally with display [[Prefix/rest|label]]
+        while IFS= read -r match; do
+            [[ -n "$match" ]] || continue
+            # strip [[ ]]
+            inner="${match#\[\[}"
+            inner="${inner%\]\]}"
+            if [[ "$inner" == *"|"* ]]; then
+                path="${inner%%|*}"
+                label="${inner#*|}"
+            else
+                path="$inner"
+                label="${path##*/}"
+            fi
+            # only this prefix
+            [[ "$path" == "$pref/"* ]] || continue
+            rest="${path#"${pref}"/}"
+            slug="$(wiki_slug_for "$rest")"
+            md="[${label}](${url}/${slug})"
+            if [[ "$dry" -eq 1 ]]; then
+                echo "REWRITE $file: $match → $md"
+            fi
+            new_content="${new_content//$match/$md}"
+        done < <(printf '%s' "$content" | rg -o '\[\[[A-Za-z]+/[^]]+\]\]' || true)
+    done <<<"$prefixes"
+    if [[ "$dry" -eq 0 && "$new_content" != "$content" ]]; then
+        printf '%s' "$new_content" >"$file"
+    fi
+}
+
+run_rewrite_pass() {
+    local dry="$1"
+    local f
+    if [[ ! -f "$FOREST_CACHE" ]]; then
+        if [[ "$dry" -eq 1 ]]; then
+            echo "dry-run: no forest cache at $FOREST_CACHE (skip rewrite)"
+        fi
+        return 0
+    fi
+    while IFS= read -r -d '' f; do
+        rewrite_cross_wiki_links "$f" "$dry"
+    done < <(find . -name '*.md' -type f ! -path './.git/*' ! -path './.obsidian/*' -print0)
+}
+
+if [[ $DRY_RUN -eq 1 ]]; then
+    echo "push-wiki --dry-run (rewrite plan only; no commit/push)"
+    run_rewrite_pass 1
+    echo "dry-run complete"
+    exit 0
+fi
+
 # Dirty preflight — before restore/sync mutate the tree (a20a8a3).
 if [[ $ALLOW_DIRTY -eq 0 && ${#PATHS[@]} -eq 0 ]]; then
     if [[ -n "$(git status --porcelain 2>/dev/null || true)" ]]; then
@@ -58,6 +139,23 @@ if [[ $ALLOW_DIRTY -eq 0 && ${#PATHS[@]} -eq 0 ]]; then
         echo "  Commit/stash foreign work, pass --allow-dirty, or path-scope with: $0 \"msg\" -- path…" >&2
         git status --short >&2 || true
         exit 1
+    fi
+fi
+
+# Cross-wiki rewrite before slug sync
+run_rewrite_pass 0
+
+# Fail closed on dangling registered-prefix links when forest cache is present
+if [[ -f "$FOREST_CACHE" ]]; then
+    lint_scan="${SCRIPT_DIR}/../../wiki-lint/scripts/lint-scan.sh"
+    if [[ -x "$lint_scan" ]] || [[ -f "$lint_scan" ]]; then
+        if WIKI_FOREST_CACHE="$FOREST_CACHE" /opt/homebrew/bin/bash "$lint_scan" "$ROOT" 2>/dev/null |
+            rg -q $'^critical\tcross-wiki-dangling\t'; then
+            echo "Error: dangling cross-wiki links (wiki-lint critical cross-wiki-dangling). Fix before publish." >&2
+            WIKI_FOREST_CACHE="$FOREST_CACHE" /opt/homebrew/bin/bash "$lint_scan" "$ROOT" 2>/dev/null |
+                rg $'^critical\tcross-wiki-dangling\t' >&2 || true
+            exit 1
+        fi
     fi
 fi
 
