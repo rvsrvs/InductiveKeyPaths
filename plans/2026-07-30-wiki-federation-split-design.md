@@ -334,7 +334,7 @@ Phase 7 checklist all `[x]`.
 3. Gate to merge-ready via `gh-pr-review` (CI + code-review); **stop at merge-ready** — the
    maintainer merges.
 4. After the maintainer merges, the annotated version tag ref is pushed on the master merge commit
-   (`plan-tag-on-merge.sh`); the version is computed from the `minor` bump, not the plan label.
+   (`plan-tag-on-merge.sh`); the version is computed from the `patch` bump, not the plan label.
 
 - [ ] Working tree clean; all phases committed
 - [ ] Plan-final PR opened by the non-admin bot; never pushed to `master`, never self-merged
