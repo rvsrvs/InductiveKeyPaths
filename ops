@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":1,"timestamp":1785462032,"nonce":"A9q0RL50ehnAi+CqS1M+rnYWbJg=","title":"Wiki Federation Split Design","message":"Imported from plans/2026-07-30-wiki-federation-split-design.md","files":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":5,"timestamp":1785462033,"nonce":"gK+zmUfzBm1As0slGSJUWKM1Vz4=","added":["kind:plan","slug:2026-07-30-wiki-federation-split-design","type:swift-macro","release:minor"],"removed":null}]}
