@@ -6,8 +6,10 @@
 # (deprecated). Its version is data written on completion, NOT derived from the ID
 # (see Plan 3.2, D1/D4). Version is "— (pending)" until the plan lands; the declared
 # release bump kind lives in the plan file's `> **Release:**` header, not in INDEX.
-# Rows are ordered mixed-form: date-slugs chronologically, residual Dewey ids by
-# ordinal after all dated slugs (OQ2).
+# Rows (whole-store projection via plan-project.sh index): plan date from the
+# date-slug, then landed semver ascending, pending last (slug tie-break).
+# File-path hybrid path keeps mixed-form insert order (date-slugs chronologically,
+# residual Dewey after dated slugs — OQ2).
 #
 # Post-cutover (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5, D6):
 # when the `kind:plan` store is WHOLE (its bug count equals the on-disk count of

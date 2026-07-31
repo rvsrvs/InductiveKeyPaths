@@ -1,5 +1,20 @@
 # Changelog
 
+## [INDEX projector: sort by date then version] — 2026-07-30
+
+### Context
+
+**Bug class:** `plans/INDEX.md` whole-store projection sorted by slug lexicographically, so same-day plans (and version order) appeared jumbled.
+
+### Changed
+
+- `.claude/scripts/plan-project.sh` — `index_sort_key`: primary plan date (`YYYY-MM-DD` from slug), secondary landed semver (zero-padded), pending last; banner notes the sort; regenerates `plans/INDEX.md`.
+- `.claude/scripts/tests/plan-project.bats` — unit test for sort-key order.
+
+### Build
+
+- `plan-project.bats` filter `index_sort_key|index projection banner` green; live projector shows 0.2.5→0.2.7 on 2026-07-18, 0.3.14→0.3.19 then pending on 2026-07-30.
+
 ## [brew bash-5 only — no bare bash / 3.2] — 2026-07-30
 
 ### Context

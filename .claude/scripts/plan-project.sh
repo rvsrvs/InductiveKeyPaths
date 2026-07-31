@@ -19,7 +19,8 @@
 #                                     status. Byte-stable output (D6).
 #   index       → plans/INDEX.md    — one row per kind:plan bug (slug, title,
 #                                     version/tag from landed: + tag, status),
-#                                     replacing the hand-maintained table (D7).
+#                                     sorted by plan date then landed semver
+#                                     (pending last); replacing the hand table (D7).
 #   ready <id>  → stdout            — the READY set (a node is ready iff all its
 #                                     deps are complete) and the BLOCKED set
 #                                     (each with its first blocking dep).
@@ -409,6 +410,29 @@ cmd_plan() {
 }
 
 # --- index ------------------------------------------------------------------
+# index_sort_key <slug> <landed-or-empty>
+# Sort key for INDEX rows (primary date, secondary landed semver, pending last):
+#   <YYYY-MM-DD>\t<0|1>\t<maj.padded.min.pat>\t<slug>
+# pend flag: 0 = has landed:X.Y.Z, 1 = pending (sorts after all versions that day).
+# Non-date-slug labels sort after dated ones (date key 9999-99-99).
+index_sort_key() {
+    local slug="$1" landed="${2:-}" date pend ver
+    if [[ "$slug" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})- ]]; then
+        date="${BASH_REMATCH[1]}"
+    else
+        date="9999-99-99"
+    fi
+    if [[ -n "$landed" && "$landed" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+        pend=0
+        printf -v ver '%05d.%05d.%05d' \
+            "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+    else
+        pend=1
+        ver="00000.00000.00000"
+    fi
+    printf '%s\t%d\t%s\t%s' "$date" "$pend" "$ver" "$slug"
+}
+
 # render_index — whole-store INDEX projection.
 #
 # Enumeration is delegated to plan-bug-enumerate.sh as a SUBPROCESS (not the
@@ -421,18 +445,21 @@ cmd_plan() {
 #      producing a partial Generated INDEX (observed: ~22 of 39 plans).
 # The TSV columns are: id, status, labels-csv, title. Labels carry slug: and
 # landed: — enough for every INDEX cell without a second full-graph show.
+# Row order: plan date (from slug), then landed semver ascending, pending last;
+# slug is the final tie-break (stable, unique).
 render_index() {
     # Whole-store projection only (plan-index short-circuits here when
     # gitbug_is_source). Hybrid/partial file-path INDEX uses a different banner
     # written by plan-index.sh (bug 3c9625e / D4).
     printf '# InductiveKeyPath — Plans Index\n\n'
     printf '> Generated projection of every `kind:plan` git-bug — do not edit by hand.\n'
+    printf '> Sorted by plan date, then landed version (pending last).\n'
     printf '> Whole store only: regenerate with `plan-project.sh index` (or `plan-index.sh` under a complete kind:plan graph).\n\n'
     printf '| Plan | Title | Version | Status | Tag |\n'
     printf '|---|---|---|---|---|\n'
 
     local -a rows=()
-    local id st labels title slug landed status version tagcell link
+    local id st labels title slug landed status version tagcell link skey
     # External enumerate: own process, per-bug store lock, kind:plan only.
     while IFS=$'\t' read -r id st labels title; do
         [[ -n "$id" ]] || continue
@@ -457,11 +484,15 @@ render_index() {
             tagcell="—"
         fi
         link="[${slug}](${slug}.md)"
-        rows+=("${slug}"$'\t'"| ${link} | ${title} | ${version} | ${status} | ${tagcell} |")
+        skey="$(index_sort_key "$slug" "$landed")"
+        # Fields 1–4 = sort key; field 5 = markdown row.
+        rows+=("${skey}"$'\t'"| ${link} | ${title} | ${version} | ${status} | ${tagcell} |")
     done < <(/opt/homebrew/bin/bash "$ENUMERATE" --kind plan 2>/dev/null)
 
     if ((${#rows[@]} > 0)); then
-        printf '%s\n' "${rows[@]}" | LC_ALL=C sort | cut -f2-
+        printf '%s\n' "${rows[@]}" |
+            LC_ALL=C sort -t $'\t' -k1,1 -k2,2n -k3,3 -k4,4 |
+            cut -f5-
     fi
 }
 

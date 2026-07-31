@@ -263,5 +263,29 @@ build_fixture_dag() {
     teardown_repo
     [[ "$out" == *"do not edit by hand"* ]]
     [[ "$out" == *"Whole store only"* ]]
+    [[ "$out" == *"Sorted by plan date, then landed version"* ]]
     [[ "$out" != *"Hybrid INDEX ledger"* ]]
+}
+
+@test "index_sort_key: date primary, landed semver secondary, pending last" {
+    # plan-project.sh is sourceable (main only runs when executed).
+    # shellcheck disable=SC1091
+    source "$PROJECT"
+    out="$(
+        {
+            index_sort_key "2026-07-18-plan-implement-workflow" "0.2.5"
+            echo
+            index_sort_key "2026-07-18-gadt-keypath" "0.2.6"
+            echo
+            index_sort_key "2026-07-18-gadt-constructor" "0.2.7"
+            echo
+            index_sort_key "2026-07-18-pending-plan" ""
+            echo
+            index_sort_key "2026-07-19-later" "0.2.8"
+            echo
+        } | LC_ALL=C sort -t $'\t' -k1,1 -k2,2n -k3,3 -k4,4 | cut -f4
+    )"
+    # Expected order: 0.2.5, 0.2.6, 0.2.7, pending (same day), then next day.
+    expected=$'2026-07-18-plan-implement-workflow\n2026-07-18-gadt-keypath\n2026-07-18-gadt-constructor\n2026-07-18-pending-plan\n2026-07-19-later'
+    [[ "$out" == "$expected" ]]
 }
