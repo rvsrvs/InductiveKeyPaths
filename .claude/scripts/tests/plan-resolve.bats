@@ -127,6 +127,34 @@ make_plan_bug() {
     [[ "$out" == *"PLAN_BUG_ID=$id"* ]]
 }
 
+# An APPROVED-but-unlanded plan imported at review time (the Phase 3 review-approval
+# hook, bug e636deb / D2) resolves SOURCE=gitbug — so phase-ledger's per-phase flip
+# activates from the first plan-implement phase — while carrying NO landed: label
+# (it is in-progress, not shipped). This is the live-DAG contract, distinct from the
+# make_plan_bug case above (which uses plan-bug new directly).
+@test "resolve routes SOURCE=gitbug for a plan imported at review-approval (empty landed:)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# An in-progress plan
+
+> **Release:** patch
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] Not yet done
+MD
+    id="$(bash "$TMP/.claude/scripts/plan-import.sh" import --file "plans/$SLUG.md")"
+    out="$(bash "$RESOLVE" "$SLUG")"
+    labels="$(git bug bug show "$id" --format json | jq -r '.labels[]?')"
+    teardown_repo
+    [[ "$out" == *"SOURCE=gitbug"* ]]
+    [[ "$out" == *"PLAN_BUG_ID=$id"* ]]
+    [[ "$labels" != *"landed:"* ]]
+}
+
 # =========================================================================
 # detect-plan-state route: file checklist BEFORE, git-bug labels AFTER
 # =========================================================================

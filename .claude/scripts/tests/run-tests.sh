@@ -23,6 +23,8 @@ exec bats "$@" \
     "$TESTS_DIR/retrofit-plan-names.bats" \
     "$TESTS_DIR/plan-labels.bats" \
     "$TESTS_DIR/plan-bug.bats" \
+    "$TESTS_DIR/plan-bug-backfill-close.bats" \
+    "$TESTS_DIR/plan-bug-enumerate.bats" \
     "$TESTS_DIR/plan-project.bats" \
     "$TESTS_DIR/plan-import.bats" \
     "$TESTS_DIR/plan-cutover.bats" \
@@ -36,6 +38,7 @@ exec bats "$@" \
     "$TESTS_DIR/block-scripting-language-policy.bats" \
     "$TESTS_DIR/assert-bot-identity.bats" \
     "$TESTS_DIR/block-master-push.bats" \
+    "$TESTS_DIR/block-zsh-hazards.bats" \
     "$TESTS_DIR/plan-land-prep.bats" \
     "$TESTS_DIR/plan-tag-on-merge.bats" \
     "$TESTS_DIR/plan-index-fill-on-land.bats" \

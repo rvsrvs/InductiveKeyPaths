@@ -95,14 +95,14 @@ model in `.claude/PROJECT.md`.
 
 Plan/phase state lives in **git-bug** (`kind:plan` bug; each phase a comment node with `deps`;
 per-phase status a `phase/<slug>:<state>` label), out of the working tree so concurrent sessions on
-one worktree never contend. `plans/<slug>.md` and `plans/INDEX.md` are **generated projections**
-(`plan-project.sh`); the `.claude/progress/*` file ledger is **retired**. Every plan now resolves
-`SOURCE=gitbug` (the store was populated by
-`2026-07-29-verified-git-bug-store-migration-and-mechanical-land`); the reversible file-checklist
-fallback (`plan-resolve.sh` emits `SOURCE=file`) stays authoritative only for a label not yet
-imported. git-bug 0.10.1 is the latest release; its bleve read-path deadlock is engineered around
-(chunk-per-process + per-plan timeout + resumable skip-done), not upgraded. Grammar, the deadlock
-workaround, and the refs-global rollback trade: `plan-archive` → `references/gitbug-plan-grammar.md`.
+one worktree never contend. `plans/<slug>.md` and `plans/INDEX.md` are **projections**
+(`plan-project.sh`); the file ledger is **retired**. Imported plans resolve `SOURCE=gitbug`
+(`plan-resolve.sh`); not-yet-imported / Dewey labels keep the reversible `SOURCE=file` fallback.
+**Store-health invariants:** `landed:` ⇒ bug `closed` (`plan-bug-backfill-close.sh`); list via
+`plan-bug-enumerate.sh --kind plan|bug` (not bare `git bug ls`); review-approval import
+(`plan-review` → `plan-import.sh`) so in-progress plans enter the live DAG. git-bug 0.10.1 bleve
+deadlocks are worked around (chunk-per-process + timeout + resume), not upgraded. Grammar:
+`plan-archive` → `references/gitbug-plan-grammar.md`.
 
 Use `plan-implement` (all phases) or `phase-implement` (single phase). Run `plan-review` before
 starting a new plan file.

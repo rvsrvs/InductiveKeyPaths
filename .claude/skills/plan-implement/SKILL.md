@@ -54,10 +54,12 @@ the concrete release version is computed at land from the plan's `> **Release:**
 
 ## Bug triage
 
-Before launching the workflow, run:
+Before launching the workflow, run the kind-scoped, ref-based bug enumeration (a
+bug view, never a plan view — the delineation contract, D6; `git bug ls`'s bleve
+index is stale/incomplete on git-bug 0.10.1, so it is never used for a listing):
 
 ```bash
-git bug ls
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug
 ```
 
 Report any open bugs to the user as context. Open bugs do not block plan-implement — they are informational orientation for what is known-but-deferred as this plan begins.
@@ -221,5 +223,6 @@ the plan's final "Commit & Tag" phase:
   > and the bot will run `plan-tag-on-merge.sh` (`gh-pr-merge` Step 4) to push only the
   > annotated tag ref on the merge commit.
 
-  Run `git bug ls` and include the open bug count in the completion summary so the user can
-  decide whether to address any before merging.
+  Run `plan-bug-enumerate.sh --kind bug` (the kind-scoped bug view — a plan item never appears
+  in it, D6) and include the open bug count in the completion summary so the user can decide
+  whether to address any before merging.

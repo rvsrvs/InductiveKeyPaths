@@ -287,6 +287,102 @@ MD
 }
 
 # =========================================================================
+# early import of an IN-PROGRESS plan (review-approval hook, bug e636deb / D2):
+# an approved-but-unlanded plan imports with NO landed: label so it projects a
+# pending version, resolves SOURCE=gitbug, its phase flip persists, and a
+# re-import is a no-op — the live-DAG contract Phase 3 activates.
+# =========================================================================
+
+@test "early import of an in-progress plan carries NO landed: label (pending version)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    # A fresh, unlanded plan: a Release header but no > **Landed:** line.
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# An in-progress plan
+
+> **Release:** patch
+> **Type:** tooling
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] Not yet done
+MD
+    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [ -n "$id" ]
+    [[ "$labels" == *"kind:plan"* ]]
+    [[ "$labels" == *"phase/phase-0:not-started"* ]]
+    # No landed: label → the INDEX projection stays "— (pending)".
+    [[ "$labels" != *"landed:"* ]]
+}
+
+@test "early-imported in-progress plan projects a pending INDEX row (no version, no tag)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# An in-progress plan
+
+> **Release:** patch
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] Not yet done
+MD
+    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    row="$(bash "$ROOT/.claude/scripts/plan-project.sh" index --stdout | grep -F "$SLUG")"
+    teardown_repo
+    [[ "$row" == *"— (pending)"* ]]
+}
+
+@test "a phase flip on an early-imported in-progress plan persists" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# An in-progress plan
+
+> **Release:** patch
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] Not yet done
+MD
+    id="$(bash "$IMPORT" import --file "plans/$SLUG.md")"
+    bash "$ROOT/.claude/scripts/plan-bug.sh" phase-status --plan "$id" --node phase-0 --state complete
+    labels="$(labels_of "$id")"
+    teardown_repo
+    [[ "$labels" == *"phase/phase-0:complete"* ]]
+    [[ "$labels" != *"phase/phase-0:not-started"* ]]
+}
+
+@test "re-importing an already-approved in-progress plan is a no-op (idempotent)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# An in-progress plan
+
+> **Release:** patch
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] Not yet done
+MD
+    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    bash "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    n="$(git bug bug --format json | jq --arg s "slug:$SLUG" '[.[] | select(any(.labels[]?; . == $s))] | length')"
+    teardown_repo
+    [ "$n" -eq 1 ]
+}
+
+# =========================================================================
 # retro-label — every real bug ends kind:bug; no plan-bug does (D3 invariant)
 # =========================================================================
 

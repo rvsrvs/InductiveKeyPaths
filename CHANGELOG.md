@@ -1,5 +1,47 @@
 # Changelog
 
+## [Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening — Phase 6] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` (store health + shell-safety).
+**Phase goal:** Reflect store-health tooling in project docs and run doc/skill gates.
+
+### Added
+
+- `.claude/PROJECT.md` — registered `plan-bug-backfill-close.sh`, `plan-bug-enumerate.sh`, and `hooks/block-zsh-hazards.sh`; documented store-health invariants + review-approval import on `plan-review`.
+
+### Changed
+
+- `CLAUDE.md` — corrected plan-tracking paragraph: imported plans resolve `SOURCE=gitbug`; `landed ⇒ closed`, kind-scoped enumerate, review-approval import (lean map; no expanded prose).
+- `plans/2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md` — Phase 6 checklist complete.
+- `CHANGELOG.md` — this entry; Evolution-series overall-progress row for this plan.
+
+### Build
+
+- N/A (markdown / PROJECT inventory only). Gates: `markdownlint`, `check-doc-links.sh`, `check-agents-claude-sync.sh`.
+
+## [Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening — Phase 5] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` (store health + shell-safety).
+**Phase goal:** Resolve stale plan-implement STOP bugs `98cfbf0` and `d817662` by triage + close (D5) — no reimplementation.
+
+### Changed
+
+- git-bug `98cfbf0` / `d817662` — closed with reason comments (superseded): `2026-07-30-coding-standards-split` landed as tag `0.3.14` (INDEX complete; plan file `> **Landed:** 0.3.14`).
+- `plans/2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md` — Phase 5 checklist marked complete (`SOURCE=file` fallback).
+
+### Notes
+
+- **Path taken:** abandoned/superseded (R4 / D5), not live/untracked. Both STOP phases (6 and 12) completed in the landed plan; markers were intermediate plan-implement halts.
+- **Store close verified:** both bugs report `status=closed` after comment + `git bug bug status close` under `with_store_lock` (one write per process).
+
+### Build
+
+- N/A (git-bug writes + plan markdown + this CHANGELOG entry only).
+
 ## [Plan 2026-07-30-executable-discovery-optimization-index-and-surfacing — Phase 6] — 2026-07-30
 
 ### Context
@@ -126,6 +168,116 @@
 ### Build
 
 - Clean ✓ — `shellcheck` + `shfmt -d -i 4 -ci` clean on the generator; `markdownlint` clean on the header-convention reference; `bats` 11/11; `route-verify` contracts 9/9.
+
+## [Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening — Phase 4] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening`
+(plan-tracking store health + shell-safety hardening; patch, tooling/meta — no Swift).
+**Phase goal:** Make "never run under zsh, only brew bash-5" enforceable: a `PreToolUse` hook
+that denies raw `Bash` commands containing zsh-hazardous constructs, with a remedy message
+(bug `4f22e63`, D4).
+
+### Added
+
+- `.claude/hooks/block-zsh-hazards.sh` — a `PreToolUse(Bash)` deny-guard modeled on
+  `block-master-push.sh`. Reads the hook payload on stdin, extracts `.tool_input.command`
+  via `jq`, and emits a `permissionDecision: "deny"` decision (with a remedy pointing at a
+  `#!/opt/homebrew/bin/bash` script or a `/opt/homebrew/bin/bash -c` wrapper) for a bounded,
+  high-signal hazard set: `mapfile`/`readarray` (absent in zsh → silent empty array),
+  assignment to the read-only `status=`/`path=` specials, and an unguarded array expansion
+  `"${arr[@]}"` adjacent to a mutating command (`--fix`/`rm`/`--restore`). A command that first
+  guards a non-empty array (`[[ ${#arr[@]} -gt 0 ]]` / `-ne 0`) is allowed; otherwise exits 0.
+- `.claude/scripts/tests/block-zsh-hazards.bats` — 18 cases pinning both the deny set (each
+  hazardous form, incl. after a shell separator) and the allow set (plain `git status`, a
+  single brew-bash script invocation, a guarded array-into-`rm`, a `while IFS= read` loop, a
+  literal-path `rm`, an argument path, empty command). Wired into `run-tests.sh`.
+
+### Changed
+
+- `.claude/settings.json` — registered `block-zsh-hazards.sh` under the `Bash` `PreToolUse`
+  matcher, appended after the existing `block-raw-build` / `block-master-push` guards.
+- `CLAUDE.md` — the Bash-5 block's enforcement line now names the enforcing hook
+  (`.claude/hooks/block-zsh-hazards.sh`) and its bounded deny set (prose otherwise unchanged).
+- `plans/2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md` — Phase 4
+  checklist marked `[x]`.
+
+### Build
+
+- N/A (bash hook + bats + markdown; no Swift, no workflow `.js`). `shellcheck --severity=style`
+  clean and `shfmt -d -i 4 -ci` no-diff on the hook; `block-zsh-hazards.bats` 18/18; full
+  `.claude/scripts/tests/run-tests.sh` aggregator green (348 tests, 0 failures).
+
+## [Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening — Phase 3] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening`
+(plan-tracking store health + shell-safety hardening; patch, tooling/meta — no Swift).
+**Phase goal:** Import an approved plan into git-bug at review time so in-progress plans
+resolve `SOURCE=gitbug` and `phase-ledger`'s per-phase flip activates — making the store the
+live coordination layer, not just a landed-plan archive (bug `e636deb`, D2).
+
+### Changed
+
+- `.claude/skills/plan-review/SKILL.md` — the `COMPLETE` post-verdict routing gains a
+  review-approval import step: once a plan is committed at `Ready to implement`, run
+  `plan-import.sh import` (idempotent per slug) so it becomes a `kind:plan` bug with per-phase
+  nodes at `not-started` and resolves `SOURCE=gitbug` thereafter; no `landed:` label is stamped
+  (the INDEX row stays `— (pending)` until land); a host without git-bug is a no-op.
+- `.claude/scripts/tests/plan-import.bats` — four new cases for an early-imported in-progress
+  plan: no `landed:` label; a pending INDEX projection row; a persisted phase flip; a no-op
+  re-import.
+- `.claude/scripts/tests/plan-resolve.bats` — a new case asserting a plan imported at
+  review-approval resolves `SOURCE=gitbug` with an empty `landed:`.
+- `plans/2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md` — Phase 3
+  checklist marked `[x]`.
+
+### Notes
+
+- **No new script or hook logic:** `phase-ledger`'s `SOURCE==gitbug` per-phase flip and
+  `plan-project.sh`'s `— (pending)` render for an empty `landed:` already existed; Phase 3 only
+  activates them for in-progress plans by importing at review time and pins the behavior in bats.
+- The `SOURCE=file` fallback (Dewey/non-imported plans) is preserved and covered by the existing
+  `plan-resolve.bats` cases (regression contract).
+
+### Build
+
+- N/A (markdown + bats only; no Swift, no `.sh` mechanism script, no workflow `.js` changed).
+  Full `.claude/scripts/tests/run-tests.sh` aggregator green (all suites); `plan-import.bats`
+  23/23, `plan-resolve.bats` 11/11.
+
+## [Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening — Phase 0] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening`
+(plan-tracking store health + shell-safety hardening; patch, tooling/meta — no Swift).
+**Phase goal:** Housekeeping — clean tree, record the tag base, file the bleve-index bug,
+acknowledge already-done/closed bugs, record the review gate.
+
+### Changed
+
+- `plans/2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md` — Phase 0
+  checklist marked `[x]`; OQ5 records the filed bleve-index bug id `aaf8251` as the Phase 2 anchor.
+- git-bug store: filed bug `aaf8251` (`kind:bug`, `priority:high`) — `git bug ls` under-reports
+  the store (3 of 135); `--format json` fails on ~19; per-ref `show` / `refs/bugs/*` enumeration works.
+
+### Notes
+
+- **Tag base:** current max `0.3.*` tag is `0.3.17`; the declared `patch` bump computes the
+  concrete version from it at land (not hard-coded here).
+- **Out of scope (already shipped in 0.3.10, closed):** `d9d2614`, `5eddbb1`. **In-scope open set:**
+  `8001ee5` (Phase 1), `aaf8251` (Phase 2), `e636deb` (Phase 3), `4f22e63` (Phase 4),
+  `98cfbf0` + `d817662` (Phase 5).
+- **Review gate for this plan:** bash/markdown/JS only — `/script-review` (changed scripts) +
+  `/markdown-review` (changed markdown) + `node --check` / `/workflow-review` (changed workflow `.js`);
+  no Swift `/code-review` by design.
+
+### Build
+
+- N/A (markdown + git-bug status only; no Swift, no scripts changed this phase).
 
 ## [Plan 2026-07-30-index-master-only-land-fill — Phase 6] — 2026-07-30
 
@@ -773,6 +925,51 @@
 ### Notes
 
 - The `0.3.8` release tag is **not** rewritten: it keeps its original `plan: Plan3.8` trailer as an immutable, now-legacy pointer. The dual-form resolver still resolves the Dewey label, so the tag→plan binding is intact, only historical. Git history (commit subjects, tag) is untouched; conceptual "Plan 3.8" references remain as the plan's identity.
+
+## [Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening — Phase 2] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` (see plan overview).
+**Phase goal:** Give the plan-tracking scripts a reliable, kind-scoped way to enumerate the store when the bleve index is stale — a bug listing shows only `kind:bug`, a plan listing only `kind:plan` (D6) — and document the git-bug 0.10.1 limitation (bug `aaf8251`).
+
+### Added
+
+- `.claude/scripts/plan-bug-enumerate.sh` — the reliable, kind-scoped enumeration of the git-bug store. Lists bug ids from `refs/bugs/*` (a lock-free git ref read) and reads each bug under the shared store lock, emitting a stable `id\tstatus\tlabels\ttitle` TSV. `--kind plan|bug` is the delineation contract (a bug view excludes every `kind:plan` bug and vice versa); `--label <k>` further restricts to an exact label; `--strict` emits `DELINEATION-VIOLATION=<id>` to stderr (exit 2) for any kindless or dual-kind bug. This is the fallback the stale bleve index (`git bug ls` returns 3–7 of 147) cannot provide.
+- `.claude/scripts/tests/plan-bug-enumerate.bats` — 12 cases (ref-based listing regardless of index; `--kind` exclusion in both directions; `--label` restriction; TSV shape; kindless + dual-kind flagged under `--strict`; silent/exit-0 without `--strict`); wired into `run-tests.sh`.
+
+### Changed
+
+- `.claude/scripts/plan-resolve.sh`, `.claude/scripts/plan-project.sh` — slug→plan-bug lookup (`_read_plan_bug`) and `all_plan_ids` switched off the whole-store `git bug bug --format json` (which the stale index breaks — returns 0 plan ids here) onto the ref-based `plan-bug-enumerate.sh` `all_bug_ids` primitive (sourced), with the kind:plan test as a per-bug read under the already-held store lock (no nested lock). Enumeration is now complete (33/33 plans) regardless of index state.
+- `.claude/scripts/plan-bug-backfill-close.sh` — `landed_open_plan_ids` refactored to consume `plan-bug-enumerate.sh --kind plan` (Phase 1's inline ref scan factored into the shared script), keeping only the landed-and-open rows.
+- `.claude/skills/{plan-implement,phase-implement,git-worktree,plan-create}/SKILL.md` — the bare `git bug ls` bug-view callers repointed at `plan-bug-enumerate.sh --kind bug`, so no operator-facing bug listing ever shows a plan item. (`log-bug/SKILL.md` documents `git bug ls` only as an erroring form and is left unchanged.)
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — documents the ref-based enumeration as the sanctioned kind-scoped list path, the delineation/`--strict` rule (D6), and the empirical rebuild finding: a full cache+index removal + rebuild still surfaced only 6–7 of 147 bugs, so the incompleteness is an upstream 0.10.1 limitation, not a stale-cache artifact (OQ3 resolved).
+
+### Build
+
+- No Swift changed; `Sources/`/`Package.swift` untouched. Shell suites: `plan-bug-enumerate.bats` 12/12, `plan-bug-backfill-close.bats` 12/12, `plan-resolve.bats` 10/10, `plan-project.bats` 15/15, full `run-tests.sh` green (325 tests, 0 failures); `shellcheck -x` + `shfmt -i 4 -ci` clean; `markdownlint`/`vale` clean on the grammar doc. Note (upstream limitation, not fixed here): enumeration is now reliable, but the downstream per-bug `git bug bug show` reads a projection then makes remain subject to the same 0.10.1 read-path flakiness (bug `aaf8251`) — a Non-Goal of this plan.
+
+## [Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening — Phase 1] — 2026-07-30
+
+### Context
+
+**Plan series:** Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` (see plan overview).
+**Phase goal:** Close every completed/landed plan-bug and make future lands actually persist their close, so the store stops reporting finished plans as open (bug `8001ee5`).
+
+### Added
+
+- `.claude/scripts/plan-bug-backfill-close.sh` — one-shot, idempotent, chunked, timeout-guarded back-fill that closes every open `kind:plan` bug carrying a `landed:` label. Enumerates directly from `refs/bugs/*` (the bleve index is unreliable on git-bug 0.10.1, bug `aaf8251`); each close runs in a fresh timeout-bounded child under the shared store lock, so a wedged write (0.10.1 write-deadlock) is named and resumable. `--dry-run` and `--one <id>` (chunk-per-process retry) forms.
+- `.claude/scripts/plan-bug-verify.sh` — asserts the `landed ⇒ closed` invariant: every `kind:plan` bug with a `landed:` label must be `closed`; prints `VIOLATION=<id>` and exits 1 otherwise.
+- `.claude/scripts/tests/plan-bug-backfill-close.bats` — 12 cases (close landed-open, leave non-landed open, skip `kind:bug`, idempotent re-run, dry-run, `--one`/SKIP, invariant pass/fail); wired into `run-tests.sh`.
+
+### Changed
+
+- `.claude/scripts/plan-bug.sh` — `cmd_land`'s plan-bug close hardened (`close_plan_bug`): idempotent (already-closed → no-op) and timeout-guarded so a future land persists the close instead of leaving `landed:`-but-open on a write-deadlock. Runs under the store lock `cmd_land` already holds (no nested lock; PR #75 lock-scoping invariant preserved).
+- Store back-fill run: closed all 33 historical landed `kind:plan` bugs; `0` landed-but-open remain (invariant verified). No completed plan now appears in an open-items view.
+
+### Build
+
+- No Swift changed; `Sources/`/`Package.swift` untouched. Shell suites: `plan-bug-backfill-close.bats` 12/12, `plan-bug.bats` 17/17, full `run-tests.sh` 313/313; `shellcheck -x` + `shfmt -i 4 -ci` clean on all changed scripts.
 
 ## [Plan (coding-standards split) — Phase 14] — 2026-07-30
 
@@ -6109,6 +6306,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-07-30-land-path-hardening` | assigned at land (patch; next after origin max, currently ≥ `0.3.15`) | Land-path hardening | In progress (Phases 0–7 complete; Phase 8 land pending) |
 | Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` | assigned at land (patch) | SwiftLint YAML low-hanging fruit enforcement | In progress (Phases 0–7 complete; Phase 8 land pending) |
 | Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` | assigned at land (patch, ≥ `0.3.14`) | Executable Discovery-Optimization index & surfacing | In progress (Phases 0–5 complete; Phase 6 land pending) |
+| Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` | assigned at land (patch) | Plan-tracking store health and shell-safety hardening | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

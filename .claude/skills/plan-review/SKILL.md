@@ -104,3 +104,23 @@ Report the result to the user:
    - Title: `Plan <PLAN> — register reviewed plan (plan-review passed)`.
    - Body: one line noting the verdict and the `Should fix` items applied (or "no actionable
      findings" if already clean).
+
+5. **Import the approved plan into the live DAG.** Once (and only once) the plan is committed
+   at `Ready to implement`, import it into git-bug so the in-progress plan resolves
+   `SOURCE=gitbug` and `phase-ledger`'s per-phase status flip activates from the first
+   `plan-implement` phase — making the store the live coordination layer, not a landed-plan
+   archive (bug `e636deb`, D2). Skip this for any outcome other than a committed
+   `Ready to implement` (a `Needs revision` / `Must fix` plan is not yet real and must not enter
+   the DAG). The import is **idempotent per slug**, so the later `plan-cutover.sh` round-trip at
+   land composes (a second import is a no-op) and a re-review re-import is a no-op:
+
+   ```bash
+   REPO=$(git rev-parse --show-toplevel)
+   bash "$REPO/.claude/scripts/plan-import.sh" import --file "plans/$PLAN_FILE"
+   ```
+
+   The imported plan-bug carries `kind:plan`, its `slug:`, `release:`/`type:`, one phase node per
+   `## Phase N` at its checklist-derived state (`not-started` for a fresh plan), and **no**
+   `landed:` label — so its `plans/INDEX.md` row projects the version as `— (pending)` until land.
+   Do **not** stamp a version here. A host without git-bug is a no-op (the plan stays
+   `SOURCE=file`, the reversible fallback).

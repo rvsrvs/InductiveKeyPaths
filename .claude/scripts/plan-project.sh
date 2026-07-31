@@ -60,6 +60,7 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly LABELS="$DIR/plan-labels.sh"
+readonly ENUMERATE="$DIR/plan-bug-enumerate.sh"
 
 # The GitHub release-tag URL base for the INDEX Tag column (matches the existing
 # hand-maintained INDEX rows and plan-index.sh's tag_url convention).
@@ -80,6 +81,15 @@ die() {
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$DIR/lib/gitbug-store-lock.sh"
 
+# Sourced for its `all_bug_ids` primitive — the single canonical `refs/bugs/*` scan
+# (Phase 2, D3) this script's enumeration reuses instead of the stale-index
+# `git bug bug --format json`. Sourcing only defines functions (enumerate's `main`
+# is BASH_SOURCE-guarded); its idempotent re-source of the lock lib and its identical
+# `die`/`DIR` are no-ops here.
+# shellcheck source-path=SCRIPTDIR source=plan-bug-enumerate.sh
+# shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
+source "$ENUMERATE"
+
 # --- git-bug reads ----------------------------------------------------------
 
 # plan_json <id> — the full `show --format json` for a bug, asserted kind:plan.
@@ -94,11 +104,23 @@ plan_json() {
     printf '%s' "$json"
 }
 
-# all_plan_ids — every kind:plan bug id, one per line (the canonical projector
-# filter). Empty output when no plan-bug exists.
+# all_plan_ids — every kind:plan bug id, one per line. Empty output when no
+# plan-bug exists. Enumeration is a DIRECT `refs/bugs/*` scan (via the shared
+# plan-bug-enumerate.sh `all_bug_ids` primitive, sourced below), NOT the whole-store
+# `git bug bug --format json`, whose bleve index is stale/incomplete on git-bug
+# 0.10.1 (surfaces 3 of 135; bug aaf8251, Phase 2 D3). Each id's kind:plan test is a
+# per-bug `git bug bug show` — reliable per-ref — and runs under the outer store lock
+# every subcommand already holds (main: `with_store_lock cmd_*`), so it is NOT
+# re-wrapped (self-deadlock guard, D1): the ref scan is lock-free, the per-bug read
+# runs under the held lock.
 all_plan_ids() {
-    git bug bug --format json |
-        jq -r 'map(select(any(.labels[]?; . == "kind:plan"))) | .[].id'
+    local id
+    while IFS= read -r id; do
+        [[ -n "$id" ]] || continue
+        git bug bug show "$id" --format json 2>/dev/null |
+            jq -e 'any(.labels[]?; . == "kind:plan")' >/dev/null 2>&1 || continue
+        printf '%s\n' "$id"
+    done < <(all_bug_ids)
 }
 
 # --- graph reconstruction ---------------------------------------------------

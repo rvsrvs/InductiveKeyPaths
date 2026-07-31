@@ -71,9 +71,27 @@ readonly LABELS="$DIR/plan-labels.sh"
 # Land-time versioning lives with gh-pr-merge (reused, not re-implemented).
 readonly TAG_RELEASE="$DIR/../skills/gh-pr-merge/scripts/tag-release.sh"
 
+# Per-close timeout (seconds) for the land-path close (write-deadlock workaround,
+# git-bug 0.10.1, D1/R1). Overridable by env so a bats fixture can drive a fast,
+# deterministic timeout. `:=` only assigns when unset, so a caller/test that pre-set
+# it is respected.
+: "${LAND_CLOSE_TIMEOUT:=120}"
+
 die() {
     echo "Error: $1" >&2
     exit 1
+}
+
+# timeout_bin — the coreutils timeout binary (brew installs `timeout`; some hosts
+# only have the g-prefixed `gtimeout`). Empty if neither is present; the close then
+# runs unbounded (the idempotent-skip + retryable resume still hold, just without
+# the wall-clock bound).
+timeout_bin() {
+    if command -v timeout >/dev/null 2>&1; then
+        printf 'timeout'
+    elif command -v gtimeout >/dev/null 2>&1; then
+        printf 'gtimeout'
+    fi
 }
 
 # The store lock (with_store_lock) and the write-retry wrapper (with_gitbug_lock)
@@ -256,6 +274,35 @@ plan_release_kind() {
     printf '%s\n' "$kind"
 }
 
+# close_plan_bug <plan-id> — idempotent, timeout-guarded close of a plan-bug (D1).
+# Returns 0 if the bug ends up closed (already-closed is a no-op), non-zero if the
+# close wedges past the timeout or fails. Called only from inside a with_store_lock
+# scope (cmd_land), so it must NOT take the store lock again — it reads the current
+# status with a plain `git bug bug show` and performs the single close write through
+# with_gitbug_lock, bounded by timeout so a wedge (git-bug 0.10.1 write-deadlock)
+# fails fast and retryably instead of hanging the land under the held lock.
+close_plan_bug() {
+    local id="$1" current tb rc
+    current="$(git bug bug show "$id" --field status 2>/dev/null || true)"
+    # Idempotent: already closed → nothing to do (safe retry of a partial land).
+    [[ "$current" == closed ]] && return 0
+    tb="$(timeout_bin)"
+    rc=0
+    if [[ -n "$tb" ]]; then
+        # $1/$2 are the child bash -c's positionals (the lock lib + the id), expanded
+        # by the child, not this shell — the single quotes are intentional.
+        # shellcheck disable=SC2016
+        "$tb" "$LAND_CLOSE_TIMEOUT" bash -c '
+            set -euo pipefail
+            source "$1"
+            with_gitbug_lock git bug bug status close "$2"
+        ' _ "$DIR/lib/gitbug-store-lock.sh" "$id" || rc=$?
+    else
+        with_gitbug_lock git bug bug status close "$id" || rc=$?
+    fi
+    return "$rc"
+}
+
 # --- land -------------------------------------------------------------------
 cmd_land() {
     local id="" retries=""
@@ -286,7 +333,15 @@ cmd_land() {
     local landed_label
     landed_label="$(bash "$LABELS" emit landed "$version")" || die "land: bad computed version '$version'"
     with_gitbug_lock git bug bug label new "$id" "$landed_label" || die "land: stamping landed: failed"
-    with_gitbug_lock git bug bug status close "$id" || die "land: closing the plan-bug failed"
+
+    # Hardened close (D1/R1): idempotent + timeout-guarded so a future land actually
+    # persists the close — a wedged `status close` (git-bug 0.10.1 write-deadlock)
+    # must never leave the bug `landed:`-but-open. Already-closed → no-op (a retry of
+    # a partially-applied land is safe). The close runs under the SAME store lock
+    # cmd_land already holds (main: `land) with_store_lock cmd_land`), so it is NOT
+    # re-wrapped (self-deadlock guard, D1) — the PR #75 rule (no validation/network
+    # under the lock) is preserved: only this pre-planned write runs here.
+    close_plan_bug "$id" || die "land: closing the plan-bug failed (a wedged close leaves landed:-but-open; re-run land to resume the close)"
     printf 'LANDED=%s\n' "$version"
 }
 
