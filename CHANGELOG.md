@@ -1,5 +1,78 @@
 # Changelog
 
+## [Plan 2026-07-31-claude-md-context-rightsizing — Phase 3] — 2026-07-30
+
+### Context
+
+**Phase goal:** AGENTS.md + PROJECT.md sync after CLAUDE compress.
+
+### Changed
+
+- AGENTS.md — no edit required; check-agents-claude-sync already green against rightsized CLAUDE.md.
+- PROJECT.md — plan/git-bug model already complete (D4); no additive prose needed.
+
+### Build
+
+- check-agents-claude-sync exit 0.
+
+## [Plan 2026-07-31-claude-md-context-rightsizing — Phase 4] — 2026-07-30
+
+### Context
+
+**Phase goal:** context gates, CHANGELOG, close f4f3fc5.
+
+### Changed
+
+- CHANGELOG.md — phase entries for this plan.
+- git-bug f4f3fc5 — closed with resolution comment (rightsizing to 80 lines).
+
+### Build
+
+- CLAUDE.md wc -l = 80; context-review line-count Should-fix cleared at hard target; Evolution table N/A (tooling/meta).
+
+## [Plan 2026-07-31-claude-md-context-rightsizing — Phase 0] — 2026-07-30
+
+### Context
+
+**Plan series:** CLAUDE.md context rightsizing (closes f4f3fc5).
+**Phase goal:** Record baseline and confirm tracked bug is open.
+
+### Changed
+
+- Baseline: CLAUDE.md 191 lines, AGENTS.md 268 lines; f4f3fc5 open; tree clean before rightsizing.
+
+### Build
+
+- N/A — tooling/meta housekeeping; no Swift.
+
+## [Plan 2026-07-31-claude-md-context-rightsizing — Phase 1] — 2026-07-30
+
+### Context
+
+**Phase goal:** Lock classification appendix (body budget 72, total <= 80).
+
+### Changed
+
+- Classification appendix accepted as plan-reviewed; no CLAUDE.md rewrite this phase.
+
+### Build
+
+- N/A — classification lock only.
+
+## [Plan 2026-07-31-claude-md-context-rightsizing — Phase 2] — 2026-07-30
+
+### Context
+
+**Phase goal:** Rightsize CLAUDE.md to <= 80 lines with protected invariants and sync markers.
+
+### Changed
+
+- CLAUDE.md — compressed from 191 to 80 lines: map-shaped hard rules + skill pointers; setup rationale and plan/git-bug essay removed; bash-5 + Scripting-language policy merged into one HARD block (D7).
+
+### Build
+
+- context-size.sh: 80 lines; all five check-agents-claude-sync markers present; check-agents-claude-sync green.
+
 ## [INDEX projector: sort by date then version] — 2026-07-30
 
 ### Context
