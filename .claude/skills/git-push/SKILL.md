@@ -25,9 +25,11 @@ If there are no commits ahead of origin, report "Nothing to push" and stop.
 
 ## Step 2 — Main-branch guard
 
-If the current branch is `main` or `master`, **stop and ask the user to confirm** before
-proceeding. Do not push to main/master without explicit confirmation in this invocation.
-A previous approval does not carry forward.
+If the current branch is `main` or `master`, **stop** and confirm via **User-question UX**
+(`coding-standards` → `references/context/03-UserQuestionUX.md`): options
+**Abort — do not push (Recommended)** / **Push to main/master (I understand)** / **Other**.
+Do not push to main/master without explicit confirmation in this invocation. A previous
+approval does not carry forward.
 
 ---
 

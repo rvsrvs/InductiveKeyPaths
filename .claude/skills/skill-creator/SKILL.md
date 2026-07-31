@@ -120,6 +120,12 @@ You must validate settings.
 
 **Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `coding-standards` → `references/context/01-ContextEngineering.md` §18.6.
 
+**User pauses / `AskUserQuestion`:** If the skill interviews or asks the user anything, it **must**
+use **User-question UX** — one question at a time; labelled options; mark **(Recommended)**;
+always **Other**; multi-step includes **← Back** / Cancel. Never free-form multi-question
+batches. Cite `coding-standards` → `references/context/03-UserQuestionUX.md`. Map Claude Code
+`AskUserQuestion`, CLI/chat option lists, and Xcode/GUI pickers per that reference.
+
 ### Step 5 — Validate
 
 Checklist before finalising:
@@ -143,6 +149,7 @@ Checklist before finalising:
 - [ ] Detailed content in `references/`, not SKILL.md
 - [ ] Every bundled resource is referenced in SKILL.md
 - [ ] Repeatable-process: any step that must run identically every invocation is in a script or CLI call, not prose (see **Repeatable-process principle** in `CLAUDE.md` for the canonical statement)
+- [ ] Any user pause / interview uses User-question UX (`03-UserQuestionUX.md`) — not free-form multi-question batches
 
 ### Step 6 — Iterate
 

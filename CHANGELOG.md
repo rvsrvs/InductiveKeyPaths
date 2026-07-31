@@ -1,5 +1,135 @@
 # Changelog
 
+## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 5] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
+**Phase goal:** Finalize docs and skill WHEN lines; no public Swift API work.
+
+### Changed
+
+- `.claude/PROJECT.md` — forest-ingest contracts, classifier, kit-half design pointers.
+- `.claude/skills/wiki-ingest/SKILL.md` — WHEN line reflects classifier + staging path.
+- `AGENTS.md` — wiki-ingest map line updated.
+
+### Build
+
+- Docs/skill map only; link gate clean. No Swift.
+
+## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 4] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
+**Phase goal:** Prove classification and write-path gates without live multi-wiki publish.
+
+### Added
+
+- `docs/specs/2026-07-31-forest-ingest-rehearsal.md` — bats results, classify samples, staging
+  dry-runs, preflight cite.
+
+### Build
+
+- bats 14/14; preflight green. No Swift.
+
+## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 3] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
+**Phase goal:** Wire wiki-ingest to pure classifier and locked write path.
+
+### Changed
+
+- `.claude/skills/wiki-ingest/SKILL.md` — invokes `wiki-forest-classify.sh` when cache
+  present; D6 write path (IKP→vault, non-IKP→staging, REVIEW→no write); missing-cache
+  single-wiki fallback with warning.
+
+### Build
+
+- Phase 2 bats still green; docs/skill prose only. No Swift.
+
+## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 2] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
+**Phase goal:** Pure classification + write path for new sources before wiring wiki-ingest.
+
+### Added
+
+- `docs/specs/2026-07-31-forest-ingest-contracts.md` — matrix, cache fallback, D6 write path.
+- `.claude/skills/wiki-maintenance/scripts/wiki-forest-classify.sh` — pure destination
+  classifier (`TypeTheory|Tooling|Brain|IKP|REVIEW`).
+- `.claude/skills/wiki-maintenance/tests/wiki-forest-classify.bats` — 14 fixtures.
+
+### Build
+
+- `shellcheck` clean; `bats` green (14/14). No Swift.
+
+## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 1] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
+**Phase goal:** Freeze kit half as in-repo design (layout + promote spec; coalesce deferred).
+
+### Added
+
+- `docs/specs/2026-07-31-claude-kit-half-design.md` — distribution layout, promote pipeline
+  spec, Non-Goals, handoff inventory for install/promote/coalesce/user-based migration.
+
+### Changed
+
+- `docs/specs/2026-07-29-wiki-federation-split-design.md` §2a/§2c — design-scaffold status and
+  sequence pointers (install/implement still deferred).
+
+### Build
+
+- Docs-only; no Swift.
+
+## [Plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills — Phase 0] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-aware wiki-ingest hardening + kit half design scaffold.
+**Phase goal:** Confirm federation baseline required for forest-ingest hardening.
+
+### Changed
+
+- Re-verified `wiki-forest-preflight.sh` (Brain / TypeTheory / Tooling present).
+- Confirmed vault `$ROOT/wiki`, canonical registry, federation scripts.
+- Installed runtime cache via `wiki-forest-sync.sh --cache-only`.
+
+### Build
+
+- No Swift; baseline only. Max origin tag at Phase 0: **0.3.21**.
+
+## [User-question UX contract for all skills] — 2026-07-31
+
+### Context
+
+**Rule:** every `AskUserQuestion` / interview pause must minimize typing: one question,
+options + Recommended + Other + Back; harness-appropriate UI (Claude Code, CLI, Xcode).
+
+### Added
+
+- `coding-standards/references/context/03-UserQuestionUX.md` — HARD contract + harness mapping.
+
+### Changed
+
+- `plan-create` — interview is sequential option-based question bank (no free-form Group A–G batches).
+- `plan-implement`, `phase-implement`, `law-verify`, `package-standards-review`, `git-push` —
+  user pauses cite User-question UX.
+- `skill-creator` — authoring checklist requires User-question UX for any ask.
+- `AGENTS.md`, `.grok/rules/02-skills.md` — AskUserQuestion mapping updated.
+- `workflow-promote` wrap-recipe — skill-side AskUserQuestion cites the contract.
+
+### Build
+
+- Docs-only; markdownlint on touched files.
+
 ## [plan-create default release kind is patch] — 2026-07-31
 
 ### Context
