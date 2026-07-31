@@ -1,7 +1,7 @@
 # Wiki Federation Split Design
 
-> **Release:** minor
-> **Landed:** 0.4.0
+> **Release:** patch
+> **Landed:** 0.3.21
 >
 > Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
 > Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
@@ -325,7 +325,7 @@ Phase 6 checklist all `[x]`.
 > **Depends on:** phase-7
 
 Land the plan as a merge-ready PR; the concrete version is computed at land from the declared
-`minor` release kind (max tag `0.3.11` → `0.4.0`).
+`patch` release kind (land-time computed; this land is `0.3.21`).
 
 Phase 7 checklist all `[x]`.
 
