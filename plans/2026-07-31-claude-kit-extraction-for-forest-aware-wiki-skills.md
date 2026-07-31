@@ -1,7 +1,10 @@
-# Claude kit extraction for forest-aware wiki skills
+# Forest-aware wiki-ingest hardening + kit half design scaffold
 
 > **Release:** patch
 > **Landed:** _assigned at land_
+
+**Label / filename:** `2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills`  
+(Product-first title; slug kept for continuity with the draft commit.)
 
 ---
 
@@ -10,24 +13,35 @@
 Follow-on to Plan `2026-07-30-wiki-federation-split-design` (landed **0.3.21**). That plan
 shipped the **knowledge-flows / federation** half of design
 `docs/specs/2026-07-29-wiki-federation-split-design.md` (Brain hub + TypeTheory + Tooling + IKP,
-registry, migrate/sync, forest-aware lint). Design §2a **kit half** and §2c step 3 remain:
-two-layer kit distribution, skill-set coalescing, and **`skill promote`**.
+registry, migrate/sync, forest-aware lint) and already added **registry-gated concern→wiki
+routing prose** to `wiki-ingest` (destination table, ambiguous→review, reserved-prefix links).
+Design §2a **kit half** and §2c step 3 remain open at the program level.
 
-This plan's **shippable product** is **proper forest ingestion of new information** by extending
-**`wiki-ingest` + registry contracts** so agents route sources to the correct forest wiki by
-concern. In parallel it **scaffolds the kit half in-repo as design only**: layout and promote
-**specs**, with full skill-set coalescing and machine-wide `~/.claude` install **explicitly
-deferred**. It does **not** migrate the skill collection to user-based skills (separate plans).
+This plan's **shippable product** is **hardening forest ingestion** — not inventing routing from
+a single-vault start. It:
+
+1. freezes a **pure, fixture-testable classifier** and write-target contract;
+2. wires `wiki-ingest` to that classifier and to a **locked multi-wiki write path** for non-IKP
+   destinations;
+3. **scaffolds the kit half in-repo as design only** (layout + promote **spec**), with full
+   skill-set coalescing and machine-wide `~/.claude` install **explicitly deferred**.
+
+It does **not** migrate the skill collection to user-based skills (separate plans).
 
 This is a **tooling/meta plan**: `.claude/` skills/scripts/docs and design specs only — **no
 Swift library sources, no `Package.swift`**.
+
+### Architectural Notes
+
+Decision Log **D1–D6** prose is the Architectural Notes stand-in for this plan (peer tooling
+plans; no separate Architectural Notes section).
 
 ### Delivered vs. deferred
 
 | | Federation plan end state (`0.3.21`) | This plan's end state |
 |---|---|---|
-| Forest topology | Brain + TypeTheory + Tooling + IKP; registry schema; migrate/sync/preflight | Unchanged topology; **ingest routes new sources into that forest** |
-| `wiki-ingest` | Single-vault / partial forest notes | **Concern-routing forest ingest** driven by registry + page-map rules |
+| Forest topology | Brain + TypeTheory + Tooling + IKP; registry; migrate/sync/preflight (verified by federation rehearsal / preflight scripts) | Unchanged topology |
+| `wiki-ingest` | Skill-body forest routing table when registry **cache** present; write target still local vault / agent judgment | **Pure classifier script** + locked **write path** to staging (non-IKP) / local vault (IKP); skill invokes classifier; fixtures green |
 | Kit layout (`~/.claude` + overlay) | Deferred (§2a) | **In-repo design scaffold only** — no machine-wide install |
 | `skill promote` | Not present | **Docs/spec only** — implement in a later plan |
 | Skill-set coalescing (~51→~22) | Deferred | **Scaffold / mark deferred** — full coalesce later plan |
@@ -38,8 +52,9 @@ Swift library sources, no `Package.swift`**.
 - **No Swift / `Package.swift` / DocC / Vision API** changes.
 - **Master-safe land** unchanged: bot never pushes `master`, never merges; land-time patch tag.
 - **Project-local skills remain authoritative** for this land — no forced move to `~/.claude`.
-- Federation scripts already shipped (`wiki-forest-preflight`, `migrate`, `sync`, `wiki-slug`,
-  `push-wiki --dry-run`) keep their contracts unless this plan explicitly extends them for ingest.
+- Federation scripts already shipped keep runtime contracts unless this plan explicitly extends
+  them; re-verify via `wiki-forest-preflight.sh`, `push-wiki.sh --dry-run`, and cross-wiki lint
+  dangling fixtures rather than re-narrating reserved-prefix rules here.
 - Same-wiki `[[links]]` and reserved-prefix cross-wiki rules from the federation plan stay.
 
 ---
@@ -53,6 +68,9 @@ Swift library sources, no `Package.swift`**.
 - Further **forest fan-out** (new topic wikis beyond TypeTheory/Tooling).
 - Making **Tooling** the kit repo's own wiki (design D8 convergence — still deferred).
 - Live maintainer publish of staging trees (still runbook / E3).
+- **Grounded / quality-gate ingest** from `docs/specs/2026-07-29-grounded-ingest-design.md`
+  (quality admission + grounding) — out of scope so Phase 3 cannot absorb that design while
+  editing `wiki-ingest`.
 - Any Swift library work.
 
 ---
@@ -61,10 +79,10 @@ Swift library sources, no `Package.swift`**.
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| Forest routing mis-classifies a source into the wrong wiki | High | Phase 2 contracts + fixtures; Phase 3 routes via page-map / registry rules; ambiguous → ⚠ review; Phase 4 `bats`/route-verify for classification decisions |
+| Forest routing mis-classifies a source into the wrong wiki | High | Phase 2 pure classifier + fixtures; ambiguous → ⚠ review; Phase 4 re-runs matrix |
 | Scope creeps into kit install, full coalesce, or promote implementation | Med | Non-Goals + D1–D3; Phase 1 is docs/scaffold only; plan-review checks Non-Goals fence |
 | Standing “never ~/.claude” law fights kit design docs | Med | Phase 1/5 wording: **prep/scaffold only**; CLAUDE/AGENTS stay project-local authoritative until a later install plan |
-| Ingest changes break single-wiki workflows | Low | Unchanged same-wiki path; forest path only when registry cache present |
+| Ingest changes break single-wiki workflows | Low | Missing **cache** → fallback with warning to single-wiki path (locked Phase 2) |
 
 ---
 
@@ -81,6 +99,13 @@ Swift library sources, no `Package.swift`**.
   `references/context/03-UserQuestionUX.md`).
 - **Prefer approved executables** (`.claude/scripts/INDEX.md`) over ad-hoc one-liners.
 - **Knowledge-preservation** for wiki: append/move, never silent delete of content.
+- **Registry vocabulary (locked):**
+  - **Canonical:** `.claude/wiki-forest/canonical/wiki-forest.json` (in-repo artifact; maintainer
+    may copy to Brain code-repo root)
+  - **Cache (runtime):** `.claude/wiki-forest/wiki-forest.json` — gitignored; installed by
+    `wiki-forest-sync.sh --cache-only` (or full sync) from canonical/Brain
+  - **Absent cache:** skill uses single-wiki fallback (warning); do **not** treat canonical-only
+    presence as sufficient for the skill gate
 
 ---
 
@@ -88,11 +113,11 @@ Swift library sources, no `Package.swift`**.
 
 | # | Title | Delivers |
 |---|---|---|
-| 0 | Housekeeping | Federation baseline green (preflight, vault, registry artifacts) |
-| 1 | Kit half design scaffold | Layout + promote **spec**; full coalesce marked deferred in design + plan |
-| 2 | Forest-ingest contracts | Routing rules, registry inputs, fixtures / route-verify cases |
-| 3 | `wiki-ingest` implementation | Concern-routing forest ingest using contracts |
-| 4 | Verify & rehearse | Classification tests + dry-run / lint gates |
+| 0 | Housekeeping | Federation baseline green (preflight, vault, canonical + ability to install cache) |
+| 1 | Kit half design scaffold | Layout + promote **spec**; coalesce deferred; handoff inventory |
+| 2 | Forest-ingest contracts | Pure classifier + write-path contract + fixtures |
+| 3 | `wiki-ingest` wiring | Skill invokes classifier; writes per locked write path |
+| 4 | Verify & rehearse | Classification tests + sample write dry-runs + lint cite |
 | 5 | Exports, Docs, CHANGELOG | PROJECT/CLAUDE/skills/design status; CHANGELOG |
 | 6 | Commit & Tag | Plan-final PR; patch version at land |
 
@@ -102,39 +127,61 @@ Swift library sources, no `Package.swift`**.
 
 | ID | Decision | Context | Options considered | Outcome |
 |---|---|---|---|---|
-| D1 | Ship forest ingest; kit half is design scaffold | User wants kit follow-on but not user-based move yet | Full kit install now · Ingest only · Ingest + design scaffold | **Ingest + design scaffold** |
+| D1 | Harden forest ingest; kit half is design scaffold | Routing prose already in wiki-ingest; write path + fixtures missing | Full kit install · Ingest-only · Harden ingest + design scaffold | **Harden ingest + design scaffold** |
 | D2 | Full skill-set coalescing deferred | §2a lists ~51→~22; large scope | Full this land · Scaffold/mark deferred | **Deferred** — mark design + plan |
 | D3 | `skill promote` docs/spec only | Promote is third transform axis | Implement now · Spec only | **Spec only** |
 | D4 | Release = `patch` | Tooling only | minor · patch | **patch** |
-| D5 | Kit design before ingest implement | Ordering preference | Ingest first · Kit scaffold first | **Kit scaffold (Phase 1) then contracts → implement** |
+| D5 | Kit design before ingest contracts/implement | Ordering preference | Ingest first · Kit scaffold first | **Kit scaffold (Phase 1) then contracts → implement** |
+| D6 | Pure classifier + staging write path | Fixtures need pure functions; multi-wiki write needs a target | Skill-body-only · Pure script + staging | **`wiki-forest-classify.sh` + write non-IKP to staging** |
 
-### D1 — Forest ingest ships; kit is scaffold
+### D1 — Harden forest ingest; kit is scaffold
 
-The product gap after federation is **ingestion into the right wiki**. Kit distribution and
-promote are necessary program steps but must not block ingest or force a premature
-`~/.claude` migration. This plan therefore **implements ingest** and **writes the kit half
-design** so a later install/promote plan has a frozen interface.
+Federation already taught agents _where_ content _should_ go. The gap is **deterministic
+classification**, **testability**, and a **concrete write target** for non-IKP destinations so
+ingest is not “classify then still only edit the local vault by hand.” Kit install/promote remain
+program steps but must not block that product gap.
 
 ### D2 — Coalescing deferred
 
 Full skill-set coalescing is a large, judgment-heavy rewrite of the skill graph. Phase 1 records
-the deferred work in the federation design §2a (status update) and in this plan's Non-Goals so
-scope cannot silently expand during implement.
+the deferred work in the federation design §2a and in this plan's Non-Goals so scope cannot
+silently expand during implement.
 
 ### D3 — Promote is specification only
 
 `skill-review` already detects general-enough skills. This plan documents the promote pipeline
-(review → promote → kit review, PROJECT.md vocabulary extraction) without implementing the
-promote skill or auto-lifting the collection.
+without implementing the promote skill or auto-lifting the collection.
 
 ### D4 — Patch release
 
 No library API; consistent with recent tooling patches and the plan-create default release kind.
 
-### D5 — Design before implement for kit; contracts before ingest code
+### D5 — Design before contracts before code
 
-Kit scaffold first freezes vocabulary for promote/layout. Ingest contracts (Phase 2) freeze
-classification before `wiki-ingest` body changes (Phase 3).
+Kit scaffold freezes vocabulary for a later install plan. Ingest contracts freeze classification
+and write path before `wiki-ingest` body changes.
+
+### D6 — Pure classifier + staging write path
+
+**Classifier (locked path):**  
+`.claude/skills/wiki-maintenance/scripts/wiki-forest-classify.sh`
+
+- Input: concern tags / free-text summary / optional namespace hint (documented in Phase 2).
+- Output: one of `TypeTheory|Tooling|Brain|IKP|REVIEW` on stdout; exit 0 on success.
+- Pure bash decision functions only — suitable for `route-verify` / `bats`.
+- Skill-body **must invoke** `wiki-forest-classify.sh` (not re-implement the matrix in prose alone).
+
+**Write path (locked):**
+
+| Destination | Write target |
+|---|---|
+| `IKP` | Local vault `$ROOT/wiki` (project wiki) |
+| `TypeTheory` / `Tooling` / `Brain` | Package staging `.claude/wiki-forest/staging/<Destination>/` (same layout as migrate); maintainer publish still via runbook |
+| `REVIEW` | No write; report for human |
+
+Classification matrix source of truth for **new-source** keywords: reuse the page-map header
+section **“Routing rules applied”** (namespace/keyword → destination), not the 199-row migration
+inventory, unless a keyword is only defined in a row (document any extras in Phase 2).
 
 ---
 
@@ -142,12 +189,14 @@ classification before `wiki-ingest` body changes (Phase 3).
 
 ### Goal
 
-Confirm the federation baseline required for forest ingest work.
+Confirm the federation baseline required for forest-ingest hardening.
 
 ### Interfaces
 
-- **Consumes:** none.
-- **Produces:** verified preflight; confirmed vault/registry artifacts list for later phases.
+- **Consumes:** federation land artifacts (scripts, page-map, runbook, canonical registry).
+- **Produces:** phase commit (or plan history note) recording max origin tag + confirmation that
+  preflight/vault/canonical are present and cache can be installed via
+  `wiki-forest-sync.sh --cache-only`.
 
 ### Prerequisites
 
@@ -165,19 +214,24 @@ Plan `2026-07-30-wiki-federation-split-design` landed (`0.3.21`).
 2. `git status` — working tree clean apart from this plan's files.
 3. Run `wiki-forest-preflight.sh` (Brain / TypeTheory / Tooling present).
 4. Confirm `$ROOT/wiki` exists (clone if missing per federation plan).
-5. Confirm artifacts present: page-map, maintainer runbook, canonical
+5. Confirm artifacts present: page-map, maintainer runbook, **canonical**
    `.claude/wiki-forest/canonical/wiki-forest.json`, forest scripts under
    `wiki-maintenance/scripts/`.
-6. Record max origin tag (context only — not a hard-coded land target).
+6. Install **cache** once: `wiki-forest-sync.sh --cache-only` (proves cache path works).
+7. Record max origin tag in the Phase 0 commit message body (if tree clean, commit a one-line
+   note under `docs/specs/` or the plan file's interview record only if needed — prefer commit
+   message on any Phase 0 doc touch; if truly nothing to stage, record tag in Phase 0 checklist
+   completion commit when Phase 1 starts, but still run steps 1–6).
 
 ### Checklist
 
 - [ ] Worktree preflight passed
-- [ ] Working tree clean (this plan's files only)
+- [ ] Working tree clean (this plan's files only) after Phase 0 work
 - [ ] `wiki-forest-preflight.sh` exits 0
 - [ ] Wiki vault present
-- [ ] Federation artifacts + scripts confirmed
-- [ ] Max origin tag recorded in commit body
+- [ ] Canonical registry + federation scripts confirmed
+- [ ] Cache installable via `wiki-forest-sync.sh --cache-only`
+- [ ] Max origin tag recorded (commit message body of this phase or first content phase)
 
 ---
 
@@ -186,17 +240,17 @@ Plan `2026-07-30-wiki-federation-split-design` landed (`0.3.21`).
 ### Goal
 
 Freeze the kit half as **in-repo design**: layout + promote pipeline **spec**; mark full
-skill-set coalescing deferred in the federation design and this plan.
+skill-set coalescing deferred; list exact handoff items for the future install/promote/coalesce
+plan.
 
 ### Interfaces
 
-- **Consumes:** design §2a; scout notes on CLAUDE “never ~/.claude”.
+- **Consumes:** design §2a; Phase 0 baseline (federation present).
 - **Produces:**
-  - `docs/specs/2026-07-31-claude-kit-half-design.md` (or equivalent under `docs/specs/`) covering
-    two-layer layout, PROJECT.md config interface, promote pipeline, and explicit non-install
-    scope for this land
-  - Updated status in `docs/specs/2026-07-29-wiki-federation-split-design.md` §2a / §2c (kit half
-    **partially** advanced: design scaffold here; install/promote/coalesce still deferred)
+  - **Locked path:** `docs/specs/2026-07-31-claude-kit-half-design.md`
+  - Updated status in `docs/specs/2026-07-29-wiki-federation-split-design.md` §2a / §2c
+  - Explicit **handoff inventory** section in the kit design doc (install, promote implement,
+    full coalesce, user-based migration)
 
 ### Prerequisites
 
@@ -204,18 +258,22 @@ Phase 0 checklist all `[x]`.
 
 ### Steps
 
-1. Author the kit-half design doc from §2a: distribution layout, trade-offs, PROJECT.md config
-   surface, promote steps (review → promote → kit review), pairing with Tooling wiki.
+1. Author `docs/specs/2026-07-31-claude-kit-half-design.md` from §2a: distribution layout,
+   trade-offs, PROJECT.md config surface, promote steps (review → promote → kit review), pairing
+   with Tooling wiki.
 2. Explicit **Non-Goals** in that doc: no machine-wide install this land; no full coalesce; no
    promote implementation.
-3. Update federation design §2a header/status: design scaffold owned by this plan; remaining
-   deferred items listed.
-4. Do **not** change CLAUDE/AGENTS standing “project-local skills” rule beyond a pointer that a
+3. **Handoff inventory** (checklist item for OQ3): bullet list of exact deliverables left for the
+   next kit plan(s).
+4. Update federation design §2a/§2c status: design scaffold owned by this plan; remaining deferred
+   items listed.
+5. Do **not** change CLAUDE/AGENTS standing “project-local skills” rule beyond a pointer that a
    future install plan may revise it (prep language only).
 
 ### Checklist
 
-- [ ] Kit-half design doc committed under `docs/specs/`
+- [ ] Kit-half design doc at `docs/specs/2026-07-31-claude-kit-half-design.md`
+- [ ] Handoff inventory section present (install / promote / coalesce / user-based)
 - [ ] Full skill-set coalescing marked deferred in design + this plan Non-Goals
 - [ ] `skill promote` documented as future implement (not this land)
 - [ ] Federation design §2a/§2c status updated
@@ -227,18 +285,21 @@ Phase 0 checklist all `[x]`.
 
 ### Goal
 
-Specify how new sources are classified into forest destinations and what registry/page-map
-inputs `wiki-ingest` consumes — before editing the skill body.
+Specify pure classification + write path for new sources before wiring `wiki-ingest`.
 
 ### Interfaces
 
-- **Consumes:** page-map routing rules; registry schema; kit design doc (Phase 1) for vocabulary
-  only if needed.
+- **Consumes:** page-map **“Routing rules applied”** header; registry schema (canonical + cache
+  paths); federation scripts.
 - **Produces:**
-  - Ingest routing contract (in design doc or `wiki-ingest` reference): theory → TypeTheory,
-    technique → Tooling, cross-cutting → Brain, project → IKP; ambiguous → ⚠ review
-  - `route-verify` and/or `bats` fixtures for classification decisions (deterministic matrix)
-  - List of registry cache / page-map fields required at ingest time
+  - Routing contract doc section (in kit design doc **or**
+    `docs/specs/2026-07-31-forest-ingest-contracts.md` — default **dedicated contracts file** at
+    that path)
+  - **Locked script:** `.claude/skills/wiki-maintenance/scripts/wiki-forest-classify.sh`
+  - **Fixtures:** `route-verify` contracts and/or
+    `.claude/skills/wiki-maintenance/tests/wiki-forest-classify.bats` covering
+    TypeTheory / Tooling / Brain / IKP / REVIEW
+  - Write-path table (D6) restated in the contracts doc
 
 ### Prerequisites
 
@@ -246,34 +307,39 @@ Phase 1 checklist all `[x]`.
 
 ### Steps
 
-1. Write the classification matrix and examples (including ambiguous / review cases).
-2. Define required inputs: local registry cache path, page-map path (optional assist), vault root.
-3. Add deterministic fixtures: input metadata or keywords → destination wiki.
-4. Document failure modes: missing registry → single-wiki fallback (unchanged) vs hard fail —
-   pick and lock (default: **fallback with warning** if cache absent, so single-wiki still works).
+1. Write the classification matrix from page-map routing rules + keyword examples (including
+   ambiguous / REVIEW).
+2. Implement `wiki-forest-classify.sh` as pure decision functions (no network, no wiki I/O).
+3. Add `bats` and/or `route-verify` fixtures for the matrix.
+4. Document required inputs: **cache** path for skill gate; optional page-map for human assist only.
+5. Lock failure modes: **missing cache → single-wiki fallback with warning** (not hard fail).
+6. Document write path (D6): non-IKP → staging; IKP → `$ROOT/wiki`; REVIEW → no write.
 
 ### Checklist
 
-- [ ] Routing contract documented
-- [ ] Fixtures cover TypeTheory / Tooling / Brain / IKP / ambiguous
-- [ ] Verified by — `route-verify` or `bats` on the classification matrix
-- [ ] Fallback when registry missing locked in the contract
-- [ ] `markdown-review` / `shellcheck` / `shfmt` / `script-review` as applicable to new scripts
+- [ ] Contracts doc at `docs/specs/2026-07-31-forest-ingest-contracts.md`
+- [ ] `wiki-forest-classify.sh` exists and is pure
+- [ ] Fixtures cover TypeTheory / Tooling / Brain / IKP / REVIEW
+- [ ] Verified by — `bats` and/or `route-verify` on the classifier (not skill prose)
+- [ ] Fallback when **cache** missing locked
+- [ ] Write path locked for non-IKP vs IKP vs REVIEW
+- [ ] `markdown-review` + `check-doc-links.sh` on contracts doc
+- [ ] `shellcheck` clean; `shfmt -d` no diff; `script-review` on `wiki-forest-classify.sh`
+- [ ] `bats` green when harness added
 
 ---
 
-## Phase 3 — `wiki-ingest` implementation
+## Phase 3 — `wiki-ingest` wiring
 
 ### Goal
 
-Implement concern-routing forest ingest in `wiki-ingest` using Phase 2 contracts.
+Wire `wiki-ingest` to the pure classifier and locked write path (harden existing forest notes).
 
 ### Interfaces
 
-- **Consumes:** Phase 2 contracts + fixtures; existing forest scripts.
-- **Produces:** updated `wiki-ingest` skill body (and any thin helper scripts under
-  `wiki-maintenance` or `wiki-ingest/scripts` if needed — skill-body preferred unless mechanism
-  must be shared).
+- **Consumes:** Phase 2 classifier + contracts; registry **cache** (via sync); staging roots.
+- **Produces:** updated `wiki-ingest` skill body that **invokes** `wiki-forest-classify.sh` and
+  writes to the D6 write path; optional thin wrappers only if needed for shared I/O.
 
 ### Prerequisites
 
@@ -281,21 +347,25 @@ Phase 2 checklist all `[x]`.
 
 ### Steps
 
-1. Update `wiki-ingest` to load registry cache when present and route by concern.
-2. On ambiguity: flag review; do not guess.
-3. Preserve single-wiki path when cache absent (Phase 2 fallback).
-4. Use reserved-prefix links when writing cross-wiki references.
-5. Keep L1/L2 MEMORY vs wiki routing unchanged.
+1. Update `wiki-ingest` to call `wiki-forest-classify.sh` when performing forest routing (do not
+   re-encode the matrix only in prose).
+2. On `REVIEW`: stop write; report for human.
+3. On `IKP`: write to `$ROOT/wiki` as today.
+4. On `TypeTheory` / `Tooling` / `Brain`: write under
+   `.claude/wiki-forest/staging/<Destination>/` with provenance notes as needed.
+5. Missing **cache**: single-wiki fallback with warning (Phase 2).
+6. Keep L1/L2 MEMORY vs wiki routing unchanged.
+7. Do **not** implement grounded-ingest quality gates.
 
 ### Checklist
 
-- [ ] Forest routing implemented per contract
-- [ ] Ambiguous sources flagged for review
-- [ ] Missing-registry fallback behaves as locked
-- [ ] Verified by — fixtures from Phase 2 still pass against the skill path (or a thin classifier
-      script the skill invokes)
+- [ ] Skill invokes `wiki-forest-classify.sh`
+- [ ] Write path matches D6 for each destination
+- [ ] REVIEW does not write
+- [ ] Missing-cache fallback behaves as locked
+- [ ] Verified by — Phase 2 fixtures still pass; add skill-path smoke if needed
 - [ ] `skill-review` + `markdown-review` on `wiki-ingest`
-- [ ] Any new scripts: `shellcheck`, `shfmt -d`, `script-review`
+- [ ] Any new I/O scripts: `shellcheck`, `shfmt -d`, `script-review`
 
 ---
 
@@ -303,13 +373,13 @@ Phase 2 checklist all `[x]`.
 
 ### Goal
 
-Prove classification and ingest gates without live multi-wiki publish.
+Prove classification and write-path gates without live multi-wiki publish.
 
 ### Interfaces
 
-- **Consumes:** Phase 3 skill + Phase 2 fixtures.
-- **Produces:** short rehearsal note under `docs/specs/` (or section in kit design doc) listing
-  commands run and results.
+- **Consumes:** Phase 2–3 artifacts.
+- **Produces:** **Locked path**
+  `docs/specs/2026-07-31-forest-ingest-rehearsal.md` listing commands and results.
 
 ### Prerequisites
 
@@ -317,17 +387,19 @@ Phase 3 checklist all `[x]`.
 
 ### Steps
 
-1. Re-run classification fixtures (expect green).
-2. Dry-run a sample ingest path (or scripted classifier) for each destination wiki.
-3. Confirm `wiki-lint` / cross-wiki dangling rules still hold when stubs present.
+1. Re-run classifier fixtures (expect green).
+2. Sample classify+write dry-run for each destination (staging or vault) without maintainer push.
+3. Cite federation evidence for cross-wiki lint fail-closed when cache present (e.g. re-run
+   lint-scan dangling fixture / `push-wiki --dry-run` as appropriate — do not re-litigate
+   reserved-prefix rules).
 4. Record evidence in the rehearsal note.
 
 ### Checklist
 
 - [ ] Classification fixtures green
-- [ ] Sample routing for each destination documented
-- [ ] Cross-wiki lint still fail-closed on dangling when cache present
-- [ ] Rehearsal note committed
+- [ ] Sample write for each destination documented (or REVIEW no-write)
+- [ ] Verified by — commands in rehearsal note (preflight / classify bats / dry-run / lint as applicable)
+- [ ] Rehearsal note at `docs/specs/2026-07-31-forest-ingest-rehearsal.md`
 - [ ] `markdown-review` + `check-doc-links.sh` on the note
 
 ---
@@ -341,8 +413,8 @@ Finalize docs and skill WHEN lines; no public Swift API work.
 ### Interfaces
 
 - **Consumes:** Phases 1–4 artifacts.
-- **Produces:** PROJECT.md / CLAUDE.md pointers as needed; CHANGELOG; design status; skill
-  `description:` WHEN updates for `wiki-ingest` (and related if touched).
+- **Produces:** PROJECT.md pointers; optional CLAUDE map pointer; CHANGELOG; design statuses;
+  `wiki-ingest` WHEN line if triggers changed.
 
 ### Prerequisites
 
@@ -350,7 +422,7 @@ Phase 4 checklist all `[x]`.
 
 ### Steps
 
-1. Update `.claude/PROJECT.md` for forest ingest + kit design doc pointers.
+1. Update `.claude/PROJECT.md` for forest-ingest contracts, classifier script, kit design doc.
 2. CLAUDE.md: map-only pointer if needed; do not expand into kit-install procedure.
 3. CHANGELOG entries for phases 0–4.
 4. Design spec statuses current.
@@ -359,7 +431,9 @@ Phase 4 checklist all `[x]`.
 ### Checklist
 
 - [ ] Public symbols / DocC / Vision — **N/A**
-- [ ] New skills via skill-creator — **N/A** unless a new skill was added (prefer extend wiki-ingest)
+- [ ] Evolution overall-progress table — **N/A** (tooling/meta plan)
+- [ ] New skills via skill-creator — **N/A** (extend `wiki-ingest` + maintenance scripts)
+- [ ] CLAUDE.md overview table / stale skill refs reviewed — updated or **N/A**
 - [ ] PROJECT.md updated
 - [ ] CHANGELOG complete for prior phases
 - [ ] Design statuses updated
@@ -386,7 +460,8 @@ Phase 5 checklist all `[x]`.
 
 ### Steps
 
-1. Clean tree; run `plan-land-prep.sh --plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills --final-phase 6`.
+1. Clean tree; run
+   `plan-land-prep.sh --plan 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills --final-phase 6`.
 2. Open plan-final PR (canonical title); `gh-pr-review`; **STOP** for maintainer merge.
 3. After merge: `plan-tag-on-merge.sh` with prospective version from land-prep.
 
@@ -402,18 +477,25 @@ Phase 5 checklist all `[x]`.
 
 ## Open Questions
 
-- **OQ1 — Classifier home.** Prefer pure skill-body vs thin `wiki-forest-classify.sh` shared by
-  ingest/query. Default: skill-body first; extract script only if Phase 3 needs shared mechanism.
-- **OQ2 — Kit design doc path.** Default `docs/specs/2026-07-31-claude-kit-half-design.md`; rename
-  only if a broader kit program name is preferred at implement time.
-- **OQ3 — Later install plan boundary.** Phase 1 design must list exact handoff items for the
-  future install/promote/coalesce plan so this land cannot be accused of incomplete kit delivery.
+- **OQ1 — Classifier home.** **Resolved (D6):**  
+  `.claude/skills/wiki-maintenance/scripts/wiki-forest-classify.sh` (pure; skill invokes it).
+- **OQ2 — Kit design doc path.** **Resolved:**  
+  `docs/specs/2026-07-31-claude-kit-half-design.md`.
+- **OQ3 — Later install plan boundary.** **Resolved as Phase 1 checklist:** handoff inventory
+  section required in the kit design doc.
 
 ---
 
 ## Interview record (plan-create)
 
-Settled via User-question UX (options + Recommended + Other): forest ingest via extended
-`wiki-ingest`; kit layout design-only; promote docs-only; full coalesce deferred; no user-based
-skill migration; no Package.swift; patch; medium phases; Phase 0 yes; kit scaffold before ingest
-implement; top risk routing mis-classification.
+Settled via User-question UX: forest ingest hardening (product); kit design-only; promote
+docs-only; full coalesce deferred; no user-based skill migration; no Package.swift; patch;
+medium phases; Phase 0 yes; kit scaffold before contracts/implement; top risk routing
+mis-classification.
+
+## Plan-review record
+
+Findings from plan-review (structure/gates/code/interfaces) applied: honest product delta vs
+existing wiki-ingest forest notes; pure classifier + staging write path; interface chain;
+locked paths; gate wording; Non-Goals for grounded-ingest; Decision Log as Architectural Notes
+stand-in; OQ1–OQ3 resolved.
