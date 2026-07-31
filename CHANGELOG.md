@@ -1,5 +1,97 @@
 # Changelog
 
+## [Plan 2026-07-31-forest-ingest-write-root-resolution — Phase 5] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-ingest write-root resolution (see plan overview).
+**Phase goal:** Close documentation surface and record patch landing story; note design bug resolution.
+
+### Changed
+
+- CHANGELOG — phases 1–4 already recorded; this entry closes exports
+- Specs/skill paths consistent: resolve script under `.claude/skills/wiki-maintenance/scripts/`; contracts + rehearsal cross-linked
+- Design bug `df8e73a` — comment that plan implements write-root resolution (close on land)
+
+### Notes
+
+- Public Swift symbols / DocC / Vision / Evolution / skill-creator **N/A**
+- No `plans/INDEX.md` on feature branch
+- AGENTS/CLAUDE/PROJECT map lines **unchanged** (no sync check required)
+
+### Build
+
+- Swift BUILD / format / lint **N/A**
+- `check-doc-links` clean on contracts + rehearsal
+
+## [Plan 2026-07-31-forest-ingest-write-root-resolution — Phase 4] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-ingest write-root resolution (see plan overview).
+**Phase goal:** Prove write-root behavior without cloning a vault into the worktree.
+
+### Changed
+
+- `docs/specs/2026-07-31-forest-ingest-rehearsal.md` — portable resolve matrix (P1–P5), optional Appendix A live rows, no-clone gates; links contracts
+- `.claude/skills/wiki-maintenance/tests/wiki-forest-resolve-root.bats` — restore `$PKG/wiki` **before** deleting TMPDIR_TEST (aside lives under it)
+
+### Build
+
+- Swift BUILD / format / lint **N/A**
+- bats resolve 10/10; wiki survives teardown; `check-doc-links` clean
+
+## [Plan 2026-07-31-forest-ingest-write-root-resolution — Phase 3] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-ingest write-root resolution (see plan overview).
+**Phase goal:** Wire `wiki-ingest` to classify + resolve-root; forbid clone and non-cache-only forest recovery.
+
+### Changed
+
+- `.claude/skills/wiki-ingest/SKILL.md` — Forest routing: D5 missing-cache, always classify+resolve, honor STATUS/MODE/ROOT; hard bans (no clone, no preflight, no non-cache-only sync, no package-root slug-sync as vault substitute); slug-sync only on MODE=live resolved ROOT
+- `.claude/skills/wiki-ingest/graph.md` / `graph.mmd` / `graph.png` — local graph refresh after skill edit
+
+### Build
+
+- Swift BUILD / format / lint **N/A**
+- skill-signals: VALE_ERRORS=0; description 314 chars WHEN-oriented; graph CURRENT
+- skill-review (fast signals + body pass): no Must-fix
+
+## [Plan 2026-07-31-forest-ingest-write-root-resolution — Phase 2] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-ingest write-root resolution (see plan overview).
+**Phase goal:** Ship fixture-testable `wiki-forest-resolve-root.sh` implementing D2/D1/D6 without clone.
+
+### Added
+
+- `.claude/skills/wiki-maintenance/scripts/wiki-forest-resolve-root.sh` — env-only write-root resolve; D6 STATUS/MODE/ROOT; optional `--mkdir-staging`; never clones or invents `$PKG/wiki`
+- `.claude/skills/wiki-maintenance/tests/wiki-forest-resolve-root.bats` — env vs `$PKG/wiki`, unresolved staging, REVIEW, usage errors, no-clone side effects
+
+### Build
+
+- Swift BUILD / format / lint **N/A**
+- `bats` 10/10; `shellcheck` / `shfmt -d` clean
+
+## [Plan 2026-07-31-forest-ingest-write-root-resolution — Phase 1] — 2026-07-31
+
+### Context
+
+**Plan series:** Forest-ingest write-root resolution (see plan overview).
+**Phase goal:** Extend forest-ingest contracts so write-root resolution, CLI protocol, unresolved policy, and no-clone are normative.
+
+### Changed
+
+- `docs/specs/2026-07-31-forest-ingest-contracts.md` — supersede kit write-table (0.3.22) invent paths; document D1–D5 resolve order/env keys/unresolved staging; D6 resolve CLI samples + exit codes + mkdir policy; D5 missing-cache sequence (no single-wiki invent); classifier purity unchanged
+
+### Build
+
+- Swift BUILD / format / lint **N/A** (tooling/docs only)
+- `check-doc-links.sh` clean on contracts
+
 ## [Plan 2026-07-31-claude-workflow-uplift-to-grok-workflows · Phases 0–6] — 2026-07-31
 
 ### Context
@@ -46,6 +138,7 @@
 ### Context
 
 **Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
+
 ## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 6] — 2026-07-31
 
 ### Context
@@ -103,6 +196,7 @@
 ### Context
 
 **Phase goal:** Mechanical coding-standards hierarchy README completeness; reconcile residual `1b00d83`.
+
 - `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
 
 ### Fixed
