@@ -1,6 +1,6 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 49 bug(s) vs 43 schedulable plan file(s)).
+> Hybrid INDEX ledger (partial or empty `kind:plan` store: 50 bug(s) vs 44 schedulable plan file(s)).
 > Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
 > Do not whole-file-regenerate from an incomplete store.
 
@@ -47,4 +47,5 @@
 | [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | 0.3.21 | complete | [0.3.21](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.21) |
 | [2026-07-31-claude-md-context-rightsizing](2026-07-31-claude-md-context-rightsizing.md) | CLAUDE.md context rightsizing | 0.3.20 | complete | [0.3.20](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.20) |
 | [2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills](2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills.md) | Forest-aware wiki-ingest hardening + kit half design scaffold | 0.3.22 | complete | [0.3.22](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.22) |
+| [2026-08-02-coding-standards-cains-rehome](2026-08-02-coding-standards-cains-rehome.md) | Coding Standards CAINS Rehome and Review Fixes | 0.3.29 | complete | [0.3.29](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.29) |
 | [2026-08-02-skill-quality-dimensions-and-review-tooling](2026-08-02-skill-quality-dimensions-and-review-tooling.md) | Skill Quality Dimensions and Review Tooling | 0.3.28 | complete | [0.3.28](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.28) |
