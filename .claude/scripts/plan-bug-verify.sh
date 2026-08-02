@@ -1,5 +1,6 @@
 #!/opt/homebrew/bin/bash
-# when: you need to assert plan-store health invariants (e.g. landed implies closed) after back-fill, import, or before land.
+# when: verifying git-bug store health — asserts that every landed kind:plan bug is closed
+#   (the `landed ⇒ closed` invariant established by plan-bug-backfill-close.sh).
 # usage: plan-bug-verify.sh landed-implies-closed
 # approved: yes
 # plan-bug-verify.sh — assert plan-tracking store-health invariants over the
