@@ -33,7 +33,7 @@ if [[ -z "$BRANCH" ]]; then
 fi
 
 # Fetch to make sure the tag and remote are current
-git fetch origin --tags --quiet 2>/dev/null || true
+git fetch origin --tags --quiet || echo "warning: fetch failed — leftover check may use stale tag state" >&2
 
 # Commits on BRANCH after the tag
 leftovers=()

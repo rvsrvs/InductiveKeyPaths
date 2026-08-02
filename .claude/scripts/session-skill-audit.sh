@@ -46,7 +46,7 @@ echo ""
 echo "=== SCRIPTS IN INDEX ==="
 index="$REPO/.claude/scripts/INDEX.md"
 if [[ -f "$index" ]]; then
-    grep -E '^\|' "$index" | grep -v '^\| Script' | grep -v '^\|---' | head -40
+    grep -E '^\|' "$index" | grep -v '^\| kind' | grep -v '^\|---' | head -40
 else
     echo "  (INDEX.md not found — run build-executable-index.sh)"
 fi

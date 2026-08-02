@@ -22,6 +22,8 @@ done
 
 REPO="$(git rev-parse --show-toplevel)"
 
+git rev-parse --verify "$BASE_REF" >/dev/null 2>&1 || { echo "Error: ref '$BASE_REF' not found" >&2; exit 1; }
+
 while IFS= read -r f; do
     [[ "$f" == *.swift ]] && echo "$REPO/$f"
-done < <(git diff "${BASE_REF}..HEAD" --name-only --diff-filter=ACM 2>/dev/null || true)
+done < <(git diff "${BASE_REF}..HEAD" --name-only --diff-filter=ACM)

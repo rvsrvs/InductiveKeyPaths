@@ -36,12 +36,12 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
    PHASE_ARG="${PHASE_ARG:-}"
    BRANCH_ARG="${BRANCH_ARG:-}"   # set to BASE_REF value when --branch is supplied
    # Get files to review (exits 1 with error message if context is insufficient):
-   FILES=$(bash "$REPO/.claude/skills/verify/scripts/get-verify-files.sh" \
+   FILES=$(/opt/homebrew/bin/bash "$REPO/.claude/skills/verify/scripts/get-verify-files.sh" \
      ${PHASE_ARG:+--phase "$PHASE_ARG"} \
      ${BRANCH_ARG:+--branch "$BRANCH_ARG"})
    # If --phase supplied, verify plan exists:
    if [[ -n "$PHASE_ARG" ]]; then
-     PLAN_STATUS=$(bash "$REPO/.claude/skills/verify/scripts/check-plan-exists.sh" "$PHASE_ARG")
+     PLAN_STATUS=$(/opt/homebrew/bin/bash "$REPO/.claude/skills/verify/scripts/check-plan-exists.sh" "$PHASE_ARG")
      if [[ "$PLAN_STATUS" == "MISSING" ]]; then
        echo "Plan file plans/Plan<N>.md not found. Check the --phase argument."
        exit 1

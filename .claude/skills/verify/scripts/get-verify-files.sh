@@ -1,5 +1,5 @@
 #!/opt/homebrew/bin/bash
-# Usage: get-verify-files.sh [--phase PLAN-PHASE] [--branch [BASE_REF]]
+# usage: get-verify-files.sh [--phase PLAN-PHASE] [--branch [BASE_REF]]
 # Outputs: newline-separated list of files to verify, or an error message to stderr with exit 1.
 #
 # --phase PLAN-PHASE : returns files changed in HEAD~1..HEAD (the phase commit).
