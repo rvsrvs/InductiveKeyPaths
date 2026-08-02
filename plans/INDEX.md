@@ -1,8 +1,8 @@
 # InductiveKeyPath — Plans Index
 
-> Generated projection of every `kind:plan` git-bug — do not edit by hand.
-> Sorted by plan date, then landed version (pending last).
-> Whole store only: regenerate with `plan-project.sh index` (or `plan-index.sh` under a complete kind:plan graph).
+> Hybrid INDEX ledger (partial or empty `kind:plan` store: 43 bug(s) vs 45 schedulable plan file(s)).
+> Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
+> Do not whole-file-regenerate from an incomplete store.
 
 | Plan | Title | Version | Status | Tag |
 |---|---|---|---|---|
@@ -48,3 +48,4 @@
 | [2026-07-31-claude-md-context-rightsizing](2026-07-31-claude-md-context-rightsizing.md) | CLAUDE.md context rightsizing | 0.3.20 | complete | [0.3.20](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.20) |
 | [2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills](2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills.md) | Forest-aware wiki-ingest hardening + kit half design scaffold | 0.3.22 | complete | [0.3.22](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.22) |
 | [2026-07-31-claude-workflow-uplift-to-grok-workflows](2026-07-31-claude-workflow-uplift-to-grok-workflows.md) | Claude Workflow Uplift to Grok Workflows | 0.3.23 | complete | [0.3.23](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.23) |
+| [2026-07-31-forest-ingest-write-root-resolution](2026-07-31-forest-ingest-write-root-resolution.md) | Forest-ingest write-root resolution (no worktree vault clone) | 0.3.24 | complete | [0.3.24](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.24) |
