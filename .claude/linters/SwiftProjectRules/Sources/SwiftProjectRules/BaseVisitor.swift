@@ -1,5 +1,6 @@
 import SwiftSyntax
 
+/// class required: SyntaxVisitor is a reference-type base from swift-syntax; inheritance is the only viable spelling.
 class BaseVisitor: SyntaxVisitor {
     let file: String
     let converter: SourceLocationConverter
