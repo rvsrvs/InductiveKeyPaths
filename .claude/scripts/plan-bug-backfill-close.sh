@@ -1,4 +1,7 @@
 #!/opt/homebrew/bin/bash
+# when: landed kind:plan bugs are still open in the store and you need an idempotent one-shot close so landed implies closed holds before verify or land campaigns.
+# usage: plan-bug-backfill-close.sh [--dry-run] [--timeout SECS]
+# approved: yes
 # plan-bug-backfill-close.sh — close every landed-but-open plan-bug so the store
 # stops reporting finished plans as open (Plan
 # 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening, Phase 1;

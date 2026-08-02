@@ -104,6 +104,14 @@ bounded-retry `with_gitbug_lock`. The shared lock is mandatory because git-bug's
 deadlocks under contention (D5); a helper never re-wraps a lock a parent already holds (a
 child re-acquiring the same `flock` self-deadlocks).
 
+Plan `2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit` tightened the
+**critical-section contract**: prep outside the lock → flock → one short CLI (or a documented
+`atomic-multi` body) → **release fd 9 before return** → handle results unlocked. Optional CS
+trace fields are dual metrics `wait_ms` / `hold_ms` (`GITBUG_CS_TRACE` /
+`GITBUG_CS_TRACE_FILE`). Budgets and stress: `check-gitbug-cs-budget.sh`,
+`bench-gitbug-cs.sh` / `--parallel`. Full site inventory:
+`.claude/scripts/references/gitbug-store-access-inventory.md`.
+
 Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` **built the
 migration spine** (`plan-import` / `plan-cutover` / `plan-migrate`): import one plan per
 fresh git-bug process (chunk + per-plan timeout + resumable skip-done) around the git-bug
@@ -120,12 +128,15 @@ guard. `kind:plan` and `kind:bug` are disjoint views (`plan-bug-enumerate.sh --k
 
 | Script | Role |
 |---|---|
-| `lib/gitbug-store-lock.sh` | Sourced helper — the single definition of `with_store_lock` (exclusive store `flock`) and `with_gitbug_lock` (bounded write-retry); every plan-tracking script sources it and routes all git-bug access through it (D1) |
+| `lib/gitbug-store-lock.sh` | Sourced helper — the single definition of `with_store_lock` (exclusive store `flock`, **release-before-return**, optional `wait_ms`/`hold_ms` CS trace) and `with_gitbug_lock` (bounded write-retry); every plan-tracking script sources it and routes all git-bug access through it (D1) |
+| `bench-gitbug-cs.sh` | CS measurement: single-op / multi-same / multi-fresh probes; `--parallel` workers×ops stress with hang/timeout/lock-error counts |
+| `check-gitbug-cs-budget.sh` | Gate hold/wait p95 against env ceilings (`GITBUG_CS_HOLD_P95_MAX_MS` / `GITBUG_CS_WAIT_P95_MAX_MS`); on-demand + PR checklist (not every commit by default) |
+| `references/gitbug-store-access-inventory.md` | Canonical audit of every `git bug` / lock site under `.claude/` (not indexed by `build-executable-index.sh`) |
 | `plan-labels.sh` | Single source for the reserved label vocabulary (`kind:plan`/`kind:bug`, `type:`, `slug:`, `release:`, `landed:`, `priority:high\|med\|low`, `phase/<slug>:<state>`) and the phase-comment `node`/`deps` header grammar (emit/validate/parse) |
-| `plan-bug.sh` | Write path over `git bug`: `new`/`phase-add`/`phase-status`/`land`/`finish-land`; store-serialized (`with_store_lock`) with a `with_gitbug_lock` write-retry; `land` close is chunk/timeout/resume hardened; `finish-land` is the post-tag stamp-`landed:`+close half used by `plan-tag-on-merge` (bug `60ad96f`) |
+| `plan-bug.sh` | Write path over `git bug`: `new`/`phase-add`/`phase-status`/`land`/`finish-land`; multi-step mutations are short `atomic-multi` under `with_store_lock` + `with_gitbug_lock`; `land` tags **outside** the flock then stamps+closes under a short CS; `finish-land` is the post-tag half used by `plan-tag-on-merge` (bug `60ad96f`) |
 | `plan-bug-backfill-close.sh` | Idempotent one-shot: close every `kind:plan` bug that carries `landed:` but is still open (chunked, timeout-guarded); asserts the `landed ⇒ closed` invariant |
 | `plan-bug-enumerate.sh` | Kind-scoped store listing via `refs/bugs/*` (not bleve `ls`); `--kind plan\|bug` is the only sanctioned list path so a plan never appears in a bug view (D6) |
-| `plan-project.sh` | Read path (projector): `plan <id>` → `plans/<slug>.md`, `index` → `plans/INDEX.md`, `ready <id>` → ready/blocked report; byte-stable idempotent output; store read under `with_store_lock` |
+| `plan-project.sh` | Read path (projector): `plan <id>` → `plans/<slug>.md`, `index` → `plans/INDEX.md`, `ready <id>` → ready/blocked report; byte-stable idempotent output; `plan`/`ready` take **one** locked `bug show` then format unlocked |
 | `plan-import.sh` | Additive migration: `import` (file → plan-bug), `retro-label` (stamp `kind:bug`), `round-trip` (semantic gate); also the review-approval import hook (`plan-review`); `--dry-run`-able; git-bug access under `with_store_lock` |
 | `plan-cutover.sh` | Store-**ignition** step (D2): `chunked`/`migrate` import one plan per **fresh git-bug process** under a per-plan `CUTOVER_PLAN_TIMEOUT`, resumable (skip already-ignited), to engineer around the git-bug 0.10.1 bleve deadlock; `verify` (`KIND_PLAN_COUNT=` + `SOURCE=gitbug` for a date-slug); gated on `round-trip`; wired into the land path (best-effort non-blocking there, D6); idempotent, additive, reversible (files stay; `SOURCE=file` fallback preserved) |
 | `plan-migrate.sh` | The per-plan **verified migration loop**: for each `plans/*.md` runs the chunked import, then verifies `SOURCE=gitbug` **and** a `kind:plan` bug for the slug **and** a byte-stable projection before advancing; fail-fast per invocation (STOPs + names the wedged plan), idempotent + resumable across re-runs to the all-`SOURCE=gitbug` hard bar (D1); all git-bug access under `with_store_lock` |

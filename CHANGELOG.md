@@ -1,5 +1,111 @@
 # Changelog
 
+## [Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit — Phase 5] — 2026-08-02
+
+### Context
+
+**Phase goal:** Document CS contract, inventory path, budgets, and operator entry points.
+
+### Changed
+
+- `.claude/PROJECT.md` — store-lock prose (release-before-return, short CS, dual metrics); roster rows for bench / budget checker / inventory
+- `.claude/skills/plan-archive/references/gitbug-plan-grammar.md` — CS contract + dual metrics + inventory pointer
+- `.claude/scripts/references/gitbug-store-access-inventory.md` — operator entry-point table for bench `--parallel` and budget checker
+- Evolution-series overall progress table — row for this plan
+
+### Build
+
+- Markdown gate clean; Swift / Evolution migration-law / DocC / CLAUDE overview **N/A**
+
+## [Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit — Phase 4] — 2026-08-02
+
+### Context
+
+**Phase goal:** Parallel CS stress harness with hang/timeout classification.
+
+### Added
+
+- `bench-gitbug-cs.sh --parallel` (`--workers` / `--ops`) — concurrent single-op locked shows; hang must be 0
+- `.claude/scripts/tests/bench-gitbug-cs.bats` — hermetic serialization + live parallel; wired into `run-tests.sh`
+
+### Build
+
+- parallel workers=4 ops=3 hang=0; hold p95 within budget; bats 3/3
+
+## [Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit — Phase 3] — 2026-08-02
+
+### Context
+
+**Phase goal:** Eliminate lock bypasses and narrow widest CS sites from the inventory.
+
+### Added
+
+- `.claude/skills/log-bug/scripts/file-bug.sh` — locked create/label for kind:bug
+- `.claude/scripts/tests/gitbug-store-access-regression.bats` — bypass + narrow-CS regressions
+
+### Changed
+
+- `log-bug` skill — routes through `file-bug.sh` only (no bare `git bug`)
+- `plan-project.sh` — plan/ready: one locked `plan_json`; format/partition unlocked
+- `plan-bug.sh` — land: tag-release outside flock; store stamp+close short CS
+- `plan-stop-triage.sh` — prep outside lock; de-dup+create remains atomic-multi
+- Inventory rows marked `action=done` / `atomic-multi`
+
+### Build
+
+- Regression + plan-project + plan-bug + plan-stop-triage + plan-store-lock bats green; budget PASS
+
+## [Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit — Phase 2] — 2026-08-02
+
+### Context
+
+**Phase goal:** Enforce CS hold/wait p95 budgets via dedicated checker + bats.
+
+### Added
+
+- `.claude/scripts/check-gitbug-cs-budget.sh` — JSONL or live single-op sample; env ceilings `GITBUG_CS_HOLD_P95_MAX_MS` / `GITBUG_CS_WAIT_P95_MAX_MS` (defaults 2000 / 200)
+- `.claude/scripts/tests/check-gitbug-cs-budget.bats` — pass/fail/override coverage; wired into `run-tests.sh`
+
+### Changed
+
+- `.claude/scripts/INDEX.md` — regenerated with budget checker row
+
+### Build
+
+- bats 6/6; live budget PASS (hold p95≈83ms); shellcheck clean; Swift N/A
+
+## [Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit — Phase 1] — 2026-08-02
+
+### Context
+
+**Phase goal:** Full store-access inventory of every `git bug` / lock use under `.claude/`.
+
+### Added
+
+- `.claude/scripts/references/gitbug-store-access-inventory.md` — scan recipe, classification table, Phase 3 Must-fix bypass list (`log-bug` bare CLI), priority wide sites
+
+### Build
+
+- Markdown gate clean; hooks scan empty; Swift N/A
+
+## [Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit — Phase 0] — 2026-08-02
+
+### Context
+
+**Plan series:** git-bug CS performance analysis and store-access audit (tooling).
+**Phase goal:** Land CS foundation — lock release before return, dual wait/hold trace, bench, bats.
+
+### Changed
+
+- `.claude/scripts/lib/gitbug-store-lock.sh` — shfmt to project 4-space style (fd-9 release + CS trace already present)
+- `.claude/scripts/bench-gitbug-cs.sh` — shfmt; single-op / multi-same / multi-fresh probes
+- Four shared scripts gained `# when:` / `# usage:` / `# approved:` headers so `build-executable-index.sh` can regenerate: `check-coding-standards-index.sh`, `plan-bug-backfill-close.sh`, `plan-bug-enumerate.sh`, `plan-bug-verify.sh`
+- `.claude/scripts/INDEX.md` — regenerated (includes `bench-gitbug-cs.sh`)
+
+### Build
+
+- `plan-store-lock.bats` 10/10; shellcheck clean; short bench ok=5 hold p50≈80ms; Swift N/A
+
 ## [Plan 2026-07-31-claude-workflow-uplift-to-grok-workflows · Phases 0–6] — 2026-07-31
 
 ### Context
@@ -46,25 +152,6 @@
 ### Context
 
 **Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 6] — 2026-07-31
-
-### Context
-
-**Phase goal:** Exports audit — Fixed entries recorded; no public API / skill surface churn.
-
-### Changed
-
-- Plan checklist Phase 6 complete (N/A for DocC/skills/Evolution/context-review).
-
-### Build
-
-- N/A this phase (docs bookkeeping only).
-
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 5] — 2026-07-31
-
-### Context
-
-**Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
 
 ### Changed
 
@@ -87,22 +174,6 @@
 
 ### Added
 
-- `.claude/scripts/check-doc-links.sh` — GFM-ish fragment validation; separate bare-mention pass (`CHECK_DOC_BARE=1`); smarter path resolve.
-- `.claude/skills/plan-archive/SKILL.md` — fragment slug align for gitbug grammar heading.
-
-### Fixed
-
-- git-bug `0d38566` closed.
-
-### Build
-
-- Full tree green under default checker; bats 12/12.
-
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 4] — 2026-07-31
-
-### Context
-
-**Phase goal:** Mechanical coding-standards hierarchy README completeness; reconcile residual `1b00d83`.
 - `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
 
 ### Fixed
@@ -120,35 +191,6 @@
 **Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
 
 ### Fixed
-
-- `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
-
-### Fixed
-
-- git-bug `1b00d83` closed as residual process gap (flat 17/18 obsolete post-0.3.14).
-
-### Build
-
-- bats 4/4; live tree clean under checker.
-
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 3] — 2026-07-31
-
-### Context
-
-**Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
-
-### Fixed
-
-- `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
-- git-bug `9fc4e06` closed.
-
-### Build
-
-- `swift build` clean with gated ops protocols.
-
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 2] — 2026-07-31
-
-### Context
 
 - `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
 - git-bug `9fc4e06` closed.
@@ -6783,6 +6825,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` | assigned at land (patch) | SwiftLint YAML low-hanging fruit enforcement | In progress (Phases 0–7 complete; Phase 8 land pending) |
 | Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` | assigned at land (patch, ≥ `0.3.14`) | Executable Discovery-Optimization index & surfacing | In progress (Phases 0–5 complete; Phase 6 land pending) |
 | Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` | assigned at land (patch) | Plan-tracking store health and shell-safety hardening | In progress (Phases 0–6 complete; Phase 7 land pending) |
+| Plan `2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit` | assigned at land (patch) | git-bug CS performance analysis and store-access audit | In progress (Phases 0–5 complete; Phase 6 land pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -312,6 +312,16 @@ close_plan_bug() {
 }
 
 # --- land -------------------------------------------------------------------
+# Store half of land: stamp landed: + close. Runs under with_store_lock only
+# (tag/network already finished outside the flock).
+_land_store_side() {
+    local id="$1" version="$2" landed_label
+    landed_label="$(/opt/homebrew/bin/bash "$LABELS" emit landed "$version")" || die "land: bad computed version '$version'"
+    with_gitbug_lock git bug bug label new "$id" "$landed_label" || die "land: stamping landed: failed"
+    # Hardened close under the held outer lock (no re-entry of with_store_lock).
+    close_plan_bug "$id" || die "land: closing the plan-bug failed (a wedged close leaves landed:-but-open; re-run land to resume the close)"
+}
+
 cmd_land() {
     local id="" retries=""
     while [[ $# -gt 0 ]]; do
@@ -323,33 +333,19 @@ cmd_land() {
     done
     [[ -n "$id" ]] || die "land: --plan is required"
 
+    # Short locked read for release kind only — not the whole tag pipeline.
     local release
-    release="$(plan_release_kind "$id")" || die "land: plan-bug has no release: label"
+    release="$(with_store_lock plan_release_kind "$id")" || die "land: plan-bug has no release: label"
 
-    # Compute + tag + push via the reused land-time versioning driver. The tag
-    # carries a plan:<bug-id> trailer (D7) — the id is the stable anchor, the
-    # slug is decoration. tag-release.sh performs the collision-retry itself.
+    # Compute + tag + push OUTSIDE the store flock (network / git tag must not hold CS).
     local tag_args=(--bump "$release" --message "Release ($release) for plan $id" --plan-label "$id")
     [[ -n "$retries" ]] && tag_args+=(--max-retries "$retries")
     local tag_out
     tag_out="$(/opt/homebrew/bin/bash "$TAG_RELEASE" "${tag_args[@]}")" || die "land: tag-release.sh failed"
-    # tag-release.sh prints TAGGED=X.Y.Z on success.
     local version="${tag_out#TAGGED=}"
     [[ "$tag_out" == TAGGED=* && -n "$version" ]] || die "land: could not read the tagged version"
 
-    # Stamp the plan→tag binding as a label, then close the plan-bug.
-    local landed_label
-    landed_label="$(/opt/homebrew/bin/bash "$LABELS" emit landed "$version")" || die "land: bad computed version '$version'"
-    with_gitbug_lock git bug bug label new "$id" "$landed_label" || die "land: stamping landed: failed"
-
-    # Hardened close (D1/R1): idempotent + timeout-guarded so a future land actually
-    # persists the close — a wedged `status close` (git-bug 0.10.1 write-deadlock)
-    # must never leave the bug `landed:`-but-open. Already-closed → no-op (a retry of
-    # a partially-applied land is safe). The close runs under the SAME store lock
-    # cmd_land already holds (main: `land) with_store_lock cmd_land`), so it is NOT
-    # re-wrapped (self-deadlock guard, D1) — the PR #75 rule (no validation/network
-    # under the lock) is preserved: only this pre-planned write runs here.
-    close_plan_bug "$id" || die "land: closing the plan-bug failed (a wedged close leaves landed:-but-open; re-run land to resume the close)"
+    with_store_lock _land_store_side "$id" "$version"
     printf 'LANDED=%s\n' "$version"
 }
 
@@ -400,15 +396,14 @@ cmd_finish_land() {
 main() {
     local sub="${1:-}"
     shift || true
-    # Each mutating subcommand runs end-to-end under one store lock (see
-    # with_store_lock): this serializes all git-bug access and is what makes the
-    # read path safe under concurrency. Usage/help take no lock — they never
-    # touch the store (and must work outside a git repo).
+    # new / phase-add / phase-status / finish-land: multi-CLI RMW under one outer
+    # with_store_lock (atomic-multi, D5). land manages its own short locks so
+    # tag-release (network) never runs under the flock.
     case "$sub" in
         new) with_store_lock cmd_new "$@" ;;
         phase-add) with_store_lock cmd_phase_add "$@" ;;
         phase-status) with_store_lock cmd_phase_status "$@" ;;
-        land) with_store_lock cmd_land "$@" ;;
+        land) cmd_land "$@" ;;
         finish-land) with_store_lock cmd_finish_land "$@" ;;
         "" | -h | --help)
             sed -n '2,70p' "$0" | sed 's/^# \{0,1\}//'

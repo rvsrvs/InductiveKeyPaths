@@ -151,32 +151,44 @@ for concurrent access: on v0.10.1 the **read** path (`git bug bug show`) BLOCKS 
 the bleve index under contention rather than failing fast, so two un-coordinated
 `plan-bug.sh` operations against one store can **deadlock** (measured ~13% of
 concurrent flips) inside a read that never returns — and a bounded retry cannot
-rescue a call that never comes back. Therefore every `plan-bug.sh` operation runs
-end-to-end under **one exclusive `flock`** on a repo-common lockfile
-(`<git-common-dir>/plan-bug-store.lock`, via `with_store_lock`): at most one plan-bug
-op touches the store at a time. `flock` is required on `PATH` (`brew install flock`)
-and releases the lock automatically when the holding process exits, so an
-interrupted or killed session cannot strand it.
+rescue a call that never comes back. Therefore every store-touching op runs under
+**one exclusive `flock`** on a repo-common lockfile
+(`<git-common-dir>/plan-bug-store.lock`, via `with_store_lock`): at most one store
+op touches git-bug at a time. `flock` is required on `PATH` (`brew install flock`).
+
+**Critical-section contract** (Plan
+`2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit`):
+
+1. Prep argv / pure work **outside** the lock.
+2. `with_store_lock` → flock → **one short CLI** (or a documented `atomic-multi` body) →
+   **release fd 9 before return** so the exclusive hold cannot leak past the function.
+3. Handle stdout/stderr/exit **outside** the lock.
+
+Optional dual metrics: `wait_ms` (time blocked acquiring the flock) and `hold_ms` (time
+holding it) via `GITBUG_CS_TRACE` / `GITBUG_CS_TRACE_FILE`. Measure with
+`bench-gitbug-cs.sh` (including `--parallel`); gate with `check-gitbug-cs-budget.sh`.
+Site inventory: `.claude/scripts/references/gitbug-store-access-inventory.md`.
 
 The safety the concurrency test demonstrates is therefore **concurrent sessions,
 serialized store access** — the sessions fire in parallel and each completes intact
 (no lost update, no partial read-modify-write, no working-tree write); they do not
-access git-bug in parallel. Flips are sub-second, so serialization is immaterial in
-practice. As defense-in-depth against a git-bug process *outside* `plan-bug.sh`
-(e.g. the lefthook ref-sync) touching the store, mutating writes additionally pass
-through the bounded `with_gitbug_lock` retry.
+access git-bug in parallel. Short CS keeps wait times low under multi-worktree load.
+As defense-in-depth against a git-bug process *outside* plan scripts (e.g. the lefthook
+ref-sync) touching the store, mutating writes additionally pass through the bounded
+`with_gitbug_lock` retry.
 
 ### Every store access routes through the shared lock (all scripts)
 
 The shared lock is no longer `plan-bug.sh`-only. Since Plan
 `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` (D5) **every**
 plan-tracking script that touches the store — `plan-resolve.sh`, `plan-project.sh`,
-`plan-import.sh`, `plan-cutover.sh`, `plan-migrate.sh`, `plan-stop-triage.sh` — sources
-`lib/gitbug-store-lock.sh` and routes its git-bug read **and** write through the one
-`with_store_lock` on `<git-common-dir>/plan-bug-store.lock`. A scattered direct
-`git bug` call from any script would defeat the lock and re-expose the deadlocking read
-path, so no script makes one. The helper never re-wraps a lock a parent already holds: a
-child re-acquiring the same `flock` self-deadlocks, so a script that runs under an
+`plan-import.sh`, `plan-cutover.sh`, `plan-migrate.sh`, `plan-stop-triage.sh`, and the
+`log-bug` `file-bug.sh` helper — sources `lib/gitbug-store-lock.sh` and routes its
+git-bug read **and** write through the one `with_store_lock` on
+`<git-common-dir>/plan-bug-store.lock`. A scattered direct `git bug` call from any
+script would defeat the lock and re-expose the deadlocking read path, so no script
+makes one. The helper never re-wraps a lock a parent already holds: a child
+re-acquiring the same `flock` self-deadlocks, so a script that runs under an
 already-held lock calls git-bug directly rather than nesting a second `with_store_lock`.
 
 ## The bleve read-path deadlock and its permanent workaround

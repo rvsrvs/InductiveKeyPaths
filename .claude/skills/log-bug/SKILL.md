@@ -30,31 +30,37 @@ File a deferred issue in git-bug. Use this whenever an agent notices something w
 
 ## Execution
 
-```bash
-# File the bug and capture its ID. Every bug command is namespaced under `git bug bug`.
-OUTPUT=$(git bug bug new -t "TITLE" -m "BODY")
-echo "$OUTPUT"
-# `git bug bug new` prints a short 7-char id (e.g. `51366d1 created`), so match {6,}.
-BUG_ID=$(echo "$OUTPUT" | grep -oE '[0-9a-f]{6,}' | head -1)
+**Never** bare-invoke `git bug` for filing — always use the locked helper (shared store flock):
 
-# Apply the label. `git bug label` alone only LISTS labels; the verb must follow `git bug bug label`.
-# Stamp kind:bug alongside so the plan/bug split stays symmetric (a plan is a kind:plan
-# bug; every real bug is kind:bug — Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, D3).
-git bug bug label new "$BUG_ID" LABEL kind:bug
+```bash
+REPO="$(git rev-parse --show-toplevel)"
+BUG_ID="$(/opt/homebrew/bin/bash "$REPO/.claude/skills/log-bug/scripts/file-bug.sh" \
+  --title "TITLE" \
+  --body "BODY" \
+  --label LABEL)"
 ```
+
+`file-bug.sh` creates the bug under `with_store_lock`, stamps `kind:bug` plus each
+`--label`, and prints the new id on stdout. Repeat `--label` for multiple labels.
 
 Report the bug ID and title to the user so it is visible in the session transcript.
 
 ## When called without /log-bug invocation
 
-Any skill that identifies out-of-scope findings may call git-bug directly:
+Any skill that identifies out-of-scope findings must use the same locked helper (not bare
+`git bug`):
 
 ```bash
-git bug bug new -t "SHORT TITLE" -m "Context: noticed during [phase/review].\n\nFile: Sources/Foo.swift:42\nIssue: <description>\nDeferred because: <reason>"
-git bug bug label new <ID_PREFIX> <LABEL> kind:bug
+REPO="$(git rev-parse --show-toplevel)"
+/opt/homebrew/bin/bash "$REPO/.claude/skills/log-bug/scripts/file-bug.sh" \
+  --title "SHORT TITLE" \
+  --body "Context: noticed during [phase/review].
+
+File: Sources/Foo.swift:42
+Issue: <description>
+Deferred because: <reason>" \
+  --label out-of-scope
 ```
 
-> **git-bug CLI note.** Every subcommand is under `git bug bug`: create with `git bug bug new`,
-> list with `git bug bug` (filter via `git bug bug status:open`), label with
-> `git bug bug label new <id> <label>` (and `… label rm` to remove). There is no `git bug add`,
-> `git bug ls`, or `git bug label add` — those forms error on this version.
+> **git-bug CLI note.** Store access goes through `file-bug.sh` / plan-tracking scripts and
+> `with_store_lock`. Agents must not raw-`git bug` plan/bug store ops outside approved scripts.
