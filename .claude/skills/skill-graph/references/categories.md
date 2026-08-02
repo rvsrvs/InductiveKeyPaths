@@ -7,8 +7,8 @@ When a new skill is added, assign it to the closest existing category — do not
 
 `skill-review` saves a focused graph for each reviewed skill at
 `.claude/skills/SKILL/graph.{mmd,md,png}`. Staleness is checked by
-`scripts/graph-stale.sh SKILL` before every review; a stale or missing graph
-is regenerated automatically.
+`scripts/graph-stale.sh SKILL`; regenerate with
+`scripts/generate-focus-graph.sh SKILL` (BFS + Mermaid + mmdc — no agent hand-roll).
 
 ## plan — Plan Lifecycle
 
@@ -72,8 +72,8 @@ Skills that coordinate multi-agent or multi-step workflows.
 | scout | Scout pattern — distil context before parallel agents |
 | parallel-agents | Fan out independent agents for breadth coverage |
 | for-each | Loop a subagent over a list of items with checkpointing |
-| skill-creator | Create, audit, or improve skill files |
-| skill-review | Review a skill for SDO compliance and quality |
+| skill-creator | Create/improve skills; owns the four quality dimensions (trade-offs) |
+| skill-review | Gate enforceable skill rules (not the four trade-off dimensions) |
 | skill-graph | Generate and render the skill invocation graph |
 | workflow-create | Author a new .claude/workflows/*.js script |
 | workflow-review | Audit a workflow script for conformance |

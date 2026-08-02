@@ -42,6 +42,32 @@ Keep SKILL.md lean. Move detailed patterns, API references, and advanced techniq
 
 ---
 
+## Quality dimensions (trade-offs)
+
+When creating or improving a skill, weigh these **four design dimensions**. They pull against
+each other: improving one often costs another. They are **judgment aids for authoring**, not
+checklist gates and not the same thing as `skill-review` thresholds.
+
+| Dimension | Question | Typical tension |
+|---|---|---|
+| **Discoverability** | Will the agent select this skill for the right user intents? | Richer triggers vs. description bloat and false positives |
+| **Usability** | Can an agent follow the skill and complete the task correctly? | More guidance vs. noise and conflicting instructions |
+| **Token efficiency** | How much context does each progressive-disclosure level cost? | Completeness vs. a lean body and deferred references |
+| **Improvability** | Can the skill evolve without rewrites or mechanism stuck in prose? | Flexible prose vs. scripts/workflows that hard-code a path |
+
+Examples of the trade-off (not rules):
+
+- Extra trigger phrases raise **discoverability** but can spend **token efficiency** in always-loaded metadata and invite false activations.
+- Worked examples raise **usability** but cost **token efficiency** and can freeze bad patterns, hurting **improvability**.
+- Extracting steps to `scripts/` can raise **token efficiency** and **improvability** while reducing in-prose **usability** if the agent still needs judgment the script cannot encode.
+
+**Enforceable rules** (structure, SDO form, body style, body content, resource focus & altitude,
+workflow shape, complexity/scriptability) do **not** trade off. They are conformance checks in
+`skill-review` → `references/criteria.md`. After drafting, run `/skill-review` against those
+rules. Do not call the rule families "the four dimensions."
+
+---
+
 ## The SDO Rule — Description Field is Triggering Conditions Only
 
 **This is the most important quality rule.** When a `description:` field summarizes the skill's workflow, agents follow the description instead of reading the full SKILL.md body. A description that says "dispatches subagent per task with code review between tasks" caused an agent to do ONE review even though the skill clearly showed TWO stages. Changing the description to just the triggering condition fixed it.
@@ -120,44 +146,48 @@ You must validate settings.
 
 **Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `coding-standards` → `references/context/01-ContextEngineering.md` §18.6.
 
-**User pauses / `AskUserQuestion`:** If the skill interviews or asks the user anything, it **must**
-use **User-question UX** — one question at a time; labelled options; mark **(Recommended)**;
-always **Other**; multi-step includes **← Back** / Cancel. Never free-form multi-question
-batches. Cite `coding-standards` → `references/context/03-UserQuestionUX.md`. Map Claude Code
-`AskUserQuestion`, CLI/chat option lists, and Xcode/GUI pickers per that reference.
-
 ### Step 5 — Validate
 
-Checklist before finalising:
+Two passes before finalising. Do not merge them into one "quality score."
+
+**A. Design dimensions (trade-offs)** — re-read the four dimensions above. State which
+trade-offs were accepted (e.g. "lean body over exhaustive examples"). No checklist boxes;
+this is judgment.
+
+**B. Enforceable rules (conformance)** — these are binary/threshold checks. Full thresholds
+and severity live in `skill-review` → `references/criteria.md`; run `/skill-review` for the
+gate. Quick author checklist:
 
 **Structure:**
 
 - [ ] `SKILL.md` exists with valid YAML frontmatter (`name`, `description`)
-- [ ] All referenced files exist
+- [ ] All referenced files exist; every bundled resource is referenced in SKILL.md
 
-**Description quality (SDO):**
+**Description (SDO):**
 
 - [ ] Third person ("This skill should be used when…")
 - [ ] Triggering conditions only — no workflow summary, no capability list
 - [ ] No nuance clauses ("Do NOT use when…")
 - [ ] Under 500 characters
 
-**Body quality:**
+**Body style & content:**
 
 - [ ] Imperative/infinitive form throughout
-- [ ] Under 2,000 words (3,000 max)
-- [ ] Detailed content in `references/`, not SKILL.md
-- [ ] Every bundled resource is referenced in SKILL.md
-- [ ] Repeatable-process: any step that must run identically every invocation is in a script or CLI call, not prose (see **Repeatable-process principle** in `CLAUDE.md` for the canonical statement)
-- [ ] Any user pause / interview uses User-question UX (`03-UserQuestionUX.md`) — not free-form multi-question batches
+- [ ] Under 2,000 words (3,000 max); detailed content in `references/`, not SKILL.md
+- [ ] Repeatable-process: any step that must run identically every invocation is in a script or CLI call, not prose (see **Repeatable-process principle** in `CLAUDE.md`)
+
+**Resource focus, workflow shape, complexity** — covered by `/skill-review` (single-concern
+resources, graphy-ness → `workflow-promote`, scriptability → `script-extract`).
 
 ### Step 6 — Iterate
 
-Use the skill on real tasks, notice struggles, improve. Common fixes:
+Use the skill on real tasks, notice struggles, improve. Common fixes (map each to a
+dimension when possible):
 
-- Strengthen trigger phrases in description
-- Move long sections from SKILL.md to `references/`
-- Remove nuance clauses; restructure as conditionals instead
+- Strengthen trigger phrases in description (**discoverability**)
+- Move long sections from SKILL.md to `references/` (**token efficiency**, **improvability**)
+- Remove nuance clauses; restructure as conditionals instead (**usability**, SDO rule)
+- Re-run `/skill-review` after material edits (**enforceable rules**)
 
 ---
 
@@ -177,7 +207,7 @@ the built-in over writing another skill, mirroring the anti-proliferation intent
 
 **Loop-creation checklist.** Once a new loop is warranted, work these five steps:
 
-1. Identify the most frequent manual follow-up you keep re-running.
+1. Identify the most frequent manual follow-up that keeps being re-run.
 2. Try the built-in `/verify` first — write a new skill only if it does not cover the check.
 3. Write the check procedure in plain English.
 4. Implement it via this skill (`skill-creator`) or a hand-authored `SKILL.md`.
@@ -205,3 +235,4 @@ See `references/failure-type-matching.md` for the failure-type matching table, w
 
 - **`references/sdo.md`** — Full SDO examples and character budget guidance
 - **`references/failure-type-matching.md`** — The failure-type/guidance-form matching table
+- **`skill-review`** → `references/criteria.md` — Enforceable rule families and thresholds (not the four quality dimensions)

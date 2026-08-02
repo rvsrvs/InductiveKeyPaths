@@ -142,7 +142,7 @@ not skip the gate:
 |---|---|
 | `BuildProject` | `swift build` (clean build = zero warnings) |
 | `XcodeRefreshCodeIssuesInFile` | targeted `swift build --target …` or full `swift build` |
-| `AskUserQuestion` | **User-question UX** (HARD): one question at a time; labelled options; mark **(Recommended)**; always **Other**; multi-step interviews include **← Back** / Cancel. Claude Code → native `AskUserQuestion`; CLI/Grok → same option list in chat; Xcode/GUI → host picker if available. Never free-form multi-question batches. Canonical: `coding-standards` → `references/context/03-UserQuestionUX.md` |
+| `AskUserQuestion` | ask the user in chat |
 | `Task` / scout subagent | your tool's subagent mechanism |
 
 ---
@@ -203,8 +203,8 @@ Skills grouped by category (canonical groupings in
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
 | `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
 | `for-each` | Process a list one item at a time with fail-fast/resume |
-| `skill-creator` | Create, update, or audit a skill; improve a skill description |
-| `skill-review` | Review a skill for SDO compliance and quality |
+| `skill-creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
+| `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
 | `workflow-create` | Scaffold a new `.claude/workflows/*.js` orchestration script |
@@ -221,7 +221,7 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 |---|---|
 | `plan-implement` | Run all remaining phases of a plan unattended with a per-phase review gate |
 | `plan-review` | Deep plan review — fan four evaluation dimensions out in parallel, adversarially verify each Must-fix, synthesize a verdict |
-| `skill-review` | Deep skill review — compute signals, fan each review dimension out to its own agent, synthesize a verdict |
+| `skill-review` | Deep skill review — compute signals, fan each enforceable rule family out to its own agent, synthesize a verdict |
 | `wiki-audit` | Audit the whole wiki vault against `wiki-standards` — one verifier per page in parallel, then a structural assessment (report-only) |
 
 ### util — Utilities
@@ -235,7 +235,7 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
 | `wiki-standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |
-| `wiki-ingest` | Ingest a URL/file/note into the wiki/forest (classifier + staging write path), or import notes |
+| `wiki-ingest` | Ingest a URL/file/note into the wiki, or import existing notes into it |
 | `wiki-query` | Answer a question from wiki knowledge via two-stage hub-index routing |
 | `wiki-lint` | Lint, prune, health-check, or report status of the wiki |
 | `wiki-maintenance` | Publish/push the wiki to GitHub; sync GitHub root hyphen slugs |

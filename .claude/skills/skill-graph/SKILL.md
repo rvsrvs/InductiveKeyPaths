@@ -10,6 +10,13 @@ allowed-tools: [Bash, Read, Write, Edit]
 Scans all project skills, discovers invocation relationships by grepping skill files, then
 generates and renders a Mermaid flowchart of the complete skill dependency graph.
 
+Does **not** score skill quality. Vocabulary for skill quality (owned elsewhere):
+
+- **Four quality dimensions** (trade-offs) — discoverability, usability, token efficiency,
+  improvability — `skill-creator`
+- **Enforceable rules** — structure, SDO, body style, body content, interface over examples,
+  resources, workflow shape, complexity, verification-trigger — `skill-review`
+
 ## Invocation
 
 ```text
@@ -18,11 +25,24 @@ generates and renders a Mermaid flowchart of the complete skill dependency graph
 /skill-graph --output path/to/output.md  # override default output path
 ```
 
+**Local focus graph (skill-review post-step / single-skill refresh):** do not reimplement
+Steps 2–6 in ad-hoc bash — run the script:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/generate-focus-graph.sh" <SKILL>
+# writes .claude/skills/<SKILL>/graph.{mmd,md,png}; prints FOCUS/NODES/EDGES/CURRENT
+```
+
+Staleness only: `scripts/graph-stale.sh <SKILL>` → `MISSING` | `STALE:…` | `CURRENT`.
+
 ## Parse Arguments
 
 Extract from `$ARGUMENTS`:
 
-- `--focus SKILL` — if provided, only include SKILL and all skills it transitively invokes
+- `--focus SKILL` — if provided, only include SKILL and all skills it transitively invokes.
+  For the **default local path** (`.claude/skills/<SKILL>/graph.md`), prefer
+  `scripts/generate-focus-graph.sh` over re-walking Steps 2–6 by hand.
 - `--output PATH` — output path (default: `.claude/skills/skill-graph/references/skill-graph.md`)
 
 ---

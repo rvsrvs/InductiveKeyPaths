@@ -1,8 +1,10 @@
 #!/opt/homebrew/bin/bash
 # Emit deterministic skill-review signals for one skill as KEY=VALUE lines.
-# The judgment dimensions in references/criteria.md consume these objective facts;
+# The enforceable rule families in references/criteria.md consume these objective facts;
 # an agent applies the thresholds and judges only the ambiguous residue. This is the
 # script-review pattern (objective gate, then LLM pass) applied to skill review itself.
+# Not the four quality dimensions (discoverability / usability / token efficiency /
+# improvability) — those are authoring trade-offs in skill-creator, not signal keys.
 #
 # Argument: a bare skill name or a path to the skill directory or its SKILL.md.
 set -euo pipefail
@@ -107,11 +109,26 @@ max_table=$(printf '%s\n' "$body" | awk '
     END{ if(max>2) print max-2; else print 0 }') # data rows, minus header + separator
 echo "MAX_TABLE_ROWS=$max_table"
 
-sections_over=$(printf '%s\n' "$body_nocode" | awk '
-    /^#{1,6} /{ if(w>300)c++; w=0; next }
+# Count and name sections over 300 words (heading text, comma-separated).
+sections_over_data=$(printf '%s\n' "$body_nocode" | awk '
+    function flush() {
+        if (title != "" && w > 300) {
+            c++
+            # strip leading hashes and spaces from title for the name list
+            t = title
+            sub(/^#+[[:space:]]*/, "", t)
+            gsub(/,/, ";", t) # keep names list comma-safe
+            if (names != "") names = names ","
+            names = names t
+        }
+    }
+    /^#{1,6} /{ flush(); title=$0; w=0; next }
     { n=split($0,a," "); w+=n }
-    END{ if(w>300)c++; print c+0 }')
+    END{ flush(); print c+0 "\t" names }')
+sections_over=${sections_over_data%%$'\t'*}
+sections_over_names=${sections_over_data#*$'\t'}
 echo "SECTIONS_OVER_300_WORDS=$sections_over"
+echo "SECTIONS_OVER_300_NAMES=${sections_over_names:-}"
 
 # --- Body content: repeatable-process (scriptability) ----------------------
 # Shell fenced blocks and the command lines inside them: prose that reruns
@@ -215,14 +232,29 @@ if command -v vale >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
     vale_sev() { printf '%s' "$vjson" | jq --arg s "$1" '[.[][] | select(.Severity==$s)] | length' 2>/dev/null || echo 0; }
     vale_chk() { printf '%s' "$vjson" | jq --arg c "$1" '[.[][] | select(.Check==$c)] | length' 2>/dev/null || echo 0; }
     echo "VALE_AVAILABLE=yes"
-    echo "VALE_ERRORS=$(vale_sev error)"
-    echo "VALE_WARNINGS=$(vale_sev warning)"
+    ve=$(vale_sev error)
+    vw=$(vale_sev warning)
+    echo "VALE_ERRORS=$ve"
+    echo "VALE_WARNINGS=$vw"
     echo "VALE_SUGGESTIONS=$(vale_sev suggestion)"
     echo "VALE_IMPERATIVE=$(vale_chk InductiveKeyPath.Imperative)"
     echo "VALE_FILLER=$(vale_chk InductiveKeyPath.Filler)"
     echo "VALE_LEADINS=$(vale_chk InductiveKeyPath.LeadIns)"
     echo "VALE_AMBIGUOUSREFS=$(vale_chk InductiveKeyPath.AmbiguousRefs)"
     echo "VALE_TERMINOLOGY=$(vale_chk InductiveKeyPath.Terminology)"
+    # When errors or warnings are non-zero, emit path:line:check:message detail lines
+    # so agents need not re-run vale (P1). Cap at 20 lines.
+    if [[ "${ve:-0}" -gt 0 || "${vw:-0}" -gt 0 ]]; then
+        printf '%s' "$vjson" | jq -r '
+            to_entries[]
+            | .key as $path
+            | .value[]
+            | select(.Severity=="error" or .Severity=="warning")
+            | "\($path):\(.Line):\(.Check):\(.Message)"
+        ' 2>/dev/null | head -20 | while IFS= read -r detail; do
+            echo "VALE_DETAIL=$detail"
+        done
+    fi
 else
     echo "VALE_AVAILABLE=no"
 fi

@@ -25,11 +25,9 @@ If there are no commits ahead of origin, report "Nothing to push" and stop.
 
 ## Step 2 — Main-branch guard
 
-If the current branch is `main` or `master`, **stop** and confirm via **User-question UX**
-(`coding-standards` → `references/context/03-UserQuestionUX.md`): options
-**Abort — do not push (Recommended)** / **Push to main/master (I understand)** / **Other**.
-Do not push to main/master without explicit confirmation in this invocation. A previous
-approval does not carry forward.
+If the current branch is `main` or `master`, **stop and ask the user to confirm** before
+proceeding. Do not push to main/master without explicit confirmation in this invocation.
+A previous approval does not carry forward.
 
 ---
 
@@ -116,36 +114,12 @@ Abort and report on any failure. Do not push a broken state.
 
 ## Step 7 — Push
 
-### Normal push (default)
-
 ```bash
 git push origin $(git rev-parse --abbrev-ref HEAD)
 ```
 
-### Force-with-lease — `wt/*` only, after intentional history rewrite
-
-Do **not** use `--force` or `--force-with-lease` by default.
-
-**Allowed only when all of the following hold:**
-
-1. Current branch matches `wt/*` (worktree branch — **never** `master` / `main`).
-2. History was **intentionally** rewritten (e.g. rebased onto `origin/master`, or
-   `recover-worktree-branch.sh` reset+cherry-pick after a messy rebase).
-3. The caller **explicitly** asked to push / continue the land path after that rewrite
-   (this invocation — a prior approval does not carry forward).
-4. Divergence shows **behind > 0** against `origin/<branch>` *or* the tip is a pure
-   replay of commits that already exist as different SHAs on the remote.
-
-Then:
-
-```bash
-git push --force-with-lease origin "$(git rev-parse --abbrev-ref HEAD)"
-```
-
-Prefer `recover-worktree-branch.sh --push-force-with-lease` when the recovery script
-performed the reset+cherry-pick — one mechanical path instead of free-hand force.
-
-**Hard stop:** any force push targeting `master` / `main` — never.
+Do not use `--force` or `--force-with-lease` unless the caller explicitly requested it
+and the target branch is not main/master.
 
 ---
 
@@ -167,23 +141,7 @@ git log --oneline origin/$(git rev-parse --abbrev-ref HEAD) -5
 
 Verify the pushed commits appear in the remote log. Report the pushed SHA(s).
 
-**Worktree branches (`wt/*`):** After confirming the push, remind the user to open a PR to
-`master` via `/gh-pr-create` when the work is ready to land.
-
-**Messy rebase recovery (not a normal push):** If the branch tip is wrong after a botched
-rebase (mislabeled commits, lost work still in reflog), do **not** invent a free-hand
-`reset --hard` sequence in chat. Use:
-
-```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/recover-worktree-branch.sh" \
-    --cherry-pick <sha> \
-    [--reflog-grep 'gate plan-final'] \
-    [--dry-run] \
-    [--push-force-with-lease]
-```
-
-That script resets onto `origin/master`, cherry-picks the given commits, and optionally
-force-with-lease pushes — only on `wt/*`, only with a clean tree.
+**Worktree branches (`wt/*`):** After confirming the push, remind the user to open a PR to `master` via `/gh-pr-create` when the work is ready to land.
 
 ---
 

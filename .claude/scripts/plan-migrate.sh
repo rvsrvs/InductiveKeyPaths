@@ -286,29 +286,16 @@ cmd_status() {
 
 # --- the verified migration loop --------------------------------------------
 
-# resume_log_append <path|empty> <KIND> <slug> — append a timestamped progress line
-# for land-cutover classification and operator resume (D2 resume-log).
-resume_log_append() {
-    local path="${1:-}" kind="$2" slug="$3" ts
-    [[ -n "$path" ]] || return 0
-    ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    printf '%s %s %s\n' "$ts" "$kind" "$slug" >>"$path"
-}
-
 cmd_migrate() {
-    local secs="$CUTOVER_PLAN_TIMEOUT" resume_log=""
+    local secs="$CUTOVER_PLAN_TIMEOUT"
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --timeout) secs="${2:-}" && shift 2 ;;
-            --resume-log) resume_log="${2:-}" && shift 2 ;;
             *) die "migrate: unknown argument '$1'" ;;
         esac
     done
     [[ "$secs" =~ ^[0-9]+$ ]] || die "migrate: --timeout must be a whole number of seconds (got '$secs')"
     gitbug_available || die "git-bug not available — cannot migrate the store"
-    if [[ -n "$resume_log" ]]; then
-        : >"$resume_log" || die "migrate: cannot write resume-log '$resume_log'"
-    fi
 
     local files=() f slug already import_rc verify_rc route
     while IFS= read -r f; do
@@ -318,7 +305,6 @@ cmd_migrate() {
 
     local total=${#files[@]} done_n=0 skip_n=0
     echo "# verified migration: ${total} plan file(s), per-plan timeout=${secs}s"
-    [[ -n "$resume_log" ]] && echo "# resume-log: $resume_log"
     for f in "${files[@]}"; do
         slug="$(basename "$f" .md)"
 
@@ -344,24 +330,19 @@ cmd_migrate() {
         case "$route" in
             skip)
                 echo "SKIP ${slug} (already verified SOURCE=gitbug)"
-                resume_log_append "$resume_log" SKIP "$slug"
                 skip_n=$((skip_n + 1))
                 ;;
             advance)
                 echo "MIGRATE ${slug} (imported + verified SOURCE=gitbug)"
-                resume_log_append "$resume_log" MIGRATE "$slug"
                 done_n=$((done_n + 1))
                 ;;
             stop)
                 # FAIL-FAST (D1): STOP and NAME the wedged plan; do not continue.
                 if [[ "$import_rc" -eq 124 ]]; then
-                    resume_log_append "$resume_log" WEDGED "$slug"
                     die "migrate: WEDGED on '${slug}' — import timed out after ${secs}s (git-bug 0.10.1 deadlock, aa5d54f). Re-run to resume; verified plans are skipped."
                 elif [[ "$import_rc" -ne 0 ]]; then
-                    resume_log_append "$resume_log" FAILED "$slug"
                     die "migrate: FAILED on '${slug}' (import exit ${import_rc}). Re-run to resume from this plan."
                 else
-                    resume_log_append "$resume_log" FAILED "$slug"
                     die "migrate: FAILED on '${slug}' (verify did not hold — see the 'verify:' reason above). Re-run to resume from this plan."
                 fi
                 ;;
@@ -377,7 +358,7 @@ main() {
             shift
             cmd_status "$@"
             ;;
-        --timeout | --resume-log | "")
+        --timeout | "")
             cmd_migrate "$@"
             ;;
         -h | --help)
@@ -385,7 +366,7 @@ main() {
             exit 1
             ;;
         *)
-            die "unknown subcommand '$sub' (expected: [--timeout <secs>] [--resume-log <path>] | --status)"
+            die "unknown subcommand '$sub' (expected: [--timeout <secs>] | --status)"
             ;;
     esac
 }

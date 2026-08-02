@@ -30,18 +30,17 @@ gh auth status
 
 If this fails, stop: "GitHub CLI is not authenticated. Run `gh auth login` and try again."
 
-Land ops must run as the non-admin bot. **Do not** free-hand `gh auth switch` in chat —
-use the restore-safe wrapper (it switches to the bot, runs the command, restores the previous
-account on EXIT):
+Then assert the active identity is the non-admin bot (it must not be able to reach `master`):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/with-bot-identity.sh" -- \
-  bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
 ```
 
-`assert-bot-identity.sh` still HALTs if the bot cannot be activated or is admin. **Auth and
-signing use the same key** (`BOT_SIGNING_KEY` defaults to `~/.ssh/rvsrvs-reduced` — not a
-separate `*-signing` path; see `assert-bot-identity.sh`).
+If it HALTs, stop and report — an admin identity could bypass the `master` ruleset, or the
+bot's SSH key is missing/unusable (the script configures repo-local SSH signing after identity
+passes; the `master` ruleset requires verified signatures). **Auth and signing use the same
+key** (`BOT_SIGNING_KEY` defaults to `~/.ssh/rvsrvs-reduced` — not a separate `*-signing` path;
+see `assert-bot-identity.sh`).
 
 ---
 
@@ -60,42 +59,51 @@ This is where Claude's landing responsibility ends. Report:
 
 > Review clean → **ready for your merge.** PR: <url>.
 > Claude does not merge and does not push to `master` — merging is the maintainer's action.
-> After you squash-merge, tell me "merged" and I will run `post-merge.sh --pr <n>` (Step 4):
-> plan-final lands get `tag-after-merge`; ordinary merges get `NO_TAG=true` (no version invent).
+> After you squash-merge, tell me "merged" and I will run `plan-tag-on-merge.sh` (Step 4) to
+> push only the annotated tag ref on the merge commit and run post-merge INDEX fill
+> (`plan-index-fill-on-land.sh` → optional `index-fill/*` correction PR).
 
 Then **stop**. Do not merge. Do not push. Wait to be told the merge is done.
 
 ---
 
-## Step 4 — After the maintainer merges: classify, then tag only if plan-final
+## Step 4 — After the maintainer merges: push the tag ref (bot)
 
 Run this **only when told the merge is done** — the bot does not poll GitHub autonomously
-(design spec §6). **Do not** always tag. **One router** decides plan-final vs ordinary merge:
+(design spec §6). It verifies the merge, asserts the actual version matches the prospective one
+baked into the squash, pushes **only** the annotated tag ref, and ignites the store:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/post-merge.sh" \
-    --pr <n>
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
+    --plan <PLAN_LABEL> --prospective <X.Y.Z>
 ```
 
-`post-merge.sh`:
+`<PLAN_LABEL>` and `<X.Y.Z>` are the values `plan-land-prep.sh` emitted during PR preparation
+(`PLAN_LABEL=` and `PROSPECTIVE_VERSION=`) — resolved explicitly, never parsed from the PR title
+(invariant I5). The script:
 
-| `CLASS` | Meaning | Action |
-|---|---|---|
-| `PLAN_FINAL` | PR title is `Plan <label> · Phase <N> — land <X.Y.Z>` (land-prep form) | Calls `tag-after-merge.sh` with extracted label + version |
-| `NON_PLAN` | Ordinary merge (skills, docs, gates, …) | Prints `NO_TAG=true` / `STATUS=no-tag-ordinary-merge` and **exits 0** — do not invent a version |
+- verifies the PR is `MERGED` (`gh pr view --json state,mergeCommit`) and captures the merge
+  commit SHA; HALTs if not merged;
+- recomputes the **actual** version (`next-version.sh`, max origin tag + declared bump) and
+  **asserts `actual == prospective`**;
+- on a match: pushes the annotated tag ref via `tag-release.sh` (collision retry + `plan:`
+  trailer) onto the merge commit, **asserts the tag points at `MERGE_COMMIT` and is an
+  ancestor of `origin/master`** (else deletes the tag and HALTs — `14a41a0`), then runs
+  `plan-cutover.sh` (store ignition) and **`plan-index-fill-on-land.sh`** (single-row INDEX
+  fill + optional `index-fill/<plan>-<version>` correction PR — never a `master` push). It
+  emits `TAGGED=<X.Y.Z>` and `STATUS=tagged`;
+- on **drift** (`STATUS=drift-correction`, `DRIFT=true` — a parallel plan-final landed between
+  prep and tag): it does **not** push `master`. It still tags the actual version, prepares a
+  `correction/<plan>-<version>` branch for the corrected `Landed:` header, and still runs
+  index-fill for the actual version. Push correction / index-fill branches as PRs — see the
+  reconcile note below.
 
-**Recovery** (land-prep skipped but tag still needed): pass explicit values (never invent silently):
+A tag ref targets `refs/tags/*`, never `refs/heads/master`, so the `master` ruleset permits it
+without any `master` write (invariant I6). Confirm the tag on origin:
 
 ```bash
-bash …/post-merge.sh --pr <n> --plan <PLAN_LABEL> --prospective <X.Y.Z>
+git ls-remote --tags origin | grep <X.Y.Z>
 ```
-
-`<PLAN_LABEL>` / `<X.Y.Z>` from land-prep when available (invariant I5: do not free-parse
-unrelated titles). Prefer title match when the PR was created correctly after land-prep.
-
-`tag-after-merge.sh` (only when plan-final) runs under `with-bot-identity.sh` →
-`plan-tag-on-merge.sh` (tag + store path + INDEX fill). Confirm: `TAGGED=`, `TAG_ON_ORIGIN=`,
-`INDEX_FILL_PR=`, `OPEN_BUGS=` — or for non-plan: `NO_TAG=true` only.
 
 ---
 

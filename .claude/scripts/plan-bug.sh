@@ -2,7 +2,7 @@
 # when: you must MUTATE plan/phase state in the git-bug CRDT DAG — create a plan-bug, add a
 #   phase node, flip a phase's status label, or run the land op — rather than reading it
 #   (plan-project.sh is the read path).
-# usage: plan-bug.sh {new|phase-add|phase-status|land|finish-land|retire} [args…]
+# usage: plan-bug.sh {new|phase-add|phase-status|land|finish-land} [args…]   (all writes run under the store flock)
 # approved: yes
 # plan-bug.sh — the WRITE path over git-bug for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 2).
@@ -17,10 +17,8 @@
 #   phase-status — flip a phase's status label (pure label op, per-phase)
 #   land         — compute + tag the release, stamp landed:, close the bug
 #   finish-land  — stamp landed:<version> (if missing) + close the bug (no tag push)
-#   retire       — strip slug: + kind:plan from a polluted plan-bug, stamp kind:bug
-#                  + retired:<reason> so a fresh import can rebind the slug (D4)
 #
-# All six are deterministic mechanism (the Repeatable-process principle): the
+# All five are deterministic mechanism (the Repeatable-process principle): the
 # label/header grammar is delegated to plan-labels.sh, and version computation
 # to next-version.sh / tag-release.sh — this script owns only the git-bug
 # orchestration, never a second copy of a grammar or the versioning rule.
@@ -71,12 +69,6 @@
 #         the same timeout-guarded close_plan_bug path as `land`. Does NOT tag or
 #         push — plan-tag-on-merge.sh already pushed the annotated tag. Idempotent:
 #         already-landed + already-closed is a no-op success.
-#
-#   plan-bug.sh retire --slug <YYYY-MM-DD-kebab> [--reason <kebab>]
-#       → finds the bug with slug:<slug>, removes slug: and kind:plan, adds
-#         kind:bug and retired:<reason> (default dual-node-import-pollution).
-#         Comments are immutable in git-bug — retire enables a clean re-import
-#         under a new bug id. Prints RETIRED=<id>.
 #
 # Exit: 0 on success; 1 on bad arguments or a failed git-bug / version step.
 
@@ -405,50 +397,6 @@ cmd_finish_land() {
     fi
 }
 
-# --- retire -----------------------------------------------------------------
-# Strip slug: + kind:plan so a fresh plan-import can rebind the slug (immutable
-# phase comments cannot be deleted in git-bug). Stamps kind:bug + retired:<reason>.
-cmd_retire() {
-    local slug="" reason="dual-node-import-pollution"
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            --slug) slug="${2:-}" && shift 2 ;;
-            --reason) reason="${2:-}" && shift 2 ;;
-            *) die "retire: unknown argument '$1'" ;;
-        esac
-    done
-    [[ -n "$slug" ]] || die "retire: --slug is required"
-    [[ "$reason" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] ||
-        die "retire: --reason must be a kebab token (got '$reason')"
-
-    local slug_label id
-    slug_label="$(/opt/homebrew/bin/bash "$LABELS" emit slug "$slug")" ||
-        die "retire: bad slug '$slug'"
-    id="$(git bug bug --format json |
-        jq -r --arg s "$slug_label" \
-            'map(select(any(.labels[]?; . == $s))) | .[].id' | head -n1)"
-    [[ -n "$id" ]] || die "retire: no bug with $slug_label"
-
-    # Remove slug and kind:plan (idempotent if already gone).
-    with_gitbug_lock git bug bug label rm "$id" "$slug_label" 2>/dev/null || true
-    with_gitbug_lock git bug bug label rm "$id" "kind:plan" 2>/dev/null || true
-    # Ensure kind:bug so the bug remains in the defect enumeration, not as a plan.
-    if ! git bug bug show "$id" --format json |
-        jq -e 'any(.labels[]?; . == "kind:bug")' >/dev/null 2>&1; then
-        with_gitbug_lock git bug bug label new "$id" "kind:bug" ||
-            die "retire: adding kind:bug failed"
-    fi
-    local retired_label="retired:${reason}"
-    if ! git bug bug show "$id" --format json |
-        jq -e --arg r "$retired_label" 'any(.labels[]?; . == $r)' >/dev/null 2>&1; then
-        with_gitbug_lock git bug bug label new "$id" "$retired_label" ||
-            die "retire: adding $retired_label failed"
-    fi
-    printf 'RETIRED=%s\n' "$id"
-    printf 'SLUG=%s\n' "$slug"
-    printf 'REASON=%s\n' "$reason"
-}
-
 main() {
     local sub="${1:-}"
     shift || true
@@ -462,13 +410,12 @@ main() {
         phase-status) with_store_lock cmd_phase_status "$@" ;;
         land) with_store_lock cmd_land "$@" ;;
         finish-land) with_store_lock cmd_finish_land "$@" ;;
-        retire) with_store_lock cmd_retire "$@" ;;
         "" | -h | --help)
-            sed -n '2,80p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,70p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
         *)
-            die "unknown subcommand '$sub' (expected: new|phase-add|phase-status|land|finish-land|retire)"
+            die "unknown subcommand '$sub' (expected: new|phase-add|phase-status|land|finish-land)"
             ;;
     esac
 }

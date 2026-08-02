@@ -1,4 +1,4 @@
-# Plan N — Title
+# <!-- Title — human title; file is plans/<YYYY-MM-DD-kebab-slug>.md -->
 
 > **Release:** <kind>
 > **Landed:** _assigned at land_
@@ -7,11 +7,11 @@
 
 ## Overview
 
-<!-- One paragraph: what this plan delivers and why it matters in the optics hierarchy. -->
+<!-- One paragraph: what this plan delivers and why it matters. -->
 
 ### Delivered vs. deferred
 
-| | Plan N-1 state | Plan N end state |
+| | Prior plan end state | This plan end state |
 |---|---|---|
 | Lenses | <!-- describe --> | <!-- describe --> |
 | Prisms | <!-- describe --> | <!-- describe --> |
@@ -20,7 +20,7 @@
 
 ### Unchanged behaviors
 
-<!-- Explicit regression contract: list existing types, operators, and call-sites that must be byte-for-byte identical after this plan. -->
+<!-- Explicit regression contract: list existing types, operators, and call-sites that must remain unchanged after this plan. -->
 
 ---
 
@@ -56,12 +56,12 @@
 
 | # | Title | Delivers |
 |---|---|---|
-| 0 | Housekeeping | <!-- if needed --> |
+| 0 | Housekeeping | <!-- if needed; omit row if no Phase 0 --> |
 | 1 | <!-- title --> | <!-- one-line --> |
 | 2 | <!-- title --> | <!-- one-line --> |
 | … | | |
 | N-1 | Exports, Docs, CHANGELOG | Public API, DocC, Vision.md corrections, skills, CHANGELOG |
-| N | Commit & Tag | `0.N.0` annotated tag |
+| N | Commit & Tag | Plan commit; release kind recorded; **version tag at land** |
 
 ---
 
@@ -96,22 +96,22 @@
 
 ### Goal
 
-Commit any files left over from Plan N-1 and correct the `0.(N-1).0` tag if necessary.
+Commit leftover work from the prior plan and leave a clean tree before Phase 1.
 
 ### Prerequisites
 
-Plan N-1 Phase N-1 (Commit & Tag) complete `[x]`.
+Prior plan's final phase checklist complete `[x]` (or none if first plan on branch).
 
 ### Steps
 
 1. Run `git status` — list all modified/untracked files.
-2. Stage and commit them: `Plan N · Phase 0 — Housekeeping`.
-3. Verify `git describe --tags HEAD` returns `0.(N-1).0`. Re-tag if not.
+2. Stage and commit them with a phase-0 message naming this plan's **label** (date-slug), not a version.
+3. Confirm the working tree is clean. Do **not** create a release tag here.
 
 ### Checklist
 
 - [ ] Working tree clean after commit
-- [ ] `git describe --tags HEAD` == `0.(N-1).0`
+- [ ] No annotated release tag created in this phase (tags are assigned at land)
 
 ---
 
@@ -123,12 +123,12 @@ Plan N-1 Phase N-1 (Commit & Tag) complete `[x]`.
 
 ### Interfaces
 
-- **Consumes:** <!-- exact type/protocol/operator names from prior phases this phase depends on; "none" if first phase -->
-- **Produces:** <!-- exact type/protocol/operator names this phase introduces for later phases to use -->
+- **Consumes:** <!-- exact type/protocol/operator names from prior phases; "none" if first phase -->
+- **Produces:** <!-- exact type/protocol/operator names this phase introduces -->
 
 ### Prerequisites
 
-Phase 0 checklist all `[x]` (or Plan N-1 Phase N-1 if no Phase 0).
+Phase 0 checklist all `[x]` (or prior plan final phase if no Phase 0).
 
 ### Steps
 
@@ -146,7 +146,7 @@ Phase 0 checklist all `[x]` (or Plan N-1 Phase N-1 if no Phase 0).
 
 - [ ] <!-- specific deliverable 1 -->
 - [ ] <!-- specific deliverable 2 -->
-- [ ] Verified by — <!-- optional (advisory, Plan 3.4 D4): name the executable reference that checks this phase's acceptance property — a `law-verify` case, snapshot suite, or `Vision.md` example function — instead of restating the property in prose. Omit the line when no testable property applies. See coding-standards references/context/01-ContextEngineering.md §18.5. -->
+- [ ] Verified by — <!-- optional (advisory, Plan 3.4 D4): name the executable reference that checks this phase's acceptance property — a `law-verify` case, snapshot suite, or `Vision.md` example function. Omit when no testable property applies. -->
 - [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
 - [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
 - [ ] `swiftformat .` run; reformatted files staged
@@ -169,24 +169,24 @@ Phase N-2 checklist all `[x]`.
 
 1. Audit `Sources/` — add `public` to any type/member that belongs in the public API.
 2. Add/update DocC documentation comments on all new public symbols.
-3. Fix any Vision.md inconsistencies introduced by this plan (e.g., namespace name changes).
+3. Fix any Vision.md inconsistencies introduced by this plan.
 4. Create or update any skills introduced by this plan; invoke `skill-creator` for each.
 5. Run `/context-review`; resolve all Must-fix items before proceeding.
    - CLAUDE.md must remain a map (≤ 100 lines, no duplicated skill procedures).
    - All skill `description:` fields must be WHEN-only, third person, ≤ 500 chars.
 6. Remove any stale skill references from CLAUDE.md.
 7. Add a CHANGELOG entry for each phase completed in this plan.
-8. Update the Evolution series progress table in CHANGELOG.md.
+8. Update the Evolution series progress table in CHANGELOG.md if applicable.
 
 ### Checklist
 
 - [ ] All new public symbols have DocC comments
-- [ ] Vision.md reflects current API (no stale type names or namespace names)
+- [ ] Vision.md reflects current API (no stale type or namespace names)
 - [ ] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] Stale skill references removed from CLAUDE.md
 - [ ] CHANGELOG entries added for all phases
-- [ ] Evolution table updated
+- [ ] Evolution table updated if applicable
 - [ ] `swiftformat .` run; reformatted files staged
 - [ ] `swiftlint` reports zero violations
 - [ ] `code-review` skill (low effort) run; violations fixed
@@ -197,7 +197,9 @@ Phase N-2 checklist all `[x]`.
 
 ### Goal
 
-Create the `0.N.0` release commit and annotated tag.
+Create the plan-final commit on the feature branch. The **annotated release tag is not
+created here** — it is computed at land from the header `Release:` kind and origin's max tag
+(Plan 3.2 / 3.8).
 
 ### Prerequisites
 
@@ -205,28 +207,24 @@ Phase N-1 checklist all `[x]`.
 
 ### Steps
 
-1. `git status` — confirm working tree is clean.
+1. `git status` — confirm working tree is clean (or only intentional final files).
 2. Stage any files not yet committed.
-3. Commit with message:
+3. Commit with message naming the plan **label** (date-slug), not a invented version:
 
    ```text
-   Plan N · Phase N — Commit & Tag
+   Plan <label> · Phase N — Commit & Tag
 
-   <2–4 sentence summary of what Plan N delivered>
-
-   Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+   <2–4 sentence summary of what this plan delivered>
+   Release kind: <major|minor|patch> (concrete version assigned at land)
    ```
 
-4. Tag:
-
-   ```bash
-   git tag -a 0.N.0 -m "Plan N complete — <one-line summary>"
-   git log --oneline -1   # confirm tag lands on correct commit
-   ```
+4. Do **not** run `git tag -a` on the feature branch for the release. Land path /
+   `plan-tag-on-merge` (or maintainer process) stamps the version on the master merge commit
+   and fills `> **Landed:** X.Y.Z` in the plan header.
 
 ### Checklist
 
-- [ ] Working tree clean
-- [ ] Commit created with correct message format
-- [ ] Tag `0.N.0` on HEAD
-- [ ] `git describe --tags HEAD` == `0.N.0`
+- [ ] Working tree clean after final commit
+- [ ] Commit message names plan label and release kind
+- [ ] No release annotated tag created on this branch
+- [ ] Header still has `> **Release:** <kind>` and `> **Landed:** _assigned at land_`

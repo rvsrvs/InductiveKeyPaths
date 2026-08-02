@@ -1,6 +1,6 @@
-# Skill Invocation Graph — skill-creator
+# Skill Invocation Graph
 
-Invocation relationships reachable from the `skill-creator` skill.
+Focused subgraph reachable from `skill-creator` (invocations + transitive callees).
 
 ```mermaid
 flowchart LR
@@ -39,6 +39,7 @@ flowchart LR
     script-extract --> workflow-promote
     script-review --> code-review
     script-review --> route-verify
+    skill-creator --> skill-review
     skill-creator --> verify
     skill-review --> script-extract
     skill-review --> skill-graph

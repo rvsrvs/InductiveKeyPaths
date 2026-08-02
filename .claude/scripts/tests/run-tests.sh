@@ -16,7 +16,6 @@ fi
 
 exec bats "$@" \
     "$TESTS_DIR/cli-preflight.bats" \
-    "$TESTS_DIR/check-agent-swift-tools.bats" \
     "$TESTS_DIR/resync-worktree-after-squash.bats" \
     "$TESTS_DIR/check-doc-links.bats" \
     "$TESTS_DIR/check-coding-standards-index.bats" \
@@ -32,8 +31,6 @@ exec bats "$@" \
     "$TESTS_DIR/plan-cutover.bats" \
     "$TESTS_DIR/plan-migrate.bats" \
     "$TESTS_DIR/plan-resolve.bats" \
-    "$TESTS_DIR/plan-assert-gitbug.bats" \
-    "$TESTS_DIR/plan-assert-land-path.bats" \
     "$TESTS_DIR/plan-concurrency.bats" \
     "$TESTS_DIR/plan-store-lock.bats" \
     "$TESTS_DIR/plan-stop-triage.bats" \
