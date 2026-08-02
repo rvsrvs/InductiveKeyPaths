@@ -164,6 +164,8 @@ let synth = agent(synth_prompt, #{
     output_schema: synth_schema,
 });
 
+// Canonical result: {status, verdict, findings, designConcerns, plan, planFile}.
+// Skill persists via plan-review/scripts/write-result.sh or format-result.sh --journal.
 if synth == () || !synth.success || synth.output == () {
     let has_blocking = false;
     for f in adjusted {
