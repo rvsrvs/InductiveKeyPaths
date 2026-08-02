@@ -1,4 +1,9 @@
 #!/opt/homebrew/bin/bash
+# when: a plan-tracking consumer must list kind:plan or kind:bug bugs reliably (git-bug 0.10.1
+#   bleve `git bug ls` is incomplete) via refs/bugs/* + locked show, rather than re-implementing
+#   the ref scan and kind filter.
+# usage: plan-bug-enumerate.sh [--kind plan|bug] [--label <k>] [--strict]
+# approved: yes
 # plan-bug-enumerate.sh — the RELIABLE, kind-scoped enumeration of the git-bug
 # store (Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening,
 # Phase 2; bug aaf8251, Decision Log D3/D6).

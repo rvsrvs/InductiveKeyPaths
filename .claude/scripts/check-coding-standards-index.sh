@@ -1,4 +1,8 @@
 #!/opt/homebrew/bin/bash
+# when: you edited coding-standards hierarchy README.md files or added NN-*.md leaves under
+#   references/ and must confirm every leaf is linked from its hierarchy README before committing.
+# usage: check-coding-standards-index.sh [--root DIR]
+# approved: yes
 # check-coding-standards-index.sh — hierarchy README completeness for coding-standards.
 #
 # For every directory under .claude/skills/coding-standards/references/ that contains a
