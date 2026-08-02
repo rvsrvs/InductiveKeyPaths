@@ -597,15 +597,15 @@ gate, store-access fixes, and parallel harness are all complete before land).
 
 ### Checklist
 
-- [ ] Final green: `run-tests.sh` + `check-gitbug-cs-budget.sh` on warm store
-- [ ] Working tree clean before land-prep
-- [ ] **`plans/INDEX.md` not staged** on this feature branch (master-only index-fill)
-- [ ] `plan-land-prep.sh` run; prospective version recorded
-- [ ] PR opened as **bot-owned** (`rvsrvs-reduced`); base `master`
-- [ ] Claude does not merge and does not push `master`
-- [ ] Release kind patch in plan header; `Landed:` filled at land only
+- [x] Final green: `run-tests.sh` + `check-gitbug-cs-budget.sh` on warm store
+- [x] Working tree clean before land-prep
+- [x] **`plans/INDEX.md` not staged** on this feature branch (master-only index-fill)
+- [x] `plan-land-prep.sh` run; prospective version recorded
+- [x] PR opened as **bot-owned** (`rvsrvs-reduced`); base `master`
+- [x] Claude does not merge and does not push `master`
+- [x] Release kind patch in plan header; `Landed:` filled at land only
 - [ ] Post-merge: tag-only bot step when told merged
-- [ ] Swift cats 1–5 N/A
+- [x] Swift cats 1–5 N/A
 
 ---
 
