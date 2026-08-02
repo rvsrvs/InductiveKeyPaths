@@ -24,4 +24,31 @@ if [[ ${#files[@]} -eq 0 ]]; then
     exit 0
 fi
 
+# Filter files against .lintignore (path-substring matching).
+lintignore="$LINTER_PKG/.lintignore"
+if [[ -f "$lintignore" ]]; then
+    patterns=()
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        [[ -z "$line" || "$line" == "#"* ]] && continue
+        patterns+=("$line")
+    done < "$lintignore"
+    filtered=()
+    for f in "${files[@]}"; do
+        skip=false
+        for p in "${patterns[@]}"; do
+            if [[ "$f" == *"$p"* ]]; then
+                skip=true
+                break
+            fi
+        done
+        [[ "$skip" == false ]] && filtered+=("$f")
+    done
+    files=("${filtered[@]}")
+fi
+
+if [[ ${#files[@]} -eq 0 ]]; then
+    echo "run-project-rules: no Swift files to check after applying .lintignore"
+    exit 0
+fi
+
 swift run --package-path "$LINTER_PKG" SwiftProjectRules "${files[@]}"
