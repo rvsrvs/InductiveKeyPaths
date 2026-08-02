@@ -1,8 +1,8 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 43 bug(s) vs 45 schedulable plan file(s)).
-> Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
-> Do not whole-file-regenerate from an incomplete store.
+> Generated projection of every `kind:plan` git-bug — do not edit by hand.
+> Sorted by plan date, then landed version (pending last).
+> Whole store only: regenerate with `plan-project.sh index` (or `plan-index.sh` under a complete kind:plan graph).
 
 | Plan | Title | Version | Status | Tag |
 |---|---|---|---|---|
@@ -45,7 +45,11 @@
 | [2026-07-30-executable-discovery-optimization-index-and-surfacing](2026-07-30-executable-discovery-optimization-index-and-surfacing.md) | Executable Discovery-Optimization index & surfacing | 0.3.18 | complete | [0.3.18](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.18) |
 | [2026-07-30-plan-tracking-store-health-and-shell-safety-hardening](2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md) | Plan 2026-07-30 — Plan-tracking store health and shell-safety hardening | 0.3.19 | complete | [0.3.19](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.19) |
 | [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | 0.3.21 | complete | [0.3.21](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.21) |
+| [2026-07-30-self-improving-discovery-optimization-for-ai-tooling](2026-07-30-self-improving-discovery-optimization-for-ai-tooling.md) | Self-Improving Discovery Optimization for AI Tooling | — (pending) | in-progress | — |
 | [2026-07-31-claude-md-context-rightsizing](2026-07-31-claude-md-context-rightsizing.md) | CLAUDE.md context rightsizing | 0.3.20 | complete | [0.3.20](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.20) |
 | [2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills](2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills.md) | Forest-aware wiki-ingest hardening + kit half design scaffold | 0.3.22 | complete | [0.3.22](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.22) |
+| [2026-07-31-p0-p1-bug-backlog-plan-store-hygiene-borrowedwitness-ifconfig-doc-integrity-standards-index](2026-07-31-p0-p1-bug-backlog-plan-store-hygiene-borrowedwitness-ifconfig-doc-integrity-standards-index.md) | P0/P1 Bug Backlog: Plan-Store Hygiene, BorrowedWitness `#if`, Doc Integrity, Standards Index | 0.3.22 | complete | [0.3.22](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.22) |
 | [2026-07-31-claude-workflow-uplift-to-grok-workflows](2026-07-31-claude-workflow-uplift-to-grok-workflows.md) | Claude Workflow Uplift to Grok Workflows | 0.3.23 | complete | [0.3.23](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.23) |
 | [2026-07-31-forest-ingest-write-root-resolution](2026-07-31-forest-ingest-write-root-resolution.md) | Forest-ingest write-root resolution (no worktree vault clone) | 0.3.24 | complete | [0.3.24](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.24) |
+| [2026-08-02-land-path-bot-identity-cutover-honesty-and-store-reimport-tooling](2026-08-02-land-path-bot-identity-cutover-honesty-and-store-reimport-tooling.md) | Land-path bot identity, cutover honesty, and store reimport tooling | 0.3.25 | complete | [0.3.25](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.25) |
+| [2026-08-02-hard-gate-new-plans-into-git-bug-store](2026-08-02-hard-gate-new-plans-into-git-bug-store.md) | Hard-gate new plans into git-bug store | — (pending) | in-progress | — |
