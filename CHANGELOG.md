@@ -1,5 +1,31 @@
 # Changelog
 
+## [Plan 2026-08-02-land-path-bot-identity-cutover-honesty-and-store-reimport-tooling] — 2026-08-02
+
+### Context
+
+**Plan series:** Land-path bot identity, cutover honesty, and store reimport tooling.
+**Goal:** Script session audit P0–P2 so post-merge land and store repair are not agent free-hand.
+
+### Added
+
+- `.claude/scripts/with-bot-identity.sh` — switch `gh` to bot, run command, always restore previous account
+- `.claude/skills/gh-pr-merge/scripts/tag-after-merge.sh` — one-shot post-merge tag path (bot identity + plan-tag-on-merge + tag confirm + open-bug count)
+- `plan-import.sh reimport` — bulk/mismatched reimport + final round-trip summary
+- `plan-bug.sh retire` — strip slug/kind:plan; stamp kind:bug + retired:\<reason\> for clean rebind
+- `plan-migrate.sh` / `plan-cutover.sh migrate --resume-log` — timestamped SKIP/MIGRATE/WEDGED progress
+
+### Changed
+
+- `plan-tag-on-merge.sh` — outer cutover default 1800s; classifies timeout as budget vs wedge (no false “deadlock” without WEDGED line)
+- `plan-import.sh` — fence-aware `phase_block`; backtick `## Phase \`slug\`` headings; reimport subcommand
+- `gh-pr-merge` / `plan-implement` skills — bot wrapper + tag-after-merge; default PLAN when one open plan; land-phase review FAIL class documented
+- `plan-implement/scripts/parse-args.sh` — optional PLAN when exactly one open kind:plan
+
+### Build
+
+- Swift N/A; shellcheck/shfmt/bats on touched scripts
+
 ## [Plan 2026-07-31-forest-ingest-write-root-resolution — Phase 5] — 2026-07-31
 
 ### Context

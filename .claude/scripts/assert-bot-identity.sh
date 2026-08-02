@@ -46,6 +46,9 @@
 #   `gh`/PR identity (attributes PULL REQUESTS to the bot):
 #     gh auth login       # authenticate the bot's token/SSH credential, OR
 #     gh auth switch --user rvsrvs-reduced   # if both identities are stored
+#   Prefer land scripts that wrap the whole op:
+#     with-bot-identity.sh -- <land-command>
+#   so the previous active account is always restored (do not free-hand switch in chat).
 #   Confirm the active identity with:  gh api user --jq .login  (== rvsrvs-reduced).
 #
 #   Repo-local SSH commit signing (master ruleset requires verified signatures;
