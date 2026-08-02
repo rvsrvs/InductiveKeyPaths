@@ -1,5 +1,140 @@
 # Changelog
 
+## [Plan 2026-08-02-hard-gate-new-plans-into-git-bug-store — Phase 6] — 2026-08-02
+
+### Context
+
+**Plan series:** Hard-gate new plans into git-bug store (see plan overview).
+**Phase goal:** Residual commit hygiene; land-ready tree (`patch` tag at land only).
+
+### Notes
+
+- Working tree clean; no `plans/INDEX.md` on feature branch.
+- Release kind remains `patch` in plan header.
+- Concrete semver tag deferred to land (`plan-tag-on-merge.sh`); no local version tag.
+
+### Build
+
+- Swift **N/A** — tooling/meta plan complete through Phase 6 hygiene
+
+## [Plan 2026-08-02-hard-gate-new-plans-into-git-bug-store — Phase 5] — 2026-08-02
+
+### Context
+
+**Plan series:** Hard-gate new plans into git-bug store (see plan overview).
+**Phase goal:** Document the invariant in PROJECT.md, close bug `40e04f5`, record CHANGELOG.
+
+### Exports (all N/A — tooling/meta)
+
+- No public Swift symbols / DocC; no Vision.md API edits; no Evolution.md product migrations; no new skills via `skill-creator`
+
+### Changed
+
+- `.claude/PROJECT.md` — create-time import + assert supersedes store-health 0.3.19 D2 for new date-slugs; `plan-assert-gitbug.sh` mechanism row; land assert-first; skill configuration for plan-create / plan-review / plan-implement / phase-implement / gh-pr-merge; abandoned-draft + git-bug 0.10.1 notes
+- `CHANGELOG.md` — Evolution series overall-progress row for this plan
+- Bug `40e04f5` — **closed** with plan reference
+
+### Build
+
+- Swift **N/A**; markdown-gate on docs
+
+## [Plan 2026-08-02-hard-gate-new-plans-into-git-bug-store — Phase 4] — 2026-08-02
+
+### Context
+
+**Plan series:** Hard-gate new plans into git-bug store (see plan overview).
+**Phase goal:** Implement preflight HALT on SOURCE=file for date-slugs; land assert-first (full migrate emergency-only).
+
+### Added
+
+- `.claude/scripts/tests/plan-assert-land-path.bats` — assert-first land path (`CUTOVER_SKIPPED=assert-clean`)
+
+### Changed
+
+- `.claude/scripts/plan-tag-on-merge.sh` — D4 assert-first: single-plan import + assert; skip full migrate when clean
+- `.claude/scripts/plan-cutover.sh` — header/messaging: full migrate is emergency repair, not land happy path
+- `.claude/skills/plan-implement/SKILL.md` / `phase-implement/SKILL.md` — date-slug hard-gate preflight
+- `.claude/skills/gh-pr-merge/SKILL.md` — land prose assert-first (no always-on full migrate)
+- `run-tests.sh` / INDEX regenerated
+
+### Build
+
+- Swift **N/A**; shellcheck/shfmt clean; assert + land-path + cutover-guard bats green
+
+## [Plan 2026-08-02-hard-gate-new-plans-into-git-bug-store — Phase 3] — 2026-08-02
+
+### Context
+
+**Plan series:** Hard-gate new plans into git-bug store (see plan overview).
+**Phase goal:** plan-review Ready path fail-closed re-assert for date-slugs.
+
+### Changed
+
+- `.claude/skills/plan-review/scripts/post-ready.sh` — required `plan-assert-gitbug` for date-slugs; Dewey skips hard gate; exit 1 vs 2 remedies
+- `.claude/skills/plan-review/SKILL.md` — fail-closed Ready import language (no silent SOURCE=file)
+
+### Build
+
+- Swift **N/A**; shellcheck/shfmt clean on post-ready; assert bats still green
+
+## [Plan 2026-08-02-hard-gate-new-plans-into-git-bug-store — Phase 2] — 2026-08-02
+
+### Context
+
+**Plan series:** Hard-gate new plans into git-bug store (see plan overview).
+**Phase goal:** `plan-create` hard-imports and asserts `SOURCE=gitbug` before success.
+
+### Changed
+
+- `.claude/skills/plan-create/SKILL.md` — new Step 5 hard-import (`plan-import` + `plan-assert-gitbug`); INDEX → Step 6; After writing → Step 7; fail-closed remedies; abandoned-draft note
+
+### Build
+
+- Swift **N/A**; markdown-gate clean on skill; no new skill helper script (shared scripts only)
+
+## [Plan 2026-08-02-hard-gate-new-plans-into-git-bug-store — Phase 1] — 2026-08-02
+
+### Context
+
+**Plan series:** Hard-gate new plans into git-bug store (see plan overview).
+**Phase goal:** Ship reusable fail-closed `plan-assert-gitbug.sh` (exit 0/1/2) with bats.
+
+### Added
+
+- `.claude/scripts/plan-assert-gitbug.sh` — read-only assert that `SOURCE=gitbug` + non-empty `PLAN_BUG_ID`; optional `--allow-file` for tests/repair only
+- `.claude/scripts/tests/plan-assert-gitbug.bats` — exit 0 / 1 / 2 coverage (malformed, Dewey/file, imported happy path)
+
+### Changed
+
+- `.claude/scripts/tests/run-tests.sh` — wire `plan-assert-gitbug.bats`
+- `.claude/scripts/INDEX.md` — regenerated via `build-executable-index.sh`
+
+### Build
+
+- Swift **N/A** — no Swift
+- shellcheck -x / shfmt clean; bats 8/8; INDEX `--check` green
+
+## [Plan 2026-08-02-hard-gate-new-plans-into-git-bug-store — Phase 0] — 2026-08-02
+
+### Context
+
+**Plan series:** Hard-gate new plans into git-bug store (see plan overview).
+**Phase goal:** Housekeeping — confirm P0 `40e04f5` still open, capture create→resolve→land baseline, leave a clean tree before skill/script changes.
+
+### Notes
+
+- Worktree `wt/slot1` preflight OK (rebased onto origin/master).
+- Bug `40e04f5` still open with `priority:high` (P0 is title/prose severity only).
+- Baseline resolve samples: this plan + known date-slug plans → `SOURCE=gitbug` + non-empty `PLAN_BUG_ID`; Dewey (`2.5`) → `SOURCE=file` (legacy fallback intact).
+- Land path (`plan-tag-on-merge.sh`) still: early single-file `plan-import` + full `plan-cutover.sh migrate` backstop (Phase 4 will assert-first).
+- git-bug **v0.10.1** (Decision Log D5 — no newer release).
+- No product/script files changed this phase.
+
+### Build
+
+- Swift BUILD / format / lint **N/A** — no Swift
+- script-review **N/A** — no scripts touched
+
 ## [Plan 2026-08-02-land-path-bot-identity-cutover-honesty-and-store-reimport-tooling] — 2026-08-02
 
 ### Context
@@ -165,26 +300,6 @@
 
 **Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
 
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 6] — 2026-07-31
-
-### Context
-
-**Phase goal:** Exports audit — Fixed entries recorded; no public API / skill surface churn.
-
-### Changed
-
-- Plan checklist Phase 6 complete (N/A for DocC/skills/Evolution/context-review).
-
-### Build
-
-- N/A this phase (docs bookkeeping only).
-
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 5] — 2026-07-31
-
-### Context
-
-**Phase goal:** Doc integrity for formal `#fragment` anchors and bare path-like `` `*.md` `` mentions; close `0d38566`.
-
 ### Changed
 
 - `.claude/scripts/check-doc-links.sh` — GFM-ish fragment validation; separate bare-mention pass (`CHECK_DOC_BARE=1`); smarter path resolve.
@@ -206,23 +321,6 @@
 
 ### Added
 
-- `.claude/scripts/check-doc-links.sh` — GFM-ish fragment validation; separate bare-mention pass (`CHECK_DOC_BARE=1`); smarter path resolve.
-- `.claude/skills/plan-archive/SKILL.md` — fragment slug align for gitbug grammar heading.
-
-### Fixed
-
-- git-bug `0d38566` closed.
-
-### Build
-
-- Full tree green under default checker; bats 12/12.
-
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 4] — 2026-07-31
-
-### Context
-
-**Phase goal:** Mechanical coding-standards hierarchy README completeness; reconcile residual `1b00d83`.
-
 - `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
 
 ### Fixed
@@ -240,35 +338,6 @@
 **Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
 
 ### Fixed
-
-- `.claude/scripts/check-coding-standards-index.sh` + bats; wired into `run-tests.sh`.
-
-### Fixed
-
-- git-bug `1b00d83` closed as residual process gap (flat 17/18 obsolete post-0.3.14).
-
-### Build
-
-- bats 4/4; live tree clean under checker.
-
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 3] — 2026-07-31
-
-### Context
-
-**Phase goal:** Gate ops-protocol `componentKeyPaths` restatements; close `9fc4e06`.
-
-### Fixed
-
-- `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
-- git-bug `9fc4e06` closed.
-
-### Build
-
-- `swift build` clean with gated ops protocols.
-
-## [Plan 2026-07-31-p0-p1-bug-backlog… · Phase 2] — 2026-07-31
-
-### Context
 
 - `KeyPathOperations` / `WritableKeyPathOperations` / `CasePathOperations` — restated `componentKeyPaths` under `#if !EMBEDDED_SWIFT` (safe after Phase 2 evaluator).
 - git-bug `9fc4e06` closed.
@@ -6903,6 +6972,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-07-30-swiftlint-yaml-low-hanging-fruit-enforcement` | assigned at land (patch) | SwiftLint YAML low-hanging fruit enforcement | In progress (Phases 0–7 complete; Phase 8 land pending) |
 | Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` | assigned at land (patch, ≥ `0.3.14`) | Executable Discovery-Optimization index & surfacing | In progress (Phases 0–5 complete; Phase 6 land pending) |
 | Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` | assigned at land (patch) | Plan-tracking store health and shell-safety hardening | In progress (Phases 0–6 complete; Phase 7 land pending) |
+| Plan `2026-08-02-hard-gate-new-plans-into-git-bug-store` | assigned at land (patch) | Hard-gate new plans into git-bug store | In progress (Phases 0–6 complete; land pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
