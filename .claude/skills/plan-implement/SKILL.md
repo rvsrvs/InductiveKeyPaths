@@ -44,6 +44,10 @@ Inspect the parsed values:
 bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-implement/scripts/parse-args.sh" <args>
 ```
 
+`<args>` may omit `PLAN` when **exactly one** open `kind:plan` bug exists — the script
+defaults to that slug and prints `PLAN_DEFAULT=<slug>` on stderr. Zero open plans →
+require an explicit PLAN; multiple open plans → list them and exit 2.
+
 Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`,
 `END_PHASE`, `PAUSE_BEFORE_PR`, `PAUSE_BEFORE_MERGE`, `RESUME_RUN_ID`.
 `PAUSE_BEFORE_MERGE` is retained for backward-compatible arg parsing but is now
@@ -159,6 +163,14 @@ A phase-review check blocked the phase. Proceed as follows:
 ### `COMPLETE`
 
 Proceed to `## Final-phase land prep → PR → STOP` below.
+
+**Expected process noise (land-phase checklist):** a final-phase phase-review may
+`FAIL` completeness because the plan checklist marks post-merge work (annotated tag,
+INDEX fill, maintainer merge) as `[x]` before those happen. That is **master-safe land
+contract**, not a product defect — agent STOPs at merge-ready PR; tag/INDEX run only
+after the maintainer merges (`tag-after-merge.sh`). Do not re-open implementation phases
+solely for that FAIL class when artifacts for phases 1…N-1 are present and the land
+commit / PR exist.
 
 ## Checkpoint/resume discipline
 

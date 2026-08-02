@@ -302,10 +302,11 @@ cmd_chunked() {
 # access on the shared store lock, so this parent does NOT re-wrap the lock around
 # them (self-deadlock guard — flock is not reentrant across separate opens).
 cmd_migrate() {
-    local secs="$CUTOVER_PLAN_TIMEOUT"
+    local secs="$CUTOVER_PLAN_TIMEOUT" resume_log=""
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --timeout) secs="${2:-}" && shift 2 ;;
+            --resume-log) resume_log="${2:-}" && shift 2 ;;
             *) die "migrate: unknown argument '$1'" ;;
         esac
     done
@@ -316,7 +317,11 @@ cmd_migrate() {
     # on the first wedge (naming the plan), resumable on re-run. Its own non-zero exit
     # already names the wedged plan and tells the operator to re-run to resume.
     echo "# migrate: verified per-plan loop (import + three-way verify)"
-    /opt/homebrew/bin/bash "$MIGRATE" --timeout "$secs"
+    if [[ -n "$resume_log" ]]; then
+        /opt/homebrew/bin/bash "$MIGRATE" --timeout "$secs" --resume-log "$resume_log"
+    else
+        /opt/homebrew/bin/bash "$MIGRATE" --timeout "$secs"
+    fi
 
     # GATE (post-migration, D9): every imported plan's projection must still match its
     # file. A MISMATCH means the store is populated but not to be trusted until the

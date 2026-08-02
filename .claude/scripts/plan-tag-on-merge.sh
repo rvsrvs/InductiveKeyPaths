@@ -84,12 +84,15 @@ PLANBUG="$SCRIPTS/plan-bug.sh"
 RESOLVE="$SCRIPTS/plan-resolve.sh"
 IMPORT="$SCRIPTS/plan-import.sh"
 
-# Wall-clock bound (seconds) for the best-effort land-time cutover (D6). The
-# git-bug 0.10.1 (bleve) read/import path can deadlock and hang at 0% CPU with no
-# output (6aacd5b); the tag ref is already pushed before the cutover runs, so a
-# hang here must NOT block the release. This timeout turns a hang into a logged
-# warning. Overridable by env so a test can drive a fast timeout.
-: "${LAND_CUTOVER_TIMEOUT:=120}"
+# Wall-clock bound (seconds) for the best-effort land-time cutover (D6).
+# Historical bug: default 120 equaled per-plan CUTOVER_PLAN_TIMEOUT and killed
+# healthy SKIP-only walks mid-store (session 0.3.24), then mislabeled exit 124 as
+# "deadlock". Policy (plan 2026-08-02 land-path tooling D2):
+#   - Prefer NO outer kill when LAND_CUTOVER_TIMEOUT=0 (rely on per-plan wedge).
+#   - Default outer is a high floor so a full SKIP-heavy walk can finish.
+#   - Exit 124 is classed budget vs wedge via migrate resume-log (WEDGED line).
+# Overridable by env (tests may set a small value).
+: "${LAND_CUTOVER_TIMEOUT:=1800}"
 
 # land_timeout_bin — the coreutils timeout binary (brew `timeout`, or g-prefixed
 # `gtimeout`); empty if neither is present.
@@ -423,28 +426,39 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
         exit 1
     }
     if $DO_CUTOVER; then
-        # D6: the tag ref is ALREADY pushed above — the release has landed. The
-        # store cutover is a best-effort, NON-BLOCKING backstop: git-bug 0.10.1 can
-        # deadlock and hang with no output (6aacd5b), so wrap it in a timeout and
-        # treat ANY non-zero (timeout OR round-trip drift) as a logged warning, never
-        # a hang and never a failure of this step. The dogfooded in-plan verified loop
-        # (D2) is the guaranteed migration; SOURCE=file stays authoritative meanwhile.
-        # Use the GATED `migrate` entry point (Phase 5) — the per-plan verified loop
-        # (one-plan-per-fresh-process import + three-way verify) plus the round-trip
-        # gate — so a single wedged plan cannot hang the whole cutover and a re-run
-        # resumes from the wedge.
+        # D6: tag ref is ALREADY pushed — cutover is best-effort. Use gated migrate
+        # with a resume-log so wall-clock kills can be classed budget vs named wedge
+        # (never claim "deadlock" without a WEDGED line). Outer timeout default is
+        # high (LAND_CUTOVER_TIMEOUT); set 0 to disable outer kill entirely.
         cutover_rc=0
         ltb="$(land_timeout_bin)"
-        if [[ -n "$ltb" ]]; then
-            "$ltb" "$LAND_CUTOVER_TIMEOUT" /opt/homebrew/bin/bash "$CUTOVER" migrate || cutover_rc=$?
+        resume_log="$(mktemp "${TMPDIR:-/tmp}/land-cutover-resume.XXXXXX")"
+        cutover_cmd=(/opt/homebrew/bin/bash "$CUTOVER" migrate --resume-log "$resume_log")
+        # Outer budget: default LAND_CUTOVER_TIMEOUT (1800). Set 0 to disable outer
+        # kill (rely on per-plan wedge only). Tests may set a small positive value.
+        outer="$LAND_CUTOVER_TIMEOUT"
+        if [[ -n "$ltb" && "$outer" -gt 0 ]]; then
+            "$ltb" "$outer" "${cutover_cmd[@]}" || cutover_rc=$?
         else
-            /opt/homebrew/bin/bash "$CUTOVER" migrate || cutover_rc=$?
+            "${cutover_cmd[@]}" || cutover_rc=$?
         fi
         if [[ "$cutover_rc" -eq 124 ]]; then
-            echo "Warning: land-time cutover TIMED OUT after ${LAND_CUTOVER_TIMEOUT}s (git-bug 0.10.1 deadlock, 6aacd5b); the tag ref is pushed and the release landed. Run 'plan-cutover.sh migrate' by hand to ignite the store (SOURCE=file fallback stays live)." >&2
+            if grep -q ' WEDGED ' "$resume_log" 2>/dev/null; then
+                wedge_slug="$(awk '/ WEDGED /{print $NF; exit}' "$resume_log" 2>/dev/null || true)"
+                echo "CUTOVER_TIMEOUT_CLASS=wedge" >&2
+                echo "Warning: land-time cutover TIMED OUT after ${outer}s on named wedge '${wedge_slug:-?}' (per-plan hang / aa5d54f class). Tag is live. Re-run: plan-cutover.sh migrate --resume-log <path> (SOURCE=file fallback stays live)." >&2
+            else
+                echo "CUTOVER_TIMEOUT_CLASS=budget" >&2
+                last="$(tail -n1 "$resume_log" 2>/dev/null || true)"
+                echo "Warning: land-time cutover TIMED OUT after ${outer}s (outer budget exhausted — not proven bleve deadlock). Last progress: ${last:-none}. Tag is live. Re-run: plan-cutover.sh migrate (resumable SKIPs). SOURCE=file fallback stays live." >&2
+            fi
         elif [[ "$cutover_rc" -ne 0 ]]; then
+            echo "CUTOVER_TIMEOUT_CLASS=error" >&2
             echo "Warning: land-time cutover exited ${cutover_rc} (round-trip drift or import error); the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
+        else
+            echo "CUTOVER_TIMEOUT_CLASS=ok"
         fi
+        rm -f "$resume_log"
     fi
     # Store-side land half (60ad96f): stamp landed: + close after tag (best-effort).
     finish_plan_bug_at_land "$ACTUAL"

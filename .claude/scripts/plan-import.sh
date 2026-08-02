@@ -2,7 +2,7 @@
 # when: you are running (or debugging) the one-time additive migration of file-based plans into
 #   git-bug — create plan-bugs from plans/*.md, retro-label existing real bugs, or prove the
 #   file↔projection round-trip; the low-level steps plan-cutover.sh orchestrates.
-# usage: plan-import.sh {import|retro-label|round-trip} [args…]   (import supports --dry-run)
+# usage: plan-import.sh {import|reimport|retro-label|round-trip} [args…]
 # approved: yes
 # plan-import.sh — the MIGRATION path: import existing plans/*.md into plan-bugs
 # and retro-label existing real bugs, then prove the round-trip
@@ -17,6 +17,8 @@
 # Three subcommands, mirroring the three Phase-4 steps:
 #
 #   import        — plans/*.md → plan-bugs via plan-bug.sh (idempotent; --dry-run)
+#   reimport      — operator bulk repair: re-run import per file with progress, then
+#                   round-trip summary. --mismatched reimports only round-trip failures.
 #   retro-label   — stamp kind:bug on every existing kind-less real bug (idempotent)
 #   round-trip    — semantically diff each imported bug's projection against its
 #                   original plans/*.md; this is the pre-cutover gate feeding Phase 5
@@ -162,35 +164,76 @@ plan_preamble() {
     ' "$1"
 }
 
-# phase_numbers <file> — every `## Phase <N>` heading's number token, in file
-# order, one per line. N may be Dewey-decimal (e.g. 1.2).
+# phase_numbers <file> — every phase heading token in file order, one per line.
+# Supports:
+#   ## Phase <N> …          → N (Dewey-decimal ok, e.g. 1.2)
+#   ## Phase `<slug>` …     → slug (projection / plan-create form, e.g. phase-1)
+# Numeric tokens are later prefixed by phase_node_slug; backtick tokens are already
+# final node slugs (do not double-prefix).
 phase_numbers() {
-    sed -n 's/^## Phase \([0-9][0-9.]*\).*$/\1/p' "$1"
+    # Prefer backtick form first so "## Phase `phase-1`" is not also matched as empty.
+    sed -n \
+        -e 's/^## Phase `\([^`]*\)`.*/\1/p' \
+        -e 's/^## Phase \([0-9][0-9.]*\).*/\1/p' \
+        "$1"
 }
 
-# phase_node_slug <N> — the kebab node slug for a phase number: dots → hyphens,
-# prefixed `phase-` so it is always a valid phase-slug (^[a-z0-9]+(-[a-z0-9]+)*$).
+# phase_node_slug <token> — final phase node slug.
+# Numeric/Dewey tokens → phase-<token with dots as hyphens>.
+# Non-numeric (backtick / named) tokens → returned as-is.
 phase_node_slug() {
-    printf 'phase-%s' "${1//./-}"
+    local n="$1"
+    if [[ "$n" =~ ^[0-9]([0-9.]*[0-9])?$ || "$n" =~ ^[0-9]+$ ]]; then
+        printf 'phase-%s' "${n//./-}"
+    else
+        printf '%s' "$n"
+    fi
 }
 
-# phase_title <file> <N> — the title text after the em-dash on the `## Phase N`
-# heading (empty if the heading has no title).
+# phase_title <file> <token> — the title text after the em-dash on the phase
+# heading (empty if the heading has no title). Handles numeric and `slug` forms.
 phase_title() {
     local file="$1" n="$2"
-    sed -n "s/^## Phase ${n//./\\.} *— *\(.*\)$/\1/p" "$file" | head -n1
+    if [[ "$n" =~ ^[0-9]([0-9.]*[0-9])?$ || "$n" =~ ^[0-9]+$ ]]; then
+        sed -n "s/^## Phase ${n//./\\.} *— *\(.*\)$/\1/p" "$file" | head -n1
+    else
+        sed -n "s/^## Phase \`${n//\//\\/}\` *— *\(.*\)$/\1/p" "$file" | head -n1
+    fi
 }
 
-# phase_block <file> <N> — the markdown of the `## Phase N` section: every line
-# from its heading up to (but excluding) the next `## ` heading or EOF. Used both
-# to build the phase-comment body and to read the section's checklist markers.
+# phase_block <file> <token> — markdown of the phase section from its heading up
+# to (but excluding) the next real `## ` heading or EOF. Fenced code blocks are
+# tracked so sample markdown that contains `## ` (e.g. CHANGELOG skeletons) does
+# not truncate the section before the Checklist — that false early-stop made
+# checklist_state return not-started and poisoned re-import / round-trip.
 phase_block() {
     local file="$1" n="$2"
-    awk -v h="## Phase ${n} " '
-        $0 ~ "^"h"— " || $0 == "## Phase "n {inb=1; print; next}
-        inb && /^## / {inb=0}
-        inb {print}
-    ' "$file"
+    if [[ "$n" =~ ^[0-9]([0-9.]*[0-9])?$ || "$n" =~ ^[0-9]+$ ]]; then
+        awk -v h="## Phase ${n} " -v bare="## Phase ${n}" '
+            BEGIN { fence = 0 }
+            /^```/ {
+                fence = 1 - fence
+                if (inb) print
+                next
+            }
+            !fence && ($0 ~ "^" h "— " || $0 == bare) { inb = 1; print; next }
+            inb && !fence && /^## / { inb = 0 }
+            inb { print }
+        ' "$file"
+    else
+        # Backtick / named slug: heading is ## Phase `<slug>` …
+        awk -v h="## Phase \`${n}\`" '
+            BEGIN { fence = 0 }
+            /^```/ {
+                fence = 1 - fence
+                if (inb) print
+                next
+            }
+            !fence && index($0, h) == 1 { inb = 1; print; next }
+            inb && !fence && /^## / { inb = 0 }
+            inb { print }
+        ' "$file"
+    fi
 }
 
 # checklist_state <block-text> — the phase state derived from the checklist
@@ -429,10 +472,11 @@ bug_signature() {
 }
 
 cmd_round_trip() {
-    local file=""
+    local file="" quiet=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --file) file="${2:-}" && shift 2 ;;
+            --quiet) quiet=true && shift ;;
             *) die "round-trip: unknown argument '$1'" ;;
         esac
     done
@@ -448,28 +492,98 @@ cmd_round_trip() {
     fi
 
     local ok=0 bad=0 slug id fsig bsig
+    ROUND_TRIP_MISMATCHED=()
     for f in "${files[@]}"; do
         slug="$(basename "$f" .md)"
         /opt/homebrew/bin/bash "$LABELS" emit slug "$slug" >/dev/null 2>&1 || continue
         id="$(existing_plan_id "$slug")"
         if [[ -z "$id" ]]; then
-            printf 'PLAN %s: MISMATCH (not imported)\n' "$slug"
+            $quiet || printf 'PLAN %s: MISMATCH (not imported)\n' "$slug"
+            ROUND_TRIP_MISMATCHED+=("$f")
             bad=$((bad + 1))
             continue
         fi
         fsig="$(file_signature "$f")"
         bsig="$(bug_signature "$id")"
         if [[ "$fsig" == "$bsig" ]]; then
-            printf 'PLAN %s: OK\n' "$slug"
+            $quiet || printf 'PLAN %s: OK\n' "$slug"
             ok=$((ok + 1))
         else
-            printf 'PLAN %s: MISMATCH\n' "$slug"
-            diff <(printf '%s\n' "$fsig") <(printf '%s\n' "$bsig") | sed 's/^/    /' || true
+            $quiet || {
+                printf 'PLAN %s: MISMATCH\n' "$slug"
+                diff <(printf '%s\n' "$fsig") <(printf '%s\n' "$bsig") | sed 's/^/    /' || true
+            }
+            ROUND_TRIP_MISMATCHED+=("$f")
             bad=$((bad + 1))
         fi
     done
-    printf '# round-trip: %d OK, %d mismatch\n' "$ok" "$bad"
+    $quiet || printf '# round-trip: %d OK, %d mismatch\n' "$ok" "$bad"
     ((bad == 0))
+}
+
+# cmd_reimport — bulk operator repair (session audit P2). Re-runs import_one with
+# progress; --mismatched first round-trips and only reimports failures.
+cmd_reimport() {
+    local file="" all=false mismatched=false dry=false
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --file) file="${2:-}" && shift 2 ;;
+            --all) all=true && shift ;;
+            --mismatched) mismatched=true && shift ;;
+            --dry-run) dry=true && shift ;;
+            *) die "reimport: unknown argument '$1'" ;;
+        esac
+    done
+
+    local repo files=() f
+    repo="$(git rev-parse --show-toplevel)"
+    if [[ -n "$file" ]]; then
+        files=("$file")
+    elif $mismatched; then
+        # Collect mismatches without dying on non-zero round-trip.
+        ROUND_TRIP_MISMATCHED=()
+        cmd_round_trip --quiet || true
+        files=("${ROUND_TRIP_MISMATCHED[@]+"${ROUND_TRIP_MISMATCHED[@]}"}")
+        if [[ ${#files[@]} -eq 0 ]]; then
+            echo "# reimport: nothing mismatched"
+            return 0
+        fi
+        echo "# reimport: ${#files[@]} mismatched plan(s)"
+    else
+        # Default: all schedulable plan files (--all optional for clarity).
+        while IFS= read -r f; do
+            [[ -n "$f" ]] && files+=("$f")
+        done < <(find "$repo/plans" -maxdepth 1 -name '*.md' ! -name 'INDEX.md' -print | LC_ALL=C sort)
+        : "${all:=true}"
+    fi
+
+    local ok=0 fail=0 slug
+    for f in "${files[@]}"; do
+        slug="$(basename "$f" .md)"
+        /opt/homebrew/bin/bash "$LABELS" emit slug "$slug" >/dev/null 2>&1 || {
+            echo "SKIP $slug (not a date-slug plan file)"
+            continue
+        }
+        echo "REIMPORT $slug"
+        if $dry; then
+            import_one "$f" true || true
+            ok=$((ok + 1))
+            continue
+        fi
+        if import_one "$f" false; then
+            ok=$((ok + 1))
+        else
+            echo "FAIL $slug"
+            fail=$((fail + 1))
+        fi
+    done
+    echo "# reimport: ok=$ok fail=$fail"
+    if $dry; then
+        return 0
+    fi
+    echo "# reimport: final round-trip"
+    cmd_round_trip || true
+    ((fail == 0))
 }
 
 main() {
@@ -477,6 +591,7 @@ main() {
     shift || true
     case "$sub" in
         import) cmd_import "$@" ;;
+        reimport) cmd_reimport "$@" ;;
         retro-label) cmd_retro_label "$@" ;;
         round-trip) cmd_round_trip "$@" ;;
         "" | -h | --help)
@@ -484,7 +599,7 @@ main() {
             exit 1
             ;;
         *)
-            die "unknown subcommand '$sub' (expected: import|retro-label|round-trip)"
+            die "unknown subcommand '$sub' (expected: import|reimport|retro-label|round-trip)"
             ;;
     esac
 }

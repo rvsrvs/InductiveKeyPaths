@@ -30,17 +30,18 @@ gh auth status
 
 If this fails, stop: "GitHub CLI is not authenticated. Run `gh auth login` and try again."
 
-Then assert the active identity is the non-admin bot (it must not be able to reach `master`):
+Land ops must run as the non-admin bot. **Do not** free-hand `gh auth switch` in chat —
+use the restore-safe wrapper (it switches to the bot, runs the command, restores the previous
+account on EXIT):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/with-bot-identity.sh" -- \
+  bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
 ```
 
-If it HALTs, stop and report — an admin identity could bypass the `master` ruleset, or the
-bot's SSH key is missing/unusable (the script configures repo-local SSH signing after identity
-passes; the `master` ruleset requires verified signatures). **Auth and signing use the same
-key** (`BOT_SIGNING_KEY` defaults to `~/.ssh/rvsrvs-reduced` — not a separate `*-signing` path;
-see `assert-bot-identity.sh`).
+`assert-bot-identity.sh` still HALTs if the bot cannot be activated or is admin. **Auth and
+signing use the same key** (`BOT_SIGNING_KEY` defaults to `~/.ssh/rvsrvs-reduced` — not a
+separate `*-signing` path; see `assert-bot-identity.sh`).
 
 ---
 
@@ -70,40 +71,29 @@ Then **stop**. Do not merge. Do not push. Wait to be told the merge is done.
 ## Step 4 — After the maintainer merges: push the tag ref (bot)
 
 Run this **only when told the merge is done** — the bot does not poll GitHub autonomously
-(design spec §6). It verifies the merge, asserts the actual version matches the prospective one
-baked into the squash, pushes **only** the annotated tag ref, and ignites the store:
+(design spec §6). **One script** owns the whole post-merge bot path (identity + tag +
+cutover best-effort + INDEX fill + open-bug count):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
-    --plan <PLAN_LABEL> --prospective <X.Y.Z>
+bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/tag-after-merge.sh" \
+    --plan <PLAN_LABEL> --prospective <X.Y.Z> [--pr <n>]
 ```
 
 `<PLAN_LABEL>` and `<X.Y.Z>` are the values `plan-land-prep.sh` emitted during PR preparation
 (`PLAN_LABEL=` and `PROSPECTIVE_VERSION=`) — resolved explicitly, never parsed from the PR title
-(invariant I5). The script:
+(invariant I5). Do **not** re-implement switch/tag/ls-remote in chat.
 
-- verifies the PR is `MERGED` (`gh pr view --json state,mergeCommit`) and captures the merge
-  commit SHA; HALTs if not merged;
-- recomputes the **actual** version (`next-version.sh`, max origin tag + declared bump) and
-  **asserts `actual == prospective`**;
-- on a match: pushes the annotated tag ref via `tag-release.sh` (collision retry + `plan:`
-  trailer) onto the merge commit, **asserts the tag points at `MERGE_COMMIT` and is an
-  ancestor of `origin/master`** (else deletes the tag and HALTs — `14a41a0`), then runs
-  `plan-cutover.sh` (store ignition) and **`plan-index-fill-on-land.sh`** (single-row INDEX
-  fill + optional `index-fill/<plan>-<version>` correction PR — never a `master` push). It
-  emits `TAGGED=<X.Y.Z>` and `STATUS=tagged`;
-- on **drift** (`STATUS=drift-correction`, `DRIFT=true` — a parallel plan-final landed between
-  prep and tag): it does **not** push `master`. It still tags the actual version, prepares a
-  `correction/<plan>-<version>` branch for the corrected `Landed:` header, and still runs
-  index-fill for the actual version. Push correction / index-fill branches as PRs — see the
-  reconcile note below.
+`tag-after-merge.sh` runs under `with-bot-identity.sh` and calls `plan-tag-on-merge.sh`, which:
 
-A tag ref targets `refs/tags/*`, never `refs/heads/master`, so the `master` ruleset permits it
-without any `master` write (invariant I6). Confirm the tag on origin:
+- verifies the PR is `MERGED` when `--pr` is supplied (or via tag-on-merge’s own PR resolve);
+- recomputes the **actual** version and **asserts `actual == prospective`**;
+- on a match: pushes the annotated tag ref onto the merge commit, then best-effort
+  `plan-cutover.sh migrate` (honest timeout class: budget vs wedge — never mislabel wall-clock
+  kill as bleve deadlock) and **`plan-index-fill-on-land.sh`**;
+- on **drift** (`STATUS=drift-correction`): tags the actual version and prepares a correction
+  branch — never a `master` push (see reconcile note below).
 
-```bash
-git ls-remote --tags origin | grep <X.Y.Z>
-```
+Confirm from the script output: `TAGGED=`, `TAG_ON_ORIGIN=`, `INDEX_FILL_PR=`, `OPEN_BUGS=`.
 
 ---
 
