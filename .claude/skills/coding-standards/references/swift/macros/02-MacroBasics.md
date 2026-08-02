@@ -8,8 +8,8 @@ Macro code has special requirements and exemptions from the Embedded Swift restr
 
 ### 4.1.1 Runtime Exemptions
 
-Macro code (in `StorageMacros` target) is **EXEMPT** from Section 1 requirements because macros execute only at
-compile-time. However, macros MUST generate code that complies with Section 1.
+Macro code (in the `OpticsMacros` target) is **EXEMPT** from Embedded Swift restrictions because macros execute only at
+compile-time. However, macros MUST generate code that complies with those restrictions.
 
 ### 4.1.2 Macro Parameter Requirements
 
@@ -67,7 +67,7 @@ and ensure macro contracts are explicit.
 public macro StructuralSum<Structure>(
     options: StructuralSumOptions = [],
     structure: Structure.Type
-) = #externalMacro(module: "CainsMacros", type: "StructuralSumMacro")
+) = #externalMacro(module: "OpticsMacros", type: "StructuralSumMacro")
 
 // If the macro generates Merge struct and merge() function, they MUST be declared:
 // - named(Merge) for the Merge struct
@@ -88,7 +88,7 @@ public macro StructuralSum<Structure>(
 public macro StructuralSum<Structure>(
     options: StructuralSumOptions = [],
     structure: Structure.Type
-) = #externalMacro(module: "CainsMacros", type: "StructuralSumMacro")
+) = #externalMacro(module: "OpticsMacros", type: "StructuralSumMacro")
 ```
 
 **Example Pattern from StructuralProduct:**
@@ -123,5 +123,5 @@ public macro StructuralSum<Structure>(
 
 **Reference:**
 
-- See `Sources/CainsDefinitions/StructuralProduct.swift` for complete example
-- See `Sources/CainsDefinitions/StructuralSum.swift` for updated example with Merge
+- See live macro declarations under `Sources/` (e.g. `@Lens` / `@Prism` / `@GADT` attachment sites and
+  `OpticsMacros`) for name-declaration patterns

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This document defines the organizational structure for SwiftSyntax extensions across macro-specific syntax targets and
-the common `CainsSyntax` target. These standards ensure proper code organization, reduce coupling, and support future
-growth.
+`06-SyntaxTargetOrganization.md` defines the organizational structure for SwiftSyntax extensions
+across macro-specific syntax targets and the common `InductiveKeyPathSyntax` target. These
+standards ensure proper code organization, reduce coupling, and support future growth.
 
 ## Table of Contents
 
@@ -20,14 +20,12 @@ growth.
 
 ### 13.1 Separate Syntax Targets Per Macro
 
-**REQUIRED:** Each macro MUST have its own syntax target:
+**REQUIRED:** Shared SwiftSyntax helpers live in dedicated syntax targets (not in the macro
+implementation target). In InductiveKeyPath:
 
-- `DependentTypeSyntax` - Extensions for `@DependentType` macro
-- `StructuralProductSyntax` - Extensions for `@StructuralProduct` macro
-- `StructuralSumSyntax` - Extensions for `@StructuralSum` macro (future)
-- `HomogeneousTupleStorageSyntax` - Extensions for `@HomogeneousTupleStorage` macro (future)
-- `SIMDVectorStorageSyntax` - Extensions for `@SIMDVectorStorage` macro (future)
-- `VectorStorageSyntax` - Extensions for `@VectorStorage` macro (future)
+- `InductiveKeyPathSyntax` — shared helpers for lens / key-path macros
+- `InductiveCasePathSyntax` — helpers for case-path macros (depends on `InductiveKeyPathSyntax`)
+- Additional macro-specific syntax targets only when a new macro family needs isolated helpers
 
 **Rationale:**
 
@@ -38,9 +36,9 @@ growth.
 
 ### 13.2 Common Syntax Target
 
-**REQUIRED:** `CainsSyntax` target contains ONLY shared infrastructure used by 2+ macros.
+**REQUIRED:** `InductiveKeyPathSyntax` target contains ONLY shared infrastructure used by 2+ macros.
 
-**Allowed in CainsSyntax:**
+**Allowed in InductiveKeyPathSyntax:**
 
 - Error handling utilities
 - General SwiftSyntax extensions used by multiple macros
@@ -48,20 +46,20 @@ growth.
 - Common formatting utilities
 - Type detection utilities used across macros
 
-**Prohibited in CainsSyntax:**
+**Prohibited in InductiveKeyPathSyntax:**
 
 - Macro-specific logic
 - Extensions used by only one macro
 - Implementation details specific to a single macro's behavior
 
-### 13.3 No SwiftSyntax Extensions in CainsMacros
+### 13.3 No SwiftSyntax Extensions in OpticsMacros
 
-**CRITICAL:** NO extensions on SwiftSyntax types are allowed in `CainsMacros` target.
+**CRITICAL:** NO extensions on SwiftSyntax types are allowed in `OpticsMacros` target.
 
 ❌ **PROHIBITED:**
 
 ```swift
-// In Sources/CainsMacros/
+// In Sources/OpticsMacros/
 extension FunctionDeclSyntax {
     func someHelper() -> FunctionDeclSyntax { ... }
 }
@@ -69,8 +67,8 @@ extension FunctionDeclSyntax {
 
 ✅ **REQUIRED:**
 
-- Place in appropriate syntax target (`CainsSyntax` or macro-specific syntax target)
-- `CainsMacros` orchestrates macro expansion using extensions from syntax targets
+- Place in appropriate syntax target (`InductiveKeyPathSyntax` or macro-specific syntax target)
+- `OpticsMacros` orchestrates macro expansion using extensions from syntax targets
 
 **Rationale:**
 
@@ -97,7 +95,7 @@ extension FunctionDeclSyntax {
 
 - Files form a coherent approach to a single feature or functionality
 - Each `+{Suffix}` file represents a distinct, cohesive feature implementation
-- The suffix clearly identifies the feature (e.g., `ExtensionDeclSyntax+Array.swift` for array-related functionality)
+- The suffix identifies the feature (e.g., `ExtensionDeclSyntax+Array.swift` for array-related functionality)
 - Files are logically organized around features rather than types
 
 ❌ **PROHIBITED:**
@@ -122,7 +120,7 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 **Decision Criteria for `+` Pattern:**
 
 - Does the suffix represent a cohesive feature or functionality?
-- Are the extensions in this file related by purpose, not just by type?
+- Are the extensions in this source file related by purpose, not just by type?
 - Would consolidating into a single file make it harder to understand the feature?
 - Is the feature substantial enough to warrant its own file?
 
@@ -134,15 +132,14 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 
 ### 13.2.2 File Naming Examples
 
-**Within a macro-specific syntax target:**
+**Within `InductiveCasePathSyntax` (macro-family-specific):**
 
-- `Sources/DependentTypeSyntax/FunctionDeclSyntax.swift` - All `FunctionDeclSyntax` extensions for DependentType
-- `Sources/StructuralProductSyntax/ClosureExprSyntax.swift` - All `ClosureExprSyntax` extensions for StructuralProduct
+- `Sources/InductiveCasePathSyntax/…` — case-path macro helpers only
 
-**Within CainsSyntax:**
+**Within InductiveKeyPathSyntax (shared):**
 
-- `Sources/CainsSyntax/FunctionDeclSyntax.swift` - Shared `FunctionDeclSyntax` extensions used by 2+ macros
-- `Sources/CainsSyntax/ExtensionDeclSyntax.swift` - Shared `ExtensionDeclSyntax` extensions used by all macros
+- `Sources/InductiveKeyPathSyntax/FunctionDeclSyntax.swift` - Shared `FunctionDeclSyntax` extensions used by 2+ macros
+- `Sources/InductiveKeyPathSyntax/ExtensionDeclSyntax.swift` - Shared `ExtensionDeclSyntax` extensions used by all macros
 
 ---
 
@@ -153,7 +150,7 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 **REQUIRED:** Before creating a new extension, follow this decision tree:
 
 ```text
-1. Review existing extensions in CainsSyntax
+1. Review existing extensions in InductiveKeyPathSyntax
    ↓
    Can I reuse an existing extension?
    ├─ YES → Use existing extension
@@ -167,9 +164,9 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 
 3. If macro-specific, determine target
    ↓
-   Which macro uses this extension?
-   ├─ DependentType → DependentTypeSyntax
-   ├─ StructuralProduct → StructuralProductSyntax
+   Which macro family uses this extension?
+   ├─ Lens / key-path macros → prefer InductiveKeyPathSyntax if shared; else family syntax target
+   ├─ Case-path macros → InductiveCasePathSyntax
    └─ Other → Appropriate macro syntax target
 
 4. File placement within target
@@ -181,7 +178,7 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 
 ### 13.3.2 Shared vs. Macro-Specific Criteria
 
-**Shared (place in `CainsSyntax`):**
+**Shared (place in `InductiveKeyPathSyntax`):**
 
 - Used by 2+ macros
 - General utility that could be useful to multiple macros
@@ -197,7 +194,7 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 
 **When in Doubt:**
 
-- **ASK** before placing in `CainsSyntax`
+- **ASK** before placing in `InductiveKeyPathSyntax`
 - Better to start in macro-specific target and move later if needed
 - Review usage patterns before making decision
 
@@ -205,7 +202,7 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 
 **REQUIRED:** Before creating a new extension:
 
-1. **Search CainsSyntax:** Check if similar functionality exists in shared extensions
+1. **Search InductiveKeyPathSyntax:** Check if similar functionality exists in shared extensions
 2. **Search macro-specific targets:** Check if related macros have similar patterns
 3. **Review naming patterns:** Ensure consistency with existing code
 4. **Check dependencies:** Verify extension doesn't create circular dependencies
@@ -213,7 +210,7 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 **Tools:**
 
 - Use `grep` to search for similar method names
-- Review type extensions in `CainsSyntax` for reusable patterns
+- Review type extensions in `InductiveKeyPathSyntax` for reusable patterns
 - Check macro-specific targets for similar implementations
 
 ---
@@ -226,7 +223,7 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 
 **Required Process:**
 
-1. Search `Sources/CainsSyntax/` for existing functionality
+1. Search `Sources/InductiveKeyPathSyntax/` for existing functionality
 2. Search macro-specific syntax targets for similar patterns
 3. Evaluate if existing extension can be adapted
 4. If reuse is possible, extend existing extension rather than creating duplicate
@@ -237,12 +234,12 @@ GenericParameterClauseSyntax+WidthAware.swift  // Coherent feature: width-aware 
 ❌ **PROHIBITED - Duplicate functionality:**
 
 ```swift
-// In StructuralProductSyntax
+// In InductiveCasePathSyntax
 extension FunctionDeclSyntax {
     var multiLineParameters: FunctionParameterListSyntax { ... }
 }
 
-// In DependentTypeSyntax - DUPLICATE!
+// In another family syntax target — DUPLICATE!
 extension FunctionDeclSyntax {
     var multiLineParameters: FunctionParameterListSyntax { ... }
 }
@@ -251,7 +248,7 @@ extension FunctionDeclSyntax {
 ✅ **REQUIRED - Reuse shared extension:**
 
 ```swift
-// In CainsSyntax (shared)
+// In InductiveKeyPathSyntax (shared)
 extension FunctionDeclSyntax {
     var multiLineParameters: FunctionParameterListSyntax { ... }
 }
@@ -261,13 +258,13 @@ extension FunctionDeclSyntax {
 
 ### 13.4.2 Shared Utility Extraction
 
-**REQUIRED:** If similar functionality exists in multiple macro-specific targets, extract to `CainsSyntax`.
+**REQUIRED:** If similar functionality exists in multiple macro-specific targets, extract to `InductiveKeyPathSyntax`.
 
 **Process:**
 
 1. Identify duplicate or similar extensions across macro targets
 2. Determine common interface
-3. Create shared extension in `CainsSyntax`
+3. Create shared extension in `InductiveKeyPathSyntax`
 4. Update macro-specific targets to use shared extension
 5. Remove duplicates from macro-specific targets
 
@@ -279,7 +276,7 @@ extension FunctionDeclSyntax {
 
 **When to Move:**
 
-- Extension is used by additional macros (move to `CainsSyntax`)
+- Extension is used by additional macros (move to `InductiveKeyPathSyntax`)
 - Extension is no longer shared (move to macro-specific target)
 - Organization requirements change
 
@@ -319,13 +316,13 @@ ClosureExprSyntax.swift
 
 **Before creating a new SwiftSyntax extension:**
 
-- [ ] Searched `CainsSyntax` for existing similar functionality
+- [ ] Searched `InductiveKeyPathSyntax` for existing similar functionality
 - [ ] Searched macro-specific syntax targets for similar patterns
 - [ ] Determined if extension is macro-specific or shared
-- [ ] Confirmed placement target (CainsSyntax or macro-specific)
+- [ ] Confirmed placement target (InductiveKeyPathSyntax or macro-specific)
 - [ ] Verified file naming follows `{TypeName}.swift` pattern (or `+{Feature}` pattern if forming coherent feature
   approach)
-- [ ] Confirmed extension won't go in `CainsMacros` target
+- [ ] Confirmed extension won't go in `OpticsMacros` target
 - [ ] Documented decision rationale if placement is non-obvious
 
 **Before committing changes:**
@@ -343,20 +340,20 @@ ClosureExprSyntax.swift
 
 ### Example 1: Macro-Specific Extension
 
-**Scenario:** Need a helper for generating dependent zip function declarations.
+**Scenario:** Need a helper used only by case-path macros.
 
 **Decision:**
 
-- Used exclusively by `@DependentType` macro
-- Place in `DependentTypeSyntax` target
+- Used exclusively by `@Prism` / case-path macros
+- Place in `InductiveCasePathSyntax`
 - File: `FunctionDeclSyntax.swift` (consolidate with existing extensions)
 
 **Implementation:**
 
 ```swift
-// Sources/DependentTypeSyntax/FunctionDeclSyntax.swift
+// Sources/InductiveCasePathSyntax/FunctionDeclSyntax.swift
 extension FunctionDeclSyntax {
-    init(dependentZipFunction ...) { ... }
+    init(casePathHelper ...) { ... }
 }
 ```
 
@@ -366,14 +363,14 @@ extension FunctionDeclSyntax {
 
 **Decision:**
 
-- Could be useful to multiple macros (StructuralProduct, DependentType, etc.)
-- Place in `CainsSyntax` target
+- Useful to multiple macros (lens and case-path families)
+- Place in `InductiveKeyPathSyntax` target
 - File: `FunctionParameterListSyntax.swift` or add to existing file
 
 **Implementation:**
 
 ```swift
-// Sources/CainsSyntax/FunctionParameterListSyntax.swift
+// Sources/InductiveKeyPathSyntax/FunctionParameterListSyntax.swift
 extension FunctionParameterListSyntax {
     var multiLineFormatted: FunctionParameterListSyntax { ... }
 }
@@ -385,14 +382,14 @@ extension FunctionParameterListSyntax {
 
 **Decision Process:**
 
-1. Check `CainsSyntax` - find `GenericArgumentClauseSyntax+Extensions.swift`
+1. Check `InductiveKeyPathSyntax` - find `GenericArgumentClauseSyntax+Extensions.swift`
 2. Review existing methods - find similar functionality
 3. Reuse existing extension rather than creating duplicate
 
 **Implementation:**
 
 ```swift
-// Reuse existing in CainsSyntax
+// Reuse existing in InductiveKeyPathSyntax
 let type = genericArgClause.extractedType()  // Existing method
 ```
 
@@ -400,12 +397,13 @@ let type = genericArgClause.extractedType()  // Existing method
 
 ## 13.8 References
 
-- `CodingStandards/04-MacroDevelopment.md` - Macro development standards
-- `CodingStandards/02-CodeOrganization.md` - General code organization
-- `NameAndTargetReorgPlan.md` - Original reorganization plan
+- `swift/macros/` — Macro development standards
+- `swift/core/02-CodeOrganization.md` — General code organization
+- `Package.swift` — Live target graph (`OpticsMacros`, syntax targets)
 
 ---
 
 ## Revision History
 
-- **2025-10-31**: Initial version based on NameAndTargetReorgPlan
+- **2025-10-31**: Initial version
+- **2026-08-02**: Rehome to InductiveKeyPath targets (`OpticsMacros`, `InductiveKeyPathSyntax`)

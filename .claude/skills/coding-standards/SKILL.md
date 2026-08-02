@@ -11,29 +11,21 @@ exactly the format (and sub-format) it needs. Consult the map below to find your
 
 ## Step 1 — Detect project capabilities
 
-Before applying conditional rules, inspect the project:
+Before applying conditional rules, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-
-# Embedded Swift: look for the flag or a .embedInfo file
-grep -qE 'Embedded|embeddedSwift|-enable-experimental-feature Embedded' "$REPO/Package.swift" \
-  && echo "EMBEDDED=true" || echo "EMBEDDED=false"
-
-# Macro targets: .macro( product type or .executableTarget with macro keyword
-grep -qE '\.macro\(' "$REPO/Package.swift" \
-  && echo "MACROS=true" || echo "MACROS=false"
-
-# README can also declare these (check first 100 lines)
-head -100 "$REPO/README.md"
+/opt/homebrew/bin/bash "$REPO/.claude/skills/coding-standards/scripts/detect-project-capabilities.sh"
+# EMBEDDED=true|false
+# MACROS=true|false
 ```
 
 | Finding | Action |
 |---|---|
-| Embedded declared in Package.swift or README.md | `swift/embedded/`: **mandatory** — all non-Embedded constructs are errors |
-| No Embedded declaration | `swift/embedded/`: **preferred practice** — choose Embedded-compatible constructs when a choice exists; do not flag non-Embedded constructs as errors |
-| Macro targets in Package.swift or README.md declares macro development | Load `swift/macros/` and the macro-testing refs under `swift/testing/` |
-| No macro targets | Skip `swift/macros/` and the macro-testing refs under `swift/testing/` |
+| `EMBEDDED=true` | `swift/embedded/`: **mandatory** — all non-Embedded constructs are errors |
+| `EMBEDDED=false` | `swift/embedded/`: **preferred practice** — choose Embedded-compatible constructs when a choice exists; do not flag non-Embedded constructs as errors |
+| `MACROS=true` | Load `swift/macros/` and the macro-testing refs under `swift/testing/` |
+| `MACROS=false` | Skip `swift/macros/` and the macro-testing refs under `swift/testing/` |
 
 ---
 
@@ -77,3 +69,10 @@ If a standard must be violated, follow the exception process in
 1. **Request permission** — do not simply make the exception
 2. Document the reason in a code comment at the violation site
 3. Reference the exception in the phase CHANGELOG entry
+
+## Scripts
+
+| Script | Role |
+|---|---|
+| `scripts/detect-project-capabilities.sh` | Step 1 Embedded / macro flags |
+| `scripts/sweep-references-citations.sh` | One-time migration helper (Plan coding-standards-split Phase 12); not part of normal review flow |

@@ -6,15 +6,15 @@ This chapter covers SwiftSyntax-based code generation principles and top-level f
 
 - [4.2.1 SwiftSyntax-Based Code Generation](#421-swiftsyntax-based-code-generation)
 - [4.2.2 No Top-Level Functions in Macro Code](#422-no-top-level-functions-in-macro-code)
-  - [4.4.1 Single-Argument Function Conversion](#441-single-argument-function-conversion)
-  - [4.4.2 Multi-Argument Function Conversion](#442-multi-argument-function-conversion)
-  - [4.4.3 Zero-Argument Function Conversion](#443-zero-argument-function-conversion)
-  - [4.4.4 Complex Multi-Argument Example](#444-complex-multi-argument-example)
-  - [4.4.5 Naming Conventions](#445-naming-conventions)
-  - [4.4.6 Rationale](#446-rationale)
-  - [4.4.7 Static Builder Functions Are Prohibited](#447-static-builder-functions-are-prohibited)
-  - [4.4.8 Extension Placement Requirements](#448-extension-placement-requirements)
-- [4.5 SwiftSyntax Best Practices and Common Patterns](#45-swiftsyntax-best-practices-and-common-patterns)
+  - [4.4.1 Single-Argument Function Conversion](./03-SwiftSyntaxCodeGeneration/4.4.1-SingleArgumentFunctionConversion.md)
+  - [4.4.2 Multi-Argument Function Conversion](./03-SwiftSyntaxCodeGeneration/4.4.2-MultiArgumentFunctionConversion.md)
+  - [4.4.3 Zero-Argument Function Conversion](./03-SwiftSyntaxCodeGeneration/4.4.3-ZeroArgumentFunctionConversion.md)
+  - [4.4.4 Complex Multi-Argument Example](./03-SwiftSyntaxCodeGeneration/4.4.4-ComplexMultiArgumentExample.md)
+  - [4.4.5 Naming Conventions](./03-SwiftSyntaxCodeGeneration/4.4.5-NamingConventions.md)
+  - [4.4.6 Rationale](./03-SwiftSyntaxCodeGeneration/4.4.6-Rationale.md)
+  - [4.4.7 Static Builder Functions Are Prohibited](./03-SwiftSyntaxCodeGeneration/4.4.7-StaticBuilderFunctionsAreProhibited.md)
+  - [4.4.8 Extension Placement Requirements](./03-SwiftSyntaxCodeGeneration/4.4.8-ExtensionPlacementRequirements.md)
+- [4.3 SwiftSyntax Best Practices](./04-SwiftSyntaxBestPractices.md)
 
 ### 4.2.1 SwiftSyntax-Based Code Generation
 
@@ -174,13 +174,15 @@ Refactoring Plan. See Appendix B for details.
 **CRITICAL:** Never generate top-level helper functions when working with SwiftSyntax in macro implementations. In
 addition, static builder functions are strictly prohibited in all targets.
 
-All helper functions MUST be converted to one of the following patterns based on their argument count:
+All helper functions MUST be converted to one of these patterns by argument count:
 
-| Function Type | Required Pattern | Section | | --------------- | --------------------------------------- | ------- | |
-Single-argument | Computed property on argument type | §4.4.1 | | Multi-argument | Initializer on return type | §4.4.2 |
+| Function Type | Required Pattern | Section |
+|---|---|---|
+| Single-argument | Computed property on argument type | §4.4.1 |
+| Multi-argument | Initializer on return type | §4.4.2 |
 | Zero-argument | Static computed property on return type | §4.4.3 |
 
-**NEVER use builder structs or static methods** - always use initializers on return types for multi-argument functions.
+**NEVER use builder structs or static methods** — always use initializers on return types for multi-argument functions.
 
 #### 4.4.1 Single-Argument Function Conversion
 
@@ -221,4 +223,4 @@ Detailed guidance moved to
 Detailed guidance moved to
 [Chapter 4.4.8 Extension Placement Requirements](./03-SwiftSyntaxCodeGeneration/4.4.8-ExtensionPlacementRequirements.md).
 
-### 4.5 SwiftSyntax Best Practices and Common Patterns
+SwiftSyntax best practices continue in [04-SwiftSyntaxBestPractices.md](./04-SwiftSyntaxBestPractices.md).
