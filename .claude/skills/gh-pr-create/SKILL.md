@@ -25,15 +25,36 @@ material to draft from — the former Steps 2–5 git+gh queries in a single inv
 bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/pr-preflight.sh"
 ```
 
-Read the `KEY=value` verdict block and act on its gates before continuing:
+Read the `KEY=value` verdict block and act on its gates **in this order** before continuing:
 
 - `REMOTE_EXISTS=false`, or `UNPUSHED` greater than 0 → stop: "Branch has unpushed commits. Run
   `/git-push` first, then retry." Pushing is the `git-push` skill's responsibility — never push here.
-- `EXISTING_PR=true` → report `EXISTING_PR_URL` and `EXISTING_PR_STATE`, then stop. Do not
-  create a duplicate.
+- `EXISTING_PR=true` → only when an **OPEN** PR exists for this branch. Report
+  `EXISTING_PR_URL` / `EXISTING_PR_STATE` and stop (do not duplicate). **MERGED/CLOSED** PRs on
+  a reused `wt/*` branch are ignored by preflight (they do not set `EXISTING_PR=true`).
 - `BEHIND_BASE` greater than 0 → the branch is behind the base; stop and run
   `git rebase <BASE_REF>` first.
-- All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`) → carry `BASE` forward to Step 4.
+- **`LAND_PREP_REQUIRED=true`** → this branch is a **plan-final candidate** (a changed
+  `plans/<slug>.md` has its final phase checklist complete, but `Landed:` is still a
+  placeholder) and HEAD is **not** yet a `plan-land-prep` squash. **HALT.** Do not draft or
+  open a PR. Tell the user to run:
+
+  ```bash
+  bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-land-prep.sh" \
+      --plan <LAND_PREP_PLAN> --final-phase <LAND_PREP_FINAL_PHASE>
+  ```
+
+  (preflight also emits `LAND_PREP_HINT=`). Then `/git-push` and re-run `/gh-pr-create`.
+  Never free-hand a land title/version; never skip land-prep for a plan-final PR.
+
+- `PLAN_FINAL=true` → land-prep already ran (HEAD subject is
+  `Plan <label> · Phase <N> — land <X.Y.Z>`). Use `PLAN_LABEL`, `FINAL_PHASE`,
+  `PROSPECTIVE_VERSION` for the **canonical** title/body (Step 3 plan-final form). Do not
+  free-draft the title.
+
+- All clear for a **non-plan-final** PR: `UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`,
+  `LAND_PREP_REQUIRED=false`, `PLAN_FINAL=false` → draft as non-plan-final (Step 3).
+- All clear for a **plan-final** PR: same, plus `PLAN_FINAL=true` → Step 3 plan-final form.
 
 ---
 
@@ -41,10 +62,9 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
 
 ### Plan-final PR — canonical explicit form (no free-text parse)
 
-If this PR lands a plan (the branch carries `plan-land-prep.sh`'s squash commit), the title is
-**not** drafted or parsed — it is the canonical explicit plan-final form emitted by
-`plan-land-prep.sh`. Reuse the `plan-land-prep.sh` `KEY=value` block (`PLAN_LABEL`, `FINAL_PHASE`,
-`PROSPECTIVE_VERSION`) directly:
+If preflight emitted `PLAN_FINAL=true` (HEAD is `plan-land-prep.sh`'s squash commit), the title
+is **not** free-drafted — reuse preflight's `PLAN_LABEL`, `FINAL_PHASE`, and
+`PROSPECTIVE_VERSION` (same values land-prep printed when it ran):
 
 **Title** — exactly:
 
