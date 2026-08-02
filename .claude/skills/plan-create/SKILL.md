@@ -241,12 +241,49 @@ Any open questions from Step 3 go into an **Open Questions** section at the end 
 
 ---
 
-## Step 5 — Do **not** register in plans/INDEX.md
+## Step 5 — Hard-import into git-bug store (mandatory)
+
+**Date-slug new plans only** (plan-create already rejects Dewey without `--allow-dewey`).
+After Step 4 writes `plans/<slug>.md`, the plan **must** enter the git-bug store before create
+reports success (Plan `2026-08-02-hard-gate-new-plans-into-git-bug-store`, D1/D3). Do **not**
+treat plan-bug create as optional prose under the INDEX/commit step.
+
+From the repo root, run the shared scripts only (no skill-local import/assert helper):
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+# FILE is plans/<slug>.md from parse-args.sh; PLAN is the date-slug label
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-import.sh" import --file "$FILE"
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-assert-gitbug.sh" "$PLAN"
+```
+
+| Assert exit | Meaning | Action |
+|---|---|---|
+| **0** | `SOURCE=gitbug` + non-empty `PLAN_BUG_ID` | Create may report success; continue to Step 6 |
+| **1** | Malformed label / resolve failure | **HALT** — fix label or environment; do not claim create complete |
+| **2** | `SOURCE=file` or empty `PLAN_BUG_ID` | **HALT** — retry import; check store lock / git-bug; do not claim create complete |
+| other non-zero | Unexpected failure | **HALT** |
+
+Import is **idempotent** (safe if re-run). Do **not** pass `--allow-file` to assert — production
+create is fail-closed.
+
+**Abandoned-draft recovery (brief):** create-time import can leave open `kind:plan` bugs for
+never-reviewed drafts. Close the plan-bug when abandoning, or leave it open with a short note;
+do not delete store history by hand. Full recovery text lives in `.claude/PROJECT.md` (Phase 5
+of the hard-gate plan).
+
+Dewey/`--allow-dewey` resurrection paths keep the reversible `SOURCE=file` fallback — skip this
+hard-import gate for those intentional legacy labels only.
+
+---
+
+## Step 6 — Do **not** register in plans/INDEX.md
 
 Feature branches never stage `plans/INDEX.md` (Plan `2026-07-30-index-master-only-land-fill`,
-D1/D8; bugs `40837a2` / `cf0d897`). After writing the plan file:
+D1/D8; bugs `40837a2` / `cf0d897`). After Step 5 hard-import succeeds:
 
-- Commit the plan file (and any plan-bug create) only — **no** `plan-index.sh add`.
+- Commit the plan file only — **no** `plan-index.sh add`. Hard-import already ran in Step 5;
+  do not re-state optional “plan-bug create” here.
 - INDEX gains the row **post-merge** via the land-path index-fill + correction PR (not on this
   branch). In-flight PRs that already touch INDEX are fine; new work does not.
 
@@ -254,6 +291,6 @@ The plan file header written in Step 4 remains the authority for the release kin
 
 ---
 
-## Step 6 — After writing
+## Step 7 — After writing
 
 Tell the user to run `/plan-review` against the new plan file before starting Phase 1. Do not begin implementation.

@@ -1,20 +1,23 @@
 #!/opt/homebrew/bin/bash
-# when: the git-bug plan store is empty/stale and you must IGNITE it — import every plans/*.md
-#   into plan-bugs and prove the round-trip so resolvers return SOURCE=gitbug; the single
-#   command the land path runs and a developer runs by hand to populate the store.
+# when: the git-bug plan store is empty/corrupt and you must EMERGENCY-REPAIR it — import
+#   every plans/*.md into plan-bugs and prove the round-trip. Not the land happy path:
+#   land prefers single-plan import + plan-assert-gitbug (hard-gate plan D4); invoke full
+#   migrate only when that assert fails.
 # usage: plan-cutover.sh [--dry-run] | chunked [--timeout <secs>|--status] | migrate | verify
 # approved: yes
-# plan-cutover.sh — the store-IGNITION step for the plan-tracking CRDT DAG
-# (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 2, Decision D2).
+# plan-cutover.sh — emergency store-IGNITION / full-store repair for the plan-tracking
+# CRDT DAG (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 2, Decision D2;
+# hard-gate plan 2026-08-02 D4: emergency-only on the land path).
 #
 # The 0.3.9 plan built the full import spine (plan-import.sh) but never ran it, so
 # the git-bug store holds ZERO kind:plan bugs and every resolver falls through to
 # SOURCE=file. This script IGNITES the store: it runs the idempotent `import` +
 # `retro-label`, then runs plan-import.sh's round-trip report as the cutover GATE
 # — the store may be trusted (SOURCE=gitbug) only if every imported plan's
-# projection faithfully matches its file. It is the single command the land path
-# (gh-pr-merge) invokes to populate the store at land, and the command a developer
-# runs by hand to ignite the store in a worktree now (this plan's own dog-food).
+# projection faithfully matches its file. Land happy path no longer always runs
+# this: plan-tag-on-merge assert-first skips full migrate when the landing plan
+# already asserts clean. Operators still run this by hand for empty/corrupt-store
+# recovery.
 #
 # WHY THE ROUND-TRIP GATE RUNS AFTER IMPORT (D2 / D9): round-trip is a POST-import
 # check — it reports MISMATCH for any plan NOT YET imported, so it cannot gate the

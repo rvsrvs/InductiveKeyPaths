@@ -19,7 +19,7 @@ preflight/resolve/report/import, launches the workflow, and drives the plan to R
 | `scripts/resolve-target.sh [plan-id]` | Resolve PLAN / PLAN_FILE / PLAN_ABS only |
 | `scripts/write-result.sh <path>` | Persist workflow return JSON (stdin) as `result.json` |
 | `scripts/format-result.sh --json\|--journal\|--stdin` | Print verdict + findings table + SUMMARY line |
-| `scripts/post-ready.sh --file plans/<slug>.md` | After Ready commit: import + prove SOURCE=gitbug |
+| `scripts/post-ready.sh --file plans/<slug>.md` | After Ready commit: import + **fail-closed** `plan-assert-gitbug` (date-slugs) |
 
 ## Pre-flight + resolve (scripted)
 
@@ -116,13 +116,26 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
    - Title: `Plan <PLAN> — register reviewed plan (plan-review passed)`.
    - Body: verdict + Should-fix applied (or “no actionable findings”).
 
-4. **Import into the live DAG** (after Ready commit only):
+4. **Import + fail-closed re-assert** (after Ready commit only; Plan
+   `2026-08-02-hard-gate-new-plans-into-git-bug-store` D1/D3):
 
    ```bash
    /opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/post-ready.sh" \
      --file "plans/$PLAN_FILE"
    ```
 
-   Idempotent per slug. Skips if not Ready-committed. Proves `SOURCE=gitbug` + non-empty
-   `PLAN_BUG_ID` (and runs `.claude/scripts/plan-assert-gitbug.sh` when present). Do **not**
-   stamp a version here.
+   For **date-slug** plans this always:
+
+   1. Runs `plan-import.sh import --file` (idempotent — second Ready does not duplicate phase nodes)
+   2. Runs **required** `.claude/scripts/plan-assert-gitbug.sh` (must exist; no soft skip)
+
+   | Assert / post-ready exit | Meaning | Action |
+   |---|---|---|
+   | **0** | `SOURCE=gitbug` + non-empty `PLAN_BUG_ID` | Ready path complete |
+   | **1** | Malformed label / resolve / missing assert script | **Not Ready / HALT** — fix label or environment |
+   | **2** | `SOURCE=file` or empty `PLAN_BUG_ID` after import | **Not Ready / HALT** — retry import/store lock; do not soft-continue on `SOURCE=file` |
+   | other non-zero | Unexpected | **Not Ready / HALT** |
+
+   Missing git-bug binary is a **hard environment error**, not a soft skip that leaves
+   `SOURCE=file`. **Dewey** / intentional legacy labels skip the hard assert (reversible
+   `SOURCE=file` fallback). Do **not** stamp a version here.

@@ -45,6 +45,26 @@ restored). Do not attempt to resolve it yourself. This guarantees the session is
 that owns the requested plan's commits, current with master, before any work begins. (In the
 primary clone the gate reports N/A and passes.)
 
+### 0a. Date-slug hard-gate (`SOURCE=gitbug`)
+
+After `PLAN` is known from parse-args, for **date-slug** labels only:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-assert-gitbug.sh" "$PLAN"
+```
+
+| Exit | Action |
+|---|---|
+| **0** | Continue |
+| **1** | **HALT** — malformed label / resolve failure |
+| **2** | **HALT** — `SOURCE=file` or empty `PLAN_BUG_ID`; run plan-import / re-create gate; do not continue on `SOURCE=file` for a new date-slug |
+| other | **HALT** |
+
+**Dewey / intentional legacy:** skip the hard gate. Do **not** pass `--allow-file`.
+Plan `2026-08-02-hard-gate-new-plans-into-git-bug-store` D3 — new date-slugs have no
+file-checklist fallback for implement.
+
 ### 0b. Assert clean working tree
 
 Before doing anything else, run:

@@ -72,7 +72,7 @@ Then **stop**. Do not merge. Do not push. Wait to be told the merge is done.
 
 Run this **only when told the merge is done** — the bot does not poll GitHub autonomously
 (design spec §6). **One script** owns the whole post-merge bot path (identity + tag +
-cutover best-effort + INDEX fill + open-bug count):
+assert-first store path + INDEX fill + open-bug count):
 
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/tag-after-merge.sh" \
@@ -87,9 +87,11 @@ bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/tag-af
 
 - verifies the PR is `MERGED` when `--pr` is supplied (or via tag-on-merge’s own PR resolve);
 - recomputes the **actual** version and **asserts `actual == prospective`**;
-- on a match: pushes the annotated tag ref onto the merge commit, then best-effort
-  `plan-cutover.sh migrate` (honest timeout class: budget vs wedge — never mislabel wall-clock
-  kill as bleve deadlock) and **`plan-index-fill-on-land.sh`**;
+- on a match: pushes the annotated tag ref onto the merge commit, then **assert-first** store
+  path (hard-gate D4): single-plan import if needed + `plan-assert-gitbug`; if clean, **skip**
+  full `plan-cutover.sh migrate` (`CUTOVER_SKIPPED=assert-clean`). Full migrate is **emergency
+  repair only** when assert fails (empty/corrupt store), with honest timeout class (budget vs
+  wedge). Then **`plan-index-fill-on-land.sh`**;
 - on **drift** (`STATUS=drift-correction`): tags the actual version and prepares a correction
   branch — never a `master` push (see reconcile note below).
 

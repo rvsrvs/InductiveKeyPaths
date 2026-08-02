@@ -32,6 +32,8 @@ exec bats "$@" \
     "$TESTS_DIR/plan-cutover.bats" \
     "$TESTS_DIR/plan-migrate.bats" \
     "$TESTS_DIR/plan-resolve.bats" \
+    "$TESTS_DIR/plan-assert-gitbug.bats" \
+    "$TESTS_DIR/plan-assert-land-path.bats" \
     "$TESTS_DIR/plan-concurrency.bats" \
     "$TESTS_DIR/plan-store-lock.bats" \
     "$TESTS_DIR/plan-stop-triage.bats" \

@@ -1,7 +1,8 @@
 #!/opt/homebrew/bin/bash
 # when: the maintainer has told you a plan-final PR is merged and the bot must run its post-merge
 #   land step — assert actual==prospective version, push the annotated tag ref (with `plan:`
-#   trailer) on the master merge commit, and run cutover. Never merges or pushes master.
+#   trailer) on the master merge commit, then single-plan assert-first (full cutover migrate
+#   is emergency-only). Never merges or pushes master.
 # usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--no-index-fill]
 # approved: yes
 set -euo pipefail
@@ -21,8 +22,11 @@ set -euo pipefail
 #      plan-land-prep.sh ran ON THE BRANCH to produce the prospective version).
 #   3. ASSERTS actual == prospective (the version baked into the squash). If they
 #      match, it pushes ONLY the annotated tag ref (tag-release.sh, retaining its
-#      collision retry + `plan:` trailer) to the merge commit, then runs the
-#      idempotent git-bug store cutover (plan-cutover.sh).
+#      collision retry + `plan:` trailer) to the merge commit, then (unless
+#      --no-cutover) runs D4 assert-first land: plan-assert-gitbug for the landing
+#      plan; if clean, SKIP full plan-cutover migrate. Full migrate is emergency
+#      repair only when the single plan does not assert SOURCE=gitbug (empty/
+#      corrupt store recovery).
 #   4. On drift (a parallel plan-final landed between prep and tag, so the baked
 #      version is stale — D6 post-merge reconcile) it does NOT push `master`:
 #      it prepares a correction branch carrying the corrected Landed:/INDEX edits
@@ -47,7 +51,7 @@ set -euo pipefail
 #   --pr <number|url>      PR to verify (default: the PR for the current branch).
 #   --current <X.Y.Z>      Override the detected max tag (deterministic for tests).
 #                          Forwarded to next-version.sh.
-#   --no-cutover           Skip the plan-cutover.sh store ignition (tests).
+#   --no-cutover           Skip store assert/migrate entirely (tests).
 #   --no-index-fill        Skip post-merge INDEX fill (tests / emergency).
 #
 # Output (machine-readable, on stdout):
@@ -58,6 +62,8 @@ set -euo pipefail
 #   DRIFT=true|false
 #   TAGGED=<X.Y.Z>                 (on success — the tag pushed)
 #   CORRECTION_BRANCH=<name>       (only on DRIFT — the prepared correction branch)
+#   CUTOVER_SKIPPED=assert-clean   (assert-first happy path; full migrate not run)
+#   CUTOVER_TIMEOUT_CLASS=…        (when emergency full migrate runs)
 #   INDEX_FILL=…                  (from plan-index-fill-on-land.sh when run)
 #   PLAN_BUG_CLOSED=<id>          (finish-land succeeded; bug 60ad96f)
 #   PLAN_BUG_CLOSE_SKIPPED=…      (no git-bug / no plan-bug; hermetic or pre-import)
@@ -65,10 +71,10 @@ set -euo pipefail
 #   STATUS=tagged|drift-correction
 #
 # Exit codes:
-#   0  — merged, verified, tag ref pushed (+ cutover unless --no-cutover). On drift,
-#        the actual version was still tagged and a correction branch prepared; the
-#        script reports STATUS=drift-correction and exits 0 so the caller opens the
-#        correction PR (never a `master` push).
+#   0  — merged, verified, tag ref pushed (+ assert-first / emergency migrate unless
+#        --no-cutover). On drift, the actual version was still tagged and a correction
+#        branch prepared; the script reports STATUS=drift-correction and exits 0 so
+#        the caller opens the correction PR (never a `master` push).
 #   1  — bad arguments, missing plan file, unresolvable release kind, PR not merged,
 #        or a failed tag push.
 
@@ -83,8 +89,10 @@ INDEX_FILL="$SCRIPTS/plan-index-fill-on-land.sh"
 PLANBUG="$SCRIPTS/plan-bug.sh"
 RESOLVE="$SCRIPTS/plan-resolve.sh"
 IMPORT="$SCRIPTS/plan-import.sh"
+ASSERT_GITBUG="$SCRIPTS/plan-assert-gitbug.sh"
 
-# Wall-clock bound (seconds) for the best-effort land-time cutover (D6).
+# Wall-clock bound (seconds) for best-effort emergency full migrate (D6).
+# Happy path: plan-assert-gitbug clean → skip full migrate (hard-gate plan D4).
 # Historical bug: default 120 equaled per-plan CUTOVER_PLAN_TIMEOUT and killed
 # healthy SKIP-only walks mid-store (session 0.3.24), then mislabeled exit 124 as
 # "deadlock". Policy (plan 2026-08-02 land-path tooling D2):
@@ -426,39 +434,55 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
         exit 1
     }
     if $DO_CUTOVER; then
-        # D6: tag ref is ALREADY pushed — cutover is best-effort. Use gated migrate
-        # with a resume-log so wall-clock kills can be classed budget vs named wedge
-        # (never claim "deadlock" without a WEDGED line). Outer timeout default is
-        # high (LAND_CUTOVER_TIMEOUT); set 0 to disable outer kill entirely.
-        cutover_rc=0
-        ltb="$(land_timeout_bin)"
-        resume_log="$(mktemp "${TMPDIR:-/tmp}/land-cutover-resume.XXXXXX")"
-        cutover_cmd=(/opt/homebrew/bin/bash "$CUTOVER" migrate --resume-log "$resume_log")
-        # Outer budget: default LAND_CUTOVER_TIMEOUT (1800). Set 0 to disable outer
-        # kill (rely on per-plan wedge only). Tests may set a small positive value.
-        outer="$LAND_CUTOVER_TIMEOUT"
-        if [[ -n "$ltb" && "$outer" -gt 0 ]]; then
-            "$ltb" "$outer" "${cutover_cmd[@]}" || cutover_rc=$?
-        else
-            "${cutover_cmd[@]}" || cutover_rc=$?
+        # D4 (hard-gate plan): assert-first happy path. Tag ref is ALREADY pushed —
+        # store work is best-effort and must not fail STATUS=tagged.
+        # 1) Single-plan import --file when the plan is not yet SOURCE=gitbug.
+        # 2) plan-assert-gitbug; if clean, SKIP full migrate.
+        # 3) Full plan-cutover migrate is emergency repair only (empty/corrupt store
+        #    when the landing plan still does not assert SOURCE=gitbug).
+        plan_file="$REPO/plans/${PLAN}.md"
+        if [[ -f "$plan_file" && -f "$IMPORT" ]]; then
+            /opt/homebrew/bin/bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || true
         fi
-        if [[ "$cutover_rc" -eq 124 ]]; then
-            if grep -q ' WEDGED ' "$resume_log" 2>/dev/null; then
-                wedge_slug="$(awk '/ WEDGED /{print $NF; exit}' "$resume_log" 2>/dev/null || true)"
-                echo "CUTOVER_TIMEOUT_CLASS=wedge" >&2
-                echo "Warning: land-time cutover TIMED OUT after ${outer}s on named wedge '${wedge_slug:-?}' (per-plan hang / aa5d54f class). Tag is live. Re-run: plan-cutover.sh migrate --resume-log <path> (SOURCE=file fallback stays live)." >&2
+        assert_rc=0
+        if [[ -x "$ASSERT_GITBUG" || -f "$ASSERT_GITBUG" ]]; then
+            /opt/homebrew/bin/bash "$ASSERT_GITBUG" "$PLAN" >/dev/null 2>&1 || assert_rc=$?
+        else
+            assert_rc=2
+        fi
+        if [[ "$assert_rc" -eq 0 ]]; then
+            echo "CUTOVER_SKIPPED=assert-clean"
+            echo "Land: plan-assert-gitbug clean for '${PLAN}' — skip full plan-cutover migrate (emergency repair only when assert fails)." >&2
+        else
+            echo "Land: plan-assert-gitbug exit ${assert_rc} for '${PLAN}' — emergency full migrate (not required when a single plan already asserts clean)." >&2
+            cutover_rc=0
+            ltb="$(land_timeout_bin)"
+            resume_log="$(mktemp "${TMPDIR:-/tmp}/land-cutover-resume.XXXXXX")"
+            cutover_cmd=(/opt/homebrew/bin/bash "$CUTOVER" migrate --resume-log "$resume_log")
+            outer="$LAND_CUTOVER_TIMEOUT"
+            if [[ -n "$ltb" && "$outer" -gt 0 ]]; then
+                "$ltb" "$outer" "${cutover_cmd[@]}" || cutover_rc=$?
             else
-                echo "CUTOVER_TIMEOUT_CLASS=budget" >&2
-                last="$(tail -n1 "$resume_log" 2>/dev/null || true)"
-                echo "Warning: land-time cutover TIMED OUT after ${outer}s (outer budget exhausted — not proven bleve deadlock). Last progress: ${last:-none}. Tag is live. Re-run: plan-cutover.sh migrate (resumable SKIPs). SOURCE=file fallback stays live." >&2
+                "${cutover_cmd[@]}" || cutover_rc=$?
             fi
-        elif [[ "$cutover_rc" -ne 0 ]]; then
-            echo "CUTOVER_TIMEOUT_CLASS=error" >&2
-            echo "Warning: land-time cutover exited ${cutover_rc} (round-trip drift or import error); the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
-        else
-            echo "CUTOVER_TIMEOUT_CLASS=ok"
+            if [[ "$cutover_rc" -eq 124 ]]; then
+                if grep -q ' WEDGED ' "$resume_log" 2>/dev/null; then
+                    wedge_slug="$(awk '/ WEDGED /{print $NF; exit}' "$resume_log" 2>/dev/null || true)"
+                    echo "CUTOVER_TIMEOUT_CLASS=wedge" >&2
+                    echo "Warning: emergency land-time migrate TIMED OUT after ${outer}s on named wedge '${wedge_slug:-?}' (per-plan hang / aa5d54f class). Tag is live. Re-run: plan-cutover.sh migrate --resume-log <path> (SOURCE=file fallback stays live)." >&2
+                else
+                    echo "CUTOVER_TIMEOUT_CLASS=budget" >&2
+                    last="$(tail -n1 "$resume_log" 2>/dev/null || true)"
+                    echo "Warning: emergency land-time migrate TIMED OUT after ${outer}s (outer budget exhausted — not proven bleve deadlock). Last progress: ${last:-none}. Tag is live. Re-run: plan-cutover.sh migrate (resumable SKIPs). SOURCE=file fallback stays live." >&2
+                fi
+            elif [[ "$cutover_rc" -ne 0 ]]; then
+                echo "CUTOVER_TIMEOUT_CLASS=error" >&2
+                echo "Warning: emergency land-time migrate exited ${cutover_rc} (round-trip drift or import error); the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
+            else
+                echo "CUTOVER_TIMEOUT_CLASS=ok"
+            fi
+            rm -f "$resume_log"
         fi
-        rm -f "$resume_log"
     fi
     # Store-side land half (60ad96f): stamp landed: + close after tag (best-effort).
     finish_plan_bug_at_land "$ACTUAL"

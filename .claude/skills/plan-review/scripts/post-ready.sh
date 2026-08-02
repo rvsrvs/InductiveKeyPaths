@@ -1,15 +1,16 @@
 #!/opt/homebrew/bin/bash
 # when: plan-review has committed a plan at Ready to implement and must import it into
-#   the git-bug DAG (idempotent) and prove SOURCE=gitbug — the skill's post-commit import step.
+#   the git-bug DAG (idempotent) and fail-closed re-assert SOURCE=gitbug for date-slugs
+#   (hard-gate plan D1/D3; second gate after plan-create).
 # usage: post-ready.sh --file plans/<slug>.md | --plan <slug>
 # approved: yes
 #
 # Does NOT commit (that is /git-commit). Only:
-#   1) plan-import.sh import --file …
-#   2) plan-resolve.sh → require SOURCE=gitbug and non-empty PLAN_BUG_ID
-#   3) if plan-assert-gitbug.sh exists, run it (fail-closed)
+#   1) plan-import.sh import --file … (idempotent)
+#   2) date-slug: plan-assert-gitbug.sh (required, fail-closed)
+#      Dewey / intentional SOURCE=file: skip hard assert (legacy fallback)
 #
-# Exit 0 on success; 1 usage; 2 import/assert failure.
+# Exit 0 on success; 1 usage / resolve / assert exit 1; 2 import / hard-gate (assert exit 2).
 
 set -euo pipefail
 
@@ -20,6 +21,12 @@ PLAN_LABEL=""
 usage() {
     echo "Usage: post-ready.sh --file plans/<slug>.md | --plan <slug>" >&2
     exit 1
+}
+
+# True when label is a schedulable date-slug YYYY-MM-DD-kebab.
+is_date_slug() {
+    local s="$1"
+    [[ "$s" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$ ]]
 }
 
 while [[ $# -gt 0 ]]; do
@@ -43,7 +50,7 @@ done
 if [[ -n "$PLAN_FILE_REL" ]]; then
     :
 elif [[ -n "$PLAN_LABEL" ]]; then
-    eval "$(bash "$REPO/.claude/scripts/parse-plan-id.sh" "$PLAN_LABEL")"
+    eval "$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/parse-plan-id.sh" "$PLAN_LABEL")"
     PLAN_FILE_REL="plans/$PLAN_FILE"
 else
     usage
@@ -72,22 +79,44 @@ if [[ "$label" =~ ^Plan([0-9]+(\.[0-9]+)*)$ ]]; then
 fi
 
 echo "post-ready: importing $PLAN_FILE_REL (label=$label)"
-bash "$REPO/.claude/scripts/plan-import.sh" import --file "$PLAN_FILE_REL"
-
-eval "$(bash "$REPO/.claude/scripts/plan-resolve.sh" "$label")"
-echo "post-ready: SOURCE=$SOURCE PLAN_BUG_ID=${PLAN_BUG_ID:-}"
-
-if [[ "${SOURCE:-}" != "gitbug" || -z "${PLAN_BUG_ID:-}" ]]; then
-    echo "Error: after import, expected SOURCE=gitbug and non-empty PLAN_BUG_ID" >&2
+if ! /opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-import.sh" import --file "$PLAN_FILE_REL"; then
+    echo "Error: plan-import failed for $PLAN_FILE_REL" >&2
     exit 2
 fi
 
-ASSERT="$REPO/.claude/scripts/plan-assert-gitbug.sh"
-if [[ -x "$ASSERT" ]]; then
-    bash "$ASSERT" "$label"
-    echo "post-ready: plan-assert-gitbug.sh ok"
-else
-    echo "post-ready: plan-assert-gitbug.sh not present yet — resolve check only"
+# Dewey / non-date-slug: keep reversible SOURCE=file fallback; do not hard-fail.
+if ! is_date_slug "$label"; then
+    eval "$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "$label")" || true
+    echo "post-ready: non-date-slug label — skip hard assert (SOURCE=${SOURCE:-?} PLAN_BUG_ID=${PLAN_BUG_ID:-})"
+    echo "post-ready: ok PLAN=$label (legacy/Dewey path)"
+    exit 0
 fi
 
-echo "post-ready: ok PLAN=$label PLAN_BUG_ID=$PLAN_BUG_ID"
+ASSERT="$REPO/.claude/scripts/plan-assert-gitbug.sh"
+if [[ ! -x "$ASSERT" ]]; then
+    echo "Error: plan-assert-gitbug.sh missing or not executable — hard-gate required for date-slug Ready" >&2
+    exit 1
+fi
+
+assert_rc=0
+/opt/homebrew/bin/bash "$ASSERT" "$label" || assert_rc=$?
+case "$assert_rc" in
+    0)
+        eval "$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "$label")"
+        echo "post-ready: plan-assert-gitbug.sh ok SOURCE=$SOURCE PLAN_BUG_ID=$PLAN_BUG_ID"
+        echo "post-ready: ok PLAN=$label PLAN_BUG_ID=$PLAN_BUG_ID"
+        exit 0
+        ;;
+    1)
+        echo "Error: Ready re-assert exit 1 (malformed label / resolve failure). Fix label or environment; not Ready." >&2
+        exit 1
+        ;;
+    2)
+        echo "Error: Ready re-assert exit 2 (SOURCE=file or empty PLAN_BUG_ID). Retry import / store lock; not Ready. Do not soft-continue on SOURCE=file for a new date-slug." >&2
+        exit 2
+        ;;
+    *)
+        echo "Error: Ready re-assert unexpected exit $assert_rc; not Ready." >&2
+        exit 2
+        ;;
+esac
