@@ -11,17 +11,18 @@ Diamond orchestrator — fans out three review dimensions in parallel, synthesis
 ## Arguments
 
 ```text
-/verify [--effort low|full] [--phase PLAN-PHASE]
+/verify [--effort low|full] [--phase PLAN-PHASE] [--branch [BASE_REF]]
 ```
 
 - `--effort low|full` — passed through to `code-review` (default: `low`)
 - `--phase PLAN-PHASE` — e.g. `--phase 2.12/2`; enables the phase-review dimension and scopes the diff context to that phase's commit
+- `--branch [BASE_REF]` — review all files changed in `BASE_REF..HEAD` (default base: `origin/master`). Use this when files are already pushed and nothing is staged — the standard post-push PR review context.
 
 ## Hard-stop conditions
 
 Stop immediately and report an error — do not run any review dimension — when:
 
-1. `scripts/get-verify-files.sh` exits with code 1 (no staged files, no phase commit to inspect).
+1. `scripts/get-verify-files.sh` exits with code 1 (no staged files, no `--phase` commit, and no `--branch` diff to inspect).
 2. `--phase` is supplied and `scripts/check-plan-exists.sh <PLAN-PHASE>` prints `MISSING`.
 
 Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check the --phase argument."
@@ -33,8 +34,11 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
    ```bash
    REPO=$(git rev-parse --show-toplevel)
    PHASE_ARG="${PHASE_ARG:-}"
+   BRANCH_ARG="${BRANCH_ARG:-}"   # set to BASE_REF value when --branch is supplied
    # Get files to review (exits 1 with error message if context is insufficient):
-   FILES=$(bash "$REPO/.claude/skills/verify/scripts/get-verify-files.sh" ${PHASE_ARG:+--phase "$PHASE_ARG"})
+   FILES=$(bash "$REPO/.claude/skills/verify/scripts/get-verify-files.sh" \
+     ${PHASE_ARG:+--phase "$PHASE_ARG"} \
+     ${BRANCH_ARG:+--branch "$BRANCH_ARG"})
    # If --phase supplied, verify plan exists:
    if [[ -n "$PHASE_ARG" ]]; then
      PLAN_STATUS=$(bash "$REPO/.claude/skills/verify/scripts/check-plan-exists.sh" "$PHASE_ARG")
@@ -46,6 +50,8 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
    ```
 
    Parse PLAN and PHASE_NUM from `--phase` when supplied (e.g. `2.12/2` → PLAN=`2.12`, PHASE_NUM=`2`).
+
+   When `--branch` is supplied without a base ref, `BRANCH_ARG` is `origin/master`. When supplied with a ref (e.g. `--branch origin/main`), `BRANCH_ARG` is that ref.
 
 1. Fan out three review dimensions in parallel.
 
