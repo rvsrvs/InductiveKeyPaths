@@ -1,23 +1,22 @@
-# Skill Invocation Graph — skill-review
+# Skill Invocation Graph
 
-Invocation relationships reachable from the `skill-review` skill.
+Focused subgraph reachable from `skill-review` (invocations + transitive callees).
 
 ```mermaid
 flowchart LR
     skill-review["Skill Review"]:::orch
     script-extract["Script Extract"]:::orch
-    skill-graph["Skill Graph"]:::orch
-    workflow-create["Workflow Create"]:::orch
     workflow-promote["Workflow Promote"]:::orch
+    workflow-create["Workflow Create"]:::orch
     workflow-review["Workflow Review"]:::orch
-    code-review["Code Review"]:::review
-    coding-standards["Coding Standards"]:::review
-    route-verify["Route Verify"]:::review
     script-review["Script Review"]:::review
-    context-review["Context Review"]:::util
+    code-review["Code Review"]:::review
+    route-verify["Route Verify"]:::review
+    coding-standards["Coding Standards"]:::review
     learning-capture["Learning Capture"]:::util
     log-bug["Log Bug"]:::util
     swift-ownership-expert["Swift Ownership Expert"]:::util
+    context-review["Context Review"]:::util
 
     code-review --> coding-standards
     code-review --> learning-capture
@@ -32,7 +31,6 @@ flowchart LR
     script-review --> code-review
     script-review --> route-verify
     skill-review --> script-extract
-    skill-review --> skill-graph
     skill-review --> workflow-promote
     workflow-create --> workflow-promote
     workflow-create --> workflow-review
@@ -41,9 +39,11 @@ flowchart LR
     workflow-promote --> workflow-create
     workflow-promote --> workflow-review
 
+    classDef plan    fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
+    classDef phase   fill:#dcfce7,stroke:#22c55e,color:#14532d
+    classDef gitpr   fill:#fef9c3,stroke:#eab308,color:#713f12
     classDef review  fill:#fce7f3,stroke:#ec4899,color:#831843
     classDef orch    fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
     classDef util    fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
-
     style skill-review stroke-width:3px
 ```

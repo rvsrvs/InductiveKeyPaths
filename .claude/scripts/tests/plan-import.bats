@@ -141,57 +141,6 @@ plan_id_for() {
     source "$IMPORT"
     [ "$(phase_node_slug 1.2)" = "phase-1-2" ]
     [ "$(phase_node_slug 0)" = "phase-0" ]
-    # Backtick / named tokens are already final node slugs.
-    [ "$(phase_node_slug phase-1)" = "phase-1" ]
-    [ "$(phase_node_slug 0-housekeeping)" = "0-housekeeping" ]
-}
-
-@test "phase_block does not stop at ## headings inside fenced code samples" {
-    # shellcheck source=/dev/null
-    source "$IMPORT"
-    local tmp block
-    tmp="$(mktemp)"
-    cat >"$tmp" <<'MD'
-## Phase 1 — Docs
-
-### Steps
-
-```markdown
-# Changelog
-
-## [Unreleased]
-```
-
-### Checklist
-
-- [x] one
-- [x] two
-MD
-    block="$(phase_block "$tmp" 1)"
-    rm -f "$tmp"
-    [[ "$block" == *"- [x] one"* ]]
-    [[ "$block" == *"- [x] two"* ]]
-    [ "$(checklist_state "$block")" = "complete" ]
-}
-
-@test "phase_numbers and phase_block accept ## Phase \`slug\` headings" {
-    # shellcheck source=/dev/null
-    source "$IMPORT"
-    local tmp
-    tmp="$(mktemp)"
-    cat >"$tmp" <<'MD'
-## Phase `phase-1` — [x]
-
-- [x] done
-
-## Phase `phase-2` — [x]
-
-- [x] done
-MD
-    [ "$(phase_numbers "$tmp" | paste -sd, -)" = "phase-1,phase-2" ]
-    [ "$(phase_node_slug "$(phase_numbers "$tmp" | head -1)")" = "phase-1" ]
-    [ "$(checklist_state "$(phase_block "$tmp" phase-1)")" = "complete" ]
-    rm -f "$tmp"
 }
 
 # =========================================================================
@@ -585,14 +534,4 @@ MD
     teardown_repo
     [ "$status" -ne 0 ]
     [[ "$output" == *"PLAN $SLUG: MISMATCH"* ]]
-}
-
-@test "reimport --dry-run --file prints plan without writing" {
-    gitbug_available || skip "git-bug not installed"
-    setup_repo
-    write_fixture_plan
-    run "$BREW_BASH" "$IMPORT" reimport --dry-run --file "plans/$SLUG.md"
-    teardown_repo
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"REIMPORT $SLUG"* ]] || [[ "$output" == *"PLAN $SLUG"* ]]
 }

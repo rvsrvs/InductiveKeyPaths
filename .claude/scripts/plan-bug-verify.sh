@@ -1,8 +1,4 @@
 #!/opt/homebrew/bin/bash
-# when: you must assert plan-tracking store-health invariants (landed ⇒ closed) over the git-bug
-#   store after import/back-fill/land, rather than hand-scanning open plan-bugs for landed: labels.
-# usage: plan-bug-verify.sh landed-implies-closed
-# approved: yes
 # plan-bug-verify.sh — assert plan-tracking store-health invariants over the
 # git-bug store (Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-
 # hardening, Phase 1; bug 8001ee5, Decision Log D1/D6).

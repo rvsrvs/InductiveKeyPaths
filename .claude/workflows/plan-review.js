@@ -236,10 +236,6 @@ const synth = await agent(
   { schema: SYNTH_SCHEMA, label: 'synthesize' }
 )
 
-// Canonical result object (status/verdict/findings/designConcerns/plan/planFile).
-// Hosts surface this as the workflow return value. After completion the plan-review
-// skill persists it with scripts/write-result.sh (or reads journal via format-result.sh
-// --journal) so agents never hand-scrape JSONL.
 if (!synth) {
   const hasBlocking = adjusted.some((f) => f.priority === 'Must fix' || f.priority === 'Should fix')
   return {

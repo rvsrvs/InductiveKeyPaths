@@ -1,8 +1,18 @@
 # Skill Review Criteria
 
-The single source of truth for skill-review's evaluation dimensions. The fast single-agent
-path applies every dimension below in one pass; the `--deep` workflow assigns one agent per
-dimension. Both modes read these criteria; to change any, edit `criteria.md`.
+The single source of truth for skill-review's **enforceable rules**. The fast single-agent
+path applies every rule family below in one pass; the `--deep` workflow assigns one agent per
+rule family. Both modes read these criteria; to change any threshold, edit `criteria.md`.
+
+## Two vocabularies — do not conflate
+
+| Vocabulary | Members | Role |
+|---|---|---|
+| **Quality dimensions (trade-offs)** | discoverability, usability, token efficiency, improvability | Authoring judgment in `skill-creator`. They compete; optimizing one often costs another. **Not** Must-fix gates and **not** scored by this review. |
+| **Enforceable rules** | structure; description (SDO); body style; body content; interface over examples; resource focus & altitude; workflow shape (graphy-ness); complexity (scriptability + decomposition); verification-trigger reliability | Threshold/conformance checks in **`criteria.md`**. They do not trade off — a skill either meets them or gets findings. Deep mode assigns one agent per family; keep workflow lists in lockstep with the `##` sections below (excluding Verdict). |
+
+Do not call a rule family a "quality dimension." Do not invent Must-fix findings for the four
+trade-offs. If a design choice is a deliberate trade-off that still passes every rule, leave it.
 
 Assume nothing about the skill's quality until it has been read. Run
 `git rev-parse --show-toplevel` to establish `ROOT`; use absolute paths prefixed with `ROOT`.
@@ -11,12 +21,12 @@ Assume nothing about the skill's quality until it has been read. Run
 
 Load these as the **standard** (not review targets):
 
-1. `<ROOT>/.claude/skills/skill-creator/SKILL.md` — canonical SDO rules, body style, structure, and word budget.
+1. `<ROOT>/.claude/skills/skill-creator/SKILL.md` — four quality dimensions (trade-offs), SDO rules, body style, structure, and word budget.
 2. `<ROOT>/.claude/skills/skill-creator/references/sdo.md` (full SDO examples) and `<ROOT>/.claude/skills/skill-creator/references/failure-type-matching.md` (failure-type/guidance-form table).
 
 Then read the target `SKILL.md`, and enumerate and read every file under its `references/`,
 `scripts/`, and `assets/` directories. Those bundled resources are **review targets** for
-the resource-focus dimension, distinct from the skill-creator references above.
+the resource-focus **rule**, distinct from the skill-creator references above.
 
 ## Deterministic signals first
 
@@ -29,9 +39,9 @@ ambiguous residue (e.g. whether trigger-only wording is *really* a workflow summ
 bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" <name-or-path>
 ```
 
-Signal keys map to dimensions:
+Signal keys map to **rule families**:
 
-| Keys | Dimension |
+| Keys | Rule family |
 |---|---|
 | `FRONTMATTER_PRESENT`, `NAME_MATCHES_DIR`, `DESCRIPTION_PRESENT`, `UNREFERENCED_RESOURCES` | Structure |
 | `DESC_CHARS`, `DESC_THIRD_PERSON`, `DESC_NUANCE_HITS` | Description (SDO) |
@@ -44,7 +54,7 @@ Signal keys map to dimensions:
 | `SECTION_COUNT`, `MAX_HEADING_DEPTH`, `PROSE_BRANCH_COUNT`, `RESOURCE_COUNT`, `INVOCATION_FANOUT` | Complexity (decomposition + promotion) |
 
 Signals are heuristic — a hit is a candidate, not a verdict. Confirm each against the skill
-text before flagging. Absent or zero signals still require reading the dimension they map to.
+text before flagging. Absent or zero signals still require reading the rule family they map to.
 
 **Complexity cues.** `SECTION_COUNT`, `MAX_HEADING_DEPTH`, `PROSE_BRANCH_COUNT`, and
 `RESOURCE_COUNT` gauge whether a skill does too much. A high combination (many sections,
@@ -54,7 +64,7 @@ resource-focus findings. `INVOCATION_FANOUT` alongside the workflow-shape signal
 a **promotion** recommendation; `SCRIPTABILITY_RUN` reinforces an **extraction**
 recommendation. These are cues weighed together, not fixed cutoffs.
 
-The Complexity dimension reports both directions a skill can drift into machinery that
+The Complexity **rule** reports both directions a skill can drift into machinery that
 belongs elsewhere: **graphy-ness** (multi-agent orchestration → `workflow-promote`) and its
 dual **scriptability** (a deterministic mechanism run → `script-extract`).
 
@@ -143,7 +153,7 @@ rather than a skill. Count these signals:
 | Signal | What it looks like |
 |---|---|
 | Fan-out | Dispatches ≥3 mutually independent agents that could run concurrently |
-| Parallel dimensions | Multiple independent analysis dimensions run sequentially inside one agent brief |
+| Parallel analysis axes | Multiple independent analysis axes run sequentially inside one agent brief |
 | Deterministic control flow in prose | "for each…", numbered loops, "step 1 then 2 then 3, always" — orchestration described in words |
 | Find → verify → synthesize | A discovery pass whose results are then independently checked and merged |
 | Loop-until-dry / accumulate | Repeat until nothing new, or until a target count is reached |
@@ -155,23 +165,25 @@ graphy-ness is *multi-agent orchestration* that belongs in a **workflow**.
 
 Severity: 2 signals → **Should fix** — "Candidate for promotion to a workflow; invoke
 `workflow-promote`." 1 signal → **Informational** with the same recommendation. Promotion is
-a judgment-and-cost tradeoff, never a **Must fix** — a frequently-run, cheap check may be
-better left a skill.
+a judgment-and-cost tradeoff against the four quality dimensions (especially token efficiency
+vs. usability of a dedicated workflow), never a **Must fix** — a frequently-run, cheap check
+may be better left a skill.
 
-## Scriptability (dual of graphy-ness)
+## Complexity (scriptability + decomposition)
 
-The exact mirror of graphy-ness, reported in the same Complexity dimension: where graphy-ness
-flags *multi-agent orchestration* that belongs in a **workflow**, scriptability flags a
-*deterministic single-threaded mechanism run* that belongs in a **script**. The
-`SCRIPTABILITY_RUN` signal counts the longest contiguous run of numbered step-sections that
-are raw pure mechanism (a `step1→step2→step3` flow of fixed CLI/git that the agent
-re-executes one command at a time), after subtracting the three disqualifiers:
+The Complexity **rule** covers decomposition cues (section/branch/resource counts above) and
+**scriptability** — the exact mirror of graphy-ness: where graphy-ness flags *multi-agent
+orchestration* that belongs in a **workflow**, scriptability flags a *deterministic
+single-threaded mechanism run* that belongs in a **script**. The `SCRIPTABILITY_RUN` signal
+counts the longest contiguous run of numbered step-sections that are raw pure mechanism (a
+`step1→step2→step3` flow of fixed CLI/git that the agent re-executes one command at a time),
+after subtracting the three disqualifiers:
 
 | # | Disqualifier | Why the section stays prose |
 |---|---|---|
 | 1 | **MCP-tool step** — `BuildProject`, `RunAllTests`, `XcodeRefresh…` | Bash cannot invoke MCP tools |
 | 2 | **Interleaved judgment** — weigh / interpret / decide / assess | Judgment is the agent's job, not the script's |
-| 3 | **User-consent gate** — pause / confirm / ask the user | Consent must stay an agent decision; presentation must use **User-question UX** (`coding-standards` → `references/context/03-UserQuestionUX.md`): one question, options + Recommended + Other |
+| 3 | **User-consent gate** — pause / confirm / ask the user | Consent must stay an agent decision |
 
 A step already collapsed to a lone `scripts/*.sh` invocation, or a state-mutating VCS/remote
 action (`git commit|push|tag|merge`, `gh pr merge|create`), is not a raw mechanism run — the

@@ -2,10 +2,10 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "skill-review",
-    description: "Deep skill review — compute signals, fan each review dimension out to its own agent, then synthesize a verdict",
+    description: "Deep skill review — compute signals, fan each enforceable rule family out to its own agent, then synthesize a verdict",
     phases: [
         #{ title: "Signals", detail: "run skill-signals once for the target" },
-        #{ title: "Review", detail: "one agent per review dimension" },
+        #{ title: "Review", detail: "one agent per enforceable rule family" },
         #{ title: "Synthesize", detail: "dedupe findings and assign a verdict" },
     ],
 };
@@ -60,15 +60,30 @@ let sig = agent(
 let sig_text = if sig != () && sig.success && sig.output != () { sig.output.summary } else { "(no signals)" };
 
 phase("Review");
-let dims = ["SDO compliance", "description quality", "references progressive disclosure", "scriptability vs judgment", "security / tool surface"];
+// Enforceable rule families — order matches ## sections in criteria.md (excluding Verdict).
+// Not the four quality dimensions (discoverability / usability / token efficiency / improvability).
+let rules = [
+    "Structure",
+    "Description (SDO)",
+    "Body style",
+    "Body content",
+    "Interface over examples",
+    "Bundled-resource focus and altitude",
+    "Workflow shape (graphy-ness)",
+    "Complexity (scriptability + decomposition)",
+    "Verification-trigger reliability",
+];
 let jobs = [];
-for d in dims {
-    let p = "Deep skill review dimension: " + d + ".\n";
+for d in rules {
+    let p = "Deep skill review — ONE enforceable rule family: " + d + ".\n";
     p += "Target: " + target + "\nSignals: " + sig_text + "\n";
-    p += "Read the skill SKILL.md and references. Use tools. Return findings {priority,item,location}.\n";
+    p += "Read .claude/skills/skill-review/references/criteria.md and the target SKILL.md.\n";
+    p += "Apply only this rule family's thresholds. Do not score quality dimensions ";
+    p += "(discoverability, usability, token efficiency, improvability).\n";
+    p += "Return findings {priority,item,location}; empty array if clean.\n";
     jobs.push(#{
         prompt: p,
-        label: "dim",
+        label: "rule",
         capability_mode: "read-only",
         output_schema: findings_schema,
     });

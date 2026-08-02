@@ -281,14 +281,3 @@ MD
     [[ "$output" == *"WEDGED on '${SLUG}'"* ]]
     [[ "$output" == *"timed out"* ]]
 }
-
-@test "resume_log_append writes timestamped KIND slug lines" {
-    # shellcheck source=/dev/null
-    source "$ROOT/.claude/scripts/plan-migrate.sh"
-    tmp="$(mktemp)"
-    resume_log_append "$tmp" SKIP "2026-01-01-example"
-    resume_log_append "$tmp" MIGRATE "2026-01-02-example"
-    grep -E '^[0-9T:Z-]+ SKIP 2026-01-01-example$' "$tmp"
-    grep -E '^[0-9T:Z-]+ MIGRATE 2026-01-02-example$' "$tmp"
-    rm -f "$tmp"
-}

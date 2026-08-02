@@ -166,7 +166,7 @@ in the design-spec enforcement table (Phase 7). Examples remain compiled by Swif
 
 ---
 
-## Phase `0-housekeeping` — Housekeeping — commit design spec
+## Phase 0 — Housekeeping — commit design spec
 
 ### Goal
 
@@ -206,7 +206,7 @@ Interview synthesis confirmed (this plan).
 
 ---
 
-## Phase `1-dry-run-baseline` — Dry-run baseline inventory
+## Phase 1 — Dry-run baseline inventory
 
 ### Goal
 
@@ -253,7 +253,7 @@ Phase 0 checklist all `[x]`.
 
 ---
 
-## Phase `2-evolution-denylist` — Evolution regex denylist
+## Phase 2 — Evolution regex denylist
 
 ### Goal
 
@@ -299,7 +299,7 @@ Phase 1 checklist all `[x]`.
 
 ---
 
-## Phase `3-embedded-runtime-denylist` — Embedded/runtime denylist
+## Phase 3 — Embedded/runtime denylist
 
 ### Goal
 
@@ -349,7 +349,7 @@ Phase 2 checklist all `[x]`.
 
 ---
 
-## Phase `4-tests-ban-xctest` — Tests: ban XCTest
+## Phase 4 — Tests: ban XCTest
 
 ### Goal
 
@@ -389,7 +389,7 @@ Phase 3 checklist all `[x]`.
 
 ---
 
-## Phase `5-function-body-length` — Re-enable `function_body_length`
+## Phase 5 — Re-enable `function_body_length`
 
 ### Goal
 
@@ -444,7 +444,7 @@ Phase 4 checklist all `[x]`.
 
 ---
 
-## Phase `6-tests-file-length` — Tighten Tests `file_length`
+## Phase 6 — Tighten Tests `file_length`
 
 ### Goal
 
@@ -481,7 +481,7 @@ Phase 5 checklist all `[x]`.
 
 ---
 
-## Phase `7-exports-docs-changelog` — Exports, Docs, CHANGELOG
+## Phase 7 — Exports, Docs, CHANGELOG
 
 ### Goal
 
@@ -541,7 +541,7 @@ Phase 6 checklist all `[x]`.
 
 ---
 
-## Phase `8-commit-and-tag` — Commit & Tag
+## Phase 8 — Commit & Tag
 
 ### Goal
 

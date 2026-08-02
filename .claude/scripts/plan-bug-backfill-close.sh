@@ -1,8 +1,4 @@
 #!/opt/homebrew/bin/bash
-# when: the git-bug plan store has landed: labels on still-open plan-bugs and you must close them
-#   so landed ⇒ closed holds (one-shot / resumable back-fill), rather than hand-closing each bug.
-# usage: plan-bug-backfill-close.sh [--dry-run] [--timeout <secs>] | --one <id> [--timeout <secs>]
-# approved: yes
 # plan-bug-backfill-close.sh — close every landed-but-open plan-bug so the store
 # stops reporting finished plans as open (Plan
 # 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening, Phase 1;

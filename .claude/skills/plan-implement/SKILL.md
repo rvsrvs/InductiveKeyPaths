@@ -36,25 +36,6 @@ rebase is aborted and the tree restored). Do not attempt to resolve it yourself.
 the plan's phases run on the branch that owns them, current with master. (In the primary clone
 the gate reports N/A and passes.)
 
-## Pre-flight — date-slug hard-gate (`SOURCE=gitbug`)
-
-After parse-args yields `PLAN` (or when `PLAN` is known), for **date-slug** labels only run:
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-assert-gitbug.sh" "$PLAN"
-```
-
-| Exit | Action |
-|---|---|
-| **0** | Continue |
-| **1** | **HALT** — malformed label / resolve failure; fix environment or label |
-| **2** | **HALT** — `SOURCE=file` or empty `PLAN_BUG_ID`; run `plan-import` / re-create gate; do **not** continue on `SOURCE=file` for a new date-slug |
-| other | **HALT** |
-
-**Dewey / intentional legacy `SOURCE=file`:** skip this hard gate (reversible fallback).
-Do **not** pass `--allow-file`. See Plan `2026-08-02-hard-gate-new-plans-into-git-bug-store` D3.
-
 ## Parse args
 
 Inspect the parsed values:
@@ -62,10 +43,6 @@ Inspect the parsed values:
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-implement/scripts/parse-args.sh" <args>
 ```
-
-`<args>` may omit `PLAN` when **exactly one** open `kind:plan` bug exists — the script
-defaults to that slug and prints `PLAN_DEFAULT=<slug>` on stderr. Zero open plans →
-require an explicit PLAN; multiple open plans → list them and exit 2.
 
 Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`,
 `END_PHASE`, `PAUSE_BEFORE_PR`, `PAUSE_BEFORE_MERGE`, `RESUME_RUN_ID`.
@@ -139,12 +116,11 @@ Do not proceed.
 ### `AGENT_ERROR`
 
 Report which phase's subagent returned null (available in the return value's `phase`
-field). Then present **one** User-question UX pause (`coding-standards` →
-`references/context/03-UserQuestionUX.md` — Claude Code `AskUserQuestion` when available):
+field). Then call `AskUserQuestion` (a built-in Claude Code primitive that prompts the
+user to choose from labelled options) with:
 
-- **Retry (Recommended)** — Re-run `/plan-implement PLAN`; ledger skips committed phases.
-- **Abort** — Stop; investigate and restart manually.
-- **Other**
+- **Retry** — "Re-run `/plan-implement PLAN`; the ledger will skip phases already committed."
+- **Abort** — "Stop here. Investigate the failure and restart manually."
 
 ### `STOPPED`
 
@@ -170,26 +146,19 @@ A phase-review check blocked the phase. Proceed as follows:
 
 3. Present the scout summary alongside the review findings.
 
-4. Present **one** User-question UX pause (options + Recommended + Other):
+4. Call `AskUserQuestion` with these options:
 
-   - **Fix and continue (Recommended)** — Fix, then re-run `/plan-implement PLAN` (ledger skips
-     prior phases).
-   - **Override (warning-only)** — Only when **all** remaining findings are warnings: mark Phase
-     [N] complete in the ledger, then re-run. **Omit this option** if any blocking finding remains.
-   - **Abort** — Stop; investigate and restart manually.
-   - **Other**
+   - **Fix and continue** — "Fix the issue, then re-run `/plan-implement PLAN` to resume
+     from this phase (ledger will skip prior phases)."
+   - **Override (warning-only findings)** — "The finding is a false positive. Mark Phase [N]
+     complete in the ledger manually, then re-run."
+     *(Offer this option only when ALL blocking findings have been cleared — i.e. every
+     remaining finding is a warning.)*
+   - **Abort** — "Stop here. Investigate and restart manually."
 
 ### `COMPLETE`
 
 Proceed to `## Final-phase land prep → PR → STOP` below.
-
-**Expected process noise (land-phase checklist):** a final-phase phase-review may
-`FAIL` completeness because the plan checklist marks post-merge work (annotated tag,
-INDEX fill, maintainer merge) as `[x]` before those happen. That is **master-safe land
-contract**, not a product defect — agent STOPs at merge-ready PR; tag/INDEX run only
-after the maintainer merges (`tag-after-merge.sh`). Do not re-open implementation phases
-solely for that FAIL class when artifacts for phases 1…N-1 are present and the land
-commit / PR exist.
 
 ## Checkpoint/resume discipline
 

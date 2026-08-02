@@ -45,26 +45,6 @@ restored). Do not attempt to resolve it yourself. This guarantees the session is
 that owns the requested plan's commits, current with master, before any work begins. (In the
 primary clone the gate reports N/A and passes.)
 
-### 0a. Date-slug hard-gate (`SOURCE=gitbug`)
-
-After `PLAN` is known from parse-args, for **date-slug** labels only:
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-assert-gitbug.sh" "$PLAN"
-```
-
-| Exit | Action |
-|---|---|
-| **0** | Continue |
-| **1** | **HALT** — malformed label / resolve failure |
-| **2** | **HALT** — `SOURCE=file` or empty `PLAN_BUG_ID`; run plan-import / re-create gate; do not continue on `SOURCE=file` for a new date-slug |
-| other | **HALT** |
-
-**Dewey / intentional legacy:** skip the hard gate. Do **not** pass `--allow-file`.
-Plan `2026-08-02-hard-gate-new-plans-into-git-bug-store` D3 — new date-slugs have no
-file-checklist fallback for implement.
-
 ### 0b. Assert clean working tree
 
 Before doing anything else, run:
@@ -177,13 +157,13 @@ If the brief indicates the codebase state conflicts with a checked item (e.g. a 
 
 ### 6. Surface ambiguities
 
-Before writing any code, if Phase N has anything **not specified**, **contradictory**, or a
-**genuine open design choice**, pause with **User-question UX** (`coding-standards` →
-`references/context/03-UserQuestionUX.md`): **one question at a time**, labelled options,
-mark **(Recommended)**, always **Other**, and **Cancel** (skip remaining ambiguities and use
-conservative defaults). Never batch free-form multi-question prompts.
+Before writing any code, ask the user about anything in Phase N that is:
 
-One targeted structured question beats proceeding on a wrong assumption.
+- Not specified
+- Contradictory
+- A genuine design choice the plan leaves open
+
+One targeted question beats proceeding on a wrong assumption.
 
 **Unattended runs (invoked by `plan-implement`):** Skip this step entirely. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous. Note each assumption in the commit message body.
 
