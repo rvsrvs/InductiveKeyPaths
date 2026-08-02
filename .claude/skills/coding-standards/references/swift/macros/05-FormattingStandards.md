@@ -522,7 +522,7 @@ extension StructDeclSyntax {
 
 This standard applies to:
 
-- All custom initializers in `CainsSyntax` extensions
+- All custom initializers in `InductiveKeyPathSyntax` extensions
 - Initializers for `StructDeclSyntax`, `EnumDeclSyntax`, `FunctionDeclSyntax`, etc.
 - Any syntax types that accept trivia parameters
 

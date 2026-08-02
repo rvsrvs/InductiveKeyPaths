@@ -22,7 +22,7 @@ This chapter covers specialized formatting standards for function and generic pa
 ## 4.7.1 Function and Generic Parameter Formatting Standards
 
 This section establishes unified formatting standards for function and generic parameter construction across all
-`FunctionDeclSyntax` and `InitializerDeclSyntax` extensions in `CainsSyntax`. These standards eliminate cut-and-paste
+`FunctionDeclSyntax` and `InitializerDeclSyntax` extensions in `InductiveKeyPathSyntax`. These standards eliminate cut-and-paste
 variations and ensure consistency in generated code.
 
 ## Formatting Standards
@@ -140,7 +140,7 @@ Deeply nested elements | | Leading newline | `.newline` | After opening tokens (
 
 #### Special Case: R Parameters on Same Line
 
-When R_N parameters should appear on the same line (e.g., when there are gaps in indices), use:
+When R_N parameters should appear on the same line (e.g., when indices have gaps), use:
 
 ```swift
 let leadingTrivia: Trivia = onSameLine && !isFirst ? .spaces(4) : .spaces(4)
@@ -312,7 +312,7 @@ Generated output:
 
 Implementation requirements for helper initializers:
 
-To enforce these standards, create the following helper initializers:
+To enforce these standards, create these helper initializers:
 
 #### FunctionParameterClauseSyntax Helper
 

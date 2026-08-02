@@ -37,7 +37,7 @@ func doWork(completion: @Sendable (Int) -> Void) async { ... }
 // Use async/await or borrowing parameters instead
 ```
 
-**Note:** Current violations exist in `CainsSyntax/Monads/` and need refactoring.
+**Note:** Audit call sites for residual `@escaping` during review; prefer async / non-escaping patterns.
 
 ## 3.1.3 Untyped Throws
 

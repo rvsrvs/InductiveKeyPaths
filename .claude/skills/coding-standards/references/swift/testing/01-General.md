@@ -67,7 +67,7 @@ For multi-dimensional cases, use `arguments: zip(inputs, expectations)`.
 
 ### 9.0.5 Grouping with @Suite
 
-Any struct containing `@Test` methods is automatically a test suite — `@Suite` is not required for that alone. Use `@Suite` only when you need to name the suite or attach traits (e.g. `.serialized`, `.tags(.networking)`):
+Any struct containing `@Test` methods is automatically a test suite — `@Suite` is not required for that alone. Use `@Suite` only when naming the suite or attaching traits (e.g. `.serialized`, `.tags(.networking)`):
 
 ```swift
 // No @Suite needed — struct with @Test methods is a suite automatically

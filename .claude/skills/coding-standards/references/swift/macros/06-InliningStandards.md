@@ -89,7 +89,7 @@ struct has `internal init` (default), they must be `internal`.
 
 - Extract visibility from struct declaration using `DeclGroupSyntax.visibilityModifiers`
 - Apply the same `visibilityModifiers` to all members: `init`, `value`, `run`, `callAsFunction`
-- Shared implementation in `CainsSyntax/DeclGroupSyntax.swift:29-41`
+- Shared implementation in `InductiveKeyPathSyntax/DeclGroupSyntax.swift:29-41`
 
 **Example:**
 
@@ -112,7 +112,7 @@ public struct Zip<F_0, F_1, A>: DependentTypes {
 
 #### 4.10.4 Shared Utilities
 
-**Location:** `Sources/CainsSyntax/AttributeListSyntax+Inlining.swift`
+**Location:** `Sources/InductiveKeyPathSyntax/AttributeListSyntax+Inlining.swift`
 
 **Available Utilities:**
 

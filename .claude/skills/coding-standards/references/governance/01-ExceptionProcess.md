@@ -1,9 +1,9 @@
 # Exception Process
 
-If you need to violate these standards:
+If a standard must be violated:
 
-12.1. **REQUEST PERMISSION** DO NOT simply make updates 12.2. **Document the reason** in code comments 12.3. **Create a
-GitHub issue** tracking the exception 12.4. **Plan for remediation** if the exception is temporary 12.5. **Update this
-document** if the exception becomes a new standard
-
----
+1. **Request permission** — do not simply make the exception
+2. **Document the reason** in a code comment at the violation site
+3. **File a git-bug** (or GitHub issue) tracking the exception when it is multi-phase
+4. **Plan for remediation** if the exception is temporary
+5. **Update the owning standard file** if the exception becomes a permanent rule (via the normal plan process)

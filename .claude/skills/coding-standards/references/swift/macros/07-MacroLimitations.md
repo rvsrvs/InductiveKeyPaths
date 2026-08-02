@@ -5,10 +5,10 @@ This chapter covers what macros cannot do and limitations to be aware of when pl
 ## 4.6.1 Macro Limitations
 
 Swift macros have specific limitations on what they can generate and how they can interact with the surrounding code.
-This project should NEVER create a plan that entails doing any of the following and should never try to code structures
+This project should NEVER create a plan that entails doing any of these and should never try to code structures
 to do this.
 
-Here is a list of rules outlining what is not allowed:
+Rules — not allowed:
 
 1. Import declarations: Macros cannot produce import declarations.
 2. @main attribute: A type with the @main attribute cannot be produced by a macro.
@@ -31,7 +31,7 @@ Here is a list of rules outlining what is not allowed:
    peer macro cannot generate `extension OuterType.Product: SomeProtocol { }`. Instead, protocol conformances must be
    added directly to the nested type declaration's inheritance clause.
 
-**IMPORTANT** It is easily possible to create code which generates syntax for the above situation, but which will be
-rejected at macro expansion time. Care must be taken to avoid wasting time writing such code.
+**IMPORTANT** It is easily possible to create code which generates syntax for those prohibited situations, but which
+will be rejected at macro expansion time. Care must be taken to avoid wasting time writing such code.
 
 ### 4.8 Generated Code Formatting Standards

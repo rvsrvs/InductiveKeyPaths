@@ -29,7 +29,7 @@ All scripts MUST be categorized into one of three levels:
 2. **Lower-Level Scripts**: Called by other scripts and serve a specific purpose within a workflow
 3. **Utility Libraries**: Sourced by multiple scripts to provide shared functionality
 
-The comments at the top of the script MUST CLEARLY DESIGNATE the category.
+The comments at the top of the script must designate the category.
 
 ### 5.1.2 Single Responsibility Principle
 
@@ -104,11 +104,11 @@ rather than working around the guard.
 
 ### 5.2.1 Classification Requirements
 
-Before creating any new script, you MUST determine its classification:
+Before creating any new script, determine its classification:
 
 **Top-Level (User-Facing) Scripts:**
 
-- Referenced in AIPrompts (`AIPrompts/*.md`)
+- Referenced in project skills and agent docs
 - Referenced in `scripts/README.md` as main entry points
 - Called directly by development workflows
 - Example: `build.sh`, `test.sh`, `prepare-pr.sh`
@@ -116,7 +116,7 @@ Before creating any new script, you MUST determine its classification:
 **Lower-Level (Internal) Scripts:**
 
 - Called by other scripts only
-- Not referenced in AIPrompts or main documentation
+- Not referenced in skills or agent docs or main documentation
 - Candidates for consolidation into functions
 - Should be eliminated if only called from one script
 
@@ -129,9 +129,9 @@ Before creating any new script, you MUST determine its classification:
 
 ### 5.2.2 Documentation Requirements
 
-All scripts MUST be documented in one of the following:
+All scripts MUST be documented in one of these places:
 
-- Top-level scripts: Documented in `scripts/README.md` or AIPrompts
+- Top-level scripts: Documented in `scripts/README.md` or skills or agent docs
 - Lower-level scripts: Documented in comments within the calling script
 - Utility libraries: Documented with detailed comment headers
 
@@ -251,7 +251,7 @@ A script is considered one-time use if it:
 Before removing a script:
 
 - [ ] Verify the script is not called by any other script
-- [ ] Verify the script is not referenced in AIPrompts
+- [ ] Verify the script is not referenced in skills or agent docs
 - [ ] Verify the script is not documented in `scripts/README.md`
 - [ ] Confirm functionality is available elsewhere or no longer needed
 - [ ] Remove the script file
@@ -295,7 +295,7 @@ Scripts that MUST remain standalone:
 
 - Called from 2+ different scripts
 - Used as utility libraries (sourced by multiple scripts)
-- Referenced in AIPrompts or user-facing documentation
+- Referenced in skills or agent docs or user-facing documentation
 - Core infrastructure scripts (build, test, lint)
 
 ✅ **EXAMPLES OF PRESERVED SCRIPTS:**
@@ -303,7 +303,7 @@ Scripts that MUST remain standalone:
 - `link-plan-in-readme.sh` - Called by 15+ different scripts
 - `error-handling-utils.sh` - Sourced by multiple scripts
 - `git-utils.sh` - Both top-level AND sourced by others
-- `run-swiftlint.sh` - Referenced in AIPrompts
+- `run-swiftlint.sh` - Referenced in skills or agent docs
 
 ---
 
@@ -325,7 +325,7 @@ All scripts MUST include:
 #
 # Script: run-coverage.sh
 # Purpose: Orchestrates the complete code coverage workflow
-# Usage: AIPrompts/Roles/Tester/scripts/run-coverage.sh
+# Usage: skills or agent docs/Roles/Tester/scripts/run-coverage.sh
 # Dependencies: generate-coverage.sh, update-coverage-badge.sh
 #
 
@@ -348,13 +348,13 @@ All top-level scripts MUST be documented in `scripts/README.md`:
 - Dependencies or requirements
 - Example outputs
 
-### 5.6.3 AIPrompts Documentation
+### 5.6.3 skills or agent docs Documentation
 
-Scripts referenced in AIPrompts (`AIPrompts/*.md`) MUST:
+Scripts referenced in project skills and agent docs MUST:
 
 - Have clear, unambiguous names
-- Be listed in the AIPrompts where they're used
-- Have usage documented in the AIPrompts
+- Be listed in the skills or agent docs where they're used
+- Have usage documented in the skills or agent docs
 
 ---
 
@@ -418,7 +418,7 @@ Test entire workflows, not just individual scripts:
 
 ### 5.8.1 Mandatory Script Cleanup
 
-**BEFORE CREATING ANY PULL REQUEST, YOU MUST:**
+**Before creating any pull request:**
 
 1. **Remove all one-time use scripts** from the scripts directory
 2. **Remove all experimental/obsolete scripts** that are no longer used
@@ -436,7 +436,7 @@ When preparing a PR involving scripts:
 - [ ] Scripts directory count verified (comparing before/after)
 - [ ] All top-level scripts tested and working
 - [ ] Scripts/README.md updated if scripts were added/removed
-- [ ] AIPrompts updated if scripts were referenced
+- [ ] skills or agent docs updated if scripts were referenced
 - [ ] No broken references remain
 
 ### 5.8.3 Script Inventory
@@ -477,7 +477,7 @@ git status scripts/
 1. **Function first**: Add functions to existing scripts before creating new ones
 2. **Consolidate when possible**: Merge lower-level scripts into their callers
 3. **Remove one-time use scripts**: Clean up experimental scripts before PR
-4. **Document everything**: Comment your code, update README, update AIPrompts
+4. **Document everything**: Comment your code, update README, update skills or agent docs
 5. **Test thoroughly**: Verify all changes work end-to-end
 
 ### 5.9.2 Red Flags
