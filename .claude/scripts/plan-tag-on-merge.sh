@@ -2,7 +2,7 @@
 # when: the maintainer has told you a plan-final PR is merged and the bot must run its post-merge
 #   land step — assert actual==prospective version, push the annotated tag ref (with `plan:`
 #   trailer) on the master merge commit, and run cutover. Never merges or pushes master.
-# usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--no-index-fill]
+# usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--index-fill] [--no-index-fill]
 # approved: yes
 set -euo pipefail
 # plan-tag-on-merge.sh — the bot's post-merge land step (master-safe land, D5/D6).
@@ -48,7 +48,11 @@ set -euo pipefail
 #   --current <X.Y.Z>      Override the detected max tag (deterministic for tests).
 #                          Forwarded to next-version.sh.
 #   --no-cutover           Skip the plan-cutover.sh store ignition (tests).
-#   --no-index-fill        Skip post-merge INDEX fill (tests / emergency).
+#   --index-fill           Opt-in: run post-merge plans/INDEX.md fill + index-fill/*
+#                          correction PR. Default is OFF — version truth is plan
+#                          `Landed:` + annotated tag + git-bug `landed:`; INDEX is
+#                          a optional human catalog, not load-bearing.
+#   --no-index-fill        Explicit skip (default; kept for back-compat with tests).
 #
 # Output (machine-readable, on stdout):
 #   PLAN_LABEL=<label>
@@ -58,7 +62,7 @@ set -euo pipefail
 #   DRIFT=true|false
 #   TAGGED=<X.Y.Z>                 (on success — the tag pushed)
 #   CORRECTION_BRANCH=<name>       (only on DRIFT — the prepared correction branch)
-#   INDEX_FILL=…                  (from plan-index-fill-on-land.sh when run)
+#   INDEX_FILL=skipped|…          (skipped unless --index-fill; else fill script lines)
 #   PLAN_BUG_CLOSED=<id>          (finish-land succeeded; bug 60ad96f)
 #   PLAN_BUG_CLOSE_SKIPPED=…      (no git-bug / no plan-bug; hermetic or pre-import)
 #   PLAN_BUG_CLOSE_FAILED=<id>    (finish-land failed; tag still live)
@@ -102,7 +106,7 @@ land_timeout_bin() {
 }
 
 usage() {
-    echo "Usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--no-index-fill]" >&2
+    echo "Usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--index-fill] [--no-index-fill]" >&2
     exit 1
 }
 
@@ -112,7 +116,8 @@ RELEASE_OVERRIDE=""
 PR_REF=""
 CURRENT=""
 DO_CUTOVER=true
-DO_INDEX_FILL=true
+# Default OFF: INDEX is optional catalog; Landed: + tag + git-bug bind the release.
+DO_INDEX_FILL=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -138,6 +143,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-cutover)
             DO_CUTOVER=false
+            shift
+            ;;
+        --index-fill)
+            DO_INDEX_FILL=true
             shift
             ;;
         --no-index-fill)
@@ -381,15 +390,18 @@ finish_plan_bug_at_land() {
     return 0
 }
 
-# run_index_fill <version> — post-merge INDEX fill + correction PR (D6/D7).
-# Best-effort: never fails the land path (tag is already pushed). --no-index-fill
-# skips entirely. Network is live by default; tests use --no-index-fill or the
-# fill script's own hermetic suite with --no-network.
+# run_index_fill <version> — optional post-merge INDEX fill + correction PR.
+# Best-effort: never fails the land path (tag is already pushed). Default skips
+# (INDEX_FILL=skipped). Pass --index-fill to run plan-index-fill-on-land.sh.
 run_index_fill() {
     local ver="$1"
-    $DO_INDEX_FILL || return 0
+    if ! $DO_INDEX_FILL; then
+        echo "INDEX_FILL=skipped"
+        return 0
+    fi
     if [[ ! -x "$INDEX_FILL" && ! -f "$INDEX_FILL" ]]; then
         echo "Warning: plan-index-fill-on-land.sh missing; INDEX not filled." >&2
+        echo "INDEX_FILL=missing"
         return 0
     fi
     # Cutover timeout/deadlock must not skip fill: run fill outside cutover.
