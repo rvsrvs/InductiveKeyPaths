@@ -439,8 +439,9 @@ cmd_plan() {
     done
     [[ -n "$id" ]] || die "plan: a plan-bug id is required"
 
+    # Short CS: one locked show (plan_json). Markdown render + file write stay unlocked.
     local json out slug
-    json="$(plan_json "$id")"
+    json="$(with_store_lock plan_json "$id")"
     slug="$(label_value "$json" "slug:")"
     [[ -n "$slug" ]] || die "plan: plan-bug has no slug: label"
     out="$(render_plan "$json")"
@@ -573,8 +574,9 @@ cmd_index() {
 cmd_ready() {
     local id="${1:-}"
     [[ -n "$id" ]] || die "ready: a plan-bug id is required"
+    # Short CS: one locked show. Graph partition is pure over the snapshot.
     local json nodes order
-    json="$(plan_json "$id")"
+    json="$(with_store_lock plan_json "$id")"
     nodes="$(printf '%s' "$json" | node_slugs)"
     order="$(topo_sort "$json" "$nodes")"
 
@@ -606,18 +608,13 @@ cmd_ready() {
 main() {
     local sub="${1:-}"
     shift || true
-    # Each read subcommand runs end-to-end under the shared store lock: this is what
-    # makes the read path safe against a concurrent write (D1). Usage/help take no
-    # lock — they never touch the store (and must work outside a git repo).
+    # plan/ready take a short with_store_lock only around plan_json (one show);
+    # formatting and ready-partition run unlocked on the snapshot. index shells
+    # out to plan-bug-enumerate.sh (per-bug locks) — never an outer flock.
     case "$sub" in
-        plan) with_store_lock cmd_plan "$@" ;;
-        # index: do NOT wrap in with_store_lock — render_index shells out to
-        # plan-bug-enumerate.sh which takes the per-bug store lock itself. An
-        # outer lock held across the whole render + nested/subprocess flock
-        # open is either a self-deadlock or a long exclusive hold that races
-        # git-bug's internal lock (partial INDEX, aaf8251 class).
+        plan) cmd_plan "$@" ;;
         index) cmd_index "$@" ;;
-        ready) with_store_lock cmd_ready "$@" ;;
+        ready) cmd_ready "$@" ;;
         "" | -h | --help)
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1

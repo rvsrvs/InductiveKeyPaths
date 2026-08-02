@@ -121,28 +121,19 @@ gitbug_available() {
         { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
 }
 
-# _do_file <plan> <phase> <class> <priority> <sig> <handoff> — the store-touching
-# body: de-dup scan, then (only if no match) create the bug and stamp its labels.
-# Runs entirely under one with_store_lock so the read + writes are atomic.
+# _do_file <title> <kind_label> <priority_label> <body> — store-touching body:
+# de-dup list + optional create/label. **atomic-multi (D5):** de-dup + create must
+# stay one CS so two concurrent STOPs cannot double-file the same title.
+# Pure prep (title/body/labels) is done by the caller outside the lock.
 _do_file() {
-    local plan="$1" phase="$2" class="$3" priority="$4" sig="$5" handoff="$6"
+    local title="$1" kind_label="$2" priority_label="$3" body="$4"
 
-    local title existing
-    title="$(title_for "$plan" "$phase" "$class")"
+    local existing
     existing="$(find_open_by_title "$title")"
     if [[ -n "$existing" ]]; then
         printf 'DEDUP=%s\n' "$existing"
         return 0
     fi
-
-    local kind_label priority_label
-    kind_label="$(/opt/homebrew/bin/bash "$LABELS" emit kind bug)" || die "bad kind label"
-    priority_label="$(/opt/homebrew/bin/bash "$LABELS" emit priority "$priority")" || die "bad priority '$priority'"
-
-    local body
-    # The signature marker line is written verbatim into the body as human context.
-    body="$(printf '%s\n\nAuto-filed by plan-stop-triage on a genuine plan-implement STOP (never on clean completion).\n\nPlan: %s\nPhase: %s\nStop-cause class: %s\nPriority: %s\n\n--- captured handoff ---\n%s\n' \
-        "$sig" "$plan" "$phase" "$class" "$priority" "$handoff")"
 
     local id
     id="$(git bug bug new --non-interactive -t "$title" -m "$body" | head -n1 | awk '{print $1}')"
@@ -176,11 +167,17 @@ cmd_triage() {
     fi
     [[ -n "$handoff" ]] || handoff="(no handoff message captured)"
 
-    local priority sig
+    # Prep outside lock (pure): priority, signature, title, labels, body.
+    local priority sig title kind_label priority_label body
     priority="$(priority_for_class "$class")"
     sig="$(signature_for "$plan" "$phase" "$class")"
+    title="$(title_for "$plan" "$phase" "$class")"
+    kind_label="$(/opt/homebrew/bin/bash "$LABELS" emit kind bug)" || die "bad kind label"
+    priority_label="$(/opt/homebrew/bin/bash "$LABELS" emit priority "$priority")" || die "bad priority '$priority'"
+    body="$(printf '%s\n\nAuto-filed by plan-stop-triage on a genuine plan-implement STOP (never on clean completion).\n\nPlan: %s\nPhase: %s\nStop-cause class: %s\nPriority: %s\n\n--- captured handoff ---\n%s\n' \
+        "$sig" "$plan" "$phase" "$class" "$priority" "$handoff")"
 
-    with_store_lock _do_file "$plan" "$phase" "$class" "$priority" "$sig" "$handoff"
+    with_store_lock _do_file "$title" "$kind_label" "$priority_label" "$body"
 }
 
 main() {

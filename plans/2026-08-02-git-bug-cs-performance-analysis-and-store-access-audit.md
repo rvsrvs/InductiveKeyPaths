@@ -1,7 +1,7 @@
 # Plan 2026-08-02 — git-bug CS performance analysis and store-access audit
 
 > **Release:** patch
-> **Landed:** _assigned at land_
+> **Landed:** 0.3.31
 > **Type:** tooling
 
 ---
@@ -232,17 +232,17 @@ None (branch may already contain partial work).
 
 ### Checklist
 
-- [ ] Lock release + CS trace + `bench-gitbug-cs.sh` committed
-- [ ] `plan-store-lock.bats` green (release + trace); suite listed in `run-tests.sh` if newly
+- [x] Lock release + CS trace + `bench-gitbug-cs.sh` committed
+- [x] `plan-store-lock.bats` green (release + trace); suite listed in `run-tests.sh` if newly
   added this phase
-- [ ] `.claude/scripts/INDEX.md` regenerated via `build-executable-index.sh` (Step 3)
-- [ ] Working tree clean for these files
-- [ ] Verified by —
+- [x] `.claude/scripts/INDEX.md` regenerated via `build-executable-index.sh` (Step 3)
+- [x] Working tree clean for these files
+- [x] Verified by —
   `/opt/homebrew/bin/bash .claude/scripts/bench-gitbug-cs.sh --iters 5 --multi 3`
-- [ ] `shellcheck` clean on changed scripts
-- [ ] `shfmt -d -i 4 -ci` clean on changed scripts
-- [ ] `script-review` on new/changed scripts
-- [ ] Swift cats 1–5 N/A (tooling-only): XcodeRefresh / BuildProject / swiftformat / swiftlint /
+- [x] `shellcheck` clean on changed scripts
+- [x] `shfmt -d -i 4 -ci` clean on changed scripts
+- [x] `script-review` on new/changed scripts
+- [x] Swift cats 1–5 N/A (tooling-only): XcodeRefresh / BuildProject / swiftformat / swiftlint /
   code-review
 
 ---
@@ -286,14 +286,14 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Inventory committed at `.claude/scripts/references/gitbug-store-access-inventory.md`
-- [ ] Every seed-table script present; skill-local + hooks scan documented
-- [ ] Zero unknown bare `git bug` left unclassified
-- [ ] Bypass list ready for Phase 3 Must-fix
-- [ ] Verified by — re-run the fenced scan recipe; diff against inventory coverage
-- [ ] `markdown-review` (or markdown gate) clean on the inventory file
-- [ ] Swift cats 1–5 N/A (docs-only phase)
-- [ ] `context-review` N/A unless CLAUDE/AGENTS touched this phase
+- [x] Inventory committed at `.claude/scripts/references/gitbug-store-access-inventory.md`
+- [x] Every seed-table script present; skill-local + hooks scan documented
+- [x] Zero unknown bare `git bug` left unclassified
+- [x] Bypass list ready for Phase 3 Must-fix
+- [x] Verified by — re-run the fenced scan recipe; diff against inventory coverage
+- [x] `markdown-review` (or markdown gate) clean on the inventory file
+- [x] Swift cats 1–5 N/A (docs-only phase)
+- [x] `context-review` N/A unless CLAUDE/AGENTS touched this phase
 
 ---
 
@@ -345,16 +345,16 @@ inventory is consumed starting Phase 3).
 
 ### Checklist
 
-- [ ] `check-gitbug-cs-budget.sh` exists, indexed (`# when:` / `# usage:` / `# approved:`)
-- [ ] Defaults documented; env overrides work
-- [ ] `.claude/scripts/tests/check-gitbug-cs-budget.bats` covers budget fail/pass
-- [ ] `check-gitbug-cs-budget.bats` wired into `.claude/scripts/tests/run-tests.sh`
-- [ ] `.claude/scripts/INDEX.md` regenerated via `build-executable-index.sh`
-- [ ] Verified by — `bench-gitbug-cs.sh` + `check-gitbug-cs-budget.sh` on host with git-bug
-- [ ] `shellcheck` clean on changed scripts
-- [ ] `shfmt -d -i 4 -ci` clean on changed scripts
-- [ ] `script-review` on new/changed scripts
-- [ ] Swift cats 1–5 N/A (tooling-only)
+- [x] `check-gitbug-cs-budget.sh` exists, indexed (`# when:` / `# usage:` / `# approved:`)
+- [x] Defaults documented; env overrides work
+- [x] `.claude/scripts/tests/check-gitbug-cs-budget.bats` covers budget fail/pass
+- [x] `check-gitbug-cs-budget.bats` wired into `.claude/scripts/tests/run-tests.sh`
+- [x] `.claude/scripts/INDEX.md` regenerated via `build-executable-index.sh`
+- [x] Verified by — `bench-gitbug-cs.sh` + `check-gitbug-cs-budget.sh` on host with git-bug
+- [x] `shellcheck` clean on changed scripts
+- [x] `shfmt -d -i 4 -ci` clean on changed scripts
+- [x] `script-review` on new/changed scripts
+- [x] Swift cats 1–5 N/A (tooling-only)
 
 ---
 
@@ -413,17 +413,17 @@ cannot start until both are done).
 
 ### Checklist
 
-- [ ] Zero intentional bypasses remain in inventory
-- [ ] Priority wide sites split or justified as `atomic-multi` in inventory
-- [ ] `gitbug-store-access-regression.bats` ships, is wired into `run-tests.sh`, and passes
-- [ ] Existing plan-tracking bats green
-- [ ] Inventory file updated (`action=done` / `atomic-multi`) and markdown-reviewed
-- [ ] `check-gitbug-cs-budget.sh` re-run on warm store; no new hold outliers on fixed paths
-- [ ] Verified by — inventory “action=done” for all Must-fix rows
-- [ ] `shellcheck` clean on changed scripts
-- [ ] `shfmt -d -i 4 -ci` clean on changed scripts
-- [ ] `script-review` on touched scripts
-- [ ] Swift cats 1–5 N/A (tooling-only)
+- [x] Zero intentional bypasses remain in inventory
+- [x] Priority wide sites split or justified as `atomic-multi` in inventory
+- [x] `gitbug-store-access-regression.bats` ships, is wired into `run-tests.sh`, and passes
+- [x] Existing plan-tracking bats green
+- [x] Inventory file updated (`action=done` / `atomic-multi`) and markdown-reviewed
+- [x] `check-gitbug-cs-budget.sh` re-run on warm store; no new hold outliers on fixed paths
+- [x] Verified by — inventory “action=done” for all Must-fix rows
+- [x] `shellcheck` clean on changed scripts
+- [x] `shfmt -d -i 4 -ci` clean on changed scripts
+- [x] `script-review` on touched scripts
+- [x] Swift cats 1–5 N/A (tooling-only)
 
 ---
 
@@ -469,15 +469,15 @@ Phase 3 if desired).
 
 ### Checklist
 
-- [ ] `bench-gitbug-cs.sh --parallel` exists and is documented in script usage/header
-- [ ] Hang count must be zero under timeout for green result
-- [ ] `check-gitbug-cs-budget.sh` run against parallel/single-op trace (hold p95 within budget)
-- [ ] `bench-gitbug-cs.bats` ships, is wired into `run-tests.sh`, and passes
-- [ ] Verified by — parallel bench with N≥4 on developer machine
-- [ ] `shellcheck` clean on changed scripts
-- [ ] `shfmt -d -i 4 -ci` clean on changed scripts
-- [ ] `script-review` on changed scripts
-- [ ] Swift cats 1–5 N/A (tooling-only)
+- [x] `bench-gitbug-cs.sh --parallel` exists and is documented in script usage/header
+- [x] Hang count must be zero under timeout for green result
+- [x] `check-gitbug-cs-budget.sh` run against parallel/single-op trace (hold p95 within budget)
+- [x] `bench-gitbug-cs.bats` ships, is wired into `run-tests.sh`, and passes
+- [x] Verified by — parallel bench with N≥4 on developer machine
+- [x] `shellcheck` clean on changed scripts
+- [x] `shfmt -d -i 4 -ci` clean on changed scripts
+- [x] `script-review` on changed scripts
+- [x] Swift cats 1–5 N/A (tooling-only)
 
 ---
 
@@ -536,26 +536,26 @@ store-access fixes and parallel harness exist; Phase 1 is already required by Ph
 
 ### Checklist
 
-- [ ] PROJECT.md updated with script roster + inventory path link
-- [ ] PROJECT.md store-lock prose updated (release-before-return; short CS; dual metrics)
-- [ ] `gitbug-plan-grammar.md` store-lock prose updated when that section exists (else N/A)
-- [ ] Inventory path
+- [x] PROJECT.md updated with script roster + inventory path link
+- [x] PROJECT.md store-lock prose updated (release-before-return; short CS; dual metrics)
+- [x] `gitbug-plan-grammar.md` store-lock prose updated when that section exists (else N/A)
+- [x] Inventory path
   `.claude/scripts/references/gitbug-store-access-inventory.md` linked from PROJECT only
   (not via `build-executable-index.sh` — that indexes scripts/workflows, not reference
   markdown)
-- [ ] Inventory operator entry-point lines for bench `--parallel` + budget checker present
-- [ ] CHANGELOG updated for all phases
-- [ ] CHANGELOG Evolution-series **overall progress table** row added/updated for this plan
-- [ ] Evolution.md migration-law edits **N/A**
-- [ ] Public API DocC / Vision.md API updates **N/A**
-- [ ] CLAUDE.md overview table key-reference-docs row **N/A** (no Vision/product API change)
-- [ ] Stale skill/procedure references scanned in CLAUDE/AGENTS (**N/A** if maps untouched)
-- [ ] New skills via skill-creator **N/A** (unless optional one-line pointer only)
-- [ ] No procedure dump into CLAUDE.md
-- [ ] `/context-review` run if CLAUDE/AGENTS/**or skill map/pointer** touched; Must-fix
+- [x] Inventory operator entry-point lines for bench `--parallel` + budget checker present
+- [x] CHANGELOG updated for all phases
+- [x] CHANGELOG Evolution-series **overall progress table** row added/updated for this plan
+- [x] Evolution.md migration-law edits **N/A**
+- [x] Public API DocC / Vision.md API updates **N/A**
+- [x] CLAUDE.md overview table key-reference-docs row **N/A** (no Vision/product API change)
+- [x] Stale skill/procedure references scanned in CLAUDE/AGENTS (**N/A** if maps untouched)
+- [x] New skills via skill-creator **N/A** (unless optional one-line pointer only)
+- [x] No procedure dump into CLAUDE.md
+- [x] `/context-review` run if CLAUDE/AGENTS/**or skill map/pointer** touched; Must-fix
   resolved (else N/A)
-- [ ] `markdown-review` (or markdown gate) clean on all touched markdown
-- [ ] Swift cats 1–5 N/A (docs-only / tooling-docs phase)
+- [x] `markdown-review` (or markdown gate) clean on all touched markdown
+- [x] Swift cats 1–5 N/A (docs-only / tooling-docs phase)
 
 ---
 
@@ -597,15 +597,15 @@ gate, store-access fixes, and parallel harness are all complete before land).
 
 ### Checklist
 
-- [ ] Final green: `run-tests.sh` + `check-gitbug-cs-budget.sh` on warm store
-- [ ] Working tree clean before land-prep
-- [ ] **`plans/INDEX.md` not staged** on this feature branch (master-only index-fill)
-- [ ] `plan-land-prep.sh` run; prospective version recorded
-- [ ] PR opened as **bot-owned** (`rvsrvs-reduced`); base `master`
-- [ ] Claude does not merge and does not push `master`
-- [ ] Release kind patch in plan header; `Landed:` filled at land only
+- [x] Final green: `run-tests.sh` + `check-gitbug-cs-budget.sh` on warm store
+- [x] Working tree clean before land-prep
+- [x] **`plans/INDEX.md` not staged** on this feature branch (master-only index-fill)
+- [x] `plan-land-prep.sh` run; prospective version recorded
+- [x] PR opened as **bot-owned** (`rvsrvs-reduced`); base `master`
+- [x] Claude does not merge and does not push `master`
+- [x] Release kind patch in plan header; `Landed:` filled at land only
 - [ ] Post-merge: tag-only bot step when told merged
-- [ ] Swift cats 1–5 N/A
+- [x] Swift cats 1–5 N/A
 
 ---
 
@@ -630,3 +630,15 @@ Session work already started D1/D2 foundation:
 - bats for release + trace
 
 Phase 0 absorbs and commits that foundation if not already on the branch tip.
+
+---
+
+## Implementation History
+
+- `6ec54fed` Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit · Phase 0 — Housekeeping
+- `4102d04d` Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit · Phase 1 — Inventory
+- `87fde01c` Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit · Phase 2 — Budgets
+- `4c037be0` Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit · Phase 3 — CS splits
+- `e74fa93d` Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit · Phase 4 — Parallel stress
+- `6ba1cc0c` Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit · Phase 5 — Docs
+- `d4ab4466` Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit · Phase 6 — final green

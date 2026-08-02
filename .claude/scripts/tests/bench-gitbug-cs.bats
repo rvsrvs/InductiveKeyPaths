@@ -1,0 +1,52 @@
+#!/usr/bin/env bats
+# bench-gitbug-cs.sh — parallel flock serialization + usage
+# (Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit, Phase 4).
+
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
+
+setup() {
+    ROOT="$(git rev-parse --show-toplevel)"
+    SCRIPTS="$ROOT/.claude/scripts"
+    BENCH="$SCRIPTS/bench-gitbug-cs.sh"
+    HELPER="$SCRIPTS/lib/gitbug-store-lock.sh"
+}
+
+@test "bench usage documents --parallel" {
+    run "$BREW_BASH" "$BENCH" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"--parallel"* ]]
+    [[ "$output" == *"--workers"* ]]
+}
+
+@test "hermetic parallel with_store_lock serializes (no hang)" {
+    LOCK="$(mktemp)"
+    # Four concurrent holds of a short sleep under one lock file — must serialize.
+    run env GITBUG_STORE_LOCK="$LOCK" "$BREW_BASH" -c '
+        source "'"$HELPER"'"
+        pids=()
+        for i in 1 2 3 4; do
+            with_store_lock sleep 0.05 &
+            pids+=("$!")
+        done
+        for p in "${pids[@]}"; do
+            wait "$p" || exit 1
+        done
+        flock -n "$GITBUG_STORE_LOCK" -c "echo released"
+    '
+    rm -f "$LOCK"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"released"* ]]
+}
+
+@test "live --parallel hang=0 when git-bug available" {
+    command -v git-bug >/dev/null 2>&1 ||
+        { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||
+        skip "git-bug not available"
+    # Need at least one bug ref.
+    git for-each-ref --format='%(refname)' refs/bugs 2>/dev/null | grep -q . ||
+        skip "empty bug store"
+    run "$BREW_BASH" "$BENCH" --parallel --workers 4 --ops 2 --timeout 60
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"hang_count=0"* ]]
+    [[ "$output" == *"parallel PASS"* ]]
+}
