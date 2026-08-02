@@ -10,6 +10,19 @@ This repo is often used from git worktrees (this branch is one).
 
 If unexpected files, branches, or dirty state appear, investigate before deleting or overwriting.
 
+## Session start (Grok)
+
+Before implementation in a `.worktrees/*` tree (product law in `CLAUDE.md` / `AGENTS.md`):
+
+```bash
+/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+# When doing Swift / agent AST work:
+/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-agent-swift-tools.sh"
+```
+
+PR create / land surfaces must run under the non-admin bot via
+`.claude/scripts/ensure-bot-gh.sh` (see `gh-pr-create` skill) — not the maintainer `gh` account.
+
 ## Git and shared-state actions
 
 Confirm with the user before:

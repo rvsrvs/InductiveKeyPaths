@@ -22,9 +22,9 @@ set -euo pipefail
 #   BASE=<base branch>
 #   BASE_REF=<origin/base|base>      # the ref used for base comparisons (origin/ when present)
 #   BEHIND_BASE=<n>                  # commits in BASE_REF not in HEAD (>0 ⇒ rebase first)
-#   EXISTING_PR=true|false
+#   EXISTING_PR=true|false           # true only when an OPEN PR exists for this head
 #   EXISTING_PR_URL=<url>            # present only when EXISTING_PR=true
-#   EXISTING_PR_STATE=<state>        # present only when EXISTING_PR=true
+#   EXISTING_PR_STATE=<state>        # present only when EXISTING_PR=true (always OPEN then)
 #   COMMIT_COUNT=<n>                 # commits in BASE_REF..HEAD to summarise
 #
 #   ===COMMITS (oneline, BASE_REF..HEAD)===
@@ -35,7 +35,8 @@ set -euo pipefail
 #   <git log --oneline -5 BASE_REF>
 #
 # The skill consumes the verdict to run its stop-gates (unpushed → run /git-push; behind base →
-# rebase; existing PR → report and stop) and drafts the title/body from the commit material.
+# rebase; existing OPEN PR → report and stop) and drafts the title/body from the commit material.
+# MERGED/CLOSED PRs on long-lived wt/* branches do NOT set EXISTING_PR (they are not duplicates).
 #
 # Exit codes:
 #   0  — derivation emitted (whatever the gate verdicts say)
@@ -96,16 +97,22 @@ else
     COMMIT_COUNT="0"
 fi
 
-# --- Step 4: existing PR for this branch? ---
+# --- Step 4: existing OPEN PR for this branch? ---
+# `gh pr view` (no number) returns the PR associated with the head branch, including
+# MERGED/CLOSED history on long-lived worktree branches. Only OPEN is a create-blocker.
 EXISTING_PR="false"
 EXISTING_PR_URL=""
 EXISTING_PR_STATE=""
 if command -v gh >/dev/null 2>&1; then
-    if pr_json="$(gh pr view --json url,state 2>/dev/null)" && [[ -n "$pr_json" ]]; then
-        EXISTING_PR_URL="$(printf '%s' "$pr_json" | jq -r '.url // ""')"
-        EXISTING_PR_STATE="$(printf '%s' "$pr_json" | jq -r '.state // ""')"
-        [[ -n "$EXISTING_PR_URL" ]] && EXISTING_PR="true"
-    fi
+	if pr_json="$(gh pr view --json url,state 2>/dev/null)" && [[ -n "$pr_json" ]]; then
+		pr_url="$(printf '%s' "$pr_json" | jq -r '.url // empty')"
+		pr_state="$(printf '%s' "$pr_json" | jq -r '.state // empty')"
+		if [[ -n "$pr_url" && "$pr_state" == "OPEN" ]]; then
+			EXISTING_PR="true"
+			EXISTING_PR_URL="$pr_url"
+			EXISTING_PR_STATE="$pr_state"
+		fi
+	fi
 fi
 
 # --- Emit the verdict ---

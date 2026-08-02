@@ -5,7 +5,7 @@ description: This skill should be used when asked to create a pull request, open
 
 # gh-pr-create
 
-## Step 1 — Verify prerequisites
+## Step 1 — Verify prerequisites and bot identity
 
 ```bash
 gh auth status
@@ -13,13 +13,26 @@ gh auth status
 
 If this fails, stop and report: "GitHub CLI is not authenticated. Run `gh auth login` and try again."
 
+**PRs must be owned by the non-admin bot** (`rvsrvs-reduced`). **Do not** free-hand
+`gh auth switch` in chat. Use the restore-safe wrapper so the session returns to the previous
+account after the land identity check:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/with-bot-identity.sh" -- \
+  bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
+```
+
+Non-zero → **HALT**. Do not create a PR under the maintainer or any admin identity. If switch
+fails, store the bot (`gh auth login` / `gh auth switch --user rvsrvs-reduced`) and retry.
+For a sticky switch that leaves the session on the bot (rare), use `ensure-bot-gh.sh` instead.
+
 ---
 
-## Step 2 — Pre-flight derivation (branch pushed · base · rebased · existing PR)
+## Step 2 — Pre-flight derivation (branch pushed · base · rebased · existing OPEN PR)
 
 Run the derivation once for the current branch. It confirms the branch is pushed, detects the
-base branch, computes rebase-freshness, checks for an existing PR, and collects the commit
-material to draft from — the former Steps 2–5 git+gh queries in a single invocation:
+base branch, computes rebase-freshness, checks for an **open** PR on this head, and collects the
+commit material to draft from:
 
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/pr-preflight.sh"
@@ -29,8 +42,9 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
 
 - `REMOTE_EXISTS=false`, or `UNPUSHED` greater than 0 → stop: "Branch has unpushed commits. Run
   `/git-push` first, then retry." Pushing is the `git-push` skill's responsibility — never push here.
-- `EXISTING_PR=true` → report `EXISTING_PR_URL` and `EXISTING_PR_STATE`, then stop. Do not
-  create a duplicate.
+- `EXISTING_PR=true` → an **OPEN** PR already exists for this head; report `EXISTING_PR_URL` and
+  `EXISTING_PR_STATE`, then stop. Do not create a duplicate. (MERGED/CLOSED PRs on long-lived
+  `wt/*` branches do **not** set `EXISTING_PR`.)
 - `BEHIND_BASE` greater than 0 → the branch is behind the base; stop and run
   `git rebase <BASE_REF>` first.
 - All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`) → carry `BASE` forward to Step 4.
@@ -105,11 +119,15 @@ Keep the summary to 1–3 bullets. Keep the test plan actionable and specific �
 
 ## Step 4 — Create the PR
 
+Create under the bot via the restore-safe wrapper (authorship follows the active `gh` account
+for the duration of the command only):
+
 ```bash
-gh pr create \
-  --base BASE \
-  --title "TITLE" \
-  --body "$(cat <<'EOF'
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/with-bot-identity.sh" -- \
+  gh pr create \
+    --base BASE \
+    --title "TITLE" \
+    --body "$(cat <<'EOF'
 BODY
 EOF
 )"
@@ -120,10 +138,10 @@ EOF
 ## Step 5 — Confirm
 
 ```bash
-gh pr view --json url,number,title --jq '"PR #\(.number): \(.title)\n\(.url)"'
+gh pr view --json url,number,title,author --jq '"PR #\(.number): \(.title) (author=\(.author.login))\n\(.url)"'
 ```
 
-Report the PR number, title, and URL. Stop.
+Report the PR number, title, author (must be the bot), and URL. Stop.
 
 ---
 
