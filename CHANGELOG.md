@@ -1,5 +1,17 @@
 # Changelog
 
+## [Tooling — post-merge router + worktree recovery] — 2026-08-02
+
+### Added
+
+- `gh-pr-merge/scripts/post-merge.sh` — "merged" router: plan-final title → `tag-after-merge`; ordinary merge → `NO_TAG=true` (no version invent)
+- `.claude/scripts/recover-worktree-branch.sh` — reset `wt/*` onto origin/master, cherry-pick SHA/reflog commits, optional `--push-force-with-lease`
+
+### Changed
+
+- `gh-pr-merge` Step 4 — call `post-merge.sh --pr <n>` instead of always tagging
+- `git-push` — documented `wt/*` force-with-lease after intentional rewrite; points at recover script
+
 ## [Plan 2026-08-02-hard-gate-new-plans-into-git-bug-store — Phase 6] — 2026-08-02
 
 ### Context

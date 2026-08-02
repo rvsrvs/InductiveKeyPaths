@@ -60,42 +60,42 @@ This is where Claude's landing responsibility ends. Report:
 
 > Review clean → **ready for your merge.** PR: <url>.
 > Claude does not merge and does not push to `master` — merging is the maintainer's action.
-> After you squash-merge, tell me "merged" and I will run `plan-tag-on-merge.sh` (Step 4) to
-> push only the annotated tag ref on the merge commit and run post-merge INDEX fill
-> (`plan-index-fill-on-land.sh` → optional `index-fill/*` correction PR).
+> After you squash-merge, tell me "merged" and I will run `post-merge.sh --pr <n>` (Step 4):
+> plan-final lands get `tag-after-merge`; ordinary merges get `NO_TAG=true` (no version invent).
 
 Then **stop**. Do not merge. Do not push. Wait to be told the merge is done.
 
 ---
 
-## Step 4 — After the maintainer merges: push the tag ref (bot)
+## Step 4 — After the maintainer merges: classify, then tag only if plan-final
 
 Run this **only when told the merge is done** — the bot does not poll GitHub autonomously
-(design spec §6). **One script** owns the whole post-merge bot path (identity + tag +
-assert-first store path + INDEX fill + open-bug count):
+(design spec §6). **Do not** always tag. **One router** decides plan-final vs ordinary merge:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/tag-after-merge.sh" \
-    --plan <PLAN_LABEL> --prospective <X.Y.Z> [--pr <n>]
+bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-merge/scripts/post-merge.sh" \
+    --pr <n>
 ```
 
-`<PLAN_LABEL>` and `<X.Y.Z>` are the values `plan-land-prep.sh` emitted during PR preparation
-(`PLAN_LABEL=` and `PROSPECTIVE_VERSION=`) — resolved explicitly, never parsed from the PR title
-(invariant I5). Do **not** re-implement switch/tag/ls-remote in chat.
+`post-merge.sh`:
 
-`tag-after-merge.sh` runs under `with-bot-identity.sh` and calls `plan-tag-on-merge.sh`, which:
+| `CLASS` | Meaning | Action |
+|---|---|---|
+| `PLAN_FINAL` | PR title is `Plan <label> · Phase <N> — land <X.Y.Z>` (land-prep form) | Calls `tag-after-merge.sh` with extracted label + version |
+| `NON_PLAN` | Ordinary merge (skills, docs, gates, …) | Prints `NO_TAG=true` / `STATUS=no-tag-ordinary-merge` and **exits 0** — do not invent a version |
 
-- verifies the PR is `MERGED` when `--pr` is supplied (or via tag-on-merge’s own PR resolve);
-- recomputes the **actual** version and **asserts `actual == prospective`**;
-- on a match: pushes the annotated tag ref onto the merge commit, then **assert-first** store
-  path (hard-gate D4): single-plan import if needed + `plan-assert-gitbug`; if clean, **skip**
-  full `plan-cutover.sh migrate` (`CUTOVER_SKIPPED=assert-clean`). Full migrate is **emergency
-  repair only** when assert fails (empty/corrupt store), with honest timeout class (budget vs
-  wedge). Then **`plan-index-fill-on-land.sh`**;
-- on **drift** (`STATUS=drift-correction`): tags the actual version and prepares a correction
-  branch — never a `master` push (see reconcile note below).
+**Recovery** (land-prep skipped but tag still needed): pass explicit values (never invent silently):
 
-Confirm from the script output: `TAGGED=`, `TAG_ON_ORIGIN=`, `INDEX_FILL_PR=`, `OPEN_BUGS=`.
+```bash
+bash …/post-merge.sh --pr <n> --plan <PLAN_LABEL> --prospective <X.Y.Z>
+```
+
+`<PLAN_LABEL>` / `<X.Y.Z>` from land-prep when available (invariant I5: do not free-parse
+unrelated titles). Prefer title match when the PR was created correctly after land-prep.
+
+`tag-after-merge.sh` (only when plan-final) runs under `with-bot-identity.sh` →
+`plan-tag-on-merge.sh` (tag + store path + INDEX fill). Confirm: `TAGGED=`, `TAG_ON_ORIGIN=`,
+`INDEX_FILL_PR=`, `OPEN_BUGS=` — or for non-plan: `NO_TAG=true` only.
 
 ---
 
