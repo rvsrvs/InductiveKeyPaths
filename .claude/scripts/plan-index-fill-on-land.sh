@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/bash
-# when: the maintainer has squash-merged a plan-final PR and the bot has tagged the release, and
-#   you must fill exactly that plan's plans/INDEX.md row (never whole-file regen) and open the
-#   post-merge correction PR — the master-only INDEX-fill step of the land.
+# when: you explicitly want a human catalog row in plans/INDEX.md after a tagged land (opt-in;
+#   not the default land path) — fill exactly that plan's row (never whole-file regen) and open
+#   an index-fill/* correction PR. Default land skips this; version truth is Landed: + tag + git-bug.
 # usage: plan-index-fill-on-land.sh --plan <label> --version <X.Y.Z> [--repo-url <url>] [--title <t>] [--no-network] [--base <ref>]
 # approved: yes
 set -euo pipefail

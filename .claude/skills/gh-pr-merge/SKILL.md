@@ -15,10 +15,14 @@ two disjoint responsibilities, split by who acts:
 The pre-merge steps (squash-merge, resync, direct push to `master`) that this skill once
 performed have been **removed from Claude's path** — the master-safe land keystone
 (`plan-land-prep.sh`) already baked the `Landed:` stamp and implementation history
-(INDEX is filled **post-merge** by `plan-index-fill-on-land.sh`, not on the feature branch)
 into the PR's squash commit on the branch, so there is nothing to push to `master` after the
 merge except the tag, which is not a branch push. See the design spec
 `docs/specs/2026-07-29-scripted-master-safe-pr-landing-design.md`.
+
+**INDEX fill is off by default** after merge: version truth is plan `Landed:` + annotated tag
+
++ git-bug `landed:`. Pass `--index-fill` to `plan-tag-on-merge.sh` only when a human catalog
+row in `plans/INDEX.md` is explicitly wanted.
 
 ---
 
@@ -59,8 +63,8 @@ This is where Claude's landing responsibility ends. Report:
 > Review clean → **ready for your merge.** PR: <url>.
 > Claude does not merge and does not push to `master` — merging is the maintainer's action.
 > After you squash-merge, tell me "merged" and I will run `plan-tag-on-merge.sh` (Step 4) to
-> push only the annotated tag ref on the merge commit and run post-merge INDEX fill
-> (`plan-index-fill-on-land.sh` → optional `index-fill/*` correction PR).
+> push only the annotated tag ref on the merge commit (INDEX fill is skipped by default;
+> opt-in with `--index-fill` if a catalog PR is wanted).
 
 Then **stop**. Do not merge. Do not push. Wait to be told the merge is done.
 
@@ -81,21 +85,20 @@ bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
 (`PLAN_LABEL=` and `PROSPECTIVE_VERSION=`) — resolved explicitly, never parsed from the PR title
 (invariant I5). The script:
 
-- verifies the PR is `MERGED` (`gh pr view --json state,mergeCommit`) and captures the merge
++ verifies the PR is `MERGED` (`gh pr view --json state,mergeCommit`) and captures the merge
   commit SHA; HALTs if not merged;
-- recomputes the **actual** version (`next-version.sh`, max origin tag + declared bump) and
++ recomputes the **actual** version (`next-version.sh`, max origin tag + declared bump) and
   **asserts `actual == prospective`**;
-- on a match: pushes the annotated tag ref via `tag-release.sh` (collision retry + `plan:`
++ on a match: pushes the annotated tag ref via `tag-release.sh` (collision retry + `plan:`
   trailer) onto the merge commit, **asserts the tag points at `MERGE_COMMIT` and is an
   ancestor of `origin/master`** (else deletes the tag and HALTs — `14a41a0`), then runs
-  `plan-cutover.sh` (store ignition) and **`plan-index-fill-on-land.sh`** (single-row INDEX
-  fill + optional `index-fill/<plan>-<version>` correction PR — never a `master` push). It
-  emits `TAGGED=<X.Y.Z>` and `STATUS=tagged`;
-- on **drift** (`STATUS=drift-correction`, `DRIFT=true` — a parallel plan-final landed between
-  prep and tag): it does **not** push `master`. It still tags the actual version, prepares a
-  `correction/<plan>-<version>` branch for the corrected `Landed:` header, and still runs
-  index-fill for the actual version. Push correction / index-fill branches as PRs — see the
-  reconcile note below.
+  `plan-cutover.sh` (store ignition). INDEX fill is **skipped** unless `--index-fill` is
+  passed (then `plan-index-fill-on-land.sh` may open `index-fill/*` — never a `master` push).
+  It emits `TAGGED=<X.Y.Z>`, `INDEX_FILL=skipped|…`, and `STATUS=tagged`;
++ on **drift** (`STATUS=drift-correction`, `DRIFT=true` — a parallel plan-final landed between
+  prep and tag): it does **not** push `master`. It still tags the actual version and prepares a
+  `correction/<plan>-<version>` branch for the corrected `Landed:` header. INDEX fill still
+  requires `--index-fill`. Push correction branches as PRs — see the reconcile note below.
 
 A tag ref targets `refs/tags/*`, never `refs/heads/master`, so the `master` ruleset permits it
 without any `master` write (invariant I6). Confirm the tag on origin:
@@ -108,10 +111,10 @@ git ls-remote --tags origin | grep <X.Y.Z>
 
 ## Reconcile on failure (D6) — never a `master` push
 
-- **Pre-merge** rejection or a re-computed prospective drift → re-run `plan-land-prep.sh` to
++ **Pre-merge** rejection or a re-computed prospective drift → re-run `plan-land-prep.sh` to
   re-stamp/re-fill/re-squash the **existing PR branch**, then re-gate (Steps 2–3). Never
   `master`.
-- **Post-merge** drift (`plan-tag-on-merge.sh` reported `STATUS=drift-correction`) → push the
++ **Post-merge** drift (`plan-tag-on-merge.sh` reported `STATUS=drift-correction`) → push the
   prepared `correction/<plan>-<version>` branch and open a small correction PR for the
   `Landed:`/INDEX fix. The actual version was already tagged; the correction rides through a PR,
   never a direct push.

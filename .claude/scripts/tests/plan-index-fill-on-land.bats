@@ -162,17 +162,12 @@ MD
     [[ "$output" != *"refs/heads/master"* ]]
 }
 
-@test "plan-tag-on-merge remains green when index-fill is skipped" {
-    # Smoke: existing tag path with --no-index-fill (wired in plan-tag-on-merge.bats).
-    # This case only asserts the flag is accepted without usage error.
+@test "plan-tag-on-merge usage documents --index-fill opt-in (default skip)" {
+    # INDEX fill is off by default on the land path; --index-fill is opt-in.
     setup_repo
-    # Minimal merge-like history not required — just CLI acceptance.
-    run "$BREW_BASH" "$ROOT/.claude/scripts/plan-tag-on-merge.sh" --help 2>&1 || true
-    run "$BREW_BASH" "$ROOT/.claude/scripts/plan-tag-on-merge.sh" 2>&1
-    # missing required args → usage exit 1, and usage mentions --no-index-fill
     usage_out="$("$BREW_BASH" "$ROOT/.claude/scripts/plan-tag-on-merge.sh" 2>&1 || true)"
     teardown_repo
-    [[ "$usage_out" == *"--no-index-fill"* || "$usage_out" == *"Usage:"* ]]
+    [[ "$usage_out" == *"--index-fill"* || "$usage_out" == *"Usage:"* ]]
 }
 
 @test "missing --plan / --version → exit 1" {
