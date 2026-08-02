@@ -3,8 +3,8 @@
 # (confirm-pushed / detect-base / rebase-freshness / existing-PR / commit material).
 #
 # Each test builds a throwaway repo with a bare `origin`, on a `wt/*` branch so BASE pins to
-# master deterministically (the wt/* rule needs no gh). `gh pr view` in a repo with no GitHub
-# remote fails, so EXISTING_PR is a stable `false` regardless of whether gh is installed.
+# master deterministically (the wt/* rule needs no gh). By default PATH has no working GitHub
+# remote for `gh pr view`, so EXISTING_PR stays false unless a test installs a `gh` stub.
 load 'lib/test-utils.bash'
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
@@ -12,6 +12,9 @@ setup() {
     ORIGIN="$(mktemp -d)"
     git init -q --bare "$ORIGIN"
     WORK="$(mktemp -d)"
+    STUB_BIN="$WORK/.stub-bin"
+    mkdir -p "$STUB_BIN"
+    _OLD_PATH="$PATH"
     cd "$WORK"
     git init -q
     git config user.email t@example.com
@@ -30,8 +33,26 @@ setup() {
 }
 
 teardown() {
+    PATH="$_OLD_PATH"
     cd /
     rm -rf "$ORIGIN" "$WORK"
+    unset ORIGIN WORK STUB_BIN _OLD_PATH
+}
+
+# stub_gh_pr_view <state> [url]
+# Installs a PATH-first `gh` that answers `pr view --json url,state` for EXISTING_PR tests.
+stub_gh_pr_view() {
+    local state="$1" url="${2:-https://example.test/pr/1}"
+    {
+        printf '#!/opt/homebrew/bin/bash\n'
+        printf 'if [[ "$1" == "pr" && "$2" == "view" ]]; then\n'
+        printf '  printf '"'"'{"url":"%s","state":"%s"}\\n'"'"' "%s" "%s"\n' "$url" "$state"
+        printf '  exit 0\n'
+        printf 'fi\n'
+        printf 'exit 1\n'
+    } >"$STUB_BIN/gh"
+    chmod +x "$STUB_BIN/gh"
+    PATH="$STUB_BIN:$PATH"
 }
 
 # ---------------------------------------------------------------------------
@@ -115,4 +136,36 @@ teardown() {
 @test "unexpected argument: exits 1" {
     run "$BREW_BASH" "$PR_PREFLIGHT" --bogus
     [ "$status" -eq 1 ]
+}
+
+# ---------------------------------------------------------------------------
+# EXISTING_PR is OPEN-only (MERGED/CLOSED on long-lived wt/* must not block)
+# ---------------------------------------------------------------------------
+
+@test "OPEN PR: EXISTING_PR=true with URL and state" {
+    git push -q origin wt/test
+    stub_gh_pr_view "OPEN" "https://example.test/pr/99"
+    run "$BREW_BASH" "$PR_PREFLIGHT"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" EXISTING_PR)" = "true" ]
+    [ "$(emitted "$output" EXISTING_PR_STATE)" = "OPEN" ]
+    [ "$(emitted "$output" EXISTING_PR_URL)" = "https://example.test/pr/99" ]
+}
+
+@test "MERGED PR: EXISTING_PR=false (not a create-blocker)" {
+    git push -q origin wt/test
+    stub_gh_pr_view "MERGED" "https://example.test/pr/104"
+    run "$BREW_BASH" "$PR_PREFLIGHT"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" EXISTING_PR)" = "false" ]
+    # URL/state only emitted when EXISTING_PR=true
+    [[ "$output" != *"EXISTING_PR_URL="* ]]
+}
+
+@test "CLOSED PR: EXISTING_PR=false" {
+    git push -q origin wt/test
+    stub_gh_pr_view "CLOSED" "https://example.test/pr/50"
+    run "$BREW_BASH" "$PR_PREFLIGHT"
+    [ "$status" -eq 0 ]
+    [ "$(emitted "$output" EXISTING_PR)" = "false" ]
 }

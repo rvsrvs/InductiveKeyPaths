@@ -36,11 +36,10 @@ Then assert the active identity is the non-admin bot (it must not be able to rea
 bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
 ```
 
-If it HALTs, stop and report — an admin identity could bypass the `master` ruleset, or the
-bot's SSH key is missing/unusable (the script configures repo-local SSH signing after identity
-passes; the `master` ruleset requires verified signatures). **Auth and signing use the same
-key** (`BOT_SIGNING_KEY` defaults to `~/.ssh/rvsrvs-reduced` — not a separate `*-signing` path;
-see `assert-bot-identity.sh`).
+`assert-bot-identity.sh` still HALTs if the bot cannot be activated or is admin. **Auth and
+signing use the same key** (`BOT_SIGNING_KEY` defaults to `~/.ssh/rvsrvs-reduced` — not a
+separate `*-signing` path; see `assert-bot-identity.sh`). For a sticky switch that leaves the
+session on the bot (rare; prefer the restore-safe wrapper), use `ensure-bot-gh.sh`.
 
 ---
 

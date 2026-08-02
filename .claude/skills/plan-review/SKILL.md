@@ -5,35 +5,57 @@ description: This skill should be used when asked to review or evaluate a plan f
 
 # Review Plan
 
-Discoverable trigger for the `plan-review` workflow. The orchestration — four evaluation
-dimensions in parallel, an adversarial verify pass over every Must-fix, then a synthesized
-verdict — lives in `.claude/workflows/plan-review.js` (Grok port: `.grok/workflows/plan-review.rhai`).
-This skill runs pre-flight, resolves the plan file, dual-dispatches the workflow, and applies
-post-completion actions.
+Discoverable trigger for the `plan-review` workflow. The orchestration —
+four evaluation dimensions in parallel, an adversarial verify pass over every
+Must-fix, then a synthesized verdict — lives in `.claude/workflows/plan-review.js`
+(Grok: `.grok/workflows/plan-review.rhai`). This skill runs deterministic scripts for
+preflight/resolve/report/import, launches the workflow, and drives the plan to Ready.
 
-## Pre-flight — verify the worktree branch
+## HARD CAP — at most TWO workflow runs (period)
 
-Before resolving args or launching the workflow, run the branch-discipline gate. Plan review
-is read-only and the target plan is often an uncommitted draft, so run `--preflight`
-**without** `--rebase` (a rebase would abort on the dirty tree):
+**Never launch a third `plan-review` workflow for the same plan in one review engagement.**
+
+| Run | When allowed |
+|---|---|
+| **#1** | After preflight — always the first launch |
+| **#2** | Only after applying findings from run #1 (Must and/or Should) |
+| **#3+** | **FORBIDDEN** — stop, report residual findings, do not re-launch |
+
+Enforce with the budget script **before every workflow launch**:
 
 ```bash
-/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+/opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/workflow-budget.sh" \
+  --plan "$PLAN" tick
+# exit 3 → budget exhausted → HALT (do not invoke Workflow/workflow tool)
 ```
 
-If it exits non-zero, **HALT immediately and await instructions** — do not resolve args,
-launch the workflow, or read any file. A non-zero exit means the tree is detached or on the
-wrong branch. Do not switch branches or resolve it yourself. (In the primary clone the gate
-reports N/A and passes.)
+| After run #2 | Action |
+|---|---|
+| Ready (no Must/Should) | Commit + import |
+| Still Must or Should | **STOP.** Report findings. Do **not** apply+re-review again. Do **not** launch a third workflow. Human decides next step. |
+| Only Informational | Treat as Ready → commit + import |
 
-## Resolve the plan file
+Do **not** thrash on interface-wording nits after the second run. The budget script is the
+mechanical backstop when prose is ignored.
 
-Pass a date-slug, Dewey-decimal id, or file name. Resolve it, then build the absolute path:
+**Scripts (prefer these over one-liners):**
+
+| Script | When |
+|---|---|
+| `scripts/preflight.sh [plan-id]` | Branch gate + harness + host workflow file + resolve target |
+| `scripts/resolve-target.sh [plan-id]` | Resolve PLAN / PLAN_FILE / PLAN_ABS only |
+| `scripts/workflow-budget.sh --plan <slug> status\|tick\|reset` | **HARD CAP** — tick before each workflow launch; exit 3 if already 2 |
+| `scripts/write-result.sh <path>` | Persist workflow return JSON (stdin) as `result.json` |
+| `scripts/format-result.sh --json\|--journal\|--stdin` | Print verdict + findings table + SUMMARY line |
+| `scripts/post-ready.sh --file plans/<slug>.md` | After Ready commit: import + prove SOURCE=gitbug |
+
+## Pre-flight + resolve (scripted)
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-eval "$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/parse-plan-id.sh" <arg>)"  # PLAN, PLAN_FILE
-echo "$REPO/plans/$PLAN_FILE"
+eval "$(/opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/preflight.sh" [<plan-id>] | grep -E '^[A-Z_]+=')"
+# sets: PLAN PLAN_FILE PLAN_ABS RESOLVE_MODE HARNESS WORKFLOW_PATH
+# (filter KEY= lines — preflight may print a branch-gate banner on stderr/stdout)
 ```
 
 | Input | Resolves to |
@@ -46,7 +68,16 @@ echo "$REPO/plans/$PLAN_FILE"
 If the argument is omitted, use the most recent un-landed plan in `plans/INDEX.md` (its last
 `in-progress` row), regardless of naming scheme — do not assume a Dewey `PlanN.md`.
 
-## Invoke the workflow
+## Invoke the workflow (run #1 or #2 only)
+
+**Before launch — always tick the budget:**
+
+```bash
+/opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/workflow-budget.sh" \
+  --plan "$PLAN" tick
+```
+
+Exit 3 → **HALT**. Print budget status; do not launch.
 
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
@@ -72,16 +103,56 @@ The workflow returns a status object with `status`, `verdict`, `findings`, and
 
 ### `DISCOVER_ERROR`
 
-The plan path was empty or unreadable. Ask the user to confirm the plan identifier and that
-the plan file exists in `plans/`. Do not proceed.
+Plan path empty or unreadable. Confirm the plan identifier / that the file exists under
+`plans/`. Do not proceed.
 
-### `COMPLETE`
+### `COMPLETE` — drive to Ready (with HARD CAP)
 
-Follow `references/post-review-actions.md` in order:
+1. Report **Verdict** and findings (from `format-result.sh`).
+2. For each `designConcerns` entry, file a design bug via **`/log-bug`** (script:
+   `.claude/skills/log-bug/scripts/file-bug.sh -t … -m … -l design`).
+3. Read budget status:
 
-1. **Report** — verdict, findings table, `/log-bug` for each `designConcerns` entry
-2. **Ready bar + commit** — stop on Must-fix / Needs revision; apply Should-fix then
-   `/git-commit` only when Ready (commit title/body and files in that reference)
-3. **Import** — only after a Ready commit, run `plan-import.sh` (idempotent; no version stamp)
+   ```bash
+   /opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/workflow-budget.sh" \
+     --plan "$PLAN" status
+   # COUNT=1 → may still do one apply + second workflow
+   # COUNT=2 → this was the final run — no further workflow launches
+   ```
 
-Do not re-encode the multi-agent review in this skill — that stays in the workflow.
+4. **Branch on outcome and COUNT:**
+
+   | Outcome after this run | COUNT | Action |
+   |---|---|---|
+   | Ready (no Must, no Should) | any | Commit + import |
+   | Only Informational | any | Commit + import (treat as Ready) |
+   | Any Must fix | 1 | Apply every Must (and every Should). **One** second workflow only (`tick` then launch). |
+   | Only Should fix | 1 | Apply every Should. **One** second workflow only (`tick` then launch). |
+   | Any Must or Should | 2 | **STOP.** Report residual findings. Do **not** apply+re-review. Do **not** launch again. Do **not** commit as Ready. |
+   | Needs revision | any | Stop. Report. Do not commit. |
+
+   **Forbidden patterns (causes thrash — never do these):**
+
+   - Launching a third (or later) workflow for the same plan after two ticks
+   - “One more re-review” after COUNT=2 to clear residual Should-fix nits
+   - Re-launching because a new Should-fix appeared that is pure wording/checklist alignment
+     after run #2
+
+   A `Should fix` that needs a decision you cannot make from the plan and review alone:
+   surface it, skip the commit, leave the rest applied — do not guess.
+
+5. **Commit** only when Ready (or Informational-only), via **`/git-commit`**:
+   - Files: `plans/<PLAN_FILE>` (+ `plans/INDEX.md` only if it has an uncommitted registration).
+   - Title: `Plan <PLAN> — register reviewed plan (plan-review passed)`.
+   - Body: verdict + which run (1 or 2) passed + Should-fix applied if any.
+
+6. **Import into the live DAG** (after Ready commit only):
+
+   ```bash
+   /opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/post-ready.sh" \
+     --file "plans/$PLAN_FILE"
+   ```
+
+   Idempotent per slug. Skips if not Ready-committed. Proves `SOURCE=gitbug` + non-empty
+   `PLAN_BUG_ID` (and runs `.claude/scripts/plan-assert-gitbug.sh` when present). Do **not**
+   stamp a version here.

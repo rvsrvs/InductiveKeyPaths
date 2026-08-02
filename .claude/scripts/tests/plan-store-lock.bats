@@ -149,6 +149,36 @@ teardown_repo() {
     [[ "$output" == *"bad bug id"* ]]
 }
 
+@test "with_store_lock releases flock before return (CS cannot leak)" {
+    LOCK="$(mktemp)"
+    # Hold would block flock -n if CS leaked after with_store_lock returns.
+    run env GITBUG_STORE_LOCK="$LOCK" "$BREW_BASH" -c '
+        source "'"$HELPER"'"
+        with_store_lock true
+        # If fd 9 were still locked, this non-blocking flock would fail.
+        flock -n "$GITBUG_STORE_LOCK" -c "echo released"
+    '
+    rm -f "$LOCK"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"released"* ]]
+}
+
+@test "with_store_lock CS trace emits wait_ms and hold_ms when enabled" {
+    LOCK="$(mktemp)"
+    TRACE="$(mktemp)"
+    run env GITBUG_STORE_LOCK="$LOCK" GITBUG_CS_TRACE=1 GITBUG_CS_TRACE_FILE="$TRACE" \
+        "$BREW_BASH" -c '
+        source "'"$HELPER"'"
+        with_store_lock true
+    '
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"gitbug_cs"* ]]
+    [[ "$output" == *"wait_ms="* ]]
+    [[ "$output" == *"hold_ms="* ]]
+    grep -q '"hold_ms"' "$TRACE"
+    rm -f "$LOCK" "$TRACE"
+}
+
 # =========================================================================
 # BEHAVIOUR: a concurrent projector READ + a status-flip WRITE both complete
 # (no read-path deadlock) and the write lands. This is the D5 win the shared
