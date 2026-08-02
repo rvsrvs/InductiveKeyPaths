@@ -1,20 +1,34 @@
 #!/opt/homebrew/bin/bash
-# Usage: get-verify-files.sh [--phase PLAN-PHASE]
+# usage: get-verify-files.sh [--phase PLAN-PHASE] [--branch [BASE_REF]]
 # Outputs: newline-separated list of files to verify, or an error message to stderr with exit 1.
 #
-# With --phase: returns files changed in HEAD~1..HEAD (the phase commit).
-# Without --phase: returns staged files (git diff --cached --name-only).
-# If neither source yields files: exits 1 with a descriptive error.
+# --phase PLAN-PHASE : returns files changed in HEAD~1..HEAD (the phase commit).
+# --branch [BASE_REF]: returns files changed in BASE_REF..HEAD (PR/branch diff).
+#                      BASE_REF defaults to origin/master when omitted.
+# (neither)          : returns staged files (git diff --cached --name-only).
+# If no source yields files: exits 1 with a descriptive error.
 
 set -euo pipefail
 
 PHASE_ARG=""
+BRANCH_MODE=false
+BASE_REF="origin/master"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --phase)
-            PHASE_ARG="$2"
+            PHASE_ARG="${2:?--phase requires a value}"
             shift 2
+            ;;
+        --branch)
+            BRANCH_MODE=true
+            # Optional BASE_REF: consume next arg only if it doesn't start with --
+            if [[ $# -gt 1 && "${2:-}" != --* ]]; then
+                BASE_REF="$2"
+                shift 2
+            else
+                shift 1
+            fi
             ;;
         *)
             echo "Unknown argument: $1" >&2
@@ -25,12 +39,14 @@ done
 
 if [[ -n "$PHASE_ARG" ]]; then
     FILES=$(git diff HEAD~1 HEAD --name-only 2>/dev/null)
+elif [[ "$BRANCH_MODE" == true ]]; then
+    FILES=$(git diff "${BASE_REF}..HEAD" --name-only 2>/dev/null)
 else
     FILES=$(git diff --cached --name-only 2>/dev/null)
 fi
 
 if [[ -z "$FILES" ]]; then
-    echo "ERROR: No files to verify. Supply --phase or stage files before invoking /verify." >&2
+    echo "ERROR: No files to verify. Supply --phase, --branch, or stage files before invoking /verify." >&2
     exit 1
 fi
 
