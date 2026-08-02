@@ -17,8 +17,8 @@ Examples:
 Parse the arguments by running:
 
 ```bash
-bash .claude/skills/phase-implement/scripts/parse-args.sh <args>
-# e.g. bash .claude/skills/phase-implement/scripts/parse-args.sh 2.1-1
+bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/parse-args.sh" <args>
+# e.g. bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/parse-args.sh" 2.1-1
 # outputs: PLAN=2.1  PHASE=1
 ```
 
@@ -45,9 +45,7 @@ restored). Do not attempt to resolve it yourself. This guarantees the session is
 that owns the requested plan's commits, current with master, before any work begins. (In the
 primary clone the gate reports N/A and passes.)
 
-### 0b. Assert clean working tree
-
-Before doing anything else, run:
+**Assert clean working tree.** Before doing anything else, also run:
 
 ```bash
 git status --porcelain
@@ -84,10 +82,10 @@ Include the open bug list in the pre-flight summary so any relevant deferred iss
 ### 2. Verify plan file is on this branch
 
 ```bash
-ls plans/Plan${PLAN}.md 2>/dev/null || echo "MISSING"
+bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/check-plan-file.sh" "${PLAN}"
 ```
 
-If the plan file is absent, stop immediately. The plan file missing means this session is on the wrong branch for the requested plan. Report the mismatch and tell the user to invoke `/phase-implement` from the session whose branch owns `plans/Plan${PLAN}.md`. Do not proceed, create the file, or copy it from another branch.
+If it exits non-zero, stop immediately. The missing plan file means this session is on the wrong branch. Report the mismatch and tell the user to invoke `/phase-implement` from the session whose branch owns `plans/Plan${PLAN}.md`. Do not proceed, create the file, or copy it from another branch.
 
 ### 3. Check the ledger
 
@@ -101,47 +99,7 @@ first not-complete phase in dependency order (the `phase-ledger` skill shows the
 
 Dispatch a Phase Scout agent before reading any documents yourself. The scout reads the full orientation corpus and returns a compact phase brief. The orchestrating agent uses the brief exclusively — do not accumulate the raw reference documents in your own context.
 
-Phase Scout agent prompt:
-
-> You are a Phase Scout. Read the project's orientation documents and return a compact phase brief. Do not edit any files.
->
-> Plan: [PLAN]  Phase: [PHASE]  Plan file: Plan[PLAN].md
->
-> Read in order:
->
-> 1. `CLAUDE.md` — extract: (a) every file listed in its overview table, (b) the build command, (c) the format/lint command
-> 2. Every file listed in CLAUDE.md's overview table — read each fully
-> 3. `Plan[PLAN].md` — extract Phase [PHASE]: title, goal, steps section verbatim, and checklist verbatim. Also extract Phase [PHASE−1]'s checklist to verify prerequisites. (If Phase [PHASE] is Phase 1 with no prior phase, mark PREREQUISITES_MET: yes.)
-> 4. `CHANGELOG.md` — last 60 lines — note which phases are already recorded as complete
-> 5. `.claude/learnings.md` — note any captured lesson relevant to the types, macros, or constructs appearing in Phase [PHASE]'s steps
->
-> Return this structured brief and nothing else:
->
-> ```text
-> PLAN: [M]  PHASE: [N]
-> PHASE_TITLE: <title>
-> PHASE_GOAL: <one sentence>
->
-> PREREQUISITES:
-> <list each item from Phase N-1's checklist with its [ ] or [x] status>
-> PREREQUISITES_MET: yes | no
-> <if no: list each unchecked item>
->
-> BUILD_COMMAND: <from CLAUDE.md>
-> FORMAT_LINT_COMMAND: <from CLAUDE.md>
->
-> RELEVANT_CONSTRAINTS:
-> <bullet list — constraints from Evolution.md or any reference doc that apply to types, patterns, or constructs appearing in Phase N's steps. Write "none" if no constraints apply.>
->
-> RELEVANT_LESSONS:
-> <bullet list — captured lessons from .claude/learnings.md that apply to Phase N's types, macros, or constructs. Treat these as constraints on the implementation, not just background. Write "none" if none apply.>
->
-> STEPS:
-> <verbatim copy of Phase N's Steps section>
->
-> CHECKLIST:
-> <verbatim copy of Phase N's checklist, all items as [ ]>
-> ```
+The Phase Scout prompt is in `references/scout-brief-spec.md`. Read it and substitute `[PLAN]` and `[PHASE]` with the values parsed from the arguments.
 
 After the scout returns, use only the brief for all subsequent steps. Do not read CLAUDE.md, Plan[PLAN].md, or any reference document yourself. (This implements the Scout pattern — see the `scout` skill for the canonical template and brief field design rules.)
 
@@ -181,8 +139,19 @@ code examples, treat them as the canonical implementation.
 
 Do not add features, abstractions, or error handling beyond what the phase explicitly requires.
 
-After writing each file, run the fast diagnostics tool available for this project
-(e.g. `XcodeRefreshCodeIssuesInFile` in Xcode projects) and fix any errors before moving on.
+After writing each Swift file:
+
+1. Run `XcodeRefreshCodeIssuesInFile` and fix any type errors before moving on.
+2. Run the project-rules linter on the file — cheap after the first build, catches coding-standard
+   violations (no-Any, no-@escaping, untyped throws, zero-param-func, top-level func, etc.)
+   before the expensive code-review agent dispatch:
+
+   ```bash
+   swift run --package-path "$(git rev-parse --show-toplevel)/.claude/linters/SwiftProjectRules" \
+     SwiftProjectRules <path/to/the/file.swift>
+   ```
+
+   Fix all violations immediately. A file with linter output must not proceed to code-review.
 
 If unexpected state is discovered mid-phase, stop and surface it rather than guessing.
 
@@ -229,8 +198,8 @@ acknowledgement.
 Any out-of-scope findings from the code-review report must be filed as bugs before continuing. For each:
 
 ```bash
-git bug add -t "SHORT TITLE" -m "Noticed during Plan M Phase N.\n\nFile: <file:line>\nIssue: <description>"
-git bug label add <ID_PREFIX> out-of-scope
+git bug bug new --title "SHORT TITLE" --message "Noticed during Plan M Phase N.\n\nFile: <file:line>\nIssue: <description>"
+git bug bug label new <ID_PREFIX> out-of-scope kind:bug
 ```
 
 Also, if any deliberate scope decisions were made during implementation — consciously choosing not to fix something to stay in scope — file each as a `deferred` bug now. Do not carry these forward silently.
@@ -257,30 +226,7 @@ checklist.
 
 ### 12. Update CHANGELOG.md
 
-Prepend a new entry below `## [Unreleased]` using this structure:
-
-```markdown
-## [Plan M — Phase N] — YYYY-MM-DD
-
-### Context
-
-**Plan series:** Plan M (see plan overview).
-**Phase goal:** <one sentence from the phase's Goal section>
-
-### Added
-- <file> — <what was added and why>
-
-### Changed
-- <file> — <what changed and why>
-
-### Removed
-- <file> — <what was deleted and why>
-
-### Build
-- Clean build ✓ — <one sentence on build state and any caveats>
-```
-
-Omit sections with no entries. Also update any overall-progress table at the bottom
+Prepend a new entry below `## [Unreleased]`. The entry format is in `references/changelog-template.md` — read it and populate for Phase N. Omit sections with no entries. Also update any overall-progress table at the bottom
 of CHANGELOG.md to reflect the newly completed phase.
 
 ### 13. Commit
@@ -355,4 +301,4 @@ This skill depends only on:
 - CLAUDE.md for project-specific build/lint commands and key reference documents
 
 It does **not** hardcode any project-specific files, tools, or source paths.
-Those are read from CLAUDE.md during Step 2 of every invocation.
+Those are read from CLAUDE.md during Step 4 (Phase Scout) of every invocation.

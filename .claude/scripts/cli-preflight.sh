@@ -1,8 +1,8 @@
 #!/opt/homebrew/bin/bash
 # when: you are about to commit or push and want to run the CLI-runnable pre-flight subset
-#   (examples, swiftformat, swiftlint) up front — the shared gate git-commit and git-push both
-#   invoke — rather than re-deriving those checks by hand.
-# usage: cli-preflight.sh   (runs examples + format + lint; no args)
+#   (butler check + examples + swiftformat + swiftlint + project rules) up front — the shared
+#   gate git-commit and git-push both invoke — rather than re-deriving those checks by hand.
+# usage: cli-preflight.sh   (runs butler-check + examples + format + lint + project-rules; no args)
 # approved: yes
 set -euo pipefail
 # cli-preflight.sh — the shared CLI-only pre-flight gate for git-commit and git-push.
@@ -35,12 +35,36 @@ set -euo pipefail
 REPO="$(git rev-parse --show-toplevel)"
 cd "$REPO"
 
+LINTER_PKG="$REPO/.claude/linters/SwiftProjectRules"
+
+# Collect staged Swift files in Sources/ and Tests/ once; used by butler and the project-rules linter.
+# Scoped to staged files so existing violations in untouched files never block unrelated commits.
+staged_swift_files=()
+while IFS= read -r f; do
+    staged_swift_files+=("$f")
+done < <(/opt/homebrew/bin/bash "$REPO/.claude/scripts/staged-swift-files.sh")
+
+# --- Syntax pre-screen: butler check (file-level, fast, no build required) ---
+# butler check requires explicit file paths, not directories.
+if command -v butler >/dev/null 2>&1; then
+    if [[ ${#staged_swift_files[@]} -gt 0 ]]; then
+        if ! butler check "${staged_swift_files[@]}" 2>&1; then
+            echo "Error: butler check reported syntax errors" >&2
+            exit 1
+        fi
+    fi
+else
+    echo "Should fix: butler not installed (brew install cocoanetics/tap/swiftbutler); syntax check skipped" >&2
+fi
+
 # --- Examples: each listed executable must run to a zero exit (public-API smoke) ---
 # Read the bulleted targets under the "## Example executables" heading in PROJECT.md.
 project_md="$REPO/.claude/PROJECT.md"
 examples=()
 if [[ -f "$project_md" ]]; then
-    mapfile -t examples < <(
+    while IFS= read -r line; do
+        examples+=("$line")
+    done < <(
         awk '
             /^##[[:space:]]+Example executables/ { in_section = 1; next }
             in_section && /^##[[:space:]]/       { in_section = 0 }
@@ -80,6 +104,20 @@ if command -v swiftlint >/dev/null 2>&1; then
     fi
 else
     echo "Should fix: swiftlint not installed (brew install swiftlint); lint step skipped" >&2
+fi
+
+# --- Project rules: AST-level enforcement of coding standards (no-Any, no-@escaping, etc.) ---
+# staged_swift_files collected above; swift run not blocked (only swift build/test are);
+# cached after first build so fast on repeat.
+if [[ -d "$LINTER_PKG" ]]; then
+    if [[ ${#staged_swift_files[@]} -gt 0 ]]; then
+        if ! swift run --package-path "$LINTER_PKG" SwiftProjectRules "${staged_swift_files[@]}" 2>&1; then
+            echo "Error: project-rules linter reported violations in staged files (see output above)" >&2
+            exit 1
+        fi
+    fi
+else
+    echo "Should fix: linter package not found at $LINTER_PKG; project-rules check skipped" >&2
 fi
 
 exit 0

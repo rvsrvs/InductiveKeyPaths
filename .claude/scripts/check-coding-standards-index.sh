@@ -1,6 +1,7 @@
 #!/opt/homebrew/bin/bash
-# when: you changed coding-standards reference leaves or hierarchy READMEs and need to assert every NN-*.md leaf is listed in its parent README before commit or review.
-# usage: check-coding-standards-index.sh [--root DIR]
+# when: verifying that every NN-*.md leaf under coding-standards/references/ hierarchy roots
+#   is linked from its parent README.md — typically during a commit gate or CI check.
+# usage: check-coding-standards-index.sh [--root DIR]  (default = coding-standards/references/)
 # approved: yes
 # check-coding-standards-index.sh — hierarchy README completeness for coding-standards.
 #

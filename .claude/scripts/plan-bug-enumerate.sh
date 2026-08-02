@@ -1,5 +1,6 @@
 #!/opt/homebrew/bin/bash
-# when: you need a complete kind-scoped list of plan or bug ids from refs/bugs (not stale git bug ls) for plan-tracking scripts, pre-flight, or health gates.
+# when: you need a complete, kind-scoped list of git-bug store entries — use instead of
+#   `git bug ls` which has a stale bleve index on git-bug 0.10.1.
 # usage: plan-bug-enumerate.sh [--kind plan|bug] [--label <k>] [--strict]
 # approved: yes
 # plan-bug-enumerate.sh — the RELIABLE, kind-scoped enumeration of the git-bug
