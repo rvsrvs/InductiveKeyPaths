@@ -25,3 +25,4 @@ Format: `- YYYY-MM-DD [tag] lesson`
 - 2026-07-30 [tooling] Bot land auth and commit-signing use the SAME SSH key at ~/.ssh/rvsrvs-reduced (default BOT_SIGNING_KEY); never invent a separate *-signing path — assert-bot-identity.sh is the source of truth.
 - 2026-07-31 [tooling] plan-create default --release is patch (not minor); use minor/major only when the library or product story warrants it.
 - 2026-07-31 [tooling] Every user pause (AskUserQuestion / interview): one question at a time; labelled options; mark (Recommended); always Other; multi-step Back/Cancel. Never free-form multi-question batches. Canonical: coding-standards references/context/03-UserQuestionUX.md.
+- 2026-08-02 [tooling] When resolving the default plan-review target, do not use plans/INDEX.md alone — include newest un-landed plans/*.md drafts (INDEX is a git-bug projection and often omits pre-import plans).

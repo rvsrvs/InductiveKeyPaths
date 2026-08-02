@@ -16,7 +16,8 @@ File a deferred issue in git-bug. Use this whenever an agent notices something w
 
 - `title` — short description, ≤ 72 chars
 - `body` — what was noticed, where (file:line if known), and why it is being deferred
-- `label` — one of: `deferred`, `design`, `test-gap`, `out-of-scope`, `evolution`
+- `label` — one of: `deferred`, `design`, `test-gap`, `out-of-scope`, `evolution` (extra
+  labels allowed as comma-separated list, e.g. `design,type:tooling,priority:med`)
 
 ## Labels
 
@@ -28,33 +29,38 @@ File a deferred issue in git-bug. Use this whenever an agent notices something w
 | `out-of-scope` | Noticed during a phase but outside its scope |
 | `evolution` | Should eventually be reflected in `Evolution.md` |
 
-## Execution
+## Execution (scripted — do not re-author git-bug one-liners)
 
 ```bash
-# File the bug and capture its ID. Every bug command is namespaced under `git bug bug`.
-OUTPUT=$(git bug bug new -t "TITLE" -m "BODY")
-echo "$OUTPUT"
-# `git bug bug new` prints a short 7-char id (e.g. `51366d1 created`), so match {6,}.
-BUG_ID=$(echo "$OUTPUT" | grep -oE '[0-9a-f]{6,}' | head -1)
-
-# Apply the label. `git bug label` alone only LISTS labels; the verb must follow `git bug bug label`.
-# Stamp kind:bug alongside so the plan/bug split stays symmetric (a plan is a kind:plan
-# bug; every real bug is kind:bug — Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, D3).
-git bug bug label new "$BUG_ID" LABEL kind:bug
+REPO=$(git rev-parse --show-toplevel)
+eval "$(
+  /opt/homebrew/bin/bash "$REPO/.claude/skills/log-bug/scripts/file-bug.sh" \
+    -t "TITLE" \
+    -m "BODY" \
+    -l "LABEL"
+)"
+# prints BUG_ID=… TITLE=…  (and stamps kind:bug always)
 ```
 
-Report the bug ID and title to the user so it is visible in the session transcript.
+Report `BUG_ID` and title to the user so it is visible in the session transcript.
 
 ## When called without /log-bug invocation
 
-Any skill that identifies out-of-scope findings may call git-bug directly:
+Any skill that identifies out-of-scope findings should call the same script (not raw
+`git bug bug new` unless the host has no bash):
 
 ```bash
-git bug bug new -t "SHORT TITLE" -m "Context: noticed during [phase/review].\n\nFile: Sources/Foo.swift:42\nIssue: <description>\nDeferred because: <reason>"
-git bug bug label new <ID_PREFIX> <LABEL> kind:bug
+/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/log-bug/scripts/file-bug.sh" \
+  -t "SHORT TITLE" \
+  -m "Context: noticed during [phase/review].
+
+File: …
+Issue: …
+Deferred because: …" \
+  -l design
 ```
 
 > **git-bug CLI note.** Every subcommand is under `git bug bug`: create with `git bug bug new`,
 > list with `git bug bug` (filter via `git bug bug status:open`), label with
-> `git bug bug label new <id> <label>` (and `… label rm` to remove). There is no `git bug add`,
-> `git bug ls`, or `git bug label add` — those forms error on this version.
+> `git bug bug label new <id> <label>`. There is no `git bug add`, `git bug ls`, or
+> `git bug label add` on this version. Prefer `file-bug.sh` so agents do not re-learn that.
