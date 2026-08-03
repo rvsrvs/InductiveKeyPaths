@@ -74,6 +74,18 @@ scriptability_run() {
 }
 
 # ---------------------------------------------------------------------------
+# agent_determinism_hints <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# AGENT_DETERMINISM_HINTS integer.
+# ---------------------------------------------------------------------------
+agent_determinism_hints() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^AGENT_DETERMINISM_HINTS=//p'
+}
+
+# ---------------------------------------------------------------------------
 # decision_field <fixture-name> <KEY>
 #
 # Runs decision-signals.sh against an installed fixture and prints just the

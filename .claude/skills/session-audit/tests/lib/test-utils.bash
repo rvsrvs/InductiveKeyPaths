@@ -6,7 +6,7 @@
 _SESSION_AUDIT_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
 # Consumed by detect-deterministic-llm.bats via `load`; shellcheck can't see the cross-file use.
 # shellcheck disable=SC2034
-DETECT_SCRIPT="${_SESSION_AUDIT_DIR}/scripts/detect-deterministic-llm.sh"
+DETECT_SCRIPT="$(git -C "${BATS_TEST_DIRNAME}" rev-parse --show-toplevel)/.claude/scripts/detect-deterministic-llm.sh"
 
 # ---------------------------------------------------------------------------
 # setup_fixture / teardown_fixture
