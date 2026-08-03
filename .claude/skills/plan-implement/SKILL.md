@@ -189,10 +189,8 @@ then runs only the remaining work live.
 The workflow's `COMPLETE` result includes `isFinalPhase` (boolean) and `completedPhases`
 (list of phase IDs just committed).
 
-**Claude never merges and never pushes `master`.** Claude's landing responsibility ends at a
-merge-ready PR; the maintainer merges, and only then does the bot push the annotated tag ref
-(`plan-tag-on-merge.sh`). The `--pause-before-merge` flag is therefore **inert** — there is no
-merge step in Claude's path to pause before. If it was passed, note it was ignored and continue.
+**Claude never merges and never pushes `master`.** The `--pause-before-merge` flag is
+**inert** — if passed, note it and continue.
 
 **If `isFinalPhase` is false** — `--end-phase` was set, or the last completed phase was not
 the plan's final "Commit & Tag" phase:
@@ -202,21 +200,16 @@ the plan's final "Commit & Tag" phase:
 
 **If `isFinalPhase` is true:**
 
-  Run the master-safe PR preparation on the branch — it computes the **prospective version**
-  (max origin tag + the plan's `> **Release:** <kind>` bump, knowable before the merge because
-  origin's tags do not change while a PR is open), stamps `Landed:`, appends implementation
-  history, and squashes the branch into one reviewable commit (**does not** stage
-  `plans/INDEX.md` — INDEX is filled post-merge):
+  Run the master-safe PR preparation (see `references/land-prep.md` for what it does and
+  the stop-message template):
 
   ```bash
   bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-land-prep.sh" \
       --plan <PLAN> --final-phase <N>
   ```
 
-  Record its emitted `PLAN_LABEL=` and `PROSPECTIVE_VERSION=` — the bot needs both for
-  `plan-tag-on-merge.sh` after the maintainer merges. Do **not** fabricate a version anywhere
-  else; the prospective version is the single source, and `plan-tag-on-merge.sh` asserts the
-  actual equals it at tag time.
+  Record the emitted `PLAN_LABEL=` and `PROSPECTIVE_VERSION=` — the bot needs both for
+  `plan-tag-on-merge.sh`. Do **not** fabricate a version elsewhere.
 
   If `PAUSE_BEFORE_PR` is true (the user passed `--pause-before-pr`):
     Report: "All phases committed; land-prep squashed the branch. Run `/git-push` and `/gh-pr-create` when ready."
@@ -228,13 +221,7 @@ the plan's final "Commit & Tag" phase:
   Fix any Must-fix violations (re-run `plan-land-prep.sh` if needed, re-push, then re-run
   `/gh-pr-review`) until clean.
 
-  Then **STOP** at the merge-ready PR:
+  Then **STOP** at the merge-ready PR — use the message template in `references/land-prep.md`.
 
-  > Review clean → **ready for your merge.** PR: <URL>. Prospective version: <X.Y.Z>.
-  > Claude does not merge and does not push `master`. After you squash-merge, tell me "merged"
-  > and the bot will run `plan-tag-on-merge.sh` (`gh-pr-merge` Step 4) to push only the
-  > annotated tag ref on the merge commit.
-
-  Run `plan-bug-enumerate.sh --kind bug` (the kind-scoped bug view — a plan item never appears
-  in it, D6) and include the open bug count in the completion summary so the user can decide
-  whether to address any before merging.
+  Run `plan-bug-enumerate.sh --kind bug` and include the open bug count in the completion
+  summary (see `references/land-prep.md` for the bug-enumerate note).
