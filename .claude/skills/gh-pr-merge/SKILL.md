@@ -5,6 +5,11 @@ description: This skill should be used when a plan-final PR needs to be gated to
 
 # GitHub PR Merge
 
+> **When the user says "merged" (or "it merged", "PR merged", etc.):** invoke THIS skill
+> immediately — do **not** call `plan-tag-on-merge.sh` directly. Step 4 below owns the
+> post-merge tag push; calling the script directly bypasses the identity gate and migration
+> step that surround it.
+
 **Claude never merges and never pushes `master`.** Only the maintainer merges. This skill has
 two disjoint responsibilities, split by who acts:
 
