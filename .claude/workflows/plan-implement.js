@@ -239,16 +239,19 @@ for (const p of remaining) {
   // skill, file fallback), NOT the retired `.claude/progress/<slug>.md` ledger.
   const verify = await agent(
     `Run these commands and report the raw output:\n` +
-    `1. git log --oneline -1\n` +
+    `1. git log --oneline -5\n` +
     `2. git status --porcelain\n` +
     `Return committed=true only when BOTH hold:\n` +
-    `- The git log line includes "Phase ${p.id}" (the phase commit landed)\n` +
+    `- One of the 5 log lines is the most-recent commit AND includes "Phase ${p.id}" (the phase commit landed)\n` +
     `- git status --porcelain shows a clean tree (no untracked or modified files)\n` +
-    `Return the commit message in commitMessage. If committed=false, explain why in reason. ` +
-    `If git status shows unexpected untracked or modified files, include their paths in reason.`,
+    `Return the commit message in commitMessage. If committed=false, explain why in reason — ` +
+    `include the full text of all 5 log lines so the caller can see what was and was not committed. ` +
+    `If a commit exists for a different phase ID (e.g. "Phase phase-1" when checking for "Phase ${p.id}"), ` +
+    `say so explicitly in reason. If git status shows unexpected untracked or modified files, include their paths in reason.`,
     { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
   )
   if (!verify || !verify.committed) {
+    log(`Phase ${p.id}: commit-verify FAILED — ${verify?.reason ?? 'committed=false'}`)
     // The impl agent left the working tree dirty. Stash it (including untracked
     // files) so a retry or the next phase does not fail the clean-tree pre-flight
     // check, WITHOUT destroying the partial work — the user can inspect or recover

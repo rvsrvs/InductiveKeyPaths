@@ -57,6 +57,29 @@ passes; there the branch is not pinned.)
 
 ---
 
+### 0b. Bot-identity check (worktree branches only)
+
+In a `.worktrees/*` tree, confirm the repo-local `user.email` is the bot's noreply address
+before committing. Using `-c user.email=<anything>` in the raw `git commit` command overrides
+this and produces an "Unverified" signature on GitHub (the SSH signing key is registered under
+the bot's noreply email, not the maintainer's personal email).
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+LOCAL_EMAIL=$(git -C "$REPO" config --local user.email 2>/dev/null || true)
+# Must match the <uid>+rvsrvs-reduced@users.noreply.github.com pattern
+if [[ "$LOCAL_EMAIL" != *"+rvsrvs-reduced@users.noreply.github.com" ]]; then
+    echo "HALT: repo-local user.email ($LOCAL_EMAIL) is not the bot noreply form."
+    echo "Run: bash $REPO/.claude/scripts/assert-bot-identity.sh"
+fi
+```
+
+**Never pass `-c user.email=<override>` to git commit** — it bypasses this check and the
+repo-local config. The repo-local config is already set to the correct noreply form by the
+session setup scripts; trust it.
+
+---
+
 ### 1. Build
 
 Run `BuildProject`. Require zero errors and zero warnings.
