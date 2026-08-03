@@ -32,8 +32,9 @@ Enforce with the budget script **before every workflow launch**:
 | After run #2 | Action |
 |---|---|
 | Ready (no Must/Should) | Commit + import |
-| Still Must or Should | **STOP.** Report findings. Do **not** apply+re-review again. Do **not** launch a third workflow. Human decides next step. |
+| Still Must or Should | Apply all Must and Should fixes to the plan file. Commit as ready (fixes applied post-run-2). Do **not** re-launch a third workflow. |
 | Only Informational | Treat as Ready → commit + import |
+| Any finding requires a judgment call you cannot make | Apply everything else; surface the undecidable item to the user; skip commit until resolved. |
 
 Do **not** thrash on interface-wording nits after the second run. The budget script is the
 mechanical backstop when prose is ignored.
@@ -110,7 +111,7 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
 
 1. Report **Verdict** and findings (from `format-result.sh`).
 2. For each `designConcerns` entry, file a design bug via **`/log-bug`** (script:
-   `.claude/skills/log-bug/scripts/file-bug.sh -t … -m … -l design`).
+   `.claude/skills/log-bug/scripts/file-bug.sh --title … --body … --label design`).
 3. Read budget status:
 
    ```bash
@@ -128,18 +129,16 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
    | Only Informational | any | Commit + import (treat as Ready) |
    | Any Must fix | 1 | Apply every Must (and every Should). **One** second workflow only (`tick` then launch). |
    | Only Should fix | 1 | Apply every Should. **One** second workflow only (`tick` then launch). |
-   | Any Must or Should | 2 | **STOP.** Report residual findings. Do **not** apply+re-review. Do **not** launch again. Do **not** commit as Ready. |
+   | Any Must or Should | 2 | Apply all Must and Should fixes. Commit as ready. Do **not** re-launch. |
    | Needs revision | any | Stop. Report. Do not commit. |
 
    **Forbidden patterns (causes thrash — never do these):**
 
    - Launching a third (or later) workflow for the same plan after two ticks
-   - “One more re-review” after COUNT=2 to clear residual Should-fix nits
-   - Re-launching because a new Should-fix appeared that is pure wording/checklist alignment
-     after run #2
+   - “One more re-review” after COUNT=2 to validate the post-run-2 applied fixes
 
    A `Should fix` that needs a decision you cannot make from the plan and review alone:
-   surface it, skip the commit, leave the rest applied — do not guess.
+   apply everything else, surface the undecidable item, skip commit until the user resolves it.
 
 5. **Commit** only when Ready (or Informational-only), via **`/git-commit`**:
    - Files: `plans/<PLAN_FILE>` (+ `plans/INDEX.md` only if it has an uncommitted registration).

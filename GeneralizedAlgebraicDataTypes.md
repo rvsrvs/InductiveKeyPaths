@@ -1337,6 +1337,15 @@ construction.
 | **G** | Package Rename | `InductiveOptics` module name | F |
 | **H** | StructuralType Integration | `StructuralProduct/Sum/Exponential` grounding | G |
 
+> **`@GADT(witness: .copyable)` — Implemented** (Plan `2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification`).
+> The `.copyable` mode now generates a `CopyableInduction<Root, Value>: Copyable, Sendable` snapshot struct
+> and a `var copyableWitness` property on each case struct; the former `copyableWitnessNotYetImplemented`
+> diagnostic has been removed. The `.borrowed` and `.none` paths are unchanged.
+>
+> **Approach C peel unification (Phase 4) — No-op.** The Phase 0 gate found that all production
+> `.borrowed`-generated families carrying `name: StaticString` fields already conform to
+> `NonCopyableInductivePath`; no retroactive extensions were needed.
+
 **Notes on ordering**:
 
 - Phases A and B may be done incrementally: implement `InductiveKeyPath.Leaf`/`InductiveKeyPath.Branch`

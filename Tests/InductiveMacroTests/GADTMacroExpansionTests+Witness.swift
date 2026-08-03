@@ -476,28 +476,6 @@ extension GADTMacroExpansionTests {
             """
         }
     }
-
-    /// `witness: .copyable` is reserved: it emits a `notYetImplemented` error and no peers (D2).
-    @Test
-    func gadt_copyableWitness_emitsNotYetImplemented() {
-        assertMacro {
-            """
-            @GADT(namespace: NS.self, witness: .copyable)
-            enum Signature<Value>: DomainProtocol {
-                case only(Value)
-            }
-            """
-        } diagnostics: {
-            """
-            @GADT(namespace: NS.self, witness: .copyable)
-            ┬────────────────────────────────────────────
-            ╰─ 🛑 @GADT(witness: .copyable) is not yet implemented; use witness: .borrowed or omit the argument (witness: .none)
-            enum Signature<Value>: DomainProtocol {
-                case only(Value)
-            }
-            """
-        }
-    }
 }
 
 // swiftlint:enable function_body_length file_length

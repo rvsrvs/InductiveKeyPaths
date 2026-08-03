@@ -1,5 +1,134 @@
 # Changelog
 
+## [Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification — Phase 6] — 2026-08-02
+
+### Context
+
+**Plan series:** Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification (see plan overview).
+**Phase goal:** Exports, Docs, and CHANGELOG — audit public API surface, add DocC comments, update GeneralizedAlgebraicDataTypes.md, and record CHANGELOG entries for all phases.
+
+### Changed
+
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — DocC comments confirmed present on `CopyableWitnessAssembly`, `copyableInductionStruct`, and `augmentStruct`; all new public symbols documented
+- `GeneralizedAlgebraicDataTypes.md` — Part VIII updated: note added that `@GADT(witness: .copyable)` is now implemented and Phase 4 peel unification was a no-op per Phase 0 gate
+- `CHANGELOG.md` — this Phase 6 entry plus backfilled Phase 2–5 entries; Evolution-series overall-progress table row added for this plan
+- `plans/2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification.md` — Phase 6 checklist marked `[x]` complete
+
+### Notes
+
+- **No `Evolution.md` entry:** This is a feature-addition patch plan — no new prohibited constructs, no constructs removed. The Evolution obligation is discharged by the Evolution-series overall-progress table row below.
+- **Vision.md:** No stale type or namespace names introduced by this plan; `CopyableInduction` is a new generated type, not an API-surface rename.
+- **VisionSupplement.md:** No changes needed — this plan adds a new macro mode, not a category-theoretic revision.
+- **No new skills:** No skills created by this plan; `CLAUDE.md` skill map requires no update.
+
+### Build
+
+- `BuildProject` clean — zero errors, zero warnings
+
+## [Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification — Phase 5] — 2026-08-02
+
+### Context
+
+**Phase goal:** Run `RunAllTests` to confirm all tests pass and the snapshot suite is fully green.
+
+### Changed
+
+- Passing `RunAllTests` — all 310 tests pass; `GADTMacroExpansionTests+CopyableWitness` snapshot suite green
+
+### Notes
+
+- **No `/law-verify` target for peel-conformance laws** — the skill accepts `lens`, `prism`, and `algebra` targets only; peel-conformance law gap documented.
+
+### Build
+
+- `BuildProject` clean — zero errors, zero warnings; `RunAllTests` 310/310 pass
+
+## [Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification — Phase 4] — 2026-08-02
+
+### Context
+
+**Phase goal:** Add `NonCopyableInductivePath` conformance extensions to qualifying `.borrowed` families, or record as no-op.
+
+### Changed
+
+- `plans/2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification.md` — Phase 4 recorded as no-op per Phase 0 gate: all production `.borrowed` families with `name: StaticString` fields already conform to `NonCopyableInductivePath`
+
+### Notes
+
+- No source files changed — the gate decision from Phase 0 applied: no qualifying `.borrowed` families found.
+
+### Build
+
+- No Swift files changed; build N/A for conformance step; clean build confirmed
+
+## [Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification — Phase 3] — 2026-08-02
+
+### Context
+
+**Phase goal:** Add `CopyableWitnessExample.swift` to `GADTExamples`, wire it in `main.swift`, and confirm end-to-end `.copyable` path compiles.
+
+### Added
+
+- `Sources/GADTExamples/CopyableWitnessExample.swift` — `CopyableChain` family with `@GADT(witness: .copyable)`; demonstrates storing a `CopyableInduction` witness across a call boundary as a plain `let`
+- `Sources/GADTExamples/main.swift` — `runCopyableWitnessExample()` wired
+
+### Build
+
+- `BuildProject` clean — zero errors, zero warnings
+
+## [Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification — Phase 2] — 2026-08-02
+
+### Context
+
+**Phase goal:** Replace the `copyableWitnessNotYetImplemented` stub with a full `.copyable` code path; snapshot tests pass.
+
+### Added
+
+- `Sources/OpticsMacros/GADTMacro.swift` — `copyablePeerDeclarations(for:)` private static method; `.copyable` switch arm wired; `settable:` + `.copyable` warning path (`GADTDiagnostic.settableIgnoredForCopyable`) added
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — `CopyableWitnessAssembly.copyableInductionStruct` and `augmentStruct(_:)` fully implemented; `fatalError` stubs removed
+
+### Removed
+
+- `GADTDiagnostic.copyableWitnessNotYetImplemented` case and its `MessageID` — diagnostic removed; zero unused-symbol warnings
+
+### Changed
+
+- MacroTesting snapshots re-recorded: `GADTMacroExpansionTests+CopyableWitness` now shows the expected `CopyableInduction` source
+
+### Build
+
+- `BuildProject` clean — zero errors, zero warnings; `GADTMacroExpansionTests+CopyableWitness` snapshot suite green
+
+## [Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification — Phase 1] — 2026-08-02
+
+### Context
+
+**Plan series:** Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification (see plan overview).
+**Phase goal:** Scaffold `CopyableWitnessAssembly` struct in `GADTWitnessGeneration.swift` and add a failing MacroTesting snapshot test for a minimal `.copyable` expansion.
+
+### Added
+
+- `Sources/OpticsMacros/GADTWitnessGeneration.swift` — `CopyableWitnessAssembly` struct skeleton with `fatalError` stubs for `copyableInductionStruct` and `copyableWitnessProperty`; provides the scaffold Phase 2 will fill in
+- `Tests/InductiveMacroTests/GADTMacroExpansionTests+CopyableWitness.swift` — snapshot baseline test `gadt_copyableWitness_singleRecursive_baseline` capturing the current `notYetImplemented` diagnostic; will be re-recorded once Phase 2 implements the full expansion
+
+### Build
+
+- Clean build ✓ — no new warnings; `fatalError` stubs in `CopyableWitnessAssembly` do not affect existing compilation paths (`.copyable` arm currently returns early after emitting a diagnostic)
+
+## [Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification — Phase 0] — 2026-08-02
+
+### Context
+
+**Phase goal:** Confirm the tree is clean and determine which `.borrowed`-generated families in `Sources/` lack `NonCopyableInductivePath` conformance and carry `name: StaticString` per-case fields.
+
+### Changed
+
+- `plans/2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification.md` — added Phase 0 gate decision table; Phase 4 recorded as no-op: all production `.borrowed` families with `name: StaticString` fields already conform to `NonCopyableInductivePath`
+
+### Build
+
+- No Swift files changed; build N/A for this phase
+
 ## [Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit — Phase 5] — 2026-08-02
 
 ### Context
@@ -6826,6 +6955,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-07-30-executable-discovery-optimization-index-and-surfacing` | assigned at land (patch, ≥ `0.3.14`) | Executable Discovery-Optimization index & surfacing | In progress (Phases 0–5 complete; Phase 6 land pending) |
 | Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` | assigned at land (patch) | Plan-tracking store health and shell-safety hardening | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan `2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit` | assigned at land (patch) | git-bug CS performance analysis and store-access audit | In progress (Phases 0–5 complete; Phase 6 land pending) |
+| Plan `2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification` | assigned at land (patch) | @GADT Macro Completion: `.copyable` Witness + Borrowed Peel Unification | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

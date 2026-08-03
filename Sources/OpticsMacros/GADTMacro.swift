@@ -9,7 +9,7 @@ enum GADTDiagnostic: DiagnosticMessage {
     case mustBeAttachedToEnum
     case missingNamespaceArgument
     case recurInNegativePosition
-    case copyableWitnessNotYetImplemented
+    case settableIgnoredForCopyable(field: String)
     case settableFieldNotFound(field: String)
     case settableFieldTypeConflict(field: String, types: [String])
 
@@ -21,8 +21,8 @@ enum GADTDiagnostic: DiagnosticMessage {
                 "@GADT requires a 'namespace:' argument naming the enclosing namespace, e.g. @GADT(namespace: InductiveKeyPath.self)"
             case .recurInNegativePosition:
                 "@GADT: 'Inductive' may not appear in a function-argument (negative) position; inductive positions must be strictly positive."
-            case .copyableWitnessNotYetImplemented:
-                "@GADT(witness: .copyable) is not yet implemented; use witness: .borrowed or omit the argument (witness: .none)"
+            case let .settableIgnoredForCopyable(field):
+                "@GADT(witness: .copyable) does not support mutable witnesses; settable: \"\(field)\" is ignored. Use witness: .borrowed for writable families."
             case let .settableFieldNotFound(field):
                 "@GADT(settable: \"\(field)\") names a field that no case carries as a direct stored value — check the spelling. The writable role emits no mutable peers otherwise."
             case let .settableFieldTypeConflict(field, types):
@@ -38,8 +38,8 @@ enum GADTDiagnostic: DiagnosticMessage {
                 MessageID(domain: "GADTMacro", id: "missingNamespaceArgument")
             case .recurInNegativePosition:
                 MessageID(domain: "GADTMacro", id: "recurInNegativePosition")
-            case .copyableWitnessNotYetImplemented:
-                MessageID(domain: "GADTMacro", id: "copyableWitnessNotYetImplemented")
+            case .settableIgnoredForCopyable:
+                MessageID(domain: "GADTMacro", id: "settableIgnoredForCopyable")
             case .settableFieldNotFound:
                 MessageID(domain: "GADTMacro", id: "settableFieldNotFound")
             case .settableFieldTypeConflict:
@@ -48,7 +48,12 @@ enum GADTDiagnostic: DiagnosticMessage {
     }
 
     var severity: DiagnosticSeverity {
-        .error
+        switch self {
+            case .settableIgnoredForCopyable:
+                .warning
+            default:
+                .error
+        }
     }
 }
 
@@ -105,11 +110,19 @@ public struct GADTMacro: PeerMacro {
             case .none:
                 return generation.peerDeclarations.map { "\(raw: $0)" }
             case .copyable:
-                // The `.copyable` mode is reserved: signpost it and emit no peers (Plan 2.14 D2).
-                context.diagnose(
-                    Diagnostic(node: node, message: GADTDiagnostic.copyableWitnessNotYetImplemented)
-                )
-                return []
+                // The `.copyable` mode emits a `CopyableInduction` snapshot struct and a
+                // `var copyableWitness` property on each case struct (Plan 2026-08-02 Phase 2).
+                // `settable:` is silently ignored with a warning: mutable copyable witnesses are
+                // not supported (a closure vtable would be required, defeating Copyable+Sendable).
+                if let field = node.gadtSettableArgument {
+                    context.diagnose(
+                        Diagnostic(
+                            node: node,
+                            message: GADTDiagnostic.settableIgnoredForCopyable(field: field)
+                        )
+                    )
+                }
+                return copyablePeerDeclarations(for: generation)
             case .borrowed:
                 // The `.borrowed` path emits `~Copyable` scaffolding (Plan 3.1 D2): rebuild the
                 // generation in borrowed-witness mode so tail bounds admit `~Copyable` conformers and
@@ -144,6 +157,26 @@ public struct GADTMacro: PeerMacro {
                         return borrowedPeerDeclarations(for: borrowedGeneration)
                 }
         }
+    }
+
+    /// The peer declarations for `witness: .copyable`: the plain scaffolding (unchanged from the
+    /// `.none` path — case structs stay `Copyable`), augmented with the `CopyableInduction` snapshot
+    /// struct and a `var copyableWitness` property inlined into each case struct (Plan 2026-08-02 D1).
+    ///
+    /// This path emits no peer-level diagnostics; any `settable:` warning is emitted by the caller
+    /// (the expansion function) before this helper is invoked.
+    private static func copyablePeerDeclarations(for generation: GADTGeneration) -> [DeclSyntax] {
+        let assembly = CopyableWitnessAssembly(generation: generation)
+        var decls: [String] = [
+            generation.inductionProtocol,
+            generation.matchEnum,
+            generation.visitorProtocol,
+            assembly.copyableInductionStruct,
+        ]
+        decls.append(contentsOf: generation.cases.map {
+            assembly.augmentStruct(generation.structDeclaration(for: $0))
+        })
+        return decls.map { "\(raw: $0)" }
     }
 
     /// The peer declarations for `witness: .borrowed`: the plain scaffolding with the `Induction`
