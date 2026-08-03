@@ -95,6 +95,8 @@ For each confirmed gap the agent flags as high-value:
 
 Apply only the top 1–2 items per session to keep the audit lightweight.
 
+Before closing the audit, run a deferred-work sweep: check whether any regression, out-of-scope issue, or non-obvious lesson surfaced during the session without a corresponding `/log-bug` or `/learning-capture` invocation. If yes, file them now — a regression recorded only in a test comment or TODO is not discoverable in future sessions.
+
 ## Step 5 — COULD_BE_SCRIPTED detection (optional)
 
 Scan for the LLM-as-script anti-pattern: agent dispatches in the session whose task is fully

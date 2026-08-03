@@ -1,6 +1,6 @@
 ---
 name: gh-pr-review
-description: This skill should be used when asked to review a pull request, check if a PR is ready to merge, or assess CI status and code quality before landing a branch.
+description: This skill should be used when asked to review a pull request, check if a PR is ready to merge, assess CI status and code quality before landing a branch, or after creating a .claude/-only pull request.
 ---
 
 # GitHub PR Review
