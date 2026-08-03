@@ -39,6 +39,7 @@ Capture the full output (AVAILABLE SKILLS, SCRIPTS IN INDEX, RECENT COMMITS, SKI
 Then capture the session's work surface — what files changed and what new tooling was created:
 
 ```bash
+echo "=== CHANGED .claude/ FILES ==="
 git diff --stat origin/master..HEAD
 git diff --name-only origin/master..HEAD | grep -E '\.(sh|js|md)$' | grep -E '\.claude/'
 ```

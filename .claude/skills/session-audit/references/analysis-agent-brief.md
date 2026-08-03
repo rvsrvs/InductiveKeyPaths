@@ -40,5 +40,10 @@ them as open gaps.
 
 End with: top 1–2 highest-value new scripts or skill improvements to act on next.
 
+```text
 [paste session-skill-audit.sh output here]
+```
+
+```text
 [paste git diff --stat and changed .claude/ files here]
+```
