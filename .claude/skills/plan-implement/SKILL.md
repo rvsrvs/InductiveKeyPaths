@@ -127,6 +127,7 @@ user to choose from labelled options) with:
 A phase-review check blocked the phase. Proceed as follows:
 
 1. Print the `phase` ID and every entry in `findings`, grouped by severity (`blocking` first, then `warning`).
+   Then print the `handoff` field verbatim under the header **"Agent final message:"** — this is the implement agent's last reported state and is typically the most diagnostic text explaining why the commit was not reached (e.g. context exhaustion mid-phase, a build failure that consumed the agent's budget, or an incomplete Step 13).
 
 2. Dispatch a Scout subagent via the `Agent` tool with this prompt.
    Before dispatching, substitute the actual phase number (from the `phase` field of
