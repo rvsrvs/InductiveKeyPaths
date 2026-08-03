@@ -5,6 +5,21 @@ description: This skill should be used when the user asks to create or draft a n
 
 # Plan Create
 
+## Pre-flight — verify and rebase the worktree branch
+
+Before anything else, run the branch-discipline gate with `--rebase` so the new plan is
+authored on a branch that is current with `origin/master`:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+```
+
+Non-zero → **HALT**. Do not parse args, interview, or create any file. A non-zero exit means
+the tree is detached, on the wrong branch, or the rebase failed (conflicts, dirty tree, fetch
+failure). Do not attempt to resolve it yourself.
+
+---
+
 ## Invocation
 
 ```text

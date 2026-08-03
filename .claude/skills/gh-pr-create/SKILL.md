@@ -13,18 +13,15 @@ gh auth status
 
 If this fails, stop and report: "GitHub CLI is not authenticated. Run `gh auth login` and try again."
 
-**PRs must be owned by the non-admin bot** (`rvsrvs-reduced`). **Do not** free-hand
-`gh auth switch` in chat. Use the restore-safe wrapper so the session returns to the previous
-account after the land identity check:
+**PRs must be owned by the non-admin bot** (`rvsrvs-reduced`). Assert the active identity:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/with-bot-identity.sh" -- \
-  bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
 ```
 
-Non-zero → **HALT**. Do not create a PR under the maintainer or any admin identity. If switch
-fails, store the bot (`gh auth login` / `gh auth switch --user rvsrvs-reduced`) and retry.
-For a sticky switch that leaves the session on the bot (rare), use `ensure-bot-gh.sh` instead.
+Non-zero → **HALT**. Do not create a PR under the maintainer or any admin identity. If the
+wrong account is active, switch with `gh auth switch --user rvsrvs-reduced` and retry. For
+a sticky switch use `ensure-bot-gh.sh`.
 
 ---
 
@@ -45,8 +42,19 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
 - `EXISTING_PR=true` → an **OPEN** PR already exists for this head; report `EXISTING_PR_URL` and
   `EXISTING_PR_STATE`, then stop. Do not create a duplicate. (MERGED/CLOSED PRs on long-lived
   `wt/*` branches do **not** set `EXISTING_PR`.)
-- `BEHIND_BASE` greater than 0 → the branch is behind the base; stop and run
-  `git rebase <BASE_REF>` first.
+- `BEHIND_BASE` greater than 0 → run the post-merge sync script, which fetches,
+  verifies the PR is truly `MERGED`, squashes only the PR's commits (preserving
+  any newer commits on top), rebases onto `origin/master`, and pushes:
+
+  ```bash
+  bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/post-merge-sync.sh"
+  ```
+
+  Non-zero exit → stop and report the error. On success the script emits a
+  `KEY=value` block (`PR_NUMBER`, `N_PR`, `N_NEW`, `NEW_HEAD`, `SYNC=ok`);
+  report it, then re-run `pr-preflight.sh` and continue from the top of this
+  gate list with the fresh verdict.
+
 - All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`) → carry `BASE` forward to Step 4.
 
 **`.claude/`-only PRs (no Swift changes):** When the staged set contains only `.claude/`
@@ -126,15 +134,13 @@ Keep the summary to 1–3 bullets. Keep the test plan actionable and specific �
 
 ## Step 4 — Create the PR
 
-Create under the bot via the restore-safe wrapper (authorship follows the active `gh` account
-for the duration of the command only):
+The active `gh` account must be `rvsrvs-reduced` (verified in Step 1). Create directly:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/with-bot-identity.sh" -- \
-  gh pr create \
-    --base BASE \
-    --title "TITLE" \
-    --body "$(cat <<'EOF'
+gh pr create \
+  --base BASE \
+  --title "TITLE" \
+  --body "$(cat <<'EOF'
 BODY
 EOF
 )"
