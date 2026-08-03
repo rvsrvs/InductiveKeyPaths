@@ -18,7 +18,8 @@ REPO=$(git rev-parse --show-toplevel)
 SKILLS_DIR="$REPO/.claude/skills"
 SKILL_DIR="$SKILLS_DIR/$SKILL"
 CATEGORIES="$SCRIPT_DIR/../references/categories.md"
-STEM="$SKILL_DIR/graph"
+mkdir -p "$SKILL_DIR/assets"
+STEM="$SKILL_DIR/assets/graph"
 FIND_EDGES="$SCRIPT_DIR/find-edges.sh"
 GRAPH_STALE="$SCRIPT_DIR/graph-stale.sh"
 

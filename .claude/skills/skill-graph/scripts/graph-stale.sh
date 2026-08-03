@@ -15,7 +15,7 @@ arg=${arg%/}                          # drop any trailing slash
 [[ "$arg" == *.md ]] && arg=${arg%/*} # drop a trailing /SKILL.md filename
 SKILL=${arg##*/}                      # remaining basename is the skill name
 REPO=$(git rev-parse --show-toplevel)
-GRAPH_FILE="$REPO/.claude/skills/$SKILL/graph.mmd"
+GRAPH_FILE="$REPO/.claude/skills/$SKILL/assets/graph.mmd"
 
 if [[ ! -f "$GRAPH_FILE" ]]; then
     echo "MISSING"
