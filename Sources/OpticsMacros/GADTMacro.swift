@@ -171,11 +171,11 @@ public struct GADTMacro: PeerMacro {
             generation.inductionProtocol,
             generation.matchEnum,
             generation.visitorProtocol,
+            assembly.copyableInductionStruct,
         ]
         decls.append(contentsOf: generation.cases.map {
             assembly.augmentStruct(generation.structDeclaration(for: $0))
         })
-        decls.append(assembly.copyableInductionStruct)
         return decls.map { "\(raw: $0)" }
     }
 

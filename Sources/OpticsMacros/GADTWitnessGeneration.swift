@@ -267,8 +267,8 @@ struct CopyableWitnessAssembly {
         let primary = familyArgs
         let matchType = "\(generation.namespace).Match"
         return """
-        \(access)struct CopyableInduction\(primary): Copyable, Sendable {
-            \(access)var match: \(matchType)
+        \(access)struct CopyableInduction\(primary): Copyable, Equatable, Hashable, Sendable {
+            \(access)let match: \(matchType)
             \(access)init(match: \(matchType)) {
                 self.match = match
             }

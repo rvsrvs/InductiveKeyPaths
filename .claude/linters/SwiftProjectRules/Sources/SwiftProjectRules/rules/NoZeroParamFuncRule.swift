@@ -32,6 +32,7 @@ private final class NoZeroParamFuncVisitor: BaseVisitor {
 
         // Skip @Test-annotated functions — Swift Testing requires zero-param func; a computed
         // property cannot carry @Test and would be rejected by the framework at compile time.
+        // See coding-standards → swift/01-SwiftConventions.md §Testing for the authoritative rule.
         let hasTestAttribute = node.attributes.contains { attr in
             if case let .attribute(a) = attr,
                let ident = a.attributeName.as(IdentifierTypeSyntax.self)

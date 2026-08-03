@@ -54,6 +54,13 @@ extension GADTMacroExpansionTests {
                 mutating func visitBranch<Root, Value, Tail: Chain.Induction>(_ branch: Chain.Branch<Root, Value, Tail>) -> Result
             }
 
+            struct CopyableInduction: Copyable, Equatable, Hashable, Sendable {
+                let match: Chain.Match
+                init(match: Chain.Match) {
+                    self.match = match
+                }
+            }
+
             struct Leaf: Induction {
                 let step: Int
                 init(step: Int) {
@@ -97,13 +104,6 @@ extension GADTMacroExpansionTests {
                 }
                 var copyableWitness: Chain.CopyableInduction {
                     .init(match: self.match)
-                }
-            }
-
-            struct CopyableInduction: Copyable, Sendable {
-                var match: Chain.Match
-                init(match: Chain.Match) {
-                    self.match = match
                 }
             }
             """
@@ -159,6 +159,13 @@ extension GADTMacroExpansionTests {
                 mutating func visitOnly(_ only: NS.Only<Value>) -> Result
             }
 
+            struct CopyableInduction<Value>: Copyable, Equatable, Hashable, Sendable {
+                let match: NS.Match
+                init(match: NS.Match) {
+                    self.match = match
+                }
+            }
+
             struct Only<Value>: Induction {
                 let value: Value
                 init(value: Value) {
@@ -177,13 +184,6 @@ extension GADTMacroExpansionTests {
                 }
                 var copyableWitness: NS.CopyableInduction<Value> {
                     .init(match: self.match)
-                }
-            }
-
-            struct CopyableInduction<Value>: Copyable, Sendable {
-                var match: NS.Match
-                init(match: NS.Match) {
-                    self.match = match
                 }
             }
             """

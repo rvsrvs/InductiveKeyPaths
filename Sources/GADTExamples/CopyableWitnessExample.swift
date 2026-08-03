@@ -18,12 +18,22 @@ import TypeFamilies
 //     is generic; the tail must be an existing `CopyableChain.Induction` conformer (e.g. `Leaf`).
 //
 
+/// Minimal operations protocol for `CopyableChain`.
+///
+/// `CopyableInduction` stores only `var match: Match` regardless of what operations are declared,
+/// because the macro cannot perform type-lookup at expansion time (Plan 2026-08-02 D1). Providing
+/// `operations:` here demonstrates the standard usage pattern — the generated `Induction` refines
+/// `CopyableChainFoldable`, even though the snapshot struct cannot mirror its requirements.
+///
+/// See coding-standards → swift/01-SwiftConventions.md §GADT for the full operations-protocol pattern.
+public protocol CopyableChainFoldable {}
+
 /// Caseless namespace holding the `.copyable` single-recursive scaffolding.
 public enum CopyableChain {
     /// A leaf with a concrete `step: Int` payload, or a branch carrying a head and a recursive tail.
     /// `@GADT(witness: .copyable)` generates a `CopyableInduction` snapshot struct
     /// and inlines `var copyableWitness: CopyableChain.CopyableInduction` into each case struct.
-    @GADT(namespace: CopyableChain.self, witness: .copyable)
+    @GADT(namespace: CopyableChain.self, operations: CopyableChainFoldable.self, witness: .copyable)
     public enum Signature<Root, Value> {
         case leaf(step: Int)
         case branch(head: Int, tail: Inductive<Root, Value>)
