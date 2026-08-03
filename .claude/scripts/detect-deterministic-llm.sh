@@ -1,8 +1,9 @@
 #!/opt/homebrew/bin/bash
-# when: running /session-audit and wanting to surface LLM-as-script anti-patterns —
-#       agent dispatches whose task is fully deterministic (no reasoning required).
-# usage: /opt/homebrew/bin/bash detect-deterministic-llm.sh
-# approved: no
+# when: you want to scan session commits for LLM-as-script anti-patterns — agent dispatches
+#   whose task description is fully deterministic (no reasoning required) — and surface
+#   candidates for replacement with a script or brew CLI call. Invoked by /session-audit Step 5.
+# usage: detect-deterministic-llm.sh
+# approved: yes
 # Scan session commits for LLM-as-script anti-patterns in agent-task descriptions.
 # Emits COULD_BE_SCRIPTED findings in KEY=VALUE format, one block per finding.
 # Reads commits on the current branch since divergence from origin/master.

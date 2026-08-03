@@ -217,6 +217,21 @@ extract to `scripts/` (run `/script-extract`)." A run of 1 is **Informational** 
 recommendation. Like promotion, extraction is a judgment call, never a **Must fix** — confirm
 the run against the skill text (the signal is heuristic) before flagging.
 
+**`PROSE_BRANCH_COUNT` gate.** When `PROSE_BRANCH_COUNT ≥ 8`, inspect the branch language in
+the body — two cases:
+
+- **Conditional gate-selection** (e.g. `if file is .sh → shellcheck; if .md → markdownlint`) —
+  a routing table the agent re-derives identically every invocation. Severity: **Should fix** —
+  "N branch points form a routing table; extract to a script (`/script-extract`)."
+- **Contextual reasoning** (e.g. `if the user intends X / depending on what the agent observes`)
+  — judgment the agent must supply. Severity: **Informational** — report count as a decomposition
+  cue alongside the other signals.
+
+Threshold rationale: `git-commit/SKILL.md` (`PROSE_BRANCH_COUNT=14`) is the prototypical
+false-negative that motivated this rule. A threshold of 8 catches clear routing-table cases
+without firing on well-reasoned skills with 4–6 conditional clauses. Like all complexity
+findings, never a **Must fix**.
+
 ## Verification-trigger reliability
 
 Scoped **only** to a skill that *contains* an embedded verification step (a check meant to run

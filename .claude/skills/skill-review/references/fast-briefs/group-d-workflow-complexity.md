@@ -60,7 +60,19 @@ is a judgment call, never a **Must fix** — confirm the run against the skill t
 `RESOURCE_COUNT` gauge whether a skill does too much. A high combination is a decomposition
 candidate — split the skill or extract references — and reinforces the map-not-a-manual and
 resource-focus findings. `INVOCATION_FANOUT` alongside the workflow-shape signals reinforces a
-promotion recommendation. These are cues weighed together, not fixed cutoffs.
+promotion recommendation.
+
+**`PROSE_BRANCH_COUNT` gate.** When `PROSE_BRANCH_COUNT ≥ 8`, inspect the branch language in
+the body — two cases:
+
+- **Conditional gate-selection** (e.g. `if file is .sh → shellcheck; if .md → markdownlint`) —
+  a routing table the agent re-derives identically every invocation. Severity: **Should fix** —
+  "N branch points form a routing table; extract to a script (`/script-extract`)."
+- **Contextual reasoning** (e.g. `if the user intends X / depending on what the agent observes`)
+  — judgment the agent must supply. Severity: **Informational** — report count as a decomposition
+  cue alongside the other signals.
+
+Extraction is never a **Must fix**; confirm which case applies before flagging.
 
 ## Agent-task determinism (LLM-as-script anti-pattern)
 

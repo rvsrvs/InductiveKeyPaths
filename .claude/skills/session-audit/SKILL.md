@@ -80,7 +80,7 @@ deterministic. Run the detection script and its test suite:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/detect-deterministic-llm.sh"
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-deterministic-llm.sh"
 # Run the test suite to verify the detection script:
 /opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/tests/run-tests.sh"
 ```

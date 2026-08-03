@@ -52,3 +52,21 @@ teardown() { teardown_fixture; }
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=3$'
 }
+
+# ---------------------------------------------------------------------------
+# AGENT_DETERMINISM_HINTS
+# ---------------------------------------------------------------------------
+
+@test "AGENT_DETERMINISM_HINTS positive: deterministic dispatch language fires (>= 1)" {
+    install_fixture "det-positive"
+    run agent_determinism_hints "det-positive"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -ge 1 ]
+}
+
+@test "AGENT_DETERMINISM_HINTS negative: judgment keyword cancels deterministic hit (= 0)" {
+    install_fixture "det-negative"
+    run agent_determinism_hints "det-negative"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -eq 0 ]
+}
