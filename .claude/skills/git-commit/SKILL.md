@@ -39,9 +39,20 @@ For ad-hoc commits, use a clear imperative title with no prefix:
 
 Run these steps in order. Abort and report on any failure — do not stage or commit.
 
-**Non-Swift commits (markdown, YAML, `.claude/` files only):** If the staged set contains no `.swift` files, skip steps 2–4. Run step 1 if in a `.worktrees/*` tree (bot-identity check); run step 5 if any `.claude/skills/*/scripts/*.sh` files are staged; run step 6 always (the scripting-language policy gate runs on every commit); run step 7 if any `.claude/workflows/*.js` files are staged; run step 8 if any `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` files are staged; run step 9 if any `.md` files are staged. This applies to wiki worktree commits and documentation-only changes.
+**Gate selection by staged file type:**
 
-### 0. Worktree branch gate
+| Condition | Steps to run |
+|---|---|
+| Always | 1 (branch gate) |
+| In a `.worktrees/*` tree | 2 (bot-identity) |
+| `.swift` files staged | 3 (build), 4 (tests), 5 (CLI pre-flight) |
+| `.claude/skills/*/scripts/*.sh` staged | 6 (script tests + review) |
+| Always | 7 (language policy) |
+| `.claude/workflows/*.js` staged | 8 (workflow parse gate) |
+| `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` staged | 9 (skill review) |
+| Any `.md` staged | 10 (markdown gate) |
+
+### 1. Worktree branch gate
 
 Before staging anything, run the branch-discipline pre-flight gate to confirm this commit
 lands on the current worktree's assigned branch:
@@ -57,7 +68,7 @@ passes; there the branch is not pinned.)
 
 ---
 
-### 1. Bot-identity check (worktree branches only)
+### 2. Bot-identity check (worktree branches only)
 
 In a `.worktrees/*` tree, confirm the repo-local `user.email` is the bot's noreply address
 before committing. Using `-c user.email=<anything>` in the raw `git commit` command overrides
@@ -80,17 +91,17 @@ session setup scripts; trust it.
 
 ---
 
-### 2. Build
+### 3. Build
 
 Run `BuildProject`. Require zero errors and zero warnings.
 
 Zero warnings is mandatory: the project compiles with `-warnings-as-errors`.
 
-### 3. Tests
+### 4. Tests
 
 Run `RunAllTests`. Require zero failures.
 
-### 4. CLI pre-flight — examples, format, lint
+### 5. CLI pre-flight — examples, format, lint
 
 The deterministic CLI-runnable subset shared with `git-push` — run the example
 executables listed in `.claude/PROJECT.md` (each must exit 0), `swiftformat .` (rewrites
@@ -104,7 +115,7 @@ A non-zero exit aborts the commit: an example crashed or swiftlint reported a vi
 The script leaves git untouched — after it runs, add any files `swiftformat` reformatted to
 the staged set for this commit (`git add <reformatted-files>`). Missing `swiftformat` or
 `swiftlint` degrades that step to a Should-fix advisory and does not block. The MCP-backed
-build (Step 2) and tests (Step 3) are not part of this gate — they stay above as prose.
+build (Step 3) and tests (Step 4) are not part of this gate — they stay above as prose.
 
 ### 5. Script tests and review (when skill scripts are in the staged set)
 
@@ -125,7 +136,7 @@ not block.
 zero **Must fix** findings before proceeding. **Should fix** findings are surfaced but
 do not block.
 
-### 6. Scripting-language policy gate (always)
+### 7. Scripting-language policy gate (always)
 
 The scripting-language policy (bash-5 shebang on every shell script; JavaScript
 harness-only; no Python/Perl) is enforced deterministically over the staged set. It runs on
@@ -144,7 +155,7 @@ genuinely required exception goes through the documented `governance/` path (see
 hook (`.claude/hooks/block-scripting-language-policy.sh`) blocks the same violations at
 authoring time.
 
-### 7. Workflow parse gate (when workflow scripts are in the staged set)
+### 8. Workflow parse gate (when workflow scripts are in the staged set)
 
 Trigger this step when the staged set includes any file matching
 `.claude/workflows/*.js`. Workflow orchestration scripts are a bespoke dialect no
@@ -164,7 +175,7 @@ first-time setup).
 Then invoke `/workflow-review` on each staged `.claude/workflows/*.js` file. Require zero
 **Must fix** findings before proceeding. **Should fix** findings are surfaced but do not block.
 
-### 8. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
+### 9. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
 
 Trigger this step when the staged set includes any of:
 
@@ -180,7 +191,7 @@ findings before proceeding.
 **Should fix** findings must be surfaced to the user but do not block the commit — note
 them in the completion report so they can be addressed in a follow-up.
 
-### 9. Markdown gate — structure + prose (when markdown files are in the staged set)
+### 10. Markdown gate — structure + prose (when markdown files are in the staged set)
 
 Trigger this gate when the staged set includes any `.md` file. It runs on both the Swift
 and non-Swift paths. The deterministic mechanism — markdownlint `--fix` + re-stage +
@@ -222,7 +233,7 @@ git status
 
 If files are already staged that were not in the caller's supplied list, add them to the explicit staging set (they likely belong to the current phase from prior work). If any already-staged file does not belong to this phase, unstage it with `git restore --staged <file>` and surface a warning.
 
-Stage only the files explicitly supplied by the caller plus any already-staged files and any files reformatted by swiftformat in the CLI pre-flight (Step 4). Never use `git add -A` or `git add .`.
+Stage only the files explicitly supplied by the caller plus any already-staged files and any files reformatted by swiftformat in the CLI pre-flight (Step 5). Never use `git add -A` or `git add .`.
 
 ```bash
 git add <file1> <file2> ...
@@ -251,6 +262,6 @@ file is out-of-scope work that must be committed under its correct phase or dele
 
 ## Portability
 
-For projects without `swiftformat` or `swiftlint`, the CLI pre-flight (Step 4) skips those steps automatically and notes the omission. For projects without Swift Package Manager example executables, it skips the examples step.
-For projects without `markdownlint-cli2` or `vale`, the markdown gate (Step 9) degrades to a Should-fix advisory automatically and does not block.
-The workflow parse gate (Step 7) only runs when `.claude/workflows/*.js` files are staged; unlike the other gates it does **not** degrade — `node` is required and its absence blocks the commit.
+For projects without `swiftformat` or `swiftlint`, the CLI pre-flight (Step 5) skips those steps automatically and notes the omission. For projects without Swift Package Manager example executables, it skips the examples step.
+For projects without `markdownlint-cli2` or `vale`, the markdown gate (Step 10) degrades to a Should-fix advisory automatically and does not block.
+The workflow parse gate (Step 8) only runs when `.claude/workflows/*.js` files are staged; unlike the other gates it does **not** degrade — `node` is required and its absence blocks the commit.

@@ -20,19 +20,40 @@ rules.
 This skill **gates rules**. It does not score the four dimensions; those are design judgment
 in `skill-creator`. Calling a rule family a "dimension" blurs the trade-off language.
 
-- **Fast (default)** — dispatch ONE fresh-context agent that runs the signals script and
-  applies every **rule family** in a single pass. Cheap; this is the mode the git-commit gate uses.
+- **Fast (default)** — run the signals script, then dispatch five parallel agents (one per
+  rule-family group). Cheap; this is the mode the git-commit gate uses. The numbered steps
+  below are intentional prose instructions for the agent, not a hidden orchestration candidate
+  — each step delegates to a script or the `Agent` tool and contains LLM judgment; `--deep`
+  is the promoted workflow form.
 - **Deep (`--deep`)** — invoke the `skill-review` workflow, which fans each **rule family** out to
   its own agent and synthesizes. Use for a thorough audit, or when a graphy-ness finding
   recommends promotion.
 
 ## Fast mode (default)
 
-Dispatch a fresh-context agent with the Agent tool — do not run the review inline. Load
-`references/fast-agent-brief.md`, substitute the target skill name or `SKILL.md` path into the
-placeholder, and pass that brief as the agent prompt.
+1. Run the signals script and capture output:
+   ```bash
+   SIGNALS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" <name-or-path>)
+   ```
+2. Read the resolved `SKILL.md` content of the target skill.
+3. For each group brief in `references/fast-briefs/`, read the file and construct the agent prompt as:
+   `[brief content]\n\n---SIGNALS---\n[signals]\n---\n\n---TARGET SKILL---\n[target content]\n---`
+4. Dispatch all five groups in parallel with the `Agent` tool (each agent has its criteria
+   embedded in its brief — it does not reload `criteria.md`):
 
-Report the agent's verdict and recommendation table.
+   | Group | Criteria covered | Brief |
+   |---|---|---|
+   | A | Structure + Description (SDO) | `references/fast-briefs/group-a-structure-sdo.md` |
+   | B | Body style + Body content + Interface over examples | `references/fast-briefs/group-b-body.md` |
+   | C | Bundled-resource focus and altitude | `references/fast-briefs/group-c-resources.md` |
+   | D | Workflow shape + Complexity | `references/fast-briefs/group-d-workflow-complexity.md` |
+   | E | Verification-trigger reliability | `references/fast-briefs/group-e-verification.md` |
+
+5. Collect the five results. Merge findings by priority (Must fix first, Should fix,
+   Informational); deduplicate any finding that appears in multiple groups at the same
+   location. Emit the unified verdict (Ready / Needs fixes / Needs redesign) and
+   recommendation table. Run `scripts/check-rule-families-sync.sh` and report any detected
+   drift as an Informational finding.
 
 ## Deep mode (--deep)
 
@@ -60,13 +81,7 @@ BFS / Mermaid / `mmdc` — use the scripts:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-STALE=$(/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/graph-stale.sh" <name-or-path>)
-if [[ "$STALE" == "CURRENT" ]]; then
-  echo "✅ Local graph is current — no refresh needed."
-else
-  /opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/generate-focus-graph.sh" <name-or-path>
-  echo "🔄 Local graph regenerated (was: $STALE)"
-fi
+/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-review/scripts/refresh-graph.sh" <name-or-path>
 ```
 
 `generate-focus-graph.sh` writes `.claude/skills/<SKILL>/graph.{mmd,md,png}` and re-checks
@@ -74,7 +89,7 @@ staleness (exits non-zero if still not CURRENT).
 
 ## Arguments
 
-Pass a skill name or path: e.g. `git-push` or `.claude/skills/git-push/SKILL.md`. Append
+Pass a skill name or path: e.g. `code-review` or `.claude/skills/code-review/SKILL.md`. Append
 `--deep` to run the fan-out workflow instead of the fast single-agent pass. If omitted, ask
 which skill to review.
 
@@ -83,9 +98,10 @@ which skill to review.
 `references/criteria.md` is the single source of truth for every **enforceable rule family**
 (structure → SDO → body style → body content → interface over examples → resource focus &
 altitude → workflow shape → complexity (graphy-ness + scriptability) → verification-trigger
-reliability → verdict). Deep mode fans one agent per family (same list in
+reliability → verdict). Fast mode distributes families across five parallel groups
+(`references/fast-briefs/`). Deep mode fans one agent per family (same list in
 `.claude/workflows/skill-review.js` and `.grok/workflows/skill-review.rhai`).
-`scripts/skill-signals.sh` supplies the deterministic signals both modes consume. The
+`scripts/skill-signals.sh` (Vale probe delegated to `scripts/vale-signals.sh`) supplies the deterministic signals both modes consume. The
 Complexity **rule** reports both directions a skill can over-mechanize: graphy-ness recommends
 `/workflow-promote`, its dual scriptability (`SCRIPTABILITY_RUN`) recommends `/script-extract`.
 To change any rule threshold, edit `criteria.md` or the script only; keep workflow

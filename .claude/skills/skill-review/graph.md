@@ -12,16 +12,12 @@ flowchart LR
     script-review["Script Review"]:::review
     code-review["Code Review"]:::review
     route-verify["Route Verify"]:::review
-    coding-standards["Coding Standards"]:::review
     learning-capture["Learning Capture"]:::util
     log-bug["Log Bug"]:::util
-    swift-ownership-expert["Swift Ownership Expert"]:::util
     context-review["Context Review"]:::util
 
-    code-review --> coding-standards
     code-review --> learning-capture
     code-review --> log-bug
-    code-review --> swift-ownership-expert
     context-review --> code-review
     learning-capture --> context-review
     learning-capture --> script-extract

@@ -1,15 +1,15 @@
 #!/opt/homebrew/bin/bash
 set -euo pipefail
-# markdown-gate.sh — the deterministic markdown gate for git-commit Steps 8–9.
+# markdown-gate.sh — the deterministic markdown gate for git-commit Step 10.
 #
 # Extracted from git-commit SKILL.md's inline markdownlint + vale bash (Plan 2.16
 # Phase 2). Behavior-preserving: the exit-code semantics are byte-for-byte those
 # the inline prose had.
 #
-#   Step 8 (structure): markdownlint-cli2 --fix on staged markdown, re-stage the
+#   structure sub-step: markdownlint-cli2 --fix on staged markdown, re-stage the
 #     repaired files, then a final markdownlint-cli2 that must exit 0 — remaining
 #     violations block the commit (fail-closed).
-#   Step 9 (prose):     vale error-only. Only error-level findings (Terminology,
+#   prose sub-step:     vale error-only. Only error-level findings (Terminology,
 #     AmbiguousRefs) block; warnings and suggestions are advisory.
 #
 # Missing tools degrade gracefully (Should-fix advisory, non-blocking), matching

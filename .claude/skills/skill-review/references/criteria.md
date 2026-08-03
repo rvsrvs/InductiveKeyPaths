@@ -1,8 +1,9 @@
 # Skill Review Criteria
 
-The single source of truth for skill-review's **enforceable rules**. The fast single-agent
-path applies every rule family below in one pass; the `--deep` workflow assigns one agent per
-rule family. Both modes read these criteria; to change any threshold, edit `criteria.md`.
+The single source of truth for skill-review's **enforceable rules**. The fast path
+distributes rule families across five parallel groups (see `references/fast-briefs/`); the
+`--deep` workflow assigns one agent per rule family. Both modes read these criteria; to change
+any threshold, edit `criteria.md`.
 
 ## Two vocabularies — do not conflate
 
@@ -97,9 +98,9 @@ Flag second-person constructions as **Should fix**:
 
 | Violation form | Compliant alternative |
 |---|---|
-| "You should run X" | "Run X" |
-| "You must validate Y" | "Validate Y" |
-| "You can use Z" | "Use Z" / "Z is available" |
+| `You should run X` | `Run X` |
+| `You must validate Y` | `Validate Y` |
+| `You can use Z` | `Use Z` / `Z is available` |
 
 When `VALE_AVAILABLE=yes`, `VALE_IMPERATIVE` (vale's Imperative rule) is the authoritative
 second-person signal; `SECOND_PERSON_HITS` is the offline fallback. Any `VALE_ERRORS` are
@@ -158,13 +159,16 @@ rather than a skill. Count these signals:
 | Find → verify → synthesize | A discovery pass whose results are then independently checked and merged |
 | Loop-until-dry / accumulate | Repeat until nothing new, or until a target count is reached |
 | Leans on fan-out helpers | Body already invokes `parallel-agents`, `for-each`, or hand-rolled `Agent` fan-out |
+| Sequential gate chain | A numbered step sequence of ≥ 3 steps where each step body is independently executable and the agent acts as sole orchestrator between steps, re-loading full context at each. **Disposition depends on judgment content:** if all steps are pure mechanism (deterministic CLI/git/jq, no LLM judgment at any step), disposition is **script-extract** — already covered by `SCRIPTABILITY_RUN`. If any step requires LLM judgment (weigh, decide, interpret, assess), disposition is **workflow-promote** — mechanism steps become script-calling subagents, judgment steps become reasoning subagents; mixing both within one workflow is the normal and correct pattern. |
 
 This is distinct from the body-content repeatable-process check: repeatable-process is
 deterministic *single-threaded* mechanics (grep/git/jq) that belong in a **script**;
 graphy-ness is *multi-agent orchestration* that belongs in a **workflow**.
 
-Severity: 2 signals → **Should fix** — "Candidate for promotion to a workflow; invoke
-`workflow-promote`." 1 signal → **Informational** with the same recommendation. Promotion is
+Severity: 2+ signals → **Should fix** — "Candidate for promotion to a workflow; invoke
+`workflow-promote`." A sequential gate chain alone (≥ 3 steps) counts as 2 signals — the
+per-step context reload cost is high enough to make it a Should fix without a second
+corroborating signal. 1 signal → **Informational** with the same recommendation. Promotion is
 a judgment-and-cost tradeoff against the four quality dimensions (especially token efficiency
 vs. usability of a dedicated workflow), never a **Must fix** — a frequently-run, cheap check
 may be better left a skill.

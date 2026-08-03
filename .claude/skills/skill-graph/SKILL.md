@@ -1,6 +1,6 @@
 ---
 name: skill-graph
-description: This skill should be used when the user wants to visualize skill dependencies, see how skills invoke each other, generate a graph of the skill invocation topology, or understand which skills call which.
+description: This skill should be used when the user wants to visualize skill dependencies, see how skills invoke each other, or understand which skills call which.
 argument-hint: "[--focus SKILL] [--output PATH]"
 allowed-tools: [Bash, Read, Write, Edit]
 ---
@@ -139,6 +139,9 @@ Determine the output path:
 
 - If `--output` was given, use that path.
 - Otherwise, `.claude/skills/skill-graph/references/skill-graph.md` relative to the repo root.
+
+The three output files for the default path are `references/skill-graph.md` (human-readable),
+`references/skill-graph.mmd` (raw Mermaid source), and `references/skill-graph.png` (rendered PNG).
 
 When invoked from `skill-review` for a local skill graph, `--output` will be
 `.claude/skills/SKILL/graph.md`. Derive `.mmd` and `.png` from that stem.
