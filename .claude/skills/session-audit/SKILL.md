@@ -6,6 +6,10 @@ allowed-tools: [Bash, Read, Agent, Skill]
 
 # session-audit
 
+> **Discoverability note:** If `/session-audit` is not recognized as a slash command, start a
+> new session. The Xcode extension snapshots the skill catalog at session start; skills added
+> during the session (e.g. via a merged PR) are not visible until the next session.
+
 Audits a session's skill and script usage to surface two categories of improvement:
 
 1. **Skill gaps** — work that matched an existing skill's trigger but bypassed it, pointing to either a missed invocation or a description that needs sharpening so the skill surfaces more reliably in future sessions.

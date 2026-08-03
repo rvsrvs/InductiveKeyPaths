@@ -43,7 +43,7 @@ Some text with trailing space
 
 More text.
 MD
-    $BREW_BASH" "$MARKDOWN_GATE" fix.md
+    "$BREW_BASH" "$MARKDOWN_GATE" fix.md
     # The staged blob must reflect the auto-fix, proving re-staging happened.
     run staged_blob "fix.md"
     [ "$status" -eq 0 ]
