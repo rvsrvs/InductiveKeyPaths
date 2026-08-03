@@ -56,10 +56,11 @@ git fetch origin
 if [[ -n "${1:-}" ]]; then
     PR_NUMBER="$1"
 else
-    # --sort updated ensures we get the most recently updated (usually merged) PR,
-    # not just the most recently created one — important on long-lived wt/* branches.
-    PR_NUMBER="$(gh pr list --state merged --head "$BRANCH" --limit 1 \
-                   --sort updated --json number --jq '.[0].number // empty')"
+    # Fetch with mergedAt and sort in jq — gh pr list default is creation order,
+    # which gives the wrong PR on long-lived wt/* branches with multiple past PRs.
+    PR_NUMBER="$(gh pr list --state merged --head "$BRANCH" --limit 100 \
+                   --json number,mergedAt \
+                   --jq 'sort_by(.mergedAt) | reverse | .[0].number // empty')"
     if [[ -z "$PR_NUMBER" ]]; then
         echo "Error: no merged PR found for branch '${BRANCH}'." >&2; exit 1
     fi
