@@ -15,12 +15,18 @@ SINCE=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --since) SINCE="${2:?--since requires a value}"; shift 2 ;;
-        -h|--help)
+        --since)
+            SINCE="${2:?--since requires a value}"
+            shift 2
+            ;;
+        -h | --help)
             sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
-        *) echo "Error: unknown argument '$1'" >&2; exit 1 ;;
+        *)
+            echo "Error: unknown argument '$1'" >&2
+            exit 1
+            ;;
     esac
 done
 
@@ -46,7 +52,7 @@ echo ""
 echo "=== SCRIPTS IN INDEX ==="
 index="$REPO/.claude/scripts/INDEX.md"
 if [[ -f "$index" ]]; then
-    grep -E '^\|' "$index" | grep -v '^\| kind' | grep -v '^\|---' | head -40
+    grep -E '^\|' "$index" | grep -v '^\| kind' | grep -v '^\|---' || echo "  (no script rows in INDEX.md)"
 else
     echo "  (INDEX.md not found — run build-executable-index.sh)"
 fi
@@ -57,7 +63,7 @@ git log --oneline "${SINCE}..HEAD" 2>/dev/null || git log --oneline -10
 
 echo ""
 echo "=== SKILL INVOCATIONS IN RECENT COMMITS ==="
-git log --format="%s%n%b" "${SINCE}..HEAD" 2>/dev/null | \
+git log --format="%s%n%b" "${SINCE}..HEAD" 2>/dev/null |
     grep -oE '/([-a-z]+)' | sort | uniq -c | sort -rn || echo "  (none found)"
 
 echo ""

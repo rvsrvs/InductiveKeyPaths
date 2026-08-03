@@ -16,4 +16,6 @@ fi
 
 exec bats "$@" \
     "$TESTS_DIR/skill-signals.bats" \
-    "$TESTS_DIR/decision-signals.bats"
+    "$TESTS_DIR/decision-signals.bats" \
+    "$TESTS_DIR/vale-signals.bats" \
+    "$TESTS_DIR/check-rule-families-sync.bats"

@@ -1,8 +1,9 @@
 # Skill Review Criteria
 
-The single source of truth for skill-review's **enforceable rules**. The fast single-agent
-path applies every rule family below in one pass; the `--deep` workflow assigns one agent per
-rule family. Both modes read these criteria; to change any threshold, edit `criteria.md`.
+The single source of truth for skill-review's **enforceable rules**. The fast path
+distributes rule families across five parallel groups (see `references/fast-briefs/`); the
+`--deep` workflow assigns one agent per rule family. Both modes read these criteria; to change
+any threshold, edit `criteria.md`.
 
 ## Two vocabularies — do not conflate
 
@@ -49,7 +50,7 @@ Signal keys map to **rule families**:
 | `BODY_WORDS`, `STEP_LABELS`, `STEP_SEQUENCE_OK`, `MAX_TABLE_ROWS`, `SECTIONS_OVER_300_WORDS` | Body content (map-not-a-manual) |
 | `SHELL_FENCE_BLOCKS`, `SHELL_COMMAND_LINES`, `REPEATABLE_TOOL_HITS` | Body content (repeatable-process) |
 | `SCRIPTABILITY_RUN` | Complexity (scriptability — dual of graphy-ness) |
-| `AGENT_DISPATCH_HITS`, `LOOP_LANGUAGE_HITS`, `FANOUT_HELPER_REFS` | Workflow shape |
+| `AGENT_DISPATCH_HITS`, `LOOP_LANGUAGE_HITS`, `FANOUT_HELPER_REFS`, `AGENT_DETERMINISM_HINTS` | Workflow shape |
 | `VALE_IMPERATIVE`, `VALE_FILLER`, `VALE_LEADINS`, `VALE_AMBIGUOUSREFS`, `VALE_TERMINOLOGY`, `VALE_ERRORS`, `VALE_WARNINGS` | Prose (body style + correctness) |
 | `SECTION_COUNT`, `MAX_HEADING_DEPTH`, `PROSE_BRANCH_COUNT`, `RESOURCE_COUNT`, `INVOCATION_FANOUT` | Complexity (decomposition + promotion) |
 
@@ -97,9 +98,9 @@ Flag second-person constructions as **Should fix**:
 
 | Violation form | Compliant alternative |
 |---|---|
-| "You should run X" | "Run X" |
-| "You must validate Y" | "Validate Y" |
-| "You can use Z" | "Use Z" / "Z is available" |
+| `You should run X` | `Run X` |
+| `You must validate Y` | `Validate Y` |
+| `You can use Z` | `Use Z` / `Z is available` |
 
 When `VALE_AVAILABLE=yes`, `VALE_IMPERATIVE` (vale's Imperative rule) is the authoritative
 second-person signal; `SECOND_PERSON_HITS` is the offline fallback. Any `VALE_ERRORS` are
@@ -158,16 +159,37 @@ rather than a skill. Count these signals:
 | Find → verify → synthesize | A discovery pass whose results are then independently checked and merged |
 | Loop-until-dry / accumulate | Repeat until nothing new, or until a target count is reached |
 | Leans on fan-out helpers | Body already invokes `parallel-agents`, `for-each`, or hand-rolled `Agent` fan-out |
+| Sequential gate chain | A numbered step sequence of ≥ 3 steps where each step body is independently executable and the agent acts as sole orchestrator between steps, re-loading full context at each. **Disposition depends on judgment content:** if all steps are pure mechanism (deterministic CLI/git/jq, no LLM judgment at any step), disposition is **script-extract** — already covered by `SCRIPTABILITY_RUN`. If any step requires LLM judgment (weigh, decide, interpret, assess), disposition is **workflow-promote** — mechanism steps become script-calling subagents, judgment steps become reasoning subagents; mixing both within one workflow is the normal and correct pattern. |
 
 This is distinct from the body-content repeatable-process check: repeatable-process is
 deterministic *single-threaded* mechanics (grep/git/jq) that belong in a **script**;
 graphy-ness is *multi-agent orchestration* that belongs in a **workflow**.
 
-Severity: 2 signals → **Should fix** — "Candidate for promotion to a workflow; invoke
-`workflow-promote`." 1 signal → **Informational** with the same recommendation. Promotion is
+Severity: 2+ signals → **Should fix** — "Candidate for promotion to a workflow; invoke
+`workflow-promote`." A sequential gate chain alone (≥ 3 steps) counts as 2 signals — the
+per-step context reload cost is high enough to make it a Should fix without a second
+corroborating signal. 1 signal → **Informational** with the same recommendation. Promotion is
 a judgment-and-cost tradeoff against the four quality dimensions (especially token efficiency
 vs. usability of a dedicated workflow), never a **Must fix** — a frequently-run, cheap check
 may be better left a skill.
+
+### Agent-task determinism (LLM-as-script anti-pattern)
+
+A fourth signal type distinct from fan-out, loop-language, and fan-out helpers. For each
+Agent/Workflow dispatch in the skill body, classify the task description:
+
+| Label | Condition |
+|---|---|
+| DETERMINISTIC → flag | Task has deterministic-task patterns AND no judgment keywords |
+| JUDGMENT → keep | Task contains weigh / assess / decide / interpret / evaluate / determine which |
+
+**Unit-test discriminator:** "If you can write a passing unit test for the return value given
+fixed inputs, the task is deterministic — write a script instead."
+
+The signal `AGENT_DETERMINISM_HINTS` counts body lines that match deterministic patterns
+without offsetting judgment language. Confirm each hit against the actual dispatch text.
+
+Severity: 1 deterministic dispatch → **Informational**; 2+ → **Should fix**.
 
 ## Complexity (scriptability + decomposition)
 

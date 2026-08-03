@@ -1,12 +1,12 @@
 ---
 name: wiki-audit
-description: This skill should be used when asked to audit the project wiki vault against wiki-standards in parallel (report-only — never writes or deletes pages).
+description: This skill should be used when asked to audit the project wiki vault against wiki-standards.
 ---
 
-# Wiki Audit (report-only)
+# Wiki Audit
 
-Thin dual-dispatch wrapper for the `wiki-audit` workflow. **Never** writes or deletes
-wiki pages — report only.
+Thin dual-dispatch wrapper for the `wiki-audit` workflow. Report only — never writes or deletes
+wiki pages.
 
 ## Dual-dispatch (Claude vs Grok)
 

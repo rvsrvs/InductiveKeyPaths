@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Tests for plan-review/scripts/workflow-budget.sh — HARD CAP of 2 workflow runs.
+# Tests for plan-review/scripts/workflow-budget.sh — HARD CAP of 1 workflow run.
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 setup() {
@@ -13,23 +13,18 @@ teardown() {
 	rm -rf "$PLAN_REVIEW_BUDGET_DIR"
 }
 
-@test "status starts at COUNT=0 REMAINING=2" {
+@test "status starts at COUNT=0 REMAINING=1" {
 	run "$BREW_BASH" "$SCRIPT" --plan "$PLAN_SLUG" status
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"COUNT=0"* ]]
-	[[ "$output" == *"MAX=2"* ]]
-	[[ "$output" == *"REMAINING=2"* ]]
+	[[ "$output" == *"MAX=1"* ]]
+	[[ "$output" == *"REMAINING=1"* ]]
 }
 
-@test "tick twice succeeds; third tick exits 3" {
+@test "tick once succeeds; second tick exits 3" {
 	run "$BREW_BASH" "$SCRIPT" --plan "$PLAN_SLUG" tick
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"COUNT=1"* ]]
-	[[ "$output" == *"REMAINING=1"* ]]
-
-	run "$BREW_BASH" "$SCRIPT" --plan "$PLAN_SLUG" tick
-	[ "$status" -eq 0 ]
-	[[ "$output" == *"COUNT=2"* ]]
 	[[ "$output" == *"REMAINING=0"* ]]
 
 	run "$BREW_BASH" "$SCRIPT" --plan "$PLAN_SLUG" tick
@@ -38,7 +33,6 @@ teardown() {
 }
 
 @test "reset clears budget" {
-	"$BREW_BASH" "$SCRIPT" --plan "$PLAN_SLUG" tick
 	"$BREW_BASH" "$SCRIPT" --plan "$PLAN_SLUG" tick
 	run "$BREW_BASH" "$SCRIPT" --plan "$PLAN_SLUG" tick
 	[ "$status" -eq 3 ]
