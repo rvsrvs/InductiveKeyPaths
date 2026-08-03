@@ -29,6 +29,20 @@ private final class NoZeroParamFuncVisitor: BaseVisitor {
         if node.name.text == "main" && isStatic {
             return .visitChildren
         }
+
+        // Skip @Test-annotated functions — Swift Testing requires zero-param func; a computed
+        // property cannot carry @Test and would be rejected by the framework at compile time.
+        let hasTestAttribute = node.attributes.contains { attr in
+            if case let .attribute(a) = attr,
+               let ident = a.attributeName.as(IdentifierTypeSyntax.self)
+            {
+                return ident.name.text == "Test"
+            }
+            return false
+        }
+        if hasTestAttribute {
+            return .visitChildren
+        }
         let name = node.name.text
         let fix = isStatic
             ? "Replace static func \(name)() with 'static var \(name): ReturnType'"

@@ -55,14 +55,14 @@ struct GADTWitnessAssembly {
     /// writable role declared a settable requirement (Plan 3.1 D6).
     var witnessPeerDecls: [String] {
         guard hasMutableWitness else {
-            return [context.makeVTableDecl(), context.makeBorrowedDecl(), makeBorrowedInductionHelper()]
+            return [context.makeVTableDecl(), context.makeBorrowedDecl(), makeBorrowedInductionHelper]
         }
         return [
             context.makeVTableDecl(),
             context.makeBorrowedDecl(),
             context.makeMutableVTableDecl(),
             context.makeMutableBorrowedDecl(),
-            makeBorrowedInductionHelper(),
+            makeBorrowedInductionHelper,
         ]
     }
 
@@ -81,7 +81,7 @@ struct GADTWitnessAssembly {
     /// carries `_makeMutableBorrowedInduction` (see ``mutableFactoryMethod``), so the generated case
     /// structs' mutable primitive can reach it as `<NS>._BorrowedWitnessFactory
     /// ._makeMutableBorrowedInduction(Self.self, at:)`.
-    private func makeBorrowedInductionHelper() -> String {
+    private var makeBorrowedInductionHelper: String {
         let vtableEntries = context.requirements.properties.map { prop in
             "        \(prop.name): { UnsafePointer<E>(OpaquePointer($0)).pointee.\(prop.name) }"
         }.joined(separator: ",\n")
@@ -221,6 +221,79 @@ struct GADTWitnessAssembly {
             offsetBy: header.distance(from: header.startIndex, to: colonRange.upperBound)
         )
         return body[..<insertAt] + "~Copyable, " + body[insertAt...]
+    }
+}
+
+// MARK: - GADT copyable-witness assembly
+
+/// Assembles the copyable-witness peers a `@GADT(witness: .copyable)` spec enum generates.
+///
+/// Unlike the borrowed path, `.copyable` families are `Copyable` and `Sendable`: no raw pointers,
+/// no closure vtables, no `~Copyable` suppression. A `CopyableInduction` snapshot struct is emitted
+/// with `var match: Match` as the sole stored property (the macro cannot inspect the operations
+/// protocol's members — only its name — so opaque requirements are excluded by construction). A
+/// `var copyableWitness` property is inlined into each generated case struct, building the snapshot
+/// from `self` at the call site (D1 — snapshot struct, no heap, no closures, `Sendable` for free).
+///
+/// The assembly runs **inside `GADTMacro` (module `OpticsMacros`)** for the same reason as
+/// `GADTWitnessAssembly`: cross-module `GADTGeneration` access stays within `OpticsMacros`.
+struct CopyableWitnessAssembly {
+    let generation: GADTGeneration
+
+    // MARK: Private helpers
+
+    /// The family-assoc argument list spelled with angle brackets, e.g. `<Root, Value>` or `""`.
+    private var familyArgs: String {
+        generation.familyAssoc.isEmpty ? "" : "<\(generation.familyAssoc.joined(separator: ", "))>"
+    }
+
+    /// The fully-qualified `CopyableInduction` type, e.g. `Chain.CopyableInduction<Root, Value>`.
+    private var copyableInductionType: String {
+        "\(generation.namespace).CopyableInduction\(familyArgs)"
+    }
+
+    // MARK: Peer decls
+
+    /// Returns String source text for the `CopyableInduction` snapshot struct peer.
+    ///
+    /// The struct carries `var match: Match` as its sole stored property. The operations protocol is
+    /// known only by name at macro-expansion time, so its requirements are not reflected here; a
+    /// `Copyable + Sendable` value snapshot of the discriminant is still sufficient to branch on
+    /// `match` across call boundaries without copying the `~Copyable`-capable case struct.
+    ///
+    /// (Caller converts to `DeclSyntax` via `"\(raw: …)"`)
+    var copyableInductionStruct: String {
+        let access = generation.access
+        let primary = familyArgs
+        let matchType = "\(generation.namespace).Match"
+        return """
+        \(access)struct CopyableInduction\(primary): Copyable, Sendable {
+            \(access)var match: \(matchType)
+            \(access)init(match: \(matchType)) {
+                self.match = match
+            }
+        }
+        """
+    }
+
+    /// Augments a generated case struct's source to inline a `var copyableWitness` property.
+    ///
+    /// The property returns a `CopyableInduction` snapshot initialised from `self.match`, giving
+    /// every case struct a stored-value snapshot it can hand to a `Copyable`-requiring context.
+    /// The struct source is expected to end with a bare `}` on its own line; the property is
+    /// spliced in just before that final brace, consistent with ``GADTWitnessAssembly/augmentStruct``.
+    ///
+    /// (Caller passes the raw struct source string; the augmented string is later converted to
+    /// `DeclSyntax` via `"\(raw: …)"`)
+    func augmentStruct(_ structSource: String) -> String {
+        let property = """
+            \(generation.access)var copyableWitness: \(copyableInductionType) {
+                .init(match: self.match)
+            }
+        """
+        guard structSource.hasSuffix("}") else { return structSource }
+        let withoutLast = structSource.dropLast()
+        return "\(withoutLast)\(property)\n}"
     }
 }
 
