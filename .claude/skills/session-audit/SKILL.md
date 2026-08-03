@@ -94,3 +94,31 @@ For each confirmed gap the agent flags as high-value:
 | Existing script `when:` header too narrow | Edit the `# when:` comment in the script |
 
 Apply only the top 1–2 items per session to keep the audit lightweight.
+
+## Step 5 — COULD_BE_SCRIPTED detection (optional)
+
+Scan for the LLM-as-script anti-pattern: agent dispatches in the session whose task is fully
+deterministic. Run the detection script:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/detect-deterministic-llm.sh"
+```
+
+The script (`detect-deterministic-llm.sh`) scans commit text since branch divergence for three
+patterns:
+
+1. **Deterministic-only prompt** — commit text has deterministic-task language (`check if`,
+   `count the`, `list all`, `verify that`, `find all`, `compare … to`, `return yes/no`, etc.)
+   with no judgment keywords (`weigh`, `assess`, `decide whether`, `evaluate`, etc.).
+2. **Structurally identical responses** — a KEY= prefix repeats across multiple commit bodies,
+   signalling a for-loop over identical inputs dispatched as separate agents instead.
+3. **Threshold comparison** — commit text describes a number-vs-threshold verdict (no judgment
+   language) — pure predicate logic that belongs in a script.
+
+Present any findings as a `COULD_BE_SCRIPTED` table:
+
+| Pattern | Context | Suggested replacement |
+|---|---|---|
+
+If `COULD_BE_SCRIPTED=none`, skip this section.

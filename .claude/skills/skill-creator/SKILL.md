@@ -138,7 +138,7 @@ Enumerate the steps you plan to include. Apply this gate before writing any step
 | Sequential steps, any step requires LLM judgment | ≥ 3 | Invoke `/workflow-promote` — mechanism steps call scripts; judgment steps reason; mixing both in one workflow is correct |
 | Fan-out over ≥ 3 independent items | Any count | Invoke `/workflow-promote` |
 
-A sequential gate chain of ≥ 3 steps costs N × (full skill load) in agent context every invocation. A workflow dispatches a minimal-context subagent per step and eliminates that cost. Invoke the appropriate skill before writing any body content; do not proceed with skill authoring until the workflow-shape check clears.
+A sequential gate chain of ≥ 3 steps costs N × (full skill load) in agent context every invocation. A workflow dispatches a minimal-context subagent per step and eliminates that cost. Invoke `/workflow-promote` or `/script-extract` (per the table above) before writing any body content; do not proceed with skill authoring until the workflow-shape check clears.
 
 ---
 
@@ -193,6 +193,15 @@ gate. Quick author checklist:
 **Workflow shape** — the pre-check in Step 4 must have cleared before reaching this step. Run `/skill-review` to confirm: graphy-ness (fan-out or sequential gate chain → `workflow-promote`) and scriptability (deterministic mechanism run → `script-extract`) are enforced there, not here.
 
 **Resource focus and complexity** — covered by `/skill-review` (single-concern resources, decomposition cues).
+
+**Agent-dispatch judgment audit:** For each step that calls Agent or Workflow:
+
+1. State the task in one sentence.
+2. Ask: could the output be predicted exactly from fixed inputs without reasoning?
+   - **YES (deterministic)** → replace with a script call or brew CLI invocation.
+   - **NO (judgment)** → keep; confirm judgment keywords appear in the task description.
+
+Invariant: "If you can write a unit test for the return value, write a script instead."
 
 ### Step 6 — Iterate
 

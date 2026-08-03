@@ -192,6 +192,13 @@ loop_hits=$(printf '%s\n' "$body" | grep -ciE 'for each|for every|loop over|repe
 echo "LOOP_LANGUAGE_HITS=$loop_hits"
 fanout_refs=$(printf '%s\n' "$body" | grep -oE 'parallel-agents|for-each' | sort -u | paste -sd, - || true)
 echo "FANOUT_HELPER_REFS=${fanout_refs:-}"
+# Deterministic-task hints in agent/workflow dispatch context (LLM-as-script signal).
+# Count body lines with deterministic patterns and no offsetting judgment language.
+_det_pat='check if|count the|count how|list all|list the|verify that|verify whether|output the|find all|compare .* to|report if|return yes.no|return true.false|\bmatches\b|\bdoes not match\b|\bequals\b|is empty|is non-empty'
+_judge_pat='weigh|assess|decide whether|interpret|evaluate|review for quality|determine which|choose between'
+_n_det=$(printf '%s\n' "$body_nocode" | grep -ciE "$_det_pat" || true)
+_n_both=$(printf '%s\n' "$body_nocode" | grep -iE "$_det_pat" | grep -ciE "$_judge_pat" || true)
+echo "AGENT_DETERMINISM_HINTS=$(( _n_det - _n_both ))"
 
 # --- Complexity (decomposition and promotion cues) -------------------------
 # High section/branch/resource counts flag a skill doing too much (a decomposition

@@ -60,6 +60,32 @@ candidate — split the skill or extract references — and reinforces the map-n
 resource-focus findings. `INVOCATION_FANOUT` alongside the workflow-shape signals reinforces a
 promotion recommendation. These are cues weighed together, not fixed cutoffs.
 
+## Agent-task determinism (LLM-as-script anti-pattern)
+
+For each Agent or Workflow dispatch in the skill body, read its task description and classify:
+
+| Label | Condition | Action |
+|---|---|---|
+| DETERMINISTIC | Task description has deterministic patterns AND no judgment keywords | Flag |
+| JUDGMENT | Task description has weigh / assess / decide / interpret / evaluate / determine which | Keep |
+
+**Deterministic-task patterns** (any match):
+`check if`, `count the`, `count how`, `list all`, `list the`, `verify that`, `verify whether`,
+`output the`, `find all`, `compare … to`, `report if`, `return yes/no`, `return true/false`,
+`matches`, `does not match`, `equals`, `is empty`, `is non-empty`
+
+**Judgment keywords** (any match excludes the line):
+`weigh`, `assess`, `decide whether`, `interpret`, `evaluate`, `review for quality`,
+`determine which`, `choose between`
+
+**Unit-test discriminator:** "If you can write a passing unit test for the return value given
+fixed inputs, the task is deterministic — write a script instead."
+
+Use `AGENT_DETERMINISM_HINTS` (non-zero = potential hits). Confirm each against the actual
+dispatch text before flagging.
+
+Severity: 1 deterministic dispatch → **Informational**; 2+ → **Should fix**.
+
 ## Output
 
 Return only findings for Workflow shape and Complexity. End with:

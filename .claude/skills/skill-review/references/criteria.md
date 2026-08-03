@@ -50,7 +50,7 @@ Signal keys map to **rule families**:
 | `BODY_WORDS`, `STEP_LABELS`, `STEP_SEQUENCE_OK`, `MAX_TABLE_ROWS`, `SECTIONS_OVER_300_WORDS` | Body content (map-not-a-manual) |
 | `SHELL_FENCE_BLOCKS`, `SHELL_COMMAND_LINES`, `REPEATABLE_TOOL_HITS` | Body content (repeatable-process) |
 | `SCRIPTABILITY_RUN` | Complexity (scriptability — dual of graphy-ness) |
-| `AGENT_DISPATCH_HITS`, `LOOP_LANGUAGE_HITS`, `FANOUT_HELPER_REFS` | Workflow shape |
+| `AGENT_DISPATCH_HITS`, `LOOP_LANGUAGE_HITS`, `FANOUT_HELPER_REFS`, `AGENT_DETERMINISM_HINTS` | Workflow shape |
 | `VALE_IMPERATIVE`, `VALE_FILLER`, `VALE_LEADINS`, `VALE_AMBIGUOUSREFS`, `VALE_TERMINOLOGY`, `VALE_ERRORS`, `VALE_WARNINGS` | Prose (body style + correctness) |
 | `SECTION_COUNT`, `MAX_HEADING_DEPTH`, `PROSE_BRANCH_COUNT`, `RESOURCE_COUNT`, `INVOCATION_FANOUT` | Complexity (decomposition + promotion) |
 
@@ -172,6 +172,24 @@ corroborating signal. 1 signal → **Informational** with the same recommendatio
 a judgment-and-cost tradeoff against the four quality dimensions (especially token efficiency
 vs. usability of a dedicated workflow), never a **Must fix** — a frequently-run, cheap check
 may be better left a skill.
+
+### Agent-task determinism (LLM-as-script anti-pattern)
+
+A fourth signal type distinct from fan-out, loop-language, and fan-out helpers. For each
+Agent/Workflow dispatch in the skill body, classify the task description:
+
+| Label | Condition |
+|---|---|
+| DETERMINISTIC → flag | Task has deterministic-task patterns AND no judgment keywords |
+| JUDGMENT → keep | Task contains weigh / assess / decide / interpret / evaluate / determine which |
+
+**Unit-test discriminator:** "If you can write a passing unit test for the return value given
+fixed inputs, the task is deterministic — write a script instead."
+
+The signal `AGENT_DETERMINISM_HINTS` counts body lines that match deterministic patterns
+without offsetting judgment language. Confirm each hit against the actual dispatch text.
+
+Severity: 1 deterministic dispatch → **Informational**; 2+ → **Should fix**.
 
 ## Complexity (scriptability + decomposition)
 
