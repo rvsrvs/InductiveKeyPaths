@@ -60,7 +60,7 @@ Use the Agent tool with this prompt:
 > Mark each **Present**, **Missing**, or **Deviation**. Any `meta` with a variable,
 > call, spread, or interpolation is a **Must fix**.
 >
-> **Step 2b — `meta` discoverability quality (SDO)**
+> **Step 3 — `meta` discoverability quality (SDO)**
 >
 > Beyond the presence checks above, assess whether the `meta` triggering text reads as
 > **WHEN to reach for this workflow**, not a capability list — the workflow analog of
@@ -77,7 +77,7 @@ Use the Agent tool with this prompt:
 > This mirrors `skill-review`'s SDO severity: discoverability quality is a **Should fix**
 > judgment, never a **Must fix** — a present-but-imperfect trigger still surfaces the workflow.
 >
-> **Step 3 — Control flow**
+> **Step 4 — Control flow**
 >
 > | Check | Standard |
 > |---|---|
@@ -87,7 +87,7 @@ Use the Agent tool with this prompt:
 > | Route rubric (JS) | Apply the `route-verify` JS route rubric to every route helper (D5 — `.js` route helpers get no JS test harness by the bash-only mandate): **pure** (a function of its state argument only — no `Date.now()`, `Math.random()`, I/O, or hidden mutation), **small** (a handful of branches, no embedded judgment), and **fixture-documented** (each branch reachable from a documented state). Any facet unmet is a **Should fix**. |
 > | Orchestration vs. domain logic | The workflow body carries orchestration only (phases, fan-out, route helpers, schemas). Domain logic — heuristics, scoring, content transforms, any judgment — must be delegated to an `agent()` call or an extracted script, not embedded inline (`references/workflow/01-WorkflowRouteDiscipline.md` §17.5). Inline domain logic is a **Should fix**. |
 >
-> **Step 4 — Robustness**
+> **Step 5 — Robustness**
 >
 > | Check | Standard |
 > |---|---|
@@ -96,20 +96,33 @@ Use the Agent tool with this prompt:
 > | Budget guards | Every unbounded `while` gates on `budget.total && budget.remaining()`. A bare unbounded loop is a **Must fix**. |
 > | Silent caps | Any coverage bound (top-N, sampling, no-retry) is `log()`-ged. Unlogged cap is a **Should fix**. |
 >
-> **Step 5 — Forbidden APIs and isolation**
+> **Step 6 — Forbidden APIs and isolation**
 >
 > | Check | Standard |
 > |---|---|
 > | Forbidden APIs | No `Date.now()`, `Math.random()`, argless `new Date()`; no filesystem/Node APIs; no TypeScript syntax. Any occurrence is a **Must fix**. |
 > | Isolation cost | `isolation: 'worktree'` appears only where agents mutate files in parallel. Needless isolation is a **Should fix**. |
 >
-> **Step 6 — Altitude**
+> **Step 7 — Altitude**
 >
 > A workflow that never fans out (no `parallel`/`pipeline`, a single `agent()` or a plain
 > serial chain with no per-item concurrency) is a mis-modelled skill. Flag as **Should fix**
 > with the recommendation to demote it to a skill or inline the call.
 >
-> **Step 7 — Verdict and recommendation table**
+> **Step 8 — Rhai mirror**
+>
+> If the workflow body changed (any edit beyond a pure `meta` field touch), verify that
+> `.grok/workflows/README.md` reflects the change:
+>
+> | Item | Required |
+> |---|---|
+> | Phase titles in the README `Named workflows and args` table match the updated `meta.phases` | Yes |
+> | Args contract row for this workflow is current | Yes |
+>
+> Use `check-workflow-parity.sh` to confirm `meta.name`, `meta.description`, and phase titles
+> agree between the JS source and the Rhai mirror. A divergence here is a **Must fix**.
+>
+> **Step 9 — Verdict and recommendation table**
 >
 > End with a verdict (Ready / Needs fixes / Needs redesign) and a table:
 >
@@ -132,4 +145,4 @@ If omitted, ask which workflow to review.
 
 The Dispatch block above is the single source of truth for all evaluation criteria
 (references → structure → `meta` discoverability (SDO) → control flow → robustness →
-forbidden APIs → altitude → verdict). To update any criterion, edit the Dispatch block only.
+forbidden APIs (6) → altitude (7) → Rhai mirror (8) → verdict (9)). To update any criterion, edit the Dispatch block only.

@@ -4,7 +4,7 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "wiki-audit",
-    description: "Audit the whole wiki vault against wiki-standards — fan verifiers, then synthesize. Report-only.",
+    description: "Audit the whole wiki vault against wiki-standards — fan one verifier out per page in parallel, then synthesize a structural assessment. Report-only: never writes or deletes a page.",
     phases: [
         #{ title: "Discover", detail: "enumerate vault pages" },
         #{ title: "Verify", detail: "sample pages against wiki-standards" },
