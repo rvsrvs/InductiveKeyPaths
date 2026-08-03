@@ -21,6 +21,7 @@ exec bats "$@" \
     "$TESTS_DIR/check-doc-links.bats" \
     "$TESTS_DIR/check-coding-standards-index.bats" \
     "$TESTS_DIR/check-agents-claude-sync.bats" \
+    "$TESTS_DIR/check-workflow-parity.bats" \
     "$TESTS_DIR/parse-plan-id.bats" \
     "$TESTS_DIR/retrofit-plan-names.bats" \
     "$TESTS_DIR/plan-labels.bats" \
