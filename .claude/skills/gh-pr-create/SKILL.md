@@ -49,6 +49,13 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
   `git rebase <BASE_REF>` first.
 - All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`) → carry `BASE` forward to Step 4.
 
+**`.claude/`-only PRs (no Swift changes):** When the staged set contains only `.claude/`
+files, invoke `/markdown-review` on every changed `.md` file before drafting the PR body
+(catches dangling cross-references and prose issues the git-commit markdown gate may have
+missed). After creating the PR (Step 4), invoke `/gh-pr-review` before stopping — it runs
+CI status and `/verify`. For plan-final PRs this is handled by `plan-implement`; for ad-hoc
+tooling PRs it must be run explicitly.
+
 ---
 
 ## Step 3 — Draft the PR title and body
