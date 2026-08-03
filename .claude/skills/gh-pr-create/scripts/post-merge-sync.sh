@@ -56,8 +56,11 @@ git fetch origin
 if [[ -n "${1:-}" ]]; then
     PR_NUMBER="$1"
 else
-    PR_NUMBER="$(gh pr list --state merged --head "$BRANCH" --limit 1 \
-                   --json number --jq '.[0].number // empty')"
+    # Fetch with mergedAt and sort in jq — gh pr list default is creation order,
+    # which gives the wrong PR on long-lived wt/* branches with multiple past PRs.
+    PR_NUMBER="$(gh pr list --state merged --head "$BRANCH" --limit 100 \
+                   --json number,mergedAt \
+                   --jq 'sort_by(.mergedAt) | reverse | .[0].number // empty')"
     if [[ -z "$PR_NUMBER" ]]; then
         echo "Error: no merged PR found for branch '${BRANCH}'." >&2; exit 1
     fi
