@@ -1,6 +1,6 @@
 ---
 name: gh-pr-review
-description: This skill should be used when asked to review a pull request, check if a PR is ready to merge, or assess CI status and code quality before landing a branch.
+description: This skill should be used when asked to review a pull request, check if a PR is ready to merge, assess CI status and code quality before landing a branch, or after creating a pull request that changes only .claude/ tooling files.
 ---
 
 # GitHub PR Review
@@ -50,7 +50,7 @@ Report each check by name and status.
 
 Invoke `/verify --effort low`.
 
-Forward any effort override the caller supplied (e.g. if the caller passed `--effort medium`, invoke `/verify --effort medium`).
+Forward any effort override the caller supplied (e.g. if the caller passed `--effort full`, invoke `/verify --effort full`).
 
 If `/verify` returns NO-GO, stop: "Verification returned NO-GO — fix the Must-fix findings before merging."
 
