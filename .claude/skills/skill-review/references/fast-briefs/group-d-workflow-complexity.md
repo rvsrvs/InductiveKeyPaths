@@ -28,11 +28,13 @@ rather than a skill. Count these signals:
 | Find → verify → synthesize | A discovery pass whose results are then independently checked and merged |
 | Loop-until-dry / accumulate | Repeat until nothing new, or until a target count is reached |
 | Leans on fan-out helpers | Body already invokes `parallel-agents`, `for-each`, or hand-rolled `Agent` fan-out |
-| Sequential gate chain | A numbered step sequence of ≥3 steps where each step body is independently executable and the agent acts as sole orchestrator between steps, re-loading full context at each. **Disposition:** if all steps are pure mechanism (no LLM judgment), disposition is **script-extract** (covered by `SCRIPTABILITY_RUN`). If any step requires LLM judgment (weigh, decide, interpret, assess), disposition is **workflow-promote**. |
+| Sequential gate chain | A numbered step sequence of ≥3 steps where the agent acts as sole orchestrator between steps, re-loading full context at each. **First, check abort semantics.** A **sequential-halt chain** (each step either passes or the entire sequence aborts — e.g. a pre-flight gate sequence) does NOT qualify as a promotion candidate. For a halt chain: if all steps are pure mechanism, **script-extract**; if any step requires LLM judgment, **keep as a skill**. A **non-halt chain** (failure of one step does not abort others) does qualify. For a non-halt chain: if all steps are pure mechanism, **script-extract** (covered by `SCRIPTABILITY_RUN`); if any step requires LLM judgment, **workflow-promote**. |
 
 Severity: 2+ signals → **Should fix** ("Candidate for promotion to a workflow; invoke
-`workflow-promote`"). A sequential gate chain alone (≥3 steps) counts as 2 signals. 1 signal
-→ **Informational** with the same recommendation. Promotion is never a **Must fix**.
+`workflow-promote`"). A **non-halt** sequential gate chain alone (≥3 steps) counts as 2
+signals. A **sequential-halt/abort chain** does not count as a signal toward this rule
+regardless of length. 1 signal → **Informational** with the same recommendation. Promotion is
+never a **Must fix**.
 
 ## Complexity (scriptability + decomposition)
 

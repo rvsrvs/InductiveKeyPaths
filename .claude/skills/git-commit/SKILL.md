@@ -117,7 +117,7 @@ the staged set for this commit (`git add <reformatted-files>`). Missing `swiftfo
 `swiftlint` degrades that step to a Should-fix advisory and does not block. The MCP-backed
 build (Step 3) and tests (Step 4) are not part of this gate — they stay above as prose.
 
-### 5. Script tests and review (when skill scripts are in the staged set)
+### 6. Script tests and review (when skill scripts are in the staged set)
 
 Trigger this step when the staged set includes any file matching
 `.claude/skills/*/scripts/*.sh`.

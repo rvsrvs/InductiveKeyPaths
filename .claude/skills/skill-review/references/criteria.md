@@ -159,19 +159,20 @@ rather than a skill. Count these signals:
 | Find → verify → synthesize | A discovery pass whose results are then independently checked and merged |
 | Loop-until-dry / accumulate | Repeat until nothing new, or until a target count is reached |
 | Leans on fan-out helpers | Body already invokes `parallel-agents`, `for-each`, or hand-rolled `Agent` fan-out |
-| Sequential gate chain | A numbered step sequence of ≥ 3 steps where each step body is independently executable and the agent acts as sole orchestrator between steps, re-loading full context at each. **Disposition depends on judgment content:** if all steps are pure mechanism (deterministic CLI/git/jq, no LLM judgment at any step), disposition is **script-extract** — already covered by `SCRIPTABILITY_RUN`. If any step requires LLM judgment (weigh, decide, interpret, assess), disposition is **workflow-promote** — mechanism steps become script-calling subagents, judgment steps become reasoning subagents; mixing both within one workflow is the normal and correct pattern. |
+| Sequential gate chain | A numbered step sequence of ≥ 3 steps where the agent acts as sole orchestrator between steps, re-loading full context at each. **First, check abort semantics.** A **sequential-halt chain** (each step either passes or the entire sequence aborts — e.g. a pre-flight gate sequence) does NOT qualify as a promotion candidate: steps are not independently executable and promotion adds no value over a script. For a halt chain: if all steps are pure mechanism, disposition is **script-extract**; if any step requires LLM judgment, disposition is **keep as a skill** (halt logic and judgment must co-locate). A **non-halt chain** (each step produces an independent result; failure of one does not abort others) does qualify. For a non-halt chain: if all steps are pure mechanism, disposition is **script-extract** — already covered by `SCRIPTABILITY_RUN`; if any step requires LLM judgment, disposition is **workflow-promote** — mechanism steps become script-calling subagents, judgment steps become reasoning subagents. |
 
 This is distinct from the body-content repeatable-process check: repeatable-process is
 deterministic *single-threaded* mechanics (grep/git/jq) that belong in a **script**;
 graphy-ness is *multi-agent orchestration* that belongs in a **workflow**.
 
 Severity: 2+ signals → **Should fix** — "Candidate for promotion to a workflow; invoke
-`workflow-promote`." A sequential gate chain alone (≥ 3 steps) counts as 2 signals — the
-per-step context reload cost is high enough to make it a Should fix without a second
-corroborating signal. 1 signal → **Informational** with the same recommendation. Promotion is
-a judgment-and-cost tradeoff against the four quality dimensions (especially token efficiency
-vs. usability of a dedicated workflow), never a **Must fix** — a frequently-run, cheap check
-may be better left a skill.
+`workflow-promote`." A **non-halt** sequential gate chain alone (≥ 3 steps) counts as 2
+signals — the per-step context reload cost is high enough to make it a Should fix without a
+second corroborating signal. A **sequential-halt/abort chain** does not count as a signal
+toward this rule regardless of length. 1 signal → **Informational** with the same
+recommendation. Promotion is a judgment-and-cost tradeoff against the four quality dimensions
+(especially token efficiency vs. usability of a dedicated workflow), never a **Must fix** — a
+frequently-run, cheap check may be better left a skill.
 
 ### Agent-task determinism (LLM-as-script anti-pattern)
 
