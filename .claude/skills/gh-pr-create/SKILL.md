@@ -45,8 +45,19 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
 - `EXISTING_PR=true` → an **OPEN** PR already exists for this head; report `EXISTING_PR_URL` and
   `EXISTING_PR_STATE`, then stop. Do not create a duplicate. (MERGED/CLOSED PRs on long-lived
   `wt/*` branches do **not** set `EXISTING_PR`.)
-- `BEHIND_BASE` greater than 0 → the branch is behind the base; stop and run
-  `git rebase <BASE_REF>` first.
+- `BEHIND_BASE` greater than 0 → run the post-merge sync script, which fetches,
+  verifies the PR is truly `MERGED`, squashes only the PR's commits (preserving
+  any newer commits on top), rebases onto `origin/master`, and pushes:
+
+  ```bash
+  bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/post-merge-sync.sh"
+  ```
+
+  Non-zero exit → stop and report the error. On success the script emits a
+  `KEY=value` block (`PR_NUMBER`, `N_PR`, `N_NEW`, `NEW_HEAD`, `SYNC=ok`);
+  report it, then re-run `pr-preflight.sh` and continue from the top of this
+  gate list with the fresh verdict.
+
 - All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`) → carry `BASE` forward to Step 4.
 
 **`.claude/`-only PRs (no Swift changes):** When the staged set contains only `.claude/`

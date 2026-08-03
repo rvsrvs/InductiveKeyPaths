@@ -5,6 +5,20 @@ description: This skill should be used when asked to review or evaluate a plan f
 
 # Review Plan
 
+## Pre-flight — verify and rebase the worktree branch
+
+Before anything else, run the branch-discipline gate with `--rebase` so the review runs on a
+branch that is current with `origin/master`:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+```
+
+Non-zero → **HALT**. Do not resolve the plan target, launch the workflow, or touch any file.
+Do not attempt to resolve it yourself.
+
+---
+
 Discoverable trigger for the `plan-review` workflow. The orchestration —
 four evaluation dimensions in parallel, an adversarial verify pass over every
 Must-fix, then a synthesized verdict — lives in `.claude/workflows/plan-review.js`
@@ -43,21 +57,16 @@ mechanical backstop when prose is ignored.
 
 | Script | When |
 |---|---|
-| `scripts/preflight.sh [plan-id]` | Branch gate + harness + host workflow file + resolve target |
-| `scripts/resolve-target.sh [plan-id]` | Resolve PLAN / PLAN_FILE / PLAN_ABS only |
 | `scripts/workflow-budget.sh --plan <slug> status\|tick\|reset` | **HARD CAP** — tick before each workflow launch; exit 3 if already 2 |
 | `scripts/write-result.sh <path>` | Persist workflow return JSON (stdin) as `result.json` |
 | `scripts/format-result.sh --json\|--journal\|--stdin` | Print verdict + findings table + SUMMARY line |
 | `scripts/post-ready.sh --file plans/<slug>.md` | After Ready commit: import + prove SOURCE=gitbug |
 
-## Pre-flight + resolve (scripted)
+## Target resolve (manual until preflight.sh is written)
 
-```bash
-REPO=$(git rev-parse --show-toplevel)
-eval "$(/opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/preflight.sh" [<plan-id>] | grep -E '^[A-Z_]+=')"
-# sets: PLAN PLAN_FILE PLAN_ABS RESOLVE_MODE HARNESS WORKFLOW_PATH
-# (filter KEY= lines — preflight may print a branch-gate banner on stderr/stdout)
-```
+Resolve `PLAN`, `PLAN_FILE`, `PLAN_ABS`, `HARNESS`, and `WORKFLOW_PATH` by reading
+`plans/INDEX.md` for the target plan slug. `HARNESS` is always
+`.claude/workflows/plan-review.js`; `WORKFLOW_PATH` is its absolute path.
 
 | Input | Resolves to |
 |---|---|
