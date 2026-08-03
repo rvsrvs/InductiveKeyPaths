@@ -50,7 +50,7 @@ Report each check by name and status.
 
 Invoke `/verify --effort low`.
 
-Forward any effort override the caller supplied (e.g. if the caller passed `--effort medium`, invoke `/verify --effort medium`).
+Forward any effort override the caller supplied (e.g. if the caller passed `--effort full`, invoke `/verify --effort full`).
 
 If `/verify` returns NO-GO, stop: "Verification returned NO-GO — fix the Must-fix findings before merging."
 
