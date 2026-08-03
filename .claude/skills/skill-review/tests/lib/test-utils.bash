@@ -11,6 +11,12 @@ SKILL_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/skill-signals.sh"
 # Consumed by decision-signals.bats via `load`; shellcheck can't see the cross-file use.
 # shellcheck disable=SC2034
 DECISION_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/decision-signals.sh"
+# Consumed by vale-signals.bats via `load`; shellcheck can't see the cross-file use.
+# shellcheck disable=SC2034
+VALE_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/vale-signals.sh"
+# Consumed by check-rule-families-sync.bats via `load`; shellcheck can't see the cross-file use.
+# shellcheck disable=SC2034
+CHECK_SYNC="${_SKILL_REVIEW_DIR}/scripts/check-rule-families-sync.sh"
 _FIXTURES_DIR="${_SKILL_REVIEW_DIR}/tests/fixtures"
 
 # ---------------------------------------------------------------------------
@@ -31,6 +37,7 @@ setup_fixture() {
     mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
     cp "$SKILL_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh"
     cp "$DECISION_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh"
+    cp "$VALE_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/vale-signals.sh"
 
     cd "$FIXTURE_ROOT" || return 1
 }
