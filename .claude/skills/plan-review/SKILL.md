@@ -19,6 +19,8 @@ Do not attempt to resolve it yourself.
 
 ---
 
+## Overview
+
 Discoverable trigger for the `plan-review` workflow. The orchestration —
 four evaluation dimensions in parallel, an adversarial verify pass over every
 Must-fix, then a synthesized verdict — lives in `.claude/workflows/plan-review.js`
