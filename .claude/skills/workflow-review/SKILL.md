@@ -36,7 +36,7 @@ Use the Agent tool with this prompt:
 > Run `git rev-parse --show-toplevel` to establish `ROOT`. Use absolute paths for all
 > reads below, prefixing each with `ROOT`.
 >
-> First, load references (Step 1):
+> **Step 1 — Load references**
 >
 > 1. Read `<ROOT>/.claude/skills/workflow-create/references/authoring-checklist.md` — the
 >    canonical conformance list.
@@ -119,8 +119,13 @@ Use the Agent tool with this prompt:
 > | Phase titles in the README `Named workflows and args` table match the updated `meta.phases` | Yes |
 > | Args contract row for this workflow is current | Yes |
 >
-> Use `check-workflow-parity.sh` to confirm `meta.name`, `meta.description`, and phase titles
-> agree between the JS source and the Rhai mirror. A divergence is a **Must fix**.
+> Run:
+>
+> ```bash
+> bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-workflow-parity.sh"
+> ```
+>
+> A divergence is a **Must fix**.
 >
 > **Step 9 — Verdict and recommendation table**
 >
