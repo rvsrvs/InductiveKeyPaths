@@ -5,7 +5,7 @@
 # approved: yes
 set -euo pipefail
 REPO="$(git rev-parse --show-toplevel)"
-LINTER_PKG="$REPO/.claude/linters/SwiftProjectRules"
+LINTER_PKG="$REPO/.claude/skills/swift-project-rules/SwiftProjectRules"
 
 if [[ ! -d "$LINTER_PKG" ]]; then
     echo "run-project-rules: linter package not found at $LINTER_PKG" >&2

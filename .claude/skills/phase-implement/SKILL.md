@@ -147,7 +147,7 @@ After writing each Swift file:
    before the expensive code-review agent dispatch:
 
    ```bash
-   swift run --package-path "$(git rev-parse --show-toplevel)/.claude/linters/SwiftProjectRules" \
+   swift run --package-path "$(git rev-parse --show-toplevel)/.claude/skills/swift-project-rules/SwiftProjectRules" \
      SwiftProjectRules <path/to/the/file.swift>
    ```
 

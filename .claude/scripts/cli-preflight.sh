@@ -35,7 +35,7 @@ set -euo pipefail
 REPO="$(git rev-parse --show-toplevel)"
 cd "$REPO"
 
-LINTER_PKG="$REPO/.claude/linters/SwiftProjectRules"
+LINTER_PKG="$REPO/.claude/skills/swift-project-rules/SwiftProjectRules"
 
 # Collect staged Swift files in Sources/ and Tests/ once; used by butler and the project-rules linter.
 # Scoped to staged files so existing violations in untouched files never block unrelated commits.
