@@ -33,8 +33,8 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCK_LIB="$DIR/../../../scripts/lib/gitbug-store-lock.sh"
 
 die() {
-	echo "Error: $1" >&2
-	exit 1
+    echo "Error: $1" >&2
+    exit 1
 }
 
 # Source the shared store-lock library (with_store_lock / with_gitbug_lock).
@@ -51,35 +51,35 @@ CLOSE=false
 COMMENT=""
 
 while [[ $# -gt 0 ]]; do
-	case "$1" in
-	--id)
-		ID="${2:?}"
-		shift 2
-		;;
-	--label-add)
-		LABELS_ADD+=("${2:?}")
-		shift 2
-		;;
-	--label-rm)
-		LABELS_RM+=("${2:?}")
-		shift 2
-		;;
-	--close)
-		CLOSE=true
-		shift
-		;;
-	--comment)
-		COMMENT="${2:?}"
-		shift 2
-		;;
-	-h | --help)
-		sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
-		exit 0
-		;;
-	*)
-		die "unknown argument: $1"
-		;;
-	esac
+    case "$1" in
+        --id)
+            ID="${2:?}"
+            shift 2
+            ;;
+        --label-add)
+            LABELS_ADD+=("${2:?}")
+            shift 2
+            ;;
+        --label-rm)
+            LABELS_RM+=("${2:?}")
+            shift 2
+            ;;
+        --close)
+            CLOSE=true
+            shift
+            ;;
+        --comment)
+            COMMENT="${2:?}"
+            shift 2
+            ;;
+        -h | --help)
+            sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            die "unknown argument: $1"
+            ;;
+    esac
 done
 
 [[ -n "$ID" ]] || die "--id is required"
@@ -87,41 +87,41 @@ done
 # Mutual-exclusion enforcement (Decision D7) ---------------------------------
 # --close must not be combined with any mutation flag.
 if [[ "$CLOSE" == true ]]; then
-	[[ ${#LABELS_ADD[@]} -eq 0 ]] ||
-		die "--close is mutually exclusive with --label-add"
-	[[ ${#LABELS_RM[@]} -eq 0 ]] ||
-		die "--close is mutually exclusive with --label-rm"
-	[[ -z "$COMMENT" ]] ||
-		die "--close is mutually exclusive with --comment"
+    [[ ${#LABELS_ADD[@]} -eq 0 ]] ||
+        die "--close is mutually exclusive with --label-add"
+    [[ ${#LABELS_RM[@]} -eq 0 ]] ||
+        die "--close is mutually exclusive with --label-rm"
+    [[ -z "$COMMENT" ]] ||
+        die "--close is mutually exclusive with --comment"
 fi
 
 # Dispatch -------------------------------------------------------------------
 # show (no mutation flags)
 if [[ "$CLOSE" == false && ${#LABELS_ADD[@]} -eq 0 && ${#LABELS_RM[@]} -eq 0 && -z "$COMMENT" ]]; then
-	with_store_lock git bug bug show "$ID"
-	exit 0
+    with_store_lock git bug bug show "$ID"
+    exit 0
 fi
 
 # --label-add
 if [[ ${#LABELS_ADD[@]} -gt 0 ]]; then
-	with_gitbug_lock git bug bug label new "$ID" "${LABELS_ADD[@]}"
-	exit 0
+    with_gitbug_lock git bug bug label new "$ID" "${LABELS_ADD[@]}"
+    exit 0
 fi
 
 # --label-rm
 if [[ ${#LABELS_RM[@]} -gt 0 ]]; then
-	with_gitbug_lock git bug bug label rm "$ID" "${LABELS_RM[@]}"
-	exit 0
+    with_gitbug_lock git bug bug label rm "$ID" "${LABELS_RM[@]}"
+    exit 0
 fi
 
 # --comment
 if [[ -n "$COMMENT" ]]; then
-	with_gitbug_lock git bug bug comment new "$ID" --message "$COMMENT"
-	exit 0
+    with_gitbug_lock git bug bug comment new "$ID" --message "$COMMENT"
+    exit 0
 fi
 
 # --close
 if [[ "$CLOSE" == true ]]; then
-	with_gitbug_lock git bug bug status close "$ID"
-	exit 0
+    with_gitbug_lock git bug bug status close "$ID"
+    exit 0
 fi

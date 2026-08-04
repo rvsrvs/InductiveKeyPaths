@@ -286,6 +286,8 @@ cmd_import() {
     # inside the critical section.
     local tmp_dir
     tmp_dir="$(mktemp -d)"
+    # shellcheck disable=SC2064  # variables intentionally expanded now to capture current values
+    trap "rm -rf '$tmp_dir'" EXIT
     local phase_count=0
 
     while IFS= read -r line; do
