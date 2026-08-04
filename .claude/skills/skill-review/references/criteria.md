@@ -78,6 +78,7 @@ dual **scriptability** (a deterministic mechanism run → `script-extract`).
 | `description:` field present | Yes |
 | All files referenced in SKILL.md body exist | Yes |
 | Every bundled resource in `scripts/`, `references/`, `assets/` is referenced in SKILL.md | Yes |
+| `version:` and `date:` present when body references specific tools, APIs, or framework versions | Informational |
 
 Mark each as **Present**, **Missing**, or **Deviation**.
 
@@ -91,6 +92,16 @@ Mark each as **Present**, **Missing**, or **Deviation**.
 | Under 500 characters | |
 
 Flag violations as **Must fix**. Quote the offending text and provide a compliant rewrite.
+
+### Semantic matching precision (conditional)
+
+SDO format rules gate *form* but not *retrieval power*. When the skill body addresses **error resolution, debugging, or technology-specific workarounds** — recognizable by specific error strings, "use when you encounter…" trigger phrases, or named framework/API behaviors — the description must include at least one concrete trigger marker beyond the skill's own name and category:
+
+- Exact error string or symptom pattern (e.g. `PrismaClientKnownRequestError`, `ENOENT: no such file`)
+- Named tool, framework, command, or API referenced in the body
+- Specific scenario or symptom that would not be obvious from the category name alone
+
+A problem-solving skill whose description remains at category level (e.g. "This skill should be used when debugging database connections") when the body contains specific error strings is **Should fix**. This check does **not** apply to process/workflow skills (e.g. `code-review`, `git-commit`, `skill-review`) whose trigger IS a category, user action, or workflow stage — those descriptions are correct at category level.
 
 ## Body style
 

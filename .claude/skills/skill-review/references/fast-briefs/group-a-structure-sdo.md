@@ -23,6 +23,7 @@ improvability); those are authoring trade-offs in `skill-creator`, not Must-fix 
 | `description:` field present | Yes |
 | All files referenced in SKILL.md body exist | Yes |
 | Every bundled resource in `scripts/`, `references/`, `assets/` is referenced in SKILL.md | Yes |
+| `version:` and `date:` present when body references specific tools, APIs, or framework versions | Informational |
 
 Mark each as **Present**, **Missing**, or **Deviation**. Use `UNREFERENCED_RESOURCES` to
 identify unreferenced bundled files — each unreferenced file is a **Must fix**.
@@ -37,6 +38,16 @@ identify unreferenced bundled files — each unreferenced file is a **Must fix**
 | Under 500 characters (`DESC_CHARS`) | |
 
 Flag violations as **Must fix**. Quote the offending text and provide a compliant rewrite.
+
+### Semantic matching precision (conditional)
+
+When the skill body addresses **error resolution, debugging, or technology-specific workarounds** — specific error strings, named framework/API behaviors, "use when you encounter…" trigger phrases — the description must include at least one concrete trigger marker beyond the skill's name and category:
+
+- Exact error string or symptom pattern (e.g. `PrismaClientKnownRequestError`, `ENOENT: no such file`)
+- Named tool, framework, command, or API referenced in the body
+- Specific symptom not obvious from the category name alone
+
+A problem-solving skill at category level when the body contains specific error strings is **Should fix**. Does **not** apply to process/workflow skills (e.g. `code-review`, `git-commit`, `skill-review`) whose trigger IS a category or user action.
 
 ## Output
 
