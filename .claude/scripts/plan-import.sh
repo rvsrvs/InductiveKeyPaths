@@ -84,10 +84,13 @@ source "$DIR/lib/gitbug-store-lock.sh"
 #   # <title>                                  — the sole H1
 #   > **Release:** <major|minor|patch>          — declared release kind
 #   > **Landed:** <X.Y.Z> | _assigned at land_  — stamped at land (optional)
+#   > **Spec:** <path>                          — navigational; not imported into git-bug
 #   ## Phase <N> — <phase title>                — one per DAG node
 #     ### Checklist / - [x]|[ ]|[~]|[!] …       — the section's status markers
 # These readers extract each field with pure grep/sed so a plan file needs no
 # YAML front-matter.
+# Spec: is a recognized navigational field (pointer to a design doc); it is
+# intentionally not imported into the git-bug store.
 
 # plan_title <file> — the text of the first `# ` H1 line.
 plan_title() {
