@@ -43,11 +43,11 @@ Flag violations as **Must fix**. Quote the offending text and provide a complian
 
 When the skill body addresses **error resolution, debugging, or technology-specific workarounds** — specific error strings, named framework/API behaviors, "use when you encounter…" trigger phrases — the description must include at least one concrete trigger marker beyond the skill's name and category:
 
-- Exact error string or symptom pattern
+- Exact error string or symptom pattern (e.g. `PrismaClientKnownRequestError`, `ENOENT: no such file`)
 - Named tool, framework, command, or API referenced in the body
 - Specific symptom not obvious from the category name alone
 
-A problem-solving skill at category level when the body contains specific error strings is **Should fix**. Does **not** apply to process/workflow skills (`code-review`, `git-commit`, etc.) whose trigger IS a category or user action.
+A problem-solving skill at category level when the body contains specific error strings is **Should fix**. Does **not** apply to process/workflow skills (e.g. `code-review`, `git-commit`, `skill-review`) whose trigger IS a category or user action.
 
 ## Output
 
