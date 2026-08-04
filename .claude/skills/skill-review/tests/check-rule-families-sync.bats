@@ -1,14 +1,27 @@
 #!/usr/bin/env bats
 # Tests for skill-review/scripts/check-rule-families-sync.sh
 #
-# Verifies that the script correctly detects sync and drift across criteria.md,
-# skill-review.js, and skill-review.rhai, and that meta-headings in criteria.md
-# are correctly excluded from the comparison set.
+# Verifies that the script correctly detects sync and drift between the
+# references/rules/ directory and the RULE_FAMILIES keys declared in
+# skill-review.js and skill-review.rhai.
 load 'lib/test-utils.bash'
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
+# The nine expected rule family keys (must match RULE_FAMILIES in skill-review.js)
+EXPECTED_KEYS=(
+    structure
+    sdo
+    body-style
+    body-content
+    interface
+    resources
+    graphy-ness
+    complexity
+    verification-trigger
+)
+
 # ---------------------------------------------------------------------------
-# Fixture: isolated git repo with all three sync-target files
+# Fixture: isolated git repo with all sync-target files
 # ---------------------------------------------------------------------------
 
 setup() {
@@ -17,7 +30,7 @@ setup() {
     git init -q "$FIXTURE_ROOT"
     git -C "$FIXTURE_ROOT" config user.email "test@test.local"
     git -C "$FIXTURE_ROOT" config user.name "Test Suite"
-    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/references"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/references/rules"
     mkdir -p "$FIXTURE_ROOT/.claude/workflows"
     mkdir -p "$FIXTURE_ROOT/.grok/workflows"
     cd "$FIXTURE_ROOT" || return 1
@@ -32,63 +45,49 @@ teardown() {
 # ---------------------------------------------------------------------------
 # install_sync_fixture
 #
-# Writes three minimal files in lockstep: criteria.md with three rule ## headings,
-# skill-review.js with matching RULE_FAMILIES titles, skill-review.rhai with
+# Writes a minimal well-formed fixture: 3 rule files in references/rules/,
+# skill-review.js with matching RULE_FAMILIES keys, skill-review.rhai with
 # matching rules strings.
 # ---------------------------------------------------------------------------
 
 install_sync_fixture() {
-    cat >"$FIXTURE_ROOT/.claude/skills/skill-review/references/criteria.md" <<'EOF'
-## Structure
-## Description (SDO)
-## Body style
-EOF
+    # Three rule files
+    for key in structure sdo body-style; do
+        printf '# %s\n\nRule content for %s.\n' "$key" "$key" \
+            >"$FIXTURE_ROOT/.claude/skills/skill-review/references/rules/${key}.md"
+    done
+
     cat >"$FIXTURE_ROOT/.claude/workflows/skill-review.js" <<'EOF'
 const RULE_FAMILIES = [
-  { title: 'Structure', model: 'x' },
-  { title: 'Description (SDO)', model: 'x' },
-  { title: 'Body style', model: 'x' },
+  { key: 'structure', title: 'Structure' },
+  { key: 'sdo', title: 'Description (SDO)' },
+  { key: 'body-style', title: 'Body style' },
 ]
 EOF
+
     cat >"$FIXTURE_ROOT/.grok/workflows/skill-review.rhai" <<'EOF'
-let rules = [
-  "Structure",
-  "Description (SDO)",
-  "Body style",
-]
+let RULE_FAMILIES = [
+    #{ key: "structure",  title: "Structure" },
+    #{ key: "sdo",        title: "Description (SDO)" },
+    #{ key: "body-style", title: "Body style" },
+];
 EOF
 }
 
 # ---------------------------------------------------------------------------
-# Sync: all three in lockstep
+# Sync: all three sources in lockstep
 # ---------------------------------------------------------------------------
 
 @test "in-sync fixture exits 0 and reports the rule-family count" {
     install_sync_fixture
     run "$BREW_BASH" "$CHECK_SYNC"
     [ "$status" -eq 0 ]
-    printf '%s\n' "$output" | grep -q '^OK: 3 rule families in lockstep'
-}
-
-@test "meta headings in criteria.md are excluded from comparison" {
-    install_sync_fixture
-    # Append a known meta heading — must be filtered, leaving the 3 rule families in sync.
-    printf '\n## Verdict and recommendation table\n' >>"$FIXTURE_ROOT/.claude/skills/skill-review/references/criteria.md"
-    run "$BREW_BASH" "$CHECK_SYNC"
-    [ "$status" -eq 0 ]
-    printf '%s\n' "$output" | grep -q '^OK: 3 rule families in lockstep'
+    printf '%s\n' "$output" | grep -q '^OK: 3 rule files in lockstep'
 }
 
 # ---------------------------------------------------------------------------
 # Missing files: each omission must produce exit 1
 # ---------------------------------------------------------------------------
-
-@test "exits 1 when criteria.md is missing" {
-    install_sync_fixture
-    rm "$FIXTURE_ROOT/.claude/skills/skill-review/references/criteria.md"
-    run "$BREW_BASH" "$CHECK_SYNC"
-    [ "$status" -eq 1 ]
-}
 
 @test "exits 1 when skill-review.js is missing" {
     install_sync_fixture
@@ -105,24 +104,26 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
-# Drift detection
+# Drift detection: missing rule file
 # ---------------------------------------------------------------------------
 
-@test "exits 1 when criteria.md has a rule JS and rhai do not have" {
+@test "exits 1 when a rule file is missing for a declared key" {
     install_sync_fixture
-    printf '## Verification\n' >>"$FIXTURE_ROOT/.claude/skills/skill-review/references/criteria.md"
+    # Remove one of the three rule files — JS still declares it
+    rm "$FIXTURE_ROOT/.claude/skills/skill-review/references/rules/sdo.md"
     run "$BREW_BASH" "$CHECK_SYNC"
     [ "$status" -eq 1 ]
 }
 
-@test "exits 1 when criteria.md and JS are in different order" {
+# ---------------------------------------------------------------------------
+# Drift detection: extra rule file with no matching key
+# ---------------------------------------------------------------------------
+
+@test "exits 1 when an extra rule file exists with no matching key" {
     install_sync_fixture
-    # Rewrite criteria.md with reversed order.
-    cat >"$FIXTURE_ROOT/.claude/skills/skill-review/references/criteria.md" <<'EOF'
-## Body style
-## Description (SDO)
-## Structure
-EOF
+    # Add an extra rule file not listed in RULE_FAMILIES
+    printf '# extra\n\nExtra rule content.\n' \
+        >"$FIXTURE_ROOT/.claude/skills/skill-review/references/rules/extra.md"
     run "$BREW_BASH" "$CHECK_SYNC"
     [ "$status" -eq 1 ]
 }
@@ -131,9 +132,31 @@ EOF
 # Regression: real repo is in sync
 # ---------------------------------------------------------------------------
 
-@test "regression: real repo criteria.md, skill-review.js, and skill-review.rhai are in lockstep" {
+@test "regression: real repo rule files match skill-review.js and skill-review.rhai keys" {
     REAL_REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
     run "$BREW_BASH" -c "cd '$REAL_REPO' && '$BREW_BASH' .claude/skills/skill-review/scripts/check-rule-families-sync.sh"
     [ "$status" -eq 0 ]
-    printf '%s\n' "$output" | grep -qE '^OK: [0-9]+ rule families in lockstep'
+    printf '%s\n' "$output" | grep -qE '^OK: [0-9]+ rule files in lockstep'
+}
+
+# ---------------------------------------------------------------------------
+# Real repo: all nine expected rule files exist
+# ---------------------------------------------------------------------------
+
+@test "real repo has all nine expected rule files" {
+    REAL_REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
+    RULES_DIR="$REAL_REPO/.claude/skills/skill-review/references/rules"
+    for key in "${EXPECTED_KEYS[@]}"; do
+        [ -f "$RULES_DIR/${key}.md" ]
+    done
+}
+
+@test "real repo has no extra rule files beyond the expected nine" {
+    REAL_REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
+    RULES_DIR="$REAL_REPO/.claude/skills/skill-review/references/rules"
+    count=0
+    while IFS= read -r -d '' _f; do
+        count=$((count + 1))
+    done < <(find "$RULES_DIR" -maxdepth 1 -name '*.md' -print0)
+    [ "$count" -eq "${#EXPECTED_KEYS[@]}" ]
 }

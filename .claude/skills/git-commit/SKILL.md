@@ -175,21 +175,40 @@ first-time setup).
 Then invoke `/workflow-review` on each staged `.claude/workflows/*.js` file. Require zero
 **Must fix** findings before proceeding. **Should fix** findings are surfaced but do not block.
 
-### 9. Skill review (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
+### 9. Skill signals check (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
 
 Trigger this step when the staged set includes any of:
 
-- `.claude/skills/*/SKILL.md` — review that skill directly
-- `.claude/skills/*/references/*` — review the owning skill (the `SKILL.md` one level up)
-- `CLAUDE.md` or `AGENTS.md` — review every skill named in the changed file's Tools
-  table or agent manifest to confirm the reference is still valid and the skill is
-  SDO-compliant
+- `.claude/skills/*/SKILL.md` — check that skill directly
+- `.claude/skills/*/references/*` — check the owning skill (the `SKILL.md` one level up)
+- `CLAUDE.md` or `AGENTS.md` — check every skill named in the changed file's Tools
+  table or agent manifest
 
-Invoke the `skill-review` skill on each affected `SKILL.md`. Require zero **Must fix**
-findings before proceeding.
+For each affected `SKILL.md`, run `skill-signals.sh` and exit non-zero when **any** of
+these signals indicate a violation:
 
-**Should fix** findings must be surfaced to the user but do not block the commit — note
-them in the completion report so they can be addressed in a follow-up.
+```bash
+SIGNALS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" <name-or-path>)
+```
+
+Block the commit when:
+
+| Signal | Blocking value |
+|---|---|
+| `FRONTMATTER_PRESENT` | `no` |
+| `NAME_MATCHES_DIR` | `no` |
+| `DESCRIPTION_PRESENT` | `no` |
+| `DESC_THIRD_PERSON` | `no` |
+| `DESC_NUANCE_HITS` | `> 0` |
+| `DESC_CHARS` | `> 500` |
+| `BODY_WORDS` | `> 3000` |
+| `STEP_SEQUENCE_OK` | `no` |
+| `UNREFERENCED_RESOURCES` | non-empty |
+| `VALE_ERRORS` | `> 0` |
+
+A non-zero exit or any blocking signal aborts the commit. This is a deterministic
+structural gate — deep rule-family review (threshold violations, interface quality,
+complexity) runs at PR time via the `/skill-review` workflow.
 
 ### 10. Markdown gate — structure + prose (when markdown files are in the staged set)
 

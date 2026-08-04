@@ -1,5 +1,169 @@
 # Changelog
 
+## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 7] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-skill-review-criteria-split-design (see plan overview).
+**Phase goal:** Create the plan-final commit on `wt/claude`; confirm working tree is clean; version tag is computed at land.
+
+### Changed
+
+- `CHANGELOG.md` — added Phase 7 entry; updated overall-progress table to reflect all phases complete.
+- `plans/2026-08-04-skill-review-criteria-split-design.md` — Phase 7 checklist marked complete by ledger.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only, docs-only).
+
+---
+
+## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 6] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-skill-review-criteria-split-design (see plan overview).
+**Phase goal:** Run `/skill-review skill-review` and `/context-review`, resolve any Must-fix findings, and record CHANGELOG entries covering all phases in this plan.
+
+### Changed
+
+- `CHANGELOG.md` — added entries for Phases 2, 4, 5, and 6 of this plan; backfilled previously unrecorded phases; updated overall-progress table.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only, docs-only).
+
+---
+
+## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 5] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-skill-review-criteria-split-design (see plan overview).
+**Phase goal:** Simplify `SKILL.md` to a single invocation section, replace `git-commit` Step 9 with a signals-only gate, and update `coding-standards` and `plan-review` for the retired fast mode.
+
+### Changed
+
+- `.claude/skills/skill-review/SKILL.md` — retired "Fast mode (default)" and "Deep mode (--deep)" sections; added single Invocation section (capture signals → detect harness → dispatch workflow); updated Review criteria section to point to the thin `references/criteria.md` index and nine `references/rules/` files; updated argument docs; updated graph asset line.
+- `.claude/skills/git-commit/SKILL.md` — Step 9 replaced: LLM-backed `skill-review` invocation removed; now invokes `skill-signals.sh` directly and exits non-zero on any of ten mechanical signal violations (`FRONTMATTER_PRESENT=no`, `NAME_MATCHES_DIR=no`, `DESCRIPTION_PRESENT=no`, `DESC_THIRD_PERSON=no`, `DESC_NUANCE_HITS > 0`, `DESC_CHARS > 500`, `BODY_WORDS > 3000`, `STEP_SEQUENCE_OK=no`, non-empty `UNREFERENCED_RESOURCES`, `VALE_ERRORS > 0`).
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only). All 27 bats tests pass.
+
+---
+
+## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 4] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-skill-review-criteria-split-design (see plan overview).
+**Phase goal:** Update `skill-review.js` and `skill-review.rhai` to load per-rule files and inject the preamble at the workflow level; verify lockstep via `check-rule-families-sync.sh`; run the acceptance smoke test.
+
+### Changed
+
+- `.claude/workflows/skill-review.js` — reads `criteria.md` preamble (two-vocabulary table + signals key) in parallel with signals; injects preamble text into each per-family agent prompt; each agent now loads only its `references/rules/<key>.md` file instead of the full `criteria.md`.
+- `.grok/workflows/skill-review.rhai` — same preamble injection pattern; `RULE_FAMILIES` converted from flat string array to array of `#{key, title}` maps; per-family prompt reads `references/rules/<key>.md`.
+- `.claude/skills/skill-review/scripts/check-rule-families-sync.sh` — rhai key extractor updated from flat-string title matching to `key:` field extraction; comparison now validates JS keys ↔ rhai keys ↔ filesystem files in lockstep.
+- `.claude/skills/skill-review/tests/check-rule-families-sync.bats` — fixture rhai updated to new map structure; sync-exit-0 assertion unskipped and passing.
+- Bug `b7c64f7` closed — workflow-shape signals debt from fast-mode retire resolved.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only). `check-rule-families-sync.sh` exits 0: "OK 9 rule files in lockstep." All 27 bats tests pass.
+
+---
+
+## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 2] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-skill-review-criteria-split-design (see plan overview).
+**Phase goal:** Rewrite `criteria.md` as a thin navigation index, delete all five `fast-briefs/` files, and close bug 2c31de7 (`scripts/refresh-graph.sh` already landed in PR #136).
+
+### Changed
+
+- `.claude/skills/skill-review/references/criteria.md` — rewritten as thin navigation index: retains two-vocabulary table, "Assume nothing…" preamble, standard references, signals key reference table, nine-family navigation table, and footer; all rule-content sections removed; prose word count 144 (< 200 target).
+
+### Removed
+
+- `.claude/skills/skill-review/references/fast-briefs/group-a-structure-sdo.md` — deleted; fast mode retired per D1.
+- `.claude/skills/skill-review/references/fast-briefs/group-b-body.md` — deleted; fast mode retired.
+- `.claude/skills/skill-review/references/fast-briefs/group-c-resources.md` — deleted; fast mode retired.
+- `.claude/skills/skill-review/references/fast-briefs/group-d-workflow-complexity.md` — deleted; fast mode retired.
+- `.claude/skills/skill-review/references/fast-briefs/group-e-verification.md` — deleted; fast mode retired.
+- Bug `2c31de7` closed — `scripts/refresh-graph.sh` extraction already complete from PR #136.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only).
+
+---
+
+## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 3] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-skill-review-criteria-split-design (see plan overview).
+**Phase goal:** Verify the `vale-signals.sh` extraction (landed PR #136), confirm the output contract is intact, run all `skill-signals.sh` tests, and close bug 3e77377.
+
+### Changed
+
+- Bug 3e77377 closed — `skill-signals.sh` Vale-extraction bug resolved; `vale-signals.sh` was already created and `skill-signals.sh` already delegates to it at line 226 (landed PR #136; verified this phase).
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only, verification-only). All 27 bats tests pass.
+
+---
+
+## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 1] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-skill-review-criteria-split-design (see plan overview).
+**Phase goal:** Create nine per-rule-family reference documents under `references/rules/`, rewrite `check-rule-families-sync.sh` to enforce the file-existence contract, and rewrite the bats test suite for the new contract.
+
+### Added
+
+- `.claude/skills/skill-review/references/rules/body-content.md` — Body content rule family extracted from monolithic `criteria.md`.
+- `.claude/skills/skill-review/references/rules/body-style.md` — Body style rule family extracted from monolithic `criteria.md`.
+- `.claude/skills/skill-review/references/rules/complexity.md` — Complexity (scriptability + decomposition) rule family extracted from monolithic `criteria.md`.
+- `.claude/skills/skill-review/references/rules/graphy-ness.md` — Workflow shape (graphy-ness) rule family extracted from monolithic `criteria.md`; fixes vocabulary bug 76268ed (retrieval-power definition).
+- `.claude/skills/skill-review/references/rules/interface.md` — Interface over examples rule family extracted from monolithic `criteria.md`.
+- `.claude/skills/skill-review/references/rules/resources.md` — Bundled-resource focus and altitude rule family extracted from monolithic `criteria.md`.
+- `.claude/skills/skill-review/references/rules/sdo.md` — Description (SDO) rule family extracted from monolithic `criteria.md`.
+- `.claude/skills/skill-review/references/rules/structure.md` — Structure rule family extracted from monolithic `criteria.md`.
+- `.claude/skills/skill-review/references/rules/verification-trigger.md` — Verification-trigger reliability rule family extracted from monolithic `criteria.md`.
+
+### Changed
+
+- `.claude/skills/skill-review/scripts/check-rule-families-sync.sh` — Rewritten to enforce file-existence contract: asserts each `RULE_FAMILIES` key has a corresponding `references/rules/<key>.md` file and no extra files exist.
+- `.claude/skills/skill-review/tests/check-rule-families-sync.bats` — Rewrote the test suite from `##`-heading contract (which disappears post-split) to file-existence contract; 8/8 tests pass.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only).
+
+---
+
+## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 0] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-skill-review-criteria-split-design (see plan overview).
+**Phase goal:** Close seven accumulated plan-implement STOP bugs before the main work begins.
+
+### Removed
+
+- git-bug entries (closed): seven plan-implement STOP bugs (`395a9b1`, `78c9b30`, `f1226f4`, `586c422`, `5e39e96`, `e746b6c`, `534175c`) closed with reason "Superseded — prior plan implementation complete; STOP logged as historical record."
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only housekeeping)
+
+---
+
 ## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 7] — 2026-08-03
 
 ### Context
@@ -7122,6 +7286,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit` | assigned at land (patch) | git-bug CS performance analysis and store-access audit | In progress (Phases 0–5 complete; Phase 6 land pending) |
 | Plan `2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification` | assigned at land (patch) | @GADT Macro Completion: `.copyable` Witness + Borrowed Peel Unification | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan `2026-08-03-git-bug-import-batching-and-issue-skill-foundation` | assigned at land (patch) | git-bug Import Batching and Issue Skill Foundation | Complete (Phases 0–7 done; awaiting land) |
+| Plan `2026-08-04-skill-review-criteria-split-design` | assigned at land (patch) | skill-review criteria split: design | Complete (Phases 0–7 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -2,7 +2,7 @@ export const meta = {
   name: 'skill-review',
   description: 'Deep skill review — compute signals, fan each enforceable rule family out to its own agent, then synthesize a verdict',
   phases: [
-    { title: 'Signals', detail: 'run skill-signals.sh once for the target' },
+    { title: 'Signals', detail: 'run skill-signals.sh once; read criteria.md preamble once' },
     { title: 'Review', detail: 'one agent per enforceable rule family, in parallel' },
     { title: 'Synthesize', detail: 'dedupe findings and assign a verdict' },
   ],
@@ -47,9 +47,8 @@ const SYNTH_SCHEMA = {
   required: ['verdict', 'findings'],
 }
 
-// Enforceable rule families from criteria.md — not the four quality dimensions
-// (discoverability / usability / token efficiency / improvability) in skill-creator.
-// Order matches ## sections in criteria.md (excluding Verdict).
+// Enforceable rule families — keys are the filenames under references/rules/.
+// Not the four quality dimensions (discoverability / usability / token efficiency / improvability).
 const RULE_FAMILIES = [
   { key: 'structure', title: 'Structure' },
   { key: 'sdo', title: 'Description (SDO)' },
@@ -64,16 +63,29 @@ const RULE_FAMILIES = [
 
 const target = args.target
 
-// Signals: run the deterministic gate once; every rule-family agent consumes its output.
+// Signals + preamble: run the deterministic gate and read the vocabulary preamble in parallel.
+// The preamble (criteria.md) is injected at the top of every per-family agent prompt so agents
+// retain the two-vocabulary guard and signals key reference without reloading the full file.
 phase('Signals')
-const signals = await agent(
-  `Run this command and return its stdout verbatim, nothing else:\n` +
-    `bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" "${target}"`,
-  { label: 'signals' }
-)
+const [signals, preamble] = await parallel([
+  () =>
+    agent(
+      `Run this command and return its stdout verbatim, nothing else:\n` +
+        `bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" "${target}"`,
+      { label: 'signals', phase: 'Signals' }
+    ),
+  () =>
+    agent(
+      `Run \`git rev-parse --show-toplevel\` for ROOT.\n` +
+        `Read the file at <ROOT>/.claude/skills/skill-review/references/criteria.md verbatim.\n` +
+        `Return its entire content as a plain string — no truncation, no paraphrase.`,
+      { label: 'preamble', phase: 'Signals' }
+    ),
+])
 if (!signals) {
   return { verdict: 'Needs fixes', findings: [], target, error: 'signals script failed' }
 }
+const preambleText = preamble ? String(preamble) : ''
 
 // Review: one agent per rule family. Barrier before synthesis — the verdict needs every finding.
 phase('Review')
@@ -81,13 +93,14 @@ const reviews = await parallel(
   RULE_FAMILIES.map((d) => () =>
     agent(
       `You are an independent skill reviewer evaluating ONE enforceable rule family of a skill.\n` +
-        `Run \`git rev-parse --show-toplevel\` for ROOT.\n` +
-        `Read <ROOT>/.claude/skills/skill-review/references/criteria.md — the full criteria.\n` +
+        `Run \`git rev-parse --show-toplevel\` for ROOT.\n\n` +
+        `Vocabulary guard and signals key reference:\n${preambleText}\n\n` +
         `Standard references, load only if your rule family needs them: <ROOT>/.claude/skills/skill-creator/SKILL.md, ` +
         `<ROOT>/.claude/skills/skill-creator/references/sdo.md, <ROOT>/.claude/skills/skill-creator/references/failure-type-matching.md.\n` +
         `Target skill: ${target}. Read its SKILL.md; for the resource rule also read every file under its references/, scripts/, assets/.\n\n` +
         `Deterministic signals already computed for this skill — use as your objective basis:\n${signals}\n\n` +
-        `Evaluate ONLY the "${d.title}" rule family. Apply that family's thresholds from criteria.md to the signals and the skill text, and confirm each candidate against the text before flagging it. ` +
+        `Read <ROOT>/.claude/skills/skill-review/references/rules/${d.key}.md — the rule for "${d.title}".\n` +
+        `Evaluate ONLY the "${d.title}" rule family. Apply that family's thresholds to the signals and the skill text, and confirm each candidate against the text before flagging it. ` +
         `Do not score the four quality dimensions (discoverability, usability, token efficiency, improvability) — those are authoring trade-offs in skill-creator, not gates. ` +
         `Return findings as objects of {priority, item, location}; return an empty array if the rule family is clean.`,
       { schema: FINDINGS_SCHEMA, label: `review:${d.key}`, phase: 'Review' }
