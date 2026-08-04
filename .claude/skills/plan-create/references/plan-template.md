@@ -2,6 +2,7 @@
 
 > **Release:** <kind>
 > **Landed:** _assigned at land_
+> **Spec:** <!-- optional: path to design doc, e.g. docs/specs/YYYY-MM-DD-foo-design.md; navigational only, not stored in git-bug -->
 
 ---
 

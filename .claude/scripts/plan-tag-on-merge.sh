@@ -3,6 +3,7 @@
 #   land step — assert actual==prospective version, push the annotated tag ref (with `plan:`
 #   trailer) on the master merge commit, and run cutover. Never merges or pushes master.
 # usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--index-fill] [--no-index-fill]
+#        plan-tag-on-merge.sh --no-plan --release <kind> --prospective <X.Y.Z> [--pr <n|url>] [--current X.Y.Z] [--no-cutover]
 # approved: yes
 set -euo pipefail
 # plan-tag-on-merge.sh — the bot's post-merge land step (master-safe land, D5/D6).
@@ -37,13 +38,16 @@ set -euo pipefail
 # Usage:
 #   plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [options]
 #
-#   --plan <label>         Plan label (date-slug or Dewey id). REQUIRED — resolved
-#                          EXPLICITLY (no PR-title parse; I5), same as
-#                          plan-land-prep.sh.
+#   --plan <label>         Plan label (date-slug or Dewey id). REQUIRED unless
+#                          --no-plan is given. Resolved EXPLICITLY (no PR-title
+#                          parse; I5), same as plan-land-prep.sh.
+#   --no-plan              Ad-hoc release: no plan file, no plan-bug binding.
+#                          Mutually exclusive with --plan. Requires --release.
+#                          Tag gets `plan: none` trailer.
 #   --prospective <X.Y.Z>  The version baked into the squash by plan-land-prep.sh.
 #                          REQUIRED — asserted against the recomputed actual.
 #   --release <kind>       Override the release kind (default: read from the plan's
-#                          `> **Release:**` header, same source as plan-land-prep).
+#                          `> **Release:**` header). REQUIRED when --no-plan.
 #   --pr <number|url>      PR to verify (default: the PR for the current branch).
 #   --current <X.Y.Z>      Override the detected max tag (deterministic for tests).
 #                          Forwarded to next-version.sh.
@@ -66,6 +70,7 @@ set -euo pipefail
 #   PLAN_BUG_CLOSED=<id>          (finish-land succeeded; bug 60ad96f)
 #   PLAN_BUG_CLOSE_SKIPPED=…      (no git-bug / no plan-bug; hermetic or pre-import)
 #   PLAN_BUG_CLOSE_FAILED=<id>    (finish-land failed; tag still live)
+#   NO_PLAN=true                  (only when --no-plan; plan-bug binding skipped)
 #   STATUS=tagged|drift-correction
 #
 # Exit codes:
@@ -107,6 +112,7 @@ land_timeout_bin() {
 
 usage() {
     echo "Usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--index-fill] [--no-index-fill]" >&2
+    echo "       plan-tag-on-merge.sh --no-plan --release <kind> --prospective <X.Y.Z> [--pr <n|url>] [--current X.Y.Z] [--no-cutover]" >&2
     exit 1
 }
 
@@ -118,6 +124,7 @@ CURRENT=""
 DO_CUTOVER=true
 # Default OFF: INDEX is optional catalog; Landed: + tag + git-bug bind the release.
 DO_INDEX_FILL=false
+NO_PLAN=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -153,6 +160,10 @@ while [[ $# -gt 0 ]]; do
             DO_INDEX_FILL=false
             shift
             ;;
+        --no-plan)
+            NO_PLAN=true
+            shift
+            ;;
         *)
             echo "Error: unknown argument '$1'" >&2
             usage
@@ -160,29 +171,43 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-[[ -n "$PLAN" ]] || {
-    echo "Error: --plan <label> is required" >&2
-    usage
-}
+if [[ "$NO_PLAN" == "false" ]]; then
+    [[ -n "$PLAN" ]] || {
+        echo "Error: --plan <label> is required (or use --no-plan with --release <kind>)" >&2
+        usage
+    }
+else
+    [[ -n "$RELEASE_OVERRIDE" ]] || {
+        echo "Error: --release <major|minor|patch> is required with --no-plan" >&2
+        usage
+    }
+    [[ -z "$PLAN" ]] || {
+        echo "Error: --plan and --no-plan are mutually exclusive" >&2
+        usage
+    }
+fi
 [[ "$PROSPECTIVE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
     echo "Error: --prospective <X.Y.Z> is required and must be a semver" >&2
     usage
 }
 
-# Resolve the plan file via the shared dual-form resolver (no title parse, I5).
-resolve="$(/opt/homebrew/bin/bash "$SCRIPTS/plan-resolve.sh" "$PLAN")" || {
-    echo "Error: could not resolve plan label '$PLAN'" >&2
-    exit 1
-}
-plan_file_name="$(sed -n 's/^PLAN_FILE=//p' <<<"$resolve")"
-PLAN_FILE="$REPO/plans/$plan_file_name"
-[[ -f "$PLAN_FILE" ]] || {
-    echo "Error: plan file not found: $PLAN_FILE" >&2
-    exit 1
-}
+if [[ "$NO_PLAN" == "false" ]]; then
+    # Resolve the plan file via the shared dual-form resolver (no title parse, I5).
+    resolve="$(/opt/homebrew/bin/bash "$SCRIPTS/plan-resolve.sh" "$PLAN")" || {
+        echo "Error: could not resolve plan label '$PLAN'" >&2
+        exit 1
+    }
+    plan_file_name="$(sed -n 's/^PLAN_FILE=//p' <<<"$resolve")"
+    PLAN_FILE="$REPO/plans/$plan_file_name"
+    [[ -f "$PLAN_FILE" ]] || {
+        echo "Error: plan file not found: $PLAN_FILE" >&2
+        exit 1
+    }
+fi
 
 # Release kind: explicit override, else the plan's `> **Release:**` header (the
 # same authoritative source plan-land-prep.sh read to produce the prospective).
+# When --no-plan, RELEASE_OVERRIDE is guaranteed non-empty (validated above).
 if [[ -n "$RELEASE_OVERRIDE" ]]; then
     RELEASE="$RELEASE_OVERRIDE"
 else
@@ -244,18 +269,22 @@ ACTUAL="$(/opt/homebrew/bin/bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n 's/^VE
     exit 1
 }
 
-echo "PLAN_LABEL=${PLAN}"
+echo "PLAN_LABEL=${PLAN:-none}"
 echo "MERGE_COMMIT=${MERGE_COMMIT}"
 echo "PROSPECTIVE_VERSION=${PROSPECTIVE}"
 echo "ACTUAL_VERSION=${ACTUAL}"
 
 # Short plan summary for the tag message (first non-empty prose line after the H1).
-summary="$(
-    awk 'NR>1 && $0 !~ /^[[:space:]]*$/ && $0 !~ /^[#>|-]/ { print; exit }' "$PLAN_FILE" |
-        cut -c1-72
-)"
-[[ -n "$summary" ]] || summary="Plan ${PLAN} complete"
-tag_msg="Plan ${PLAN} complete — ${summary}"
+if [[ "$NO_PLAN" == "false" ]]; then
+    summary="$(
+        awk 'NR>1 && $0 !~ /^[[:space:]]*$/ && $0 !~ /^[#>|-]/ { print; exit }' "$PLAN_FILE" |
+            cut -c1-72
+    )"
+    [[ -n "$summary" ]] || summary="Plan ${PLAN} complete"
+    tag_msg="Plan ${PLAN} complete — ${summary}"
+else
+    tag_msg="Ad-hoc ${RELEASE} patch — no associated plan"
+fi
 
 # assert_tag_targets_merge — post-tag assertion (Plan 2026-07-30-land-path-
 # hardening Phase 4 / D4 / 14a41a0). After the tag write, the annotated tag must
@@ -320,7 +349,7 @@ tag_actual() {
     # --commit so a future refactor that drops --commit cannot reintroduce the
     # fail-open path.
     if tagged_line="$(
-        /opt/homebrew/bin/bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "$PLAN" \
+        /opt/homebrew/bin/bash "$TAG_RELEASE" --bump "$RELEASE" --plan-label "${PLAN:-none}" \
             --message "$tag_msg" --commit "$merge_sha"
     )"; then
         version="$(sed -n 's/^TAGGED=//p' <<<"$tagged_line")"
@@ -395,6 +424,12 @@ finish_plan_bug_at_land() {
 # (INDEX_FILL=skipped). Pass --index-fill to run plan-index-fill-on-land.sh.
 run_index_fill() {
     local ver="$1"
+    # --index-fill is not supported in --no-plan mode: the fill script requires
+    # a plan label to stamp; passing an empty --plan "" would be malformed.
+    if [[ "$NO_PLAN" == "true" ]]; then
+        echo "INDEX_FILL=skipped"
+        return 0
+    fi
     if ! $DO_INDEX_FILL; then
         echo "INDEX_FILL=skipped"
         return 0
@@ -459,7 +494,8 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
         fi
     fi
     # Store-side land half (60ad96f): stamp landed: + close after tag (best-effort).
-    finish_plan_bug_at_land "$ACTUAL"
+    [[ "$NO_PLAN" == "false" ]] && finish_plan_bug_at_land "$ACTUAL"
+    [[ "$NO_PLAN" == "true" ]] && echo "NO_PLAN=true"
     # INDEX fill runs even if cutover timed out / failed (must not skip fill).
     run_index_fill "$ACTUAL"
     echo "STATUS=tagged"
@@ -474,13 +510,15 @@ fi
 echo "DRIFT=true"
 echo "Warning: prospective ($PROSPECTIVE) != actual ($ACTUAL) — a parallel plan-final landed in between (D6 post-merge drift). Preparing a correction PR; no master push." >&2
 
-correction_branch="correction/${PLAN}-${ACTUAL}"
+correction_branch="correction/${PLAN:-no-plan}-${ACTUAL}"
 git -C "$REPO" -c advice.detachedHead=false checkout --quiet -B "$correction_branch" "$MERGE_COMMIT"
-# Re-stamp the plan's Landed: header to the ACTUAL version (idempotent writer).
-/opt/homebrew/bin/bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$ACTUAL" >/dev/null
-git -C "$REPO" add -- "$PLAN_FILE" >/dev/null 2>&1 || true
-if ! git -C "$REPO" diff --cached --quiet; then
-    git -C "$REPO" commit -q -m "Correct Landed: for Plan ${PLAN} to ${ACTUAL} (post-merge version drift, D6)"
+if [[ "$NO_PLAN" == "false" ]]; then
+    # Re-stamp the plan's Landed: header to the ACTUAL version (idempotent writer).
+    /opt/homebrew/bin/bash "$FINAL_TAG" --stamp-landed --plan "$PLAN" --version "$ACTUAL" >/dev/null
+    git -C "$REPO" add -- "$PLAN_FILE" >/dev/null 2>&1 || true
+    if ! git -C "$REPO" diff --cached --quiet; then
+        git -C "$REPO" commit -q -m "Correct Landed: for Plan ${PLAN} to ${ACTUAL} (post-merge version drift, D6)"
+    fi
 fi
 
 # Tag the ACTUAL version on the merge commit regardless (the release must land).
@@ -489,7 +527,8 @@ tag_actual || {
     exit 1
 }
 # Store-side land half on drift path too (60ad96f).
-finish_plan_bug_at_land "$ACTUAL"
+[[ "$NO_PLAN" == "false" ]] && finish_plan_bug_at_land "$ACTUAL"
+[[ "$NO_PLAN" == "true" ]] && echo "NO_PLAN=true"
 # INDEX fill for ACTUAL (separate index-fill/* PR; does not push master).
 run_index_fill "$ACTUAL"
 echo "CORRECTION_BRANCH=${correction_branch}"

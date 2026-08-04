@@ -32,6 +32,7 @@ set -euo pipefail
 REPO="$(git rev-parse --show-toplevel 2>/dev/null)" || {
     echo "Error: not inside a git repository." >&2; exit 1
 }
+# cd to main repo root so git operations see .git/ directly (worktree-safe).
 cd "$REPO"
 
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
@@ -155,7 +156,7 @@ git push --force-with-lease origin "$BRANCH"
 # ── Emit verdict ─────────────────────────────────────────────────────────────
 NEW_HEAD="$(git rev-parse --short HEAD)"
 echo "PR_NUMBER=${PR_NUMBER}"
-echo "PR_HEAD=${PR_HEAD:0:12}"
+echo "PR_HEAD=${PR_HEAD:0:7}"
 echo "N_PR=${N_PR}"
 echo "N_NEW=${N_NEW}"
 echo "NEW_HEAD=${NEW_HEAD}"
