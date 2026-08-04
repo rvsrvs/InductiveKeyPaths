@@ -1,6 +1,6 @@
 ---
 name: issue-create
-description: This skill should be used when an agent needs to create a new bug or plan entry in the git-bug store — always invoke issue-create.sh instead of file-bug.sh or plan-bug.sh directly for creation.
+description: This skill should be used when an agent needs to create a new bug or plan entry in the git-bug store.
 ---
 
 # Issue Create
