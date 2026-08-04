@@ -56,6 +56,13 @@ SKILL_INVENTORY:
 OPEN_BUGS:
 <list of open git-bug IDs and titles from plan-bug-enumerate.sh --kind bug, or "none">
 
+REPO_ARTIFACTS:
+<search .claude/skills/, .claude/scripts/, plans/, Sources/, and Tests/ for files where
+any path component substring-matches a kebab segment from the plan label (e.g. plan label
+2026-08-01-wiki-lint-cleanup → check for paths containing "wiki", "lint", or "cleanup").
+List matching file paths; use "none" if no matches. These are pre-existing artifacts the
+plan must NOT list as new deliverables.>
+
 PLAN_LABEL: [PLAN]
 PLAN_FILE_PATH: [FILE]
 RELEASE_KIND: [RELEASE]
