@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: This skill should be used when asked to review or evaluate a plan file before implementation begins; embeds a context-review gate when fixes are auto-applied.
+description: This skill should be used when asked to review or evaluate a plan file before implementation begins; embeds a context-review gate on every COMPLETE result.
 ---
 
 # Review Plan
@@ -24,27 +24,7 @@ Do not attempt to resolve it yourself.
 Discoverable trigger for the `plan-review` workflow. The orchestration —
 four evaluation dimensions in parallel, an adversarial verify pass over every
 Must-fix, then a synthesized verdict — lives in `.claude/workflows/plan-review.js`
-(Grok: `.grok/workflows/plan-review.rhai`). This skill runs the budget gate, launches the
-workflow, then asks the user whether to apply fixes.
-
-## HARD CAP — ONE workflow run (period)
-
-**Never launch a second `plan-review` workflow for the same plan in one review engagement.**
-The budget script enforces this mechanically — exit 3 means stop, full stop.
-
-Enforce with the budget script **before the workflow launch**:
-
-```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/workflow-budget.sh" \
-  --plan "$PLAN" tick
-# exit 3 → budget exhausted → HALT (do not invoke Workflow/workflow tool)
-```
-
-**Available script:**
-
-| Script | When |
-|---|---|
-| `scripts/workflow-budget.sh --plan <slug> status\|tick\|reset` | **HARD CAP** — tick before launch; exit 3 if already 1 |
+(Grok: `.grok/workflows/plan-review.rhai`). This skill launches the workflow, then asks the user whether to apply fixes.
 
 ## Target resolve
 
@@ -62,9 +42,7 @@ Resolve `PLAN`, `PLAN_FILE`, `PLAN_ABS`, `HARNESS`, and `WORKFLOW_PATH` by readi
 If the argument is omitted, use the most recent un-landed plan in `plans/INDEX.md` (its last
 `in-progress` row), regardless of naming scheme.
 
-## Invoke the workflow (single run only)
-
-**Before launch — tick the budget (see HARD CAP above).**
+## Invoke the workflow
 
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
@@ -104,11 +82,11 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
 3. **Context-review gate** — check whether any CLAUDE.md, skill body, or hook file has
    pending changes in this session. If yes: invoke **`/context-review`** and fix any Must-fix
    issues before proceeding.
-4. **Ask the user** (AskUserQuestion tool):
-   - Question: "Apply all Must-fix and Should-fix items to the plan file automatically?"
+4. **Ask the user** (AskUserQuestion tool — only when verdict has Should-fix items and no Must-fix):
+   - Question: "Apply all Should-fix items to the plan file automatically?"
    - Header: `"Auto-fix"`
    - Options:
-     - `"Yes — apply all fixes"` — description: "Claude edits the plan file for every Must-fix and Should-fix finding, then commits and imports"
+     - `"Yes — apply Should-fix items"` — description: "Claude applies every Should-fix finding to the plan file, commits, and imports; Must-fix items require manual judgment"
      - `"No — show findings only"` — description: "Report findings only; you decide what to fix manually"
 5. **If user says Yes** — apply fixes, commit via **`/git-commit`**, then import into the
    DAG. See `references/post-review-actions.md` §§2–3 for the commit field table, exception
