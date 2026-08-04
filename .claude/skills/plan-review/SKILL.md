@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: This skill should be used when asked to review or evaluate a plan file before implementation begins.
+description: This skill should be used when asked to review or evaluate a plan file before implementation begins; embeds a context-review gate when fixes are auto-applied.
 ---
 
 # Review Plan
@@ -24,9 +24,8 @@ Do not attempt to resolve it yourself.
 Discoverable trigger for the `plan-review` workflow. The orchestration —
 four evaluation dimensions in parallel, an adversarial verify pass over every
 Must-fix, then a synthesized verdict — lives in `.claude/workflows/plan-review.js`
-(Grok: `.grok/workflows/plan-review.rhai`). This skill runs deterministic scripts for
-preflight/resolve/report/import, launches the workflow, then asks the user whether to
-apply fixes.
+(Grok: `.grok/workflows/plan-review.rhai`). This skill runs the budget gate, launches the
+workflow, then asks the user whether to apply fixes.
 
 ## HARD CAP — ONE workflow run (period)
 
@@ -41,43 +40,31 @@ Enforce with the budget script **before the workflow launch**:
 # exit 3 → budget exhausted → HALT (do not invoke Workflow/workflow tool)
 ```
 
-**Scripts (prefer these over one-liners):**
+**Available script:**
 
 | Script | When |
 |---|---|
-| `scripts/preflight.sh [plan-id]` | Branch gate + harness + host workflow file + resolve target |
-| `scripts/resolve-target.sh [plan-id]` | Resolve PLAN / PLAN_FILE / PLAN_ABS only |
 | `scripts/workflow-budget.sh --plan <slug> status\|tick\|reset` | **HARD CAP** — tick before launch; exit 3 if already 1 |
-| `scripts/write-result.sh <path>` | Persist workflow return JSON (stdin) as `result.json` |
-| `scripts/format-result.sh --json\|--journal\|--stdin` | Print verdict + findings table + SUMMARY line |
-| `scripts/post-ready.sh --file plans/<slug>.md` | After Ready commit: import + prove SOURCE=gitbug |
 
-## Target resolve (manual until preflight.sh is written)
+## Target resolve
 
 Resolve `PLAN`, `PLAN_FILE`, `PLAN_ABS`, `HARNESS`, and `WORKFLOW_PATH` by reading
 `plans/INDEX.md` for the target plan slug. `HARNESS` is always
 `.claude/workflows/plan-review.js`; `WORKFLOW_PATH` is its absolute path.
 
-| Input | Resolves to |
+| Input form | Rule |
 |---|---|
-| `2026-07-28-date-slug-plan-naming-label-version-binding` | `2026-07-28-date-slug-plan-naming-label-version-binding.md` (date-slug — current form) |
-| `2` | `Plan2.md` (deprecated Dewey — still resolves) |
-| `2.1` | `Plan2.1.md` (deprecated Dewey) |
-| `Plan2.1.md` | `Plan2.1.md` (pass through) |
+| `YYYY-MM-DD-<slug>` | Appends `.md` → `plans/<slug>.md` |
+| Integer `N` | `plans/Plan<N>.md` (deprecated Dewey) |
+| `N.M` | `plans/Plan<N>.<M>.md` (deprecated Dewey) |
+| `*.md` filename | Used as-is |
 
 If the argument is omitted, use the most recent un-landed plan in `plans/INDEX.md` (its last
-`in-progress` row), regardless of naming scheme — do not assume a Dewey `PlanN.md`.
+`in-progress` row), regardless of naming scheme.
 
 ## Invoke the workflow (single run only)
 
-**Before launch — tick the budget:**
-
-```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/workflow-budget.sh" \
-  --plan "$PLAN" tick
-```
-
-Exit 3 → **HALT**. Print budget status; do not launch.
+**Before launch — tick the budget (see HARD CAP above).**
 
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
@@ -108,52 +95,25 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
 
 ### `COMPLETE` — report, ask, then act
 
-1. Report **Verdict** and findings to the user.
-2. For each `designConcerns` entry, file a design bug via **`/log-bug`** (script:
-   `.claude/skills/log-bug/scripts/file-bug.sh --title … --body … --label design`).
-   Also invoke **`/learning-capture`** if the review reveals a project-wide rule gap
-   (a constraint not yet in CLAUDE.md or learnings.md) or if the same class of plan
-   defect has appeared before and was not captured — one action-oriented sentence per lesson.
-3. **Ask the user** using the `AskUserQuestion` tool:
+→ Full detail: `references/post-review-actions.md`.
+
+1. Report **Verdict** and findings to the user (reference §1).
+2. For each `designConcerns` entry, file a design bug via **`/log-bug`**. Invoke
+   **`/learning-capture`** if the review reveals a project-wide rule gap not yet in CLAUDE.md
+   or learnings.md.
+3. **Context-review gate** — check whether any CLAUDE.md, skill body, or hook file has
+   pending changes in this session. If yes: invoke **`/context-review`** and fix any Must-fix
+   issues before proceeding.
+4. **Ask the user** (AskUserQuestion tool):
    - Question: "Apply all Must-fix and Should-fix items to the plan file automatically?"
    - Header: `"Auto-fix"`
    - Options:
      - `"Yes — apply all fixes"` — description: "Claude edits the plan file for every Must-fix and Should-fix finding, then commits and imports"
      - `"No — show findings only"` — description: "Report findings only; you decide what to fix manually"
-
-4. **If user says Yes:**
-   - Apply every Must-fix and every Should-fix to the plan file.
-   - If any Should-fix requires a judgment call you cannot make from the plan and review
-     alone: apply everything else, surface the undecidable item to the user, skip commit
-     until the user resolves it.
-   - **Context-review gate** — before committing, check whether any CLAUDE.md, skill
-     body, or hook has pending changes (staged and unstaged combined) in this session:
-
-     ```bash
-     git diff --name-only HEAD | grep -E '(CLAUDE\.md|\.claude/skills/|\.claude/hooks/)'
-     ```
-
-     If non-empty: invoke **`/context-review`** and fix any Must-fix issues before
-     proceeding. If the grep returns no output, skip this gate.
-   - Commit the changed plan file (and `plans/INDEX.md` if it has an uncommitted
-     registration) via **`/git-commit`**:
-     - Title: `Plan <PLAN> — register reviewed plan (plan-review passed)`
-     - Body: verdict + list of Must-fix and Should-fix items applied
-   - Run `post-ready.sh` (see below).
-
-5. **If user says No:**
-   - Print the full findings table. Stop. Do not edit the plan file or commit.
-
-6. **Import into the live DAG** (after Ready commit only):
-
-   ```bash
-   /opt/homebrew/bin/bash "$REPO/.claude/skills/plan-review/scripts/post-ready.sh" \
-     --file "plans/$PLAN_FILE"
-   ```
-
-   Idempotent per slug. Skips if not Ready-committed. Proves `SOURCE=gitbug` + non-empty
-   `PLAN_BUG_ID` (and runs `.claude/scripts/plan-assert-gitbug.sh` when present). Do **not**
-   stamp a version here.
+5. **If user says Yes** — apply fixes, commit via **`/git-commit`**, then import into the
+   DAG. See `references/post-review-actions.md` §§2–3 for the commit field table, exception
+   handling, and import command.
+6. **If user says No** — print the full findings table. Stop.
 
 ---
 

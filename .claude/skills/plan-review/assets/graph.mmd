@@ -1,26 +1,21 @@
 flowchart LR
     plan-review["Plan Review"]:::plan
+    context-review["Context Review"]:::util
     git-commit["Git Commit"]:::gitpr
+    learning-capture["Learning Capture"]:::util
     log-bug["Log Bug"]:::util
     markdown-review["Markdown Review"]:::review
     script-review["Script Review"]:::review
     skill-review["Skill Review"]:::orch
     workflow-review["Workflow Review"]:::orch
-    code-review["Code Review"]:::review
-    learning-capture["Learning Capture"]:::util
-    route-verify["Route Verify"]:::review
     script-extract["Script Extract"]:::orch
+    code-review["Code Review"]:::review
     workflow-promote["Workflow Promote"]:::orch
+    route-verify["Route Verify"]:::review
     workflow-create["Workflow Create"]:::orch
-    coding-standards["Coding Standards"]:::review
-    swift-ownership-expert["Swift Ownership Expert"]:::util
-    context-review["Context Review"]:::util
 
-    code-review --> coding-standards
     code-review --> learning-capture
     code-review --> log-bug
-    code-review --> swift-ownership-expert
-    context-review --> code-review
     git-commit --> markdown-review
     git-commit --> script-review
     git-commit --> skill-review
@@ -31,7 +26,9 @@ flowchart LR
     markdown-review --> learning-capture
     markdown-review --> log-bug
     markdown-review --> script-review
+    plan-review --> context-review
     plan-review --> git-commit
+    plan-review --> learning-capture
     plan-review --> log-bug
     script-extract --> script-review
     script-extract --> skill-review
