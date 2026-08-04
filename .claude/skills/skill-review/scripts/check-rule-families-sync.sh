@@ -1,76 +1,74 @@
 #!/opt/homebrew/bin/bash
-# Verify deep skill-review rule families stay in lockstep across:
-#   1. criteria.md  — ## rule-family headings (excluding meta/verdict)
-#   2. skill-review.js — RULE_FAMILIES[].title
-#   3. skill-review.rhai — rules[] strings
+# Verify skill-review rule families stay in lockstep across:
+#   1. references/rules/<key>.md  — one file per rule family key
+#   2. skill-review.js            — RULE_FAMILIES[].key values
+#   3. skill-review.rhai          — RULE_FAMILIES[].key values
 #
 # Usage: check-rule-families-sync.sh
-# Exit 0 when all three ordered lists match; 1 on mismatch or missing files.
+# Exit 0 when all three sources are in lockstep; 1 on mismatch or missing files.
 set -euo pipefail
 
 REPO=$(git rev-parse --show-toplevel)
-CRITERIA="$REPO/.claude/skills/skill-review/references/criteria.md"
+RULES_DIR="$REPO/.claude/skills/skill-review/references/rules"
 JS="$REPO/.claude/workflows/skill-review.js"
 RHAI="$REPO/.grok/workflows/skill-review.rhai"
 
-for f in "$CRITERIA" "$JS" "$RHAI"; do
+for f in "$JS" "$RHAI"; do
     if [[ ! -f "$f" ]]; then
         echo "ERROR: missing $f" >&2
         exit 1
     fi
 done
 
-# Meta / non-rule ## sections in criteria.md (not deep-agent families).
-is_meta_heading() {
-    case "$1" in
-        "Two vocabularies — do not conflate") return 0 ;;
-        "Standard references to load first") return 0 ;;
-        "Deterministic signals first") return 0 ;;
-        "Verdict and recommendation table") return 0 ;;
-        *) return 1 ;;
-    esac
-}
+if [[ ! -d "$RULES_DIR" ]]; then
+    echo "ERROR: missing rules directory $RULES_DIR" >&2
+    exit 1
+fi
 
-tmp_c=$(mktemp)
-tmp_j=$(mktemp)
-tmp_r=$(mktemp)
-cleanup() { rm -f "$tmp_c" "$tmp_j" "$tmp_r"; }
+tmp_js_keys=$(mktemp)
+tmp_js_keys_sorted=$(mktemp)
+tmp_rhai_keys_sorted=$(mktemp)
+tmp_files_sorted=$(mktemp)
+cleanup() {
+    rm -f "$tmp_js_keys" "$tmp_js_keys_sorted" \
+          "$tmp_rhai_keys_sorted" "$tmp_files_sorted"
+}
 trap cleanup EXIT
 
-while IFS= read -r line; do
-    [[ "$line" =~ ^##[[:space:]]+(.*)$ ]] || continue
-    title=${BASH_REMATCH[1]}
-    title=${title//$'\r'/}
-    if is_meta_heading "$title"; then
-        continue
-    fi
-    printf '%s\n' "$title" >>"$tmp_c"
-done <"$CRITERIA"
-
-# JS: title: '...' only inside the RULE_FAMILIES = [ ... ] array (not meta.phases).
+# JS: extract key: '...' values inside RULE_FAMILIES = [ ... ] array
 sed -n '/const RULE_FAMILIES = \[/,/^]/p' "$JS" |
-    grep -E "title:[[:space:]]*'" |
-    sed -E "s/.*title:[[:space:]]*'([^']+)'.*/\1/" >"$tmp_j"
+    grep -E "key:[[:space:]]*'" |
+    sed -E "s/.*key:[[:space:]]*'([^']+)'.*/\1/" >"$tmp_js_keys"
+sort "$tmp_js_keys" >"$tmp_js_keys_sorted"
 
-# Rhai: quoted strings inside the rules = [ ... ] block only (BSD-awk safe).
-sed -n '/let rules = \[/,/\]/p' "$RHAI" | grep -oE '"[^"]+"' | tr -d '"' >"$tmp_r"
+# Rhai: extract key: "..." values inside RULE_FAMILIES = [ ... ] block
+sed -n '/let RULE_FAMILIES = \[/,/^\]/p' "$RHAI" |
+    grep -E 'key:[[:space:]]*"' |
+    sed -E 's/.*key:[[:space:]]*"([^"]+)".*/\1/' |
+    sort >"$tmp_rhai_keys_sorted"
 
-echo "=== criteria.md rule ## headings ==="
-cat "$tmp_c"
-echo "=== skill-review.js RULE_FAMILIES titles ==="
-cat "$tmp_j"
-echo "=== skill-review.rhai rules ==="
-cat "$tmp_r"
+# Rule files: collect *.md filenames (stems) in sorted order
+while IFS= read -r -d '' f; do
+    basename "$f" .md
+done < <(find "$RULES_DIR" -maxdepth 1 -name '*.md' -print0) |
+    sort >"$tmp_files_sorted"
 
 fail=0
-if ! cmp -s "$tmp_c" "$tmp_j"; then
-    echo "MISMATCH: criteria.md vs skill-review.js" >&2
-    diff -u "$tmp_c" "$tmp_j" >&2 || true
+
+# Check JS keys match rule files (set equality, sorted)
+if ! cmp -s "$tmp_js_keys_sorted" "$tmp_files_sorted"; then
+    echo "MISMATCH: skill-review.js keys vs references/rules/ files" >&2
+    echo "=== JS keys (sorted) ===" >&2
+    cat "$tmp_js_keys_sorted" >&2
+    echo "=== rule files (sorted) ===" >&2
+    cat "$tmp_files_sorted" >&2
     fail=1
 fi
-if ! cmp -s "$tmp_j" "$tmp_r"; then
-    echo "MISMATCH: skill-review.js vs skill-review.rhai" >&2
-    diff -u "$tmp_j" "$tmp_r" >&2 || true
+
+# Check rhai keys match JS keys (set equality, sorted)
+if ! cmp -s "$tmp_js_keys_sorted" "$tmp_rhai_keys_sorted"; then
+    echo "MISMATCH: skill-review.js keys vs skill-review.rhai keys" >&2
+    diff -u "$tmp_js_keys_sorted" "$tmp_rhai_keys_sorted" >&2 || true
     fail=1
 fi
 
@@ -79,5 +77,5 @@ if [[ $fail -ne 0 ]]; then
     exit 1
 fi
 
-n=$(wc -l <"$tmp_c" | tr -d ' ')
-echo "OK: $n rule families in lockstep (criteria.md = .js = .rhai)"
+n=$(wc -l <"$tmp_js_keys" | tr -d ' ')
+echo "OK: $n rule files in lockstep"

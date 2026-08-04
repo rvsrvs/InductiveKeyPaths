@@ -4,7 +4,7 @@ let meta = #{
     name: "skill-review",
     description: "Deep skill review — compute signals, fan each enforceable rule family out to its own agent, then synthesize a verdict",
     phases: [
-        #{ title: "Signals", detail: "run skill-signals once for the target" },
+        #{ title: "Signals", detail: "run skill-signals once; read criteria.md preamble once" },
         #{ title: "Review", detail: "one agent per enforceable rule family" },
         #{ title: "Synthesize", detail: "dedupe findings and assign a verdict" },
     ],
@@ -44,46 +44,72 @@ let signals_schema = #{
     "properties": #{ "summary": #{ "type": "string" } },
 };
 
+let preamble_schema = #{
+    "type": "object", "required": ["content"],
+    "properties": #{ "content": #{ "type": "string" } },
+};
+
 let target = if args == () { () } else { args.target };
 if target == () || target == "" {
     pause("verification", "Pass args.target — skill name or path to SKILL.md");
 }
 
+// Signals + preamble: run the deterministic gate and read the vocabulary preamble in parallel.
+// The preamble (criteria.md) is injected at the top of every per-family agent prompt so agents
+// retain the two-vocabulary guard and signals key reference without reloading the full file.
 phase("Signals");
-let sig = agent(
-    "Run skill-signals for target '" + target + "' if the script exists under "
-        + ".claude/skills/skill-review/scripts/ (or project equivalent). "
-        + "Summarize decision signals / graphiness / scriptability. Return {summary}. "
-        + "Use tools; do not invent paths.",
-    #{ label: "signals", capability_mode: "read-only", output_schema: signals_schema }
-);
+let init_jobs = [
+    #{
+        prompt: "Run skill-signals for target '" + target + "' if the script exists under "
+            + ".claude/skills/skill-review/scripts/ (or project equivalent). "
+            + "Summarize decision signals / graphiness / scriptability. Return {summary}. "
+            + "Use tools; do not invent paths.",
+        label: "signals",
+        capability_mode: "read-only",
+        output_schema: signals_schema,
+    },
+    #{
+        prompt: "Read .claude/skills/skill-review/references/criteria.md verbatim. "
+            + "Return its entire content as a plain string in the 'content' field — "
+            + "no truncation, no paraphrase.",
+        label: "preamble",
+        capability_mode: "read-only",
+        output_schema: preamble_schema,
+    },
+];
+let init_results = parallel(init_jobs);
+let sig = init_results[0];
+let preamble_result = init_results[1];
 let sig_text = if sig != () && sig.success && sig.output != () { sig.output.summary } else { "(no signals)" };
+let preamble_text = if preamble_result != () && preamble_result.success && preamble_result.output != () { preamble_result.output.content } else { "" };
 
 phase("Review");
-// Enforceable rule families — order matches ## sections in criteria.md (excluding Verdict).
+// Enforceable rule families — keys are the filenames under references/rules/.
 // Not the four quality dimensions (discoverability / usability / token efficiency / improvability).
-let rules = [
-    "Structure",
-    "Description (SDO)",
-    "Body style",
-    "Body content",
-    "Interface over examples",
-    "Bundled-resource focus and altitude",
-    "Workflow shape (graphy-ness)",
-    "Complexity (scriptability + decomposition)",
-    "Verification-trigger reliability",
+let RULE_FAMILIES = [
+    #{ key: "structure",             title: "Structure" },
+    #{ key: "sdo",                   title: "Description (SDO)" },
+    #{ key: "body-style",            title: "Body style" },
+    #{ key: "body-content",          title: "Body content" },
+    #{ key: "interface",             title: "Interface over examples" },
+    #{ key: "resources",             title: "Bundled-resource focus and altitude" },
+    #{ key: "graphy-ness",           title: "Workflow shape (graphy-ness)" },
+    #{ key: "complexity",            title: "Complexity (scriptability + decomposition)" },
+    #{ key: "verification-trigger",  title: "Verification-trigger reliability" },
 ];
 let jobs = [];
-for d in rules {
-    let p = "Deep skill review — ONE enforceable rule family: " + d + ".\n";
-    p += "Target: " + target + "\nSignals: " + sig_text + "\n";
-    p += "Read .claude/skills/skill-review/references/criteria.md and the target SKILL.md.\n";
+for d in RULE_FAMILIES {
+    let p = "Deep skill review — ONE enforceable rule family: " + d.title + ".\n";
+    p += "Target: " + target + "\n";
+    p += "Vocabulary guard and signals key reference:\n" + preamble_text + "\n\n";
+    p += "Signals: " + sig_text + "\n";
+    p += "Read .claude/skills/skill-review/references/rules/" + d.key + ".md — the rule for '" + d.title + "'.\n";
     p += "Apply only this rule family's thresholds. Do not score quality dimensions ";
     p += "(discoverability, usability, token efficiency, improvability).\n";
     p += "Return findings {priority,item,location}; empty array if clean.\n";
     jobs.push(#{
         prompt: p,
-        label: "rule",
+        label: "rule:" + d.key,
         capability_mode: "read-only",
         output_schema: findings_schema,
     });

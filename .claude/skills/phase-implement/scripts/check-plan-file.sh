@@ -6,10 +6,14 @@
 set -euo pipefail
 PLAN="${1:?Usage: check-plan-file.sh PLAN}"
 REPO="$(git rev-parse --show-toplevel)"
-PLAN_FILE="$REPO/plans/Plan${PLAN}.md"
-if [[ -f "$PLAN_FILE" ]]; then
-    echo "$PLAN_FILE"
+# Try legacy Dewey form first, then date-slug form.
+PLAN_FILE_DEWEY="$REPO/plans/Plan${PLAN}.md"
+PLAN_FILE_SLUG="$REPO/plans/${PLAN}.md"
+if [[ -f "$PLAN_FILE_DEWEY" ]]; then
+    echo "$PLAN_FILE_DEWEY"
+elif [[ -f "$PLAN_FILE_SLUG" ]]; then
+    echo "$PLAN_FILE_SLUG"
 else
-    echo "MISSING: plans/Plan${PLAN}.md — this worktree is on the wrong branch or the plan file was not yet created" >&2
+    echo "MISSING: plans/Plan${PLAN}.md or plans/${PLAN}.md — this worktree is on the wrong branch or the plan file was not yet created" >&2
     exit 1
 fi
