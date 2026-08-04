@@ -19,7 +19,7 @@ git rev-parse --show-toplevel            # package root
 git log --oneline origin/HEAD..HEAD      # commits not yet on remote
 ```
 
-If there are no commits ahead of origin, report "Nothing to push" and stop.
+If no commits are ahead of origin, report "Nothing to push" and stop.
 
 ---
 
@@ -42,7 +42,51 @@ report the error and do not proceed.
 
 ---
 
-## Step 4 — Divergence check
+## Step 4 — Worktree master sync (`wt/*` branches only)
+
+Skip this step entirely if the current branch does not match `wt/*`.
+
+`wt/*` branches are private to their worktree; `origin/master` advances independently as
+other branches land. Absorbing those advances before pushing prevents `BEHIND_BASE` failures
+in `gh-pr-create` and keeps the worktree current with the project. This sync is the
+standard hygiene step for every push from a worktree.
+
+**Pre-check — clean working tree required.** Before rebasing, confirm the tree is clean:
+
+```bash
+git status --porcelain
+```
+
+If there is any output (staged, unstaged, or untracked changes), **stop**. Report the
+affected files and ask the caller to commit or stash them first, then retry `/git-push`.
+
+**Check how far behind master the branch is:**
+
+```bash
+git rev-list --count HEAD..origin/master
+```
+
+If the count is 0, the branch is already on top of master — skip to Step 5.
+
+If the count is > 0, rebase:
+
+```bash
+git rebase origin/master
+```
+
+**If rebase succeeds (exit 0):** The branch now has all master commits. **Skip Steps 5–6
+and continue to Step 7.** The push in Step 8 must use `--force-with-lease` because the
+rebase rewrote local commit SHAs.
+
+**If rebase reports conflicts (exit non-zero):**
+
+1. Run `git rebase --abort` to restore the pre-rebase state.
+2. Report the conflicting files (from `git status`).
+3. **Stop.** Do not attempt to resolve conflicts automatically.
+
+---
+
+## Step 5 — Divergence check
 
 ```bash
 git rev-list --left-right --count HEAD...origin/$(git rev-parse --abbrev-ref HEAD)
@@ -52,19 +96,19 @@ This prints `<ahead>\t<behind>`. Interpret the result:
 
 | ahead | behind | Action |
 |---|---|---|
-| N | 0 | Branch is up to date — skip to Step 7 |
-| N | M | Rebase needed — continue to Step 5 |
+| N | 0 | Branch is up to date with remote — skip to Step 8 |
+| N | M | Rebase needed — continue to Step 6 |
 | 0 | M | Nothing local to push after rebase — report and stop |
 
 ---
 
-## Step 5 — Rebase
+## Step 6 — Rebase
 
 ```bash
 git rebase origin/$(git rev-parse --abbrev-ref HEAD)
 ```
 
-**If rebase succeeds (exit 0):** the working tree is clean. Continue to Step 6.
+**If rebase succeeds (exit 0):** the working tree is clean. Continue to Step 7.
 
 **If rebase reports conflicts (exit non-zero):**
 
@@ -78,11 +122,11 @@ requested them.
 
 ---
 
-## Step 6 — Post-rebase pre-flight
+## Step 7 — Post-rebase pre-flight
 
 **Non-Swift worktree branches:** If the branch contains no `.swift` files, skip the
-build/test/format/lint sub-steps below entirely and proceed directly to Step 7. The
-rebase in Step 5 still runs.
+build/test/format/lint sub-steps below entirely and proceed directly to Step 8. The
+rebase in Step 6 still runs.
 
 A rebase can break the build or tests even when it completes cleanly (e.g. two branches
 independently modified the same function). Run the full pre-flight sequence before pushing.
@@ -112,18 +156,26 @@ Abort and report on any failure. Do not push a broken state.
 
 ---
 
-## Step 7 — Push
+## Step 8 — Push
+
+If Step 4 performed a master rebase (count was > 0), use `--force-with-lease` to
+overwrite the stale remote tip with the rewritten commits:
+
+```bash
+git push --force-with-lease origin $(git rev-parse --abbrev-ref HEAD)
+```
+
+Otherwise (Step 4 was skipped or count was 0, no SHA rewriting occurred):
 
 ```bash
 git push origin $(git rev-parse --abbrev-ref HEAD)
 ```
 
-Do not use `--force` or `--force-with-lease` unless the caller explicitly requested it
-and the target branch is not main/master.
+Do not use `--force` on main/master under any circumstances.
 
 ---
 
-## Step 8 — Push bug refs
+## Step 9 — Push bug refs
 
 ```bash
 git bug push
@@ -133,7 +185,7 @@ Push git-bug issue refs to the remote alongside the code. A failure here is non-
 
 ---
 
-## Step 9 — Confirm
+## Step 10 — Confirm
 
 ```bash
 git log --oneline origin/$(git rev-parse --abbrev-ref HEAD) -5
@@ -147,7 +199,7 @@ Verify the pushed commits appear in the remote log. Report the pushed SHA(s).
 
 ## Portability
 
-For projects without `swiftformat` or `swiftlint`, the shared CLI pre-flight in Step 6 skips
+For projects without `swiftformat` or `swiftlint`, the shared CLI pre-flight in Step 7 skips
 those sub-steps automatically and notes the omission. For projects without Swift Package
 Manager example executables, it skips the examples sub-step.
 

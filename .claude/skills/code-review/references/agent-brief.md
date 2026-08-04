@@ -8,7 +8,7 @@ Effort level: [low or full — default is low for phase gates].
 1. **Coding standards (run the tool first)** — run the project-rules linter against the changed files and paste the output verbatim. Do not re-derive mechanically detectable violations:
 
    ```bash
-   swift run --package-path "$(git rev-parse --show-toplevel)/.claude/linters/SwiftProjectRules" \
+   swift run --package-path "$(git rev-parse --show-toplevel)/.claude/skills/swift-project-rules/SwiftProjectRules" \
      SwiftProjectRules [list the changed .swift files]
    ```
 
