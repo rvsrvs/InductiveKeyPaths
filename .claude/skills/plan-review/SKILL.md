@@ -111,6 +111,9 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
 1. Report **Verdict** and findings to the user.
 2. For each `designConcerns` entry, file a design bug via **`/log-bug`** (script:
    `.claude/skills/log-bug/scripts/file-bug.sh --title … --body … --label design`).
+   Also invoke **`/learning-capture`** if the review reveals a project-wide rule gap
+   (a constraint not yet in CLAUDE.md or learnings.md) or if the same class of plan
+   defect has appeared before and was not captured — one action-oriented sentence per lesson.
 3. **Ask the user** using the `AskUserQuestion` tool:
    - Question: "Apply all Must-fix and Should-fix items to the plan file automatically?"
    - Header: `"Auto-fix"`
@@ -123,6 +126,15 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
    - If any Should-fix requires a judgment call you cannot make from the plan and review
      alone: apply everything else, surface the undecidable item to the user, skip commit
      until the user resolves it.
+   - **Context-review gate** — before committing, check whether any CLAUDE.md, skill
+     body, or hook has pending changes (staged and unstaged combined) in this session:
+
+     ```bash
+     git diff --name-only HEAD | grep -E '(CLAUDE\.md|\.claude/skills/|\.claude/hooks/)'
+     ```
+
+     If non-empty: invoke **`/context-review`** and fix any Must-fix issues before
+     proceeding. If the grep returns no output, skip this gate.
    - Commit the changed plan file (and `plans/INDEX.md` if it has an uncommitted
      registration) via **`/git-commit`**:
      - Title: `Plan <PLAN> — register reviewed plan (plan-review passed)`

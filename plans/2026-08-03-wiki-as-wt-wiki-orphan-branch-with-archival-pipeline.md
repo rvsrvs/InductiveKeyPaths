@@ -1,6 +1,6 @@
 # Wiki as `wt/wiki` Orphan Branch with Archival Pipeline
 
-> **Release:** minor
+> **Release:** patch
 > **Landed:** _assigned at land_
 > **Depends on:** _none_
 > **Spec:** docs/specs/2026-08-03-wiki-worktree-archival-design.md
@@ -21,7 +21,7 @@ plan). The IKP migration serves as the canonical reference implementation for a 
 
 ### Delivered vs. deferred
 
-| | Prior state | This plan end state |
+| | Prior plan end state | This plan end state |
 |---|---|---|
 | Wiki topology | Separate `InductiveKeyPath_wiki/` sibling repo | `wt/wiki` orphan branch + `.worktrees/wiki/` worktree |
 | Wiki skill path discipline | `git rev-parse --show-toplevel` (assumes CWD = wiki root) | `lib/wiki-root.sh` (resolves correctly from any worktree or main repo) |
@@ -71,6 +71,7 @@ plan). The IKP migration serves as the canonical reference implementation for a 
 - Worktree branch discipline is immutable: `wt/wiki` is the wiki's permanent branch; no other worktree switches to it
 - No `mapfile`/`readarray` in the raw agent tool shell
 - Swift gate categories 1–4 (swiftformat, swiftlint) are N/A — this is a bash/infrastructure plan with no Swift source; bash phases substitute `shellcheck` + `script-review`
+- Swift safety constraints (Swift 6 strict concurrency/Sendable, `-warnings-as-errors`, no Combine, no force unwraps, no `@escaping` outside macro targets) — N/A: no Swift source in this plan
 
 ---
 
@@ -83,7 +84,7 @@ plan). The IKP migration serves as the canonical reference implementation for a 
 | 0, 1, 2, 3, 4, 5, 6, 8, 9 | Any slot worktree | `wt/slot1` – `wt/slot4` |
 | 7 | Wiki worktree only | `wt/wiki` |
 
-**Run the appropriate guard at the top of each phase before any step. If the guard fails: stop, open the correct worktree's session, and restart from step 1 of the phase. Never bypass.**
+**Run the slot-phase guard (Phases 0–6, 8–9) or the wiki guard (Phase 7) at the top of each phase before any step. If the guard fails: stop, open the correct worktree's session, and restart from step 1 of the phase. Never bypass.**
 
 Slot-phase guard (Phases 0, 1, 2, 3, 4, 5, 6, 8, 9):
 
@@ -131,7 +132,7 @@ unset _branch
 | D3 | Archive-then-delete ordering | Source deletion is irreversible; wiki push can fail | Delete-then-archive (data loss risk), atomic transaction (unavailable in git), archive-then-delete (safe) | Copy → commit → push → only then delete; partial Phase B failure leaves a duplicate (safe side); re-run detects existing commit and skips re-archive |
 | D4 | Phase A = write-only archival | Phase B (purge + `SOURCE=wiki` + full skill audit) is commensurate with a separate plan | Bundle A+B (too large, risky), A then B (independently shippable) | Phase A establishes the pipeline; Phase B extends it once A is stable |
 | D5 | `plan-tag-on-merge.sh` as archive hook | Already the post-merge integration point; best-effort non-blocking is the established pattern | New standalone script, extend land-prep, extend tag-on-merge | Extend `plan-tag-on-merge.sh`: archive step after tag push, same non-blocking pattern as existing INDEX fill |
-| D6 | Bug export format: `--field` selectors → Markdown template | `git bug bug show` default output is indented text, not Markdown; `--format json` schema may vary across git-bug versions | Raw `git bug show` (unrendered), `--format json` + jq (fragile schema), `--field` selectors (stable) | `--field` selectors for title, status, labels, and description assembled into a shell-heredoc Markdown page; verify exact field names against `git bug bug show --help` at implementation time |
+| D6 | Bug export format: `--field` selectors + `--format json` → Markdown template | `git bug bug show` default output is indented text, not Markdown; `--field description` is not a valid selector | Raw `git bug show` (unrendered), `--format json` + jq (fragile schema), `--field` selectors (stable) | `--field labels` for title/status/labels; description via `--format json \| jq -r '.comments[0].message // ""'`; assembled into a shell-heredoc Markdown page |
 
 ### D1 — Orphan branch, not subtree
 
@@ -191,11 +192,11 @@ as `--index-fill`), so it can be extended in Phase B without changing the land i
 ### D6 — Bug export format: `--field` selectors → Markdown template
 
 `git bug bug show` default output is plain indented text with human-aligned columns — not
-valid Markdown. A `--format json` flag may not exist or its schema may differ across git-bug
-versions. Using `--field` selectors (e.g., `--field title`, `--field status`, `--field label`)
-produces discrete string values that can be assembled into a well-formed Markdown page via a
-shell heredoc. Verify available field names with `git bug bug show --help` before writing
-`wiki-archive-bug.sh`. This decision resolves Open Question Q1.
+valid Markdown. Using `--field` selectors (`--field title`, `--field status`, `--field labels`)
+produces discrete string values for metadata fields. The bug description is not available via
+`--field`; extract it via `--format json | jq -r '.comments[0].message // ""'`. These values
+are assembled into a well-formed Markdown page via a shell heredoc. This decision resolves
+Open Question Q1.
 
 ---
 
@@ -291,7 +292,12 @@ Phase 0 checklist all `[x]`.
    root without affecting the current worktree's HEAD:
 
    ```bash
-   MAIN_ROOT="$(dirname "$(git rev-parse --git-common-dir)")"
+   GIT_COMMON_DIR=$(git rev-parse --git-common-dir)
+   if [[ "$GIT_COMMON_DIR" == ".git" ]]; then
+       MAIN_ROOT="$(git rev-parse --show-toplevel)"
+   else
+       MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
+   fi
    git -C "$MAIN_ROOT" switch --orphan wt/wiki
    git -C "$MAIN_ROOT" commit --allow-empty -m "Init wt/wiki (orphan seed — content imported in Phase 2)"
    git -C "$MAIN_ROOT" switch -   # return main repo to its previous branch
@@ -310,7 +316,7 @@ Phase 0 checklist all `[x]`.
 - [ ] `wt/wiki` branch exists locally
 - [ ] `git log --oneline wt/wiki | head -5` shows expected commits
 - [ ] No code branch (`master`, `wt/slot*`) was modified by any step
-- [ ] `code-review` skill run if any script or Markdown file was modified; skip if only git config changed
+- [ ] `code-review` skill run if any script or Markdown file was modified; skip only if no files were committed to the code branch in this phase
 
 ---
 
@@ -334,23 +340,30 @@ Phase 1 checklist all `[x]`.
 
 ### Steps
 
-1. Create the pinned worktree:
+1. Derive the main repo root and create the pinned worktree (Phase 2 runs from a slot
+   worktree where `--show-toplevel` returns the worktree path — use the D2 pattern):
 
    ```bash
-   git worktree add .worktrees/wiki wt/wiki
+   GIT_COMMON_DIR=$(git rev-parse --git-common-dir)
+   if [[ "$GIT_COMMON_DIR" == ".git" ]]; then
+       MAIN_ROOT="$(git rev-parse --show-toplevel)"
+   else
+       MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
+   fi
+   git worktree add "$MAIN_ROOT/.worktrees/wiki" wt/wiki
    ```
 
 2. Verify expected top-level files and namespaces:
 
    ```bash
-   ls .worktrees/wiki/
+   ls "$MAIN_ROOT/.worktrees/wiki/"
    # Expected: Home.md, Content/, Optics/, Reference/, Tooling/, TypeTheory/, Learning/, People/
    ```
 
 3. Spot-check `Home.md` matches the sibling:
 
    ```bash
-   diff .worktrees/wiki/Home.md \
+   diff "$MAIN_ROOT/.worktrees/wiki/Home.md" \
         /Users/rvs/tmp/Typesafety/InductiveKeyPath_wiki/Home.md
    ```
 
@@ -359,10 +372,10 @@ Phase 1 checklist all `[x]`.
    ```bash
    rsync -a --exclude='.git' \
      /Users/rvs/tmp/Typesafety/InductiveKeyPath_wiki/ \
-     .worktrees/wiki/
-   git -C .worktrees/wiki add -A
-   git -C .worktrees/wiki commit -m "Import wiki content from sibling repo"
-   git push wiki-github wt/wiki:master
+     "$MAIN_ROOT/.worktrees/wiki/"
+   git -C "$MAIN_ROOT/.worktrees/wiki" add -A
+   git -C "$MAIN_ROOT/.worktrees/wiki" commit -m "Import wiki content from sibling repo"
+   git -C "$MAIN_ROOT/.worktrees/wiki" push wiki-github wt/wiki:master
    ```
 
 4. Confirm the invoking worktree's branch is unchanged:
@@ -373,12 +386,12 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `.worktrees/wiki/` directory exists and `git worktree list` shows it on `wt/wiki`
+- [ ] `$MAIN_ROOT/.worktrees/wiki/` directory exists and `git worktree list` shows it on `wt/wiki`
 - [ ] `Home.md` and expected namespace directories present
 - [ ] Content matches the sibling repo (or was imported from it)
-- [ ] `git -C .worktrees/wiki log --oneline -1` shows a commit on `wt/wiki`
+- [ ] `git -C "$MAIN_ROOT/.worktrees/wiki" log --oneline -1` shows a commit on `wt/wiki`
 - [ ] Current branch on the invoking worktree is unchanged
-- [ ] `code-review` skill run if any script or Markdown file was modified; skip if only worktree setup commands were run
+- [ ] `code-review` skill run if any script or Markdown file was modified; skip only if no files were committed to the code branch in this phase
 
 ---
 
@@ -434,13 +447,13 @@ Phase 2 checklist all `[x]`.
 3. Run bats:
 
    ```bash
-   /opt/homebrew/bin/bash -c "bats .claude/scripts/tests/wiki-root.bats"
+   /opt/homebrew/bin/bats .claude/scripts/tests/wiki-root.bats
    ```
 
-4. Run `shellcheck`:
+4. Run `shellcheck` on the script and its bats test file:
 
    ```bash
-   shellcheck .claude/scripts/lib/wiki-root.sh
+   shellcheck .claude/scripts/lib/wiki-root.sh .claude/scripts/tests/wiki-root.bats
    ```
 
 5. Run `script-review` skill on `.claude/scripts/lib/wiki-root.sh`.
@@ -449,7 +462,7 @@ Phase 2 checklist all `[x]`.
 
 - [ ] `.claude/scripts/lib/wiki-root.sh` written with three-field header and bash-5 shebang
 - [ ] bats tests written; all pass (`bats wiki-root.bats` exits 0)
-- [ ] `shellcheck` reports zero issues
+- [ ] `shellcheck` reports zero issues on `wiki-root.sh` and `wiki-root.bats`
 - [ ] `script-review` passed
 - [ ] Verified by: `bats .claude/scripts/tests/wiki-root.bats` exits 0 from both main repo and slot worktree CWD
 - [ ] `code-review` skill (low effort) run; violations fixed
@@ -552,40 +565,40 @@ Phase 4 checklist all `[x]`.
 
 ### Steps
 
-1. Write `.claude/scripts/wiki-archive-bug.sh` following the atomic archive sequence
-   (D3): copy → commit → push; push must succeed before any Phase B deletion:
+1. Write `.claude/scripts/wiki-archive-bug.sh` following the atomic archive sequence:
+   copy → commit → push; push must succeed before any follow-on source deletion.
 
-   ```bash
-   #!/opt/homebrew/bin/bash
-   # when: archive a closed kind:bug entry to the wiki Reference/Bugs/ namespace
-   # usage: wiki-archive-bug.sh <bug-id>
-   # approved: yes
+   The script structure (heredoc content contains Markdown — see template note below):
 
-   set -euo pipefail
-   REPO=$(git rev-parse --show-toplevel)
-   source "$REPO/.claude/scripts/lib/wiki-root.sh"
-   source "$REPO/.claude/scripts/lib/gitbug-store-lock.sh"
+<!-- markdownlint-disable MD001 MD023 MD025 MD040 -->
+```bash
+#!/opt/homebrew/bin/bash
+# when: archive a closed kind:bug entry to the wiki Reference/Bugs/ namespace
+# usage: wiki-archive-bug.sh <bug-id>
+# approved: yes
 
-   BUG_ID="${1:?usage: wiki-archive-bug.sh <bug-id>}"
-   DEST="$WIKI_ROOT/Reference/Bugs"
-   mkdir -p "$DEST"
+set -euo pipefail
+REPO=$(git rev-parse --show-toplevel)
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+source "$REPO/.claude/scripts/lib/gitbug-store-lock.sh"
 
-   # Derive a stable slug using the canonical short ID (D6)
-   SLUG=$(with_store_lock git bug bug show "$BUG_ID" --field shortId)
-   OUTFILE="$DEST/${SLUG}.md"
+BUG_ID="${1:?usage: wiki-archive-bug.sh <bug-id>}"
+DEST="$WIKI_ROOT/Reference/Bugs"
+mkdir -p "$DEST"
 
-   # Idempotent: skip commit if file already present and committed
-   if git -C "$WIKI_ROOT" ls-files --error-unmatch "Reference/Bugs/${SLUG}.md" 2>/dev/null; then
-       echo "Already archived: $OUTFILE — skipping commit, retrying push"
-   else
-       # Export bug as Markdown using --field selectors (D6)
-       # Verify exact field names against `git bug bug show --help` at implementation time
-       TITLE=$(with_store_lock git bug bug show "$BUG_ID" --field title)
-       STATUS=$(with_store_lock git bug bug show "$BUG_ID" --field status)
-       LABELS=$(with_store_lock git bug bug show "$BUG_ID" --field label)
-       DESCRIPTION=$(with_store_lock git bug bug show "$BUG_ID" --field description)
-       cat > "$OUTFILE" <<EOFMD
-# Bug: ${TITLE}
+SLUG=$(with_store_lock git bug bug show "$BUG_ID" --field shortId)
+OUTFILE="$DEST/${SLUG}.md"
+
+# Idempotent: skip commit if file already present and committed
+if git -C "$WIKI_ROOT" ls-files --error-unmatch "Reference/Bugs/${SLUG}.md" 2>/dev/null; then
+    echo "Already archived: $OUTFILE — skipping commit, retrying push"
+else
+    TITLE=$(with_store_lock git bug bug show "$BUG_ID" --field title)
+    STATUS=$(with_store_lock git bug bug show "$BUG_ID" --field status)
+    LABELS=$(with_store_lock git bug bug show "$BUG_ID" --field labels)
+    DESCRIPTION=$(with_store_lock git bug bug show "$BUG_ID" --format json | jq -r '.comments[0].message // ""')
+    cat > "$OUTFILE" <<EOFMD
+## Bug: ${TITLE}
 
 **ID:** ${SLUG}
 **Status:** ${STATUS}
@@ -595,29 +608,30 @@ Phase 4 checklist all `[x]`.
 
 ${DESCRIPTION}
 EOFMD
-       git -C "$WIKI_ROOT" add "Reference/Bugs/${SLUG}.md"
-       git -C "$WIKI_ROOT" commit -m "Archive bug ${SLUG}"
-   fi
+    git -C "$WIKI_ROOT" add "Reference/Bugs/${SLUG}.md"
+    git -C "$WIKI_ROOT" commit -m "Archive bug ${SLUG}"
+fi
 
-   # Step 4 of atomic sequence (D3): push before any Phase B source deletion
-   git push wiki-github wt/wiki:master
-   ```
+# push before any follow-on source deletion
+git -C "$WIKI_ROOT" push wiki-github wt/wiki:master
+```
+<!-- markdownlint-enable MD001 MD023 MD025 MD040 -->
 
-2. Write `.claude/scripts/tests/wiki-archive-bug.bats` covering:
+1. Write `.claude/scripts/tests/wiki-archive-bug.bats` covering:
    - Happy path: archives a bug and pushes (use a fixture Markdown file; mock the git-bug call)
    - Idempotent: re-run on an already-archived bug skips commit and retries push
    - Missing bug ID: exits with usage error
    - Push failure: script exits non-zero (source left intact)
 
-3. Run bats; run `shellcheck`; run `script-review`.
+2. Run bats; run `shellcheck` on both `wiki-archive-bug.sh` and `wiki-archive-bug.bats`; run `script-review`.
 
 ### Checklist
 
 - [ ] `wiki-archive-bug.sh` written with three-field header and bash-5 shebang
-- [ ] Atomic ordering enforced: push is step 4; no deletion in this script
+- [ ] Atomic ordering enforced: push is step 4; no deletion in `wiki-archive-bug.sh`
 - [ ] Idempotent: re-run detects existing committed file and skips re-commit
 - [ ] bats tests written; all pass
-- [ ] `shellcheck` clean
+- [ ] `shellcheck` clean on `wiki-archive-bug.sh` and `wiki-archive-bug.bats`
 - [ ] `script-review` passed
 - [ ] Verified by: `bats .claude/scripts/tests/wiki-archive-bug.bats` exits 0
 - [ ] `code-review` skill (low effort) run; violations fixed
@@ -654,7 +668,7 @@ Phase 5 checklist all `[x]`.
    - Scans the plan file for a line matching `docs/specs/` to find a referenced spec; if
      found, copies it to `$WIKI_ROOT/Reference/Specs/`
    - Commits both in a single `git -C "$WIKI_ROOT"` commit
-   - Runs `git push wiki-github wt/wiki:master`
+   - Runs `git -C "$WIKI_ROOT" push wiki-github wt/wiki:master`
    - Any failure is caught, logged to stderr, and does not abort the land
 
 3. Wire `wiki_archive_plan "$PLAN_LABEL"` into the best-effort block.
@@ -700,15 +714,22 @@ Phase 6 checklist all `[x]`.
 1. **(Manual — maintainer)** In Obsidian → Settings → Vaults: remove the old vault path
    (`InductiveKeyPath_wiki/`) and add `.worktrees/wiki/` as the replacement vault.
 
-2. Verify slug alias scripts work from the new path:
+2. Verify slug alias scripts work from the new path (Phase 7 runs from the `wt/wiki` worktree
+   where `--show-toplevel` returns the wiki worktree path — use the D2 pattern to reach the
+   main repo's `.claude/` directory):
 
    ```bash
-   REPO=$(git rev-parse --show-toplevel)
-   source "$REPO/.claude/scripts/lib/wiki-root.sh"
+   GIT_COMMON_DIR=$(git rev-parse --git-common-dir)
+   if [[ "$GIT_COMMON_DIR" == ".git" ]]; then
+       MAIN_ROOT="$(git rev-parse --show-toplevel)"
+   else
+       MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
+   fi
+   source "$MAIN_ROOT/.claude/scripts/lib/wiki-root.sh"
    /opt/homebrew/bin/bash \
-     "$REPO/.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh" hide
+     "$MAIN_ROOT/.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh" hide
    /opt/homebrew/bin/bash \
-     "$REPO/.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh" restore
+     "$MAIN_ROOT/.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh" restore
    ```
 
    If skip-worktree bits did not transfer, `hide` resets them correctly for the new worktree.
@@ -717,7 +738,7 @@ Phase 6 checklist all `[x]`.
 
    ```bash
    /opt/homebrew/bin/bash \
-     "$REPO/.claude/skills/wiki-maintenance/scripts/push-wiki.sh" --dry-run
+     "$MAIN_ROOT/.claude/skills/wiki-maintenance/scripts/push-wiki.sh" --dry-run
    ```
 
 4. **(Manual — maintainer)** Retire the sibling repo once the worktree is confirmed correct
@@ -801,6 +822,11 @@ Phase 7 checklist all `[x]`.
 - [ ] `markdownlint-cli2` clean on all modified markdown
 - [ ] `script-review` final check passed on new scripts
 - [ ] `code-review` skill (low effort) run; violations fixed
+- [ ] All new public symbols have DocC comments: N/A — no public Swift symbols
+- [ ] `Vision.md` reflects current API: N/A — no Swift API change
+- [ ] `swiftformat .` run; reformatted files staged: N/A — no Swift source
+- [ ] `swiftlint` reports zero violations: N/A — no Swift source
+- [ ] New skills created via `skill-creator`; `CLAUDE.md` updated: N/A — no new skills (`wiki-create` deferred to follow-on plan)
 - [ ] Evolution-series overall-progress table: N/A — bash/infrastructure plan; no Swift public API change
 
 ---
@@ -831,7 +857,7 @@ Phase 8 checklist all `[x]`.
    context-independent path resolution from any slot worktree; updates all 6 wiki skills;
    adds wiki-archive-bug.sh atomic archival pipeline; extends plan-tag-on-merge.sh with
    best-effort archival hook for plans + specs (Phase A — write-only, no source deletion).
-   Release kind: minor (concrete version assigned at land)
+   Release kind: patch (concrete version assigned at land)
    ```
 
 4. Do **not** run `git tag -a` on the feature branch. Land path stamps the version.
@@ -841,12 +867,12 @@ Phase 8 checklist all `[x]`.
 - [ ] Working tree clean after final commit
 - [ ] Commit message names plan label and release kind
 - [ ] No release annotated tag created on this branch
-- [ ] Header still has `> **Release:** minor` and `> **Landed:** _assigned at land_`
+- [ ] Header still has `> **Release:** patch` and `> **Landed:** _assigned at land_`
 
 ---
 
 ## Open Questions
 
-- **Q1:** ~~TBD.~~ **Resolved by D6:** use `--field` selectors (title, status, labels, description) assembled into a Markdown template via shell heredoc; verify exact field names against `git bug bug show --help` at implementation time.
+- **Q1:** ~~TBD.~~ **Resolved by D6:** use `--field` selectors for title, status, and labels; extract description via `--format json | jq -r '.comments[0].message // ""'`; assembled into a Markdown template via shell heredoc.
 - **Q2:** The spec reference detection in Phase 6 uses a grep heuristic (lines matching `docs/specs/`). Confirm the exact pattern against current plan file conventions during Phase 6 implementation.
 - **Q3:** `git remote add wiki-github` writes to the shared `.git/config`, accessible from all worktrees. Confirm during Phase 1 that all worktrees can resolve and push via `wiki-github` after this remote is added.
