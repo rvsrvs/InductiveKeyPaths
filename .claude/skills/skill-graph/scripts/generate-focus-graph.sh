@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/bash
 # Generate a focused skill invocation graph for one skill (transitive callees).
-# Writes .claude/skills/<SKILL>/graph.{mmd,md,png}, then prints graph-stale status.
+# Writes .claude/skills/<SKILL>/assets/graph.{mmd,md,png}, then prints graph-stale status.
 #
 # Usage: generate-focus-graph.sh SKILL_NAME|PATH
 #
