@@ -127,7 +127,7 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
      alone: apply everything else, surface the undecidable item to the user, skip commit
      until the user resolves it.
    - **Context-review gate** — before committing, check whether any CLAUDE.md, skill
-     body, or hook is pending (staged or unstaged) in this session:
+     body, or hook has pending changes (staged and unstaged combined) in this session:
 
      ```bash
      git diff --name-only HEAD | grep -E '(CLAUDE\.md|\.claude/skills/|\.claude/hooks/)'

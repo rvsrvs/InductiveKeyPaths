@@ -292,7 +292,12 @@ Phase 0 checklist all `[x]`.
    root without affecting the current worktree's HEAD:
 
    ```bash
-   MAIN_ROOT="$(dirname "$(git rev-parse --git-common-dir)")"
+   GIT_COMMON_DIR=$(git rev-parse --git-common-dir)
+   if [[ "$GIT_COMMON_DIR" == ".git" ]]; then
+       MAIN_ROOT="$(git rev-parse --show-toplevel)"
+   else
+       MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
+   fi
    git -C "$MAIN_ROOT" switch --orphan wt/wiki
    git -C "$MAIN_ROOT" commit --allow-empty -m "Init wt/wiki (orphan seed — content imported in Phase 2)"
    git -C "$MAIN_ROOT" switch -   # return main repo to its previous branch
@@ -370,7 +375,7 @@ Phase 1 checklist all `[x]`.
      "$MAIN_ROOT/.worktrees/wiki/"
    git -C "$MAIN_ROOT/.worktrees/wiki" add -A
    git -C "$MAIN_ROOT/.worktrees/wiki" commit -m "Import wiki content from sibling repo"
-   git push wiki-github wt/wiki:master
+   git -C "$MAIN_ROOT/.worktrees/wiki" push wiki-github wt/wiki:master
    ```
 
 4. Confirm the invoking worktree's branch is unchanged:
@@ -608,7 +613,7 @@ EOFMD
 fi
 
 # push before any follow-on source deletion
-git push wiki-github wt/wiki:master
+git -C "$WIKI_ROOT" push wiki-github wt/wiki:master
 ```
 <!-- markdownlint-enable MD001 MD023 MD025 MD040 -->
 
@@ -663,7 +668,7 @@ Phase 5 checklist all `[x]`.
    - Scans the plan file for a line matching `docs/specs/` to find a referenced spec; if
      found, copies it to `$WIKI_ROOT/Reference/Specs/`
    - Commits both in a single `git -C "$WIKI_ROOT"` commit
-   - Runs `git push wiki-github wt/wiki:master`
+   - Runs `git -C "$WIKI_ROOT" push wiki-github wt/wiki:master`
    - Any failure is caught, logged to stderr, and does not abort the land
 
 3. Wire `wiki_archive_plan "$PLAN_LABEL"` into the best-effort block.
