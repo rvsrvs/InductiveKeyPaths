@@ -112,6 +112,16 @@ trace fields are dual metrics `wait_ms` / `hold_ms` (`GITBUG_CS_TRACE` /
 `bench-gitbug-cs.sh` / `--parallel`. Full site inventory:
 `.claude/scripts/references/gitbug-store-access-inventory.md`.
 
+Plan `2026-08-03-git-bug-import-batching-and-issue-skill-foundation` established the
+**issue lifecycle interface**: `issue-create.sh` is the canonical agent-facing create path for
+both `kind:bug` and `kind:plan` (D1); `plan-bug.sh cmd_import` batches all CRDT ops for one
+plan under a single `with_gitbug_lock` (D2); CS hold budget tightened to 500ms (5× measured
+p95=98ms, D4); `issue-triage` and `issue-review` skills provide the enumerate/update/close
+layer. The `plan-import.sh` loop now delegates store writes via `issue-create.sh --kind plan`,
+replacing the old `plan-bug.sh cmd_new` + `cmd_phase_add × N` pattern. **Agents must not
+call `file-bug.sh` or `plan-bug.sh` directly for creation** — always route through
+`issue-create.sh`.
+
 Plan `2026-07-29-verified-git-bug-store-migration-and-mechanical-land` **built the
 migration spine** (`plan-import` / `plan-cutover` / `plan-migrate`): import one plan per
 fresh git-bug process (chunk + per-plan timeout + resumable skip-done) around the git-bug
@@ -209,6 +219,9 @@ follow-up plan (D1).
 | `land-branch` | Claude's orchestrated land path ends at a merge-ready PR (push → PR create → PR review → **STOP**); it no longer merges and never pushes `master`. The `--pause-before-merge`/`--resume-after-review` flags are retired (a supplied flag reports a removal notice and continues) |
 | `gh-pr-review` | Review-gate advice ends at "the PR is merge-ready; the maintainer merges — Claude never merges or pushes `master`; the bot pushes only the tag ref post-merge" |
 | `log-bug` | Stamps `kind:bug` on every new real bug alongside the chosen label so the plan/bug split stays symmetric with `plan-import.sh retro-label` (D3) |
+| `issue-create` | **Canonical agent-facing create boundary** (`2026-08-03-git-bug-import-batching-and-issue-skill-foundation`, D1): unified entry point for both `kind:bug` (delegates to `file-bug.sh` unchanged) and `kind:plan` (delegates to `plan-bug.sh import`, batching all CRDT ops under one lock, D2). Agents must never call `file-bug.sh` or `plan-bug.sh` directly for creation. |
+| `issue-triage` | Enumerate open `kind:bug` entries, dispatch parallel agent sweep for P0–P3 severity classification, synthesize a structured priority report. Use at session start, after a plan lands, or when asked to prioritize bugs. |
+| `issue-review` | Show, add/remove labels on, annotate, or close a single `kind:bug` entry — one mutation per call. Verification after `--close` uses the refs path (`plan-bug-enumerate.sh`), not bleve `git bug ls`. |
 | `route-verify` | Verifies route/state-transition contracts against fixtures — which branch a route function emits for a given state, not agent-answer quality (mirrors `law-verify`) |
 | `context-review` | The `/doctor` analog; Agent F classifies each standing rule `load-bearing`/`soften-to-principle`/`delete-as-obvious` (bounded by the protected-invariants allowlist), and an optional rightsizing mode quotes `scripts/context-size.sh` line/token estimates + poses the 80%-cut question |
 | `skill-creator` | Owns the four **quality dimensions** (trade-offs: discoverability, usability, token efficiency, improvability); authors WHEN-only descriptions; prefers an expressive `description:` + clear parameter/field naming over embedded usage examples (interface-over-examples); carries a verification-loop placement lens + five-step loop-creation checklist + `/verify`-first anti-proliferation nudge, all citing `coding-standards` → `references/context/02-VerificationLoops.md` |

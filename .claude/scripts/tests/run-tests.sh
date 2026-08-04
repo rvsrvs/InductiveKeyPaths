@@ -26,6 +26,7 @@ exec bats "$@" \
     "$TESTS_DIR/retrofit-plan-names.bats" \
     "$TESTS_DIR/plan-labels.bats" \
     "$TESTS_DIR/plan-bug.bats" \
+    "$TESTS_DIR/plan-bug-cmd-import.bats" \
     "$TESTS_DIR/plan-bug-backfill-close.bats" \
     "$TESTS_DIR/plan-bug-enumerate.bats" \
     "$TESTS_DIR/plan-project.bats" \

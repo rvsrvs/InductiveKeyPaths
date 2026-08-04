@@ -1,8 +1,8 @@
 #!/opt/homebrew/bin/bash
 # when: you must MUTATE plan/phase state in the git-bug CRDT DAG — create a plan-bug, add a
-#   phase node, flip a phase's status label, or run the land op — rather than reading it
-#   (plan-project.sh is the read path).
-# usage: plan-bug.sh {new|phase-add|phase-status|land|finish-land} [args…]   (all writes run under the store flock)
+#   phase node, flip a phase's status label, batch-import a plan, or run the land op — rather
+#   than reading it (plan-project.sh is the read path).
+# usage: plan-bug.sh {new|phase-add|phase-status|land|finish-land|import} [args…]
 # approved: yes
 # plan-bug.sh — the WRITE path over git-bug for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 2).
@@ -69,6 +69,14 @@
 #         the same timeout-guarded close_plan_bug path as `land`. Does NOT tag or
 #         push — plan-tag-on-merge.sh already pushed the annotated tag. Idempotent:
 #         already-landed + already-closed is a no-op success.
+#
+#   plan-bug.sh import --slug <slug> --release <kind> --type <type> \
+#                      --phases-file <path> [--dry-run]
+#       → batches all CRDT ops for one plan (bug new + labels + N × (comment +
+#         label)) under ONE with_gitbug_lock acquisition (Decision D2). Idempotent
+#         per slug: prints the existing id and exits 0 if the slug is already in
+#         the store. --dry-run prints all planned ops without executing. Phases-file
+#         format: one line per phase, whitespace-separated: <node> <state> [<deps>].
 #
 # Exit: 0 on success; 1 on bad arguments or a failed git-bug / version step.
 
@@ -187,6 +195,189 @@ node_present() {
         fi
     done < <(git bug bug show "$id" --format json | jq -r '.comments[]?.message')
     return 1
+}
+
+# --- import -----------------------------------------------------------------
+# cmd_import — batch all CRDT ops for one plan (bug new + labels + N × (comment
+# + label)) under ONE with_gitbug_lock acquisition, collapsing the prior ~11
+# separate lock acquisitions per plan into a single CS (Decision D2).
+#
+# Phases-file format: one line per phase, whitespace-separated fields:
+#   <node-slug> <state> [<deps>]
+# where deps is omitted for a root (first) phase.
+# Example:
+#   phase-0 complete
+#   phase-1 not-started phase-0
+#
+# Usage:
+#   plan-bug.sh import --slug <slug> --release <kind> --type <type> \
+#                      --phases-file <path> [--dry-run]
+cmd_import() {
+    local slug="" title="" release="" type="swift-macro" phases_file="" body_file="" dry_run=false
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --slug) slug="${2:-}" && shift 2 ;;
+            --title) title="${2:-}" && shift 2 ;;
+            --release) release="${2:-}" && shift 2 ;;
+            --type) type="${2:-}" && shift 2 ;;
+            --phases-file) phases_file="${2:-}" && shift 2 ;;
+            --body-file) body_file="${2:-}" && shift 2 ;;
+            --dry-run) dry_run=true && shift ;;
+            *) die "import: unknown argument '$1'" ;;
+        esac
+    done
+    [[ -n "$slug" ]] || die "import: --slug is required"
+    [[ -n "$release" ]] || die "import: --release is required"
+    [[ -n "$phases_file" ]] || die "import: --phases-file is required"
+    [[ -f "$phases_file" ]] || die "import: --phases-file '$phases_file' not found"
+    [[ -z "$body_file" || -f "$body_file" ]] || die "import: --body-file '$body_file' not found"
+    # Default title to slug when not supplied (maintains backward compat with bats fixtures).
+    [[ -n "$title" ]] || title="$slug"
+
+    # Validate plan-level labels up front so a bad argument fails before any
+    # store write (keeps create atomic: all-or-nothing).
+    local kind_label slug_label type_label release_label
+    kind_label="$(/opt/homebrew/bin/bash "$LABELS" emit kind plan)" || die "import: bad kind"
+    slug_label="$(/opt/homebrew/bin/bash "$LABELS" emit slug "$slug")" || die "import: bad --slug"
+    type_label="$(/opt/homebrew/bin/bash "$LABELS" emit type "$type")" || die "import: bad --type"
+    release_label="$(/opt/homebrew/bin/bash "$LABELS" emit release "$release")" || die "import: bad --release"
+
+    # Idempotency check OUTSIDE the lock: if a bug with slug:<slug> already
+    # exists, print its id and return 0 without acquiring the lock.
+    local existing_id
+    existing_id="$(git bug bug --format json 2>/dev/null |
+        jq -r --arg s "slug:$slug" 'map(select(any(.labels[]?; . == $s))) | .[].id' |
+        head -n1 || true)"
+
+    # --dry-run: print all planned ops to stdout without executing.
+    if [[ "$dry_run" == true ]]; then
+        printf 'DRY-RUN: import --slug %s --release %s --type %s\n' "$slug" "$release" "$type"
+        if [[ -n "$existing_id" ]]; then
+            printf 'SKIP (already imported: %s)\n' "$existing_id"
+            return 0
+        fi
+        printf 'OP: git bug bug new --non-interactive -t %s -m "Imported plan: %s"\n' "$title" "$slug"
+        printf 'OP: git bug bug label new <id> %s %s %s %s\n' \
+            "$kind_label" "$slug_label" "$type_label" "$release_label"
+        while IFS= read -r line; do
+            [[ -n "$line" ]] || continue
+            local p_node p_state p_deps p_label p_header
+            p_node="$(printf '%s' "$line" | awk '{print $1}')"
+            p_state="$(printf '%s' "$line" | awk '{print $2}')"
+            p_deps="$(printf '%s' "$line" | awk '{print $3}')"
+            p_label="$(/opt/homebrew/bin/bash "$LABELS" emit phase "$p_node" "$p_state")" ||
+                die "import: bad phase state '$p_state' for node '$p_node'"
+            p_header="$(/opt/homebrew/bin/bash "$LABELS" header "$p_node" "$p_deps")" ||
+                die "import: bad node/deps grammar for node '$p_node'"
+            printf 'OP: git bug bug comment new <id> -m "%s"\n' "$p_header"
+            printf 'OP: git bug bug label new <id> %s\n' "$p_label"
+        done <"$phases_file"
+        return 0
+    fi
+
+    # Already imported → idempotent return.
+    if [[ -n "$existing_id" ]]; then
+        printf '%s\n' "$existing_id"
+        return 0
+    fi
+
+    # Pre-lock preparation: parse all phase records and validate labels, write
+    # per-phase comment files (body) and label files so file I/O never runs
+    # inside the critical section.
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+    # shellcheck disable=SC2064  # variables intentionally expanded now to capture current values
+    trap "rm -rf '$tmp_dir'" EXIT
+    local phase_count=0
+
+    while IFS= read -r line; do
+        [[ -n "$line" ]] || continue
+        local p_node p_state p_deps p_label p_header
+        p_node="$(printf '%s' "$line" | awk '{print $1}')"
+        p_state="$(printf '%s' "$line" | awk '{print $2}')"
+        p_deps="$(printf '%s' "$line" | awk '{print $3}')"
+        # Validate both label and header grammar before the lock.
+        p_label="$(/opt/homebrew/bin/bash "$LABELS" emit phase "$p_node" "$p_state")" || {
+            rm -rf "$tmp_dir"
+            die "import: bad phase state '$p_state' for node '$p_node'"
+        }
+        p_header="$(/opt/homebrew/bin/bash "$LABELS" header "$p_node" "$p_deps")" || {
+            rm -rf "$tmp_dir"
+            die "import: bad node/deps grammar for node '$p_node'"
+        }
+        # Write body file (comment content) and label file for this phase.
+        printf '%s\n' "$p_header" >"$tmp_dir/phase-${phase_count}.txt"
+        printf '%s\n' "$p_label" >"$tmp_dir/phase-${phase_count}-label.txt"
+        phase_count=$((phase_count + 1))
+    done <"$phases_file"
+
+    # Single lock acquisition: bug new + plan labels + all phase ops.
+    # The id is communicated out via a temp file because with_gitbug_lock
+    # discards stdout (captures it as /dev/null for the retry loop).
+    local id_file
+    id_file="$tmp_dir/new-id.txt"
+    with_gitbug_lock _cmd_import_body \
+        "$slug" "$title" "$kind_label" "$slug_label" "$type_label" "$release_label" \
+        "$tmp_dir" "$phase_count" "$id_file" "${body_file:-}" || {
+        rm -rf "$tmp_dir"
+        die "import: batch import under lock failed"
+    }
+
+    local new_id
+    new_id="$(cat "$id_file" 2>/dev/null || true)"
+    rm -rf "$tmp_dir"
+    [[ -n "$new_id" ]] || die "import: batch import did not return a bug id"
+    printf '%s\n' "$new_id"
+}
+
+# _cmd_import_body <slug> <title> <kind_label> <slug_label> <type_label> <release_label>
+#                  <tmp_dir> <phase_count> <id_file> [<body_file>]
+# Runs INSIDE with_gitbug_lock — all git-bug mutations for one plan in one CS.
+# Phase body files:  <tmp_dir>/phase-N.txt
+# Phase label files: <tmp_dir>/phase-N-label.txt
+# (Both written by cmd_import before the lock; pure file reads inside the lock.)
+# The new bug id is written to <id_file> (caller reads it after lock release,
+# since with_gitbug_lock discards this function's stdout).
+# Optional <body_file>: when non-empty, used as the create-message body instead
+# of the fallback "Imported plan: <slug>" so callers can pass plan preamble content.
+_cmd_import_body() {
+    local slug="$1" title="$2" kind_label="$3" slug_label="$4" type_label="$5" release_label="$6"
+    local tmp_dir="$7" phase_count="$8" id_file="$9" body_file="${10:-}"
+
+    # Build the create-message: use body_file content when provided; otherwise
+    # fall back to a minimal import provenance message.
+    # Note: git bug bug new --non-interactive with -F sets the title, not the body;
+    # body must be passed via -m.
+    local short_id id create_msg
+    if [[ -n "$body_file" && -f "$body_file" ]]; then
+        create_msg="$(cat "$body_file")"
+    else
+        create_msg="Imported plan: $slug"
+    fi
+    short_id="$(git bug bug new --non-interactive -t "$title" -m "$create_msg" |
+        head -n1 | awk '{print $1}')"
+    [[ -n "$short_id" ]] || return 1
+    id="$(git bug bug show "$short_id" --format json | jq -r '.id')"
+    [[ -n "$id" ]] || return 1
+
+    # Write full id to file for caller to read after lock release.
+    printf '%s\n' "$id" >"$id_file"
+
+    # Stamp the four discriminator labels.
+    git bug bug label new "$id" \
+        "$kind_label" "$slug_label" "$type_label" "$release_label" || return 1
+
+    # Add each phase: comment body + status label.
+    local i
+    for ((i = 0; i < phase_count; i++)); do
+        local body_file label_file p_label
+        body_file="$tmp_dir/phase-${i}.txt"
+        label_file="$tmp_dir/phase-${i}-label.txt"
+        [[ -f "$body_file" && -f "$label_file" ]] || return 1
+        git bug bug comment new "$id" -F "$body_file" || return 1
+        p_label="$(cat "$label_file")"
+        git bug bug label new "$id" "$p_label" || return 1
+    done
 }
 
 # --- phase-add --------------------------------------------------------------
@@ -398,19 +589,21 @@ main() {
     shift || true
     # new / phase-add / phase-status / finish-land: multi-CLI RMW under one outer
     # with_store_lock (atomic-multi, D5). land manages its own short locks so
-    # tag-release (network) never runs under the flock.
+    # tag-release (network) never runs under the flock. import manages its own
+    # single with_gitbug_lock internally (all ops batched, no outer store lock).
     case "$sub" in
         new) with_store_lock cmd_new "$@" ;;
         phase-add) with_store_lock cmd_phase_add "$@" ;;
         phase-status) with_store_lock cmd_phase_status "$@" ;;
         land) cmd_land "$@" ;;
         finish-land) with_store_lock cmd_finish_land "$@" ;;
+        import) cmd_import "$@" ;;
         "" | -h | --help)
             sed -n '2,70p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
         *)
-            die "unknown subcommand '$sub' (expected: new|phase-add|phase-status|land|finish-land)"
+            die "unknown subcommand '$sub' (expected: new|phase-add|phase-status|land|finish-land|import)"
             ;;
     esac
 }

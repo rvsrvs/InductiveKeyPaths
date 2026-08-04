@@ -535,3 +535,47 @@ MD
     [ "$status" -ne 0 ]
     [[ "$output" == *"PLAN $SLUG: MISMATCH"* ]]
 }
+
+# =========================================================================
+# Phase 2: progress output, temp-file cleanup, and delegation via issue-create.sh
+# =========================================================================
+
+@test "import emits [plan-import] progress line per plan (Phase 2)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    run "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[plan-import] Imported $SLUG"* ]]
+}
+
+@test "import temp files are absent after a successful import (Phase 2 cleanup)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    before="$(find "${TMPDIR:-/tmp}" -maxdepth 1 \( -name 'issue-create-phases-*' -o -name 'issue-create-body-*' \) 2>/dev/null | wc -l | tr -d ' ')"
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null 2>/dev/null
+    after="$(find "${TMPDIR:-/tmp}" -maxdepth 1 \( -name 'issue-create-phases-*' -o -name 'issue-create-body-*' \) 2>/dev/null | wc -l | tr -d ' ')"
+    teardown_repo
+    [ "$after" -eq "$before" ]
+}
+
+@test "import via issue-create.sh produces same plan-bug labels as direct import (Phase 2 delegation)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
+    labels="$(labels_of "$id")"
+    teardown_repo
+    # issue-create.sh --kind plan delegates to plan-bug.sh import which must stamp
+    # all four discriminator labels (same contract as Phase 1 cmd_import).
+    [ -n "$id" ]
+    [[ "$labels" == *"kind:plan"* ]]
+    [[ "$labels" == *"slug:$SLUG"* ]]
+    [[ "$labels" == *"type:tooling"* ]]
+    [[ "$labels" == *"release:patch"* ]]
+    [[ "$labels" == *"phase/phase-0:complete"* ]]
+    [[ "$labels" == *"phase/phase-1:in-progress"* ]]
+    [[ "$labels" == *"phase/phase-2:not-started"* ]]
+}

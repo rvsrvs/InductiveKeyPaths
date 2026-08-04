@@ -1,0 +1,142 @@
+#!/opt/homebrew/bin/bash
+# when: you need to create a new kind:bug or kind:plan entry in the git-bug store — always
+#   use this script instead of calling file-bug.sh or plan-bug.sh directly for creation.
+# usage: issue-create.sh --kind bug  --title <title> [--label <k>]... [--priority <p>]
+#        issue-create.sh --kind plan --slug <slug> --phases-file <path>
+#                        --release <kind> --type <type>
+# approved: yes
+#
+# Canonical create path for both kind:bug and kind:plan (Decision D1, Phase 2).
+#
+# For kind:bug: delegates to log-bug/scripts/file-bug.sh unchanged — no new
+#   git-bug logic here; file-bug.sh owns the locked create + label stamp.
+#
+# For kind:plan: calls plan-bug.sh import which batches all CRDT ops under one
+#   with_gitbug_lock acquisition (Decision D2, Phase 1).
+#
+# Agents must NOT call file-bug.sh or plan-bug.sh directly for creation.
+# This script is the single documented entry point.
+
+set -euo pipefail
+
+# Resolve sibling scripts relative to this script's own location so the paths
+# remain correct regardless of which git repo is the CWD (important: the bats
+# hermetic test repos do not contain .claude/).  issue-create.sh lives at:
+#   .claude/skills/issue-create/scripts/issue-create.sh
+# file-bug.sh lives at:
+#   .claude/skills/log-bug/scripts/file-bug.sh          (../../log-bug/scripts)
+# plan-bug.sh lives at:
+#   .claude/scripts/plan-bug.sh                         (../../../scripts)
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+FILE_BUG="$DIR/../../log-bug/scripts/file-bug.sh"
+PLAN_BUG="$DIR/../../../scripts/plan-bug.sh"
+
+die() {
+    echo "Error: $1" >&2
+    exit 1
+}
+
+KIND=""
+# kind:bug args
+TITLE=""
+LABELS_EXTRA=()
+PRIORITY=""
+# kind:plan args
+SLUG=""
+PLAN_TITLE=""
+PHASES_FILE=""
+RELEASE=""
+TYPE=""
+BODY_FILE=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --kind)
+            KIND="${2:?}"
+            shift 2
+            ;;
+        --title)
+            TITLE="${2:?}"
+            shift 2
+            ;;
+        --label)
+            LABELS_EXTRA+=("${2:?}")
+            shift 2
+            ;;
+        --priority)
+            PRIORITY="${2:?}"
+            shift 2
+            ;;
+        --slug)
+            SLUG="${2:?}"
+            shift 2
+            ;;
+        --plan-title)
+            PLAN_TITLE="${2:?}"
+            shift 2
+            ;;
+        --phases-file)
+            PHASES_FILE="${2:?}"
+            shift 2
+            ;;
+        --release)
+            RELEASE="${2:?}"
+            shift 2
+            ;;
+        --type)
+            TYPE="${2:?}"
+            shift 2
+            ;;
+        --body-file)
+            BODY_FILE="${2:?}"
+            shift 2
+            ;;
+        -h | --help)
+            sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            die "unknown argument: $1"
+            ;;
+    esac
+done
+
+[[ -n "$KIND" ]] || die "--kind is required (bug or plan)"
+
+case "$KIND" in
+    bug)
+        [[ -n "$TITLE" ]] || die "--kind bug requires --title"
+        [[ -f "$FILE_BUG" ]] || die "file-bug.sh not found at '$FILE_BUG'"
+
+        # Build the file-bug.sh argument list.
+        file_bug_args=(--title "$TITLE" --body "$TITLE")
+        for lab in "${LABELS_EXTRA[@]+"${LABELS_EXTRA[@]}"}"; do
+            [[ -n "$lab" ]] && file_bug_args+=(--label "$lab")
+        done
+        if [[ -n "$PRIORITY" ]]; then
+            file_bug_args+=(--label "priority:$PRIORITY")
+        fi
+
+        /opt/homebrew/bin/bash "$FILE_BUG" "${file_bug_args[@]}"
+        ;;
+
+    plan)
+        [[ -n "$SLUG" ]] || die "--kind plan requires --slug"
+        [[ -n "$PHASES_FILE" ]] || die "--kind plan requires --phases-file"
+        [[ -n "$RELEASE" ]] || die "--kind plan requires --release"
+        [[ -n "$TYPE" ]] || die "--kind plan requires --type"
+        [[ -f "$PLAN_BUG" ]] || die "plan-bug.sh not found at '$PLAN_BUG'"
+
+        plan_import_args=(--slug "$SLUG" --phases-file "$PHASES_FILE"
+            --release "$RELEASE" --type "$TYPE")
+        [[ -z "$PLAN_TITLE" ]] || plan_import_args+=(--title "$PLAN_TITLE")
+        [[ -z "$BODY_FILE" ]] || plan_import_args+=(--body-file "$BODY_FILE")
+
+        /opt/homebrew/bin/bash "$PLAN_BUG" import "${plan_import_args[@]}"
+        ;;
+
+    *)
+        die "unknown --kind '$KIND' (expected: bug or plan)"
+        ;;
+esac

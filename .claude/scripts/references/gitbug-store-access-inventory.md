@@ -17,7 +17,12 @@ handle result outside lock. Multi-write units that must stay atomic are marked
 | Budget gate (hold/wait p95) | `/opt/homebrew/bin/bash .claude/scripts/check-gitbug-cs-budget.sh` |
 | Score existing JSONL | `check-gitbug-cs-budget.sh --jsonl PATH --skip-bench` |
 
-Env ceilings: `GITBUG_CS_HOLD_P95_MAX_MS` (default 2000), `GITBUG_CS_WAIT_P95_MAX_MS` (default 200).
+Env ceilings: `GITBUG_CS_HOLD_P95_MAX_MS` (default **500**, updated 2026-08-03: 5× measured p95=98ms), `GITBUG_CS_WAIT_P95_MAX_MS` (default 200).
+
+**Canonical agent-facing create path (updated 2026-08-03):** `issue-create.sh` is the single
+documented entry point for both `kind:bug` and `kind:plan` creation. Agents must not call
+`file-bug.sh` or `plan-bug.sh` directly for creation. `plan-import.sh` delegates store writes
+via `issue-create.sh --kind plan` (replaces old `plan-bug.sh cmd_new + cmd_phase_add × N` loop).
 
 ## Scan recipe (re-run to verify coverage)
 
@@ -68,6 +73,9 @@ Scan date: 2026-08-02. Hooks: **no hits**.
 | `skills/gh-pr-merge/scripts/plan-final-tag.sh` | landed stamp / release read | show + label | per-op | 1 | ok | none | Locked show/label |
 | `skills/log-bug/scripts/file-bug.sh` | `_do_file` | new + label | outer-cmd + with_gitbug_lock | 2 | ok | done | Phase 3: locked create/label; skill points here |
 | `skills/log-bug/SKILL.md` | Execution block | via file-bug.sh | via-other-script | — | ok | done | No bare `git bug` recipe |
+| `skills/issue-create/scripts/issue-create.sh` | main | via file-bug.sh or plan-bug.sh import | via-other-script | — | ok | none | **Canonical agent-facing create path** (D1, 2026-08-03); delegates to file-bug.sh (bug) or plan-bug.sh import (plan); no direct store access |
+| `skills/issue-review/scripts/issue-review.sh` | `--label-add`, `--label-rm`, `--comment`, `--close` | label/comment/close | per-op via with_gitbug_lock | ≤2 | ok | done | One-mutation-per-call (D7); --close is mutually exclusive with all other mutations |
+| `skills/issue-review/scripts/issue-review.sh` | `--show` (default) | bug show | per-op | 1 | ok | none | Single locked read |
 
 ## Seed-table completeness (plan seed vs scan)
 
@@ -87,6 +95,8 @@ Scan date: 2026-08-02. Hooks: **no hits**.
 | `plan-index.sh` | yes (`skills/plan-archive/…`) |
 | `log-bug` / `file-bug.sh` | yes (locked helper + skill) |
 | `bench-gitbug-cs.sh` | yes |
+| `issue-create.sh` | yes (canonical agent create path, via-other-script) |
+| `issue-review.sh` | yes (per-op locked mutations, D7) |
 
 ## Phase 3 Must-fix list (bypasses) — resolved
 
