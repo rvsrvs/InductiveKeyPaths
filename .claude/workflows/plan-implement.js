@@ -173,7 +173,16 @@ if (!ledger || !planData) {
 // Agents sometimes return plan-qualified IDs like "2.12/1" instead of bare
 // ordinals like "1". Strip any "plan/" prefix so ledger and plan IDs compare
 // on equal footing, regardless of how the agent chose to format them.
-const normalizeId = id => (id && id.includes('/')) ? id.split('/').pop() : (id || '')
+// Also strip the "phase-" prefix emitted by date-slug plans whose headers use
+// the form "## Phase `phase-N`" — normalizes "phase-0" → "0" so both the
+// ledger agent and the phases agent produce matching ordinals, and the
+// commit-verify check looks for "Phase 0" rather than "Phase phase-0".
+const normalizeId = id => {
+  if (!id) return ''
+  if (id.includes('/')) id = id.split('/').pop()
+  const m = id.match(/^phase-(.+)$/)
+  return m ? m[1] : id
+}
 const completedSet = new Set(ledger.completedPhases.map(normalizeId))
 const phases = planData.phases.map(p => ({ ...p, id: normalizeId(p.id) }))
 

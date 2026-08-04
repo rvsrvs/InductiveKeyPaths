@@ -8,8 +8,8 @@
 # (Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit, Phase 2).
 #
 # Defaults (env-overridable; := does not clobber inherited env):
-#   GITBUG_CS_HOLD_P95_MAX_MS=2000
-#   GITBUG_CS_WAIT_P95_MAX_MS=200   # idle / low contention
+#   GITBUG_CS_HOLD_P95_MAX_MS=500   # p95=98ms measured; 500ms = 5× headroom
+#   GITBUG_CS_WAIT_P95_MAX_MS=200   # 200ms correct for single-user/low-contention baseline
 #
 # Modes:
 #   --jsonl PATH   — score existing CS JSONL (from GITBUG_CS_TRACE_FILE)
@@ -21,8 +21,8 @@
 set -euo pipefail
 
 readonly PROG_NAME="check-gitbug-cs-budget"
-: "${GITBUG_CS_HOLD_P95_MAX_MS:=2000}"
-: "${GITBUG_CS_WAIT_P95_MAX_MS:=200}"
+: "${GITBUG_CS_HOLD_P95_MAX_MS:=500}" # p95=98ms measured; 500ms = 5× headroom
+: "${GITBUG_CS_WAIT_P95_MAX_MS:=200}" # 200ms correct for single-user/low-contention baseline
 
 JSONL=""
 ITERS=10
@@ -33,34 +33,34 @@ usage() {
 usage: check-gitbug-cs-budget.sh [--jsonl PATH] [--iters N] [--skip-bench]
 
 Gate CS hold_ms/wait_ms p95 against GITBUG_CS_HOLD_P95_MAX_MS /
-GITBUG_CS_WAIT_P95_MAX_MS (defaults 2000 / 200). On-demand + PR checklist —
+GITBUG_CS_WAIT_P95_MAX_MS (defaults 500 / 200). On-demand + PR checklist —
 not mandatory on every git-commit (design bug 8dff2fd).
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --jsonl)
-            JSONL="${2:?}"
-            shift 2
-            ;;
-        --iters)
-            ITERS="${2:?}"
-            shift 2
-            ;;
-        --skip-bench)
-            SKIP_BENCH=1
-            shift
-            ;;
-        -h | --help)
-            usage
-            exit 0
-            ;;
-        *)
-            echo "${PROG_NAME}: unknown argument: $1" >&2
-            usage
-            exit 1
-            ;;
+    --jsonl)
+        JSONL="${2:?}"
+        shift 2
+        ;;
+    --iters)
+        ITERS="${2:?}"
+        shift 2
+        ;;
+    --skip-bench)
+        SKIP_BENCH=1
+        shift
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    *)
+        echo "${PROG_NAME}: unknown argument: $1" >&2
+        usage
+        exit 1
+        ;;
     esac
 done
 

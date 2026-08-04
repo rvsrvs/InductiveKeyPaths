@@ -58,8 +58,8 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly LABELS="$DIR/plan-labels.sh"
-readonly PLANBUG="$DIR/plan-bug.sh"
 readonly PROJECT="$DIR/plan-project.sh"
+readonly ISSUE_CREATE="$DIR/../skills/issue-create/scripts/issue-create.sh"
 
 die() {
     echo "Error: $1" >&2
@@ -277,25 +277,17 @@ import_one() {
         return 0
     fi
 
-    # Idempotent per slug: an already-imported plan is a no-op.
-    local id preamble
-    id="$(existing_plan_id "$slug")"
-    if [[ -z "$id" ]]; then
-        # Create-message body = pre-phase authoring preamble (Overview, Decision
-        # Log, …) so the projector can re-emit it. Fall back to an import provenance
-        # line when the file has no preamble (degenerate fixture).
-        preamble="$(plan_preamble "$file")"
-        if [[ -z "${preamble//[[:space:]]/}" ]]; then
-            preamble="Imported from $file"
-        fi
-        id="$(/opt/homebrew/bin/bash "$PLANBUG" new --slug "$slug" --title "$title" \
-            --type "$type" --release "$release" --body "$preamble")"
-    fi
-    [[ -n "$id" ]] || die "import: could not create/find plan-bug for '$slug'"
+    # Build temp files: phases-file (one line per phase) and body-file (preamble).
+    # Both use process-scoped names and are cleaned up by an EXIT trap so they are
+    # removed on any exit path.
+    local phases_tmp body_tmp
+    phases_tmp="${TMPDIR:-/tmp}/issue-create-phases-$$"
+    body_tmp="${TMPDIR:-/tmp}/issue-create-body-$$"
+    # shellcheck disable=SC2064  # variables intentionally expanded now to capture current values
+    trap "rm -f '$phases_tmp' '$body_tmp'" EXIT
+    : >"$phases_tmp"
 
-    # One phase-comment per `## Phase N`, linear deps (each on the previous), then
-    # the checklist-derived status. phase-add and phase-status are both idempotent,
-    # so a partially-applied import is safe to re-run.
+    # Phases-file: one line per `## Phase N` section.
     local n node prev="" block state
     while IFS= read -r n; do
         [[ -n "$n" ]] || continue
@@ -303,13 +295,38 @@ import_one() {
         block="$(phase_block "$file" "$n")"
         state="$(checklist_state "$block")"
         if [[ -n "$prev" ]]; then
-            /opt/homebrew/bin/bash "$PLANBUG" phase-add --plan "$id" --node "$node" --deps "$prev" --body "$block"
+            printf '%s %s %s\n' "$node" "$state" "$prev" >>"$phases_tmp"
         else
-            /opt/homebrew/bin/bash "$PLANBUG" phase-add --plan "$id" --node "$node" --body "$block"
+            printf '%s %s\n' "$node" "$state" >>"$phases_tmp"
         fi
-        /opt/homebrew/bin/bash "$PLANBUG" phase-status --plan "$id" --node "$node" --state "$state"
         prev="$node"
     done < <(phase_numbers "$file")
+
+    # Body-file: pre-phase preamble so plan-bug.sh import stores it as the
+    # create-message body and plan-project.sh can re-emit it in the projection.
+    local preamble
+    preamble="$(plan_preamble "$file")"
+    if [[ -z "${preamble//[[:space:]]/}" ]]; then
+        preamble="Imported from $file"
+    fi
+    printf '%s' "$preamble" >"$body_tmp"
+
+    # Delegate store writes through the canonical create path (Decision D1).
+    # issue-create.sh --kind plan calls plan-bug.sh import which batches all CRDT
+    # ops under one with_gitbug_lock (Decision D2). Idempotent per slug: if a bug
+    # with slug:<slug> already exists, plan-bug.sh import returns its id immediately.
+    local id
+    [[ -f "$ISSUE_CREATE" ]] || die "import: issue-create.sh not found at '$ISSUE_CREATE'"
+    id="$(/opt/homebrew/bin/bash "$ISSUE_CREATE" --kind plan \
+        --slug "$slug" \
+        --plan-title "$title" \
+        --phases-file "$phases_tmp" \
+        --release "$release" \
+        --type "$type" \
+        --body-file "$body_tmp")"
+    [[ -n "$id" ]] || die "import: could not create/find plan-bug for '$slug'"
+    rm -f "$phases_tmp" "$body_tmp"
+    trap - EXIT
 
     # Shipped plans carry a concrete Landed: version — stamp it so the projected
     # INDEX row shows the same version/tag the file recorded.
@@ -318,6 +335,7 @@ import_one() {
         landed_label="$(/opt/homebrew/bin/bash "$LABELS" emit landed "$landed")"
         with_store_lock git bug bug label new "$id" "$landed_label" >/dev/null 2>&1 || true
     fi
+    echo "[plan-import] Imported $slug" >&2
     printf '%s\n' "$id"
 }
 

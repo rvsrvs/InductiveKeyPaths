@@ -1,5 +1,156 @@
 # Changelog
 
+## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 7] — 2026-08-03
+
+### Context
+
+**Plan series:** Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation (see plan overview).
+**Phase goal:** Create the plan-final commit on `wt/slot3`; no annotated release tag (assigned at land).
+
+### Notes
+
+- Working tree confirmed clean; all prior phase work committed (Phases 0–6).
+- No files staged or modified in this phase — the phase is a final commit gate only.
+- No annotated release tag created on this branch; `plan-tag-on-merge.sh` stamps the version on the master merge commit.
+
+### Build
+
+- No Swift source or Package.swift changes in this plan; build gate N/A for Phase 7
+
+---
+
+## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 6] — 2026-08-03
+
+### Context
+
+**Plan series:** Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation (see plan overview).
+**Phase goal:** Update project metadata, run skill-creator quality pass for new skills, and record CHANGELOG entries for all phases.
+
+### Changed
+
+- `.claude/PROJECT.md` — added `issue-create`, `issue-triage`, `issue-review` to the skill inventory section with Decision references; added plan `2026-08-03-git-bug-import-batching-and-issue-skill-foundation` summary block documenting the canonical `issue-create.sh` create boundary and the `plan-import.sh` delegation change; updated store-access inventory pointer paragraph
+- `.claude/scripts/references/gitbug-store-access-inventory.md` — updated env ceiling note to reflect `GITBUG_CS_HOLD_P95_MAX_MS=500` (measured 2026-08-03); added canonical agent-facing create path note for `issue-create.sh`; added inventory rows for `issue-create.sh` and `issue-review.sh`; updated seed-table completeness section
+- `.claude/skills/issue-triage/SKILL.md` — description trimmed to WHEN-only (removed "it enumerates open bugs and produces a P0–P3 classified priority report" capability tail per SDO rule)
+- `.claude/skills/issue-review/SKILL.md` — description trimmed to WHEN-only (removed "one mutation per call" mechanism tail per SDO rule)
+- `CHANGELOG.md` — added Phase 6 entry (this entry) plus backfilled Phase 3 and Phase 4 entries; updated overall-progress table row for this plan
+
+### Notes
+
+- CLAUDE.md: no `issue-create.sh` API pointer needed — CLAUDE.md delegates skill documentation to PROJECT.md, which was updated. CLAUDE.md is 84 lines, well under the 100-line map ceiling.
+- `docs/specs/2026-08-03-git-bug-import-batching-and-issue-skill-foundation-design.md` verified committed and reachable; no edits made.
+- Skill descriptions for `issue-create`, `issue-triage`, `issue-review` are WHEN-only, third person, under 500 chars.
+
+### Build
+
+- No Swift source or Package.swift changes in this plan; build gate N/A for Phase 6
+
+---
+
+## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 5] — 2026-08-03
+
+### Context
+
+**Plan series:** Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation (see plan overview).
+**Phase goal:** Create `issue-review.sh` and the `issue-review` skill for showing, annotating, and closing individual bugs.
+
+### Added
+
+- `.claude/skills/issue-review/scripts/issue-review.sh` — five-operation script for the git-bug issue review lifecycle: show (locked read), label-add, label-rm, comment, close; all mutations routed through `with_gitbug_lock`; `--close` is mutually exclusive with all other mutation flags (Decision D7); `git bug bug label rm` syntax verified against git-bug 0.10.1
+- `.claude/skills/issue-review/SKILL.md` — documents all five operations with independently-runnable example invocations; stale-bleve verification note (use `plan-bug-enumerate.sh` refs path after `--close`, not `git bug ls`); links to `issue-create` and `issue-triage`
+
+### Build
+
+- No Swift source or Package.swift changes in this plan; build gate N/A for Phase 5
+
+---
+
+## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 4] — 2026-08-03
+
+### Context
+
+**Plan series:** Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation (see plan overview).
+**Phase goal:** Create the `issue-triage` skill that enumerates open bugs, dispatches parallel agent analysis for severity classification, and returns a structured priority report.
+
+### Added
+
+- `.claude/skills/issue-triage/SKILL.md` — when-to-use conditions (session start, post-land, prioritization requests); max-open-bugs advisory (> 50 bugs); dispatch shape (enumerate via `plan-bug-enumerate.sh --kind bug`, parallel agent sweep, synthesize Markdown report); P0–P3 severity signal table; output format template; links to `issue-create` and `issue-review`
+
+### Notes
+
+- No deterministic script for classification — agent dispatch is the implementation per Decision D3 (judgment-intensive classification not scriptable)
+
+### Build
+
+- No Swift source or Package.swift changes in this plan; build gate N/A for Phase 4
+
+---
+
+## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 3] — 2026-08-03
+
+### Context
+
+**Plan series:** Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation (see plan overview).
+**Phase goal:** Tighten the hold_ms CS budget ceiling to 500ms based on measured data, close three design-question bugs, and re-confirm three bugs as accepted residuals.
+
+### Changed
+
+- `.claude/scripts/check-gitbug-cs-budget.sh` — `GITBUG_CS_HOLD_P95_MAX_MS` default updated from 2000 to 500; comment added: `# p95=98ms measured; 500ms = 5× headroom` (Decision D4); `GITBUG_CS_WAIT_P95_MAX_MS` default confirmed 200 with comment `# 200ms correct for single-user/low-contention baseline` (Decision D5)
+
+### Notes
+
+- Bugs `2cb3dcc`, `8dff2fd`, `c67c8ea` closed in git-bug store (answers implemented/documented)
+- Bugs `420568c`, `251d036`, `aecd3af` re-confirmed as accepted residuals with explanatory comments in git-bug store
+
+### Build
+
+- No Swift source or Package.swift changes in this plan; build gate N/A for Phase 3
+
+---
+
+## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 2] — 2026-08-03
+
+### Context
+
+**Plan series:** Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation (see plan overview).
+**Phase goal:** Introduce `issue-create.sh` as the canonical create path for both `kind:bug` and `kind:plan`, update `plan-import.sh` to delegate store writes through it, add per-plan progress output, and update `plan-import.bats` to cover the new delegate.
+
+### Added
+
+- `.claude/skills/issue-create/scripts/issue-create.sh` — canonical create path for both `kind:bug` (delegates to `file-bug.sh`) and `kind:plan` (delegates to `plan-bug.sh import`); resolves sibling scripts relative to its own location; accepts `--kind`, `--title`/`--body`/`--label`/`--priority` (bug), `--slug`/`--plan-title`/`--phases-file`/`--release`/`--type`/`--body-file` (plan)
+- `.claude/skills/issue-create/SKILL.md` — documents both create forms with examples; states the invariant "never call `file-bug.sh` or `plan-bug.sh` directly for creation"; links to `issue-triage` and `issue-review` as companion skills
+
+### Changed
+
+- `.claude/scripts/plan-bug.sh` — `cmd_import`: added `--title` and `--body-file` optional args so callers can supply the plan's human-readable title and preamble content; `_cmd_import_body`: accepts title + body_file args, uses title for the bug's git-bug title, reads body_file content and passes as `-m` (git-bug 0.10.1 `--non-interactive -F` does not set message body; workaround uses `-m "$(cat file)"`)
+- `.claude/scripts/plan-import.sh` — `import_one`: replaced `plan-bug.sh cmd_new` + `plan-bug.sh cmd_phase_add × N` calls with a single `issue-create.sh --kind plan` delegation; writes phases-file and preamble body-file to `$TMPDIR/issue-create-{phases,body}-$$` with EXIT trap cleanup; adds `echo "[plan-import] Imported $slug"` progress line to stderr; removes now-unused `PLANBUG` constant
+- `.claude/scripts/tests/plan-import.bats` — added three Phase 2 tests: progress echo present, temp files absent after clean import, delegation via issue-create.sh produces correct plan-bug labels; all 28 tests pass
+
+### Build
+
+- No Swift source or Package.swift changes in this plan; build gate N/A for Phase 2
+
+---
+
+## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 1] — 2026-08-03
+
+### Context
+
+**Plan series:** Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation (see plan overview).
+**Phase goal:** Add `cmd_import` to `plan-bug.sh` to batch all CRDT ops for one plan under a single `with_gitbug_lock` acquisition, with bats coverage.
+
+### Added
+
+- `.claude/scripts/plan-bug.sh` — `cmd_import` subcommand: parses `--slug`, `--release`, `--type`, `--phases-file`, `--dry-run`; validates all labels before the lock; idempotency check outside the lock; batches `bug new + plan labels + N × (phase comment + phase label)` under one `with_gitbug_lock` hold (Decision D2); writes the new bug id to a temp file for the caller to read after lock release (avoids `with_gitbug_lock` stdout-discard)
+- `.claude/scripts/plan-bug.sh` — `_cmd_import_body` helper: runs inside `with_gitbug_lock`; resolves short id to full id via `git bug bug show` for consistent return format
+- `.claude/scripts/tests/plan-bug-cmd-import.bats` — four test case groups: argument guards (6 tests), `--dry-run` output (2 tests), idempotent re-import (1 test), phase-state round-trip (4 tests), lock-release (1 test); all 14 pass
+- `.claude/scripts/tests/run-tests.sh` — registered `plan-bug-cmd-import.bats` in the aggregator
+
+### Build
+
+- No Swift source or Package.swift changes in this plan; build gate N/A for Phase 1
+
+---
+
 ## [Plan 2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification — Phase 6] — 2026-08-02
 
 ### Context
@@ -1558,6 +1709,20 @@ acknowledge already-done/closed bugs, record the review gate.
 - **Pre-migration store baseline (recorded from an authoritative `git bug bug --format json` dump).** Plan files in `plans/` (excluding `INDEX.md`): **32** (this count includes this plan file and one non-landed draft, `PlanBorrowedWitnessUpgrades-DRAFT.md`; the plan text says "~30"). `KIND_PLAN_COUNT` = **2** — matching the plan's stated expectation. The two ignited `kind:plan` bugs are `slug:2026-07-09-prism-protocol-layer` (bug `ed658e6`, `landed:0.1.0`) and `slug:2026-07-28-plans-as-a-git-bug-backed-crdt-dag` (bug `9bd3163`, `landed:0.3.9`). Every other plan resolves `SOURCE=file`. This is the fixed baseline the Phase 5 hard bar ("all plans `SOURCE=gitbug`") is measured against.
 - **Plan file + INDEX row were already committed** at `0e7670b` (the plan-review registration commit), so Phase 0's Step 2 was already satisfied; the working tree was clean at phase start and no plan/INDEX file change was needed for this phase beyond the checklist projection.
 - **Deadlock observed at baseline capture (feeds `aa5d54f`/`809dfaf`).** A raw `git bug bug --format json` in a fresh process returns reliably (~111 KB, exit 0), but running the same read wrapped in `with_store_lock` — and every `plan-resolve.sh <label>` invocation — wedged with no CPU and no output until killed/timed-out (exit 124 at 40 s, even with zero concurrency). This is exactly the git-bug 0.10.1 read-path deadlock the store-lock discipline (Phase 1) and the chunk+timeout+resume workaround (Phase 3) exist to tame; the baseline was therefore captured from the direct fresh-process JSON dump, which the plan (D3) endorses as the reliable read unit.
+
+## [Plan 2026-08-03-git-bug-import-batching-and-issue-skill-foundation — Phase 0] — 2026-08-03
+
+### Context
+
+**Plan series:** Plan `2026-08-03-git-bug-import-batching-and-issue-skill-foundation` (git-bug Import Batching and Issue Skill Foundation).
+**Phase goal:** Confirm a clean working tree on `wt/slot3` and verify no uncommitted prior-session work is present before beginning implementation.
+
+### Notes
+
+- Working tree confirmed clean; branch `wt/slot3` verified and rebased onto `origin/master`.
+- Pre-change bench baseline captured: wait_ms p50=3ms p95=3ms, hold_ms p50=78ms p95=79ms (consistent with design doc p95=98ms; quiet machine).
+- No stash from prior failed attempt found.
+- No files modified in this phase.
 
 ## [Unreleased]
 
@@ -6956,6 +7121,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-07-30-plan-tracking-store-health-and-shell-safety-hardening` | assigned at land (patch) | Plan-tracking store health and shell-safety hardening | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan `2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit` | assigned at land (patch) | git-bug CS performance analysis and store-access audit | In progress (Phases 0–5 complete; Phase 6 land pending) |
 | Plan `2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification` | assigned at land (patch) | @GADT Macro Completion: `.copyable` Witness + Borrowed Peel Unification | In progress (Phases 0–6 complete; Phase 7 land pending) |
+| Plan `2026-08-03-git-bug-import-batching-and-issue-skill-foundation` | assigned at land (patch) | git-bug Import Batching and Issue Skill Foundation | Complete (Phases 0–7 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
