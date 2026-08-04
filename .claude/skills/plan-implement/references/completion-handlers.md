@@ -12,7 +12,7 @@ Do not proceed.
 ## `AGENT_ERROR`
 
 Report which phase's subagent returned null (available in the return value's `phase`
-field). Then call `AskUserQuestion` with:
+field). Then call `AskUserQuestion` (a built-in Claude Code primitive that prompts the user to choose from labelled options) with:
 
 - **Retry** — "Re-run `/plan-implement PLAN`; the ledger will skip phases already committed."
 - **Abort** — "Stop here. Investigate the failure and restart manually."
@@ -28,8 +28,9 @@ A phase-review check blocked the phase:
    context exhaustion mid-phase, a build failure that consumed the agent's budget, or an
    incomplete Step 13).
 
-2. Dispatch a Scout subagent via the `Agent` tool. Substitute the actual phase number
-   for `[N]` and the plan file name for `PlanN.md`:
+2. Dispatch a Scout subagent via the `Agent` tool. Before dispatching, substitute the
+   actual phase number (from the `phase` field of the status object) for every occurrence
+   of `[N]`, and the plan file name for `PlanN.md`:
 
    > "Read:
    > 1. `git log --oneline -5`
@@ -51,8 +52,8 @@ A phase-review check blocked the phase:
      from this phase (ledger will skip prior phases)."
    - **Override (warning-only findings)** — "The finding is a false positive. Mark Phase [N]
      complete in the ledger manually, then re-run."
-     *(Offer only when ALL blocking findings are cleared — i.e. every remaining finding is
-     a warning.)*
+     *(Offer this option only when ALL blocking findings have been cleared — i.e. every
+     remaining finding is a warning.)*
    - **Abort** — "Stop here. Investigate and restart manually."
 
 ## `COMPLETE`
@@ -75,7 +76,7 @@ the plan's final "Commit & Tag" phase:
 
 **If `isFinalPhase` is true:**
 
-  Run the master-safe PR preparation (see `references/land-prep.md` for what it does and
+  Run the master-safe PR preparation (see `land-prep.md` for what it does and
   the stop-message template):
 
   ```bash
@@ -96,7 +97,7 @@ the plan's final "Commit & Tag" phase:
   Fix any Must-fix violations (re-run `plan-land-prep.sh` if needed, re-push, then re-run
   `/gh-pr-review`) until clean.
 
-  Then **STOP** at the merge-ready PR — use the message template in `references/land-prep.md`.
+  Then **STOP** at the merge-ready PR — use the message template in `land-prep.md`.
 
   Run `plan-bug-enumerate.sh --kind bug` and include the open bug count in the completion
-  summary (see `references/land-prep.md` for the bug-enumerate note).
+  summary (see `land-prep.md` for the bug-enumerate note).
