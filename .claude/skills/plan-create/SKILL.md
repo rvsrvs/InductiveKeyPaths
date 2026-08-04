@@ -1,6 +1,6 @@
 ---
 name: plan-create
-description: This skill should be used when the user asks to create or draft a new plan file, date-slug plan under plans/, or a PlanN.md for this project.
+description: This skill should be used when the user asks to create or draft a new plan file, date-slug plan under plans/, or a PlanN.md for this project; ends with a mandatory /plan-review step before implementation.
 ---
 
 # Plan Create
@@ -109,7 +109,7 @@ implementation.
 
 | Resource | Concern |
 |---|---|
-| `references/label-and-args.md` | Date-slug minting, Dewey guard, parse-args |
+| `references/label-and-args.md` | Plan label rules: date-slug minting, Dewey guard, release kind |
 | `references/project-scout-brief.md` | Scout dispatch payload (date-slug aware) |
 | `references/interview-groups.md` | Groups A–G interview questions |
 | `references/write-plan-checklist.md` | Step 4 fill rules |

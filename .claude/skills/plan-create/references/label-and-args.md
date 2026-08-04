@@ -1,13 +1,7 @@
-# Plan label and invocation arguments
+# Plan label rules
 
 Detail for `plan-create` **Invocation**. New plans use **date-slug** labels; concrete semver
 is never derived from the label (Plan 3.2 / 3.8).
-
-## Command shape
-
-```text
-/plan-create "<plan title>" "<one-line description>" [--release major|minor|patch] [--allow-dewey]
-```
 
 ## Title → date-slug
 
@@ -38,14 +32,3 @@ interpolated step when a phase is split after the plan was written.
   product story warrants it. Written into the plan header in Step 4.
 - If `--release` is omitted, **Group B** of the interview settles the kind (not Group C).
 - INDEX is **not** updated at create time (filled post-merge only).
-
-## Parse script
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/plan-create/scripts/parse-args.sh" \
-  "<plan title>" ["description"] [--release <kind>]
-# outputs: PLAN=<date-slug>  PLAN_DIR=plans  FILE=plans/<slug>.md  RELEASE=<kind>  DESCRIPTION=...
-```
-
-If title or description is missing, ask before running the script.
