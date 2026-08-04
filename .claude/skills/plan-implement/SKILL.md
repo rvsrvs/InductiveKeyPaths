@@ -11,12 +11,9 @@ description: This skill should be used when a PlanN.md plan has remaining phases
 /plan-implement <PLAN> [--end-phase N] [--pause-before-pr] [--resume wf_ID]
 ```
 
-Examples:
+Example:
 
 ```text
-/plan-implement 2.5                           # all remaining phases
-/plan-implement 2.5 --end-phase 3             # stop after Phase 3 committed
-/plan-implement 2.5 --pause-before-pr         # stop before push/PR
 /plan-implement 2.5 --resume wf_abc123        # resume from workflow journal
 ```
 
@@ -101,65 +98,13 @@ when the host supports journal resume.
 
 ## Dispatch
 
-This skill dispatches agents only in the `STOPPED` handler below — a Scout subagent reads the plan file and git state to diagnose why a phase-review check blocked. The primary execution path runs via the `Workflow` tool, not `Agent`.
+This skill dispatches agents only in the `STOPPED` handler (`references/completion-handlers.md`) — a Scout subagent reads the plan file and git state to diagnose why a phase-review check blocked. The primary execution path runs via the `Workflow` tool, not `Agent`.
 
 ## On Workflow Completion
 
-The workflow returns a status object. Handle each `status` value as follows.
-
-### `DISCOVER_ERROR`
-
-Report that the ledger or plan file could not be read. Ask the user to verify that
-`PlanN.md` exists and that the plan identifier passed to `/plan-implement` is correct.
-Do not proceed.
-
-### `AGENT_ERROR`
-
-Report which phase's subagent returned null (available in the return value's `phase`
-field). Then call `AskUserQuestion` (a built-in Claude Code primitive that prompts the
-user to choose from labelled options) with:
-
-- **Retry** — "Re-run `/plan-implement PLAN`; the ledger will skip phases already committed."
-- **Abort** — "Stop here. Investigate the failure and restart manually."
-
-### `STOPPED`
-
-A phase-review check blocked the phase. Proceed as follows:
-
-1. Print the `phase` ID and every entry in `findings`, grouped by severity (`blocking` first, then `warning`).
-   Then print the `handoff` field verbatim under the header **"Agent final message:"** — this is the implement agent's last reported state and is typically the most diagnostic text explaining why the commit was not reached (e.g. context exhaustion mid-phase, a build failure that consumed the agent's budget, or an incomplete Step 13).
-
-2. Dispatch a Scout subagent via the `Agent` tool with this prompt.
-   Before dispatching, substitute the actual phase number (from the `phase` field of
-   the status object) for every occurrence of `[N]`, and the plan file name for `PlanN.md`.
-
-   > "Read:
-   > 1. `git log --oneline -5`
-   > 2. `git diff HEAD --stat` (any uncommitted changes)
-   > 3. `PlanN.md` — Phase [N]'s Steps and Checklist
-   >
-   > Return:
-   > (a) whether Phase [N]'s Checklist is fully marked `[x]`
-   > (b) files changed (from git log) vs. the Steps scope — any unexpected files?
-   > (c) one-sentence summary of what most likely went wrong
-   >
-   > Do NOT edit any files."
-
-3. Present the scout summary alongside the review findings.
-
-4. Call `AskUserQuestion` with these options:
-
-   - **Fix and continue** — "Fix the issue, then re-run `/plan-implement PLAN` to resume
-     from this phase (ledger will skip prior phases)."
-   - **Override (warning-only findings)** — "The finding is a false positive. Mark Phase [N]
-     complete in the ledger manually, then re-run."
-     *(Offer this option only when ALL blocking findings have been cleared — i.e. every
-     remaining finding is a warning.)*
-   - **Abort** — "Stop here. Investigate and restart manually."
-
-### `COMPLETE`
-
-Proceed to `## Final-phase land prep → PR → STOP` below.
+The workflow returns a status object. Handle each `status` value per
+`references/completion-handlers.md` — `DISCOVER_ERROR`, `AGENT_ERROR`, `STOPPED`
+(including the Scout subagent prompt), and `COMPLETE` handlers are defined there.
 
 ## Checkpoint/resume discipline
 
@@ -186,42 +131,9 @@ then runs only the remaining work live.
 
 ## Final-phase land prep → PR → STOP
 
-The workflow's `COMPLETE` result includes `isFinalPhase` (boolean) and `completedPhases`
-(list of phase IDs just committed).
+See "Final-phase routing" in `references/completion-handlers.md`. The land-prep script
+invocation, stop-message template, and bug-enumerate note are in `references/land-prep.md`.
 
-**Claude never merges and never pushes `master`.** The `--pause-before-merge` flag is
-**inert** — if passed, note it and continue.
+---
 
-**If `isFinalPhase` is false** — `--end-phase` was set, or the last completed phase was not
-the plan's final "Commit & Tag" phase:
-
-  Report the completed phase IDs. Tell the user to re-run `/plan-implement PLAN` to
-  continue with the remaining phases. Stop — do not push or open a PR.
-
-**If `isFinalPhase` is true:**
-
-  Run the master-safe PR preparation (see `references/land-prep.md` for what it does and
-  the stop-message template):
-
-  ```bash
-  bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-land-prep.sh" \
-      --plan <PLAN> --final-phase <N>
-  ```
-
-  Record the emitted `PLAN_LABEL=` and `PROSPECTIVE_VERSION=` — the bot needs both for
-  `plan-tag-on-merge.sh`. Do **not** fabricate a version elsewhere.
-
-  If `PAUSE_BEFORE_PR` is true (the user passed `--pause-before-pr`):
-    Report: "All phases committed; land-prep squashed the branch. Run `/git-push` and `/gh-pr-create` when ready."
-    Stop.
-
-  Invoke `/git-push`.
-  Invoke `/gh-pr-create`.
-  Invoke `/gh-pr-review`.
-  Fix any Must-fix violations (re-run `plan-land-prep.sh` if needed, re-push, then re-run
-  `/gh-pr-review`) until clean.
-
-  Then **STOP** at the merge-ready PR — use the message template in `references/land-prep.md`.
-
-  Run `plan-bug-enumerate.sh --kind bug` and include the open bug count in the completion
-  summary (see `references/land-prep.md` for the bug-enumerate note).
+`assets/graph.mmd` · `assets/graph.md` · `assets/graph.png` — invocation graph; generated by `refresh-graph.sh`.
