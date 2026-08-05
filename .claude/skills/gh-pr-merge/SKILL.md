@@ -114,6 +114,28 @@ git ls-remote --tags origin | grep <X.Y.Z>
 
 ---
 
+## Step 5 — Resync the worktree branch
+
+**Skip this step if Step 4 reported `STATUS=drift-correction`** — drift means
+`plan-tag-on-merge.sh` switched the branch to `correction/<plan>-<version>`; follow the
+Reconcile path instead.
+
+Otherwise, after the tag is confirmed on origin, immediately run:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/post-merge-sync.sh"
+```
+
+All PRs in this repo use squash-merge. The branch still carries the original pre-squash
+commits; a raw `git rebase origin/master` would conflict trying to re-apply them.
+`post-merge-sync.sh` (shared utility under `gh-pr-create/scripts/`) detects N_PR commits,
+squashes them to match the squash on master, rebases onto `origin/master`, and pushes with
+`--force-with-lease`. It emits a `KEY=value` verdict block (`PR_NUMBER`, `PR_HEAD`, `N_PR`,
+`N_NEW`, `NEW_HEAD`, `SYNC=ok`). Non-zero exit → stop and report the error; the tag is
+already pushed so retry is safe.
+
+---
+
 ## Reconcile on failure (D6) — never a `master` push
 
 + **Pre-merge** rejection or a re-computed prospective drift → re-run `plan-land-prep.sh` to
