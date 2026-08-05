@@ -43,7 +43,7 @@ Orchestrator
 
 ## Scout agent prompt template
 
-See [`references/scout-prompt-template.md`](references/scout-prompt-template.md).
+See `references/scout-prompt-template.md`.
 
 ---
 
