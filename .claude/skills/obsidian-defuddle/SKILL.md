@@ -3,6 +3,7 @@ name: obsidian-defuddle
 description: This skill should be used when the user provides a URL and says anything like "read this", "fetch this page", "summarize this article", or "look at this link".
 source: https://github.com/kepano/obsidian-skills/tree/main/skills/defuddle
 allowed-tools: Bash(defuddle *)
+date: 2026-08-05
 ---
 
 # Defuddle
