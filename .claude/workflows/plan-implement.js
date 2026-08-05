@@ -214,10 +214,36 @@ log(`Running ${remaining.length} phase(s): ${remaining.map(p => p.id).join(', ')
 // Serial loop — each phase must commit before the next begins.
 for (const p of remaining) {
   phase('Implement')
+
+  // Pre-dispatch the Phase Scout so the impl agent receives the brief directly
+  // in its prompt and cannot confuse scout-return with task-completion (bug ec53f19:
+  // impl agent was returning the scout brief as its own final output, treating
+  // scout dispatch as phase completion with no implementation work done).
+  const scout = await agent(
+    `You are a Phase Scout. Read the project orientation documents and return a compact phase brief.\n` +
+    `Follow the spec exactly at: .claude/skills/phase-implement/references/scout-brief-spec.md\n` +
+    `The plan file is: plans/${planFile}\n` +
+    `Substitute PLAN=${args.plan}, PHASE=${p.id}, Plan[PLAN].md=plans/${planFile} throughout the spec.\n` +
+    `Return ONLY the structured brief text — no preamble, no commentary.`,
+    { label: `scout:${p.id}`, phase: 'Implement' }
+  )
+  const scoutBrief = scout != null
+    ? String(scout)
+    : `(scout returned no output — read plans/${planFile} directly for Phase ${p.id} steps and checklist)`
+
   const impl = await agent(
-    `Read and follow .claude/skills/phase-implement/SKILL.md exactly, with these two exceptions:\n` +
+    `Read and follow .claude/skills/phase-implement/SKILL.md exactly, with these exceptions:\n` +
+    `- Skip Step 4 (Phase Scout): the brief is already provided below — use it directly.\n` +
+    `  THE BRIEF IS YOUR INPUT, NOT YOUR OUTPUT. Do not return the brief text. After reading it,\n` +
+    `  proceed immediately to the RESUME CHECK and then to implementation. Returning the brief\n` +
+    `  as your final response is always wrong — the workflow verifies a commit, not a brief.\n` +
     `- Skip Step 6 (Surface ambiguities): this is an unattended run. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous, and note any such assumption in the commit message body.\n` +
     `- Skip Step 14 (Land the branch): do not push, create a PR, or merge — the orchestrating workflow handles that.\n` +
+    `\n` +
+    `PHASE SCOUT BRIEF (Step 4 already dispatched — do NOT dispatch another scout):\n` +
+    `--- BEGIN BRIEF ---\n` +
+    `${scoutBrief}\n` +
+    `--- END BRIEF ---\n` +
     `\n` +
     `RESUME CHECK — before you start, look for partial work a prior failed attempt at THIS phase left stashed. Run:\n` +
     `  git stash list | grep -F 'plan-implement WIP: Phase ${p.id} (${args.plan})'\n` +

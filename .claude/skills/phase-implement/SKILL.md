@@ -97,11 +97,21 @@ first not-complete phase in dependency order (the `phase-ledger` skill shows the
 
 ### 4. Dispatch the Phase Scout
 
+**Unattended runs (invoked by `plan-implement`):** The workflow pre-dispatches the scout and
+injects the brief directly into your prompt between `--- BEGIN BRIEF ---` and `--- END BRIEF ---`
+markers. Skip this step entirely — the brief is already in your context. **The brief is YOUR
+INPUT, not your output. Do not return it. Continue immediately to Step 5.**
+
+**Interactive runs only (invoked directly via `/phase-implement`):**
+
 Dispatch a Phase Scout agent before reading any documents yourself. The scout reads the full orientation corpus and returns a compact phase brief. The orchestrating agent uses the brief exclusively — do not accumulate the raw reference documents in your own context.
 
 The Phase Scout prompt is in `references/scout-brief-spec.md`. Read it and substitute `[PLAN]` and `[PHASE]` with the values parsed from the arguments.
 
 After the scout returns, use only the brief for all subsequent steps. Do not read CLAUDE.md, Plan[PLAN].md, or any reference document yourself. (This implements the Scout pattern — see the `scout` skill for the canonical template and brief field design rules.)
+
+**In both modes:** the scout brief is input to your implementation — not your output. Returning
+the scout brief as your final text is always wrong. The workflow verifies a commit, not a brief.
 
 ### 5. Verify prerequisites
 
@@ -230,6 +240,13 @@ Prepend a new entry below `## [Unreleased]`. The entry format is in `references/
 of CHANGELOG.md to reflect the newly completed phase.
 
 ### 13. Commit
+
+**Git-only phases (no working-tree file changes):** If this phase performed only git plumbing
+operations (`git remote add`, `git fetch`, `git worktree add`, etc.) and produced no
+working-tree file changes from the implementation steps, you MUST still produce a commit.
+`CHANGELOG.md` (Step 12) and the plan file with `[x]` checklist marks (Step 11) are always
+required phase artifacts — stage and commit them. A phase with zero staged files is never
+a valid completion state; it always means a step was skipped.
 
 Invoke the `git-commit` skill with:
 
