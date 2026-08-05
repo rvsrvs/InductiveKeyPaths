@@ -162,7 +162,18 @@ const reviews = await parallel(
         `Return findings as objects of {priority, item, location} (priority one of "Must fix", "Should fix", "Informational"); ` +
         `return an empty array if this dimension is clean.`,
       { schema: FINDINGS_SCHEMA, label: `review:${d.key}`, phase: 'Review' }
-    )
+    ).then((r) => {
+      if (!r) { log(`review:${d.key} (${d.title}) — no result`); return r }
+      const must = r.findings.filter((f) => f.priority === 'Must fix').length
+      const should = r.findings.filter((f) => f.priority === 'Should fix').length
+      const info = r.findings.filter((f) => f.priority === 'Informational').length
+      const parts = []
+      if (must)   parts.push(`${must} Must fix`)
+      if (should) parts.push(`${should} Should fix`)
+      if (info)   parts.push(`${info} Informational`)
+      log(`review:${d.key} (${d.title}) — ${parts.length ? parts.join(', ') : 'clean'}`)
+      return r
+    })
   )
 )
 
@@ -183,6 +194,7 @@ for (const f of allFindings) {
 // Verify: adversarially try to REFUTE each Must-fix against actual repo state. A Must-fix
 // that survives stays; a refuted one is downgraded or dropped by the synthesizer.
 phase('Verify')
+log(`Adversarially verifying ${mustFix.length} Must-fix finding${mustFix.length === 1 ? '' : 's'}…`)
 const verdicts = await parallel(
   mustFix.map((f) => () =>
     agent(
@@ -196,7 +208,12 @@ const verdicts = await parallel(
         `Set revisedPriority to the correct priority ("Must fix" if it stands; "Should fix"/"Informational" if it is real but over-rated; "drop" if it is a false positive). ` +
         `Give a one-sentence reason grounded in what you verified.`,
       { schema: VERIFY_SCHEMA, label: `verify:${f.location}`.slice(0, 60), phase: 'Verify' }
-    ).then((v) => ({ finding: f, verdict: v }))
+    ).then((v) => {
+      if (!v) { log(`verify: no result for "${f.item.slice(0, 60)}"`); return { finding: f, verdict: v } }
+      const tag = v.refuted ? `REFUTED → ${v.revisedPriority}` : 'confirmed Must fix'
+      log(`verify: ${tag} — "${f.item.slice(0, 70)}"`)
+      return { finding: f, verdict: v }
+    })
   )
 )
 
@@ -222,6 +239,7 @@ for (const f of allFindings) {
 
 // Synthesize: dedupe across dimensions, separate future-planning design concerns, verdict.
 phase('Synthesize')
+log(`Synthesizing ${adjusted.length} adjusted finding${adjusted.length === 1 ? '' : 's'}…`)
 const synth = await agent(
   `You are synthesizing a plan review from per-dimension findings, already adjusted by an adversarial verify pass (JSON):\n` +
     `${JSON.stringify(adjusted, null, 2)}\n\n` +
