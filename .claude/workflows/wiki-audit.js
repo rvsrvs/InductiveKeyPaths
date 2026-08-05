@@ -130,7 +130,14 @@ const verdicts = await pipeline(
         `archived:: marker or sits only in a hub ### Archive. Emit one finding object per violation\n` +
         `with {dimension, severity, detail}; return an empty findings array if the page is clean.`,
       { schema: VERDICT_SCHEMA, label: `verify:${page}`, phase: 'Verify' }
-    )
+    ).then((v) => {
+      if (!v) { log(`verify: no result for ${page}`); return v }
+      const blocking = v.findings.filter((f) => f.severity === 'Must fix').length
+      const advisory = v.findings.filter((f) => f.severity === 'Should fix').length
+      const status = blocking ? `${blocking} Must fix` : advisory ? `${advisory} Should fix` : 'clean'
+      log(`verify:${page} — ${status}`)
+      return v
+    })
 )
 
 const clean = verdicts.filter(Boolean)
@@ -142,6 +149,7 @@ if (clean.length === 0) {
 // assessment (coverage, orphans, drift, contradictions, preservation) needs the
 // full verdict set at once.
 phase('Synthesize')
+log(`Synthesizing audit of ${clean.length} page${clean.length === 1 ? '' : 's'}…`)
 const report = await agent(
   `You are synthesizing a whole-wiki structural audit from per-page verdicts (JSON):\n` +
     `${JSON.stringify(clean, null, 2)}\n\n` +
