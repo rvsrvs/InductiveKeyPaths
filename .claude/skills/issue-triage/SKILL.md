@@ -1,15 +1,17 @@
 ---
 name: issue-triage
 description: This skill should be used when starting a session before plan selection, when a plan has just landed and follow-up bugs need identifying, or when asked to prioritize, categorize, or report on outstanding bugs.
+version: 1.1.0
+date: 2026-08-04
 ---
 
 # Issue Triage
 
-Enumerate open `kind:bug` entries in the git-bug store, dispatch a parallel agent sweep for severity classification, and synthesize a structured priority report.
+Enumerate open `kind:bug` entries in the git-bug store, classify by severity in parallel, and synthesize a structured priority report. Implemented by the `issue-triage` workflow (`.claude/workflows/issue-triage.js`).
 
 > **Precondition:** Always enumerate via `plan-bug-enumerate.sh --kind bug`. Never use bare `git bug ls` (bleve index is stale/incomplete on git-bug 0.10.1). The `--kind bug` flag excludes `kind:plan` entries from the sweep.
 
-For creating new issues, use `issue-create`. For updating or closing a specific bug after triage, use `issue-review`.
+For creating new issues, use `/issue-create`. For updating or closing a specific bug after triage, use `/issue-review`.
 
 ---
 
@@ -21,21 +23,13 @@ For creating new issues, use `issue-create`. For updating or closing a specific 
 
 ---
 
-## Max-Open-Bugs Advisory
+## Invocation
 
-If `plan-bug-enumerate.sh --kind bug` returns more than **50 open bugs**, warn the user before dispatching the parallel sweep. The classification agents consume substantial tokens and the summary may be large.
-
----
-
-## Dispatch Shape
-
-1. **Enumerate** — run `plan-bug-enumerate.sh --kind bug` to get the full open-bug list (tab-separated: `id  status  labels  title`).
-
-2. **Classify (parallel agent sweep)** — group bugs by component using label prefixes and title keywords as heuristics; classify each bug **P0–P3** (see severity signals below). Dispatch agents in parallel per component group or per bug depending on volume.
-
-3. **Synthesize** — produce a structured Markdown report: one table per component group.
-
-   Table columns: `| ID | Title | Priority | Notes |`
+Invoke the `issue-triage` workflow (`.claude/workflows/issue-triage.js`) via the Workflow tool:
+- Enumerates open bugs via `plan-bug-enumerate.sh --kind bug`
+- Warns if more than 50 bugs are found before dispatching the parallel sweep
+- Groups bugs by component, then classifies each group in parallel (P0–P3)
+- Synthesizes a Markdown report: one table per component group, with a totals summary line
 
 ---
 
@@ -50,31 +44,10 @@ If `plan-bug-enumerate.sh --kind bug` returns more than **50 open bugs**, warn t
 
 ---
 
-## Output Format
-
-Return a Markdown document suitable for inclusion in a session summary or design-doc section. Structure:
-
-```text
-## Bug Triage — <date>
-
-### <Component Group>
-
-| ID | Title | Priority | Notes |
-|---|---|---|---|
-| <7-char prefix> | <title> | P0–P3 | <one-line note> |
-
-### <Next Component Group>
-...
-
-**Total open:** N  |  P0: N  |  P1: N  |  P2: N  |  P3: N
-```
-
----
-
 ## Related Skills
 
-- `issue-create` — create a new `kind:bug` or `kind:plan` entry
-- `issue-review` — show, annotate, label, or close a specific bug after triage
+- `/issue-create` — create a new `kind:bug` or `kind:plan` entry
+- `/issue-review` — show, annotate, label, or close a specific bug after triage
 
 ---
 

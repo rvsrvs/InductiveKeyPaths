@@ -17,7 +17,7 @@ itself stays in the workflow; `post-review-actions.md` covers **report → fix �
 
    Omit any priority level with no rows. If `findings` is empty, write
    "No findings — plan conforms to all requirements."
-3. For each entry in `designConcerns`, invoke `/log-bug` to file it as a `design` bug —
+3. For each entry in `designConcerns`, invoke `/issue-create` to file it as a `design` bug —
    structural observations for future planning, not Must-fix items for the current plan.
    The workflow only computes them; this skill files them.
 

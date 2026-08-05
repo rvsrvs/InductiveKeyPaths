@@ -76,7 +76,7 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
 → Full detail: `references/post-review-actions.md`.
 
 1. Report **Verdict** and findings to the user (reference §1).
-2. For each `designConcerns` entry, file a design bug via **`/log-bug`**. Invoke
+2. For each `designConcerns` entry, file a design bug via **`/issue-create`**. Invoke
    **`/learning-capture`** if the review reveals a project-wide rule gap not yet in CLAUDE.md
    or learnings.md.
 3. **Context-review gate** — check whether any CLAUDE.md, skill body, or hook file has
