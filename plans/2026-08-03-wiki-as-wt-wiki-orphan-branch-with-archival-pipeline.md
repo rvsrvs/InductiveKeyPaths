@@ -313,11 +313,11 @@ Phase 0 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `wiki-github` remote present in `.git/config` with URL `git@github.com:rvsrvs/InductiveKeyPaths.wiki.git`
-- [ ] `wt/wiki` branch exists locally
-- [ ] `git log --oneline wt/wiki | head -5` shows expected commits
-- [ ] No code branch (`master`, `wt/slot*`) was modified by any step
-- [ ] `code-review` skill: N/A — no files written to the code branch in this phase; skip unconditionally
+- [x] `wiki-github` remote present in `.git/config` with URL `git@github.com:rvsrvs/InductiveKeyPaths.wiki.git`
+- [x] `wt/wiki` branch exists locally
+- [x] `git log --oneline wt/wiki | head -5` shows expected commits
+- [x] No code branch (`master`, `wt/slot*`) was modified by any step
+- [x] `code-review` skill: N/A — no files written to the code branch in this phase; skip unconditionally
 
 ---
 
