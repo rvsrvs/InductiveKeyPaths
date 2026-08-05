@@ -249,10 +249,10 @@ Prior plan's final phase checklist complete `[x]` (or none if first plan on this
 
 ### Checklist
 
-- [ ] Working tree clean after any leftover commit
-- [ ] Bug `df8e73ad` closed in git-bug (status = closed)
-- [ ] No annotated release tag created in this phase
-- [ ] `code-review` skill (low effort) run on any changed files; violations fixed
+- [x] Working tree clean after any leftover commit
+- [x] Bug `df8e73ad` closed in git-bug (status = closed)
+- [x] No annotated release tag created in this phase
+- [x] `code-review` skill (low effort) run on any changed files; violations fixed
 
 ---
 
