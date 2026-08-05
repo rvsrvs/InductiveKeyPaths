@@ -95,6 +95,7 @@ Use the Agent tool with this prompt:
 > | Null handling | Aggregated `parallel()`/`pipeline()` results are `.filter(Boolean)`-guarded before use. Missing guard is a **Should fix**. |
 > | Budget guards | Every unbounded `while` gates on `budget.total && budget.remaining()`. A bare unbounded loop is a **Must fix**. |
 > | Silent caps | Any coverage bound (top-N, sampling, no-retry) is `log()`-ged. Unlogged cap is a **Should fix**. |
+> | Progressive reporting | Every `parallel()`/`pipeline()` fan-out with more than one agent emits a `log()` per item as it completes via a `.then()` handler chained on the `agent()` call — not only after the whole barrier resolves. A fan-out that goes silent until the barrier lifts is a **Must fix**. Every explicit failure path (null agent result, STOP, early return) calls `log()` before returning; a silent early exit is a **Must fix**. |
 >
 > **Step 6 — Forbidden APIs and isolation**
 >

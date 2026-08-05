@@ -82,6 +82,37 @@ needs it.
 If the workflow bounds coverage (top-N, sampling, no-retry), `log()` what was dropped.
 A silent cap reads as "covered everything" when it did not.
 
+## Progressive reporting — log as agents complete
+
+Every `parallel()` or `pipeline()` fan-out that runs more than one agent must emit a
+`log()` as each item completes, not only after the whole barrier resolves. The pattern is a
+`.then()` handler chained directly on the `agent()` call inside the thunk:
+
+```javascript
+parallel(items.map(item => () =>
+  agent(prompt, { schema: SCHEMA, label: `check:${item}` })
+    .then(r => {
+      if (!r) { log(`check:${item} — no result`); return r }
+      // emit a one-line summary: what finished and what it found
+      log(`check:${item} — ${r.findings.length} finding(s)`)
+      return r
+    })
+))
+```
+
+Similarly, any explicit failure path (null agent result, STOP, early return) must call
+`log()` before it returns so the caller sees *why* it stopped:
+
+```javascript
+if (!result) {
+  log(`Phase ${id}: agent returned no result — stopping`)
+  return { status: 'AGENT_ERROR', phase: id }
+}
+```
+
+A workflow that goes silent for a long stretch — all agents running but nothing reaching the
+user until the barrier lifts — violates this rule. Every agent result is a reporting event.
+
 ## Orchestration only — no embedded domain logic
 
 A workflow `.js` contains **orchestration only**: phases, fan-out, route helpers, and
@@ -106,4 +137,6 @@ decides. Embedding judgment inline makes the routing untestable and the judgment
 - [ ] Every budgeted loop has an explicit fail-closed terminal branch (a `log()`-ged blocked/unverified state), not a silent fall-through.
 - [ ] `isolation: 'worktree'` only where parallel file mutation occurs.
 - [ ] Any coverage cap is `log()`-ged.
+- [ ] Every `parallel()`/`pipeline()` fan-out emits a `log()` per item via `.then()` as each agent completes (not only after the barrier).
+- [ ] Every failure path (null agent, STOP, early return) calls `log()` before returning so the caller sees why it stopped.
 - [ ] Body is orchestration only; domain logic (heuristics, scoring, transforms) is delegated to an `agent()` or extracted script, not inline.

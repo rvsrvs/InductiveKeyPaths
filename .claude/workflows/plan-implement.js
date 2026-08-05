@@ -89,6 +89,7 @@ const REVIEW_SCHEMA = {
 // handoff, honouring "mechanism in scripts, judgment in agents".
 async function stopWithTriage(phaseId, findings, handoff) {
   const stopClass = (findings && findings[0] && findings[0].category) || 'completeness'
+  log(`Phase ${phaseId}: STOP (${stopClass}) — auto-triaging…`)
   // Fire-and-record: the triage agent writes the handoff to a temp file and runs
   // the mechanism script, which prints FILED=<id> (new bug) or DEDUP=<id> (an open
   // bug with this stop-cause signature already exists — no second bug is filed).
@@ -231,6 +232,7 @@ for (const p of remaining) {
     { label: `impl:${p.id}` }
   )
   if (!impl) {
+    log(`Phase ${p.id}: implement agent returned no result — stopping`)
     return { status: 'AGENT_ERROR', phase: p.id, stage: 'implement' }
   }
 
@@ -293,6 +295,8 @@ for (const p of remaining) {
     { schema: REVIEW_SCHEMA, label: `review:${p.id}` }
   )
   if (!review || review.verdict !== 'PASS') {
+    const blocking = (review?.findings ?? []).filter((f) => f.severity === 'blocking').length
+    log(`Phase ${p.id}: review ${review ? `FAIL — ${blocking} blocking finding${blocking === 1 ? '' : 's'}` : 'agent returned no result'}`)
     return await stopWithTriage(p.id, review?.findings ?? [], handoff)
   }
 

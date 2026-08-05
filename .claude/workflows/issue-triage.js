@@ -139,13 +139,21 @@ ${bugsInGroup.map(b => `id: ${b.id}, labels: ${b.labels || 'none'}, title: ${b.t
 
 Return the component name and each bug with id, title, priority (P0/P1/P2/P3), and a brief one-line notes field.`,
     { label: `classify:${group.component}`, phase: 'Classify', schema: CLASSIFIED_SCHEMA }
-  )
+  ).then((r) => {
+    if (!r) { log(`classify:${group.component} — no result`); return r }
+    const counts = { P0: 0, P1: 0, P2: 0, P3: 0 }
+    for (const bug of r.classified) { if (counts[bug.priority] !== undefined) counts[bug.priority]++ }
+    const parts = ['P0', 'P1', 'P2', 'P3'].filter((p) => counts[p]).map((p) => `${counts[p]} ${p}`)
+    log(`classify:${group.component} — ${parts.length ? parts.join(', ') : 'no bugs'}`)
+    return r
+  })
 }))
 
 // Phase 3: Synthesize
 phase('Synthesize')
 
 const classified = classifiedGroups.filter(Boolean)
+log(`Synthesizing ${classified.length} component group${classified.length === 1 ? '' : 's'}…`)
 const totals = { P0: 0, P1: 0, P2: 0, P3: 0 }
 for (const group of classified) {
   for (const bug of group.classified) {

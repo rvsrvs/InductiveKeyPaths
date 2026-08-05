@@ -104,7 +104,18 @@ const reviews = await parallel(
         `Do not score the four quality dimensions (discoverability, usability, token efficiency, improvability) — those are authoring trade-offs in skill-creator, not gates. ` +
         `Return findings as objects of {priority, item, location}; return an empty array if the rule family is clean.`,
       { schema: FINDINGS_SCHEMA, label: `review:${d.key}`, phase: 'Review' }
-    )
+    ).then((r) => {
+      if (!r) { log(`review:${d.key} (${d.title}) — no result`); return r }
+      const must = r.findings.filter((f) => f.priority === 'Must fix').length
+      const should = r.findings.filter((f) => f.priority === 'Should fix').length
+      const info = r.findings.filter((f) => f.priority === 'Informational').length
+      const parts = []
+      if (must)   parts.push(`${must} Must fix`)
+      if (should) parts.push(`${should} Should fix`)
+      if (info)   parts.push(`${info} Informational`)
+      log(`review:${d.key} (${d.title}) — ${parts.length ? parts.join(', ') : 'clean'}`)
+      return r
+    })
   )
 )
 
@@ -112,6 +123,7 @@ const allFindings = reviews.filter(Boolean).flatMap((r) => r.findings)
 
 // Synthesize: dedupe across rule families and assign the verdict.
 phase('Synthesize')
+log(`Synthesizing ${allFindings.length} finding${allFindings.length === 1 ? '' : 's'} across ${RULE_FAMILIES.length} rule families…`)
 const synth = await agent(
   `You are synthesizing a skill review from per-rule-family findings (JSON):\n` +
     `${JSON.stringify(allFindings, null, 2)}\n\n` +
