@@ -215,7 +215,10 @@ export format using `--field` selectors).
 ### Goal
 
 Close bug `df8e73ad` (wiki-ingest forest write roots — resolved by this plan's
-`lib/wiki-root.sh`) and confirm a clean working tree before Phase 1.
+`lib/wiki-root.sh`) and confirm a clean working tree before Phase 1. The bug closure
+is placed in Phase 0 (rather than Phase 1 Prerequisites) because it is a mutating
+git-bug store operation that warrants its own commit gate before implementation begins,
+following the plan-template convention for pre-implementation housekeeping.
 
 ### Interfaces
 
@@ -239,7 +242,7 @@ Prior plan's final phase checklist complete `[x]` (or none if first plan on this
    REPO=$(git rev-parse --show-toplevel)
    source "$REPO/.claude/scripts/lib/gitbug-store-lock.sh"
    with_gitbug_lock git bug bug status close df8e73ad
-   git bug bug comment new df8e73ad --message "Closed: resolved by lib/wiki-root.sh in plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline"
+   with_gitbug_lock git bug bug comment new df8e73ad --message "Closed: resolved by lib/wiki-root.sh in plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline"
    ```
 
 3. Confirm the working tree is clean. Do **not** create a release tag here.
@@ -298,9 +301,7 @@ Phase 0 checklist all `[x]`.
    else
        MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
    fi
-   git -C "$MAIN_ROOT" switch --orphan wt/wiki
-   git -C "$MAIN_ROOT" commit --allow-empty -m "Init wt/wiki (orphan seed — content imported in Phase 2)"
-   git -C "$MAIN_ROOT" switch -   # return main repo to its previous branch
+   git worktree add --orphan "$MAIN_ROOT/.worktrees/wiki" wt/wiki
    ```
 
 3. Verify the branch exists with the expected history:
@@ -316,7 +317,7 @@ Phase 0 checklist all `[x]`.
 - [ ] `wt/wiki` branch exists locally
 - [ ] `git log --oneline wt/wiki | head -5` shows expected commits
 - [ ] No code branch (`master`, `wt/slot*`) was modified by any step
-- [ ] `code-review` skill run if any script or Markdown file was modified; skip only if no files were committed to the code branch in this phase
+- [ ] `code-review` skill: N/A — no files written to the code branch in this phase; skip unconditionally
 
 ---
 
@@ -360,18 +361,21 @@ Phase 1 checklist all `[x]`.
    # Expected: Home.md, Content/, Optics/, Reference/, Tooling/, TypeTheory/, Learning/, People/
    ```
 
-3. Spot-check `Home.md` matches the sibling:
+3. Spot-check `Home.md` matches the sibling (set `WIKI_SIBLING_PATH` to the sibling repo
+   path before running; it defaults to the machine-local path as a fallback):
 
    ```bash
+   WIKI_SIBLING_PATH="${WIKI_SIBLING_PATH:-/Users/rvs/tmp/Typesafety/InductiveKeyPath_wiki}"
    diff "$MAIN_ROOT/.worktrees/wiki/Home.md" \
-        /Users/rvs/tmp/Typesafety/InductiveKeyPath_wiki/Home.md
+        "${WIKI_SIBLING_PATH}/Home.md"
    ```
 
    If the orphan fallback was used in Phase 1, import content from the sibling now:
 
    ```bash
+   WIKI_SIBLING_PATH="${WIKI_SIBLING_PATH:-/Users/rvs/tmp/Typesafety/InductiveKeyPath_wiki}"
    rsync -a --exclude='.git' \
-     /Users/rvs/tmp/Typesafety/InductiveKeyPath_wiki/ \
+     "${WIKI_SIBLING_PATH}/" \
      "$MAIN_ROOT/.worktrees/wiki/"
    git -C "$MAIN_ROOT/.worktrees/wiki" add -A
    git -C "$MAIN_ROOT/.worktrees/wiki" commit -m "Import wiki content from sibling repo"
@@ -391,7 +395,7 @@ Phase 1 checklist all `[x]`.
 - [ ] Content matches the sibling repo (or was imported from it)
 - [ ] `git -C "$MAIN_ROOT/.worktrees/wiki" log --oneline -1` shows a commit on `wt/wiki`
 - [ ] Current branch on the invoking worktree is unchanged
-- [ ] `code-review` skill run if any script or Markdown file was modified; skip only if no files were committed to the code branch in this phase
+- [ ] `code-review` skill: N/A — no files written to the code branch in this phase; skip unconditionally
 
 ---
 
@@ -478,7 +482,7 @@ Update all six wiki skills to source `lib/wiki-root.sh` and use `$WIKI_ROOT` ins
 
 ### Interfaces
 
-- **Consumes:** `.claude/scripts/lib/wiki-root.sh` (Phase 3); existing skills: `wiki-audit`, `wiki-ingest`, `wiki-lint`, `wiki-maintenance`, `wiki-standards`, `wiki-query`
+- **Consumes:** `.claude/scripts/lib/wiki-root.sh` (Phase 3); existing skills: `wiki-audit`, `wiki-ingest`, `wiki-lint`, `wiki-maintenance`, `wiki-standards`, `wiki-query`; `push-wiki.sh` (PKG_ROOT four-level relative path fix, lines 22–28); `wiki-forest-sync.sh` (WIKI path fix, line 12)
 - **Produces:** updated wiki skills; no remaining vault-root assumptions; all git operations on wiki content use `git -C "$WIKI_ROOT"`
 
 ### Prerequisites
@@ -537,6 +541,8 @@ Phase 3 checklist all `[x]`.
 - [ ] `wiki-maintenance` updated; no `--show-toplevel` vault-root assumption remains
 - [ ] `wiki-standards` updated; no `--show-toplevel` vault-root assumption remains
 - [ ] `wiki-query` updated; no `--show-toplevel` vault-root assumption remains
+- [ ] `push-wiki.sh` PKG_ROOT relative path (lines 22–28) replaced with `$WIKI_ROOT` from `wiki-root.sh`
+- [ ] `wiki-forest-sync.sh` line 12 `$WIKI` replaced with `$WIKI_ROOT` from `wiki-root.sh`
 - [ ] `shellcheck` clean on all modified scripts
 - [ ] `script-review` passed on all modified scripts
 - [ ] Smoke-test: wiki skill resolves `WIKI_ROOT` from slot2 worktree context
@@ -598,7 +604,7 @@ else
     LABELS=$(with_store_lock git bug bug show "$BUG_ID" --field labels)
     DESCRIPTION=$(with_store_lock git bug bug show "$BUG_ID" --format json | jq -r '.comments[0].message // ""')
     cat > "$OUTFILE" <<EOFMD
-## Bug: ${TITLE}
+# Bug: ${TITLE}
 
 **ID:** ${SLUG}
 **Status:** ${STATUS}
@@ -628,7 +634,7 @@ git -C "$WIKI_ROOT" push wiki-github wt/wiki:master
 ### Checklist
 
 - [ ] `wiki-archive-bug.sh` written with three-field header and bash-5 shebang
-- [ ] Atomic ordering enforced: push is step 4; no deletion in `wiki-archive-bug.sh`
+- [ ] Atomic ordering enforced: push is step 3 (D3 ordering: copy → commit → push); no deletion in `wiki-archive-bug.sh` (deletion is Phase B only)
 - [ ] Idempotent: re-run detects existing committed file and skips re-commit
 - [ ] bats tests written; all pass
 - [ ] `shellcheck` clean on `wiki-archive-bug.sh` and `wiki-archive-bug.bats`
@@ -662,8 +668,20 @@ Phase 5 checklist all `[x]`.
    existing INDEX fill step).
 
 2. Add a `wiki_archive_plan` function that:
-   - Sources `lib/wiki-root.sh` guarded by `[[ -d "$WIKI_ROOT" ]]` — skip silently if the
-     wiki worktree is absent (e.g., fresh clones before wiki setup)
+   - Derives the wiki worktree path **before** sourcing `lib/wiki-root.sh` (the guard cannot
+     use `$WIKI_ROOT` — that variable is only defined after sourcing); use the D2 pattern
+     to compute the path independently, then guard on it:
+
+     ```bash
+     _GCD=$(git rev-parse --git-common-dir)
+     [[ "$_GCD" == ".git" ]] && _MROOT=$(git rev-parse --show-toplevel) \
+         || _MROOT=$(dirname "$_GCD")
+     [[ -d "$_MROOT/.worktrees/wiki" ]] || { unset _GCD _MROOT; return 0; }
+     source "$_MROOT/.claude/scripts/lib/wiki-root.sh"
+     unset _GCD _MROOT
+     ```
+
+     Skips silently if the wiki worktree is absent (e.g., fresh clones before wiki setup)
    - Copies `plans/<slug>.md` → `$WIKI_ROOT/Reference/Plans/<slug>.md`
    - Scans the plan file for a line matching `docs/specs/` to find a referenced spec; if
      found, copies it to `$WIKI_ROOT/Reference/Specs/`
@@ -671,7 +689,9 @@ Phase 5 checklist all `[x]`.
    - Runs `git -C "$WIKI_ROOT" push wiki-github wt/wiki:master`
    - Any failure is caught, logged to stderr, and does not abort the land
 
-3. Wire `wiki_archive_plan "$PLAN_LABEL"` into the best-effort block.
+3. Wire `wiki_archive_plan "$PLAN"` into the best-effort block. (`$PLAN` is the in-scope
+   shell variable set at line 113 of `plan-tag-on-merge.sh`; `$PLAN_LABEL` is only an
+   echoed output key and is never defined as a variable.)
 
 4. Run `shellcheck`; run `script-review` on the modified script.
 
@@ -685,6 +705,7 @@ Phase 5 checklist all `[x]`.
 - [ ] Push is the final step before any future Phase B source deletion
 - [ ] Any failure is caught and logged; it does not abort or change the exit code of the tag push
 - [ ] Existing `plan-tag-on-merge.sh` bats suite passes unchanged
+- [ ] New bats cases for `wiki_archive_plan`: silent skip when wiki worktree absent; non-blocking on push failure; push occurs before any Phase B source deletion
 - [ ] `shellcheck` clean on modified script
 - [ ] `script-review` passed
 - [ ] `code-review` skill (low effort) run; violations fixed
@@ -758,6 +779,8 @@ Phase 6 checklist all `[x]`.
 - [ ] `obsidian-github-slugs.sh hide` and `restore` complete without error from new path
 - [ ] `push-wiki.sh --dry-run` succeeds from any slot worktree context
 - [ ] `InductiveKeyPath_wiki/` sibling repo archived or deleted (manual)
+- [ ] `shellcheck` clean on any scripts modified during this phase
+- [ ] `script-review` run on any scripts modified during this phase
 - [ ] `code-review` skill (low effort) run on any modified scripts; violations fixed
 
 ---
@@ -836,7 +859,7 @@ Phase 7 checklist all `[x]`.
 ### Goal
 
 Create the plan-final commit on the feature branch. The annotated release tag is not created
-here — it is computed at land from the `Release: minor` header and origin's max tag.
+here — it is computed at land from the `Release: patch` header and origin's max tag.
 
 ### Prerequisites
 
