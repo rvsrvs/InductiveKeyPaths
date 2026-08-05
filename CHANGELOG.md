@@ -1,5 +1,23 @@
 # Changelog
 
+## [Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline — Phase 0] — 2026-08-05
+
+### Context
+
+**Plan series:** Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline (Wiki as `wt/wiki` Orphan Branch with Archival Pipeline).
+**Phase goal:** Close bug `df8e73ad` (wiki-ingest forest write roots) and confirm a clean working tree before Phase 1.
+
+### Changed
+
+- `plans/2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline.md` — Phase 0 checklist marked complete.
+- git-bug store — bug `df8e73ad` closed with closing comment referencing `lib/wiki-root.sh` resolution.
+
+### Build
+
+- No Swift source modified in this phase; build check N/A. Working tree clean.
+
+---
+
 ## [Plan 2026-08-04-readme-as-project-hub — Phase 8] — 2026-08-04
 
 ### Context
