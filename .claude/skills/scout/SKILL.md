@@ -100,7 +100,7 @@ If the orchestrator won't act on a field, don't put it in the brief.
 | Scout | Skill | Reads | Brief highlights |
 |---|---|---|---|
 | Phase Scout | `phase-implement` | CLAUDE.md, reference docs, plan, CHANGELOG | STEPS (verbatim), CHECKLIST, PREREQUISITES, BUILD_COMMAND |
-| Project Scout | `plan-create` | PROJECT.md, all reference docs, last plan, CHANGELOG | NAMING_CONVENTIONS, HARD_CONSTRAINTS, CURRENT_API_SURFACE |
+| Project Scout | `plan-create` | README.md, all reference docs, last plan, CHANGELOG | NAMING_CONVENTIONS, HARD_CONSTRAINTS, CURRENT_API_SURFACE |
 
 Both scouts are embedded in their orchestrating skill. The brief format is defined by the orchestrating skill based on what its downstream steps need — there is no universal brief schema.
 

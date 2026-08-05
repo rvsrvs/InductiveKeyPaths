@@ -67,7 +67,7 @@ phase("Review");
 let dim_jobs = [];
 let dims = [
     #{ key: "structure", title: "Structure + Rule consistency",
-       extra: "Read plan-create SKILL, plan-template, PROJECT.md, and the plan. Check required sections. Return findings {priority,item,location}." },
+       extra: "Read plan-create SKILL, plan-template, README.md, and the plan. Check required sections. Return findings {priority,item,location}." },
     #{ key: "gates", title: "Phase gates + Exports phase",
        extra: "Read phase-gate.md and the plan. Verify code-writing phases have gates; docs may N/A Swift cats. Return findings." },
     #{ key: "code", title: "Code examples",

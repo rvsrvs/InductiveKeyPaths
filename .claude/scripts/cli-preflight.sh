@@ -21,7 +21,7 @@ set -euo pipefail
 # decision (git-commit re-stages reformatted files; git-push commits them). That
 # keeps the gate report-only apart from swiftformat's own in-place rewrite.
 #
-# Example executables are read from .claude/PROJECT.md's "Example executables"
+# Example executables are read from README.md's "Example Executables"
 # section — one bulleted target per line. If the section is absent or empty, the
 # examples step is skipped (matching the skills' portability note).
 #
@@ -58,15 +58,15 @@ else
 fi
 
 # --- Examples: each listed executable must run to a zero exit (public-API smoke) ---
-# Read the bulleted targets under the "## Example executables" heading in PROJECT.md.
-project_md="$REPO/.claude/PROJECT.md"
+# Read the bulleted targets under the "## Example Executables" heading in README.md.
+readme_md="$REPO/README.md"
 examples=()
-if [[ -f "$project_md" ]]; then
+if [[ -f "$readme_md" ]]; then
     while IFS= read -r line; do
         examples+=("$line")
     done < <(
         awk '
-            /^##[[:space:]]+Example executables/ { in_section = 1; next }
+            /^##[[:space:]]+Example Executables/ { in_section = 1; next }
             in_section && /^##[[:space:]]/       { in_section = 0 }
             in_section && /^-[[:space:]]/ {
                 gsub(/^-[[:space:]]+/, "")
@@ -74,12 +74,12 @@ if [[ -f "$project_md" ]]; then
                 gsub(/[[:space:]]+$/, "")
                 if (length($0) > 0) print $0
             }
-        ' "$project_md"
+        ' "$readme_md"
     )
 fi
 
 if [[ ${#examples[@]} -eq 0 ]]; then
-    echo "cli-preflight: no example executables listed in PROJECT.md; skipping examples" >&2
+    echo "cli-preflight: no example executables listed in README.md; skipping examples" >&2
 else
     for target in "${examples[@]}"; do
         if ! swift run "$target"; then

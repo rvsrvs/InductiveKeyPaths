@@ -14,10 +14,11 @@ Plan being created: label `[PLAN]` — "[DESCRIPTION]"
 Release kind (declared, not a version): `[RELEASE]`
 Plan file path: `[FILE]` (repo-relative, e.g. `plans/2026-07-27-example.md`)
 
-If `.claude/PROJECT.md` exists, read it first — it lists the reference documents and their
-reading order. If it does not exist, read in order: `Vision.md`, `README.md`, `CHANGELOG.md`,
-and the most recent un-landed plan under `plans/` (prefer date-slug files; fall back to the
-highest Dewey `PlanN.md` only if that is all that exists).
+Read `README.md` first — it is the project entry point and lists the reference documents and
+their reading order. Then read in order: `VisionSupplement.md`, `Vision.md`,
+`GeneralizedAlgebraicDataTypes.md`, `CHANGELOG.md`, and the most recent un-landed plan under
+`plans/` (prefer date-slug files; fall back to the highest Dewey `PlanN.md` only if that is
+all that exists).
 
 Run:
 
@@ -67,5 +68,5 @@ PLAN_LABEL: [PLAN]
 PLAN_FILE_PATH: [FILE]
 RELEASE_KIND: [RELEASE]
 VERSION_TARGET: assigned at land from RELEASE_KIND + origin max tag (never from plan label)
-MISSING: <"PROJECT.md absent" if not found; otherwise "none">
+MISSING: <"README.md absent" if not found; otherwise "none">
 ```

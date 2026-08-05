@@ -11,18 +11,8 @@ referenced below (`.claude/skills/<name>/SKILL.md`), which every tool can read a
 
 ## Project overview
 
-**InductiveKeyPath** is a Swift library providing Optics (Lens, Prism, Traversal) built on Swift's
-native `KeyPath` infrastructure. The library evolves plan-to-plan.
-
-Reference documents (read at the start of a session when the task needs them):
-
-| File | Purpose |
-|---|---|
-| `Vision.md` | Foundational analysis expressed in Swift code for Swift programmers |
-| `VisionSupplement.md` | The "theoretical" version of the Vision |
-| `GeneralizedAlgebraicDataTypes.md` | A feature Swift is missing that the design works around |
-| `Evolution.md` | Migration hard errors — constructs that must not be used |
-| `plans/INDEX.md` | Index of all plans with status, PR, and version-tag links |
+See `README.md` — it is the entry point for both agents and human contributors,
+and links into the wiki for deep process detail.
 
 ---
 
@@ -104,7 +94,7 @@ max tag plus that bump, and the binding is stamped into two immutable places —
 Dewey label form (`PlanN.md`) is **deprecated**; no plan file uses it any longer (the former
 `Plan3.8.md` boundary was converted to a date-slug), but every resolver stays dual-form so historical
 Dewey labels — e.g. the `plan: Plan3.8` trailer on the immutable `0.3.8` tag — still resolve. Full
-model in `.claude/PROJECT.md`.
+model: [[Development/Plan-Numbering]].
 
 Plan/phase state lives in **git-bug** (`kind:plan` bug; each phase a comment node with `deps`;
 per-phase status a `phase/<slug>:<state>` label), out of the working tree so concurrent sessions on

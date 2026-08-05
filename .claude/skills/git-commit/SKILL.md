@@ -104,7 +104,7 @@ Run `RunAllTests`. Require zero failures.
 ### 5. CLI pre-flight — examples, format, lint
 
 The deterministic CLI-runnable subset shared with `git-push` — run the example
-executables listed in `.claude/PROJECT.md` (each must exit 0), `swiftformat .` (rewrites
+executables listed in `README.md` § Example Executables (each must exit 0), `swiftformat .` (rewrites
 in place), then `swiftlint` (zero violations) — lives in one shared script:
 
 ```bash

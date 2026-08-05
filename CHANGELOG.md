@@ -1,5 +1,121 @@
 # Changelog
 
+## [Plan 2026-08-04-readme-as-project-hub — Phase 8] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-readme-as-project-hub (README as Project Hub).
+**Phase goal:** Land-ready commit. All phases complete; plan ready for PR.
+
+### Build
+
+- `context-review` checks: `check-agents-claude-sync.sh` exits 0, `check-doc-links.sh` exits 0, CLAUDE.md 77 lines. No Must-fix items.
+- No stale skill references in CLAUDE.md (this plan retired no skills).
+- `markdownlint-cli2` final pass clean on all touched files.
+- Plan header: `> **Release:** patch` · `> **Landed:** _assigned at land_` intact.
+- No annotated release tag created here; tag lands on master merge commit.
+
+---
+
+## [Plan 2026-08-04-readme-as-project-hub — Phase 7] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-readme-as-project-hub (README as Project Hub).
+**Phase goal:** Final lint and sync pass across all modified files.
+
+### Build
+
+- `check-doc-links.sh` exits 0 — no dangling relative markdown links.
+- `check-agents-claude-sync.sh` exits 0 — CLAUDE.md and AGENTS.md in sync.
+- `markdownlint-cli2` clean on README.md, CLAUDE.md, and AGENTS.md.
+- `vale` 0 errors, 0 warnings on README.md, CLAUDE.md, and AGENTS.md.
+- No Swift source or Package.swift changes in this plan; build gate N/A.
+- CHANGELOG entries present for all phases 0–6; overall-progress table updated.
+
+---
+
+## [Plan 2026-08-04-readme-as-project-hub — Phase 6] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-readme-as-project-hub (README as Project Hub).
+**Phase goal:** Delete `.claude/PROJECT.md`; update every live reference to point at README.md or the wiki.
+
+### Removed
+
+- `.claude/PROJECT.md` — retired; all content migrated to README.md (Purpose paragraph, Reference Documents table, Example Executables) and wiki Development/ pages (Phases 2–3).
+
+### Changed
+
+- `.claude/scripts/cli-preflight.sh` — updated to read example executables from `README.md` § Example Executables instead of PROJECT.md.
+- `.claude/skills/git-commit/SKILL.md` — updated example-executables reference to README.md.
+- `.claude/skills/scout/SKILL.md` — updated Project Scout table row to reference README.md.
+- `.claude/skills/plan-brainstorm/SKILL.md` — updated explore-project-context step to read README.md.
+- `.claude/skills/plan-create/SKILL.md` — updated fallback + template path reference.
+- `.claude/skills/plan-create/references/project-scout-brief.md` — updated scout to read README.md as primary project entry point.
+- `.claude/skills/plan-create/references/interview-groups.md` — updated Group E reference documents pointer to README.md.
+- `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` — updated comments to reference wiki instead of PROJECT.md.
+- `.grok/workflows/plan-review.rhai` — updated structure dimension agent prompt to read README.md instead of PROJECT.md.
+- `check-doc-links.sh` exits 0 after deletion; no dangling links.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (docs/scripts/skills only).
+
+---
+
+## [Plan 2026-08-04-readme-as-project-hub — Phase 5] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-readme-as-project-hub (README as Project Hub).
+**Phase goal:** Apply the same surgery to AGENTS.md — replace project-overview section with a README pointer; remove remaining PROJECT.md reference.
+
+### Changed
+
+- `AGENTS.md` — `## Project overview` table replaced with single "See `README.md`" pointer. `Full model in .claude/PROJECT.md` in Plan and phase numbering replaced with `Full model: [[Development/Plan-Numbering]]`. `check-agents-claude-sync.sh` passes; `markdownlint-cli2` and `vale` clean.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (docs/markdown only).
+
+---
+
+## [Plan 2026-08-04-readme-as-project-hub — Phase 4] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-readme-as-project-hub (README as Project Hub).
+**Phase goal:** Replace the project-overview table in CLAUDE.md with a README.md pointer; update the Plan-Numbering reference.
+
+### Changed
+
+- `CLAUDE.md` — `## Project overview` table replaced with single "See `README.md`" pointer. `Full model: .claude/PROJECT.md` in Plan and phase numbering replaced with `Full model: [[Development/Plan-Numbering]]`. Remaining PROJECT.md reference (line 58) is inside a hard-rule blockquote — excluded per plan Non-goals.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (docs/markdown only). `markdownlint-cli2` and `vale` pass with zero issues.
+
+---
+
+## [Plan 2026-08-04-readme-as-project-hub — Phase 3] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-readme-as-project-hub (README as Project Hub).
+**Phase goal:** Replace the 15-line stub README.md with a unified entry point for both human contributors and AI agents.
+
+### Changed
+
+- `README.md` — rewritten as unified hub: Purpose paragraph (from PROJECT.md), For Agents and Contributors section with `/wiki-query` note, Reference Documents ordered table, Example Executables, Documentation, and Development Process with links to the four Development/ wiki pages created in Phase 2.
+
+### Build
+
+- No Swift source or Package.swift changes in this phase; build gate N/A (docs/markdown only). `markdownlint-cli2` and `vale` pass with zero issues.
+
+---
+
 ## [Plan 2026-08-04-skill-review-criteria-split-design — Phase 7] — 2026-08-04
 
 ### Context
@@ -161,6 +277,47 @@
 ### Build
 
 - No Swift source or Package.swift changes in this phase; build gate N/A (tooling-only housekeeping)
+
+## [Plan 2026-08-04-readme-as-project-hub — Phase 1] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-readme-as-project-hub (README as Project Hub).
+**Phase goal:** Enumerate every live reference to `.claude/PROJECT.md` across the repo and confirm the content-destination map before any file is touched.
+
+### Changed
+
+- `plans/2026-08-04-readme-as-project-hub.md` — Phase 1 checklist marked `[x]`.
+
+### Notes
+
+- Live `PROJECT.md` references inventoried: `CLAUDE.md` (lines 65, 76), `AGENTS.md` (line 107), `.claude/scripts/cli-preflight.sh`, test utilities, skill SKILL.md files (`git-commit`, `plan-brainstorm`, `plan-create`, `scout`), `plan-final-tag.sh`, and `.grok/workflows/plan-review.rhai`. Historical references in `CHANGELOG.md` and design specs under `docs/specs/` are immutable records; references inside `plans/` files are likewise immutable. All live (mutable) references are addressed in Phases 4–6.
+- Content-destination map confirmed: Purpose paragraph → README.md; Reference Documents table → README.md; Plan Numbering / Mechanism Scripts / Skill Configuration / Wiki Federation → wiki pages (Phase 2).
+- `check-agents-claude-sync.sh` confirmed to watch only the worktree→branch table and five hard-constraint markers — the project-overview section is not watched and will not cause a drift failure when changed in Phases 4–5.
+- No Swift source changes; build gate N/A.
+
+### Build
+
+- No Swift source or Package.swift changes; build gate N/A for Phase 1.
+
+---
+
+## [Plan 2026-08-04-readme-as-project-hub — Phase 0] — 2026-08-04
+
+### Context
+
+**Plan series:** Plan 2026-08-04-readme-as-project-hub (README as Project Hub).
+**Phase goal:** Confirm clean tree before Phase 1.
+
+### Notes
+
+- Working tree confirmed clean before Phase 1 begins.
+- No files modified, added, or deleted in this phase — housekeeping only.
+- No annotated release tag created here; tag assigned at land.
+
+### Build
+
+- No Swift source or Package.swift changes in this plan; build gate N/A for Phase 0.
 
 ---
 
@@ -1887,6 +2044,25 @@ acknowledge already-done/closed bugs, record the review gate.
 - Pre-change bench baseline captured: wait_ms p50=3ms p95=3ms, hold_ms p50=78ms p95=79ms (consistent with design doc p95=98ms; quiet machine).
 - No stash from prior failed attempt found.
 - No files modified in this phase.
+
+## [2026-08-04-readme-as-project-hub — Phase 2] — 2026-08-04
+
+### Context
+
+**Plan series:** 2026-08-04-readme-as-project-hub (see plan overview).
+**Phase goal:** Create the destination wiki pages so README.md links are live before the README is written.
+
+### Added
+
+- `wiki/Development/_index.md` — hub page for the new Development namespace
+- `wiki/Development/Plan-Numbering.md` — absorbed "Plan and Phase Numbering" section from PROJECT.md; footer links to plans/INDEX.md
+- `wiki/Development/Mechanism-Scripts.md` — absorbed all mechanism-script tables from PROJECT.md (plans 3.6 through 2026-07-30-executable-discovery-optimization)
+- `wiki/Development/Skill-Configuration.md` — absorbed Skill Configuration table from PROJECT.md
+- `wiki/Development/Wiki-Federation.md` — absorbed wiki federation section from PROJECT.md
+
+### Build
+
+- Clean build ✓ — no Swift source changes; markdownlint-cli2, vale, and wiki-lint all pass with zero issues
 
 ## [Unreleased]
 
@@ -7287,6 +7463,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification` | assigned at land (patch) | @GADT Macro Completion: `.copyable` Witness + Borrowed Peel Unification | In progress (Phases 0–6 complete; Phase 7 land pending) |
 | Plan `2026-08-03-git-bug-import-batching-and-issue-skill-foundation` | assigned at land (patch) | git-bug Import Batching and Issue Skill Foundation | Complete (Phases 0–7 done; awaiting land) |
 | Plan `2026-08-04-skill-review-criteria-split-design` | assigned at land (patch) | skill-review criteria split: design | Complete (Phases 0–7 done; awaiting land) |
+| Plan `2026-08-04-readme-as-project-hub` | assigned at land (patch) | README as Project Hub | Complete (Phases 0–8 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
