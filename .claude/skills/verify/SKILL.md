@@ -101,7 +101,7 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
 
 4. File Informational findings as bugs.
 
-   For each Informational finding, invoke `/log-bug` with:
+   For each Informational finding, invoke `/issue-create` with:
    - Title: short description of the finding
    - Body: file and line, description, noticed during Plan M Phase N
 

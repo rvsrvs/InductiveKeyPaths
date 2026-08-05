@@ -1,14 +1,14 @@
 #!/opt/homebrew/bin/bash
 # when: you need to create a new kind:bug or kind:plan entry in the git-bug store — always
 #   use this script instead of calling file-bug.sh or plan-bug.sh directly for creation.
-# usage: issue-create.sh --kind bug  --title <title> [--label <k>]... [--priority <p>]
+# usage: issue-create.sh --kind bug  --title <title> [--body <body>] [--label <k>]... [--priority <p>]
 #        issue-create.sh --kind plan --slug <slug> --phases-file <path>
 #                        --release <kind> --type <type>
 # approved: yes
 #
 # Canonical create path for both kind:bug and kind:plan (Decision D1, Phase 2).
 #
-# For kind:bug: delegates to log-bug/scripts/file-bug.sh unchanged — no new
+# For kind:bug: delegates to scripts/file-bug.sh (co-located) unchanged — no new
 #   git-bug logic here; file-bug.sh owns the locked create + label stamp.
 #
 # For kind:plan: calls plan-bug.sh import which batches all CRDT ops under one
@@ -24,13 +24,14 @@ set -euo pipefail
 # hermetic test repos do not contain .claude/).  issue-create.sh lives at:
 #   .claude/skills/issue-create/scripts/issue-create.sh
 # file-bug.sh lives at:
-#   .claude/skills/log-bug/scripts/file-bug.sh          (../../log-bug/scripts)
+#   .claude/skills/issue-create/scripts/file-bug.sh     (same directory)
 # plan-bug.sh lives at:
 #   .claude/scripts/plan-bug.sh                         (../../../scripts)
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-FILE_BUG="$DIR/../../log-bug/scripts/file-bug.sh"
+FILE_BUG="$DIR/file-bug.sh"
 PLAN_BUG="$DIR/../../../scripts/plan-bug.sh"
+PLAN_BUG_ENUMERATE="$DIR/../../../scripts/plan-bug-enumerate.sh"
 
 die() {
     echo "Error: $1" >&2
@@ -40,6 +41,7 @@ die() {
 KIND=""
 # kind:bug args
 TITLE=""
+BODY=""
 LABELS_EXTRA=()
 PRIORITY=""
 # kind:plan args
@@ -58,6 +60,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --title)
             TITLE="${2:?}"
+            shift 2
+            ;;
+        --body)
+            BODY="${2:?}"
             shift 2
             ;;
         --label)
@@ -110,7 +116,7 @@ case "$KIND" in
         [[ -f "$FILE_BUG" ]] || die "file-bug.sh not found at '$FILE_BUG'"
 
         # Build the file-bug.sh argument list.
-        file_bug_args=(--title "$TITLE" --body "$TITLE")
+        file_bug_args=(--title "$TITLE" --body "${BODY:-$TITLE}")
         for lab in "${LABELS_EXTRA[@]+"${LABELS_EXTRA[@]}"}"; do
             [[ -n "$lab" ]] && file_bug_args+=(--label "$lab")
         done
@@ -134,6 +140,15 @@ case "$KIND" in
         [[ -z "$BODY_FILE" ]] || plan_import_args+=(--body-file "$BODY_FILE")
 
         /opt/homebrew/bin/bash "$PLAN_BUG" import "${plan_import_args[@]}"
+
+        # Verify via refs path (bleve index may be stale).
+        if [[ -f "$PLAN_BUG_ENUMERATE" ]]; then
+            if /opt/homebrew/bin/bash "$PLAN_BUG_ENUMERATE" --kind plan 2>/dev/null | grep -qF "$SLUG"; then
+                printf 'verified: %s present in plan store\n' "$SLUG"
+            else
+                printf 'warning: %s not found in plan store after import (refs path; check git-bug)\n' "$SLUG" >&2
+            fi
+        fi
         ;;
 
     *)

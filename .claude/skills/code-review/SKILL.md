@@ -118,7 +118,7 @@ git bug bug new --title "SHORT TITLE" --message "Noticed during code review.\n\n
 git bug bug label new <ID_PREFIX> out-of-scope
 ```
 
-Or invoke `/log-bug` for each finding. Do not silently drop them.
+Or invoke `/issue-create` for each finding. Do not silently drop them.
 
 ## Capture recurring corrections
 

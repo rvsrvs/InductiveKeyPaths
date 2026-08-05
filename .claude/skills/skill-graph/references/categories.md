@@ -89,7 +89,6 @@ Stand-alone helper skills not tied to the plan/phase lifecycle.
 | mermaid-diagram | Generate and render Mermaid diagrams |
 | inductive-keypath | Project-specific optics reference |
 | context-review | Audit CLAUDE.md, skills, and hooks for staleness |
-| log-bug | File a git-bug issue |
 | obsidian-cli | Query the Obsidian vault via CLI |
 | obsidian-defuddle | Extract clean content from Obsidian markdown |
 | obsidian-markdown | Convert content to Obsidian-flavoured markdown |

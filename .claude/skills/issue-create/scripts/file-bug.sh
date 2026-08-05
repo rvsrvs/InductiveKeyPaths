@@ -1,5 +1,5 @@
 #!/opt/homebrew/bin/bash
-# when: you need to file a kind:bug in git-bug (log-bug / deferred findings) under the
+# when: you need to file a kind:bug in git-bug (deferred findings) under the
 #   shared store lock instead of bare unlocked git bug CLIs.
 # usage: file-bug.sh --title TITLE --body BODY [--label LABEL]…
 # approved: yes

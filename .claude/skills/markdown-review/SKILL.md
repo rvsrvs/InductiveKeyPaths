@@ -138,7 +138,7 @@ If no findings: "No findings."
 ## Out-of-scope findings
 
 If the review notices issues in files **not** in the reviewed set, list them in a
-separate `OUT-OF-SCOPE` section and file each with `/log-bug` before concluding —
+separate `OUT-OF-SCOPE` section and file each with `/issue-create` before concluding —
 do not silently drop them.
 
 ## Capture recurring corrections

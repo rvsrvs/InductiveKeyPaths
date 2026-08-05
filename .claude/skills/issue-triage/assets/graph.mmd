@@ -1,6 +1,10 @@
 flowchart LR
     issue-triage["Issue Triage"]:::util
+    issue-create["Issue Create"]:::util
+    issue-review["Issue Review"]:::util
 
+    issue-triage --> issue-create
+    issue-triage --> issue-review
 
     classDef plan    fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
     classDef phase   fill:#dcfce7,stroke:#22c55e,color:#14532d
