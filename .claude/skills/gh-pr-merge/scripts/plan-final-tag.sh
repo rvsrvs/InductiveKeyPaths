@@ -26,7 +26,7 @@ set -euo pipefail
 #     header present → land-time path: emit RELEASE=<kind> (the skill then calls
 #       tag-release.sh, which computes the version at land from the max tag).
 #     header absent  → legacy path: derive VERSION_TAG per the Dewey rule in
-#       .claude/PROJECT.md:
+#       [[Development/Plan-Numbering]] (wiki):
 #         integer N      → 0.N.0
 #         decimal N.M    → 0.N.M
 #         letter Na      → 0.N.1, Nb → 0.N.2, …
@@ -293,7 +293,7 @@ else
     IS_PLAN_FINAL="false"
 fi
 
-# --- Version-tag derivation (Dewey rule from .claude/PROJECT.md) ---
+# --- Version-tag derivation (Dewey rule from [[Development/Plan-Numbering]] wiki) ---
 derive_version_tag() {
     local id="$1"
     if [[ "$id" =~ ^[0-9]+$ ]]; then

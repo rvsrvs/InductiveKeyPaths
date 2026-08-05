@@ -42,7 +42,7 @@ Step 3 confirmation.
 
 ## Group E — Documentation and skills
 
-- Which reference documents (from `.claude/PROJECT.md`) will need corrections after this plan lands?
+- Which reference documents (from `README.md` § Reference Documents) will need corrections after this plan lands?
 - Does this plan require any new project skills? If so, what should they do?
 - Should any existing skills be retired or updated?
 

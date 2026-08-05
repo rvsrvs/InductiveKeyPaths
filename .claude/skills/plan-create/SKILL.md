@@ -49,9 +49,9 @@ from `parse-args.sh`, and pass that brief to the scout agent.
 Use the scout summary exclusively during the interview — do not accumulate the raw reference
 corpus. Canonical scout pattern: `scout` skill.
 
-**Fallback:** If the scout reports `MISSING: PROJECT.md absent`, tell the user
-`.claude/PROJECT.md` should be created after this plan is complete. Proceed with the summary
-returned.
+**Fallback:** If the scout cannot read `README.md`, proceed with the reference documents read
+directly in order: `VisionSupplement.md`, `Vision.md`, `GeneralizedAlgebraicDataTypes.md`, and
+the most recent prior plan file.
 
 ---
 
@@ -86,7 +86,8 @@ Ask the user to confirm or correct **before writing the plan**.
 2. Follow `references/write-plan-checklist.md` (header `Release` / `Landed`, mandatory
    sections, per-phase shape, terminal Exports + Commit & Tag, Open Questions).
 3. Write to `FILE` from `parse-args.sh`. Fill every placeholder — no leftover `<!-- -->`.
-4. Use template path from `.claude/PROJECT.md` (Skill Configuration → `plan-create`) when set.
+4. Template path: `.claude/skills/plan-create/references/plan-template.md` (see `CLAUDE.md` §
+   Implementing a plan for any project-local override).
 
 Do **not** hard-code a version; land assigns it from the release kind.
 

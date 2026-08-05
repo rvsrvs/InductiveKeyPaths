@@ -4,15 +4,8 @@ Read before implementation. Standing map of hard rules + skill pointers — not 
 
 ## Project overview
 
-**InductiveKeyPath** is a Swift optics library (Lens, Prism, Traversal). It evolves plan-to-plan.
-
-| File | Purpose |
-|---|---|
-| `Vision.md` | Foundational analysis in Swift |
-| `VisionSupplement.md` | Theoretical companion |
-| `GeneralizedAlgebraicDataTypes.md` | Missing language feature the design works around |
-| `Evolution.md` | Migration hard errors — do not use listed constructs |
-| `plans/INDEX.md` | Plans with status, PR, and version-tag links |
+See `README.md` — it is the entry point for both agents and human contributors,
+and links into the wiki for deep process detail.
 
 ## Implementing a plan
 
@@ -73,7 +66,7 @@ Run `/coding-standards` for rules and the exception process.
 
 ## Plan and phase numbering
 
-Plan labels are date-slugs (`plans/YYYY-MM-DD-kebab-title.md`); phases are Dewey-decimal from 1. Checklist: `[ ]` / `[x]` / `[~]` / `[!]`. A label is not a version — plans declare `> **Release:**` kind; semver is computed at land. Legacy Dewey labels still resolve. Plan state lives in **git-bug**; `plans/*.md` and `plans/INDEX.md` are projections. Full model: `.claude/PROJECT.md`.
+Plan labels are date-slugs (`plans/YYYY-MM-DD-kebab-title.md`); phases are Dewey-decimal from 1. Checklist: `[ ]` / `[x]` / `[~]` / `[!]`. A label is not a version — plans declare `> **Release:**` kind; semver is computed at land. Legacy Dewey labels still resolve. Plan state lives in **git-bug**; `plans/*.md` and `plans/INDEX.md` are projections. Full model: [[Development/Plan-Numbering]].
 
 ## Working guidelines
 

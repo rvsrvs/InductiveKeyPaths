@@ -21,7 +21,7 @@ Every request goes through this process. A single new type, a one-function utili
 
 Create a task for each of these items and complete them in order:
 
-1. **Explore project context** — read `.claude/PROJECT.md`, check files, recent commits, relevant PlanN.md sections
+1. **Explore project context** — read `README.md`, check files, recent commits, relevant plan sections under `plans/`
 2. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
 3. **Propose 2-3 approaches** — with trade-offs and your recommendation
 4. **Present design** — in sections scaled to their complexity, get user approval after each section
