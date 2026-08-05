@@ -390,12 +390,12 @@ Phase 1 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] `$MAIN_ROOT/.worktrees/wiki/` directory exists and `git worktree list` shows it on `wt/wiki`
-- [ ] `Home.md` and expected namespace directories present
-- [ ] Content matches the sibling repo (or was imported from it)
-- [ ] `git -C "$MAIN_ROOT/.worktrees/wiki" log --oneline -1` shows a commit on `wt/wiki`
-- [ ] Current branch on the invoking worktree is unchanged
-- [ ] `code-review` skill: N/A — no files written to the code branch in this phase; skip unconditionally
+- [x] `$MAIN_ROOT/.worktrees/wiki/` directory exists and `git worktree list` shows it on `wt/wiki`
+- [x] `Home.md` and expected namespace directories present
+- [x] Content matches the sibling repo (or was imported from it)
+- [x] `git -C "$MAIN_ROOT/.worktrees/wiki" log --oneline -1` shows a commit on `wt/wiki`
+- [x] Current branch on the invoking worktree is unchanged
+- [x] `code-review` skill: N/A — no files written to the code branch in this phase; skip unconditionally
 
 ---
 
