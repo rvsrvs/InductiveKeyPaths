@@ -39,23 +39,4 @@ due: 2024-02-01T14:30:00
 - `aliases` - Alternative names for the note (used in link suggestions)
 - `cssclasses` - CSS classes applied to the note in reading/editing view
 
-## Tags
-
-```markdown
-#tag
-#nested/tag
-#tag-with-dashes
-#tag_with_underscores
-```
-
-Tags can contain: letters (any language), numbers (not first character), underscores `_`, hyphens `-`, forward slashes `/` (for nesting).
-
-In frontmatter:
-
-```yaml
----
-tags:
-  - tag1
-  - nested/tag2
----
-```
+See [TAGS.md](TAGS.md) for inline tag syntax, allowed characters, nesting rules, and frontmatter tag YAML.
