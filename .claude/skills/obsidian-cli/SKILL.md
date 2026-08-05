@@ -42,7 +42,7 @@ For multiline content use `\n` for newline and `\t` for tab.
 Many commands accept `file` or `path` to target a file. Without either, the active file is used.
 
 - `file=<name>` — resolves like a wikilink (name only, no path or extension needed)
-- `path=<path>` — exact path from vault root, e.g. `wiki/InductiveKeyPath.md`
+- `path=<path>` — exact path from vault root, e.g. `InductiveKeyPath.md` or `Optics/Lens.md`
 
 ## Vault targeting
 

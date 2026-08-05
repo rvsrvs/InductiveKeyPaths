@@ -61,7 +61,7 @@ Some pages cannot be scraped cleanly (paywalled, JS-only SPAs, PDFs, binary down
 
 1. **defuddle** — try first; check output is non-empty and not just boilerplate nav.
 2. **WebFetch** — if defuddle returns empty or garbled content, fall back to `WebFetch`.
-3. **Surface to user** — if both fail, report the URL as unscrapable, record the source in the wiki page as `source: <url>` with `confidence: stale`, and note that content must be added manually.
+3. **Surface to user** — if both fail, report the URL as unscrapable, record the source in the wiki page as `source: <url>` with `confidence: stale`, and content must be added manually.
 
 Never silently ingest an empty or near-empty page.
 
@@ -70,7 +70,7 @@ Never silently ingest an empty or near-empty page.
 When saving with `-o`, write to `/tmp/defuddle-<slug>.md` where `<slug>` is a short URL-derived identifier. Delete after the ingest phase completes:
 
 ```bash
-defuddle parse <url> --md -o /tmp/defuddle-ingest.md
+defuddle parse <url> --md -o /tmp/defuddle-apple-com.md
 # … process the file …
-rm /tmp/defuddle-ingest.md
+rm /tmp/defuddle-apple-com.md
 ```
