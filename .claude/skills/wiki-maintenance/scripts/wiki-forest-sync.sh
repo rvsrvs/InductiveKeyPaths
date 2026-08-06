@@ -125,4 +125,4 @@ if [[ $CACHE_ONLY -eq 0 ]]; then
     generate_stubs
 fi
 
-echo "✅ wiki-forest-sync complete"
+echo "OK wiki-forest-sync complete"

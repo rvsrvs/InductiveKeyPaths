@@ -38,8 +38,13 @@ done
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-find "$WIKI"/{Content,Learning,Optics,People,Reference,Tooling,TypeTheory} -name '*.md' |
+_dirs=()
+for _d in Content Learning Optics People Reference Tooling TypeTheory; do
+    [[ -d "$WIKI/$_d" ]] && _dirs+=("$WIKI/$_d")
+done
+find "${_dirs[@]}" -name '*.md' |
     sed "s|^${WIKI}/||" | sort >"$tmp/vault.txt"
+unset _dirs _d
 rg '^\| `[^`]+` \|' "$MAP" | sed -E 's/^\| `([^`]+)`.*/\1/' | rg '\.md$' | sort -u >"$tmp/map.txt"
 
 if ! diff -u "$tmp/vault.txt" "$tmp/map.txt"; then

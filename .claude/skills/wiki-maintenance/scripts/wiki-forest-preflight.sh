@@ -44,7 +44,7 @@ if ! command -v gh >/dev/null 2>&1; then
 fi
 
 fail() {
-    echo "❌ wiki-forest-preflight: $1" >&2
+    echo "FAIL wiki-forest-preflight: $1" >&2
     echo "   Maintainer runbook: ${RUNBOOK}" >&2
     if [[ -f "$RUNBOOK" ]]; then
         echo "   --- runbook excerpt (provisioning) ---" >&2
@@ -76,5 +76,5 @@ for name in "${NAMES[@]}"; do
     echo "OK ${slug} + ${name}.wiki.git"
 done
 
-echo "✅ wiki-forest-preflight: all three forest repos and wikis are present"
+echo "OK wiki-forest-preflight: all three forest repos and wikis are present"
 exit 0

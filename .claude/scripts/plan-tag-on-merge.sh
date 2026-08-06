@@ -426,8 +426,17 @@ finish_plan_bug_at_land() {
 # exit code of the tag push (matches the existing INDEX fill pattern).
 wiki_archive_plan() {
     local label="$1"
-    local wiki_candidate
-    wiki_candidate="$REPO/.worktrees/wiki"
+    local wiki_candidate main_root git_common_dir
+    # Derive the main-repo root regardless of which worktree we're called from.
+    # $REPO = show-toplevel, which is the slot worktree path from a slot context.
+    # git-common-dir gives the shared .git dir; dirname of an absolute path is the main root.
+    git_common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || git_common_dir=".git"
+    if [[ "$git_common_dir" == ".git" ]]; then
+        main_root="$REPO"
+    else
+        main_root="$(dirname "$git_common_dir")"
+    fi
+    wiki_candidate="$main_root/.worktrees/wiki"
 
     # Guard: skip silently if the wiki worktree has not been set up yet
     # (lib/wiki-root.sh itself exits 1 on missing — source it only when present).

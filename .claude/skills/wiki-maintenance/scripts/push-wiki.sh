@@ -1,4 +1,8 @@
 #!/opt/homebrew/bin/bash
+# when: you need to commit and push wiki content changes to the GitHub wiki remote
+# usage: push-wiki.sh "commit message" [--allow-dirty] [--dry-run] [-- path…]
+# approved: yes
+#
 # Commit and push all wiki changes to the GitHub project wiki.
 #
 # Canonical location (wiki-maintenance skill):
@@ -168,7 +172,7 @@ fi
 if ((${#PATHS[@]} > 0)); then
     git add -- "${PATHS[@]}"
 else
-    git add -A
+    git add -- .
 fi
 if git diff --cached --quiet; then
     echo "Nothing to commit."
@@ -176,7 +180,7 @@ if git diff --cached --quiet; then
     exit 0
 fi
 git commit -m "$MSG"
-# Wiki remote is origin of this vault (*.wiki.git); block-master-push allows it.
-git push origin HEAD:master
+# Wiki remote is wiki-github (*.wiki.git); block-master-push allows it.
+git push wiki-github HEAD:master
 echo "Pushed to GitHub wiki."
 /opt/homebrew/bin/bash "$SLUGS" hide

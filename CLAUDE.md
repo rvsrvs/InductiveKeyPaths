@@ -19,6 +19,8 @@ brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2 vale node
 brew install mermaid-cli
 lefthook install
 git bug user new
+# Wiki worktree (needed by all wiki skills and wiki-archive-bug.sh):
+git worktree add .worktrees/wiki wt/wiki
 ```
 
 ## Tools

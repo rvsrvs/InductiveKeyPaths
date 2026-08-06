@@ -39,6 +39,8 @@ list_generated_root_aliases() {
 MODE="${1:-}"
 case "$MODE" in
   hide)
+    # mapfile is safe: this script is always invoked as a subprocess (bash-5 shebang);
+    # it is never sourced from a zsh session where mapfile is unavailable.
     mapfile -t files < <(list_generated_root_aliases)
     if [ "${#files[@]}" -eq 0 ]; then
       echo "No generated root aliases found."

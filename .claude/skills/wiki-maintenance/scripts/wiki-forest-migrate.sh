@@ -156,6 +156,7 @@ fi
 /opt/homebrew/bin/bash "${MAIN_ROOT}/.claude/skills/wiki-maintenance/scripts/wiki-forest-preflight.sh"
 
 # Reset staging destinations (keep structure clean)
+[[ -n "$STAGING" ]] || { echo "Error: STAGING not set" >&2; exit 1; }
 rm -rf "${STAGING}/Brain" "${STAGING}/TypeTheory" "${STAGING}/Tooling" "${STAGING}/IKP"
 mkdir -p "${STAGING}/Brain" "${STAGING}/TypeTheory" "${STAGING}/Tooling" "${STAGING}/IKP" "$LOG_DIR"
 : >"$LOG"
