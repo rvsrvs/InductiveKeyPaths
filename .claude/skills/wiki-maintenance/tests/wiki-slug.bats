@@ -13,7 +13,11 @@ teardown() { teardown_fixture; }
 
 @test "push-wiki --dry-run exits 0" {
     ROOT="$(cd "${BATS_TEST_DIRNAME}/../../../.." && pwd)"
-    run "$BREW_BASH" "$ROOT/.claude/skills/wiki-maintenance/scripts/push-wiki.sh" --dry-run
+    # wiki-root.sh requires .worktrees/wiki; skip in environments where it is absent.
+    [[ -d "$ROOT/.worktrees/wiki" ]] || skip "wiki worktree not present (.worktrees/wiki)"
+    # Run from ROOT so git rev-parse --show-toplevel resolves .claude/ and .worktrees/wiki.
+    # --dry-run never commits or pushes so running from the real repo is safe.
+    run "$BREW_BASH" -c "cd '$ROOT' && '$ROOT/.claude/skills/wiki-maintenance/scripts/push-wiki.sh' --dry-run"
     [ "$status" -eq 0 ]
     [[ "$output" == *"dry-run"* ]]
 }

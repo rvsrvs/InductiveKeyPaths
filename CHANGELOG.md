@@ -1,5 +1,161 @@
 # Changelog
 
+## [Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline — Phase 9] — 2026-08-05
+
+### Context
+
+**Plan series:** Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline (Wiki as `wt/wiki` Orphan Branch with Archival Pipeline).
+**Phase goal:** Create the plan-final commit on the feature branch with the canonical commit message; no annotated release tag is created here (version is computed at land).
+
+### Changed
+
+- `plans/2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline.md` — Phase 9 checklist marked `[x]` via phase-ledger; tree confirmed clean after commit
+- `CHANGELOG.md` — this Phase 9 entry added
+
+### Build
+
+- Bash/infrastructure plan: no Swift source modified. No scripts or skills changed in this phase; `markdownlint-cli2` clean on modified markdown. Assumptions (conservative, unattended run): (1) Step 14 (land the branch) is deferred to the orchestrating workflow — no tag created locally and branch is not pushed/merged here; (2) the plan header reads `> **Release:** patch` (generated projection) rather than `minor` as stated in the brief — the file is a git-bug projection ("do not edit by hand"), so the discrepancy is noted but the file is not hand-edited; (3) the three checklist items asserting post-land state (annotated tag on master, `> **Landed:**` stamped) are left `[ ]` as they are produced by the land pipeline.
+
+---
+
+## [Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline — Phase 8] — 2026-08-05
+
+### Context
+
+**Plan series:** Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline (Wiki as `wt/wiki` Orphan Branch with Archival Pipeline).
+**Phase goal:** Regenerate the script index, update documentation to reflect the new wiki topology, run context-review, and add a CHANGELOG entry covering all phases.
+
+### Summary (all phases)
+
+This plan migrates the InductiveKeyPath wiki from a separate sibling repository
+(`InductiveKeyPath_wiki/`) to the `wt/wiki` orphan branch in the main repo, accessible via
+a pinned worktree at `.worktrees/wiki/`. Key deliverables across all 8 implementation phases:
+
+- `wt/wiki` orphan branch seeded from `wiki-github master`; `.worktrees/wiki/` worktree pinned
+- `.claude/scripts/lib/wiki-root.sh` — shared path-resolution helper that exports `$WIKI_ROOT`
+  and `$MAIN_ROOT` correctly from any slot worktree or the main repo
+- All 6 wiki skills (`wiki-audit`, `wiki-ingest`, `wiki-lint`, `wiki-maintenance`,
+  `wiki-standards`, `wiki-query`) updated to source `wiki-root.sh`
+- `.claude/scripts/wiki-archive-bug.sh` — atomic archive-then-push for closed `kind:bug`
+  entries to `Reference/Bugs/` in the wiki (Phase A write-only; source deletion deferred)
+- `plan-tag-on-merge.sh` extended with best-effort `wiki_archive_plan` hook that copies
+  landed plan files and referenced specs to `Reference/Plans/` and `Reference/Specs/`
+- Obsidian vault path updated from `InductiveKeyPath_wiki/` to `.worktrees/wiki/`; slug alias
+  scripts verified functional from any slot worktree context
+- `Development/Wiki-Federation.md` wiki page updated to describe the new topology
+
+### Added
+
+- `.claude/scripts/lib/wiki-root.sh` (Phase 3) — shared path-resolution helper; exports `$WIKI_ROOT` and `$MAIN_ROOT`; sourced by all wiki skills
+- `.claude/scripts/wiki-archive-bug.sh` (Phase 5) — atomic archive script for closed `kind:bug` entries to wiki `Reference/Bugs/` namespace
+- `wiki-github` remote in shared `.git/config` pointing to `git@github.com:rvsrvs/InductiveKeyPaths.wiki.git`
+- `.worktrees/wiki/` pinned worktree on `wt/wiki` branch
+- `Development/Wiki-Federation.md` updated in wiki to describe `wt/wiki` topology and `lib/wiki-root.sh` path discipline
+
+### Changed
+
+- `.claude/scripts/INDEX.md` — regenerated to include `wiki-archive-bug.sh`
+- `CLAUDE.md` — fixed stale reference from deleted `.claude/PROJECT.md` to `README.md`
+- `AGENTS.md` — added 6 missing skills to skill map: `issue-create`, `issue-review`, `issue-triage`, `route-verify`, `session-audit`, `swift-project-rules`; added `issues` section
+- All 6 wiki skills updated to source `lib/wiki-root.sh` instead of raw `git rev-parse --show-toplevel` (Phase 4)
+- `plan-tag-on-merge.sh` — added `wiki_archive_plan` best-effort archival hook (Phase 6)
+
+### Build
+
+- Bash/infrastructure plan: no Swift source modified. `shellcheck` clean on all modified scripts; `markdownlint-cli2` clean on modified markdown.
+
+---
+
+## [Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline — Phase 7] — 2026-08-05
+
+### Context
+
+**Plan series:** Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline (Wiki as `wt/wiki` Orphan Branch with Archival Pipeline).
+**Phase goal:** Update Obsidian to use `.worktrees/wiki/` as the vault, verify slug alias and push-wiki scripts work from the new path, and archive the `InductiveKeyPath_wiki/` sibling repo.
+
+### Changed
+
+- No source files modified. This phase is a verification and manual-action phase.
+
+### Verified
+
+- `obsidian-github-slugs.sh hide` — 217 generated root aliases hidden successfully from `.worktrees/wiki/` via `lib/wiki-root.sh` resolution from slot1 worktree context.
+- `obsidian-github-slugs.sh restore` — 217 root alias paths restored successfully; skip-worktree bits work correctly from the new `.worktrees/wiki/` worktree path.
+- `push-wiki.sh --dry-run` — dry-run succeeds from slot1 worktree context; no forest cache present (rewrite pass skipped as expected).
+
+### Manual actions (maintainer)
+
+- Obsidian vault update from `InductiveKeyPath_wiki/` to `.worktrees/wiki/` — maintainer action.
+- Sibling repo archival (`mv InductiveKeyPath_wiki InductiveKeyPath_wiki.archive`) — maintainer action; `InductiveKeyPath_wiki/` still present at time of commit.
+
+### Build
+
+- Bash/infrastructure phase: no Swift source modified. No build check required. Slug scripts and push pipeline verified functional from slot1 worktree context.
+
+---
+
+## [Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline — Phase 6] — 2026-08-05
+
+### Context
+
+**Plan series:** Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline (Wiki as `wt/wiki` Orphan Branch with Archival Pipeline).
+**Phase goal:** Add a best-effort non-blocking `wiki_archive_plan` function to `plan-tag-on-merge.sh` that copies a landed plan file and any referenced spec to the wiki and pushes to `wiki-github` after the tag is pushed, without aborting the land on failure.
+
+### Changed
+
+- `.claude/scripts/plan-tag-on-merge.sh` — added `wiki_archive_plan` function (64 lines) that sources `lib/wiki-root.sh` guarded by `[[ -d "$WIKI_ROOT" ]]`, copies the plan and any `docs/specs/`-referenced spec to `Reference/Plans/` and `Reference/Specs/` in the wiki worktree, commits both in a single `git -C "$WIKI_ROOT"` commit, and pushes to `wiki-github wt/wiki:master`; wired into both the no-drift and drift land paths after `run_index_fill`, guarded by `[[ "$NO_PLAN" == "false" ]]`.
+
+### Build
+
+- Bash/infrastructure phase: no Swift source modified. `shellcheck` (style severity) and `shfmt` both exit 0. All 12 existing `plan-tag-on-merge.bats` tests pass unchanged.
+
+---
+
+## [Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline — Phase 1] — 2026-08-05
+
+### Context
+
+**Plan series:** Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline (Wiki as `wt/wiki` Orphan Branch with Archival Pipeline).
+**Phase goal:** Register the GitHub wiki as the `wiki-github` remote and seed the `wt/wiki` orphan branch from the existing wiki's commit history.
+
+### Added
+
+- `wiki-github` remote registered in shared `.git/config` pointing to `git@github.com:rvsrvs/InductiveKeyPaths.wiki.git` (idempotent — remote already existed from prior work).
+- `wt/wiki` branch exists locally with 38 commits of wiki content seeded from `wiki-github/master`.
+
+### Build
+
+- Git-only phase: no source files modified. No build check required. `wiki-github` remote confirmed present; `wt/wiki` log shows expected wiki history. No code branch (`master`, `wt/slot*`) modified.
+
+---
+
+## [Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline — Phase 4] — 2026-08-05
+
+### Context
+
+**Plan series:** Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline (Wiki as `wt/wiki` Orphan Branch with Archival Pipeline).
+**Phase goal:** Update all six wiki skills to source `lib/wiki-root.sh` and use `$WIKI_ROOT` instead of `git rev-parse --show-toplevel`, enabling single-session invocation from any slot worktree.
+
+### Changed
+
+- `.claude/skills/wiki-maintenance/scripts/push-wiki.sh` — replaced 4-level relative `PKG_ROOT` derivation and `wiki/.git` existence check with `lib/wiki-root.sh` sourcing; `ROOT` now set to `$WIKI_ROOT`, `FOREST_CACHE` to `${MAIN_ROOT}/.claude/wiki-forest/wiki-forest.json`.
+- `.claude/skills/wiki-maintenance/scripts/wiki-forest-sync.sh` — replaced `ROOT=$(git rev-parse --show-toplevel)` + `WIKI="${ROOT}/wiki"` with `wiki-root.sh` sourcing; `WIKI` now `$WIKI_ROOT`, `CANONICAL`/`CACHE` use `$MAIN_ROOT`.
+- `.claude/skills/wiki-maintenance/scripts/wiki-forest-migrate.sh` — same replacement; `MAP`/`STAGING`/`LOG_DIR` use `$MAIN_ROOT`, `WIKI` uses `$WIKI_ROOT`.
+- `.claude/skills/wiki-maintenance/scripts/wiki-forest-preflight.sh` — replaced `ROOT=$(git rev-parse --show-toplevel)` with `wiki-root.sh` sourcing; `RUNBOOK` now uses `$MAIN_ROOT`.
+- `.claude/skills/wiki-maintenance/scripts/verify-wiki-federation-page-map.sh` — same replacement; `MAP` uses `$MAIN_ROOT`, `WIKI` uses `$WIKI_ROOT`.
+- `.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh` — replaced 4-level relative `ROOT` (resolving to package root) with `wiki-root.sh` sourcing; `cd "$WIKI_ROOT"` replaces `cd "$ROOT"`; added `# when:`/`# usage:`/`# approved:` executable header.
+- `.claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh` — same replacement; `ROOT="$WIKI_ROOT"` + `cd "$ROOT"` now navigate into the wiki worktree; added executable header.
+- `.claude/skills/wiki-audit/SKILL.md` — updated dual-dispatch code block to source `wiki-root.sh` and document `$WIKI_ROOT`.
+- `.claude/skills/wiki-ingest/SKILL.md` — updated Phase 5 slug-sync code block to resolve `$WIKI_ROOT` via `wiki-root.sh` before invoking `sync-github-wiki-slugs.sh`.
+- `.claude/skills/wiki-lint/SKILL.md` — added Path discipline section with `wiki-root.sh` pattern; updated all three script invocation examples to use `$WIKI_ROOT` as the vault root argument.
+- `.claude/skills/wiki-maintenance/SKILL.md` — updated Path discipline section to show `wiki-root.sh` sourcing pattern.
+
+### Build
+
+- No Swift source modified; Swift build gate N/A. `shellcheck --severity=style` SC1091 info (pre-existing pattern across all wiki-maintenance scripts — non-blocking). `markdownlint-cli2` clean on modified SKILL.md files. Smoke-test: `WIKI_ROOT` resolves to `.worktrees/wiki` from slot1 worktree context.
+
+---
+
 ## [Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline — Phase 0] — 2026-08-05
 
 ### Context

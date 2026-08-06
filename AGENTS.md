@@ -186,6 +186,14 @@ Skills grouped by category (canonical groupings in
 | `gh-pr-merge` | Gate a plan-final PR to merge-ready then STOP (Claude never merges); post-merge, the bot pushes only the annotated tag ref on the master merge commit |
 | `land-branch` | Push → PR → review → STOP at a merge-ready PR (final-phase landing; Claude never merges or pushes `master`) |
 
+### issues — Bug / Issue Tracking
+
+| Skill | When to invoke |
+|---|---|
+| `issue-create` | Create a kind:bug or kind:plan entry in the git-bug store |
+| `issue-review` | Show, annotate, label, or close a specific bug in the git-bug store |
+| `issue-triage` | Prioritize, categorize, or report on outstanding bugs at session start or after a land |
+
 ### review — Verification
 
 | Skill | When to invoke |
@@ -198,6 +206,8 @@ Skills grouped by category (canonical groupings in
 | `script-review` | Review shell scripts under `.claude/skills/*/scripts/` |
 | `markdown-review` | Review modified markdown (plans, skills, docs) beyond the git-commit lint gate |
 | `coding-standards` | Swift style rules, naming, comment policy, and the exception process |
+| `route-verify` | Verify routing logic or decision function contracts in a workflow or extracted script |
+| `swift-project-rules` | Add, modify, or audit a custom Swift AST lint rule in the SwiftProjectRules package |
 
 ### orch — Orchestration
 
@@ -210,6 +220,7 @@ Skills grouped by category (canonical groupings in
 | `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
+| `session-audit` | Review skill and script usage at session end; identify missed skill invocations |
 | `workflow-create` | Scaffold a new `.claude/workflows/*.js` orchestration script |
 | `workflow-promote` | Promote a workflow-shaped skill to a workflow script |
 | `script-extract` | Extract a deterministic step-flow from a skill body into a script (dual of `workflow-promote`) |

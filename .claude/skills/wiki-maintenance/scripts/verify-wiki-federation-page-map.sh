@@ -3,9 +3,13 @@
 # usage: verify-wiki-federation-page-map.sh [--map PATH] [--wiki PATH]
 # approved: yes
 set -euo pipefail
-ROOT="$(git rev-parse --show-toplevel)"
-MAP="${ROOT}/docs/specs/wiki-federation-page-map.md"
-WIKI="${ROOT}/wiki"
+REPO=$(git rev-parse --show-toplevel) # worktree root (for .claude/ skill-local paths)
+# shellcheck source=lib/wiki-root.sh
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $WIKI_ROOT  — wt/wiki worktree path, correct from any context
+# $MAIN_ROOT  — main repo root
+MAP="${MAIN_ROOT}/docs/specs/wiki-federation-page-map.md"
+WIKI="$WIKI_ROOT"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --map)
@@ -34,8 +38,13 @@ done
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-find "$WIKI"/{Content,Learning,Optics,People,Reference,Tooling,TypeTheory} -name '*.md' |
+_dirs=()
+for _d in Content Learning Optics People Reference Tooling TypeTheory; do
+    [[ -d "$WIKI/$_d" ]] && _dirs+=("$WIKI/$_d")
+done
+find "${_dirs[@]}" -name '*.md' |
     sed "s|^${WIKI}/||" | sort >"$tmp/vault.txt"
+unset _dirs _d
 rg '^\| `[^`]+` \|' "$MAP" | sed -E 's/^\| `([^`]+)`.*/\1/' | rg '\.md$' | sort -u >"$tmp/map.txt"
 
 if ! diff -u "$tmp/vault.txt" "$tmp/map.txt"; then

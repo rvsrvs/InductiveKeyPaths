@@ -1,0 +1,24 @@
+#!/opt/homebrew/bin/bash
+# when: sourced by any wiki skill to locate the wt/wiki worktree from any session context
+# usage: source .claude/scripts/lib/wiki-root.sh && echo "$WIKI_ROOT"
+# approved: yes
+
+[[ -n "${WIKI_ROOT_LIB_SOURCED:-}" ]] && return 0
+WIKI_ROOT_LIB_SOURCED=1
+
+GIT_COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null) || {
+    echo "ERROR: not inside a git repository" >&2
+    exit 1 # exit terminates the sourcing process — missing git repo is fatal for callers
+}
+if [[ "$GIT_COMMON_DIR" == ".git" ]]; then
+    MAIN_ROOT="$(git rev-parse --show-toplevel)"
+else
+    MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
+fi
+WIKI_ROOT="$MAIN_ROOT/.worktrees/wiki"
+if [[ ! -d "$WIKI_ROOT" ]]; then
+    echo "ERROR: wiki worktree not found at $WIKI_ROOT" >&2
+    echo "Run: git worktree add .worktrees/wiki wt/wiki" >&2
+    exit 1 # exit terminates the sourcing process — missing wiki worktree is fatal for callers
+fi
+export WIKI_ROOT MAIN_ROOT

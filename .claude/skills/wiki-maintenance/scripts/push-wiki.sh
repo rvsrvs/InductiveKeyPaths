@@ -1,4 +1,8 @@
 #!/opt/homebrew/bin/bash
+# when: you need to commit and push wiki content changes to the GitHub wiki remote
+# usage: push-wiki.sh "commit message" [--allow-dirty] [--dry-run] [-- path…]
+# approved: yes
+#
 # Commit and push all wiki changes to the GitHub project wiki.
 #
 # Canonical location (wiki-maintenance skill):
@@ -18,15 +22,13 @@
 # --allow-dirty to override, or pass `-- path…` for a path-scoped publish.
 set -euo pipefail
 
-# scripts/ -> wiki-maintenance/ -> skills/ -> .claude/ -> package root
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PKG_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
-# Prefer package/wiki when it is a standalone wiki git repo; else package root.
-if [[ -d "${PKG_ROOT}/wiki/.git" ]]; then
-    ROOT="${PKG_ROOT}/wiki"
-else
-    ROOT="$PKG_ROOT"
-fi
+REPO=$(git rev-parse --show-toplevel) # worktree root (for .claude/ skill-local paths)
+# shellcheck source=../../../../scripts/lib/wiki-root.sh
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $WIKI_ROOT  — wt/wiki worktree path (main repo root .worktrees/wiki), correct from any context
+# $MAIN_ROOT  — main repo root
+ROOT="$WIKI_ROOT"
 cd "$ROOT"
 
 SYNC="$SCRIPT_DIR/sync-github-wiki-slugs.sh"
@@ -34,7 +36,7 @@ SLUGS="$SCRIPT_DIR/obsidian-github-slugs.sh"
 # shellcheck source=lib/wiki-slug.sh
 source "$SCRIPT_DIR/lib/wiki-slug.sh"
 
-FOREST_CACHE="${PKG_ROOT}/.claude/wiki-forest/wiki-forest.json"
+FOREST_CACHE="${MAIN_ROOT}/.claude/wiki-forest/wiki-forest.json"
 
 ALLOW_DIRTY=0
 DRY_RUN=0
@@ -170,7 +172,7 @@ fi
 if ((${#PATHS[@]} > 0)); then
     git add -- "${PATHS[@]}"
 else
-    git add -A
+    git add -- .
 fi
 if git diff --cached --quiet; then
     echo "Nothing to commit."
@@ -178,7 +180,7 @@ if git diff --cached --quiet; then
     exit 0
 fi
 git commit -m "$MSG"
-# Wiki remote is origin of this vault (*.wiki.git); block-master-push allows it.
-git push origin HEAD:master
+# Wiki remote is wiki-github (*.wiki.git); block-master-push allows it.
+git push wiki-github HEAD:master
 echo "Pushed to GitHub wiki."
 /opt/homebrew/bin/bash "$SLUGS" hide
