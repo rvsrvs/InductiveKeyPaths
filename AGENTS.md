@@ -221,6 +221,7 @@ Skills grouped by category (canonical groupings in
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
 | `session-audit` | Review skill and script usage at session end; identify missed skill invocations |
+| `session-refine` | Cross-session harness synthesis; propose and apply CRUD ops to memory and skill layers based on recurrence signals |
 | `workflow-create` | Scaffold a new `.claude/workflows/*.js` orchestration script |
 | `workflow-promote` | Promote a workflow-shaped skill to a workflow script |
 | `script-extract` | Extract a deterministic step-flow from a skill body into a script (dual of `workflow-promote`) |
