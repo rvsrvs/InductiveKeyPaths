@@ -1,5 +1,142 @@
 # Changelog
 
+## [Plan 2026-08-06-skill-optimize — Phase 7] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
+**Phase goal:** Create the plan-final commit on the feature branch with a message naming the plan label and release kind; no annotated release tag is created here.
+
+### Changed
+
+- `plans/2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.md` — Phase 7 checklist marked `[x]`
+- `CHANGELOG.md` — Phase 7 entry added
+
+### Build
+
+- Bash/infrastructure plan: no Swift source modified. Working tree clean after commit. No annotated release tag created on the feature branch — version is assigned at land. No stash from prior failed attempt found.
+
+---
+
+## [Plan 2026-08-06-skill-optimize — Phase 6] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
+**Phase goal:** Add CHANGELOG entries, run context-review, and verify skill registration so all plan deliverables are documented and the working tree is clean.
+
+### Added
+
+- `CHANGELOG.md` — Phase 6 entry plus backfill entries for Phases 2 and 3 (previously missing)
+- `AGENTS.md` — added `skill-optimize` to the `orch` skill map table (Must-fix from context-review)
+
+### Plan summary (all phases)
+
+This plan delivers the `skill-optimize` skill package — a validation-gated, trajectory-driven
+optimizer that treats a skill's `SKILL.md` as a trainable artifact:
+
+- **Corpus scaffolding (Phase 1):** S1 corpus trees for `law-verify` and `route-verify` with
+  dev seed items, heldout placeholder, `ledger.md`, and `retain.cfg` (K=5).
+- **Scoring pipeline (Phase 2, D8/D10):** `score.sh` writes verbatim build/test/law-verify/oracle
+  traces per rollout; `prune-traces.sh` deletes `traces/` outside the K=5 rolling window;
+  `store-traces.sh` and `token-count.sh` are supporting helpers.
+- **Ledger and mining (Phase 3):** `mine-heldout.sh` regenerates `heldout/` from the test suite;
+  `ledger-append.sh` appends accepted-edit rows to `ledger.md`.
+- **SKILL.md (Phase 4, D9/D5):** Optimizer loop (Baseline→Reflect→Score→Select→Repeat→Present)
+  with filesystem-native Reflect agent (D9), fail-closed `skill-review` admissibility gate (D5),
+  and human-approval gate before any commit.
+- **Regression warn step (Phase 5):** Additive low-N warn step in `skill-review` that runs
+  `score.sh` at N=1 and warns (does not block) on regression.
+- **Exports (Phase 6):** CHANGELOG backfill, context-review Must-fix resolved (AGENTS.md skill
+  map), `skill-optimize` confirmed as a skill-package-internal script set (no INDEX.md entry needed).
+
+### Build
+
+- Bash/infrastructure plan: no Swift source modified. `context-review` Must-fix resolved (AGENTS.md skill-optimize row added). `markdown-gate.sh` clean. No stash from prior failed attempt found.
+
+---
+
+## [Plan 2026-08-06-skill-optimize — Phase 5] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.
+**Phase goal:** Add a low-N regression warn step to `skill-review` that runs `score.sh` at N=1 when a covered skill's `SKILL.md` is in the staged diff, and warns (does not block) on regression.
+
+### Changed
+
+- `.claude/skills/skill-review/SKILL.md` — added "Regression screen (covered skills)" step after the rule-family workflow block; warns (not blocks) when N=1 pass-rate is below the last recorded baseline in `corpus/<skill>/ledger.md`; documents three recommendation-table values (`pass` / `warn(<delta>)` / `skip (no corpus)`)
+
+### Build
+
+- Bash/infrastructure plan: no Swift source modified. `skill-signals.sh` exits 0; `markdownlint-cli2` reports zero issues; Vale reports zero errors/warnings. `/skill-review` returned zero Must-fix findings; `/code-review` returned zero Must-fix findings.
+
+---
+
+## [Plan 2026-08-06-skill-optimize — Phase 3] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
+**Phase goal:** Implement `mine-heldout.sh` and `ledger-append.sh` — corpus maintenance and audit-trail scripts.
+
+### Added
+
+- `.claude/skills/skill-optimize/scripts/mine-heldout.sh` — scans `Tests/` and example sources for Swift types matching the target skill's item shape; extracts `input.md`/`oracle.swift` pairs into `heldout/item-<N>/`; stamps a `mining-revision` comment in `ledger.md`; idempotent (existing items with matching signatures are not duplicated)
+- `.claude/skills/skill-optimize/scripts/ledger-append.sh` — reads `score.json`, formats a ledger row, and appends it to `corpus/<skill>/ledger.md`; validates required fields before writing and exits non-zero on malformed input
+- `.claude/skills/skill-optimize/tests/ledger-append.bats` — bats tests: append produces exactly one new row; malformed `score.json` exits non-zero without modifying `ledger.md`
+
+### Build
+
+- Bash/infrastructure plan: no Swift source modified. All scripts have `#!/opt/homebrew/bin/bash` shebang; no `mapfile`. `/script-review` zero Must-fix findings on both scripts. bats tests pass. Working tree clean after commit.
+
+---
+
+## [Plan 2026-08-06-skill-optimize — Phase 2] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
+**Phase goal:** Implement `score.sh`, `store-traces.sh`, `prune-traces.sh`, and `token-count.sh` — the deterministic scoring pipeline satisfying D8 (verbatim trace storage) and D10 (K=5 retention).
+
+### Added
+
+- `.claude/skills/skill-optimize/scripts/score.sh` — main scoring orchestration; for each held-out item sets up scratch context, invokes scoring mechanism, calls `store-traces.sh` inline per artifact kind (`build`, `test`, `law-verify`, `oracle`), aggregates results into `candidates/round-<N>/score.json` (D8)
+- `.claude/skills/skill-optimize/scripts/store-traces.sh` — writes a single verbatim artifact file into `candidates/round-N/traces/<item-id>/<kind>.txt`
+- `.claude/skills/skill-optimize/scripts/prune-traces.sh` — deletes `traces/` subdirectories for rounds outside the K-most-recent window (default K=5 from `retain.cfg`); preserves `score.json` and `candidate.md` for all rounds; guards non-empty before any `rm -rf` (D10)
+- `.claude/skills/skill-optimize/scripts/token-count.sh` — returns `{"file","lines"}` JSON; line-count proxy for I2 token tiebreak
+- `.claude/skills/skill-optimize/tests/prune-traces.bats` — bats tests: K=2 prunes correctly, K=5 with only 3 rounds prunes nothing, last round always preserved, non-empty guard fires
+- `.claude/skills/skill-optimize/tests/store-traces.bats` — bats tests: path construction, subsequent write overwrites cleanly
+- `.claude/skills/skill-optimize/tests/run-tests.sh` — bats test runner for all tests in the `tests/` directory
+
+### Build
+
+- Bash/infrastructure plan: no Swift source modified. All scripts have `#!/opt/homebrew/bin/bash` shebang; no `mapfile`. `/script-review` zero Must-fix findings on all four scripts. bats tests pass. Working tree clean after commit.
+
+---
+
+## [Plan 2026-08-06-skill-optimize — Phase 4] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.
+**Phase goal:** Author `.claude/skills/skill-optimize/SKILL.md` via `skill-creator`, encoding the full optimizer loop prose including the D9 filesystem-native Reflect step, D5 admissibility constraint, reward precedence, and human-approval gate.
+
+### Added
+
+- `.claude/skills/skill-optimize/SKILL.md` — skill-optimize skill package SKILL.md; encodes the six-step optimizer loop (Baseline→Reflect→Score→Select→Repeat→Present), D9 filesystem-native Reflect step, D5 fail-closed admissibility Assert, reward precedence, and human-approval gate
+- `.claude/skills/skill-optimize/assets/graph.mmd` · `graph.md` · `graph.png` — local invocation graph generated by `refresh-graph.sh`
+
+### Changed
+
+- `plans/2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.md` — Phase 4 checklist marked complete
+
+### Build
+
+- Bash/infrastructure plan: no Swift source modified. `skill-signals.sh` exits 0; `markdownlint-cli2` and `vale` report zero issues. `/skill-review` returned zero Must-fix findings; `/code-review` returned zero Must-fix findings.
+
+---
+
 ## [Plan 2026-08-06-session-refine-skill — Phase 4] — 2026-08-06
 
 ### Context
@@ -83,6 +220,49 @@
 ### Build
 
 - Bash/infrastructure plan: no Swift source modified. All verification steps passed: working tree clean, no blocking open bugs, `.claude/skills/session-refine/` absent. No stash from prior attempt found.
+
+## [Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer — Phase 1] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
+**Phase goal:** Create the corpus/ directory tree for S1 skills (law-verify, route-verify) with seed dev items, heldout placeholder, ledger.md, and retain.cfg with default K=5.
+
+### Added
+
+- `.claude/skills/skill-optimize/corpus/law-verify/dev/item-01/input.md` — minimal struct type + intent for `#inductive` `InductiveKeyPath` generation
+- `.claude/skills/skill-optimize/corpus/law-verify/dev/item-01/oracle.swift` — get/set round-trip law assertions; must pass
+- `.claude/skills/skill-optimize/corpus/law-verify/dev/item-02/input.md` — enum type + intent for `#inductive` `InductiveCasePath` generation (mutation oracle item)
+- `.claude/skills/skill-optimize/corpus/law-verify/dev/item-02/oracle.swift` — mutation oracle: broken InductiveCasePath embed; assertions must fail
+- `.claude/skills/skill-optimize/corpus/law-verify/ledger.md` — header-only corpus ledger seed for law-verify
+- `.claude/skills/skill-optimize/corpus/law-verify/retain.cfg` — K=5 trace retention configuration
+- `.claude/skills/skill-optimize/corpus/law-verify/heldout/.gitkeep` — empty heldout directory anchor
+- `.claude/skills/skill-optimize/corpus/law-verify/candidates/.gitkeep` — empty candidates directory anchor
+- `.claude/skills/skill-optimize/corpus/route-verify/dev/item-01/input.md` — minimal route contract + intent
+- `.claude/skills/skill-optimize/corpus/route-verify/dev/item-01/oracle.swift` — encode/decode round-trip law assertions; must pass
+- `.claude/skills/skill-optimize/corpus/route-verify/dev/item-02/input.md` — broken route encoder contract (mutation oracle item)
+- `.claude/skills/skill-optimize/corpus/route-verify/dev/item-02/oracle.swift` — mutation oracle: broken encoder emits wrong method; assertions must fail
+- `.claude/skills/skill-optimize/corpus/route-verify/ledger.md` — header-only corpus ledger seed for route-verify
+- `.claude/skills/skill-optimize/corpus/route-verify/retain.cfg` — K=5 trace retention configuration
+- `.claude/skills/skill-optimize/corpus/route-verify/heldout/.gitkeep` — empty heldout directory anchor
+- `.claude/skills/skill-optimize/corpus/route-verify/candidates/.gitkeep` — empty candidates directory anchor
+
+### Build
+
+- Bash/infrastructure phase: no Swift source modified. Corpus scaffold only (markdown, config, oracle fixture stubs under .claude/). markdown-gate.sh: 0 issues. code-review: no package-target Swift files changed; no violations. No stash from prior failed attempt applied.
+
+---
+
+## [Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer — Phase 0] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
+**Phase goal:** Confirm the working tree is clean and the worktree is on its assigned branch before Phase 1.
+
+### Build
+
+- Bash/infrastructure phase: no Swift source modified, no scripts or skills changed. Branch pre-flight gate passed (`wt/slot3` verified, rebased onto `origin/master`). Working tree confirmed clean. `.claude/learnings.md` read. No stash found from prior failed attempt. No annotated release tag created.
 
 ---
 

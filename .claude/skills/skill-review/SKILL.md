@@ -47,6 +47,60 @@ The workflow fans each rule family out to its own agent (reading only its `refer
 file), then synthesizes. It returns `{verdict, findings}`. Report the verdict and render
 `findings` as the recommendation table (columns: Priority, Item, Location).
 
+## Regression screen (covered skills)
+
+After the rule-family workflow reports its verdict, run a low-N regression screen
+when the staged diff includes a `SKILL.md` that belongs to a skill with an existing
+`skill-optimize` corpus directory.
+
+**Trigger condition:** `corpus/<skill-name>/` exists under `.claude/skills/skill-optimize/`.
+If no corpus directory exists for the skill, mark the Regression screen row as
+`skip (no corpus)` and continue — the screen never blocks.
+
+**When triggered:**
+
+1. Identify `<skill-name>` from the path of the staged `SKILL.md`.
+2. Locate the staged (candidate) `SKILL.md` path — the file being reviewed.
+3. Read the last recorded baseline pass-rate from `corpus/<skill-name>/ledger.md`
+   (the `pass_rate` column of the most recently appended row). If the ledger has
+   no rows, treat baseline as `0.0` and skip the comparison.
+4. Run `score.sh` at N=1:
+
+   ```bash
+   REPO=$(git rev-parse --show-toplevel)
+   /opt/homebrew/bin/bash "$REPO/.claude/skills/skill-optimize/scripts/score.sh" \
+     <skill-name> <candidate-SKILL.md-path> 1
+   ```
+
+5. Read `pass_rate` from the resulting `candidates/round-1/score.json`.
+6. Compare: if `pass_rate` (round 1) is strictly below the ledger baseline, emit a
+   **WARN** — do not block or fail the review. The warn message must include the delta:
+
+   ```text
+   REGRESSION WARN: <skill-name> pass-rate dropped from <baseline> to <round-1-rate> (delta: <delta>)
+   ```
+
+7. Record the screen result in the recommendation table under a **Regression screen** row
+   (see table format below).
+
+**This step is warn-not-block.** Consistent with the "commit is ground truth, review warns"
+precedent: a regression warn is advisory and does not change the `Must-fix` / `No violations`
+verdict from the rule-family workflow.
+
+**Recommendation table Regression screen row:**
+
+| Priority | Item | Location | Regression screen |
+|---|---|---|---|
+| (as reported by workflow) | ... | ... | `pass` \| `warn(<delta>)` \| `skip (no corpus)` |
+
+The three values for the Regression screen column:
+
+- `pass` — N=1 pass-rate meets or exceeds the ledger baseline.
+- `warn(<delta>)` — N=1 pass-rate is below baseline by `<delta>` (e.g. `warn(-0.2)`).
+- `skip (no corpus)` — no corpus directory found; screen not run.
+
+---
+
 ## Post-review: Local graph
 
 After reporting the verdict, refresh the skill's local invocation graph. Do **not** hand-roll
@@ -57,8 +111,9 @@ REPO=$(git rev-parse --show-toplevel)
 /opt/homebrew/bin/bash "$REPO/.claude/skills/skill-review/scripts/refresh-graph.sh" <name-or-path>
 ```
 
-`generate-focus-graph.sh` writes `.claude/skills/<SKILL>/graph.{mmd,md,png}` and re-checks
-staleness (exits non-zero if still not CURRENT).
+`refresh-graph.sh` delegates to `.claude/skills/skill-graph/scripts/generate-focus-graph.sh`,
+which writes `.claude/skills/<SKILL>/graph.{mmd,md,png}` and re-checks staleness (exits
+non-zero if still not CURRENT).
 
 ## Arguments
 
