@@ -59,13 +59,13 @@ human-approval commit the project already mandates.
 | D4 | **Realization mechanism** | An accepted structural candidate is realized only through the existing gated transforms (`script-extract` → `script-review`; `workflow-promote` → `workflow-review`), never by a raw optimizer write. |
 | D5 | **Admissibility vs objective** | `skill-review` (and, for extracts, `route-verify`) is a **fail-closed admissibility constraint** on every candidate — an `Assert`, not a term in the reward. A candidate that scores well but fails the constraint is rejected outright. |
 | D6 | **Scope / staging** | Deterministic-metric skills first (`law-verify`, `route-verify` targets), then the 2026-07-23 code-producing set (`inductive-keypath`, `swift-testing-pro`); judgment-only skills stay out until a judge-panel outcome metric exists (future). |
-| D7 | **Autonomy** | None added. Winning composed diff (prose + structural) is presented for **human approval**; PR-gated; no auto-apply, no auto-merge — as D3 (2026-07-23) and D2 (2026-07-31). |
+| D7 | **Autonomy** | None added. Winning composed diff (prose + structural) is presented for **human approval**; PR-gated; no auto-apply, no auto-merge — as D3 (2026-07-23) and the no-autonomy non-goal stated in 2026-07-31. |
 
 ---
 
 ## Section 1 — The candidate move set
 
-The reflect step (2026-07-23 §2.2) gains a second move class. Each candidate is still **one
+The reflect step (2026-07-23 Section 2) gains a second move class. Each candidate is still **one
 bounded logical change**, single-purpose, presented as a structured op.
 
 | Class | Op | Meaning |
@@ -101,6 +101,8 @@ per held-out item) and adds a cost meter over the same rollouts.
 - `lm_calls` — number of predictor/agent invocations the skill made on this item.
 - `tokens`, `wallclock` — secondary cost terms.
 
+Step 1 (`fails_broken`) is a hard gate — not a term the optimizer maximizes — so a mutation-oracle regression rejects a candidate before cost is read.
+
 **Reward precedence (deterministic conflict resolution), most-decisive first:**
 
 ```text
@@ -112,10 +114,11 @@ per held-out item) and adds a cost meter over the same rollouts.
 ```
 
 The single new rule (D2): a **structural** candidate wins on **step 3** only after clearing step
-2 — it must not buy fewer model calls with lost accuracy. A **prose** candidate still wins on
-step 2 (strict accuracy improvement) exactly as today. This is what makes "let the metric choose
-the split" safe: the metric can only remove a model call when the deterministic replacement is
-provably as accurate on held-out data.
+2 — it must not buy fewer model calls with lost accuracy. A **prose** candidate enters the table
+at steps 1–2 only: it wins or loses on strict accuracy improvement at step 2; steps 3–5 are not
+evaluated for prose moves. This is what makes "let the metric choose the split" safe: the metric
+can only remove a model call when the deterministic replacement is provably as accurate on held-out
+data.
 
 ---
 
@@ -140,6 +143,12 @@ extract with no route contract, or one whose contract fails, is inadmissible.
 This is the guard against the Flex failure mode: an extracted branch that scores 100% on the
 corpus by memorizing it and mishandles everything else. Held-out accuracy (Section 2, step 2)
 plus the route contract (this section) together bound that risk.
+
+**Admissibility for other structural ops.** For `promote-to-workflow` candidates, `workflow-review`
+(already part of the realization gate in D4) additionally serves as an admissibility constraint:
+a candidate whose realized workflow fails review is inadmissible regardless of score.
+`inline-script-to-prose` and `demote-workflow-to-skill` candidates are gated by `skill-review`
+alone, which covers SDO structure, body rules, and absence of over-scripted boilerplate.
 
 ---
 
@@ -228,6 +237,8 @@ heuristic. **What does not:** autonomous apply, opaque compilation, or trading a
    realization and scoring cost).
 5. Composition order when a round yields both a prose and a structural winner — apply sequentially
    and re-score, or compose and re-score once.
+6. Whether `route-verify` already carries a corpus suitable for S1, or whether building that
+   corpus is itself a prerequisite S1 task.
 
 ---
 
