@@ -1,8 +1,8 @@
 export const meta = {
   name: 'plan-review',
-  description: 'Deep plan review — fan four evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict',
+  description: 'Deep plan review — fan five evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict',
   phases: [
-    { title: 'Review', detail: 'one agent per evaluation dimension (structure, gates, code, interfaces), in parallel' },
+    { title: 'Review', detail: 'one agent per evaluation dimension (structure, gates, code, interfaces, traceability), in parallel' },
     { title: 'Verify', detail: 'adversarially refute each Must-fix finding against actual repo state' },
     { title: 'Synthesize', detail: 'dedupe findings, drop refuted Must-fixes, assign a verdict' },
   ],
@@ -148,6 +148,20 @@ const DIMENSIONS = [
       `or a reference to any type, protocol, function, or operator not defined in any phase of this plan (or already existing in the codebase — verify existence before flagging). Mark placeholder violations Must fix.\n` +
       `Interface consistency — for every phase with an Interfaces block: verify each "Consumes" entry names something produced by an earlier phase's "Produces" (or a verified pre-existing artifact); verify each "Produces" entry is created in that phase's Steps, not left to a future phase; flag any name mismatch. Mark interface mismatches Must fix.\n` +
       `Rich (code-based) references (advisory, Plan 3.4 D4) — flag any phase whose acceptance-criterion prose restates a property already checkable by an executable artifact (a \`law-verify\` case, a snapshot suite, or a \`Vision.md\` example function), recommending the code-based reference (the checklist's "Verified by" line) instead of the prose restatement. Mark these Should fix, never Must fix: the convention is a preference, not a gate, and prose stays valid where no executable form fits (see \`coding-standards\` -> \`references/context/01-ContextEngineering.md\` §18.5).`,
+  },
+  {
+    key: 'traceability',
+    title: 'Traceability',
+    prompt:
+      `You are an independent plan reviewer checking ONLY for a traceability section. Do not edit any files.\n\n` +
+      `Read ${planFile}.\n\n` +
+      `Check whether the plan includes a "Traceability" section (or inline table) that maps each stated goal / ` +
+      `requirement to: (a) the phase(s) that address it, (b) at least one key task per phase, ` +
+      `(c) how completion will be verified.\n` +
+      `If the section is present and populated with at least one non-placeholder row: return an empty findings array (PASS).\n` +
+      `If the section is absent, empty, or contains only placeholder rows (e.g. "..." or "<!-- ... -->"): ` +
+      `return ONE Informational finding: {priority: "Informational", item: "Traceability section absent or not yet populated — add a ## Traceability table mapping each goal to phase(s), key tasks, and verification method", location: "Plan overview"}.\n` +
+      `This dimension NEVER produces Must fix or Should fix findings. It is informational only.`,
   },
 ]
 

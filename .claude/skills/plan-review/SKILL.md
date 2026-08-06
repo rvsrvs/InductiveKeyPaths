@@ -22,7 +22,7 @@ Do not attempt to resolve it yourself.
 ## Overview
 
 Discoverable trigger for the `plan-review` workflow. The orchestration —
-four evaluation dimensions in parallel, an adversarial verify pass over every
+five evaluation dimensions in parallel, an adversarial verify pass over every
 Must-fix, then a synthesized verdict — lives in `.claude/workflows/plan-review.js`
 (Grok: `.grok/workflows/plan-review.rhai`). This skill launches the workflow, then asks the user whether to apply fixes.
 
@@ -92,6 +92,29 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
    DAG. See `references/post-review-actions.md` §§2–3 for the commit field table, exception
    handling, and import command.
 6. **If user says No** — print the full findings table. Stop.
+
+---
+
+## Evaluation dimensions
+
+The `plan-review.js` workflow runs five dimensions in parallel.
+
+| # | Dimension | Verdict if gap found |
+|---|---|---|
+| 1 | Structure + Rule consistency | Must fix / Should fix |
+| 2 | Phase gates + Exports phase | Must fix |
+| 3 | Code examples | Must fix / Should fix |
+| 4 | Interface consistency + Placeholder scan + Rich references | Must fix / Should fix |
+| 5 | Traceability | Informational only (never Must fix / Should fix) |
+
+### Dimension 5 — Traceability
+
+Check: does the plan include a section (or inline table) mapping each stated goal /
+requirement to: (a) the phase(s) that address it, (b) at least one task per phase,
+(c) how completion will be verified?
+
+Verdict: Informational if section is absent or incomplete; clean (no finding) if present.
+Does not produce Must fix or Should fix (informational only on first introduction).
 
 ---
 

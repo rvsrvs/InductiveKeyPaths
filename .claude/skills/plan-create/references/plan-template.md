@@ -93,6 +93,14 @@
 
 ---
 
+## Traceability
+
+| Goal / requirement | Phase(s) | Key tasks | Verification |
+|---|---|---|---|
+| ...                | ...       | ...       | ...          |
+
+---
+
 ## Phase 0 — Housekeeping _(omit if not needed)_
 
 ### Goal

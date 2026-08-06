@@ -1,139 +1,120 @@
 # Changelog
 
-## [Plan 2026-08-06-skill-optimize — Phase 7] — 2026-08-06
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 12] — 2026-08-06
 
 ### Context
 
-**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
-**Phase goal:** Create the plan-final commit on the feature branch with a message naming the plan label and release kind; no annotated release tag is created here.
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Create the plan-final commit on wt/slot1; annotated release tag assigned at land on the master merge commit.
 
 ### Changed
 
-- `plans/2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.md` — Phase 7 checklist marked `[x]`
-- `CHANGELOG.md` — Phase 7 entry added
+- `plans/2026-08-06-project-and-expert-skill-suite.md` — Phase 12 checklist marked `[x]`; plan header unchanged (`> **Release:** patch`, `> **Landed:** _assigned at land_`)
+- `CHANGELOG.md` — this Phase 12 entry
 
 ### Build
 
-- Bash/infrastructure plan: no Swift source modified. Working tree clean after commit. No annotated release tag created on the feature branch — version is assigned at land. No stash from prior failed attempt found.
+- Markdown-only plan: no Swift source modified. Working tree clean. No annotated tag created on this branch; version assigned at land.
 
 ---
 
-## [Plan 2026-08-06-skill-optimize — Phase 6] — 2026-08-06
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 11] — 2026-08-06
 
 ### Context
 
-**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
-**Phase goal:** Add CHANGELOG entries, run context-review, and verify skill registration so all plan deliverables are documented and the working tree is clean.
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Finalise the skill surface, run context review, and record CHANGELOG entries for all ten delivered items.
 
 ### Added
 
-- `CHANGELOG.md` — Phase 6 entry plus backfill entries for Phases 2 and 3 (previously missing)
-- `AGENTS.md` — added `skill-optimize` to the `orch` skill map table (Must-fix from context-review)
-
-### Plan summary (all phases)
-
-This plan delivers the `skill-optimize` skill package — a validation-gated, trajectory-driven
-optimizer that treats a skill's `SKILL.md` as a trainable artifact:
-
-- **Corpus scaffolding (Phase 1):** S1 corpus trees for `law-verify` and `route-verify` with
-  dev seed items, heldout placeholder, `ledger.md`, and `retain.cfg` (K=5).
-- **Scoring pipeline (Phase 2, D8/D10):** `score.sh` writes verbatim build/test/law-verify/oracle
-  traces per rollout; `prune-traces.sh` deletes `traces/` outside the K=5 rolling window;
-  `store-traces.sh` and `token-count.sh` are supporting helpers.
-- **Ledger and mining (Phase 3):** `mine-heldout.sh` regenerates `heldout/` from the test suite;
-  `ledger-append.sh` appends accepted-edit rows to `ledger.md`.
-- **SKILL.md (Phase 4, D9/D5):** Optimizer loop (Baseline→Reflect→Score→Select→Repeat→Present)
-  with filesystem-native Reflect agent (D9), fail-closed `skill-review` admissibility gate (D5),
-  and human-approval gate before any commit.
-- **Regression warn step (Phase 5):** Additive low-N warn step in `skill-review` that runs
-  `score.sh` at N=1 and warns (does not block) on regression.
-- **Exports (Phase 6):** CHANGELOG backfill, context-review Must-fix resolved (AGENTS.md skill
-  map), `skill-optimize` confirmed as a skill-package-internal script set (no INDEX.md entry needed).
-
-### Build
-
-- Bash/infrastructure plan: no Swift source modified. `context-review` Must-fix resolved (AGENTS.md skill-optimize row added). `markdown-gate.sh` clean. No stash from prior failed attempt found.
-
----
-
-## [Plan 2026-08-06-skill-optimize — Phase 5] — 2026-08-06
-
-### Context
-
-**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.
-**Phase goal:** Add a low-N regression warn step to `skill-review` that runs `score.sh` at N=1 when a covered skill's `SKILL.md` is in the staged diff, and warns (does not block) on regression.
+- `plans/INDEX.md` — additive row for this plan (was absent; version assigned at land)
 
 ### Changed
 
-- `.claude/skills/skill-review/SKILL.md` — added "Regression screen (covered skills)" step after the rule-family workflow block; warns (not blocks) when N=1 pass-rate is below the last recorded baseline in `corpus/<skill>/ledger.md`; documents three recommendation-table values (`pass` / `warn(<delta>)` / `skip (no corpus)`)
+- `AGENTS.md` — added `### project — Swift Project Management` category with the four new project-\* skills; added `pipeline-map` to the `orch` section; added `build-xcode-expert`, `swift-syntax-expert`, `swift-macro-expert`, and `compiler-expert` to the `util` section; updated `plan-review` workflow description from "four" to "five" evaluation dimensions
+- `CHANGELOG.md` — this Phase 11 entry; Evolution-series overall-progress table row updated from "Phases 0–7 complete" to "Phases 0–11 complete"
 
 ### Build
 
-- Bash/infrastructure plan: no Swift source modified. `skill-signals.sh` exits 0; `markdownlint-cli2` reports zero issues; Vale reports zero errors/warnings. `/skill-review` returned zero Must-fix findings; `/code-review` returned zero Must-fix findings.
+- Markdown-only plan: no Swift source modified. context-review PASS (no Must-fix items). AGENTS.md skill map now covers all 9 new skills delivered in Phases 1–9. CLAUDE.md remains at 79 lines (≤100 limit). markdownlint-cli2 PASS, vale PASS.
 
 ---
 
-## [Plan 2026-08-06-skill-optimize — Phase 3] — 2026-08-06
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 10] — 2026-08-06
 
 ### Context
 
-**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
-**Phase goal:** Implement `mine-heldout.sh` and `ledger-append.sh` — corpus maintenance and audit-trail scripts.
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Add Dimension 5 (traceability matrix) to `plan-review` as a WARN-only (Informational) check, and add a traceability section placeholder to the plan template.
 
 ### Added
 
-- `.claude/skills/skill-optimize/scripts/mine-heldout.sh` — scans `Tests/` and example sources for Swift types matching the target skill's item shape; extracts `input.md`/`oracle.swift` pairs into `heldout/item-<N>/`; stamps a `mining-revision` comment in `ledger.md`; idempotent (existing items with matching signatures are not duplicated)
-- `.claude/skills/skill-optimize/scripts/ledger-append.sh` — reads `score.json`, formats a ledger row, and appends it to `corpus/<skill>/ledger.md`; validates required fields before writing and exits non-zero on malformed input
-- `.claude/skills/skill-optimize/tests/ledger-append.bats` — bats tests: append produces exactly one new row; malformed `score.json` exits non-zero without modifying `ledger.md`
-
-### Build
-
-- Bash/infrastructure plan: no Swift source modified. All scripts have `#!/opt/homebrew/bin/bash` shebang; no `mapfile`. `/script-review` zero Must-fix findings on both scripts. bats tests pass. Working tree clean after commit.
-
----
-
-## [Plan 2026-08-06-skill-optimize — Phase 2] — 2026-08-06
-
-### Context
-
-**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
-**Phase goal:** Implement `score.sh`, `store-traces.sh`, `prune-traces.sh`, and `token-count.sh` — the deterministic scoring pipeline satisfying D8 (verbatim trace storage) and D10 (K=5 retention).
-
-### Added
-
-- `.claude/skills/skill-optimize/scripts/score.sh` — main scoring orchestration; for each held-out item sets up scratch context, invokes scoring mechanism, calls `store-traces.sh` inline per artifact kind (`build`, `test`, `law-verify`, `oracle`), aggregates results into `candidates/round-<N>/score.json` (D8)
-- `.claude/skills/skill-optimize/scripts/store-traces.sh` — writes a single verbatim artifact file into `candidates/round-N/traces/<item-id>/<kind>.txt`
-- `.claude/skills/skill-optimize/scripts/prune-traces.sh` — deletes `traces/` subdirectories for rounds outside the K-most-recent window (default K=5 from `retain.cfg`); preserves `score.json` and `candidate.md` for all rounds; guards non-empty before any `rm -rf` (D10)
-- `.claude/skills/skill-optimize/scripts/token-count.sh` — returns `{"file","lines"}` JSON; line-count proxy for I2 token tiebreak
-- `.claude/skills/skill-optimize/tests/prune-traces.bats` — bats tests: K=2 prunes correctly, K=5 with only 3 rounds prunes nothing, last round always preserved, non-empty guard fires
-- `.claude/skills/skill-optimize/tests/store-traces.bats` — bats tests: path construction, subsequent write overwrites cleanly
-- `.claude/skills/skill-optimize/tests/run-tests.sh` — bats test runner for all tests in the `tests/` directory
-
-### Build
-
-- Bash/infrastructure plan: no Swift source modified. All scripts have `#!/opt/homebrew/bin/bash` shebang; no `mapfile`. `/script-review` zero Must-fix findings on all four scripts. bats tests pass. Working tree clean after commit.
-
----
-
-## [Plan 2026-08-06-skill-optimize — Phase 4] — 2026-08-06
-
-### Context
-
-**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.
-**Phase goal:** Author `.claude/skills/skill-optimize/SKILL.md` via `skill-creator`, encoding the full optimizer loop prose including the D9 filesystem-native Reflect step, D5 admissibility constraint, reward precedence, and human-approval gate.
-
-### Added
-
-- `.claude/skills/skill-optimize/SKILL.md` — skill-optimize skill package SKILL.md; encodes the six-step optimizer loop (Baseline→Reflect→Score→Select→Repeat→Present), D9 filesystem-native Reflect step, D5 fail-closed admissibility Assert, reward precedence, and human-approval gate
-- `.claude/skills/skill-optimize/assets/graph.mmd` · `graph.md` · `graph.png` — local invocation graph generated by `refresh-graph.sh`
+- `.claude/skills/plan-review/SKILL.md` — new `## Evaluation dimensions` section documenting all five dimensions with a reference table and Dimension 5 prose definition
+- `.claude/workflows/plan-review.js` — Dimension 5 `traceability` agent added to the parallel review fan-out; produces only Informational findings and does not block a COMPLETE verdict
 
 ### Changed
 
-- `plans/2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.md` — Phase 4 checklist marked complete
+- `.claude/workflows/plan-review.js` — updated `meta.description` and Review phase `detail` from "four" to "five" evaluation dimensions
+- `.claude/skills/plan-review/SKILL.md` — updated Overview paragraph from "four" to "five" evaluation dimensions
+- `.claude/skills/plan-create/references/plan-template.md` — added `## Traceability` placeholder section with a goal/phase/task/verification table
 
 ### Build
 
-- Bash/infrastructure plan: no Swift source modified. `skill-signals.sh` exits 0; `markdownlint-cli2` and `vale` report zero issues. `/skill-review` returned zero Must-fix findings; `/code-review` returned zero Must-fix findings.
+- Markdown-only plan: no Swift source modified. js-syntax-gate PASS, markdownlint-cli2 PASS, vale PASS, skill-review PASS, workflow-review PASS, markdown-review PASS.
+
+---
+
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 9] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `pipeline-map` flat-routing skill and companion wiki page `Development/Pipeline-Map` to make the develop→plan→implement→review→merge pipeline explicit for both agents and humans.
+
+### Added
+
+- `.claude/skills/pipeline-map/SKILL.md` — flat router skill with SDO description, 8-stage pipeline table (Triage through Merge), entry-by-intent table, and auxiliary skills table
+- `.claude/skills/pipeline-map/assets/graph.mmd`, `graph.md`, `graph.png` — local invocation graph (generated by `refresh-graph.sh`)
+- `.worktrees/wiki/Development/Pipeline-Map.md` — wiki page with Mermaid flowchart, stage reference table, common entry points by intent, and skill routing quick-reference
+
+### Changed
+
+- `.worktrees/wiki/Development/_index.md` — added routing line for `Development/Pipeline-Map`
+
+### Build
+
+- Markdown-only plan: no Swift source modified. markdownlint-cli2 PASS, vale PASS, skill-review PASS, markdown-review PASS, wiki-lint PASS (no broken references on new page).
+
+---
+
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 8] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `compiler-expert` hub skill covering Swift generics, ABI stability, Swift Evolution, stdlib, and compiler error diagnosis patterns — the compiler internals not owned by `swift-ownership-expert`.
+
+### Added
+
+- `.claude/skills/compiler-expert/SKILL.md` — hub skill with explicit scope boundary vs `swift-ownership-expert`, routing table, and live-source verification guidance
+- `.claude/skills/compiler-expert/references/README.md` — navigation guide for all five topic directories
+- `.claude/skills/compiler-expert/references/generics/README.md` — generics subdirectory navigation
+- `.claude/skills/compiler-expert/references/generics/01-TypeParametersAndWhereClauses.md` — type parameters, where clauses, primary associated types, conditional conformances
+- `.claude/skills/compiler-expert/references/generics/02-ExistentialsVsOpaqueTypes.md` — `any P` existential boxing vs `some P` opaque types, performance trade-offs, migration guide
+- `.claude/skills/compiler-expert/references/generics/03-ProtocolWitnessTables.md` — protocol witness tables, `@inlinable`, `@_alwaysEmitIntoClient`, `@usableFromInline`, cross-module specialisation
+- `.claude/skills/compiler-expert/references/abi/README.md` — ABI subdirectory navigation
+- `.claude/skills/compiler-expert/references/abi/01-ABIStability.md` — ABI stability, `@frozen`, resilience, library evolution, ABI-breaking vs safe changes
+- `.claude/skills/compiler-expert/references/abi/02-SymbolMangling.md` — Swift symbol mangling scheme, `swift demangle`, diagnosing undefined symbol linker errors
+- `.claude/skills/compiler-expert/references/evolution/README.md` — evolution subdirectory navigation
+- `.claude/skills/compiler-expert/references/evolution/01-KeyProposals.md` — key SE proposals: generics, ABI, existentials, key paths, stdlib, with GitHub fetch URLs
+- `.claude/skills/compiler-expert/references/stdlib/README.md` — stdlib subdirectory navigation
+- `.claude/skills/compiler-expert/references/stdlib/01-StdlibProtocols.md` — Collection/Sequence hierarchy, UnsafePointer family, RawRepresentable
+- `.claude/skills/compiler-expert/references/diagnostics/README.md` — diagnostics subdirectory navigation
+- `.claude/skills/compiler-expert/references/diagnostics/01-DiagnosticPatterns.md` — generic constraint failures, ambiguous overloads, missing conformances, `@inlinable` body errors, `@frozen` exhaustiveness
+
+### Build
+
+- Markdown-only plan: no Swift source modified. markdownlint-cli2 PASS, vale PASS, skill-review PASS, markdown-review PASS.
 
 ---
 
@@ -221,48 +202,206 @@ optimizer that treats a skill's `SKILL.md` as a trainable artifact:
 
 - Bash/infrastructure plan: no Swift source modified. All verification steps passed: working tree clean, no blocking open bugs, `.claude/skills/session-refine/` absent. No stash from prior attempt found.
 
-## [Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer — Phase 1] — 2026-08-06
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 7] — 2026-08-06
 
 ### Context
 
-**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
-**Phase goal:** Create the corpus/ directory tree for S1 skills (law-verify, route-verify) with seed dev items, heldout placeholder, ledger.md, and retain.cfg with default K=5.
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `swift-macro-expert` advisory skill covering Swift macro construction — roles, expansion patterns, diagnostics emission, and multi-target `@CompilerPlugin` module setup — with an explicit cross-reference to `project-create` for the canonical folder layout.
 
 ### Added
 
-- `.claude/skills/skill-optimize/corpus/law-verify/dev/item-01/input.md` — minimal struct type + intent for `#inductive` `InductiveKeyPath` generation
-- `.claude/skills/skill-optimize/corpus/law-verify/dev/item-01/oracle.swift` — get/set round-trip law assertions; must pass
-- `.claude/skills/skill-optimize/corpus/law-verify/dev/item-02/input.md` — enum type + intent for `#inductive` `InductiveCasePath` generation (mutation oracle item)
-- `.claude/skills/skill-optimize/corpus/law-verify/dev/item-02/oracle.swift` — mutation oracle: broken InductiveCasePath embed; assertions must fail
-- `.claude/skills/skill-optimize/corpus/law-verify/ledger.md` — header-only corpus ledger seed for law-verify
-- `.claude/skills/skill-optimize/corpus/law-verify/retain.cfg` — K=5 trace retention configuration
-- `.claude/skills/skill-optimize/corpus/law-verify/heldout/.gitkeep` — empty heldout directory anchor
-- `.claude/skills/skill-optimize/corpus/law-verify/candidates/.gitkeep` — empty candidates directory anchor
-- `.claude/skills/skill-optimize/corpus/route-verify/dev/item-01/input.md` — minimal route contract + intent
-- `.claude/skills/skill-optimize/corpus/route-verify/dev/item-01/oracle.swift` — encode/decode round-trip law assertions; must pass
-- `.claude/skills/skill-optimize/corpus/route-verify/dev/item-02/input.md` — broken route encoder contract (mutation oracle item)
-- `.claude/skills/skill-optimize/corpus/route-verify/dev/item-02/oracle.swift` — mutation oracle: broken encoder emits wrong method; assertions must fail
-- `.claude/skills/skill-optimize/corpus/route-verify/ledger.md` — header-only corpus ledger seed for route-verify
-- `.claude/skills/skill-optimize/corpus/route-verify/retain.cfg` — K=5 trace retention configuration
-- `.claude/skills/skill-optimize/corpus/route-verify/heldout/.gitkeep` — empty heldout directory anchor
-- `.claude/skills/skill-optimize/corpus/route-verify/candidates/.gitkeep` — empty candidates directory anchor
+- `.claude/skills/swift-macro-expert/SKILL.md` — hub skill with SDO description, scope boundary table, quick routing table, module layout pointer, key distinctions (`@freestanding` vs `@attached`, freestanding overloading pitfall, `some Protocol` prohibition), and key-rules summary
+- `.claude/skills/swift-macro-expert/references/README.md` — navigation guide to topic files with task-to-file routing table
+- `.claude/skills/swift-macro-expert/references/01-MacroRolesAndConformances.md` — all `@freestanding` and `@attached` role attributes, required protocol conformances, overloading rules, and conformance quick reference table
+- `.claude/skills/swift-macro-expert/references/02-ExpansionEntryPoints.md` — `expansion(of:in:)` signatures for all roles, `MacroExpansionContext` API, string-literal shorthand, argument access patterns, and error signalling
+- `.claude/skills/swift-macro-expert/references/03-DiagnosticsEmission.md` — `context.diagnose()` API, `DiagnosticMessage` protocol, severity levels, fix-its, notes, throw-vs-diagnose table, and MacroTesting integration
+- `.claude/skills/swift-macro-expert/references/04-CompilerPluginModuleSetup.md` — `Package.swift` target structure, `@CompilerPlugin` `@main` registration, coding-standards exemption record (with linter rule table), and MacroTesting snapshot integration; cross-references `project-create/references/canonical-layouts.md § macro` rather than reproducing the folder tree
+- `.claude/skills/swift-macro-expert/assets/graph.{mmd,md,png}` — local invocation graph generated by `refresh-graph.sh`
 
 ### Build
 
-- Bash/infrastructure phase: no Swift source modified. Corpus scaffold only (markdown, config, oracle fixture stubs under .claude/). markdown-gate.sh: 0 issues. code-review: no package-target Swift files changed; no violations. No stash from prior failed attempt applied.
+- No Swift source or `Package.swift` changes in this phase. `skill-signals.sh` clean (FRONTMATTER_PRESENT=yes, NAME_MATCHES_DIR=yes, DESC_THIRD_PERSON=yes, DESC_CHARS=248, BODY_WORDS=581, VALE_ERRORS=0). `/skill-review` verdict: Ready (zero Must-fix findings). `/markdown-review` PASS (0 markdownlint, 0 vale errors across all 6 files, all relative links resolve). Markdown gate clean.
 
 ---
 
-## [Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer — Phase 0] — 2026-08-06
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 6] — 2026-08-06
 
 ### Context
 
-**Plan series:** Plan 2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer (skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer).
-**Phase goal:** Confirm the working tree is clean and the worktree is on its assigned branch before Phase 1.
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `swift-syntax-expert` hub skill covering SwiftSyntax AST visitors, rewriters, node construction, and trivia handling.
+
+### Added
+
+- `.claude/skills/swift-syntax-expert/SKILL.md` — hub skill: SDO description, scope-and-boundary table, live-source verification guidance, quick routing table with README cross-reference, visitor-vs-rewriter key-distinctions summary, key rules
+- `.claude/skills/swift-syntax-expert/references/README.md` — navigation index; task-to-file routing guide; API verification reminder
+- `.claude/skills/swift-syntax-expert/references/01-SyntaxTreeFundamentals.md` — `Syntax` protocol family, node naming convention, collection types (`*ListSyntax`), child property access, `SourceFileSyntax` root, parent/child navigation, source reconstruction
+- `.claude/skills/swift-syntax-expert/references/02-VisitorsAndWalkers.md` — `SyntaxVisitor`, `viewMode`, visit entry/exit hooks, `walk(_:)`, collecting across siblings, common pitfalls, `tokens(viewMode:)` traversal
+- `.claude/skills/swift-syntax-expert/references/03-RewritersAndMutatingVisitors.md` — `SyntaxRewriter`, visitor vs rewriter table, `super.visit` requirement, `with(\.keyPath, ...)` node construction, factory methods, inserting/deleting list elements, trivia on replacement nodes
+- `.claude/skills/swift-syntax-expert/references/04-TriviaAndFormatting.md` — `Trivia` and `TriviaPiece` types, reading and writing trivia, preserving trivia in rewrites, doc-comment placement, `SwiftFormat` integration, round-trip description check
+- `.claude/skills/swift-syntax-expert/assets/graph.{mmd,md,png}` — invocation graph (generated by skill-review)
+
+### Changed
+
+- `plans/2026-08-06-project-and-expert-skill-suite.md` — Phase 6 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 6 entry added
 
 ### Build
 
-- Bash/infrastructure phase: no Swift source modified, no scripts or skills changed. Branch pre-flight gate passed (`wt/slot3` verified, rebased onto `origin/master`). Working tree confirmed clean. `.claude/learnings.md` read. No stash found from prior failed attempt. No annotated release tag created.
+- No Swift source changes. `markdownlint-cli2` clean (0 violations), `vale` clean (0 errors, 0 warnings, 0 suggestions) on all 6 `.md` files. `/skill-review` PASS (fixed: unreferenced `references/README.md` and 4 imperative-mood suggestions). `/markdown-review` PASS. No stash from prior attempt found.
+
+---
+
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 5] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `build-xcode-expert` hub skill covering Xcode build commands, platform guidance, IDE vs headless distinction, and diagnostics interpretation.
+
+### Added
+
+- `.claude/skills/build-xcode-expert/SKILL.md` — hub skill: SDO description, quick routing table, build-environment detection step, navigation map to all reference subdirectories, and key rules summary (MCP first, zero warnings, block-raw-build policy, canonical layouts cross-reference)
+- `.claude/skills/build-xcode-expert/scripts/detect-build-environment.sh` — bash-5 script: detects whether Xcode IDE is running via `pgrep -x Xcode`; emits `BUILD_ENV=mcp|xcodebuild|unavailable`; passes shellcheck and shfmt
+- `.claude/skills/build-xcode-expert/references/xcodebuild/README.md` — routing index for xcodebuild references
+- `.claude/skills/build-xcode-expert/references/xcodebuild/01-BasicInvocation.md` — common build actions, workspace vs project invocation, key flags, output location
+- `.claude/skills/build-xcode-expert/references/xcodebuild/02-SchemesAndDestinations.md` — listing schemes/destinations, destination specifiers for all platforms, generic destinations for archiving
+- `.claude/skills/build-xcode-expert/references/xcodebuild/03-Archiving.md` — archive per platform, XCFramework assembly, checksum, Package.swift snippet, known macro-plugin gap
+- `.claude/skills/build-xcode-expert/references/xcode-mcp/README.md` — routing index for MCP tool references
+- `.claude/skills/build-xcode-expert/references/xcode-mcp/01-MCPTools.md` — full MCP tool inventory (build/test, diagnostics, project/file, debugging/device, documentation), MCP vs xcodebuild decision summary
+- `.claude/skills/build-xcode-expert/references/platforms/README.md` — routing index; canonical minimums table cross-reference to `project-create`
+- `.claude/skills/build-xcode-expert/references/platforms/01-PlatformSDKMatrix.md` — SDK availability by platform, Swift availability by Xcode version, architecture identifiers
+- `.claude/skills/build-xcode-expert/references/platforms/02-DeploymentTargets.md` — how Xcode resolves deployment targets, build setting names per platform, common mistakes; cross-references `project-create/references/platform-deployment-minimums.md`
+- `.claude/skills/build-xcode-expert/references/platforms/03-EmbeddedConstraints.md` — Embedded Swift restrictions, Package.swift configuration, build command guidance, known Xcode IDE gap
+- `.claude/skills/build-xcode-expert/references/diagnostics/README.md` — routing index; zero-warnings reminder
+- `.claude/skills/build-xcode-expert/references/diagnostics/01-BuildFailures.md` — reflect-before-fix rule, MCP and xcodebuild output reading, common error patterns (missing type, protocol conformance, sendability, module interface, macro), cascade triage, result bundle
+- `.claude/skills/build-xcode-expert/references/diagnostics/02-WarningSuppression.md` — zero-warnings policy, legitimate suppression patterns, suppression methods compared, swiftlint warning handling
+- `.claude/skills/build-xcode-expert/assets/graph.{mmd,md,png}` — invocation graph (generated by skill-review)
+
+### Changed
+
+- `plans/2026-08-06-project-and-expert-skill-suite.md` — Phase 5 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 5 entry added
+
+### Build
+
+- No Swift source changes. `markdownlint-cli2` clean (0 violations), `vale` clean (0 errors, 0 warnings) on all 14 `.md` files. `shellcheck` and `shfmt` (default tabs) clean on `detect-build-environment.sh`. `/skill-review` PASS (4 AmbiguousRefs Should-fix items fixed before verdict). `/script-review` PASS (deferred bug 1e6cb87 filed for missing test coverage). No stash from prior attempt found.
+
+---
+
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 4] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `project-distribute` skill so agents can build an XCFramework, compute its checksum, and emit a companion `Package.swift` snippet for binary distribution.
+
+### Added
+
+- `.claude/skills/project-distribute/SKILL.md` — `project-distribute` skill: Package-track-only gate (errors on App/Tuist track), 6-step procedure (verify archetype, archive per platform via `BuildProject` MCP, assemble XCFramework, compute checksum, emit `Package.swift` snippets for both remote hosting and local testing, emit next-steps), explicit known gap for macro compiler-plugin binary distribution with `// TODO:` in generated snippet
+- `.claude/skills/project-distribute/assets/graph.{mmd,md,png}` — invocation graph (generated)
+
+### Changed
+
+- `plans/2026-08-06-project-and-expert-skill-suite.md` — Phase 4 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 4 entry added
+
+### Build
+
+- No Swift source changes. `markdownlint-cli2` clean (0 violations), `vale` clean (0 errors, 0 warnings) on `project-distribute/SKILL.md`. `/skill-review` PASS (no Must-fix findings). No stash from prior attempt found.
+
+---
+
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 3] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `project-review` skill so agents can audit a Swift project's folder structure and manifest hygiene, producing warnings (default) or errors (`--strict`) against the canonical layout.
+
+### Added
+
+- `.claude/skills/project-review/SKILL.md` — `project-review` skill: six-step audit procedure with 7 Package-track checks (P1–P7) and 4 App-track checks (A1–A4), `--strict` flag that promotes folder-structure deviations from warnings to errors, structured findings report, and optional delegation to `package-standards-review` and `swift-project-rules`
+- `.claude/skills/project-review/assets/graph.{mmd,md,png}` — invocation graph (generated)
+
+### Changed
+
+- `plans/2026-08-06-project-and-expert-skill-suite.md` — Phase 3 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 3 entry added
+
+### Build
+
+- No Swift source changes. `markdownlint-cli2` clean (0 violations), `vale` clean (0 errors, 0 warnings) on `project-review/SKILL.md`. `/skill-review` PASS (filler phrase "note that" fixed before commit). No stash from prior attempt found.
+
+---
+
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 2] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `project-add` skill so agents can add targets, dependencies, and playgrounds to existing projects without assuming canonical layout, inferring local conventions instead.
+
+### Added
+
+- `.claude/skills/project-add/SKILL.md` — `project-add` skill: five-step procedure (detect track, infer conventions, route to tool, playground special handling, local dependency), additive-only scope boundary, and cross-references to `project-create` references
+- `.claude/skills/project-add/assets/graph.{mmd,md,png}` — invocation graph (generated)
+
+### Changed
+
+- `plans/2026-08-06-project-and-expert-skill-suite.md` — Phase 2 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 2 entry added
+
+### Build
+
+- No Swift source changes. `markdownlint-cli2` clean (0 violations), `vale` clean (0 errors, 0 warnings) on `project-add/SKILL.md`. `/skill-review` PASS (all rule families; AmbiguousRefs and LeadIns fixed before commit). No stash from prior attempt found.
+
+---
+
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 1] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Author the `project-create` skill so agents can scaffold any of the six canonical archetypes with correct folder layouts, manifests, and `.gitignore` files.
+
+### Added
+
+- `.claude/skills/project-create/SKILL.md` — `project-create` skill: invocation syntax, two-track detection table, 6-step scaffold procedure, next-steps output contract
+- `.claude/skills/project-create/references/canonical-layouts.md` — folder trees for all 6 archetypes (macro, library, embedded, plugin, swiftui-app, swiftui-app-with-packages)
+- `.claude/skills/project-create/references/package-swift-target-types.md` — `Package.swift` target factory methods and when to use each
+- `.claude/skills/project-create/references/tuist-project-swift-dsl.md` — Tuist `Project.swift` DSL quick reference for the two App archetypes
+- `.claude/skills/project-create/references/xcode27-playground-placement.md` — `#Playground` macro rules, platform restrictions, and placement table
+- `.claude/skills/project-create/references/platform-deployment-minimums.md` — minimum deployment targets by SDK and platform
+- `.claude/skills/project-create/assets/graph.{mmd,md,png}` — invocation graph (generated)
+
+### Changed
+
+- `plans/2026-08-06-project-and-expert-skill-suite.md` — Phase 1 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 1 entry added
+
+### Build
+
+- No Swift source changes. `markdownlint-cli2` clean (0 violations), `vale` clean (0 errors) on all 6 new markdown files. `/skill-review` PASS (all rule families). No stash from prior attempt found.
+
+---
+
+## [Plan 2026-08-06-project-and-expert-skill-suite — Phase 0] — 2026-08-06
+
+### Context
+
+**Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
+**Phase goal:** Verify the worktree is on the correct branch and the tree is clean before any authoring begins.
+
+### Changed
+
+- `plans/2026-08-06-project-and-expert-skill-suite.md` — Phase 0 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 0 entry added
+
+### Build
+
+- Housekeeping phase: no Swift source modified, no skills or scripts changed. `enforce-worktree-branch.sh --preflight --rebase` exited 0 (wt/slot1 verified on correct branch, rebased onto origin/master). Both Swift AST CLIs (`butler`, `swiftastlinttool`) confirmed at `/opt/homebrew/bin/`. Working tree was clean before and after. No prior stash found for this phase.
 
 ---
 
@@ -7904,6 +8043,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-03-git-bug-import-batching-and-issue-skill-foundation` | assigned at land (patch) | git-bug Import Batching and Issue Skill Foundation | Complete (Phases 0–7 done; awaiting land) |
 | Plan `2026-08-04-skill-review-criteria-split-design` | assigned at land (patch) | skill-review criteria split: design | Complete (Phases 0–7 done; awaiting land) |
 | Plan `2026-08-04-readme-as-project-hub` | assigned at land (patch) | README as Project Hub | Complete (Phases 0–8 done; awaiting land) |
+| Plan `2026-08-06-project-and-expert-skill-suite` | assigned at land (patch) | Project and Expert Skill Suite | In progress (Phases 0–11 complete; Phase 12 final commit pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

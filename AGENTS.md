@@ -77,7 +77,7 @@ immediately); (2) JavaScript is harness-only (`.claude/workflows/*.js`); (3) no 
 other interpreters for scripting or ad-hoc commands; (4) no `mapfile`/`readarray` in the raw
 agent tool shell (wrap under `/opt/homebrew/bin/bash -c` or a script). Guard:
 `.claude/scripts/check-scripting-language-policy.sh` (git-commit) and
-`.claude/hooks/block-scripting-language-policy.sh` (`PreToolUse`). Exceptions require a documented rationale committed alongside the change.
+`.claude/hooks/block-scripting-language-policy.sh` (`PreToolUse`). Exceptions via `governance/`.
 
 ---
 
@@ -209,16 +209,25 @@ Skills grouped by category (canonical groupings in
 | `route-verify` | Verify routing logic or decision function contracts in a workflow or extracted script |
 | `swift-project-rules` | Add, modify, or audit a custom Swift AST lint rule in the SwiftProjectRules package |
 
+### project — Swift Project Management
+
+| Skill | When to invoke |
+|---|---|
+| `project-create` | Scaffold a new Swift project from an archetype (macro, library, embedded, plugin, SwiftUI app) |
+| `project-add` | Add a target, dependency, or playground to an existing Package-track or App-track project |
+| `project-review` | Audit a project's folder structure and manifest hygiene against the canonical layout |
+| `project-distribute` | Build an XCFramework, compute its checksum, and emit a binary-distribution Package.swift snippet |
+
 ### orch — Orchestration
 
 | Skill | When to invoke |
 |---|---|
+| `pipeline-map` | Identify the next stage in the develop→plan→implement→review→merge pipeline, or route to the right skill for a given intent |
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
 | `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
 | `for-each` | Process a list one item at a time with fail-fast/resume |
 | `skill-creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
 | `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
-| `skill-optimize` | Run the validation-gated corpus optimizer on a skill when asked to optimize or improve a skill's SKILL.md |
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
 | `session-audit` | Review skill and script usage at session end; identify missed skill invocations |
@@ -236,7 +245,7 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | Workflow | When to invoke |
 |---|---|
 | `plan-implement` | Run all remaining phases of a plan unattended with a per-phase review gate |
-| `plan-review` | Deep plan review — fan four evaluation dimensions out in parallel, adversarially verify each Must-fix, synthesize a verdict |
+| `plan-review` | Deep plan review — fan five evaluation dimensions out in parallel, adversarially verify each Must-fix, synthesize a verdict |
 | `skill-review` | Deep skill review — compute signals, fan each enforceable rule family out to its own agent, synthesize a verdict |
 | `wiki-audit` | Audit the whole wiki vault against `wiki-standards` — one verifier per page in parallel, then a structural assessment (report-only) |
 
@@ -247,6 +256,10 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `inductive-keypath` | Add optic paths to a Swift struct/enum using this library |
 | `swift-testing-pro` | Write, review, or migrate Swift Testing code |
 | `swift-ownership-expert` | Write/review `~Escapable`, `~Copyable`, `@lifetime`, `Span`, borrowing/consuming; linear/affine/region APIs |
+| `build-xcode-expert` | Invoke Xcode builds, choose MCP vs xcodebuild, select schemes/destinations, archive for distribution, interpret build diagnostics, or navigate Apple platform SDK constraints |
+| `swift-syntax-expert` | Traverse a SwiftSyntax AST, implement SyntaxVisitor/SyntaxRewriter, construct syntax nodes, or preserve/modify trivia in source transformations |
+| `swift-macro-expert` | Declare a Swift macro role, implement an expansion entry point, emit diagnostics from a macro body, or set up a `@CompilerPlugin` module layout |
+| `compiler-expert` | Work with Swift generics, existential/opaque types, ABI stability, symbol mangling, stdlib protocols, or diagnose generic constraint failures and missing conformances |
 | `mermaid-diagram` | Generate/render a Mermaid diagram to embed in markdown |
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |

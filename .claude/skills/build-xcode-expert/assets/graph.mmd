@@ -1,8 +1,11 @@
 flowchart LR
-    skill-optimize["Skill Optimize"]:::util
-    law-verify["Law Verify"]:::review
+    build-xcode-expert["Build Xcode Expert"]:::util
+    project-create["Project Create"]:::util
+    project-add["Project Add"]:::util
 
-    skill-optimize --> law-verify
+    build-xcode-expert --> project-create
+    project-add --> project-create
+    project-create --> project-add
 
     classDef plan    fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
     classDef phase   fill:#dcfce7,stroke:#22c55e,color:#14532d
@@ -10,4 +13,4 @@ flowchart LR
     classDef review  fill:#fce7f3,stroke:#ec4899,color:#831843
     classDef orch    fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
     classDef util    fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
-    style skill-optimize stroke-width:3px
+    style build-xcode-expert stroke-width:3px

@@ -1,4 +1,4 @@
-# Skill Invocation Graph — skill-optimize
+# Skill Invocation Graph — build-xcode-expert
 
 ![Invocation graph](graph.png)
 
