@@ -6,35 +6,8 @@ load 'lib/test-utils.bash'
 
 POST_SQUASH_SCRIPT="${_SCRIPTS_DIR}/post-squash-push.sh"
 
-# ---------------------------------------------------------------------------
-# Fixture helpers
-# ---------------------------------------------------------------------------
-setup() {
-    FIXTURE_ROOT="$(mktemp -d)"
-    _OLD_PWD="$PWD"
-
-    # bare remote
-    git init -q --bare "$FIXTURE_ROOT/remote.git"
-
-    # working clone
-    git clone -q "$FIXTURE_ROOT/remote.git" "$FIXTURE_ROOT/repo"
-    git -C "$FIXTURE_ROOT/repo" config user.email "test@test.local"
-    git -C "$FIXTURE_ROOT/repo" config user.name "Test"
-
-    cd "$FIXTURE_ROOT/repo" || return 1
-
-    # initial commit on master so the remote has a HEAD
-    echo "root" > README.md
-    git add README.md
-    git commit -q -m "root"
-    git push -q origin HEAD:master
-}
-
-teardown() {
-    cd "$_OLD_PWD" || return 1
-    rm -rf "$FIXTURE_ROOT"
-    unset FIXTURE_ROOT _OLD_PWD
-}
+setup()    { setup_squash_fixture; }
+teardown() { teardown_squash_fixture; }
 
 # push N commits to origin/BRANCH then create a local squash commit on top of master
 _setup_squash_divergence() {
@@ -53,8 +26,6 @@ _setup_squash_divergence() {
     git push -q origin "$branch"
 
     # reset local to master, then create one land-prep squash commit
-    git checkout -q master
-    git checkout -q -b "${branch}-local" master
     git checkout -q -B "$branch" master
 
     echo "phase 1" >> changes.md
