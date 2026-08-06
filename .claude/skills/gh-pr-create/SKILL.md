@@ -50,12 +50,20 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
   bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/post-merge-sync.sh"
   ```
 
-  Non-zero exit → stop and report the error. On success the script emits a
-  `KEY=value` block (`PR_NUMBER`, `N_PR`, `N_NEW`, `NEW_HEAD`, `SYNC=ok`);
-  report it, then re-run `pr-preflight.sh` and continue from the top of this
-  gate list with the fresh verdict.
+  Non-zero exit with "PR head not in branch history" → `post-merge-sync.sh` cannot identify
+  which commits to squash (the local history diverged from the PR's squash, e.g. a prior
+  session rebased). Run `resync-worktree-after-squash.sh` directly instead, then re-run
+  `pr-preflight.sh`. Any other non-zero exit → stop and report the error. On success the
+  script emits a `KEY=value` block (`PR_NUMBER`, `N_PR`, `N_NEW`, `NEW_HEAD`, `SYNC=ok`);
+  report it, then re-run `pr-preflight.sh` and continue from the top of this gate list
+  with the fresh verdict.
 
-- All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`) → carry `BASE` forward to Step 4.
+- `CONTENT_EMPTY=true` (and `COMMIT_COUNT` greater than 0) → the commits ahead of base have
+  no net content diff (their patches are already on master via a prior squash). Do not open
+  a PR — it would be a no-op. Run `resync-worktree-after-squash.sh` to realign the branch,
+  then re-run `pr-preflight.sh`.
+
+- All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`, `CONTENT_EMPTY=false`) → carry `BASE` forward to Step 4.
 
 **`.claude/`-only PRs (no Swift changes):** When the staged set contains only `.claude/`
 files, invoke `/markdown-review` on every changed `.md` file before drafting the PR body
