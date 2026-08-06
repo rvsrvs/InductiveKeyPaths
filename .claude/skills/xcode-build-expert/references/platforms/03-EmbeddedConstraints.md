@@ -82,5 +82,5 @@ flag is not yet a stable `SwiftSetting`. This is a deliberate exception to the
 As of Xcode 27, the Xcode IDE does not resolve the Embedded Swift module for scheme-based
 builds. Running an Embedded target through the IDE results in a module-not-found error.
 Embedded targets must be built with the cross-compilation script. Record this as a known
-gap in any `project-distribute` or `build-xcode-expert` usage if a user attempts to use
+gap in any `project-distribute` or `xcode-build-expert` usage if a user attempts to use
 `BuildProject` MCP for an Embedded target.

@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/bash
 # Detect whether the Xcode IDE is running and emit a routing token.
-# when: build-xcode-expert Step 1 — choose MCP vs xcodebuild before invoking a build
+# when: xcode-build-expert Step 1 — choose MCP vs xcodebuild before invoking a build
 # usage: detect-build-environment.sh
 # outputs: BUILD_ENV=mcp|xcodebuild|unavailable
 # approved: yes

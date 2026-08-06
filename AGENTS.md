@@ -256,10 +256,10 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `inductive-keypath` | Add optic paths to a Swift struct/enum using this library |
 | `swift-testing-pro` | Write, review, or migrate Swift Testing code |
 | `swift-ownership-expert` | Write/review `~Escapable`, `~Copyable`, `@lifetime`, `Span`, borrowing/consuming; linear/affine/region APIs |
-| `build-xcode-expert` | Invoke Xcode builds, choose MCP vs xcodebuild, select schemes/destinations, archive for distribution, interpret build diagnostics, or navigate Apple platform SDK constraints |
+| `xcode-build-expert` | Invoke Xcode builds, choose MCP vs xcodebuild, select schemes/destinations, archive for distribution, interpret build diagnostics, or navigate Apple platform SDK constraints |
 | `swift-syntax-expert` | Traverse a SwiftSyntax AST, implement SyntaxVisitor/SyntaxRewriter, construct syntax nodes, or preserve/modify trivia in source transformations |
 | `swift-macro-expert` | Declare a Swift macro role, implement an expansion entry point, emit diagnostics from a macro body, or set up a `@CompilerPlugin` module layout |
-| `compiler-expert` | Work with Swift generics, existential/opaque types, ABI stability, symbol mangling, stdlib protocols, or diagnose generic constraint failures and missing conformances |
+| `swift-compiler-expert` | Work with Swift generics, existential/opaque types, ABI stability, symbol mangling, stdlib protocols, or diagnose generic constraint failures and missing conformances |
 | `mermaid-diagram` | Generate/render a Mermaid diagram to embed in markdown |
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |

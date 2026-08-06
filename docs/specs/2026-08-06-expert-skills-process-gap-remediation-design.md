@@ -25,10 +25,10 @@ three new skills directly, leaving four items unresolved:
 | Explicit pipeline handoff map (develop→plan→implement→review→merge routing) | Medium | **This plan — Phase 3** |
 | Traceability matrix enforcement in `plan-review` | Medium | **This plan — Phase 4** |
 
-The three expert skills (`build-xcode-expert`, `swift-syntax-expert`, `macro-expert`) are
+The three expert skills (`xcode-build-expert`, `swift-syntax-expert`, `macro-expert`) are
 unbuilt. Phase 1 authors them fresh. Their reference hierarchies must be coordinated with the
 canonical project layouts established by the `project-*` skill family — specifically,
-`build-xcode-expert` references the Tuist + SPM build paths defined in `project-create`, and
+`xcode-build-expert` references the Tuist + SPM build paths defined in `project-create`, and
 `macro-expert` references the `macro` archetype layout (multi-target `Sources/`, `Playgrounds/`
 dev target, `@CompilerPlugin` exemption). Both plans are unified into a single implementation
 plan so this sequencing is enforced.
@@ -39,7 +39,7 @@ plan so this sequencing is enforced.
 
 1. Land the three already-built skills through proper review gates (`skill-review`,
    `script-review`, `markdown-review`) and commit as a single clean unit.
-2. Add `compiler-expert` — a hub skill covering the Swift compiler domains not handled by
+2. Add `swift-compiler-expert` — a hub skill covering the Swift compiler domains not handled by
    `swift-ownership-expert` (generics/protocols, ABI stability, Swift evolution, stdlib
    internals, compiler error interpretation beyond type-checker).
 3. Add `pipeline-map` — an invocable skill that routes the develop→plan→implement→review→merge
@@ -65,7 +65,7 @@ plan so this sequencing is enforced.
 | No Swift source changes | PATCH release kind; zero risk of regression |
 | All scripts use `#!/opt/homebrew/bin/bash` shebang | CLAUDE.md + bash-5 policy |
 | Skill descriptions use SDO WHEN-only form (≤500 chars) | `skill-creator` SDO rule |
-| `compiler-expert` must not duplicate `swift-ownership-expert` content | Clean scope boundary |
+| `swift-compiler-expert` must not duplicate `swift-ownership-expert` content | Clean scope boundary |
 | `pipeline-map` skill body must route, not re-implement each stage | Hub pattern |
 | `plan-review` traceability check must be warning-only on first introduction | Avoid blocking existing plans |
 
@@ -86,13 +86,13 @@ plan so this sequencing is enforced.
 
 ### Phase 1 — Author the three expert skills
 
-**Deliverable:** `build-xcode-expert`, `swift-syntax-expert`, `macro-expert` authored,
+**Deliverable:** `xcode-build-expert`, `swift-syntax-expert`, `macro-expert` authored,
 reviewed, committed, and PR opened.
 
 **Files to create (~27 new files):**
 
 ```text
-.claude/skills/build-xcode-expert/   (SKILL.md, scripts/detect-build-environment.sh,
+.claude/skills/xcode-build-expert/   (SKILL.md, scripts/detect-build-environment.sh,
                                        references/xcodebuild/{README,01,02,03},
                                        references/xcode-mcp/{README,01},
                                        references/platforms/{README,01,02,03},
@@ -101,7 +101,7 @@ reviewed, committed, and PR opened.
 .claude/skills/macro-expert/          (SKILL.md, references/{README,01,02,03,04})
 ```
 
-**Coordination with `project-*` skills:** `build-xcode-expert` references must use the same
+**Coordination with `project-*` skills:** `xcode-build-expert` references must use the same
 Tuist + SPM build paths established by `project-create`. `macro-expert` references must use
 the canonical `macro` archetype layout (`Sources/MyMacro/`, `Sources/MyMacroImpl/`, Playgrounds
 dev target, `@CompilerPlugin` exemption from coding-standards). Do not duplicate the layout
@@ -126,20 +126,20 @@ tables — cross-reference `project-create`'s reference files.
 
 ---
 
-### Phase 2 — `compiler-expert` skill
+### Phase 2 — `swift-compiler-expert` skill
 
-**Deliverable:** new `compiler-expert` hub skill covering Swift compiler internals beyond
+**Deliverable:** new `swift-compiler-expert` hub skill covering Swift compiler internals beyond
 `swift-ownership-expert`.
 
 **Scope boundary:** `swift-ownership-expert` owns Span types, `~Copyable`, `~Escapable`,
-`@lifetime`, and region-scoped APIs. `compiler-expert` owns everything else that is compiler-
+`@lifetime`, and region-scoped APIs. `swift-compiler-expert` owns everything else that is compiler-
 or language-level (not library-level): generics, protocols, ABI, Swift Evolution, stdlib
 structure, compiler error diagnosis patterns.
 
 **Reference hierarchy:**
 
 ```text
-.claude/skills/compiler-expert/
+.claude/skills/swift-compiler-expert/
 ├── SKILL.md                              ← hub, navigation map
 └── references/
     ├── generics/
@@ -309,13 +309,13 @@ block) on first introduction so existing plans are not retroactively broken.
 | Phase | Deliverable | Files changed / created |
 |---|---|---|
 | 0 | Session verified | None |
-| 1 | 3 expert skills authored | ~27 new files under `.claude/skills/{build-xcode-expert,swift-syntax-expert,macro-expert}/` |
-| 2 | `compiler-expert` | ~14 new files under `.claude/skills/compiler-expert/` |
+| 1 | 3 expert skills authored | ~27 new files under `.claude/skills/{xcode-build-expert,swift-syntax-expert,macro-expert}/` |
+| 2 | `swift-compiler-expert` | ~14 new files under `.claude/skills/swift-compiler-expert/` |
 | 3 | `pipeline-map` + wiki | 1 new skill file + 1 wiki page |
 | 4 | `plan-review` traceability | `plan-review/SKILL.md` modified; workflow modified; plan template modified (if present) |
 
-**Total new skills after this plan:** `build-xcode-expert`, `swift-syntax-expert`,
-`macro-expert`, `compiler-expert`, `pipeline-map` — filling 5 of the 10 gaps identified
+**Total new skills after this plan:** `xcode-build-expert`, `swift-syntax-expert`,
+`macro-expert`, `swift-compiler-expert`, `pipeline-map` — filling 5 of the 10 gaps identified
 in the 2026-08-06 gap analysis.
 
 ---
@@ -326,5 +326,5 @@ in the 2026-08-06 gap analysis.
 |---|---|
 | Should `pipeline-map` be a hub with references/ or a flat routing skill? | Flat — pure router, no reference content; single SKILL.md |
 | Should traceability check be FAIL or WARN? | WARN on introduction; can upgrade to FAIL in a later plan after plans are updated |
-| Should `compiler-expert` cover assembly analysis (old CompilerEngineer had this)? | Out of scope — assembly analysis is niche; add only if a concrete need arises |
+| Should `swift-compiler-expert` cover assembly analysis (old CompilerEngineer had this)? | Out of scope — assembly analysis is niche; add only if a concrete need arises |
 | Does `pipeline-map` replace or augment CLAUDE.md routing guidance? | Augments — CLAUDE.md keeps its hard rules; `pipeline-map` is the navigable version |

@@ -1,5 +1,5 @@
 ---
-name: compiler-expert
+name: swift-compiler-expert
 description: This skill should be used when writing or reviewing Swift code that involves generic type parameters, where clauses, existential or opaque types, protocol witness tables, ABI stability, @frozen or @inlinable attributes, symbol mangling, stdlib Collection/Sequence/RawRepresentable protocols, or when diagnosing generic constraint failures, ambiguous overloads, or missing conformances.
 metadata:
   type: reference

@@ -27,7 +27,7 @@ node-construction factory methods, and trivia handling. It does **not** cover:
   `swift-macro-expert`.
 - Ownership / non-escapable types on syntax nodes → see `swift-ownership-expert`.
 - Build commands and compiler flags for the `SwiftSyntax` SPM dependency → see
-  `build-xcode-expert`.
+  `xcode-build-expert`.
 
 ---
 

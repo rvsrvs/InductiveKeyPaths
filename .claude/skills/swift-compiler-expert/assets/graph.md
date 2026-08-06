@@ -1,4 +1,4 @@
-# Skill Invocation Graph — build-xcode-expert
+# Skill Invocation Graph — swift-compiler-expert
 
 ![Invocation graph](graph.png)
 
