@@ -97,8 +97,21 @@ This prints `<ahead>\t<behind>`. Interpret the result:
 | ahead | behind | Action |
 |---|---|---|
 | N | 0 | Branch is up to date with remote — skip to Step 8 |
-| N | M | Rebase needed — continue to Step 6 |
+| N | M | Check for post-squash state (see below), then continue to Step 6 |
 | 0 | M | Nothing local to push after rebase — report and stop |
+
+**Post-squash detection (`wt/*` branches, N ahead M behind):** When `plan-land-prep.sh`
+squashes the branch, the remote still carries the pre-squash phase commits. A rebase in
+Step 6 would conflict on those stale commits. Detect this state and push directly
+(run in default push mode — do not pass `--detect-only`):
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/post-squash-push.sh"
+```
+
+If the script exits non-zero (e.g. force-with-lease rejected), **stop and report the error**.
+If the script emits `PUSH_STATUS=ok`, skip Steps 6–9 and confirm the push (Step 10).
+If it emits `SQUASH_PUSH=false`, proceed to Step 6 as normal.
 
 ---
 
