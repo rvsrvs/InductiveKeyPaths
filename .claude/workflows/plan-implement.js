@@ -52,7 +52,7 @@ const COMMIT_VERIFY_SCHEMA = {
     commitMessage: { type: 'string' },
     reason: { type: 'string' },
   },
-  required: ['committed'],
+  required: ['committed', 'sha'],
 }
 
 const REVIEW_SCHEMA = {
@@ -232,7 +232,10 @@ for (const p of remaining) {
   )
   const scoutBrief = scout != null
     ? String(scout)
-    : `(scout returned no output — read plans/${planFile} directly for Phase ${p.id} steps and checklist)`
+    : (() => {
+        log(`Phase ${p.id}: scout returned no output — using fallback brief`)
+        return `(scout returned no output — read plans/${planFile} directly for Phase ${p.id} steps and checklist)`
+      })()
 
   const impl = await agent(
     `Read and follow .claude/skills/phase-implement/SKILL.md exactly, with these exceptions:\n` +
@@ -309,6 +312,7 @@ for (const p of remaining) {
       `Do not commit anything and do not run git clean.`,
       { label: `stash:${p.id}`, phase: 'Review' }
     )
+    log(`Phase ${p.id}: stash result — ${cleanup ?? '(no output)'}`)
     return await stopWithTriage(p.id, [{
       category: 'completeness',
       severity: 'blocking',
