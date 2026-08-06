@@ -1,6 +1,7 @@
 export const meta = {
   name: 'plan-implement',
   description: 'Run all remaining phases of a plan unattended with per-phase review gate',
+  whenToUse: 'When a PlanN.md plan has remaining phases to implement end-to-end and unattended serial execution with per-phase commit-verify + review gates is required. Invoke via /plan-implement; do not call directly.',
   phases: [
     { title: 'Discover', detail: 'read plan-file checklist + phase list to find remaining phases' },
     { title: 'Implement', detail: 'phase-implement subagent for each phase' },
@@ -47,6 +48,7 @@ const COMMIT_VERIFY_SCHEMA = {
   type: 'object',
   properties: {
     committed: { type: 'boolean' },
+    sha: { type: 'string' },
     commitMessage: { type: 'string' },
     reason: { type: 'string' },
   },
@@ -157,14 +159,14 @@ const [ledger, planData] = await parallel([
     `This is the SOURCE=file resume trace: a phase's checklist marks are committed together with that phase, so committed "[x]" marks are the durable record of completion (the retired .claude/progress ledger is no longer used).\n` +
     `If no phase is fully checked, return completedPhases: [].`,
     { schema: LEDGER_SCHEMA, label: 'ledger', phase: 'Discover' }
-  ),
+  ).then(r => { log('ledger resolved'); return r }),
   () => agent(
     `Read plans/${planFile} at the repo root.\n` +
     `Return the ordered list of ALL phases (including Exports and Commit & Tag).\n` +
     `For each phase, provide its id, title, and isFinal: true only for the last phase (Commit & Tag).\n` +
     `The id must be exactly the ordinal from the "## Phase N:" header — for example "## Phase 1:" → id "1", "## Phase 2.1:" → id "2.1". Never prepend the plan number or use "/" separators.`,
     { schema: PHASES_SCHEMA, label: 'parse-plan', phase: 'Discover' }
-  ),
+  ).then(r => { log('parse-plan resolved'); return r }),
 ])
 
 if (!ledger || !planData) {
@@ -178,6 +180,7 @@ if (!ledger || !planData) {
 // the form "## Phase `phase-N`" — normalizes "phase-0" → "0" so both the
 // ledger agent and the phases agent produce matching ordinals, and the
 // commit-verify check looks for "Phase 0" rather than "Phase phase-0".
+// "2.12/1" → "1", "phase-0" → "0", "2.1" → "2.1"
 const normalizeId = id => {
   if (!id) return ''
   if (id.includes('/')) id = id.split('/').pop()
@@ -191,7 +194,7 @@ let remaining = phases
   .filter(p => !completedSet.has(p.id))
 
 if (args.endPhase) {
-  // Numeric-aware Dewey-decimal comparison to handle IDs like "1.10" vs "1.2".
+  // cmpId("1.2", "1.10") < 0; cmpId("2", "1") > 0; cmpId("1.1", "1.1") === 0
   const cmpId = (a, b) => {
     const as = a.split('.').map(Number)
     const bs = b.split('.').map(Number)
@@ -281,7 +284,7 @@ for (const p of remaining) {
     `Return committed=true only when BOTH hold:\n` +
     `- One of the 5 log lines is the most-recent commit AND includes "Phase ${p.id}" (the phase commit landed)\n` +
     `- git status --porcelain shows a clean tree (no untracked or modified files)\n` +
-    `Return the commit message in commitMessage. If committed=false, explain why in reason — ` +
+    `Return the 7-character short SHA from git log --oneline in sha. Return the commit message in commitMessage. If committed=false, explain why in reason — ` +
     `include the full text of all 5 log lines so the caller can see what was and was not committed. ` +
     `If a commit exists for a different phase ID (e.g. "Phase phase-1" when checking for "Phase ${p.id}"), ` +
     `say so explicitly in reason. If git status shows unexpected untracked or modified files, include their paths in reason.`,
@@ -326,7 +329,8 @@ for (const p of remaining) {
     return await stopWithTriage(p.id, review?.findings ?? [], handoff)
   }
 
-  log(`Phase ${p.id} PASS — ${p.title}`)
+  const sha = verify.sha ? ` (${verify.sha})` : ''
+  log(`Phase ${p.id} delivered${sha} — ${p.title}`)
 }
 
 const lastPhase = remaining[remaining.length - 1]
