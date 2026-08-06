@@ -14,7 +14,7 @@ The **project-\* track** (Phases 1–4) encodes canonical Swift project layout k
 two-track detection (Package vs Tuist/App), six archetypes, Xcode 27 `#Playground` placement,
 XCFramework distribution — so agents no longer need to hold project structure conventions in
 context. The **expert-advisory track** (Phases 5–10) builds on that foundation: `swift-macro-expert`
-and `build-xcode-expert` reference the canonical layouts from the project-\* skills rather
+and `xcode-build-expert` reference the canonical layouts from the project-\* skills rather
 than duplicating them. The two tracks are unified into one plan to enforce that sequencing;
 `swift-macro-expert` (Phase 7) explicitly depends on Phase 1 (`project-create`) being complete.
 
@@ -26,10 +26,10 @@ than duplicating them. The two tracks are unified into one plan to enforce that 
 | `project-add` | absent | delivered Phase 2 |
 | `project-review` | absent | delivered Phase 3 |
 | `project-distribute` | absent | delivered Phase 4 |
-| `build-xcode-expert` | absent | delivered Phase 5 |
+| `xcode-build-expert` | absent | delivered Phase 5 |
 | `swift-syntax-expert` | absent | delivered Phase 6 |
 | `swift-macro-expert` | absent | delivered Phase 7 |
-| `compiler-expert` | absent | delivered Phase 8 |
+| `swift-compiler-expert` | absent | delivered Phase 8 |
 | `pipeline-map` | absent | delivered Phase 9 |
 | `plan-review` traceability | absent | delivered Phase 10 |
 
@@ -92,10 +92,10 @@ than duplicating them. The two tracks are unified into one plan to enforce that 
 | 2 | `project-add` skill | Add targets, dependencies, and playgrounds to existing projects |
 | 3 | `project-review` skill | Audit project structure and manifest hygiene |
 | 4 | `project-distribute` skill | Build XCFramework + binary-distribution package snippet |
-| 5 | `build-xcode-expert` skill | Xcode build advisory (MCP, `xcodebuild`, platforms, diagnostics) |
+| 5 | `xcode-build-expert` skill | Xcode build advisory (MCP, `xcodebuild`, platforms, diagnostics) |
 | 6 | `swift-syntax-expert` skill | SwiftSyntax AST visitors, rewriters, node construction, trivia |
 | 7 | `swift-macro-expert` skill | Macro construction (roles, expansion, diagnostics, module setup) |
-| 8 | `compiler-expert` skill | Generics, ABI, Swift Evolution, stdlib, compiler error diagnosis |
+| 8 | `swift-compiler-expert` skill | Generics, ABI, Swift Evolution, stdlib, compiler error diagnosis |
 | 9 | `pipeline-map` skill + wiki | Explicit develop→plan→implement→review→merge routing |
 | 10 | `plan-review` traceability | Dimension 5: WARN when requirements→phases→verification absent |
 | 11 | Exports, Docs, CHANGELOG | Context review, CHANGELOG entries, stale reference cleanup |
@@ -114,7 +114,7 @@ than duplicating them. The two tracks are unified into one plan to enforce that 
 
 ### D1 — Unified plan for two coordinated spec tracks
 
-The expert-advisory skills (`build-xcode-expert`, `swift-macro-expert`) directly reference canonical
+The expert-advisory skills (`xcode-build-expert`, `swift-macro-expert`) directly reference canonical
 project layouts defined by the project-\* skills. If the two groups were separate plans, there
 is no mechanical guarantee that `swift-macro-expert` is authored after `project-create` establishes
 the `macro` archetype layout. Unifying into one plan with a Phase 7 prerequisite of Phase 1
@@ -330,17 +330,17 @@ Phase 3 checklist all `[x]`.
 
 ---
 
-## Phase 5 — `build-xcode-expert` skill
+## Phase 5 — `xcode-build-expert` skill
 
 ### Goal
 
-Author the `build-xcode-expert` hub skill covering Xcode build commands, platform guidance,
+Author the `xcode-build-expert` hub skill covering Xcode build commands, platform guidance,
 IDE vs headless distinction, and diagnostics interpretation.
 
 ### Interfaces
 
 - **Consumes:** `docs/specs/2026-08-06-expert-skills-process-gap-remediation-design.md` § Phase 1 (expert skills file list); Phase 1 `references/canonical-layouts.md` (cross-reference)
-- **Produces:** `.claude/skills/build-xcode-expert/SKILL.md`, `scripts/detect-build-environment.sh`, reference hierarchy under `references/`
+- **Produces:** `.claude/skills/xcode-build-expert/SKILL.md`, `scripts/detect-build-environment.sh`, reference hierarchy under `references/`
 
 ### Prerequisites
 
@@ -449,18 +449,18 @@ Phase 6 checklist all `[x]`. **Phase 1 (`project-create`) must also be complete*
 
 ---
 
-## Phase 8 — `compiler-expert` skill
+## Phase 8 — `swift-compiler-expert` skill
 
 ### Goal
 
-Author the `compiler-expert` hub skill covering Swift compiler internals not addressed by
+Author the `swift-compiler-expert` hub skill covering Swift compiler internals not addressed by
 `swift-ownership-expert`: generics, ABI stability, Swift Evolution, stdlib, and compiler
 error diagnosis patterns.
 
 ### Interfaces
 
 - **Consumes:** `docs/specs/2026-08-06-expert-skills-process-gap-remediation-design.md` § Phase 2
-- **Produces:** `.claude/skills/compiler-expert/SKILL.md`, reference hierarchy under `references/`
+- **Produces:** `.claude/skills/swift-compiler-expert/SKILL.md`, reference hierarchy under `references/`
 
 ### Prerequisites
 
@@ -659,8 +659,8 @@ Phase 11 checklist all `[x]`.
    Plan 2026-08-06-project-and-expert-skill-suite · Phase 12 — Commit & Tag
 
    Delivers 9 new skills (project-create, project-add, project-review,
-   project-distribute, build-xcode-expert, swift-syntax-expert, swift-macro-expert,
-   compiler-expert, pipeline-map) and plan-review Dimension 5 traceability check.
+   project-distribute, xcode-build-expert, swift-syntax-expert, swift-macro-expert,
+   swift-compiler-expert, pipeline-map) and plan-review Dimension 5 traceability check.
    Release kind: patch (concrete version assigned at land)
    ```
 
@@ -692,11 +692,11 @@ Phase 11 checklist all `[x]`.
 - `99fa1a09` Plan 2026-08-06-project-and-expert-skill-suite · Phase 2 — project-add skill
 - `974a9142` Plan 2026-08-06-project-and-expert-skill-suite · Phase 3 — project-review skill
 - `e406993d` Plan 2026-08-06-project-and-expert-skill-suite · Phase 4 — \`project-distribute\` skill
-- `98ac52c3` Plan 2026-08-06-project-and-expert-skill-suite · Phase 5 — build-xcode-expert skill
+- `98ac52c3` Plan 2026-08-06-project-and-expert-skill-suite · Phase 5 — xcode-build-expert skill
 - `c1a0137d` Plan 2026-08-06-project-and-expert-skill-suite · Phase 6 — swift-syntax-expert skill
 - `c17358ec` Plan 2026-08-06-project-and-expert-skill-suite · Phase 7 — swift-macro-expert skill
 - `cf6d7f89` Plan 2026-08-06-project-and-expert-skill-suite · Phase 7 — swift-macro-expert skill (post-flight)
-- `ff103597` Plan 2026-08-06-project-and-expert-skill-suite · Phase 8 — compiler-expert skill
+- `ff103597` Plan 2026-08-06-project-and-expert-skill-suite · Phase 8 — swift-compiler-expert skill
 - `3b706de0` Plan 2026-08-06-project-and-expert-skill-suite · Phase 9 — pipeline-map skill + wiki page
 - `0538faa0` Plan 2026-08-06-project-and-expert-skill-suite · Phase 10 — `plan-review` traceability dimension
 - `7e5eb078` Plan 2026-08-06-project-and-expert-skill-suite · Phase 11 — Exports, Docs, CHANGELOG

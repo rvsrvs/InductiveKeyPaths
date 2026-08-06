@@ -30,7 +30,7 @@ emission via `context.diagnose()`. It does **not** cover:
 - SwiftSyntax AST traversal and node construction → see `swift-syntax-expert`.
 - Module layout (folder tree, `Package.swift` target structure) → see
   `project-create/references/canonical-layouts.md` § macro.
-- Xcode build commands, schemes, and `xcodebuild archive` → see `build-xcode-expert`.
+- Xcode build commands, schemes, and `xcodebuild archive` → see `xcode-build-expert`.
 - Ownership / non-escapable types → see `swift-ownership-expert`.
 
 ---

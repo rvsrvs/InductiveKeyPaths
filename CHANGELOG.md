@@ -31,7 +31,7 @@
 
 ### Changed
 
-- `AGENTS.md` — added `### project — Swift Project Management` category with the four new project-\* skills; added `pipeline-map` to the `orch` section; added `build-xcode-expert`, `swift-syntax-expert`, `swift-macro-expert`, and `compiler-expert` to the `util` section; updated `plan-review` workflow description from "four" to "five" evaluation dimensions
+- `AGENTS.md` — added `### project — Swift Project Management` category with the four new project-\* skills; added `pipeline-map` to the `orch` section; added `xcode-build-expert`, `swift-syntax-expert`, `swift-macro-expert`, and `swift-compiler-expert` to the `util` section; updated `plan-review` workflow description from "four" to "five" evaluation dimensions
 - `CHANGELOG.md` — this Phase 11 entry; Evolution-series overall-progress table row updated from "Phases 0–7 complete" to "Phases 0–11 complete"
 
 ### Build
@@ -92,25 +92,25 @@
 ### Context
 
 **Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
-**Phase goal:** Author the `compiler-expert` hub skill covering Swift generics, ABI stability, Swift Evolution, stdlib, and compiler error diagnosis patterns — the compiler internals not owned by `swift-ownership-expert`.
+**Phase goal:** Author the `swift-compiler-expert` hub skill covering Swift generics, ABI stability, Swift Evolution, stdlib, and compiler error diagnosis patterns — the compiler internals not owned by `swift-ownership-expert`.
 
 ### Added
 
-- `.claude/skills/compiler-expert/SKILL.md` — hub skill with explicit scope boundary vs `swift-ownership-expert`, routing table, and live-source verification guidance
-- `.claude/skills/compiler-expert/references/README.md` — navigation guide for all five topic directories
-- `.claude/skills/compiler-expert/references/generics/README.md` — generics subdirectory navigation
-- `.claude/skills/compiler-expert/references/generics/01-TypeParametersAndWhereClauses.md` — type parameters, where clauses, primary associated types, conditional conformances
-- `.claude/skills/compiler-expert/references/generics/02-ExistentialsVsOpaqueTypes.md` — `any P` existential boxing vs `some P` opaque types, performance trade-offs, migration guide
-- `.claude/skills/compiler-expert/references/generics/03-ProtocolWitnessTables.md` — protocol witness tables, `@inlinable`, `@_alwaysEmitIntoClient`, `@usableFromInline`, cross-module specialisation
-- `.claude/skills/compiler-expert/references/abi/README.md` — ABI subdirectory navigation
-- `.claude/skills/compiler-expert/references/abi/01-ABIStability.md` — ABI stability, `@frozen`, resilience, library evolution, ABI-breaking vs safe changes
-- `.claude/skills/compiler-expert/references/abi/02-SymbolMangling.md` — Swift symbol mangling scheme, `swift demangle`, diagnosing undefined symbol linker errors
-- `.claude/skills/compiler-expert/references/evolution/README.md` — evolution subdirectory navigation
-- `.claude/skills/compiler-expert/references/evolution/01-KeyProposals.md` — key SE proposals: generics, ABI, existentials, key paths, stdlib, with GitHub fetch URLs
-- `.claude/skills/compiler-expert/references/stdlib/README.md` — stdlib subdirectory navigation
-- `.claude/skills/compiler-expert/references/stdlib/01-StdlibProtocols.md` — Collection/Sequence hierarchy, UnsafePointer family, RawRepresentable
-- `.claude/skills/compiler-expert/references/diagnostics/README.md` — diagnostics subdirectory navigation
-- `.claude/skills/compiler-expert/references/diagnostics/01-DiagnosticPatterns.md` — generic constraint failures, ambiguous overloads, missing conformances, `@inlinable` body errors, `@frozen` exhaustiveness
+- `.claude/skills/swift-compiler-expert/SKILL.md` — hub skill with explicit scope boundary vs `swift-ownership-expert`, routing table, and live-source verification guidance
+- `.claude/skills/swift-compiler-expert/references/README.md` — navigation guide for all five topic directories
+- `.claude/skills/swift-compiler-expert/references/generics/README.md` — generics subdirectory navigation
+- `.claude/skills/swift-compiler-expert/references/generics/01-TypeParametersAndWhereClauses.md` — type parameters, where clauses, primary associated types, conditional conformances
+- `.claude/skills/swift-compiler-expert/references/generics/02-ExistentialsVsOpaqueTypes.md` — `any P` existential boxing vs `some P` opaque types, performance trade-offs, migration guide
+- `.claude/skills/swift-compiler-expert/references/generics/03-ProtocolWitnessTables.md` — protocol witness tables, `@inlinable`, `@_alwaysEmitIntoClient`, `@usableFromInline`, cross-module specialisation
+- `.claude/skills/swift-compiler-expert/references/abi/README.md` — ABI subdirectory navigation
+- `.claude/skills/swift-compiler-expert/references/abi/01-ABIStability.md` — ABI stability, `@frozen`, resilience, library evolution, ABI-breaking vs safe changes
+- `.claude/skills/swift-compiler-expert/references/abi/02-SymbolMangling.md` — Swift symbol mangling scheme, `swift demangle`, diagnosing undefined symbol linker errors
+- `.claude/skills/swift-compiler-expert/references/evolution/README.md` — evolution subdirectory navigation
+- `.claude/skills/swift-compiler-expert/references/evolution/01-KeyProposals.md` — key SE proposals: generics, ABI, existentials, key paths, stdlib, with GitHub fetch URLs
+- `.claude/skills/swift-compiler-expert/references/stdlib/README.md` — stdlib subdirectory navigation
+- `.claude/skills/swift-compiler-expert/references/stdlib/01-StdlibProtocols.md` — Collection/Sequence hierarchy, UnsafePointer family, RawRepresentable
+- `.claude/skills/swift-compiler-expert/references/diagnostics/README.md` — diagnostics subdirectory navigation
+- `.claude/skills/swift-compiler-expert/references/diagnostics/01-DiagnosticPatterns.md` — generic constraint failures, ambiguous overloads, missing conformances, `@inlinable` body errors, `@frozen` exhaustiveness
 
 ### Build
 
@@ -258,26 +258,26 @@
 ### Context
 
 **Plan series:** Plan 2026-08-06-project-and-expert-skill-suite (Project and Expert Skill Suite).
-**Phase goal:** Author the `build-xcode-expert` hub skill covering Xcode build commands, platform guidance, IDE vs headless distinction, and diagnostics interpretation.
+**Phase goal:** Author the `xcode-build-expert` hub skill covering Xcode build commands, platform guidance, IDE vs headless distinction, and diagnostics interpretation.
 
 ### Added
 
-- `.claude/skills/build-xcode-expert/SKILL.md` — hub skill: SDO description, quick routing table, build-environment detection step, navigation map to all reference subdirectories, and key rules summary (MCP first, zero warnings, block-raw-build policy, canonical layouts cross-reference)
-- `.claude/skills/build-xcode-expert/scripts/detect-build-environment.sh` — bash-5 script: detects whether Xcode IDE is running via `pgrep -x Xcode`; emits `BUILD_ENV=mcp|xcodebuild|unavailable`; passes shellcheck and shfmt
-- `.claude/skills/build-xcode-expert/references/xcodebuild/README.md` — routing index for xcodebuild references
-- `.claude/skills/build-xcode-expert/references/xcodebuild/01-BasicInvocation.md` — common build actions, workspace vs project invocation, key flags, output location
-- `.claude/skills/build-xcode-expert/references/xcodebuild/02-SchemesAndDestinations.md` — listing schemes/destinations, destination specifiers for all platforms, generic destinations for archiving
-- `.claude/skills/build-xcode-expert/references/xcodebuild/03-Archiving.md` — archive per platform, XCFramework assembly, checksum, Package.swift snippet, known macro-plugin gap
-- `.claude/skills/build-xcode-expert/references/xcode-mcp/README.md` — routing index for MCP tool references
-- `.claude/skills/build-xcode-expert/references/xcode-mcp/01-MCPTools.md` — full MCP tool inventory (build/test, diagnostics, project/file, debugging/device, documentation), MCP vs xcodebuild decision summary
-- `.claude/skills/build-xcode-expert/references/platforms/README.md` — routing index; canonical minimums table cross-reference to `project-create`
-- `.claude/skills/build-xcode-expert/references/platforms/01-PlatformSDKMatrix.md` — SDK availability by platform, Swift availability by Xcode version, architecture identifiers
-- `.claude/skills/build-xcode-expert/references/platforms/02-DeploymentTargets.md` — how Xcode resolves deployment targets, build setting names per platform, common mistakes; cross-references `project-create/references/platform-deployment-minimums.md`
-- `.claude/skills/build-xcode-expert/references/platforms/03-EmbeddedConstraints.md` — Embedded Swift restrictions, Package.swift configuration, build command guidance, known Xcode IDE gap
-- `.claude/skills/build-xcode-expert/references/diagnostics/README.md` — routing index; zero-warnings reminder
-- `.claude/skills/build-xcode-expert/references/diagnostics/01-BuildFailures.md` — reflect-before-fix rule, MCP and xcodebuild output reading, common error patterns (missing type, protocol conformance, sendability, module interface, macro), cascade triage, result bundle
-- `.claude/skills/build-xcode-expert/references/diagnostics/02-WarningSuppression.md` — zero-warnings policy, legitimate suppression patterns, suppression methods compared, swiftlint warning handling
-- `.claude/skills/build-xcode-expert/assets/graph.{mmd,md,png}` — invocation graph (generated by skill-review)
+- `.claude/skills/xcode-build-expert/SKILL.md` — hub skill: SDO description, quick routing table, build-environment detection step, navigation map to all reference subdirectories, and key rules summary (MCP first, zero warnings, block-raw-build policy, canonical layouts cross-reference)
+- `.claude/skills/xcode-build-expert/scripts/detect-build-environment.sh` — bash-5 script: detects whether Xcode IDE is running via `pgrep -x Xcode`; emits `BUILD_ENV=mcp|xcodebuild|unavailable`; passes shellcheck and shfmt
+- `.claude/skills/xcode-build-expert/references/xcodebuild/README.md` — routing index for xcodebuild references
+- `.claude/skills/xcode-build-expert/references/xcodebuild/01-BasicInvocation.md` — common build actions, workspace vs project invocation, key flags, output location
+- `.claude/skills/xcode-build-expert/references/xcodebuild/02-SchemesAndDestinations.md` — listing schemes/destinations, destination specifiers for all platforms, generic destinations for archiving
+- `.claude/skills/xcode-build-expert/references/xcodebuild/03-Archiving.md` — archive per platform, XCFramework assembly, checksum, Package.swift snippet, known macro-plugin gap
+- `.claude/skills/xcode-build-expert/references/xcode-mcp/README.md` — routing index for MCP tool references
+- `.claude/skills/xcode-build-expert/references/xcode-mcp/01-MCPTools.md` — full MCP tool inventory (build/test, diagnostics, project/file, debugging/device, documentation), MCP vs xcodebuild decision summary
+- `.claude/skills/xcode-build-expert/references/platforms/README.md` — routing index; canonical minimums table cross-reference to `project-create`
+- `.claude/skills/xcode-build-expert/references/platforms/01-PlatformSDKMatrix.md` — SDK availability by platform, Swift availability by Xcode version, architecture identifiers
+- `.claude/skills/xcode-build-expert/references/platforms/02-DeploymentTargets.md` — how Xcode resolves deployment targets, build setting names per platform, common mistakes; cross-references `project-create/references/platform-deployment-minimums.md`
+- `.claude/skills/xcode-build-expert/references/platforms/03-EmbeddedConstraints.md` — Embedded Swift restrictions, Package.swift configuration, build command guidance, known Xcode IDE gap
+- `.claude/skills/xcode-build-expert/references/diagnostics/README.md` — routing index; zero-warnings reminder
+- `.claude/skills/xcode-build-expert/references/diagnostics/01-BuildFailures.md` — reflect-before-fix rule, MCP and xcodebuild output reading, common error patterns (missing type, protocol conformance, sendability, module interface, macro), cascade triage, result bundle
+- `.claude/skills/xcode-build-expert/references/diagnostics/02-WarningSuppression.md` — zero-warnings policy, legitimate suppression patterns, suppression methods compared, swiftlint warning handling
+- `.claude/skills/xcode-build-expert/assets/graph.{mmd,md,png}` — invocation graph (generated by skill-review)
 
 ### Changed
 

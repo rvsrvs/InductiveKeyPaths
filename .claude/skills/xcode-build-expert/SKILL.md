@@ -1,5 +1,5 @@
 ---
-name: build-xcode-expert
+name: xcode-build-expert
 description: This skill should be used when invoking Xcode builds (Package or App/Tuist track), choosing between Xcode IDE MCP tools and raw xcodebuild, selecting schemes and destinations, archiving for distribution, interpreting build diagnostics, or understanding Apple platform SDK constraints and deployment target requirements.
 metadata:
   type: reference
@@ -42,7 +42,7 @@ Before choosing a build command, run the environment detector:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/build-xcode-expert/scripts/detect-build-environment.sh"
+/opt/homebrew/bin/bash "$REPO/.claude/skills/xcode-build-expert/scripts/detect-build-environment.sh"
 # OUTPUT: BUILD_ENV=mcp|xcodebuild|unavailable
 ```
 

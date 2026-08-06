@@ -1,7 +1,7 @@
 # Key Swift Evolution Proposals
 
 `01-KeyProposals.md` lists SE proposals that directly affect InductiveKeyPath's design or the
-compiler internals covered by `compiler-expert`. Always `WebFetch` the live proposal text
+compiler internals covered by `swift-compiler-expert`. Always `WebFetch` the live proposal text
 rather than relying on this summary — proposals can be amended after acceptance.
 
 ## GitHub base URL
@@ -71,7 +71,7 @@ Append `NNNN-proposal-slug.md` for the canonical text.
 
 ## Ownership and lifetimes (cross-reference)
 
-Proposals below are owned by `swift-ownership-expert`, not `compiler-expert`.
+Proposals below are owned by `swift-ownership-expert`, not `swift-compiler-expert`.
 They are listed here only so you can route queries to the right skill.
 
 | Proposal | Owned by |

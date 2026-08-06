@@ -67,7 +67,7 @@ error: type 'Foo' does not conform to protocol 'Bar'
 
 - Missing required protocol member; the error's `note:` lines identify which members
 - Conditional conformance not satisfied
-- Protocol witness type mismatch (see `compiler-expert/references/generics/`)
+- Protocol witness type mismatch (see `swift-compiler-expert/references/generics/`)
 
 ### Sendability / concurrency errors
 
