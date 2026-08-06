@@ -55,7 +55,7 @@ Step 1 non-zero → **HALT**. Never switch/rebase/reset yourself to “fix” it
 | `.worktrees/slot3` | `wt/slot3` |
 | `.worktrees/slot4` | `wt/slot4` |
 
-> **NEVER push to `master`; NEVER merge (HARD).** Land ends at a merge-ready PR; maintainer merges; bot tags only via `plan-tag-on-merge.sh`. Enforced by bot identity + `block-master-push.sh`. See `.claude/PROJECT.md`.
+> **NEVER push to `master`; NEVER merge (HARD).** Land ends at a merge-ready PR; maintainer merges; bot tags only via `plan-tag-on-merge.sh`. Enforced by bot identity + `block-master-push.sh`. See `README.md`.
 
 ## Code conventions
 

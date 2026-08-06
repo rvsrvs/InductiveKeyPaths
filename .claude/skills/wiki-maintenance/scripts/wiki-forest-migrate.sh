@@ -5,15 +5,19 @@
 #
 # Reads docs/specs/wiki-federation-page-map.md, copies each nested page into
 # .claude/wiki-forest/staging/<Destination>/ with E2 provenance, writes a rehearsal
-# log, then optionally prunes migrated paths from $ROOT/wiki (move, not delete of
+# log, then optionally prunes migrated paths from $WIKI_ROOT (move, not delete of
 # content — copies already exist in staging).
 set -euo pipefail
 
-ROOT="$(git rev-parse --show-toplevel)"
-MAP="${ROOT}/docs/specs/wiki-federation-page-map.md"
-WIKI="${ROOT}/wiki"
-STAGING="${ROOT}/.claude/wiki-forest/staging"
-LOG_DIR="${ROOT}/.claude/wiki-forest/rehearsal"
+REPO=$(git rev-parse --show-toplevel) # worktree root (for .claude/ skill-local paths)
+# shellcheck source=lib/wiki-root.sh
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $WIKI_ROOT  — wt/wiki worktree path, correct from any context
+# $MAIN_ROOT  — main repo root
+MAP="${MAIN_ROOT}/docs/specs/wiki-federation-page-map.md"
+WIKI="$WIKI_ROOT"
+STAGING="${MAIN_ROOT}/.claude/wiki-forest/staging"
+LOG_DIR="${MAIN_ROOT}/.claude/wiki-forest/rehearsal"
 LOG="${LOG_DIR}/phase3-migrate.log"
 VERIFY_ONLY=0
 NO_PRUNE=0
@@ -149,7 +153,7 @@ if [[ $VERIFY_ONLY -eq 1 ]]; then
     exit 0
 fi
 
-/opt/homebrew/bin/bash "${ROOT}/.claude/skills/wiki-maintenance/scripts/wiki-forest-preflight.sh"
+/opt/homebrew/bin/bash "${MAIN_ROOT}/.claude/skills/wiki-maintenance/scripts/wiki-forest-preflight.sh"
 
 # Reset staging destinations (keep structure clean)
 rm -rf "${STAGING}/Brain" "${STAGING}/TypeTheory" "${STAGING}/Tooling" "${STAGING}/IKP"
@@ -207,7 +211,7 @@ if [[ $NO_PRUNE -eq 0 ]]; then
     done
     # Clean empty dirs under namespaces (best-effort)
     find "$WIKI"/{Content,Learning,Optics,People,Reference,Tooling,TypeTheory} -type d -empty -delete 2>/dev/null || true
-    echo "Pruned $pruned paths from \$ROOT/wiki (IKP-destined pages retained)"
+    echo "Pruned $pruned paths from \$WIKI_ROOT (IKP-destined pages retained)"
 fi
 
 echo "Migrated $copied pages → ${STAGING}/{Brain,TypeTheory,Tooling,IKP}/"

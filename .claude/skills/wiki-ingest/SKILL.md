@@ -108,14 +108,14 @@ Confirm before reporting:
   warnings or skipped items.
 - If nested pages were added, moved, or renamed, finish with **slug-sync then
   hide** so GitHub URLs can be published later while Obsidian File Explorer stays
-  clean. From vault root:
+  clean. Resolve `$WIKI_ROOT` first, then invoke from any worktree:
 
   ```bash
-  bash .claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh
-  # default: regenerates root aliases, then hides them from the working tree
+  REPO=$(git rev-parse --show-toplevel)
+  source "$REPO/.claude/scripts/lib/wiki-root.sh"
+  /opt/homebrew/bin/bash "$REPO/.claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh"
+  # default: regenerates root aliases under $WIKI_ROOT, then hides them from the working tree
   ```
-
-  Or via wrappers: `./scripts/sync-github-wiki-slugs.sh`.
 
   Invoke [`wiki-maintenance`](../wiki-maintenance/SKILL.md) to run
   `sync-github-wiki-slugs.sh`; never hand-copy aliases or invent a publish path. Folder→slug mechanics:

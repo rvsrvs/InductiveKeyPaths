@@ -25,9 +25,21 @@ line from a hub's `### Index` into its `### Archive` and sets an `archived::`
 marker, leaving the file, its content, and its incoming `[[links]]` in place —
 greppable as an L3 fallback and re-promotable on the next query hit.
 
+## Path discipline
+
+Resolve the vault root via `wiki-root.sh` before invoking any script (works from any slot worktree):
+
+```bash
+REPO=$(git rev-parse --show-toplevel)   # worktree root — for .claude/ paths only
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $WIKI_ROOT — vault path (.worktrees/wiki), correct from any context
+```
+
+Pass `$WIKI_ROOT` as the VAULT_ROOT argument to each script below.
+
 ## Modes
 
-Run against the vault root (pass it as the argument, or `cd` into it first).
+Run against the vault root (pass `$WIKI_ROOT` as the argument, or `cd` into it first).
 
 | Mode | Script | Emits |
 | --- | --- | --- |
@@ -38,7 +50,9 @@ Run against the vault root (pass it as the argument, or `cd` into it first).
 ### lint
 
 ```bash
-.claude/skills/wiki-lint/scripts/lint-scan.sh [VAULT_ROOT]
+REPO=$(git rev-parse --show-toplevel)
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+/opt/homebrew/bin/bash "$REPO/.claude/skills/wiki-lint/scripts/lint-scan.sh" "$WIKI_ROOT"
 ```
 
 Each finding is `SEVERITY\tCHECK\tPAGE\tdetail` (`critical` / `warning` / `info`).
@@ -70,7 +84,9 @@ Never fix by deleting a page. After fixes, hand publishing to
 ### prune
 
 ```bash
-.claude/skills/wiki-lint/scripts/prune-lru.sh [--months N] [VAULT_ROOT]
+REPO=$(git rev-parse --show-toplevel)
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+/opt/homebrew/bin/bash "$REPO/.claude/skills/wiki-lint/scripts/prune-lru.sh" [--months N] "$WIKI_ROOT"
 ```
 
 The script parses `Reference/Access-Log` (format in
@@ -93,7 +109,9 @@ Then commit the structural change (hub index + page frontmatter).
 ### status
 
 ```bash
-.claude/skills/wiki-lint/scripts/status-metrics.sh [VAULT_ROOT]
+REPO=$(git rev-parse --show-toplevel)
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+/opt/homebrew/bin/bash "$REPO/.claude/skills/wiki-lint/scripts/status-metrics.sh" "$WIKI_ROOT"
 ```
 
 Emits `METRIC\tkey\tvalue` lines: total pages, per-namespace and per-type

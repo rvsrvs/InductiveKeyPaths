@@ -7,13 +7,16 @@ description: This skill should be used when asked to publish or push the project
 
 Invoke as `/wiki-maintenance`. Operates only on this wiki repo (no Swift tooling).
 
-**Path discipline:** resolve the vault root first:
+**Path discipline:** resolve the vault root via `wiki-root.sh` (works from any slot worktree):
 
 ```bash
-git rev-parse --show-toplevel
+REPO=$(git rev-parse --show-toplevel)   # worktree root — for .claude/ paths only
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $WIKI_ROOT — vault path (.worktrees/wiki), correct from any context
+# $MAIN_ROOT — main repo root
 ```
 
-All commands below run from that root. Nested markdown under namespace folders is
+All wiki file operations use `$WIKI_ROOT`; all `.claude/` paths use `$MAIN_ROOT`. Nested markdown under namespace folders is
 the **source of truth**. Root `Namespace-Page.md` files are **generated** for
 GitHub wiki URL resolution.
 
@@ -40,6 +43,11 @@ Live under this skill:
 | `.claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh` | Generate / check / list root hyphen aliases |
 | `.claude/skills/wiki-maintenance/scripts/push-wiki.sh` | Restore aliases → sync → commit → push → re-hide for Obsidian |
 | `.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh` | `hide` / `restore` generated root aliases in the working tree |
+| `.claude/skills/wiki-maintenance/scripts/wiki-forest-sync.sh` | Refresh local wiki-forest registry cache and regenerate foreign-prefix stub trees |
+| `.claude/skills/wiki-maintenance/scripts/wiki-forest-migrate.sh` | Migrate IKP wiki nested pages into federation staging trees per the page map |
+| `.claude/skills/wiki-maintenance/scripts/wiki-forest-preflight.sh` | Verify the three non-IKP forest repos and their wikis exist before migration |
+| `.claude/skills/wiki-maintenance/scripts/verify-wiki-federation-page-map.sh` | Verify the wiki federation Phase 1 page map against the nested vault sources |
+| `.claude/skills/wiki-maintenance/scripts/lib/wiki-slug.sh` | Shared slug-generation library sourced by `push-wiki.sh` and `wiki-forest-sync.sh` |
 
 **Thin wrappers** (same behavior; convenient from vault root):
 

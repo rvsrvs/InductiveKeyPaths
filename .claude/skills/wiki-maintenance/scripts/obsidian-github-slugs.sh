@@ -1,22 +1,19 @@
 #!/opt/homebrew/bin/bash
-# Keep generated GitHub root aliases out of the Obsidian File Explorer.
-#
-# Why: this vault is also the GitHub wiki repo. Nested paths are the Obsidian
-# source of truth; root Namespace-Page.md files are generated so /wiki/Namespace-Page
-# resolves. Those root files must stay in git for GitHub, but they clutter
-# Obsidian's File Explorer. CSS/Excluded-files cannot reliably hide them there.
+# when: you need to hide generated GitHub root aliases from Obsidian File Explorer, or
+#   restore them before a slug-sync or publish; called by push-wiki.sh automatically
+# usage: obsidian-github-slugs.sh {hide|restore}
+# approved: yes
 #
 # hide    — remove generated root aliases from the working tree and mark
 #           skip-worktree (git still tracks them; remote unchanged).
 # restore — clear skip-worktree and check out aliases from HEAD (for publish/sync).
-#
-# Usage (from vault root):
-#   bash .claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh hide
-#   bash .claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh restore
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-cd "$ROOT"
+REPO=$(git rev-parse --show-toplevel) # worktree root (for .claude/ skill-local paths)
+# shellcheck source=../../../scripts/lib/wiki-root.sh
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $WIKI_ROOT — wt/wiki worktree path, correct from any slot worktree context
+cd "$WIKI_ROOT"
 
 # Nested Namespace-Page aliases + Home→index mirror (both clutter Obsidian Explorer)
 MARKER_RE='github-wiki-slug-of:|github-wiki-mirror-of:'

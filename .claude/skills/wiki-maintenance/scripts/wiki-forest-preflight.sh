@@ -8,14 +8,17 @@
 # runbook path and exits non-zero.
 set -euo pipefail
 
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-if [[ -z "${ROOT}" ]]; then
+REPO=$(git rev-parse --show-toplevel 2>/dev/null || true)
+if [[ -z "${REPO}" ]]; then
     echo "Error: not inside a git repository" >&2
     exit 1
 fi
+# shellcheck source=lib/wiki-root.sh
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $MAIN_ROOT  — main repo root (correct from any worktree context)
 
 OWNER="${WIKI_FOREST_OWNER:-rvsrvs}"
-RUNBOOK="${ROOT}/docs/specs/wiki-federation-maintainer-runbook.md"
+RUNBOOK="${MAIN_ROOT}/docs/specs/wiki-federation-maintainer-runbook.md"
 NAMES=(Brain TypeTheory Tooling)
 
 while [[ $# -gt 0 ]]; do

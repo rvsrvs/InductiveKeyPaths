@@ -419,6 +419,70 @@ finish_plan_bug_at_land() {
     return 0
 }
 
+# wiki_archive_plan <plan_label> — best-effort non-blocking: copy the landed plan
+# file and any referenced spec to the wiki worktree and push to wiki-github.
+# Guards against an absent wiki worktree (fresh clones before wiki setup). Any
+# failure is caught, logged to stderr, and does NOT abort the land or change the
+# exit code of the tag push (matches the existing INDEX fill pattern).
+wiki_archive_plan() {
+    local label="$1"
+    local wiki_candidate
+    wiki_candidate="$REPO/.worktrees/wiki"
+
+    # Guard: skip silently if the wiki worktree has not been set up yet
+    # (lib/wiki-root.sh itself exits 1 on missing — source it only when present).
+    if [[ ! -d "$wiki_candidate" ]]; then
+        return 0
+    fi
+
+    (
+        # Source wiki-root.sh (now safe — directory exists).
+        # shellcheck disable=SC1091
+        source "$SCRIPTS/lib/wiki-root.sh" || exit 1
+
+        local plan_file="$REPO/plans/${label}.md"
+        if [[ ! -f "$plan_file" ]]; then
+            echo "Warning: wiki_archive_plan: plan file not found: $plan_file" >&2
+            exit 1
+        fi
+
+        # Ensure destination directories exist.
+        mkdir -p "$WIKI_ROOT/Reference/Plans" "$WIKI_ROOT/Reference/Specs"
+
+        # Copy plan file to wiki.
+        cp "$plan_file" "$WIKI_ROOT/Reference/Plans/${label}.md"
+
+        # Spec detection: grep for lines mentioning docs/specs/ in the plan file.
+        local spec_line spec_path spec_base
+        spec_line="$(grep -m1 'docs/specs/' "$plan_file" 2>/dev/null || true)"
+        if [[ -n "$spec_line" ]]; then
+            # Extract the first path component matching docs/specs/…
+            spec_path="$(printf '%s' "$spec_line" | grep -oE 'docs/specs/[^[:space:]>)"'"'"']+' | head -1 || true)"
+            if [[ -n "$spec_path" && -f "$REPO/$spec_path" ]]; then
+                spec_base="$(basename "$spec_path")"
+                cp "$REPO/$spec_path" "$WIKI_ROOT/Reference/Specs/$spec_base"
+            fi
+        fi
+
+        # Commit any staged additions to the wiki worktree.
+        git -C "$WIKI_ROOT" add -- "Reference/Plans/${label}.md" 2>/dev/null || true
+        if [[ -n "${spec_base:-}" ]]; then
+            git -C "$WIKI_ROOT" add -- "Reference/Specs/$spec_base" 2>/dev/null || true
+        fi
+        if git -C "$WIKI_ROOT" diff --cached --quiet 2>/dev/null; then
+            # Nothing staged (files unchanged or already present); skip commit.
+            return 0
+        fi
+        git -C "$WIKI_ROOT" commit -q -m "Archive landed plan ${label}" 2>/dev/null || exit 1
+
+        # Push is the final step before any future Phase B source deletion.
+        git -C "$WIKI_ROOT" push wiki-github wt/wiki:master 2>/dev/null || exit 1
+    ) || {
+        echo "Warning: wiki_archive_plan failed for '${label}'; wiki not updated. Tag is already live — wiki sync can be retried by hand." >&2
+    }
+    return 0
+}
+
 # run_index_fill <version> — optional post-merge INDEX fill + correction PR.
 # Best-effort: never fails the land path (tag is already pushed). Default skips
 # (INDEX_FILL=skipped). Pass --index-fill to run plan-index-fill-on-land.sh.
@@ -498,6 +562,10 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
     [[ "$NO_PLAN" == "true" ]] && echo "NO_PLAN=true"
     # INDEX fill runs even if cutover timed out / failed (must not skip fill).
     run_index_fill "$ACTUAL"
+    # Wiki archival: best-effort, non-blocking — copies landed plan + referenced
+    # spec to the wiki worktree and pushes to wiki-github. Skipped silently when
+    # the wiki worktree has not been set up yet (fresh clones).
+    [[ "$NO_PLAN" == "false" ]] && wiki_archive_plan "$PLAN"
     echo "STATUS=tagged"
     exit 0
 fi
@@ -531,6 +599,8 @@ tag_actual || {
 [[ "$NO_PLAN" == "true" ]] && echo "NO_PLAN=true"
 # INDEX fill for ACTUAL (separate index-fill/* PR; does not push master).
 run_index_fill "$ACTUAL"
+# Wiki archival on drift path too: best-effort, non-blocking.
+[[ "$NO_PLAN" == "false" ]] && wiki_archive_plan "$PLAN"
 echo "CORRECTION_BRANCH=${correction_branch}"
 echo "STATUS=drift-correction"
 echo "Prepared correction branch '$correction_branch' with the corrected Landed: header. Push it and open a correction PR — never push master. INDEX fill is a separate index-fill/* branch when needed." >&2

@@ -1,5 +1,8 @@
 #!/opt/homebrew/bin/bash
-# Generate root-level GitHub wiki page files for every nested vault page.
+# when: you need to generate, check, or list root-level GitHub wiki slug aliases for
+#   nested vault pages so /wiki/Namespace-Page URLs resolve; called by push-wiki.sh
+# usage: sync-github-wiki-slugs.sh [--check|--list|--keep-slugs]
+# approved: yes
 #
 # Problem: Obsidian uses folders (Optics/Foo.md). GitHub wiki URLs flatten the
 # path with hyphens: /wiki/Optics-Foo  →  file Optics-Foo.md at the repo root.
@@ -22,8 +25,11 @@
 # working tree (Obsidian File Explorer) unless --keep-slugs is passed (publish path).
 set -euo pipefail
 
-# scripts/ -> wiki-maintenance/ -> skills/ -> .claude/ -> vault root
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+REPO=$(git rev-parse --show-toplevel) # worktree root (for .claude/ skill-local paths)
+# shellcheck source=../../../scripts/lib/wiki-root.sh
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $WIKI_ROOT — wt/wiki worktree path, correct from any slot worktree context
+ROOT="$WIKI_ROOT"
 cd "$ROOT"
 
 MODE="sync"

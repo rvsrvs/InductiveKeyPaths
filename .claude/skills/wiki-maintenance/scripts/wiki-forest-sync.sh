@@ -1,15 +1,19 @@
 #!/opt/homebrew/bin/bash
 # when: you need to refresh the local wiki-forest registry cache and/or regenerate
-#   reserved-prefix stub trees under $ROOT/wiki/<Prefix>/ for Obsidian authoring
+#   reserved-prefix stub trees under $WIKI_ROOT/<Prefix>/ for Obsidian authoring
 # usage: wiki-forest-sync.sh [--cache-only] [--stubs-only] [--owner OWNER]
 # approved: yes
 set -euo pipefail
 
-ROOT="$(git rev-parse --show-toplevel)"
+REPO=$(git rev-parse --show-toplevel) # worktree root (for .claude/ skill-local paths)
+# shellcheck source=lib/wiki-root.sh
+source "$REPO/.claude/scripts/lib/wiki-root.sh"
+# $WIKI_ROOT  — wt/wiki worktree path, correct from any context
+# $MAIN_ROOT  — main repo root
 OWNER="${WIKI_FOREST_OWNER:-rvsrvs}"
-CANONICAL="${ROOT}/.claude/wiki-forest/canonical/wiki-forest.json"
-CACHE="${ROOT}/.claude/wiki-forest/wiki-forest.json"
-WIKI="${ROOT}/wiki"
+CANONICAL="${MAIN_ROOT}/.claude/wiki-forest/canonical/wiki-forest.json"
+CACHE="${MAIN_ROOT}/.claude/wiki-forest/wiki-forest.json"
+WIKI="$WIKI_ROOT"
 CACHE_ONLY=0
 STUBS_ONLY=0
 # Foreign prefixes that get stubs in the IKP vault (not IKP itself)
@@ -110,7 +114,7 @@ generate_stubs() {
 
         # skip-worktree hide if helper present and files tracked — stubs are usually untracked
         # Prefer gitignore pattern under wiki is already whole /wiki/ at package root
-        echo "OK: stubs for ${prefix} under wiki/${prefix}/"
+        echo "OK: stubs for ${prefix} under ${WIKI}/${prefix}/"
     done
 }
 
