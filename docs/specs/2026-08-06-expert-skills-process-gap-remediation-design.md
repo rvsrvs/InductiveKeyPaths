@@ -1,10 +1,11 @@
 # Design: Expert Skills + Process Gap Remediation
 
-> **Status:** approved for implementation (brainstorm 2026-08-06)
+> **Status:** approved for implementation (brainstorm 2026-08-06; revised 2026-08-06)
 > **Scope:** `.claude/skills/` — new expert skills + `plan-review` enhancement + wiki page; no Swift source changes
-> **Approach:** one phase per deliverable; Phase 1 lands already-built content; Phases 2–4 add remaining gaps
+> **Approach:** one phase per deliverable; Phase 1 authors the three expert skills using `project-*` canonical structure; Phases 2–4 add remaining gaps
 > **Release kind:** PATCH
-> **Non-goals:** `project-configurator`, typed phase mode enforcement, federation/multi-machine sync, evergreen git-bug issues
+> **Non-goals:** typed phase mode enforcement, federation/multi-machine sync, evergreen git-bug issues
+> **Depends on:** `project-*` skill family (unified plan — `project-create` archetype knowledge informs expert skill reference hierarchy)
 
 ---
 
@@ -17,15 +18,20 @@ three new skills directly, leaving four items unresolved:
 
 | Gap | Priority | Status |
 |---|---|---|
-| XcodeBuilder expert (build commands, platform guidance, IDE vs headless) | High | **Done** — `build-xcode-expert` created |
-| SwiftSyntax AST deep knowledge (visitors, rewriters, node construction, trivia) | High | **Done** — `swift-syntax-expert` created |
-| Swift macro construction advisory (roles, expansion patterns, diagnostics, module setup) | High | **Done** — `macro-expert` created |
+| XcodeBuilder expert (build commands, platform guidance, IDE vs headless) | High | **This plan — Phase 1a** |
+| SwiftSyntax AST deep knowledge (visitors, rewriters, node construction, trivia) | High | **This plan — Phase 1b** |
+| Swift macro construction advisory (roles, expansion patterns, diagnostics, module setup) | High | **This plan — Phase 1c** |
 | Broader Swift compiler expert (generics, ABI, evolution proposals — beyond ownership/Span) | Medium | **This plan — Phase 2** |
 | Explicit pipeline handoff map (develop→plan→implement→review→merge routing) | Medium | **This plan — Phase 3** |
 | Traceability matrix enforcement in `plan-review` | Medium | **This plan — Phase 4** |
 
-The three already-built skills (`build-xcode-expert`, `swift-syntax-expert`, `macro-expert`)
-are sitting uncommitted on `wt/slot2`. Phase 1 lands them through the normal review gates.
+The three expert skills (`build-xcode-expert`, `swift-syntax-expert`, `macro-expert`) are
+unbuilt. Phase 1 authors them fresh. Their reference hierarchies must be coordinated with the
+canonical project layouts established by the `project-*` skill family — specifically,
+`build-xcode-expert` references the Tuist + SPM build paths defined in `project-create`, and
+`macro-expert` references the `macro` archetype layout (multi-target `Sources/`, `Playgrounds/`
+dev target, `@CompilerPlugin` exemption). Both plans are unified into a single implementation
+plan so this sequencing is enforced.
 
 ---
 
@@ -78,12 +84,12 @@ are sitting uncommitted on `wt/slot2`. Phase 1 lands them through the normal rev
 
 ---
 
-### Phase 1 — Land the three already-built skills
+### Phase 1 — Author the three expert skills
 
-**Deliverable:** `build-xcode-expert`, `swift-syntax-expert`, `macro-expert` committed and PR
-opened.
+**Deliverable:** `build-xcode-expert`, `swift-syntax-expert`, `macro-expert` authored,
+reviewed, committed, and PR opened.
 
-**Files in scope (27 files already on `wt/slot2`):**
+**Files to create (~27 new files):**
 
 ```text
 .claude/skills/build-xcode-expert/   (SKILL.md, scripts/detect-build-environment.sh,
@@ -95,19 +101,27 @@ opened.
 .claude/skills/macro-expert/          (SKILL.md, references/{README,01,02,03,04})
 ```
 
+**Coordination with `project-*` skills:** `build-xcode-expert` references must use the same
+Tuist + SPM build paths established by `project-create`. `macro-expert` references must use
+the canonical `macro` archetype layout (`Sources/MyMacro/`, `Sources/MyMacroImpl/`, Playgrounds
+dev target, `@CompilerPlugin` exemption from coding-standards). Do not duplicate the layout
+tables — cross-reference `project-create`'s reference files.
+
 **Steps:**
 
-1. Run `/skill-review` on each of the three skills — fix any Must-fix findings before continuing.
-2. Run `/script-review` on `detect-build-environment.sh` — fix any Must-fix findings.
-3. Run `/markdown-review` on all reference `.md` files — fix any Must-fix findings.
-4. Run `/git-commit` — all 10 gates must pass.
-5. Run `/land-branch` — opens a merge-ready PR.
+1. Author all files; cross-reference `project-create` references where layout knowledge overlaps.
+2. Run `/skill-review` on each of the three skills — fix any Must-fix findings before continuing.
+3. Run `/script-review` on `detect-build-environment.sh` — fix any Must-fix findings.
+4. Run `/markdown-review` on all reference `.md` files — fix any Must-fix findings.
+5. Run `/git-commit` — all gates must pass.
+6. Run `/land-branch` — opens a merge-ready PR.
 
 **Acceptance criteria:**
 
 - All three skills discoverable via their SDO descriptions.
 - `detect-build-environment.sh` passes shellcheck and shfmt.
-- No broken markdown references in any of the 27 files.
+- No broken markdown references in any of the ~27 files.
+- `macro-expert` references the `macro` archetype layout from `project-create`, not a duplicate table.
 - PR CI green.
 
 ---
@@ -295,7 +309,7 @@ block) on first introduction so existing plans are not retroactively broken.
 | Phase | Deliverable | Files changed / created |
 |---|---|---|
 | 0 | Session verified | None |
-| 1 | 3 skills landed | 27 files already on `wt/slot2` — reviewed and committed |
+| 1 | 3 expert skills authored | ~27 new files under `.claude/skills/{build-xcode-expert,swift-syntax-expert,macro-expert}/` |
 | 2 | `compiler-expert` | ~14 new files under `.claude/skills/compiler-expert/` |
 | 3 | `pipeline-map` + wiki | 1 new skill file + 1 wiki page |
 | 4 | `plan-review` traceability | `plan-review/SKILL.md` modified; workflow modified; plan template modified (if present) |

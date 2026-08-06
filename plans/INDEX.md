@@ -50,3 +50,4 @@
 | [2026-08-02-coding-standards-cains-rehome](2026-08-02-coding-standards-cains-rehome.md) | Coding Standards CAINS Rehome and Review Fixes | 0.3.29 | complete | [0.3.29](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.29) |
 | [2026-08-02-skill-quality-dimensions-and-review-tooling](2026-08-02-skill-quality-dimensions-and-review-tooling.md) | Skill Quality Dimensions and Review Tooling | 0.3.28 | complete | [0.3.28](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.28) |
 | [2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline](2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline.md) | Wiki as `wt/wiki` Orphan Branch with Archival Pipeline | 0.3.30 | active | — |
+| [2026-08-06-project-and-expert-skill-suite](2026-08-06-project-and-expert-skill-suite.md) | Project and Expert Skill Suite | — | active | — |
