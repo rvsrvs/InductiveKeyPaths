@@ -77,7 +77,7 @@ immediately); (2) JavaScript is harness-only (`.claude/workflows/*.js`); (3) no 
 other interpreters for scripting or ad-hoc commands; (4) no `mapfile`/`readarray` in the raw
 agent tool shell (wrap under `/opt/homebrew/bin/bash -c` or a script). Guard:
 `.claude/scripts/check-scripting-language-policy.sh` (git-commit) and
-`.claude/hooks/block-scripting-language-policy.sh` (`PreToolUse`). Exceptions via `governance/`.
+`.claude/hooks/block-scripting-language-policy.sh` (`PreToolUse`). Exceptions require a documented rationale committed alongside the change.
 
 ---
 
@@ -218,6 +218,7 @@ Skills grouped by category (canonical groupings in
 | `for-each` | Process a list one item at a time with fail-fast/resume |
 | `skill-creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
 | `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
+| `skill-optimize` | Run the validation-gated corpus optimizer on a skill when asked to optimize or improve a skill's SKILL.md |
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
 | `session-audit` | Review skill and script usage at session end; identify missed skill invocations |
