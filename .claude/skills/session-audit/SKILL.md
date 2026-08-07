@@ -24,7 +24,7 @@ Produces two prioritised finding tables and optional handoffs to `/script-extrac
 ```
 
 - `--since <ref>` — scope the git log to this ref (default: branch divergence from `origin/master`).
-- `--transcript <path>` — path to the current session's JSONL transcript file. Used by Step 6 to extract per-invocation elapsed times for `.claude/` script calls. The path is visible in the system context (shown as the session's `.jsonl` file under the project's config directory). When omitted, Step 6 is skipped.
+- `--transcript <path>` — path to the current session's JSONL transcript file. Used by Step 2 to extract per-invocation elapsed times for `.claude/` script calls so the analysis agent sees timing data. The path is visible in the system context (shown as the session's `.jsonl` file under the project's config directory). When omitted, timing data is unavailable to the agent.
 
 ## Step 0 — Measure context growth
 
@@ -101,10 +101,20 @@ git diff --name-only origin/master..HEAD | grep -E '\.(sh|js|md)$' | grep -E '\.
 
 The second command shows new scripts and skill files added this session — these are evidence of patterns that were detected as missing during the session (a gap that was closed) and help the agent understand what was being done by hand before the script existed.
 
+If `--transcript` was supplied, also run the timing audit now so the data is available to the analysis agent:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-timing-audit.sh" \
+    --transcript "<TRANSCRIPT>"
+```
+
+Capture the full output (timing table + `SLOW_SCRIPTS` verdict). If `--transcript` was not supplied, note the omission and leave timing data empty.
+
 ## Step 3 — Dispatch the analysis agent
 
-Dispatch a fresh-context agent with the inventory output and work surface from Step 2.
-Use the prompt template in `references/analysis-agent-brief.md`, substituting the two
+Dispatch a fresh-context agent with the inventory, work surface, and timing data from Step 2.
+Use the prompt template in `references/analysis-agent-brief.md`, substituting the three
 bracketed placeholders with the actual output from Step 2.
 
 ## Step 4 — Report findings
@@ -158,31 +168,15 @@ Present any findings as a `COULD_BE_SCRIPTED` table:
 
 If `COULD_BE_SCRIPTED=none`, skip this section.
 
-## Step 6 — Script performance analysis (requires `--transcript`)
+## Step 6 — Present full timing table (requires `--transcript`)
 
-If `--transcript` was not supplied, skip this step entirely and note the omission.
+If `--transcript` was not supplied, skip this step.
 
-Run the timing audit against the session transcript:
+Present the full timing table collected in Step 2. The analysis agent (Step 3) already
+handled slow-script recommendations; this step gives the complete sorted table for
+reference. Note which scripts were flagged by the `SLOW_SCRIPTS` verdict and their
+category thresholds:
 
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-timing-audit.sh" \
-    --transcript "<path-from-system-context>"
-```
-
-The script parses each Bash tool call that invoked a `.claude/` script, matches it with its
-result by tool-use id, and computes the wall-clock elapsed time from the timestamp delta.
-
-Present the full timing table and the `SLOW_SCRIPTS` verdict. For each script flagged as
-slow (elapsed > its expected threshold), report it with a note on what the threshold is and
-why it may be high:
-
-- Query/check scripts (`enforce-worktree-branch.sh`, `pr-preflight.sh`, etc.): threshold 15s.
-  Anything over 15s warrants investigation — these are pure git queries.
+- Query/check scripts: threshold 15s — these are pure git queries; anything over 15s warrants investigation.
 - Lint/format scripts (`markdown-gate.sh`, `run-linters.sh`, `check-doc-links.sh`): threshold 30s.
-  Over 30s suggests a large staged set or a slow `vale`/`markdownlint` run.
 - Build-class scripts (`cli-preflight.sh`): threshold 90s.
-  Over 90s is unusual — check whether `swiftlint` or the example executables are hanging.
-
-Do not file bugs for slow scripts in this step — surface them as observations. If a script
-is consistently over threshold across multiple sessions, escalate to an `/issue-create` call.
