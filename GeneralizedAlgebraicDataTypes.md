@@ -221,18 +221,18 @@ exclude:
 - Most of the standard library that depends on the above
 
 The current `InductiveKeyPath` enum is therefore **not usable in Embedded Swift**
-due to the `any InductiveKeyPathElement` in `.branch`. Additionally, the path
-algebra uses `componentKeyPaths: [String]`, and `Array` is a heap-allocated
-type — a second incompatibility.
+due to the `any InductiveKeyPathElement` in `.branch`. The path algebra is
+implemented via `StructuralProduct<PathHopID, ...>` and `HopSequence` —
+zero-heap, stack-allocated, fully compatible with Embedded Swift.
 
-### 1.4 A Secondary Heap Use: [String]
+### 1.4 Path Identity: `StructuralProduct<PathHopID>`
 
-`componentKeyPaths: [String]` is the canonical form used by `isSuperpath`,
-`isSubpath`, `~=`, and `Hashable`. Property names are extracted at macro
-expansion time and stored as Swift `String` values. For Embedded Swift this is
-a double heap allocation: the `Array` itself and each `String` element. The
-path algebra must be reimplemented without array or `String` allocation for
-the embedded encoding (see Part III, §3.3 and §3.5).
+The path algebra (`isSuperpath`, `isSubpath`, `~=`, `Hashable`) uses
+`components: Components` where `Components: HopSequence`. Each hop contributes
+one `PathHopID = ObjectIdentifier(HopToken.self)` to the sequence, where
+`HopToken` is a zero-byte enum generated per property. The `StructuralProduct`
+sequence is stack-allocated with zero heap. See Part III §3.1–§3.5 for the full
+design and the String→Type substitution principle.
 
 ---
 
@@ -351,8 +351,9 @@ public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
     var keyPath: KeyPath<Root, Value> { get }
-    /// Property names in root-to-value order; identity hops cut-eliminated.
-    var componentKeyPaths: [String] { get }
+    /// Typed hop-identity sequence; identity hops cut-eliminated.
+    associatedtype Components: HopSequence
+    var components: Components { get }
     /// The GADT constructor discriminator (.leaf / .branch).
     var match: InductiveKeyPath.Match { get }
 }
@@ -476,7 +477,7 @@ For each optic, the erased form is the existential over the optic's element prot
 // Erased KeyPath-step path — the plain existential:
 let erased: any InductiveKeyPathElement<Root, Value> = #inductive(\Company.division.region.hub)
 erased.keyPath   // KeyPath<Root, Value>
-// Hashable via componentKeyPaths; heap-boxes at the erasure site.
+// Hashable via components (StructuralProduct<PathHopID,...>); heap-boxes at the erasure site.
 ```
 
 This pattern applies uniformly: `any InductiveCasePathElement<Root, Value>`,
@@ -503,165 +504,171 @@ A macro could in principle derive the composition rules automatically from
 
 ## Part III — The Path Algebra in the GADT Encoding
 
-### 3.1 The Problem
+### 3.1 The Path Identity Problem and Its Solution
 
-The current path algebra (`isSuperpath`, `isSubpath`, `~=`, `Hashable`) is
-implemented via `componentKeyPaths: [String]`. This uses `Array` — a
-heap-allocated type — and is therefore unavailable in Embedded Swift. The GADT
-encoding enables a different strategy: compute relationships **structurally,
-by recursing through the type**. No array construction is needed.
+The path algebra (`isSuperpath`, `isSubpath`, `~=`, `Hashable`) needs a canonical
+identity for each hop. Early designs used `componentKeyPaths: [String]` — a
+heap-allocated array of heap strings. This is:
 
-### 3.2 Structural Superpath Computation
+- Unavailable on bare-metal Embedded Swift (no heap).
+- Slower than necessary (byte-by-byte string comparison; retain/release for `String`).
+- Cross-family by coincidence (strings match because property names happen to be the same).
 
-The superpath relation `P.isSuperpath(of: Q)` holds when every component of `P`
-is an initial prefix of `Q`. This can be computed by peeling one name from
-each path simultaneously, without materialising a `[String]` array:
+The 0.4 series replaces this with `StructuralProduct<PathHopID>`, applying the
+**String→Type substitution principle**:
+
+> A `String` is a `Sequence<Character>` with a total ordering and an associated algebra
+> (equality, prefix ordering, hashing by content). We replace `Character` with `Type`
+> (encoded as `PathHopID = ObjectIdentifier`) and the sequence with
+> `StructuralProduct<PathHopID, ...>`. The algebra is identical; only the element domain
+> changes. Cross-family correctness is structural: the same property always generates the
+> same zero-byte token type, regardless of which optic family navigates through it.
+
+### 3.2 `HopSequence` — The CPS Prefix Protocol
+
+The `HopSequence` protocol replaces the retired `_checkPrefix`/`_dropFirstThen` peel
+primitives. It is a CPS-based protocol that recurses through `StructuralProduct<PathHopID, ...>`
+without materialisng an array:
 
 ```swift
-// Protocol method: check whether head of self matches the given name, then
-// continue the check with the remaining tail.
-// The continuation receives the "rest of self after dropping the first hop."
-// This indirection is needed because _dropFirstThen returns a different
-// concrete type at each depth — we avoid materialising that type by passing
-// the check as a closure into the element.
-public protocol InductiveKeyPathElement<Root, Value> {
-    // ...
-    var _firstComponent: String { get }
-    func _dropFirstThen<R>(_ body: (some InductiveKeyPathElement) -> R) -> R
-    func _checkPrefix<Other: InductiveKeyPathElement>(
-        against other: Other,
-        depth: Int
-    ) -> Bool where Other.Root == Root
+public typealias PathHopID = ObjectIdentifier   // pointer-sized; no ARC; O(1) comparison
+
+public protocol HopSequence: Equatable, Hashable, Sendable {
+    func isPrefixOf(_ other: some HopSequence) -> Bool
+    func checkHead(matching id: PathHopID, then: (some HopSequence) -> Bool) -> Bool
 }
 
-extension InductiveKeyPath.Leaf {
-    public var _firstComponent: String { name }
-    public func _dropFirstThen<R>(_ body: (InductiveKeyPath.Leaf<Root, Value>) -> R) -> R {
-        body(self)  // leaf is its own terminal; caller guards on depth
-    }
-    public func _checkPrefix<Other: InductiveKeyPathElement>(
-        against other: Other, depth: Int
-    ) -> Bool where Other.Root == Root {
-        other._firstComponent == name
-    }
+extension StructuralNil: HopSequence {
+    public func isPrefixOf(_ other: some HopSequence) -> Bool { true }  // empty is prefix of anything
+    public func checkHead(matching: PathHopID, then: (some HopSequence) -> Bool) -> Bool { false }
 }
 
-extension InductiveKeyPath.Branch {
-    public var _firstComponent: String { name }
-    public func _dropFirstThen<R>(_ body: (Tail) -> R) -> R {
-        body(tail)   // tail is concretely typed — no allocation
+extension StructuralProduct: HopSequence where Head == PathHopID, Tail: HopSequence {
+    public func isPrefixOf(_ other: some HopSequence) -> Bool {
+        other.checkHead(matching: head) { otherTail in self.tail.isPrefixOf(otherTail) }
     }
-    public func _checkPrefix<Other: InductiveKeyPathElement>(
-        against other: Other, depth: Int
-    ) -> Bool where Other.Root == Root {
-        guard other._firstComponent == name else { return false }
-        return other._dropFirstThen { tail in
-            self.tail._checkPrefix(against: tail, depth: depth + 1)
-        }
+    public func checkHead(matching id: PathHopID, then: (some HopSequence) -> Bool) -> Bool {
+        guard id == head else { return false }
+        return then(tail)
     }
 }
 ```
 
-**Note**: `String` equality is value-based (not identity-based like `AnyKeyPath`),
-matching the semantics of `componentKeyPaths`-based comparison. For truly
-embedded targets where even `String` allocation is prohibited, see §3.5.
+`P.isSuperpath(of: Q)` is `P.components.isPrefixOf(Q.components)`. The recursion
+terminates at `StructuralNil` (which is always a prefix). No array construction; no
+heap allocation; no string comparison.
 
-### 3.3 Embedded Path Algebra Strategy
+### 3.3 Path Algebra Strategy — Single Tier
 
-Three tiers of embedding depth, from most to least permissive:
+> **Supersedes §3.3 three-tier model.** The three-tier design (`[String]` / structural
+> `String` / `StructuralProduct<StaticString>`) is retired. The 0.4 series ships a
+> single strategy for all targets.
 
-1. **`[String]`-based (full Swift, current)** — `componentKeyPaths` materialises
-   a heap `Array` of heap `String` values. Correct and simple; not usable on
-   bare-metal embedded.
-2. **Structural recursion (§3.2)** — `_checkPrefix`/`_dropFirstThen` avoid the
-   `Array` allocation. `String` values are still heap-allocated. Sufficient for
-   embedded targets that permit heap `String` but not heap `Array`.
-3. **`StructuralProduct<StaticString, ...>` (§3.5)** — component names stored as
-   `StaticString` (compile-time constant, stack pointer); no `String` or `Array`
-   heap allocation. Requires integration with `compositional-ai/macros` for the
-   `StructuralProduct` type.
+Every path family (lens, prism, traversal) carries a `components: Components` property
+where `Components: HopSequence`:
 
-The full runtime path algebra (`classify`, `>=~`, `<=~`) remains available
-in non-embedded builds. Embedded builds may stop at tier 2 or 3 depending
-on their heap constraints.
+- `Leaf.Components = StructuralNil`
+- `Branch.Components = StructuralProduct<PathHopID, Tail.Components>`
 
-### 3.4 Phase B Checklist — Embedded Path Algebra  *(Plan 6)*
+`PathHopID = ObjectIdentifier` wraps the metatype of a zero-byte per-property token
+enum. The token enum is generated by the attached macro (`@Lens`, `@Prism`,
+`@Traversal`) on the **root type**, not on the optic family struct. This ensures the
+same token is used regardless of which optic family navigates through a property.
 
-**Goal**: Implement structural superpath/subpath comparison without `Array` or
-heap allocation.
+All of `isSuperpath`, `isSubpath`, `~=`, and `Hashable` are implemented in terms of
+`HopSequence`. There is no `[String]` path anywhere — not on embedded, not on full
+Swift. No `#if !EMBEDDED_SWIFT` guards needed.
 
-**Milestone gate**: `isSuperpath` and `isSubpath` work on `InductiveKeyPath.Branch`/`InductiveKeyPath.Leaf`
-values without materialising a `[String]` array.
+### 3.4 Phase B Checklist — Embedded Path Algebra  *(superseded by Plan 4a)*
 
-> **Completed** by Plan `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`
-> (Phases 2 + 4). The peel primitive is `@GADT`-generated onto the `Induction` bound and each case
-> struct for the three Copyable linear families; `_firstComponent` ships as `StaticString` (zero-heap,
-> Phase 4 / D3), not `String`.
+> **Completed (0.3.12, Plan `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk`)
+> then superseded (Plan 4a / 0.4.x).** The peel primitives `_firstComponent: StaticString`,
+> `_dropFirstThen<R>(_:)`, and `_checkPrefix` were delivered for the three Copyable linear
+> families in Phases 2 + 4 of 0.3.12. Plan 4a removes them and replaces the mechanism with
+> `HopSequence` / `StructuralProduct<PathHopID, ...>`, which is simpler (no CPS on the
+> `InductiveKeyPathElement` protocol itself) and cross-family by construction.
 
-- [x] Add `_firstComponent: StaticString` to `InductiveKeyPathElement` (`StaticString`, not `String` — zero-heap, D3)
-- [x] Add `_dropFirstThen<R>(_:)` to `InductiveKeyPathElement`
-- [x] Add `_checkPrefix(against:depth:)` to `InductiveKeyPathElement`
-- [x] Implement all three on `InductiveKeyPath.Leaf` and `InductiveKeyPath.Branch` (macro-generated)
-- [x] Add default `isSuperpath(of:)` / `isSubpath(of:)` via `_checkPrefix`
-- [x] Guard `componentKeyPaths` and `Array`-based operations under
-      `#if !EMBEDDED_SWIFT` (or equivalent)
-- [x] Verify `~=` and `Hashable` still work in non-embedded via `componentKeyPaths`
-- [x] Define embedded-only `~=` using `_checkPrefix` (mutual prefix → equal)
-- [x] Tests: path comparison on 1-, 2-, 3-hop GADT paths without Array materialisation
-- [x] Tests: unrelated paths return false; proper prefix/suffix return correctly
+Completed items from 0.3.12 (now superseded by Plan 4a):
 
-### 3.5 `StructuralProduct<String, ...>` for Fully Embedded Targets  *(macros integration)*
+- [x] `_firstComponent: StaticString` on `InductiveKeyPathElement`
+- [x] `_dropFirstThen<R>(_:)` on `InductiveKeyPathElement`
+- [x] `_checkPrefix(against:depth:)` on `InductiveKeyPathElement`
+- [x] `isSuperpath(of:)` / `isSubpath(of:)` via `_checkPrefix`
 
-> **Partially delivered / `Components` deferred.** Plan
-> `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk` delivered the zero-heap
-> component-name half of this section — component names are stored as `StaticString` (a compile-time
-> constant, stack pointer) across all six families, with the prefix relation recursing through the
-> `_checkPrefix`/`_dropFirstThen` peel using `StaticString` comparison, exactly as described below.
-> The `Components` associated type (`StructuralProduct<StaticString, Tail.Components>`, the type-level
-> path length) was **deferred** — the `compositional-ai-macros` dependency could not be integrated
-> under the current `swift-syntax` pin (the plan's Phase 0 resolution), so §6.6 (Phase H) stays open.
+Deliverables for Plan 4a:
 
-When integrated into `compositional-ai/macros`, the `[String]` component
-representation can be replaced with a `StructuralProduct<String, Tail.Components>`
-associated type that encodes the path length **statically in the type**, with zero
-heap allocation even for the individual component values.
+- [ ] Remove `_firstComponent`, `_dropFirstThen`, `_checkPrefix` from all families
+- [ ] Add `Components: HopSequence` associated type to operations protocols
+- [ ] Add `components: Components` computed property to `Leaf`/`Branch` structs
+- [ ] Implement `HopSequence` on `StructuralNil` and `StructuralProduct<PathHopID, HopSequence>`
+- [ ] Reimplement `isSuperpath`/`isSubpath`/`~=`/`Hashable` via `HopSequence.isPrefixOf`
+- [ ] Generate per-property zero-byte token enums in `@Lens`, `@Prism`, `@Traversal`
+- [ ] Tests: cross-family `isSuperpath` between `InductiveKeyPath` and `InductiveCasePath`
 
-The protocol gains a `Components` associated type:
+### 3.5 `StructuralProduct<PathHopID>` — The Shipped Design
+
+> **Replaces the deferred `StructuralProduct<StaticString>` design.** The earlier
+> §3.5 described `StructuralProduct<StaticString, ...>` as Tier 3 (deferred due to
+> `compositional-ai-macros` pin). Plan 4a supersedes this: `StaticString` values are
+> replaced by `PathHopID = ObjectIdentifier` — a type token that is simultaneously
+> zero-heap, O(1) comparable, cross-family correct, and derivable without a macros
+> package dependency.
+
+The protocol gains a `Components` associated type, and `componentKeyPaths: [String]`
+is removed entirely:
 
 ```swift
-public protocol InductiveKeyPathElement<Root, Value>: ... {
+@BorrowedWitness
+public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
-    associatedtype Components   // NEW: statically-typed product of names
+    associatedtype Components: HopSequence   // statically-typed product of hop tokens
     var keyPath: KeyPath<Root, Value> { get }
-    var componentKeyPaths: [String] { get }  // erasure; kept for cross-type algebra operators
+    var components: Components { get }
+    var match: InductiveKeyPath.Match { get }
 }
 
-// InductiveKeyPath.Leaf.Components  = String
-// InductiveKeyPath.Branch.Components = StructuralProduct<String, Tail.Components>
-// any InductiveKeyPathElement<Root, Value>.Components = [String]  (erased)
+// Concrete component types:
+// InductiveKeyPath.Leaf<Root, Value>.Components   = StructuralNil
+// InductiveKeyPath.Branch<Root, Next, Tail>.Components
+//   = StructuralProduct<PathHopID, Tail.Components>
 ```
 
-For bare-metal targets where even `String` heap allocation is prohibited,
-`String` is replaced by `StaticString` — a pointer to compile-time constant
-data. Macro-generated property names are always compile-time constants,
-so `StaticString` is always available at macro expansion time:
+Example: a three-hop `Company → Division → Region → Hub` path has:
 
 ```swift
-// Fully embedded — zero heap, zero dynamic allocation:
-// InductiveKeyPath.Leaf.Components  = StaticString
-// InductiveKeyPath.Branch.Components = StructuralProduct<StaticString, Tail.Components>
+// Components = StructuralProduct<PathHopID,
+//                StructuralProduct<PathHopID,
+//                  StructuralProduct<PathHopID, StructuralNil>>>
+// components = StructuralProduct(
+//   PathHopID(Company.DivisionHop.self),
+//   StructuralProduct(
+//     PathHopID(Division.RegionHop.self),
+//     StructuralProduct(PathHopID(Region.HubHop.self), StructuralNil())))
 ```
 
-The prefix relation then operates by recursing through `StructuralProduct`
-structurally rather than iterating a `[String]` array, and is naturally
-implemented by the same `_checkPrefix`/`_dropFirstThen` pattern from §3.2
-(just using `StaticString` comparison instead of `String`).
+**Cross-family superpath check (key capability unlocked by Plan 4a):**
 
-**Integration note**: `componentKeyPaths: [String]` is a per-value instance property,
-but for GADT values the array is small and computed lazily. The cross-system
-operators (`>=~`, `<=~`, `~=`) that compare `componentKeyPaths` sequences
-continue to work unchanged even when GADT paths carry a typed `StructuralProduct` internally.
+```swift
+let kp: InductiveKeyPath.Branch<Company, Division, ...> = ...
+let tr: InductiveTraversal.Branch<Company, Division, ...> = ...
+kp.isSuperpath(of: tr)  // true — same DivisionHop token regardless of family
+```
+
+This was impossible with `[String]` (different protocol hierarchies) and impossible
+with `_checkPrefix` (type-level mismatch between families). `HopSequence.isPrefixOf`
+takes `some HopSequence` — any `StructuralProduct<PathHopID, ...>` from any family.
+
+**Zero-byte token type generation:**
+
+```swift
+// Generated by @Lens var division: Division on Company:
+extension Company {
+    public enum DivisionHop {}   // zero-byte, zero-ARC, unique metatype
+}
+// PathHopID(Company.DivisionHop.self) == ObjectIdentifier(Company.DivisionHop.self)
+// — same value whether produced by @Lens, @Prism, or @Traversal on Company.division
+```
 
 ---
 
@@ -786,8 +793,8 @@ storing `preview`/`review` closures directly, it uses `CaseKeyPath<Root, Value>`
 1. **Layer 1 — CasePathable normalization**: `CasePathable` and its `AllCasePaths`
    associated type normalize enum cases into `CaseKeyPath` values — the same normalization
    the Swift compiler provides for struct fields via `KeyPath`. `CaseKeyPath` produces
-   `CaseKeyPath` values whose string names sit in the same `componentKeyPaths: [String]`
-   arrays as lens step names.
+   `CaseKeyPath` values whose token IDs contribute to the same `StructuralProduct<PathHopID, ...>`
+   hop sequence as lens step tokens.
 
 2. **Layer 2 — InductiveCasePath inductive structure**: Built over `CaseKeyPath` steps
    using the same `InductiveLeaf`/`InductiveBranch` generic constructors from Part IIa:
@@ -801,7 +808,7 @@ storing `preview`/`review` closures directly, it uses `CaseKeyPath<Root, Value>`
 // Erased form for storage (the plain existential):
 //   any InductiveCasePathElement<Root, Value>
 // CaseKeyPath<Root, Next> = KeyPath<Case<Root>, Case<Next>>
-// Both step types contribute string names to componentKeyPaths — the array stays uniform
+// Both step types contribute PathHopID tokens to components — the HopSequence stays uniform
 ```
 
 The `preview`/`review` operations are derived from `CaseKeyPath` at runtime rather than
@@ -871,22 +878,22 @@ family is generated from a bare `Signature` whose step carries a `WritableKeyPat
 public enum InductiveWritableKeyPath {
     @GADT(namespace: InductiveWritableKeyPath.self, operations: WritableKeyPathOperations.self)
     public enum Signature<Root, Next, Value> {
-        case leaf(step: WritableKeyPath<Root, Value>, name: String)
-        case branch(step: WritableKeyPath<Root, Next>, name: String, tail: Inductive<Next, Value>)
+        case leaf(step: WritableKeyPath<Root, Value>, hopID: PathHopID)
+        case branch(step: WritableKeyPath<Root, Next>, hopID: PathHopID, tail: Inductive<Next, Value>)
     }
 }
 // Generates InductiveWritableKeyPath.{Induction, Match, Visitor, Leaf, Branch}.
 ```
 
 The `WritableKeyPathOperations` protocol (the `operations:` argument) carries the
-observable requirements `keyPath`, `componentKeyPaths`, `match`, plus the read-side `get`,
-and is `@BorrowedWitness`-decorated. The write-side `set`/`modify` take `inout Root`, which
-a borrowed witness (an immutable pointer) cannot hold, so they live as concrete methods on
-the generated `Leaf`/`Branch` and are exposed through the `Getter`/`Setter`/`Lens` hierarchy
-(§5.8). The composed `keyPath` is recovered from the inductive structure (each `branch` step
-is itself a `WritableKeyPath`, so `step.appending(path: tail.keyPath)` is writable), rather
-than stored as a separate erased handle. The whole `componentKeyPaths` path algebra is
-inherited unchanged.
+observable requirements `keyPath`, `components: Components` (where `Components: HopSequence`),
+`match`, plus the read-side `get`, and is `@BorrowedWitness`-decorated. The write-side
+`set`/`modify` take `inout Root`, which a borrowed witness (an immutable pointer) cannot
+hold, so they live as concrete methods on the generated `Leaf`/`Branch` and are exposed
+through the `Getter`/`Setter`/`Lens` hierarchy (§5.8). The composed `keyPath` is recovered
+from the inductive structure (each `branch` step is itself a `WritableKeyPath`, so
+`step.appending(path: tail.keyPath)` is writable), rather than stored as a separate erased
+handle. The whole `HopSequence` path algebra is inherited unchanged.
 
 ### 5.5 InductiveAffineTraversal — Optional Chaining
 
@@ -1018,7 +1025,7 @@ structure that enables the path algebra.
 There is no type-level `OpticPathTypes`/`LensTypes`/`PrismTypes` protocol hierarchy; each
 macro emits a single `DependentTypes` conformance whose `static let value` is the
 `@GADT`-generated `Leaf`/`Branch` value. The path algebra rides on that value's
-`componentKeyPaths`, not on a separate type-level protocol:
+`components: Components` (`HopSequence`), not on a separate type-level protocol:
 
 ```text
 @Lens              on a struct property  → DependentTypes conformance; writable-by-default:
@@ -1063,7 +1070,7 @@ an `InductiveAffineTraversal`.
 
 **Goal**: Add write/modify operations to the keypath-based optics.
 
-- [x] Add a `WritableKeyPathOperations` protocol (`keyPath`, `componentKeyPaths`, `match`,
+- [x] Add a `WritableKeyPathOperations` protocol (`keyPath`, `components: Components`, `match`,
       `get`), `@BorrowedWitness`-decorated; `set`/`modify` (which take `inout Root`) live as
       concrete `Leaf`/`Branch` methods, not on the borrowed-witness protocol
 - [x] `@GADT`-generate `InductiveWritableKeyPath.{Leaf, Branch, Induction, Match, Visitor}`
@@ -1202,7 +1209,7 @@ From `VisionSupplement.md` §7.2:
 graph TD
     DT["DependentTypes&lt;KeyPath&lt;Root, Value&gt;&gt;"]
     IP["InductivePath (= InductiveKeyPath)"]
-    DT -->|"specialize D to KeyPath; add Tail, step, componentKeyPaths"| IP
+    DT -->|"specialize D to KeyPath; add Tail, step, hopID, components"| IP
 ```
 
 Extended to the full optic hierarchy:
@@ -1369,8 +1376,10 @@ construction.
 | **existential container** | The runtime box holding an `any P` value; stores the value (inline or as a heap pointer), a pointer to the concrete type's metadata, and a pointer to its Protocol Witness Table |
 | **Protocol Witness Table (PWT)** | A flat table of function pointers, one row per protocol requirement, specific to one (ConcreteType, Protocol) conformance pair; stored inside the existential container; dispatched at runtime to resolve protocol method calls |
 | **witness** | A concrete implementation proving a type satisfies one protocol requirement; by extension, the PWT is the complete witness for a conformance; from logic, where a witness to `∃x. P(x)` is a specific x together with a proof that P(x) holds |
-| **componentKeyPaths** | `[String]` property on `InductiveKeyPathElement`; property names in root-to-value order, identity hops cut-eliminated; the runtime erasure of the typed `Components` associated type |
-| **Components** | Associated type added during macros integration; `StructuralProduct<String, Tail.Components>` for GADT constructors, `[String]` for the erased existential; encodes path length statically |
+| **PathHopID** | `typealias PathHopID = ObjectIdentifier`; the hop identity token — `ObjectIdentifier` of a per-property zero-byte enum type; pointer-sized, no ARC, O(1) comparison; cross-family by construction |
+| **HopToken** | A zero-byte enum generated per property by `@Lens`/`@Prism`/`@Traversal` on the root type (e.g. `Company.DivisionHop {}`); its metatype wraps into a `PathHopID`; the same token is used regardless of optic family |
+| **HopSequence** | Protocol on `StructuralProduct<PathHopID, ...>` and `StructuralNil`; provides `isPrefixOf` and `checkHead` for CPS prefix comparison without array allocation |
+| **Components** | Associated type on `KeyPathOperations`; `StructuralNil` for leaf nodes, `StructuralProduct<PathHopID, Tail.Components>` for branch nodes; encodes path length and identity statically; replaces `componentKeyPaths: [String]` |
 | **InductiveStep** | Protocol for a single composable hop type; `KeyPath`, `CaseKeyPath`, `WritableKeyPath` all conform; the generic type parameter of `InductiveLeaf`/`InductiveBranch` |
 | **InductiveLeaf** | Generic GADT leaf constructor over any `InductiveStep` — the free-category base case; `InductiveKeyPath.Leaf<Root,Value>` = `InductiveLeaf<KeyPath<Root,Value>>` |
 | **InductiveBranch** | Generic GADT branch constructor over any `InductiveStep` — the free-category recursive case; `InductiveKeyPath.Branch<Root,Next,Tail>` = `InductiveBranch<KeyPath<Root,Next>,Tail>` |
