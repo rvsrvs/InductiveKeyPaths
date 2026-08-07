@@ -15,15 +15,16 @@ Audits a session's skill and script usage to surface two categories of improveme
 1. **Skill gaps** — work that matched an existing skill's trigger but bypassed it, pointing to either a missed invocation or a description that needs sharpening so the skill surfaces more reliably in future sessions.
 2. **Script gaps** — recurring raw git/bash patterns that have a script equivalent in `.claude/scripts/` but were called directly, or patterns that recur enough to warrant a new script.
 
-Produces two prioritised finding tables and optional handoffs to `/script-extract` or `/skill-creator` for top candidates.
+Produces two prioritised finding tables, optional handoffs to `/script-extract` or `/skill-creator` for top candidates, and runs automated test verification of the detection scripts.
 
 ## Arguments
 
 ```text
-/session-audit [--since <tag-or-sha>]
+/session-audit [--since <tag-or-sha>] [--transcript <path>]
 ```
 
 - `--since <ref>` — scope the git log to this ref (default: branch divergence from `origin/master`).
+- `--transcript <path>` — path to the current session's JSONL transcript file. Used by Step 2 to extract per-invocation elapsed times for `.claude/` script calls so the analysis agent sees timing data. The path is visible in the system context (shown as the session's `.jsonl` file under the project's config directory). When omitted, timing data is unavailable to the agent.
 
 ## Step 0 — Measure context growth
 
@@ -93,17 +94,26 @@ Capture the full output (AVAILABLE SKILLS, SCRIPTS IN INDEX, RECENT COMMITS, SKI
 Then capture the session's work surface — what files changed and what new tooling was created:
 
 ```bash
-echo "=== CHANGED .claude/ FILES ==="
-git diff --stat origin/master..HEAD
-git diff --name-only origin/master..HEAD | grep -E '\.(sh|js|md)$' | grep -E '\.claude/'
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-work-surface.sh"
 ```
 
-The second command shows new scripts and skill files added this session — these are evidence of patterns that were detected as missing during the session (a gap that was closed) and help the agent understand what was being done by hand before the script existed.
+The script prints a `=== CHANGED .claude/ FILES ===` section. New scripts and skill files it lists are evidence of patterns detected as missing during the session (gaps that were closed) and help the agent mark them as "closed this session" rather than open gaps.
+
+If `--transcript` was supplied, also run the timing audit now so the data is available to the analysis agent:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-timing-audit.sh" \
+    --transcript "<TRANSCRIPT>"
+```
+
+Capture the full output (timing table + `SLOW_SCRIPTS` verdict). If `--transcript` was not supplied, note the omission and leave timing data empty.
 
 ## Step 3 — Dispatch the analysis agent
 
-Dispatch a fresh-context agent with the inventory output and work surface from Step 2.
-Use the prompt template in `references/analysis-agent-brief.md`, substituting the two
+Dispatch a fresh-context agent with the inventory, work surface, and timing data from Step 2.
+Use the prompt template in `references/analysis-agent-brief.md`, substituting the three
 bracketed placeholders with the actual output from Step 2.
 
 ## Step 4 — Report findings
@@ -127,7 +137,7 @@ Apply only the top 1–2 items per session to keep the audit lightweight.
 
 Before closing the audit, run a deferred-work sweep: check whether any regression, out-of-scope issue, or non-obvious lesson surfaced during the session without a corresponding `/issue-create` or `/learning-capture` invocation. If yes, file them now — a regression recorded only in a test comment or TODO is not discoverable in future sessions.
 
-## Step 6 — COULD_BE_SCRIPTED detection + test verification (optional)
+## Step 6 — COULD_BE_SCRIPTED detection + test verification
 
 Scan for the LLM-as-script anti-pattern: agent dispatches in the session whose task is fully
 deterministic. Run the detection script and its test suite:
@@ -156,3 +166,16 @@ Present any findings as a `COULD_BE_SCRIPTED` table:
 |---|---|---|
 
 If `COULD_BE_SCRIPTED=none`, skip this section.
+
+## Step 7 — Present full timing table (requires `--transcript`)
+
+If `--transcript` was not supplied, skip this step.
+
+Present the full timing table collected in Step 2. The analysis agent dispatched in Step 3 already
+handled slow-script recommendations; this step gives the complete sorted table for
+reference. Note which scripts were flagged by the `SLOW_SCRIPTS` verdict and their
+category thresholds:
+
+- Query/check scripts: threshold 15s — these are pure git queries; anything over 15s warrants investigation.
+- Lint/format scripts (`markdown-gate.sh`, `run-linters.sh`, `check-doc-links.sh`): threshold 30s.
+- Build-class scripts (`cli-preflight.sh`): threshold 90s.

@@ -1,7 +1,7 @@
 # Analysis Agent Brief
 
-Paste this prompt verbatim into the Step 2 agent dispatch, substituting the bracketed
-placeholders with the actual output from Step 1.
+Paste this prompt verbatim into the Step 3 agent dispatch, substituting the bracketed
+placeholders with the actual output from Step 2.
 
 ---
 
@@ -17,6 +17,8 @@ as "possible".
 4. SKILL INVOCATIONS IN RECENT COMMITS — `/skill-name` occurrences extracted from commit
    messages.
 5. CHANGED .claude/ FILES — new scripts and skills created this session.
+6. SCRIPT TIMING — per-invocation elapsed times for `.claude/` script calls (may be absent
+   if `--transcript` was not supplied).
 
 **Category 1 — Skill bypass gaps.**
 For each available skill, ask: does its trigger description match work in the commit log
@@ -34,11 +36,20 @@ git, gh, or bash patterns that lack a matching script. Report as:
 
 | Script (or "new script") | Pattern in commits | Recommendation |
 
+**Category 3 — Slow scripts.**
+If SCRIPT TIMING is present, scan the `SLOW_SCRIPTS` section. For each flagged script,
+report it as a performance observation:
+
+| Script | Elapsed | Threshold | Likely cause / suggested investigation |
+
+Omit this table if SCRIPT TIMING is absent or `SLOW_SCRIPTS=none`.
+
 **Note on newly created `.claude/` files:** if this session created new scripts or skills,
 those are already-closed gaps. Mention them briefly as "closed this session" — do not report
 them as open gaps.
 
-End with: top 1–2 highest-value new scripts or skill improvements to act on next.
+End with: top 1–2 highest-value improvements to act on next, drawn from all three
+categories (skill gaps, script gaps, slow scripts).
 
 ```text
 [paste session-skill-audit.sh output here]
@@ -46,4 +57,8 @@ End with: top 1–2 highest-value new scripts or skill improvements to act on ne
 
 ```text
 [paste git diff --stat and changed .claude/ files here]
+```
+
+```text
+[paste session-timing-audit.sh output here, or "(timing not available)" if --transcript was omitted]
 ```

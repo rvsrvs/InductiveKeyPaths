@@ -19,4 +19,5 @@ if ! command -v bats >/dev/null 2>&1; then
 fi
 
 exec bats "$@" \
-    "$TESTS_DIR/detect-deterministic-llm.bats"
+    "$TESTS_DIR/detect-deterministic-llm.bats" \
+    "$TESTS_DIR/session-timing-audit.bats"
