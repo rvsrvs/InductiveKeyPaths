@@ -15,17 +15,29 @@ BRANCH=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --tag)    TAG="${2:?--tag requires a value}"; shift 2 ;;
-        --branch) BRANCH="${2:?--branch requires a value}"; shift 2 ;;
-        -h|--help)
+        --tag)
+            TAG="${2:?--tag requires a value}"
+            shift 2
+            ;;
+        --branch)
+            BRANCH="${2:?--branch requires a value}"
+            shift 2
+            ;;
+        -h | --help)
             sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
-        *) echo "Error: unknown argument '$1'" >&2; exit 1 ;;
+        *)
+            echo "Error: unknown argument '$1'" >&2
+            exit 1
+            ;;
     esac
 done
 
-[[ -n "$TAG" ]] || { echo "Error: --tag is required" >&2; exit 1; }
+[[ -n "$TAG" ]] || {
+    echo "Error: --tag is required" >&2
+    exit 1
+}
 
 # Resolve branch ref
 if [[ -z "$BRANCH" ]]; then

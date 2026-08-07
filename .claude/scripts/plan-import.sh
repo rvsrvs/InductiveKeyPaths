@@ -91,6 +91,10 @@ source "$DIR/lib/gitbug-store-lock.sh"
 # YAML front-matter.
 # Spec: is a recognized navigational field (pointer to a design doc); it is
 # intentionally not imported into the git-bug store.
+# Verification (no plan-import.bats): a plan file containing a Spec: header
+# passes import_one and produces the correct release, title, and slug because
+# plan_release/plan_title/plan_preamble only match their own `> **Field:**`
+# patterns; the Spec: line matches none of them and is silently skipped by awk.
 
 # plan_title <file> — the text of the first `# ` H1 line.
 plan_title() {
