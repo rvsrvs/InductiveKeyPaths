@@ -7,31 +7,33 @@ BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 setup() {
     ROOT="$(git rev-parse --show-toplevel)"
     SCRIPTS="$ROOT/.claude/scripts"
-    FILE_BUG="$ROOT/.claude/skills/log-bug/scripts/file-bug.sh"
-    LOG_SKILL="$ROOT/.claude/skills/log-bug/SKILL.md"
+    FILE_BUG="$ROOT/.claude/skills/issue-create/scripts/file-bug.sh"
+    ISSUE_SKILL="$ROOT/.claude/skills/issue-create/SKILL.md"
     PROJECT="$SCRIPTS/plan-project.sh"
     BUG="$SCRIPTS/plan-bug.sh"
     HELPER="$SCRIPTS/lib/gitbug-store-lock.sh"
 }
 
-@test "file-bug.sh exists and sources the shared store lock" {
+@test "file-bug.sh exists under issue-create and sources the shared store lock" {
     [ -f "$FILE_BUG" ]
     grep -q 'with_store_lock' "$FILE_BUG"
     grep -q 'gitbug-store-lock.sh' "$FILE_BUG"
 }
 
-@test "log-bug SKILL.md routes through file-bug.sh (no bare git bug new)" {
-    grep -q 'file-bug.sh' "$LOG_SKILL"
+@test "issue-create SKILL.md routes through file-bug.sh (no bare git bug new)" {
+    grep -q 'file-bug.sh' "$ISSUE_SKILL"
     # Bare create path must not remain as the primary Execution recipe.
-    ! grep -nE '^\s*OUTPUT=\$\(git bug bug new' "$LOG_SKILL"
-    ! grep -nE '^\s*git bug bug new -t' "$LOG_SKILL"
+    ! grep -nE '^\s*OUTPUT=\$\(git bug bug new' "$ISSUE_SKILL"
+    ! grep -nE '^\s*git bug bug new -t' "$ISSUE_SKILL"
 }
 
-@test "plan-project plan/ready take short lock inside cmd (not whole-cmd outer wrap)" {
+@test "plan-project plan/ready use snapshot (no with_store_lock on plan_json)" {
     # main dispatches cmd_plan/cmd_ready without with_store_lock wrapper.
     ! grep -nE 'plan\) with_store_lock cmd_plan' "$PROJECT"
     ! grep -nE 'ready\) with_store_lock cmd_ready' "$PROJECT"
-    grep -q 'with_store_lock plan_json' "$PROJECT"
+    # plan_json now reads from gitbug_snapshot_all; the per-call lock is gone.
+    ! grep -qE 'with_store_lock plan_json' "$PROJECT"
+    grep -q 'gitbug_snapshot_all' "$PROJECT"
 }
 
 @test "plan-bug land tags outside store lock" {

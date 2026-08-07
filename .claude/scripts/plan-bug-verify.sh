@@ -16,11 +16,9 @@
 #   establish the invariant; this script asserts it, and its bats pins both the
 #   pass (after back-fill) and the fail (a seeded landed-but-open bug).
 #
-# Enumeration is a DIRECT ref scan (`git for-each-ref refs/bugs/*`), not the
-# bleve-indexed `git bug ls` — the index is stale/incomplete on git-bug 0.10.1
-# (bug aaf8251); per-ref `git bug bug show` is reliable. Phase 2 factors this scan
-# into plan-bug-enumerate.sh and this script switches to it. Every read serializes
-# on the shared store lock (with_store_lock, D1).
+# Enumeration uses the shared snapshot (gitbug_snapshot_all — one bulk read via
+# git bug bug --format json, ~90ms for the whole store). The former per-ref approach
+# called git bug bug show once per bug (~165ms each) and took ~27s total.
 #
 # Usage
 # -----
@@ -38,19 +36,13 @@ die() {
     exit 1
 }
 
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
+# shellcheck source-path=SCRIPTDIR source=lib/gitbug-snapshot.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-store-lock.sh"
+source "$DIR/lib/gitbug-snapshot.sh"
 
 gitbug_available() {
     command -v git-bug >/dev/null 2>&1 ||
         { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
-}
-
-# _read_bug_json <id> — the bug's json, or empty on a read failure. Direct git-bug
-# read; only ever called through with_store_lock (D1).
-_read_bug_json() {
-    git bug bug show "$1" --format json 2>/dev/null || true
 }
 
 # cmd_landed_implies_closed — assert every landed kind:plan bug is closed. Prints
@@ -58,25 +50,24 @@ _read_bug_json() {
 cmd_landed_implies_closed() {
     gitbug_available || die "git-bug not available — cannot verify the store"
 
-    local ref id json is_plan landed st violations=0
-    while IFS= read -r ref; do
-        id="${ref#refs/bugs/}"
-        [[ -n "$id" ]] || continue
-        json="$(with_store_lock _read_bug_json "$id")"
-        [[ -n "$json" ]] || continue
-        is_plan="$(printf '%s' "$json" | jq -r '[.labels[]? | select(. == "kind:plan")] | length')"
-        [[ "$is_plan" -gt 0 ]] || continue
-        landed="$(printf '%s' "$json" | jq -r '[.labels[]? | select(startswith("landed:"))] | length')"
-        [[ "$landed" -gt 0 ]] || continue
-        st="$(printf '%s' "$json" | jq -r '.status')"
-        if [[ "$st" != closed ]]; then
-            echo "VIOLATION=${id}"
-            violations=$((violations + 1))
-        fi
-    done < <(git for-each-ref --format='%(refname)' 'refs/bugs/*')
+    local all_json
+    all_json="$(gitbug_snapshot_all)" || { die "cannot read git-bug snapshot"; }
+    [[ -n "$all_json" ]] || { echo "# plan-bug-verify: empty store"; return 0; }
 
-    if [[ "$violations" -gt 0 ]]; then
-        echo "# plan-bug-verify: ${violations} landed-but-open kind:plan bug(s) — run plan-bug-backfill-close.sh" >&2
+    local violation_lines violations=0
+    violation_lines="$(printf '%s' "$all_json" | jq -r '
+        .[] |
+        select(any(.labels[]?; . == "kind:plan")) |
+        select(any(.labels[]?; startswith("landed:"))) |
+        select(.status != "closed") |
+        "VIOLATION=" + .id
+    ')" || true
+
+    if [[ -n "$violation_lines" ]]; then
+        printf '%s\n' "$violation_lines"
+        violations=$(printf '%s\n' "$violation_lines" | wc -l | tr -d ' ')
+        printf '# plan-bug-verify: %s landed-but-open kind:plan bug(s) — run plan-bug-backfill-close.sh\n' \
+            "$violations" >&2
         return 1
     fi
     echo "# plan-bug-verify: landed ⇒ closed holds"

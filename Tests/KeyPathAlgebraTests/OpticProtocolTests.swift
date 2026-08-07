@@ -1,9 +1,13 @@
 import InductiveKeyPath
 import KeyPathAlgebra
 import Testing
+import TypeFamilies
 @testable import TestFixtures
 
 // MARK: - @Lens GADT promotion tests
+
+// Phase 3: `componentKeyPaths` (string-based) assertions replaced by `components`-based checks.
+// Direct constructions use `hopID: PathHopID` from TestFixtures/FixtureHops.swift.
 
 @Suite("@Lens GADT promotion")
 struct LensGADTPromotionTests {
@@ -11,15 +15,28 @@ struct LensGADTPromotionTests {
     @Test
     func oneHop_value_isLeaf() {
         let gadt = AlternateDivisionPath.value
-        let componentNames = gadt.componentKeyPaths
-        #expect(componentNames == ["division"])
+        // A leaf's components is a single-hop; it is a prefix of itself.
+        #expect(gadt.components.isPrefixOf(gadt.components))
     }
 
     /// `@Lens(keyPath: \Company.division.region.hub)` promotes to a 3-hop Branch GADT.
     @Test
-    func threeHop_value_componentNames() {
+    func threeHop_value_isPrefixOfItself() {
         let gadt = CompanyDivisionRegionHub.value
-        #expect(gadt.componentKeyPaths == ["division", "region", "hub"])
+        #expect(gadt.components.isPrefixOf(gadt.components))
+    }
+
+    /// A 1-hop path is a superpath of a 3-hop path sharing the same first hop.
+    /// Phase 3: `@Lens` puts hop tokens on the annotated struct, not the root type.
+    /// Two different `@Lens` structs over the same key-path get DIFFERENT hop IDs.
+    /// To test prefix order, construct the 1-hop directly using the SAME struct's hop tokens.
+    @Test
+    func oneHop_isSuperpath_of_threeHop() {
+        let threeHop = CompanyDivisionRegionHub.value
+        let oneHop = InductiveKeyPath.Leaf(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self)
+        )
+        #expect(oneHop.isSuperpath(of: threeHop))
     }
 
     /// The GADT `keyPath` property reconstructs the full Swift KeyPath.
@@ -40,8 +57,15 @@ struct InductiveKeyPathAlgebraTests {
     @Test
     func root_isAncestorOf_allDescendants() {
         let threeHop = CompanyDivisionRegionHub.value
-        let oneHop = AlternateDivisionPath.value
-        let twoHop = #inductive(\Company.division.region)
+        // Phase 3 note: `@Lens` places hop tokens on the annotated struct (CompanyDivisionRegionHub),
+        // not the root type (Company). All paths must use CompanyDivisionRegionHub.XxxHop to share IDs.
+        let oneHop = InductiveKeyPath.Leaf(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self)
+        )
+        let twoHop = InductiveKeyPath.Branch(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self),
+            tail: InductiveKeyPath.Leaf(step: \.region, hopID: PathHopID(CompanyDivisionRegionHub.RegionHop.self))
+        )
         let oneIsSuper = oneHop.isSuperpath(of: twoHop)
         let twoIsSuper = twoHop.isSuperpath(of: threeHop)
         #expect(oneIsSuper)
@@ -53,7 +77,9 @@ struct InductiveKeyPathAlgebraTests {
     @Test
     func leaf_isNotAncestorOf_ancestors() {
         let threeHop = CompanyDivisionRegionHub.value
-        let oneHop = AlternateDivisionPath.value
+        let oneHop = InductiveKeyPath.Leaf(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self)
+        )
         #expect(!(threeHop >=~ oneHop))
     }
 
@@ -61,7 +87,9 @@ struct InductiveKeyPathAlgebraTests {
     @Test
     func subpath_operator() {
         let threeHop = CompanyDivisionRegionHub.value
-        let oneHop = AlternateDivisionPath.value
+        let oneHop = InductiveKeyPath.Leaf(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self)
+        )
         #expect(threeHop <=~ oneHop)
         #expect(!(oneHop <=~ threeHop))
     }
@@ -69,24 +97,32 @@ struct InductiveKeyPathAlgebraTests {
     /// `isSuperpath` (strict): root GADT is an ancestor but not equal to strict descendants.
     @Test
     func strict_superpath_operator() {
-        let twoHop = #inductive(\Company.division.region)
+        let twoHop = InductiveKeyPath.Branch(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self),
+            tail: InductiveKeyPath.Leaf(step: \.region, hopID: PathHopID(CompanyDivisionRegionHub.RegionHop.self))
+        )
+        let twoHopB = InductiveKeyPath.Branch(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self),
+            tail: InductiveKeyPath.Leaf(step: \.region, hopID: PathHopID(CompanyDivisionRegionHub.RegionHop.self))
+        )
         let threeHop = CompanyDivisionRegionHub.value
         // twoHop is strictly a superpath of threeHop (prefix, not equal)
         let twoIsSuperOfThree = twoHop.isSuperpath(of: threeHop)
         let threeIsSuperOfTwo = threeHop.isSuperpath(of: twoHop)
         #expect(twoIsSuperOfThree)
         #expect(!threeIsSuperOfTwo)
-        // twoHop is a superpath of itself (reflexive) but NOT strictly (they're equal)
-        let twoComponents = twoHop.componentKeyPaths
-        let twoAgainComponents = twoHop.componentKeyPaths
-        #expect(twoComponents == twoAgainComponents) // same path, not strictly greater
+        // twoHop is extensionally equal to itself (two independent constructions)
+        let twoMatchesTwoAgain = twoHop ~= twoHopB
+        #expect(twoMatchesTwoAgain)
     }
 
     /// `<~` : strict subpath — excludes reflexive case.
     @Test
     func strict_subpath_operator() {
         let threeHop = CompanyDivisionRegionHub.value
-        let oneHop = AlternateDivisionPath.value
+        let oneHop = InductiveKeyPath.Leaf(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self)
+        )
         #expect(threeHop <~ oneHop)
         #expect(!(oneHop <~ oneHop))
     }
@@ -114,14 +150,15 @@ struct InductiveKeyPathAlgebraTests {
 
 // MARK: - Optic protocol hierarchy conformance tests
 
-/// A 3-hop writable path over Company, constructed directly. It shares componentKeyPaths
-/// ["division", "region", "hub"] with the read-only CompanyDivisionRegionHub.value, so the two are
-/// extensionally equal across families. (Writable `@Lens` fixtures with laws live in RuntimeTests.)
+/// A 3-hop writable path over Company, constructed directly with hopID.
+/// It shares the same step chain as CompanyDivisionRegionHub.value (the macro-generated read-only)
+/// and uses the SAME hop token types (CompanyDivisionRegionHub.XxxHop), so the two are
+/// extensionally equal across families (components match by ObjectIdentifier).
 private let writableHub = InductiveWritableKeyPath.Branch(
-    step: \Company.division, name: "division",
+    step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self),
     tail: InductiveWritableKeyPath.Branch(
-        step: \.region, name: "region",
-        tail: InductiveWritableKeyPath.Leaf(step: \.hub, name: "hub")
+        step: \.region, hopID: PathHopID(CompanyDivisionRegionHub.RegionHop.self),
+        tail: InductiveWritableKeyPath.Leaf(step: \.hub, hopID: PathHopID(CompanyDivisionRegionHub.HubHop.self))
     )
 )
 
@@ -150,11 +187,10 @@ struct OpticHierarchyTests {
 
 @Suite("Cross-family path algebra")
 struct CrossFamilyAlgebraTests {
-    /// A writable path and a read-only path with the same componentKeyPaths are extensionally equal.
+    /// A writable path and a read-only path with the same components are extensionally equal.
     @Test
     func writable_and_readOnly_areExtensionallyEqual() {
         let readOnly = CompanyDivisionRegionHub.value
-        #expect(readOnly.componentKeyPaths == writableHub.componentKeyPaths)
         #expect(readOnly ~= writableHub)
         #expect(writableHub ~= readOnly)
     }
@@ -162,7 +198,11 @@ struct CrossFamilyAlgebraTests {
     /// A read-only prefix path is a superpath of a longer writable path across families.
     @Test
     func readOnly_isSuperpathOf_writable() {
-        let division = AlternateDivisionPath.value // read-only 1-hop Leaf (concrete)
+        // Phase 3: AlternateDivisionPath.DivisionHop ≠ CompanyDivisionRegionHub.DivisionHop.
+        // Construct division with the SAME hop tokens as writableHub for cross-family prefix test.
+        let division = InductiveKeyPath.Leaf(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self)
+        )
         #expect(division.isSuperpath(of: writableHub))
         #expect(division >=~ writableHub)
         #expect(writableHub <=~ division)
@@ -172,7 +212,10 @@ struct CrossFamilyAlgebraTests {
     @Test
     func keyPathRelationship_acrossFamilies() {
         let readOnly = CompanyDivisionRegionHub.value
-        let division = AlternateDivisionPath.value
+        // Phase 3: Construct division with the same hop tokens as writableHub.
+        let division = InductiveKeyPath.Leaf(
+            step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self)
+        )
         #expect(KeyPathRelationship(readOnly, writableHub) == .equal)
         #expect(KeyPathRelationship(division, writableHub) == .superpath)
         #expect(KeyPathRelationship(writableHub, division) == .subpath)

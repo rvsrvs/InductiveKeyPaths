@@ -1,112 +1,132 @@
 import InductiveKeyPath
 import KeyPathAlgebra
+import TypeFamilies
 
 /// Demonstrates the superpath / subpath partial order and its practical use.
 ///
 /// Paths from the same root form a forest under the prefix relation:
 /// shorter paths (fewer components) are superpaths of longer paths that
-/// share their prefix. The identity path (\\Root.self, zero components)
-/// is the maximum element — a superpath of every path from that root.
+/// share their prefix. The identity path (`\.self`, SelfHop) is the maximum
+/// element — a superpath of every path from that root.
 ///
 /// Practical application: when a deep property changes, every observer
 /// registered on an ancestor path must also be re-evaluated. isSuperpath
 /// identifies exactly those ancestors.
-public func runPartialOrderExamples() {
-    print("=== Partial Order: isSuperpath / isSubpath ===")
+///
+/// Phase 3: `componentKeyPaths` ([String]) removed. Use `components.isPrefixOf`
+/// for structural checks and `isSuperpath`/`isSubpath` for partial order.
+/// `#inductive` macro calls replaced by direct GADT construction using hop
+/// tokens from Models+HopTokens.swift.
+// MARK: - PartialOrderExamples helpers
+
+private struct BlogPaths {
+    let root: InductiveKeyPath.Leaf<Blog, Blog>
+    let featured: InductiveKeyPath.Leaf<Blog, Post>
+    let engPath: InductiveKeyPath.Branch<Blog, Post, InductiveKeyPath.Leaf<Post, Engagement>>
+    let views: InductiveKeyPath.Branch<
+        Blog, Post, InductiveKeyPath.Branch<Post, Engagement, InductiveKeyPath.Leaf<Engagement, Int>>
+    >
+    let likes: InductiveKeyPath.Branch<
+        Blog, Post, InductiveKeyPath.Branch<Post, Engagement, InductiveKeyPath.Leaf<Engagement, Int>>
+    >
+    let owner: InductiveKeyPath.Leaf<Blog, Author>
+
+    init() {
+        root = InductiveKeyPath.Leaf(step: \Blog.self, hopID: PathHopID(SelfHop.self))
+        featured = InductiveKeyPath.Leaf(step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self))
+        engPath = InductiveKeyPath.Branch(
+            step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
+            tail: InductiveKeyPath.Leaf(step: \.engagement, hopID: PathHopID(Post.EngagementHop.self))
+        )
+        views = InductiveKeyPath.Branch(
+            step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
+            tail: InductiveKeyPath.Branch(
+                step: \.engagement, hopID: PathHopID(Post.EngagementHop.self),
+                tail: InductiveKeyPath.Leaf(step: \.views, hopID: PathHopID(Engagement.ViewsHop.self))
+            )
+        )
+        likes = InductiveKeyPath.Branch(
+            step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
+            tail: InductiveKeyPath.Branch(
+                step: \.engagement, hopID: PathHopID(Post.EngagementHop.self),
+                tail: InductiveKeyPath.Leaf(step: \.likes, hopID: PathHopID(Engagement.LikesHop.self))
+            )
+        )
+        owner = InductiveKeyPath.Leaf(step: \Blog.owner, hopID: PathHopID(Blog.OwnerHop.self))
+    }
+}
+
+private func runPartialOrderExamples_orderOps(p: BlogPaths) {
+    print("isSuperpath (longer >=~ shorter in the tree):")
+    print("  root >=~ featured:  \(p.root >=~ p.featured)")
+    print("  root >=~ views:     \(p.root >=~ p.views)")
+    print("  featured >=~ engPath: \(p.featured >=~ p.engPath)")
+    print("  featured >=~ views:   \(p.featured >=~ p.views)")
+    print("  engPath >=~ views:    \(p.engPath >=~ p.views)")
+    print("  featured >=~ owner:   \(p.featured >=~ p.owner)")
+    print("  views >=~ likes:      \(p.views >=~ p.likes)")
     print()
 
-    // A family of paths rooted at Blog, ranging from the identity to a 3-hop leaf.
-    //
-    //   root     = \Blog.self                        (0 components — maximum element)
-    //   featured = \Blog.featured                    (1 component)
-    //   engPath  = \Blog.featured.engagement         (2 components)
-    //   views    = \Blog.featured.engagement.views   (3 components)
-    //   likes    = \Blog.featured.engagement.likes   (3 components — sibling of views)
-    //   owner    = \Blog.owner                       (1 component — different branch)
-    //
-    let root = #inductive(\Blog.self)
-    let featured = #inductive(\Blog.featured)
-    let engPath = #inductive(\Blog.featured.engagement)
-    let views = #inductive(\Blog.featured.engagement.views)
-    let likes = #inductive(\Blog.featured.engagement.likes)
-    let owner = #inductive(\Blog.owner)
-
-    // MARK: isSuperpath — the prefix relation
-
-    print("isSuperpath (longer >= shorter in the tree):")
-    print("  root >= featured:  \(root >= featured)") // true
-    print("  root >= views:     \(root >= views)") // true
-    print("  featured >= engPath: \(featured >= engPath)") // true
-    print("  featured >= views:   \(featured >= views)") // true
-    print("  engPath >= views:    \(engPath >= views)") // true
-    print("  featured >= owner:   \(featured >= owner)") // false — different branch
-    print("  views >= likes:      \(views >= likes)") // false — siblings
+    print("isSubpath (shorter <=~ longer in the tree):")
+    print("  views <=~ engPath:  \(p.views <=~ p.engPath)")
+    print("  views <=~ featured: \(p.views <=~ p.featured)")
+    print("  views <=~ root:     \(p.views <=~ p.root)")
+    print("  views <=~ owner:    \(p.views <=~ p.owner)")
+    print("  views <=~ likes:    \(p.views <=~ p.likes)")
     print()
 
-    // MARK: isSubpath — the inverse relation
-
-    print("isSubpath (shorter <= longer in the tree):")
-    print("  views <= engPath:  \(views <= engPath)") // true
-    print("  views <= featured: \(views <= featured)") // true
-    print("  views <= root:     \(views <= root)") // true
-    print("  views <= owner:    \(views <= owner)") // false
-    print("  views <= likes:    \(views <= likes)") // false — siblings
+    print("Strict operators (>~ and <~):")
+    print("  root >~ featured:     \(p.root >~ p.featured)")
+    print("  root >~ views:        \(p.root >~ p.views)")
+    print("  featured >~ views:    \(p.featured >~ p.views)")
+    print("  featured >~ featured: \(p.featured >~ p.featured)")
+    print("  views <~ featured:    \(p.views <~ p.featured)")
+    print("  views <~ views:       \(p.views <~ p.views)")
     print()
-
-    // MARK: Strict operators
-
-    print("Strict operators (> and <):")
-    print("  root > featured:  \(root > featured)") // true
-    print("  root > views:     \(root > views)") // true
-    print("  featured > views: \(featured > views)") // true
-    print("  featured > featured: \(featured > featured)") // false — not strict
-    print("  views < featured: \(views < featured)") // true
-    print("  views < views:    \(views < views)") // false — not strict
-    print()
-
-    // MARK: Reflexivity — every path is its own superpath and subpath
 
     print("Reflexivity:")
-    print("  root     >= root:     \(root >= root)")
-    print("  featured >= featured: \(featured >= featured)")
-    print("  views    >= views:    \(views >= views)")
+    print("  root     >=~ root:     \(p.root >=~ p.root)")
+    print("  featured >=~ featured: \(p.featured >=~ p.featured)")
+    print("  views    >=~ views:    \(p.views >=~ p.views)")
+    print()
+}
+
+private func runPartialOrderExamples_practicalUse(p: BlogPaths) {
+    print("Transitivity — root >=~ featured, featured >=~ views, so root >=~ views:")
+    print("  root >=~ featured: \(p.root >=~ p.featured)")
+    print("  featured >=~ views:\(p.featured >=~ p.views)")
+    print("  root >=~ views:    \(p.root >=~ p.views)  <- follows by transitivity")
     print()
 
-    // MARK: Transitivity
-
-    print("Transitivity — root >= featured, featured >= views, so root >= views:")
-    print("  root >= featured: \(root >= featured)")
-    print("  featured >= views:\(featured >= views)")
-    print("  root >= views:    \(root >= views)  <- follows by transitivity")
-    print()
-
-    // MARK: Practical use — change propagation
-
-    // When `views` changes, find every registered path that must be re-evaluated.
-    // A registered path needs re-evaluation iff it is a superpath of the changed path —
-    // i.e., it monitors something that contains views in its subtree.
-    let changed = views
-
+    let changed = p.views
     print("Registered paths that must be re-evaluated when 'views' changes:")
     for (label, isSup) in [
-        ("root", root.isSuperpath(of: changed)),
-        ("featured", featured.isSuperpath(of: changed)),
-        ("engPath", engPath.isSuperpath(of: changed)),
-        ("views", views.isSuperpath(of: changed)), // reflexive — the changed path itself
-        ("likes", likes.isSuperpath(of: changed)), // sibling — not a superpath
-        ("owner", owner.isSuperpath(of: changed)), // different branch
+        ("root", p.root.isSuperpath(of: changed)),
+        ("featured", p.featured.isSuperpath(of: changed)),
+        ("engPath", p.engPath.isSuperpath(of: changed)),
+        ("views", p.views.isSuperpath(of: changed)),
+        ("likes", p.likes.isSuperpath(of: changed)),
+        ("owner", p.owner.isSuperpath(of: changed)),
     ] {
         let mark = isSup ? "✓" : "✗"
         print("  \(mark) \(label)")
     }
     print()
 
-    // MARK: componentKeyPaths — the structural basis of the order
-
-    print("componentKeyPaths confirms the prefix relationship:")
-    print("  root:     \(root.componentKeyPaths)")
-    print("  featured: \(featured.componentKeyPaths.count) component(s)")
-    print("  engPath:  \(engPath.componentKeyPaths.count) component(s)")
-    print("  views:    \(views.componentKeyPaths.count) component(s)")
+    print("components confirms the prefix relationship (HopSequence):")
+    let rootPrefixFeatured: Bool = p.root.components.isPrefixOf(p.featured.components)
+    let featuredPrefixEng: Bool = p.featured.components.isPrefixOf(p.engPath.components)
+    let engPrefixViews: Bool = p.engPath.components.isPrefixOf(p.views.components)
+    print("  root.components.isPrefixOf(featured): \(rootPrefixFeatured)")
+    print("  featured.components.isPrefixOf(engPath): \(featuredPrefixEng)")
+    print("  engPath.components.isPrefixOf(views): \(engPrefixViews)")
     print()
+}
+
+public func runPartialOrderExamples() {
+    print("=== Partial Order: isSuperpath / isSubpath ===")
+    print()
+    let p = BlogPaths()
+    runPartialOrderExamples_orderOps(p: p)
+    runPartialOrderExamples_practicalUse(p: p)
 }

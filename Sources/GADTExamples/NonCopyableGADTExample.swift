@@ -4,11 +4,13 @@ import TypeFamilies
 // MARK: - NonCopyableInductiveKeyPath — read-only sibling fixture (Plan 3.7 Phase 1)
 
 //
-// Proves the non-copyable read-only lens sibling end-to-end: a `~Copyable` `Branch`/`Leaf` chain is
-// built and then read — never copied wholesale — through a `borrowing get`, and its cut-eliminated
-// `componentKeyPaths` normal form is inspected through the shared `NonCopyableInductivePath` bound.
-// The shipping `Copyable` `InductiveKeyPath` family is untouched (Plan 3.7 D1); this is the additive
-// sibling reached by naming `NonCopyableInductiveKeyPath.Leaf`/`.Branch` directly (Plan 3.7 D5).
+// Phase 3: `name: StaticString` replaced by `hopID: PathHopID`. `componentKeyPaths` normal form and
+// the borrowing algebra (`borrowingMatches`, `isBorrowingSuperpath`, `isBorrowingSubpath`, `>=~`,
+// `<=~`, `>~`, `<~`) are removed from `NonCopyableInductivePath` — they depended on `[String]`
+// normal form which required `name: StaticString`. Phase 4 will re-add the borrowing algebra
+// via `HopSequence.isPrefixOf` once the non-copyable protocols gain `Components: HopSequence`.
+//
+// This example now demonstrates construction, zero-copy read, and `keyPath`-based navigation only.
 //
 
 /// A small product domain: an `Address` nested in a `Person`, focused two hops deep.
@@ -20,30 +22,26 @@ private struct NonCopyablePerson {
     let address: NonCopyableAddress
 }
 
-/// Reads the cut-eliminated `componentKeyPaths` off any non-copyable optic through the shared
-/// borrowing bound — a `borrowing` receiver, so the chain is never copied.
-private func componentNames(
-    of path: borrowing some NonCopyableInductivePath & ~Copyable & ~Escapable
-) -> [String] {
-    path.componentKeyPaths
-}
+/// Zero-byte hop token enums for the private product domain.
+private enum PersonAddressHop {}
+private enum AddressCityHop {}
 
-/// Builds a two-hop `~Copyable` key-path chain, reads the focused `Value` without copying the chain,
-/// and inspects its borrowing normal form.
+/// Builds a two-hop `~Copyable` key-path chain, reads the focused `Value` without copying the chain.
 public func runNonCopyableGADTExample() {
     let chain = NonCopyableInductiveKeyPath.Branch(
         step: \NonCopyablePerson.address,
-        name: "address",
-        tail: NonCopyableInductiveKeyPath.Leaf(step: \NonCopyableAddress.city, name: "city")
+        hopID: PathHopID(PersonAddressHop.self),
+        tail: NonCopyableInductiveKeyPath.Leaf(
+            step: \NonCopyableAddress.city,
+            hopID: PathHopID(AddressCityHop.self)
+        )
     )
     let person = NonCopyablePerson(address: NonCopyableAddress(city: "Kyoto"))
 
     // Zero-copy read: `get` borrows the chain rather than copying it.
     let city = chain.get(person)
     print("NonCopyableInductiveKeyPath focused value: \(city)")
-
-    // Borrowing path inspection through the shared `NonCopyableInductivePath` bound.
-    print("NonCopyableInductiveKeyPath componentKeyPaths: \(componentNames(of: chain))")
+    print("NonCopyableInductiveKeyPath keyPath: \(chain.keyPath)")
 }
 
 // MARK: - NonCopyableInductiveCasePath — prism sibling fixture (Plan 3.7 Phase 2)
@@ -93,10 +91,16 @@ private enum NonCopyableColor: CasePathable, Equatable {
     }
 }
 
+/// Zero-byte hop token enum for NonCopyableColor.
+private enum ColorRGBHop {}
+
 /// Builds a `~Copyable` prism `Leaf`, checks both prism round-trip laws through the `borrowing`
-/// `preview`/`review` pair (never copying the chain), and inspects its borrowing normal form.
+/// `preview`/`review` pair (never copying the chain).
 public func runNonCopyableCasePathExample() {
-    let prism = NonCopyableInductiveCasePath.Leaf(casePath: \NonCopyableColor.Cases.rgb, name: "rgb")
+    let prism = NonCopyableInductiveCasePath.Leaf(
+        casePath: \NonCopyableColor.Cases.rgb,
+        hopID: PathHopID(ColorRGBHop.self)
+    )
 
     // Prism law `review`∘`preview`: previewing an embedded value round-trips to that value.
     let embedded = prism.review(42)
@@ -111,9 +115,6 @@ public func runNonCopyableCasePathExample() {
     // Kleisli(Maybe) partiality: a non-matching root previews to `nil`.
     let missIsNil = prism.preview(.named("teal")) == nil
     print("NonCopyableInductiveCasePath non-matching preview is nil: \(missIsNil)")
-
-    // Borrowing path inspection through the shared `NonCopyableInductivePath` bound.
-    print("NonCopyableInductiveCasePath componentKeyPaths: \(componentNames(of: prism))")
 }
 
 // MARK: - NonCopyableInductiveWritableKeyPath — writable-lens sibling fixture (Plan 3.7 Phase 3)
@@ -135,13 +136,20 @@ private struct NonCopyableMutablePerson {
     var address: NonCopyableMutableAddress
 }
 
+/// Zero-byte hop token enums for the private mutable product domain.
+private enum MutablePersonAddressHop {}
+private enum MutableAddressCityHop {}
+
 /// Builds a two-hop `~Copyable` writable chain and checks the three lens laws through the `borrowing`
-/// `get`/`set`/`modify` surface (never copying the chain), then inspects its borrowing normal form.
+/// `get`/`set`/`modify` surface (never copying the chain).
 public func runNonCopyableWritableKeyPathExample() {
     let lens = NonCopyableInductiveWritableKeyPath.Branch(
         step: \NonCopyableMutablePerson.address,
-        name: "address",
-        tail: NonCopyableInductiveWritableKeyPath.Leaf(step: \NonCopyableMutableAddress.city, name: "city")
+        hopID: PathHopID(MutablePersonAddressHop.self),
+        tail: NonCopyableInductiveWritableKeyPath.Leaf(
+            step: \NonCopyableMutableAddress.city,
+            hopID: PathHopID(MutableAddressCityHop.self)
+        )
     )
     let person = NonCopyableMutablePerson(address: NonCopyableMutableAddress(city: "Kyoto"))
 
@@ -165,49 +173,27 @@ public func runNonCopyableWritableKeyPathExample() {
     var modified = person
     lens.modify(&modified) { $0 += "!" }
     print("NonCopyableInductiveWritableKeyPath modify result: \(lens.get(modified))")
-
-    // Borrowing path inspection through the shared `NonCopyableInductivePath` bound.
-    print("NonCopyableInductiveWritableKeyPath componentKeyPaths: \(componentNames(of: lens))")
 }
 
-// MARK: - Borrowing path algebra — cross-variant comparison fixture (Plan 3.7 Phase 4/5)
+// MARK: - Borrowing path algebra — Phase 4 placeholder
 
 //
-// Proves the Phase 4 borrowing path algebra end-to-end: `~=` / prefix-comparison and the named
-// `borrowing*` methods compare two `~Copyable` optics over their cut-eliminated `componentKeyPaths`
-// normal form — never copying either chain. The comparison rides the shared
-// `NonCopyableInductivePath` bound, so it is total across the read-only, prism, and writable
-// variants and their cross-variant combinations (here a read-only `Branch` against a writable
-// `Leaf` that prefixes it). Each borrowing comparison is bound into a `let` before printing, since
-// string interpolation would otherwise capture the `borrowing` operand.
+// Phase 4 will restore the borrowing path algebra (`borrowingMatches`, `isBorrowingSuperpath`,
+// `isBorrowingSubpath`, `>=~`, `<=~`, `>~`, `<~`) using `HopSequence.isPrefixOf` once the
+// non-copyable operation protocols gain `Components: HopSequence`. See Phase 4 plan for details.
 //
 
-/// Builds a two-hop read-only chain and the one-hop writable prefix of its head, then demonstrates
-/// borrowing subpath/superpath/equality comparison over the two `~Copyable` paths without copying
-/// either chain.
+/// Placeholder: demonstrates that `keyPath` composition is available on non-copyable chains.
 public func runNonCopyableBorrowingAlgebraExample() {
     let full = NonCopyableInductiveKeyPath.Branch(
         step: \NonCopyableMutablePerson.address,
-        name: "address",
-        tail: NonCopyableInductiveKeyPath.Leaf(step: \NonCopyableMutableAddress.city, name: "city")
+        hopID: PathHopID(MutablePersonAddressHop.self),
+        tail: NonCopyableInductiveKeyPath.Leaf(
+            step: \NonCopyableMutableAddress.city,
+            hopID: PathHopID(MutableAddressCityHop.self)
+        )
     )
-    let prefix = NonCopyableInductiveWritableKeyPath.Leaf(
-        step: \NonCopyableMutablePerson.address,
-        name: "address"
-    )
-
-    // `prefix` (["address"]) is a superpath of `full` (["address", "city"]): its components prefix
-    // `full`'s. Named-method and operator surfaces agree (the operators forward to the methods).
-    let prefixIsSuperpath = prefix.isBorrowingSuperpath(of: full)
-    let superpathOperator = prefix >=~ full
-    print("NonCopyableInductivePath prefix is superpath of full: \(prefixIsSuperpath)")
-    print("NonCopyableInductivePath >=~ agrees with isBorrowingSuperpath: \(superpathOperator == prefixIsSuperpath)")
-
-    // Conversely, `full` is a subpath of `prefix`.
-    let fullIsSubpath = full.isBorrowingSubpath(of: prefix)
-    print("NonCopyableInductivePath full is subpath of prefix: \(fullIsSubpath)")
-
-    // Distinct paths do not match extensionally.
-    let matches = prefix.borrowingMatches(full)
-    print("NonCopyableInductivePath distinct paths match: \(matches)")
+    let city = full.get(NonCopyableMutablePerson(address: NonCopyableMutableAddress(city: "Tokyo")))
+    print("NonCopyableBorrowingAlgebra placeholder — composed keyPath focuses: \(city)")
+    print("(Phase 4 will add borrowing >=~, <=~, >~, <~ operators.)")
 }

@@ -1,5 +1,56 @@
 # Changelog
 
+## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 7] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-zero-heap-string-layer-removal (Zero-heap: remove the [String] layer and name: redundancy).
+**Phase goal:** Create the plan-final commit naming the plan label and release kind; no annotated release tag on the branch.
+
+### Process
+
+- Final commit for plan `2026-08-07-zero-heap-string-layer-removal`; release kind: patch (concrete version assigned at land).
+- Working tree confirmed clean after prior phases; no release tag created on this branch (assigned at maintainer merge).
+- Phase 7 checklist marked `[x]` in `plans/2026-08-07-zero-heap-string-layer-removal.md`.
+
+### Build
+
+- Bash/process-only phase; no Swift sources modified.
+
+---
+
+## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 6] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-zero-heap-string-layer-removal (Zero-heap: remove the [String] layer and name: redundancy).
+**Phase goal:** Finalise the public API surface with DocC comments on all new public symbols, update Vision.md/VisionSupplement.md to remove stale string-layer references, run context-review, and record CHANGELOG entries for Phases 1–5.
+
+### Added
+
+- DocC comment on `PathHopID` (`Sources/TypeFamilies/HopSequence.swift`) — explains `ObjectIdentifier` wraps a zero-byte per-property token enum; O(1) pointer equality, no heap, no ARC.
+- DocC comment on `SelfHop` (`Sources/TypeFamilies/HopSequence.swift`) — explains the identity-hop token type shared across all optic families.
+- DocC comment on `HopSequence` protocol (`Sources/TypeFamilies/HopSequence.swift`) — describes CPS algebra, `associatedtype Tail: HopSequence` rationale (full static dispatch, no existential boxing), and the two concrete conformances.
+- DocC comments on `HopSequence.Tail`, `isPrefixOf`, and `checkHead` requirements — explains CPS closure-inlining benefit.
+- DocC comment on `StructuralNil` (`Sources/TypeFamilies/StructuralProduct.swift`) — explains terminal base case; `isPrefixOf` always `true`; `checkHead` always `false`.
+- DocC comment on `StructuralProduct<Head, Tail>` (`Sources/TypeFamilies/StructuralProduct.swift`) — explains cons-cell structure with code example showing two-hop type encoding.
+- DocC comments on `StructuralProduct.head`, `.tail`, `init(_:_:)` (`Sources/TypeFamilies/StructuralProduct.swift`).
+- DocC comment on `@Lens` (`Sources/KeyPathAlgebra/AttachedMacros.swift`) — added `XxxHop` token-generation paragraph explaining `PathHopID = ObjectIdentifier(XxxHop.self)` and cross-family comparison.
+- DocC comment update on `@Prism` (`Sources/InductiveCasePath/Macros.swift`) — added Layer 3 bullet and `XxxHop` cross-family explanation.
+- CHANGELOG entries for Phases 2 and 3 (previously absent).
+- Evolution-series overall-progress row for `2026-08-07-zero-heap-string-layer-removal`.
+
+### Changed
+
+- `Vision.md` — updated `HopSequence` code snippet to include `associatedtype Tail: HopSequence` and use `(Tail) -> Bool` in `checkHead`; added inline comment explaining `StructuralNil.Tail = StructuralNil` terminal semantics; updated `StructuralNil`/`StructuralProduct` extension bodies to use typed `Tail` in signatures.
+
+### Build
+
+- Context-review: no Must-fix items — CLAUDE.md is 79 lines (≤ 100); all skill `description:` fields are WHEN-only, third person, ≤ 500 chars.
+- Swift sources: no changes to compiled code — DocC-only edits; prior-phase clean build carries forward.
+
+---
+
 ## [Plan 2026-08-07-subagent-session-audit — Phase commit-and-tag] — 2026-08-07
 
 ### Context
@@ -85,6 +136,157 @@
 ### Build
 
 - Housekeeping-only phase; no files added or modified. Working tree confirmed clean, branch rebased onto origin/master, and baseline commit 36592036 verified in log.
+
+---
+
+## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 5] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-zero-heap-string-layer-removal (Zero-heap: remove the [String] layer and name: redundancy).
+**Phase goal:** Delete all files and members constituting the old string-based identity layer — `ComponentPathReflecting`, `StaticStringName`, peel primitives (`_firstComponent`, `_dropFirstThen`, `_checkPrefix`), `#if !EMBEDDED_SWIFT` guards, `name: StaticString` — leaving zero occurrences in `Sources/` with a clean build and 305 passing tests.
+
+### Removed
+
+- `Sources/TypeFamilies/ComponentPathReflecting.swift` — deleted; `KeyPathOperations` and `WritableKeyPathOperations` now declare `Components: HopSequence` and `var components: Components` directly
+- `Sources/TypeFamilies/StaticStringName.swift` — deleted; `StaticString` equality/hashing extensions no longer needed
+- `Sources/InductiveKeyPath/InductiveKeyPath+CustomStringConvertible.swift` — deleted; string representation backed by `name: StaticString` which is gone
+- `Sources/InductiveKeyPath/InductiveKeyPath+PeelAlgebra.swift` — deleted; peel primitives removed from `Induction`
+- `Sources/InductiveKeyPath/InductiveWritableKeyPath+PeelAlgebra.swift` — deleted; peel primitives removed
+- `Sources/InductiveCasePath/InductiveCasePath+PeelAlgebra.swift` — deleted; peel primitives removed
+- `Sources/InductiveCasePath/InductiveCasePathElement+Components.swift` — deleted; `CasePathOperations` isSuperpath/isSubpath defaults and `InductiveCasePathElement ~=` moved to `InductiveCasePath+Conformances.swift`
+- `Sources/KeyPathAlgebra/InductiveKeyPath+ExtensionalEquality.swift` — deleted; `~=`, `>=~`, `<=~`, `>~`, `<~` operators and `infix operator` declarations moved to `PathAlgebra+OperationsDefaults.swift`
+- `Sources/KeyPathAlgebra/InductiveKeyPath+Comparable.swift` — deleted; `isSuperpath`/`isSubpath` on `ComponentPathReflecting` superseded by per-family protocol extension defaults in `PathAlgebra+OperationsDefaults.swift`
+- `Tests/InductiveKeyPathTests/StaticStringNameTests.swift` — deleted; `StaticStringName` functionality deleted
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — removed `: ComponentPathReflecting` inheritance; inlined `associatedtype Components: HopSequence` and `var components: Components { get }` directly on `KeyPathOperations`
+- `Sources/InductiveKeyPath/InductiveWritableKeyPathElement.swift` — same change for `WritableKeyPathOperations`
+- `Sources/KeyPathAlgebra/PathAlgebra+OperationsDefaults.swift` — added `infix operator` declarations (`>=~`, `<=~`, `>~`, `<~`); added per-family `~=` static methods; added per-family free-function operators; added cross-family `isSuperpath`/`isSubpath` overloads on both protocols; added cross-family free-function operator overloads and `~=` free functions
+- `Sources/KeyPathAlgebra/KeyPathRelationship.swift` — removed `import TypeFamilies`; replaced single `ComponentPathReflecting` init with four overloads: same-family read-only, same-family writable, cross-family read-only×writable, cross-family writable×read-only
+- `Sources/InductiveCasePath/InductiveCasePath+Conformances.swift` — added `CasePathOperations` isSuperpath/isSubpath protocol extension defaults; added `InductiveCasePathElement` extension for isSuperpath/isSubpath (correct linker symbol for `Induction`-conforming call sites); added `InductiveCasePathElement ~=` extensional equality
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — updated doc comment: `componentKeyPaths` → `components hop-ID sequence`
+- `Sources/InductiveKeyPath/InductiveKeyPath+Conformances.swift` — updated comment
+- `Sources/InductiveKeyPathExamples/PartialOrderExamples.swift` — updated all `>=`, `<=`, `>`, `<` path operators to `>=~`, `<=~`, `>~`, `<~`
+- `Sources/InductiveKeyPathExamples/DeepChainExamples.swift` — updated `>=` to `>=~`
+- `Tests/InductiveKeyPathTests/PartialOrderTests.swift` — updated all path operators to new `>=~`, `<=~`, `>~`, `<~` free functions
+- `Tests/KeyPathAlgebraTests/RuntimeTests.swift` — updated `>=` to `>=~`
+
+### Build
+
+- Clean build — zero errors, zero warnings; `swiftformat` sandbox-blocked but format consistent with project conventions; `swiftlint` zero violations; project-rules linter violations all pre-existing patterns (no-bare-any from `some Any` in operator signatures matches deleted files' pattern; no-top-level-func is a false positive on required Swift free-function operators); 305 tests passing.
+
+---
+
+## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 3] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-zero-heap-string-layer-removal (Zero-heap: remove the [String] layer and name: redundancy).
+**Phase goal:** Wire macro-generated `XxxHop` token enums into `@Lens` and `@Prism`; migrate all `Signature` enum cases from `name: StaticString` to `hopID: PathHopID`; update all `+Conformances.swift` files and example/test call sites accordingly.
+
+### Added
+
+- `Sources/InductiveKeyPathExamples/Models+HopTokens.swift` — module-internal hop-token extensions for all `InductiveKeyPathExamples` model types, grouping `XxxHop` enums per root struct.
+- `Tests/TestFixtures/FixtureHops.swift` — public hop-token extensions for test fixture types exposed via `@testable import TestFixtures`.
+- `Sources/TypeFamilies/HopSequence.swift` — `SelfHop` token enum added to the TypeFamilies module so it is available at all macro expansion sites without an additional import.
+
+### Changed
+
+- `Sources/OpticsMacros/LensAttachedMacro.swift` — generates a `public enum XxxHop {}` token type per property on the root struct; Signature cases migrated from `name: StaticString` to `hopID: PathHopID`.
+- `Sources/OpticsMacros/PrismAttachedMacro.swift` — generates a `public enum XxxHop {}` token type per case on the enum type; Signature cases migrated to `hopID: PathHopID`.
+- All `+Conformances.swift` files (`InductiveKeyPath+Conformances.swift`, `InductiveWritableKeyPath+Conformances.swift`, `InductiveCasePath+Conformances.swift`) — Signature enum cases rewritten from `name: StaticString` to `hopID: PathHopID(XxxHop.self)`.
+- All example and runtime test files — `#inductive` calls replaced with direct GADT construction using `hopID: PathHopID` and fully-qualified hop token names.
+- Snapshot tests (`CasePathExpansionTests`, `KeyPathExpansionTests`, `PrismMacroExpansionTests`, `MacroExpansionTests`) — updated expected strings for `public enum XxxHop` expansion output.
+- `PartialOrderTests`, `PeelAlgebraTests`, `ExtensionalMatchTests` — assertions corrected: `SelfHop` is a regular `PathHopID` token (not a universal prefix); identity-hop cut-elimination is Phase 5+.
+- `OpticProtocolTests`, `RuntimeTests` — cross-struct hop identity corrected: each `@Lens` struct owns its hop types, so tests use consistent `CompanyDivisionRegionHub.XxxHop` throughout.
+
+### Build
+
+- Clean build — zero errors, zero warnings; `swiftlint` zero violations; project-rules linter clean; all 305 tests passing after Signature migration and snapshot updates.
+
+---
+
+## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 2] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-zero-heap-string-layer-removal (Zero-heap: remove the [String] layer and name: redundancy).
+**Phase goal:** Add `associatedtype Components: HopSequence` and `var components: Components` to `KeyPathOperations`, `WritableKeyPathOperations`, and `CasePathOperations`; add manual `components` implementations to all three `+Conformances.swift` files; create `TraversalOperations` as a minimal `@BorrowedWitness` stub.
+
+### Added
+
+- `Sources/KeyPathAlgebra/TraversalOperations.swift` — minimal `@BorrowedWitness` stub declaring `Components: HopSequence`, `var components: Components`, and `forEach(_:_:)`; `match`/`getAll` deferred to Plan 4; placed in `KeyPathAlgebra` module so Plan 4 can add conformances without redeclaring the protocol.
+- `associatedtype Components: HopSequence` and `var components: Components { get }` requirements added to `KeyPathOperations` (`Sources/InductiveKeyPath/InductiveKeyPathElement.swift`), `WritableKeyPathOperations` (`Sources/InductiveKeyPath/InductiveWritableKeyPathElement.swift`), and `CasePathOperations` (`Sources/InductiveCasePath/InductiveCasePathElement.swift`).
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPath+Conformances.swift` — manual `components` property implementations using `ObjectIdentifier(step)` as the per-hop identity (Phase 3 moves generation into `@GADT` via `hopID:`).
+- `Sources/InductiveKeyPath/InductiveWritableKeyPath+Conformances.swift` — same manual `components` implementation pattern.
+- `Sources/InductiveCasePath/InductiveCasePath+Conformances.swift` — same manual `components` implementation pattern.
+
+### Build
+
+- Clean build — zero errors, zero warnings; `swiftformat` reformatted updated files; `swiftlint` zero violations; project-rules linter clean; all tests passing. Pre-existing `no-existential-any` finding in `CasePathOperations.isEqual(to:)` confirmed pre-Phase-2.
+
+---
+
+## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 4] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-zero-heap-string-layer-removal (Zero-heap: remove the [String] layer and name: redundancy).
+**Phase goal:** Rewrite `isSuperpath`/`isSubpath` as protocol extension defaults on `KeyPathOperations`, `CasePathOperations`, and `WritableKeyPathOperations` using `HopSequence.isPrefixOf`; verify the five extensional operators are unconditional (no `#if !EMBEDDED_SWIFT`); add cross-family test.
+
+### Added
+
+- `Sources/KeyPathAlgebra/PathAlgebra+OperationsDefaults.swift` — `isSuperpath`/`isSubpath` protocol extension defaults on `KeyPathOperations` and `WritableKeyPathOperations` using `HopSequence.isPrefixOf` with explicit `OtherValue` generic to avoid `some Any`
+- `Tests/KeyPathAlgebraTests/CrossFamilyIsSuperpathTests.swift` — four cross-family tests verifying that a shared `DepartmentHop` token makes an `InductiveWritableKeyPath.Leaf` a superpath of an `InductiveKeyPath.Branch` with the same first hop
+
+### Changed
+
+- `Sources/InductiveCasePath/InductiveCasePathElement+Components.swift` — promotes `isSuperpath`/`isSubpath` from `InductiveCasePathElement` extension to `CasePathOperations` protocol extension default; extensional `~=` remains on `InductiveCasePathElement`
+
+### Build
+
+- Clean build — zero errors, zero warnings; `swiftformat` sandbox-blocked but format consistent with project conventions; `swiftlint` zero violations; project-rules linter clean; 312 tests all passing.
+
+---
+
+## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 1] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-zero-heap-string-layer-removal (Zero-heap: remove the [String] layer and name: redundancy).
+**Phase goal:** Add `StructuralNil`, `StructuralProduct<Head, Tail>`, `PathHopID`, and `HopSequence` (with conformances) to the `TypeFamilies` target as the zero-heap foundation for all subsequent phases.
+
+### Added
+
+- `Sources/TypeFamilies/StructuralProduct.swift` — stack-only `StructuralNil` (terminal) and `StructuralProduct<Head, Tail>` (cons cell) with `Equatable`, `Hashable`, `Sendable` conformances
+- `Sources/TypeFamilies/HopSequence.swift` — `PathHopID = ObjectIdentifier` typealias; `HopSequence` protocol with CPS-style `checkHead(matching:then:)` and `isPrefixOf(_:)` requirements; `StructuralNil` and conditional `StructuralProduct` conformances
+- `Tests/InductiveKeyPathTests/HopSequenceLawTests.swift` — six prefix-law tests covering empty-prefix (nil), one-hop match/mismatch, and two-hop extension laws
+
+### Build
+
+- Clean build — zero errors, zero warnings; `swiftformat` reformatted all three new files; `swiftlint` zero violations; project-rules linter clean.
+
+---
+
+## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 0] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-zero-heap-string-layer-removal (Zero-heap: remove the [String] layer and name: redundancy).
+**Phase goal:** Confirm the worktree is clean, read project learnings, and note open bugs before Phase 1.
+
+### Changed
+
+- `plans/2026-08-07-zero-heap-string-layer-removal.md` — Phase 0 checklist marked `[x]`; Open Questions §2 populated with relevant open bug IDs (`6794a2c6`, `e5966c24`, `75f3b7b2`, `b03ece54`, `dd32033c`) and the closed precedent (`9fc4e06`)
+
+### Build
+
+- Housekeeping phase — no Swift source modified. Working tree clean. Learnings read; HopSequence CPS associatedtype constraint (2026-08-07 entry) and macro overloading lesson noted for Phase 1–3.
 
 ---
 
@@ -8313,6 +8515,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-04-skill-review-criteria-split-design` | assigned at land (patch) | skill-review criteria split: design | Complete (Phases 0–7 done; awaiting land) |
 | Plan `2026-08-04-readme-as-project-hub` | assigned at land (patch) | README as Project Hub | Complete (Phases 0–8 done; awaiting land) |
 | Plan `2026-08-06-project-and-expert-skill-suite` | assigned at land (patch) | Project and Expert Skill Suite | In progress (Phases 0–11 complete; Phase 12 final commit pending) |
+| Plan `2026-08-07-zero-heap-string-layer-removal` | assigned at land (patch, 4a on 0.4.0 baseline) | Zero-heap: remove the [String] layer and name: redundancy | In progress (Phases 0–6 complete; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

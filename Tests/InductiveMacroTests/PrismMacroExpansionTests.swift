@@ -22,8 +22,11 @@ struct PrismMacroSingleValueExpansionTests {
             enum Status {
                 case active(Int)
 
+                public enum ActiveHop {
+                }
+
                 public struct ActivePath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Status.Cases.active, name: "active")
+                    public static let value = InductiveCasePath.Leaf(casePath: \Status.Cases.active, hopID: PathHopID(Status.ActiveHop.self))
                 }
             }
 
@@ -68,8 +71,11 @@ struct PrismMacroZeroValueExpansionTests {
             enum Flag {
                 case enabled
 
+                public enum EnabledHop {
+                }
+
                 public struct EnabledPath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Flag.Cases.enabled, name: "enabled")
+                    public static let value = InductiveCasePath.Leaf(casePath: \Flag.Cases.enabled, hopID: PathHopID(Flag.EnabledHop.self))
                 }
             }
 
@@ -114,8 +120,11 @@ struct PrismMacroMultiValueExpansionTests {
             enum Result {
                 case failure(Int, String)
 
+                public enum FailureHop {
+                }
+
                 public struct FailurePath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Result.Cases.failure, name: "failure")
+                    public static let value = InductiveCasePath.Leaf(casePath: \Result.Cases.failure, hopID: PathHopID(Result.FailureHop.self))
                 }
             }
 
@@ -165,16 +174,25 @@ struct PrismMacroMixedShapeExpansionTests {
                 case rectangle(Double, Double)
                 case point
 
+                public enum CircleHop {
+                }
+
                 public struct CirclePath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.circle, name: "circle")
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self))
+                }
+
+                public enum RectangleHop {
                 }
 
                 public struct RectanglePath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.rectangle, name: "rectangle")
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.rectangle, hopID: PathHopID(Shape.RectangleHop.self))
+                }
+
+                public enum PointHop {
                 }
 
                 public struct PointPath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.point, name: "point")
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.point, hopID: PathHopID(Shape.PointHop.self))
                 }
             }
 

@@ -119,6 +119,14 @@ timeout_bin() {
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$DIR/lib/gitbug-store-lock.sh"
 
+# Snapshot library — provides gitbug_snapshot_invalidate so every write below
+# drops the session-level read cache, forcing the next reader to re-fetch.
+# Reads inside this file (node_status_label, node_present, plan_release_kind) use
+# direct git-bug calls — they run under a held lock where freshness is guaranteed.
+# shellcheck source-path=SCRIPTDIR source=lib/gitbug-snapshot.sh
+# shellcheck disable=SC1091
+source "$DIR/lib/gitbug-snapshot.sh"
+
 # require_body <body-file> <body-text> — echo a message body to stdout from
 # whichever of the two forms was supplied (exactly one). Dies if both or neither.
 require_body() {
@@ -592,12 +600,12 @@ main() {
     # tag-release (network) never runs under the flock. import manages its own
     # single with_gitbug_lock internally (all ops batched, no outer store lock).
     case "$sub" in
-        new) with_store_lock cmd_new "$@" ;;
-        phase-add) with_store_lock cmd_phase_add "$@" ;;
-        phase-status) with_store_lock cmd_phase_status "$@" ;;
-        land) cmd_land "$@" ;;
-        finish-land) with_store_lock cmd_finish_land "$@" ;;
-        import) cmd_import "$@" ;;
+        new)          with_store_lock cmd_new "$@"; gitbug_snapshot_invalidate ;;
+        phase-add)    with_store_lock cmd_phase_add "$@"; gitbug_snapshot_invalidate ;;
+        phase-status) with_store_lock cmd_phase_status "$@"; gitbug_snapshot_invalidate ;;
+        land)         cmd_land "$@"; gitbug_snapshot_invalidate ;;
+        finish-land)  with_store_lock cmd_finish_land "$@"; gitbug_snapshot_invalidate ;;
+        import)       cmd_import "$@"; gitbug_snapshot_invalidate ;;
         "" | -h | --help)
             sed -n '2,70p' "$0" | sed 's/^# \{0,1\}//'
             exit 1

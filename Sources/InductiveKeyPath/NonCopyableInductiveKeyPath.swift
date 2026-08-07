@@ -21,12 +21,6 @@ public protocol NonCopyableKeyPathAccessing<Root, Value>: ~Copyable & ~Escapable
 
     /// The fully composed key path from `Root` to `Value`.
     var keyPath: KeyPath<Root, Value> { borrowing get }
-    #if !EMBEDDED_SWIFT
-        /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
-        var componentKeyPaths: [String] {
-            borrowing get
-        }
-    #endif
 }
 
 // MARK: - NonCopyableInductiveKeyPath namespace
@@ -51,8 +45,8 @@ public enum NonCopyableInductiveKeyPath {
     /// lifts to a constrained generic tail with `Value == Tail.Value`).
     @GADT(namespace: NonCopyableInductiveKeyPath.self, operations: NonCopyableKeyPathAccessing.self, witness: .borrowed)
     public enum Signature<Root, Next, Value> {
-        case leaf(step: KeyPath<Root, Value>, name: StaticString)
-        case branch(step: KeyPath<Root, Next>, name: StaticString, tail: Inductive<Next, Value>)
+        case leaf(step: KeyPath<Root, Value>, hopID: PathHopID)
+        case branch(step: KeyPath<Root, Next>, hopID: PathHopID, tail: Inductive<Next, Value>)
     }
 }
 
@@ -73,13 +67,6 @@ public extension NonCopyableInductiveKeyPath.Leaf {
         step
     }
 
-    #if !EMBEDDED_SWIFT
-        /// The leaf's own component name, cut-eliminating an identity (`\.self`) hop.
-        var componentKeyPaths: [String] {
-            name == "self" ? [] : [name.nameString]
-        }
-    #endif
-
     /// Reads the focused `Value` out of `root` without copying the chain (a `borrowing` read).
     borrowing func get(_ root: Root) -> Value {
         root[keyPath: keyPath]
@@ -95,13 +82,6 @@ public extension NonCopyableInductiveKeyPath.Branch where Tail: ~Copyable {
     var keyPath: KeyPath<Root, Value> {
         step.appending(path: tail.keyPath)
     }
-
-    #if !EMBEDDED_SWIFT
-        /// This branch's own component name (identity-eliminated) followed by the tail's components.
-        var componentKeyPaths: [String] {
-            (name == "self" ? [] : [name.nameString]) + tail.componentKeyPaths
-        }
-    #endif
 
     /// Reads the focused `Value` out of `root` without copying the chain (a `borrowing` read).
     borrowing func get(_ root: Root) -> Value {

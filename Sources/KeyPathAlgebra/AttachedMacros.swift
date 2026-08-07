@@ -8,6 +8,14 @@
 /// conforming to `DependentTypes` with `static let value` holding the promoted
 /// `Leaf` or `Branch` value.
 ///
+/// In addition to the `DependentTypes` conformance, `@Lens` generates a zero-byte
+/// `public enum XxxHop {}` token type on the root type for each property hop in the
+/// key path. The token name is the property name in UpperCamelCase followed by `Hop`
+/// (e.g. `department` → `DepartmentHop`). These token types serve as the
+/// `PathHopID = ObjectIdentifier(XxxHop.self)` hop identifiers stored in each
+/// `Leaf`/`Branch` node, enabling cross-family `isSuperpath`/`isSubpath` comparison
+/// without any `String` allocation.
+///
 /// `@Lens` is **writable-by-default**: the promoted `value` is an `InductiveWritableKeyPath` lens
 /// (`get`/`set`/`modify`). Pass `readOnly: true` to promote a read-only `InductiveKeyPath` getter
 /// instead. Under the writable default a `let` hop fails to coerce to `WritableKeyPath`, and the
@@ -28,7 +36,7 @@
 ///     public struct CompanyDivisionRegionHub {}
 ///
 /// `readOnly:` must be a boolean literal. Can only be applied to a struct.
-@attached(extension, conformances: DependentTypes, names: named(value))
+@attached(extension, conformances: DependentTypes, names: named(value), arbitrary)
 public macro Lens<Root, Value>(
     keyPath: KeyPath<Root, Value>,
     readOnly: Bool = false
@@ -43,7 +51,7 @@ public macro Lens<Root, Value>(
 ///     public struct CompanyDivisionRegionHub {}
 ///
 /// Can only be applied to a struct.
-@attached(extension, conformances: DependentTypes, names: named(value))
+@attached(extension, conformances: DependentTypes, names: named(value), arbitrary)
 public macro Lens<Root>(
     keyPath: PartialKeyPath<Root>,
     readOnly: Bool = false

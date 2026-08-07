@@ -3,8 +3,8 @@ import TypeFamilies
 // MARK: - WritableKeyPathOperations
 
 /// The observable operations of the inductive writable key-path family: the composed writable
-/// `keyPath`, the cut-eliminated `componentKeyPaths`, the `match` discriminator, and the read-side
-/// `get`.
+/// `keyPath`, the zero-heap `components` hop-ID sequence, the `match` discriminator, and the
+/// read-side `get`.
 ///
 /// This is the `operations:` protocol the generated ``InductiveWritableKeyPath/Induction`` refines
 /// (see the ``GADT(namespace:operations:witness:)`` macro). The bare `Signature` spec enum carries
@@ -18,22 +18,16 @@ import TypeFamilies
 /// supplied as concrete methods on the generated `Leaf`/`Branch` and exposed through the
 /// `Getter`/`Setter`/`Lens` hierarchy (Phase 2).
 @BorrowedWitness
-public protocol WritableKeyPathOperations<Root, Value>: ComponentPathReflecting, Sendable, Hashable, Equatable {
+public protocol WritableKeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
+    /// The zero-heap hop-ID sequence for this path.
+    associatedtype Components: HopSequence
+    /// The hop-ID sequence for this path instance.
+    var components: Components { get }
 
     /// The fully composed writable key path from `Root` to `Value`.
     var keyPath: WritableKeyPath<Root, Value> { get }
-    #if !EMBEDDED_SWIFT
-        /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
-        ///
-        /// Restated from ``TypeFamilies/ComponentPathReflecting`` so the ``BorrowedWitness`` vtable still
-        /// sees the member. Gated like the base heap `[String]` normal form; safe now that
-        /// `@BorrowedWitness` evaluates `#if` via the pure `activeFlags` evaluator.
-        var componentKeyPaths: [String] {
-            get
-        }
-    #endif
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveWritableKeyPath.Match { get }
     /// Reads the focused `Value` out of `root`.

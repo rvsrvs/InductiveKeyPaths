@@ -26,16 +26,16 @@ public extension ExprSyntax {
             // Consumed a type prefix: use identity-branch form so Next is the member type.
             let anchor = ExprSyntax(identityKeyPath: effectiveRoot)
             if props.isEmpty {
-                self = ExprSyntax(inductiveKeyPathLeaf: anchor, name: "self", namespace: namespace)
+                self = ExprSyntax(inductiveKeyPathLeaf: anchor, hopTypeName: "SelfHop", namespace: namespace)
                 return
             }
             if props.count == 1 {
                 self = ExprSyntax(
                     inductiveKeyPathBranch: anchor,
-                    headName: "self",
+                    headHopTypeName: "SelfHop",
                     tail: ExprSyntax(
                         inductiveKeyPathLeaf: ExprSyntax(relativeKeyPath: props[0]),
-                        name: props[0],
+                        hopTypeName: "\(props[0].upperCamelCased)Hop",
                         namespace: namespace
                     ),
                     namespace: namespace
@@ -44,7 +44,7 @@ public extension ExprSyntax {
             }
             self = ExprSyntax(
                 inductiveKeyPathBranch: anchor,
-                headName: "self",
+                headHopTypeName: "SelfHop",
                 tail: ExprSyntax(inductiveKeyPath: nil, components: props, namespace: namespace),
                 namespace: namespace
             )
@@ -58,11 +58,15 @@ public extension ExprSyntax {
         }
         switch components.count {
             case 1:
-                self = ExprSyntax(inductiveKeyPathLeaf: head, name: components[0], namespace: namespace)
+                self = ExprSyntax(
+                    inductiveKeyPathLeaf: head,
+                    hopTypeName: "\(components[0].upperCamelCased)Hop",
+                    namespace: namespace
+                )
             default:
                 self = ExprSyntax(
                     inductiveKeyPathBranch: head,
-                    headName: components[0],
+                    headHopTypeName: "\(components[0].upperCamelCased)Hop",
                     tail: ExprSyntax(
                         inductiveKeyPath: nil,
                         components: Array(components.dropFirst()),
@@ -71,6 +75,38 @@ public extension ExprSyntax {
                     namespace: namespace
                 )
         }
+    }
+
+    /// Returns the hop type names that `init(inductiveKeyPath:components:namespace:)` will reference,
+    /// in the order they appear from outermost to innermost hop.
+    ///
+    /// These are the `XxxHop` enum names the caller should generate as `public enum XxxHop {}` inside
+    /// the extension so the `PathHopID(XxxHop.self)` expressions in the expanded code resolve. A
+    /// `"SelfHop"` entry appears when an uppercase prefix drain introduces an identity hop.
+    static func hopTypeNames(root: String?, components: [String]) -> [String] {
+        guard !components.isEmpty else { return [] }
+        var effectiveRoot = root
+        var props = components
+        var consumed = false
+        if root != nil {
+            var idx = 0
+            while idx < props.count, props[idx].first?.isUppercase == true {
+                effectiveRoot = effectiveRoot.map { "\($0).\(props[idx])" }
+                idx += 1
+            }
+            if idx > 0 {
+                consumed = true
+                props = Array(props[idx...])
+            }
+        }
+        var names: [String] = []
+        if consumed {
+            names.append("SelfHop")
+        }
+        for prop in props {
+            names.append("\(prop.upperCamelCased)Hop")
+        }
+        return names
     }
 
     /// Replaces ExprSyntax(stringLiteral: "fatalError()").
@@ -118,8 +154,8 @@ public extension ExprSyntax {
 // MARK: - Internal syntax helpers
 
 extension ExprSyntax {
-    // <namespace>.Leaf(step: <anchor>, name: "<name>")
-    init(inductiveKeyPathLeaf anchor: ExprSyntax, name: String, namespace: String) {
+    // <namespace>.Leaf(step: <anchor>, hopID: PathHopID(<hopTypeName>.self))
+    init(inductiveKeyPathLeaf anchor: ExprSyntax, hopTypeName: String, namespace: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(MemberAccessExprSyntax(
                 base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
@@ -135,23 +171,17 @@ extension ExprSyntax {
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
                 LabeledExprSyntax(
-                    label: .identifier("name"),
+                    label: .identifier("hopID"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(
-                        openingQuote: .stringQuoteToken(),
-                        segments: StringLiteralSegmentListSyntax([
-                            .stringSegment(StringSegmentSyntax(content: .stringSegment(name))),
-                        ]),
-                        closingQuote: .stringQuoteToken()
-                    ))
+                    expression: ExprSyntax(hopIDExpr: hopTypeName)
                 ),
             ]),
             rightParen: .rightParenToken()
         ))
     }
 
-    /// <namespace>.Branch(step: <head>, name: "<headName>", tail: <tail>)
-    init(inductiveKeyPathBranch head: ExprSyntax, headName: String, tail: ExprSyntax, namespace: String) {
+    /// <namespace>.Branch(step: <head>, hopID: PathHopID(<headHopTypeName>.self), tail: <tail>)
+    init(inductiveKeyPathBranch head: ExprSyntax, headHopTypeName: String, tail: ExprSyntax, namespace: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(MemberAccessExprSyntax(
                 base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
@@ -167,15 +197,9 @@ extension ExprSyntax {
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
                 LabeledExprSyntax(
-                    label: .identifier("name"),
+                    label: .identifier("hopID"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(
-                        openingQuote: .stringQuoteToken(),
-                        segments: StringLiteralSegmentListSyntax([
-                            .stringSegment(StringSegmentSyntax(content: .stringSegment(headName))),
-                        ]),
-                        closingQuote: .stringQuoteToken()
-                    )),
+                    expression: ExprSyntax(hopIDExpr: headHopTypeName),
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
                 LabeledExprSyntax(
@@ -186,6 +210,45 @@ extension ExprSyntax {
             ]),
             rightParen: .rightParenToken()
         ))
+    }
+
+    /// PathHopID(<hopTypeName>.self) — the hop identity expression used in Leaf/Branch construction.
+    ///
+    /// `hopTypeName` may be a dotted name such as `"Status.ActiveHop"` — it is resolved into a
+    /// chained `MemberAccessExprSyntax` so the generated expression parses correctly.
+    public init(hopIDExpr hopTypeName: String) {
+        let base = ExprSyntax(dottedName: hopTypeName)
+        let metaExpr = ExprSyntax(MemberAccessExprSyntax(
+            base: base,
+            period: .periodToken(),
+            name: .identifier("self")
+        ))
+        self = ExprSyntax(FunctionCallExprSyntax(
+            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("PathHopID"))),
+            leftParen: .leftParenToken(),
+            arguments: LabeledExprListSyntax([
+                LabeledExprSyntax(expression: metaExpr),
+            ]),
+            rightParen: .rightParenToken()
+        ))
+    }
+
+    /// Builds an `ExprSyntax` for a dot-separated name such as `"A.B.C"`.
+    ///
+    /// A single-component name produces a `DeclReferenceExprSyntax`; each additional component
+    /// produces a `MemberAccessExprSyntax` wrapping the previous result.
+    init(dottedName name: String) {
+        let parts = name.split(separator: ".").map(String.init)
+        precondition(!parts.isEmpty)
+        var result = ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(parts[0])))
+        for part in parts.dropFirst() {
+            result = ExprSyntax(MemberAccessExprSyntax(
+                base: result,
+                period: .periodToken(),
+                name: .identifier(part)
+            ))
+        }
+        self = result
     }
 
     /// \\Root.component

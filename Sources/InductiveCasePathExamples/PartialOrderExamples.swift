@@ -1,30 +1,51 @@
 import CasePathAlgebra
+import TypeFamilies
 
 /// Demonstrates the superpath / subpath partial order on InductiveCasePath.
 ///
 /// Case paths from the same root form a forest under the prefix relation:
-/// shorter paths (fewer components) are superpaths of longer paths that share their prefix.
+/// shorter paths (fewer hops) are superpaths of longer paths that share their prefix.
 /// A 1-hop path is a superpath of any 2-hop path that extends it.
 ///
 /// Practical application: when a deeply-nested enum value changes, every observer
 /// registered on an ancestor path must also be re-evaluated. isSuperpath identifies
 /// exactly those ancestors — the same role it plays on the lens (struct) side.
+///
+/// Phase 3: `componentKeyPaths` ([String]) removed. Use `components.isPrefixOf`
+/// for structural checks and `isSuperpath`/`isSubpath` for partial order.
 public func runPartialOrderExamples() {
     print("=== Partial Order: isSuperpath / isSubpath ===")
     print()
 
     // A family of paths rooted at HttpOutcome:
     //
-    //   successPath   = ["success"]             (1 hop — superpath of dataPath, redirectPath)
-    //   dataPath      = ["success", "data"]     (2 hops — subpath of successPath)
-    //   redirectPath  = ["success", "redirect"] (2 hops — sibling of dataPath)
-    //   clientPath    = ["clientError"]         (1 hop — unrelated to the success branch)
+    //   successPath   — 1-hop (superpath of dataPath, redirectPath)
+    //   dataPath      — 2-hop (subpath of successPath)
+    //   redirectPath  — 2-hop (sibling of dataPath)
+    //   clientPath    — 1-hop (unrelated to the success branch)
     //
-    let successPath = HttpOutcome.SuccessPath.value // InductiveCasePath.Leaf<HttpOutcome, SuccessResult>
-    let clientPath = HttpOutcome.ClientErrorPath.value // InductiveCasePath.Leaf<HttpOutcome, Int>
+    let successPath = HttpOutcome.SuccessPath.value
+    let clientPath = HttpOutcome.ClientErrorPath.value
 
-    let dataPath = #inductive(\HttpOutcome.Cases.success.data)
-    let redirectPath = #inductive(\HttpOutcome.Cases.success.redirect)
+    // Build 2-hop paths directly using hop tokens from @Prism.
+    // #inductive cannot be used for multi-hop case paths because the macro cannot infer
+    // intermediate enum types needed to resolve XxxHop names at the call site.
+    let dataPath = InductiveCasePath.Branch(
+        casePath: \HttpOutcome.Cases.success,
+        hopID: PathHopID(HttpOutcome.SuccessHop.self),
+        tail: InductiveCasePath.Leaf(
+            casePath: \SuccessResult.Cases.data,
+            hopID: PathHopID(SuccessResult.DataHop.self)
+        )
+    )
+    let redirectPath = InductiveCasePath.Branch(
+        casePath: \HttpOutcome.Cases.success,
+        hopID: PathHopID(HttpOutcome.SuccessHop.self),
+        tail: InductiveCasePath.Leaf(
+            casePath: \SuccessResult.Cases.redirect,
+            hopID: PathHopID(SuccessResult.RedirectHop.self)
+        )
+    )
 
     // MARK: isSuperpath — the prefix relation
 
@@ -51,13 +72,14 @@ public func runPartialOrderExamples() {
     print("  dataPath    >= dataPath:    \(dataPath.isSuperpath(of: dataPath))")
     print()
 
-    // MARK: componentKeyPaths confirm the prefix relationship
+    // MARK: components confirm the prefix relationship (Phase 3)
 
-    print("componentKeyPaths:")
-    print("  successPath:  \(successPath.componentKeyPaths)")
-    print("  dataPath:     \(dataPath.componentKeyPaths)")
-    print("  redirectPath: \(redirectPath.componentKeyPaths)")
-    print("  clientPath:   \(clientPath.componentKeyPaths)")
+    print("components (HopSequence — Phase 3):")
+    print("  successPath.components.isPrefixOf(dataPath): \(successPath.components.isPrefixOf(dataPath.components))")
+    print(
+        "  successPath.components.isPrefixOf(redirectPath): \(successPath.components.isPrefixOf(redirectPath.components))"
+    )
+    print("  clientPath.components.isPrefixOf(successPath): \(clientPath.components.isPrefixOf(successPath.components))")
     print()
 
     // MARK: Practical use — change propagation

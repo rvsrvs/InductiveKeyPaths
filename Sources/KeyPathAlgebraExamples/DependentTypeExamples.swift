@@ -62,8 +62,10 @@ public func runDependentTypeExamples() {
     print()
 
     // value is a GADT (InductiveKeyPath.Branch/Leaf). Use .keyPath for direct traversal.
-    print("GADT component names:")
-    print("  CompanyDivisionRegionHub components: \(CompanyDivisionRegionHub.value.componentKeyPaths)")
+    // Phase 3: components is now a HopSequence value, not [String].
+    let hub3hop = CompanyDivisionRegionHub.value
+    print("GADT component reflexivity check (Phase 3):")
+    print("  CompanyDivisionRegionHub.components.isPrefixOf(self): \(hub3hop.components.isPrefixOf(hub3hop.components))")
     print()
 
     print("Key-path reads via .keyPath on GADT value:")

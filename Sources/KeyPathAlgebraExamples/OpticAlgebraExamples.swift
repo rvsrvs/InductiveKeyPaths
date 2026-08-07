@@ -1,5 +1,7 @@
 import ExampleModels
+import InductiveKeyPath
 import KeyPathAlgebra
+import TypeFamilies
 
 // MARK: - Optic Algebra Examples
 
@@ -7,17 +9,26 @@ import KeyPathAlgebra
 // All operators below use the macro-generated CompanyDivisionRegionHub GADT value.
 // CompanyDivisionRegionHub is produced by @Lens(keyPath: \Company.division.region.hub).
 //
-// #inductive returns a concrete InductiveKeyPathElement (Leaf or Branch).
-// Use >=~, <=~, >~, <~ (extensional free functions) when comparing with #inductive results.
+// Phase 3: `#inductive` macro generates bare `XxxHop` names not in scope.
+// Build shorter prefixes directly using hop tokens from CompanyDivisionRegionHub's extension.
+// Hop identity is per-struct in Phase 3: CompanyDivisionRegionHub.DivisionHop etc.
 
 public func runOpticsAlgebraExamples() {
     print("=== InductiveKeyPath Value-Level Algebra Examples ===")
     print()
 
-    // Build comparison values using #inductive or @Lens .value.
-    let full = CompanyDivisionRegionHub.value // 3-hop
-    let div = #inductive(\Company.division) // 1-hop (Leaf)
-    let reg = #inductive(\Company.division.region) // 2-hop (Branch)
+    // Build comparison values using direct GADT construction with hop tokens from
+    // CompanyDivisionRegionHub's @Lens-generated extension.
+    let full = CompanyDivisionRegionHub.value // 3-hop (Branch)
+    let div = InductiveKeyPath.Leaf(
+        step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self)
+    )
+    let reg = InductiveKeyPath.Branch(
+        step: \Company.division, hopID: PathHopID(CompanyDivisionRegionHub.DivisionHop.self),
+        tail: InductiveKeyPath.Leaf(
+            step: \.region, hopID: PathHopID(CompanyDivisionRegionHub.RegionHop.self)
+        )
+    )
 
     print("Superpath (>=~): L's components are a prefix of R's")
     print("  div >=~ reg  : \(div >=~ reg)")

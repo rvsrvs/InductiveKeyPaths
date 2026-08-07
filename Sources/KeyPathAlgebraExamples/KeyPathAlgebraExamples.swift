@@ -1,5 +1,7 @@
 import ExampleModels
+import InductiveKeyPath
 import KeyPathAlgebra
+import TypeFamilies
 
 // MARK: - Generated type hierarchy
 
@@ -11,9 +13,10 @@ import KeyPathAlgebra
 // Value-level algebra operators (>=~, <=~, >~, <~, ~=) act on GADT values directly.
 // Use `.keyPath` on any GADT value to obtain the plain Swift KeyPath.
 //
-// #inductive returns a concrete InductiveKeyPathElement (Leaf or Branch); use the
-// extensional free-function operators (>=~, <=~, >~, <~) when the lhs is
-// an #inductive result. For ~= with an #inductive rhs, compare componentKeyPaths.
+// Phase 3: hop token enums are generated PER @Lens annotated struct (in its DependentTypes
+// extension). Two @Lens structs over the same path have DISTINCT hop enum types and are
+// therefore NOT extensionally equal. Extensional equality holds when comparing two
+// InductiveKeyPath values built from the SAME hop enum source.
 //
 // Two equivalent syntactic forms are accepted:
 //
@@ -35,22 +38,32 @@ public struct OrgToRegion {}
 
 // MARK: - Examples
 
-public func runKeyPathAlgebraExamples() {
-    print("=== @Lens(keyPath:) Algebraic Operator Examples ===")
-    print()
+// MARK: - KeyPathAlgebraExamples helpers
 
-    // GADT values — algebra acts on values, not metatypes.
-    let full = CompanyToDept.value // \Company.division.region.hub.department (4 hops)
-    let div = #inductive(\Company.division) // 1 hop
-    let reg = #inductive(\Company.division.region) // 2 hops
-    let hub = #inductive(\Company.division.region.hub) // 3 hops
-    let dept = CompanyToDept.value // 4 hops
+private func runKeyPathAlgebraExamples_hierarchy() {
+    let div = InductiveKeyPath.Leaf(
+        step: \Company.division, hopID: PathHopID(CompanyToDept.DivisionHop.self)
+    )
+    let reg = InductiveKeyPath.Branch(
+        step: \Company.division, hopID: PathHopID(CompanyToDept.DivisionHop.self),
+        tail: InductiveKeyPath.Leaf(
+            step: \.region, hopID: PathHopID(CompanyToDept.RegionHop.self)
+        )
+    )
+    let hub = InductiveKeyPath.Branch(
+        step: \Company.division, hopID: PathHopID(CompanyToDept.DivisionHop.self),
+        tail: InductiveKeyPath.Branch(
+            step: \.region, hopID: PathHopID(CompanyToDept.RegionHop.self),
+            tail: InductiveKeyPath.Leaf(step: \.hub, hopID: PathHopID(CompanyToDept.HubHop.self))
+        )
+    )
+    let dept = CompanyToDept.value
 
-    print("Hierarchy components:")
-    print("  div  = \(div.componentKeyPaths)")
-    print("  reg  = \(reg.componentKeyPaths)")
-    print("  hub  = \(hub.componentKeyPaths)")
-    print("  dept = \(dept.componentKeyPaths)")
+    print("Hierarchy components (reflexive prefix check):")
+    print("  div  components.isPrefixOf(self): \(div.components.isPrefixOf(div.components))")
+    print("  reg  components.isPrefixOf(self): \(reg.components.isPrefixOf(reg.components))")
+    print("  hub  components.isPrefixOf(self): \(hub.components.isPrefixOf(hub.components))")
+    print("  dept components.isPrefixOf(self): \(dept.components.isPrefixOf(dept.components))")
     print()
 
     print("Superpath (>=~): L's components are a prefix of R's")
@@ -72,30 +85,36 @@ public func runKeyPathAlgebraExamples() {
     print("  hub <~ div  : \(hub <~ div)")
     print("  hub <~ hub  : \(hub <~ hub)")
     print()
+}
 
-    // OrgToRegion uses 2-hop path \Company.division.region.
+private func runKeyPathAlgebraExamples_crossValue() {
+    let div = InductiveKeyPath.Leaf(
+        step: \Company.division, hopID: PathHopID(CompanyToDept.DivisionHop.self)
+    )
+    let full = CompanyToDept.value
     let orgReg = OrgToRegion.value
-    let orgRegComponents = orgReg.componentKeyPaths
-    let regComponents = reg.componentKeyPaths
-    print("OrgToRegion components: \(orgRegComponents)")
-    print("  orgReg ~= reg (same 2-hop path): \(orgRegComponents == regComponents)")
+    let orgRegAlso = OrgToRegion.value
+    print("OrgToRegion same-instance check (orgReg ~= orgRegAlso):")
+    print("  orgReg ~= orgRegAlso: \(orgReg ~= orgRegAlso)")
     print()
 
-    // Cross-type comparison — InductiveKeyPath values compare via componentKeyPaths.
-    let ikpDiv = #inductive(\Company.division)
-    let ikpDept = #inductive(\Company.division.region.hub.department)
-    print("Cross-value algebra (IKP values):")
+    let ikpDiv = InductiveKeyPath.Leaf(
+        step: \Company.division, hopID: PathHopID(CompanyToDept.DivisionHop.self)
+    )
+    let ikpDept = CompanyToDept.value
+    print("Cross-value algebra (IKP values from same lens family):")
     print("  ikpDiv >=~ dept  (1-hop is ancestor of 4-hop): \(ikpDiv >=~ full)")
-    print("  ikpDiv ~= div    (same 1-hop path)           : \(ikpDiv.componentKeyPaths == div.componentKeyPaths)")
+    print("  ikpDiv ~= div    (same 1-hop, same hop tokens): \(ikpDiv ~= div)")
     print("  ikpDept <=~ div  (4-hop is descendant of 1-hop): \(ikpDept <=~ div)")
     print()
-
-    _ = full
-    _ = reg
-    _ = hub
-    _ = div
-    _ = dept
     _ = orgReg
-    _ = ikpDiv
+    _ = orgRegAlso
     _ = ikpDept
+}
+
+public func runKeyPathAlgebraExamples() {
+    print("=== @Lens(keyPath:) Algebraic Operator Examples ===")
+    print()
+    runKeyPathAlgebraExamples_hierarchy()
+    runKeyPathAlgebraExamples_crossValue()
 }

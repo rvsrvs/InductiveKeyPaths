@@ -8,14 +8,15 @@
 
 ## Overview
 
-Plan 4 is a minor-version series with four sequential plans that build on each other:
+Plan 4 is a patch series on the `0.4` minor baseline (tagged `0.4.0` on the spec commit, PR #178).
+Four sequential plans build on each other:
 
 | Plan | Slug | Release | Goal |
 |---|---|---|---|
-| **4a** | `zero-heap-string-layer-removal` | **minor → 0.4.0** | Remove `[String]` path algebra + `name: StaticString`; replace with `StructuralProduct<PathHopID>` of per-property `DependentTypes` token types |
-| **4b** | `zero-heap-prism-redesign` | patch → 0.4.1 | Replace `Case`/`AnyCasePath` closure-based prism ops with zero-heap `@Prism`-generated embed/extract |
-| **4c** | `gadt-macro-decomposition` | patch → 0.4.2 | Split the `@GADT` God-macro into composable, single-responsibility macros |
-| **4** | `inductive-traversal` | patch → 0.4.3 | Add `InductiveTraversal` — the fan-out optic family — on the clean foundation from 4a/4b/4c |
+| **4a** | `zero-heap-string-layer-removal` | patch → 0.4.1 | Remove `[String]` path algebra + `name: StaticString`; replace with `StructuralProduct<PathHopID>` of per-property `DependentTypes` token types |
+| **4b** | `zero-heap-prism-redesign` | patch → 0.4.2 | Replace `Case`/`AnyCasePath` closure-based prism ops with zero-heap `@Prism`-generated embed/extract |
+| **4c** | `gadt-macro-decomposition` | patch → 0.4.3 | Split the `@GADT` God-macro into composable, single-responsibility macros |
+| **4** | `inductive-traversal` | patch → 0.4.4 | Add `InductiveTraversal` — the fan-out optic family — on the clean foundation from 4a/4b/4c |
 
 All four plans land as separate PRs, squash-merged in order. InductiveTraversal (Plan 4) requires 4a, 4b, and 4c to be merged first.
 
@@ -25,7 +26,7 @@ All four plans land as separate PRs, squash-merged in order. InductiveTraversal 
 
 ## Plan 4a — Zero-heap: remove the `[String]` layer and `name:` redundancy
 
-> **Release:** minor
+> **Release:** patch
 
 ### Motivation
 

@@ -49,7 +49,7 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
         return try [ExtensionDeclSyntax(casePathable: cases, conformingTo: type)]
     }
 
-    // MARK: MemberMacro — Layer 2: {CaseName}Path structs
+    // MARK: MemberMacro — Layer 2: {CaseName}Hop enums + {CaseName}Path structs
 
     public static func expansion(
         of node: AttributeSyntax,
@@ -64,9 +64,21 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
 
         let typeName = enumDecl.name.text
         let cases = collectCases(from: enumDecl)
-        return cases.map { c in
-            DeclSyntax(StructDeclSyntax(casePathStruct: c, typeName: typeName))
+        var result: [DeclSyntax] = []
+        for c in cases {
+            // Zero-byte hop token enum: `public enum {CaseName}Hop {}`
+            let hopDecl = EnumDeclSyntax(
+                modifiers: DeclModifierListSyntax([
+                    DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
+                ]),
+                name: .identifier("\(c.name.upperCamelCased)Hop"),
+                memberBlock: MemberBlockSyntax(members: MemberBlockItemListSyntax([]))
+            )
+            result.append(DeclSyntax(hopDecl))
+            // DependentTypes-conforming path struct: `public struct {CaseName}Path: DependentTypes`
+            result.append(DeclSyntax(StructDeclSyntax(casePathStruct: c, typeName: typeName)))
         }
+        return result
     }
 }
 

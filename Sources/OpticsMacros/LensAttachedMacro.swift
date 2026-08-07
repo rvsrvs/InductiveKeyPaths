@@ -141,6 +141,19 @@ public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
             ),
         ])
 
+        // Build one `public enum XxxHop {}` declaration per hop in this key path.
+        let hopTypeNames = ExprSyntax.hopTypeNames(root: rootType, components: components)
+        let hopDecls: [MemberBlockItemSyntax] = hopTypeNames.map { hopName in
+            MemberBlockItemSyntax(decl: DeclSyntax(EnumDeclSyntax(
+                modifiers: DeclModifierListSyntax([
+                    DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
+                ]),
+                name: .identifier(hopName),
+                memberBlock: MemberBlockSyntax(members: MemberBlockItemListSyntax([]))
+            )))
+        }
+        let allMembers = MemberBlockItemListSyntax(hopDecls + [MemberBlockItemSyntax(decl: DeclSyntax(valueDecl))])
+
         return [
             ExtensionDeclSyntax(
                 extensionKeyword: .keyword(.extension, trailingTrivia: .space),
@@ -149,9 +162,7 @@ public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
                     colon: .colonToken(trailingTrivia: .space),
                     inheritedTypes: inheritedTypes
                 ),
-                memberBlock: MemberBlockSyntax(members: MemberBlockItemListSyntax([
-                    MemberBlockItemSyntax(decl: DeclSyntax(valueDecl)),
-                ]))
+                memberBlock: MemberBlockSyntax(members: allMembers)
             ),
         ]
     }

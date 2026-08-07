@@ -1,0 +1,25 @@
+// MARK: - TraversalOperations
+
+/// The observable operations of the inductive traversal family: the structural hop-ID sequence and a
+/// stack-safe `forEach` that visits every `Value` reachable from a given `Root`.
+///
+/// This is the `operations:` protocol that `InductiveTraversal.Induction` will refine (Plan 4). The
+/// bare `Signature` spec enum and `InductiveTraversal.Match` are declared in Plan 4 alongside the
+/// full traversal interface — only the shared protocol surface lives here so the `KeyPathAlgebra`
+/// module can forward-reference it.
+///
+/// - `getAll(_:) -> [Value]` is intentionally omitted: it heap-allocates and violates the
+///   stack-only invariant. Plan 4 provides the zero-heap CPS alternative via
+///   `InductiveTraversal.Match` and `forEach`.
+/// - `match` and the `InductiveTraversal.Match` discriminated union are Plan 4 additions.
+@BorrowedWitness
+public protocol TraversalOperations<Root, Value>: Sendable, Hashable, Equatable {
+    associatedtype Root
+    associatedtype Value
+    /// The structural hop-ID sequence for this traversal, providing a zero-heap identity walk.
+    associatedtype Components: HopSequence
+    /// The structural hop-ID sequence for this traversal instance.
+    var components: Components { get }
+    /// Visits every `Value` reachable from `root` in definition order.
+    func forEach(_ root: Root, _ body: (Value) -> Void)
+}

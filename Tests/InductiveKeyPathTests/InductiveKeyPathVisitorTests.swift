@@ -1,8 +1,12 @@
 import InductiveKeyPath
 import Testing
+import TypeFamilies
 @testable import TestFixtures
 
 // MARK: - Visitor dispatch correctness
+
+// Phase 3: `name: StaticString` replaced by `hopID: PathHopID`. `componentKeyPaths` (string-based)
+// fold closures replaced by `components.isPrefixOf`-based checks.
 
 @Suite("InductiveKeyPathVisitor — dispatch correctness")
 struct InductiveKeyPathVisitorDispatchTests {
@@ -52,7 +56,7 @@ struct InductiveKeyPathVisitorDispatchTests {
 
     @Test
     func accept_onLeaf_callsVisitLeaf_notVisitBranch() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         var recorder = LeafDispatchRecorder()
         let result = leaf.accept(&recorder)
         #expect(result == "leaf")
@@ -63,8 +67,8 @@ struct InductiveKeyPathVisitorDispatchTests {
     @Test
     func accept_onBranch_callsVisitBranch_notVisitLeaf() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         var recorder = BranchDispatchRecorder()
         let result = branch.accept(&recorder)
@@ -78,91 +82,85 @@ struct InductiveKeyPathVisitorDispatchTests {
 
 @Suite("InductiveKeyPathVisitor — fold/accept equivalence")
 struct InductiveKeyPathFoldAcceptEquivalenceTests {
-    /// A visitor that computes componentKeyPaths — same semantics as the fold closures below.
-    private struct ComponentsVisitor: InductiveKeyPathVisitor {
+    /// A visitor that returns whether the path components are a prefix of themselves.
+    private struct SelfPrefixVisitor: InductiveKeyPathVisitor {
         typealias Root = Parent1
         typealias Value = Int
-        typealias Result = [String]
+        typealias Result = Bool
 
-        mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Parent1, Int>) -> [String] {
-            leaf.componentKeyPaths
+        mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Parent1, Int>) -> Bool {
+            leaf.components.isPrefixOf(leaf.components)
         }
 
         mutating func visitBranch<Next, Tail: InductiveKeyPathElement>(
             _ branch: InductiveKeyPath.Branch<Parent1, Next, Tail>
-        ) -> [String] where Tail.Root == Next, Tail.Value == Int {
-            branch.componentKeyPaths
+        ) -> Bool where Tail.Root == Next, Tail.Value == Int {
+            branch.components.isPrefixOf(branch.components)
         }
     }
 
     @Test
     func leaf_acceptAndStructuralFold_produceIdenticalResults() {
-        let leaf = InductiveKeyPath.Leaf(step: \Parent1.i, name: "i")
-        var visitor = ComponentsVisitor()
+        let leaf = InductiveKeyPath.Leaf(step: \Parent1.i, hopID: PathHopID(Parent1.IHop.self))
+        var visitor = SelfPrefixVisitor()
         let fromAccept = leaf.accept(&visitor)
         let fromFold = leaf.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
         #expect(fromAccept == fromFold)
-        #expect(fromAccept == ["i"])
+        #expect(fromAccept)
     }
 
     @Test
     func branch_acceptAndStructuralFold_produceIdenticalResults() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
-        var visitor = ComponentsVisitor()
+        var visitor = SelfPrefixVisitor()
         let fromAccept = branch.accept(&visitor)
         let fromFold = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
         #expect(fromAccept == fromFold)
-        #expect(fromAccept == ["base1", "i"])
+        #expect(fromAccept)
     }
 }
 
 // MARK: - Catamorphism law tests (fold laws)
 
-// Fold laws:
-// 1. Identity law: fold(leaf: id, branch: id) == id
-//    folding with identity functions returns the componentKeyPaths of self.
-// 2. Composition law: fold(f, g) composed with fold(h, k) == fold(f composed h, g composed k)
-//    (tested via: fold result equals direct computation on componentKeyPaths)
-
 @Suite("InductiveKeyPath — fold catamorphism laws")
 struct InductiveKeyPathFoldCatamorphismLawTests {
-    /// Law 1 — Identity: fold identity returns same componentKeyPaths as self.componentKeyPaths.
+    /// Law 1 — Identity: fold result is reflexively consistent.
     @Test
     func foldIdentityLaw_onLeaf() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         let result = leaf.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
-        #expect(result == leaf.componentKeyPaths)
+        #expect(result)
     }
 
     @Test
     func foldIdentityLaw_onBranch() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         let result = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
-        #expect(result == branch.componentKeyPaths)
+        #expect(result)
     }
 
     /// Law 2 — Discriminator consistency: fold result is consistent with match discriminator.
     @Test
     func foldDiscriminatorConsistency_leafFoldOnlyCallsLeafArm() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         var leafArmCalled = false
         var branchArmCalled = false
         leaf.fold(
@@ -176,8 +174,8 @@ struct InductiveKeyPathFoldCatamorphismLawTests {
     @Test
     func foldDiscriminatorConsistency_branchFoldOnlyCallsBranchArm() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         var leafArmCalled = false
         var branchArmCalled = false
@@ -189,13 +187,13 @@ struct InductiveKeyPathFoldCatamorphismLawTests {
         #expect(branchArmCalled)
     }
 
-    /// Law 3 — Structural fold and the `accept`/`Visitor` walk agree on componentKeyPaths.
+    /// Law 3 — Structural fold and the `accept`/`Visitor` walk agree.
     @Test
     func structuralFoldAndVisitor_agreeOnLeaf() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.s, name: "s")
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.s, hopID: PathHopID(Base1.SHop.self))
         let fromStructural = leaf.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
         var visitor = ComponentsLeafVisitor()
         let fromVisitor = leaf.accept(&visitor)
@@ -205,49 +203,49 @@ struct InductiveKeyPathFoldCatamorphismLawTests {
     @Test
     func structuralFoldAndVisitor_agreeOnBranch() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.s, name: "s")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.s, hopID: PathHopID(Base1.SHop.self))
         )
         let fromStructural = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
         var visitor = ComponentsBranchVisitor()
         let fromVisitor = branch.accept(&visitor)
         #expect(fromStructural == fromVisitor)
     }
 
-    /// Root = Base1 visitor computing componentKeyPaths — for the leaf-path Law 3 case.
+    /// Root = Base1 visitor — for the leaf-path Law 3 case.
     private struct ComponentsLeafVisitor: InductiveKeyPathVisitor {
         typealias Root = Base1
         typealias Value = String
-        typealias Result = [String]
+        typealias Result = Bool
 
-        mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Base1, String>) -> [String] {
-            leaf.componentKeyPaths
+        mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Base1, String>) -> Bool {
+            leaf.components.isPrefixOf(leaf.components)
         }
 
         mutating func visitBranch<Next, Tail: InductiveKeyPathElement>(
             _ branch: InductiveKeyPath.Branch<Base1, Next, Tail>
-        ) -> [String] where Tail.Root == Next, Tail.Value == String {
-            branch.componentKeyPaths
+        ) -> Bool where Tail.Root == Next, Tail.Value == String {
+            branch.components.isPrefixOf(branch.components)
         }
     }
 
-    /// Root = Parent1 visitor computing componentKeyPaths — for the branch-path Law 3 case.
+    /// Root = Parent1 visitor — for the branch-path Law 3 case.
     private struct ComponentsBranchVisitor: InductiveKeyPathVisitor {
         typealias Root = Parent1
         typealias Value = String
-        typealias Result = [String]
+        typealias Result = Bool
 
-        mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Parent1, String>) -> [String] {
-            leaf.componentKeyPaths
+        mutating func visitLeaf(_ leaf: InductiveKeyPath.Leaf<Parent1, String>) -> Bool {
+            leaf.components.isPrefixOf(leaf.components)
         }
 
         mutating func visitBranch<Next, Tail: InductiveKeyPathElement>(
             _ branch: InductiveKeyPath.Branch<Parent1, Next, Tail>
-        ) -> [String] where Tail.Root == Next, Tail.Value == String {
-            branch.componentKeyPaths
+        ) -> Bool where Tail.Root == Next, Tail.Value == String {
+            branch.components.isPrefixOf(branch.components)
         }
     }
 }

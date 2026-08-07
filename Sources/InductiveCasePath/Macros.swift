@@ -100,15 +100,23 @@ public macro BorrowedWitness() = #externalMacro(
 // MARK: - @Prism (enum annotation)
 
 /// Generates case-path optic layers from an enum annotation:
+///
 /// - Layer 1: `CasePathable` + `AllCasePaths` conformance (via `@attached(extension)`)
 /// - Layer 2: `{CaseName}Path` structs conforming to `DependentTypes` (via `@attached(member)`)
+/// - Layer 3: Zero-byte `{CaseName}Hop` token enums per case (via `@attached(member)`)
 ///
 ///     @Prism
 ///     public enum OrgUnit { case division(Division); case contractor(String); case inactive }
 ///
 /// The macro is applied to an enum and produces:
+///
 /// - `extension OrgUnit: CasePathable { public struct AllCasePaths { ... } }`
 /// - `public struct DivisionPath: DependentTypes { ... }` etc. as direct members of the enum
+/// - `public enum DivisionHop {}`, `public enum ContractorHop {}`, `public enum InactiveHop {}`
+///   as zero-byte token types for `PathHopID = ObjectIdentifier(DivisionHop.self)` hop identity
+///
+/// The `XxxHop` types enable cross-family `isSuperpath`/`isSubpath` comparison: the same token
+/// type is referenced regardless of which optic family navigates through a given enum case.
 @attached(
     member,
     names: arbitrary

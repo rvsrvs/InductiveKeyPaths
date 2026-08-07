@@ -1,115 +1,106 @@
 import InductiveKeyPath
 import KeyPathAlgebra
+import TypeFamilies
 
 /// Demonstrates a structural observer / invalidation system built on InductiveKeyPath.
 ///
-/// The idea: observers register on paths into a model.  When a specific field
+/// The idea: observers register on paths into a model. When a specific field
 /// changes, every observer whose registered path is a superpath of the changed
 /// path must be notified — it monitors something that encompasses the changed
-/// field.  isSuperpath makes this check exact and type-safe.
+/// field. `isSuperpath` makes this check exact and type-safe.
 ///
-/// Because InductiveKeyPathElement values expose componentKeyPaths, paths can be
-/// stored in dictionaries keyed by their component sequence.
-public func runObserverPatternExamples() {
-    print("=== Observer / Invalidation Pattern ===")
-    print()
+/// Phase 3: `componentKeyPaths` ([String]) removed. The observer registry now uses
+/// `isSuperpath` directly (via `HopSequence.isPrefixOf`). Each `ObserverEntry`
+/// captures its registered path's `components` at creation time and calls
+/// `mine.isPrefixOf(other.components)` at notification time.
+// MARK: - ObserverPatternExamples helpers
 
-    // A minimal observer registry.  In a real system this would fire closures;
-    // here we just record which labels were notified.
-    //
-    // The closure accepts the changed path's componentKeyPaths ([String]) —
-    // each registered entry compares its own components against the incoming sequence.
-    struct ObserverEntry {
-        let label: String
-        let isSuperpath: ([String]) -> Bool
+private struct ObserverEntry: Sendable {
+    let label: String
+    private let _prefixCheck: @Sendable (any HopSequence) -> Bool
+
+    init(label: String, path: some InductiveKeyPath.Induction) {
+        self.label = label
+        let mine = path.components
+        self._prefixCheck = { other in mine.isPrefixOf(other) }
     }
 
-    /// Build a registry entry for any InductiveKeyPathElement.
-    /// Captures the registered path's componentKeyPaths at creation time and
-    /// performs a prefix comparison when a change arrives.
-    func makeEntry(
-        label: String,
-        path: some InductiveKeyPathElement
-    ) -> ObserverEntry {
-        let mine = path.componentKeyPaths
-        return ObserverEntry(label: label) { theirs in
-            guard mine.count <= theirs.count else { return false }
-            return zip(mine, theirs).allSatisfy { $0 == $1 }
-        }
+    func isSuperpath(of changedPath: some InductiveKeyPath.Induction) -> Bool {
+        _prefixCheck(changedPath.components)
     }
+}
 
-    // Observers at every level of the Blog → featured → engagement subtree,
-    // plus an unrelated owner observer.
+private func makeBlogViewsPath() -> InductiveKeyPath.Branch<
+    Blog, Post, InductiveKeyPath.Branch<Post, Engagement, InductiveKeyPath.Leaf<Engagement, Int>>
+> {
+    InductiveKeyPath.Branch(
+        step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
+        tail: InductiveKeyPath.Branch(
+            step: \.engagement, hopID: PathHopID(Post.EngagementHop.self),
+            tail: InductiveKeyPath.Leaf(step: \.views, hopID: PathHopID(Engagement.ViewsHop.self))
+        )
+    )
+}
+
+private func runObserverPatternExamples_registry() {
+    let wholeBlogPath = InductiveKeyPath.Leaf(step: \Blog.self, hopID: PathHopID(SelfHop.self))
+    let featuredPath = InductiveKeyPath.Leaf(
+        step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self)
+    )
+    let engagementPath = InductiveKeyPath.Branch(
+        step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
+        tail: InductiveKeyPath.Leaf(step: \.engagement, hopID: PathHopID(Post.EngagementHop.self))
+    )
+    let viewsPath = makeBlogViewsPath()
+    let likesPath = InductiveKeyPath.Branch(
+        step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
+        tail: InductiveKeyPath.Branch(
+            step: \.engagement, hopID: PathHopID(Post.EngagementHop.self),
+            tail: InductiveKeyPath.Leaf(step: \.likes, hopID: PathHopID(Engagement.LikesHop.self))
+        )
+    )
+    let ownerNamePath = InductiveKeyPath.Branch(
+        step: \Blog.owner, hopID: PathHopID(Blog.OwnerHop.self),
+        tail: InductiveKeyPath.Leaf(
+            step: \.displayName, hopID: PathHopID(Author.DisplayNameHop.self)
+        )
+    )
     let observers: [ObserverEntry] = [
-        makeEntry(
-            label: "whole-blog  (\\Blog.self)",
-            path: InductiveKeyPath.Leaf(step: \Blog.self, name: "self")
-        ),
-        makeEntry(
-            label: "featured    (\\Blog.featured)",
-            path: InductiveKeyPath.Leaf(step: \Blog.featured, name: "featured")
-        ),
-        makeEntry(
-            label: "engagement  (\\Blog.featured.engagement)",
-            path: #inductive(\Blog.featured.engagement)
-        ),
-        makeEntry(
-            label: "views       (\\Blog.featured.engagement.views)",
-            path: #inductive(\Blog.featured.engagement.views)
-        ),
-        makeEntry(
-            label: "likes       (\\Blog.featured.engagement.likes)",
-            path: #inductive(\Blog.featured.engagement.likes)
-        ),
-        makeEntry(
-            label: "owner-name  (\\Blog.owner.displayName)",
-            path: #inductive(\Blog.owner.displayName)
-        ),
+        ObserverEntry(label: "whole-blog  (\\Blog.self)", path: wholeBlogPath),
+        ObserverEntry(label: "featured    (\\Blog.featured)", path: featuredPath),
+        ObserverEntry(label: "engagement  (\\Blog.featured.engagement)", path: engagementPath),
+        ObserverEntry(label: "views       (\\Blog.featured.engagement.views)", path: viewsPath),
+        ObserverEntry(label: "likes       (\\Blog.featured.engagement.likes)", path: likesPath),
+        ObserverEntry(label: "owner-name  (\\Blog.owner.displayName)", path: ownerNamePath),
     ]
-
-    // Simulate a change at \Blog.featured.engagement.views.
-    let changedPath = #inductive(\Blog.featured.engagement.views)
-
+    let changedPath = makeBlogViewsPath()
     print("Change detected at path: \\Blog.featured.engagement.views")
     print()
     print("Notifying observers whose registered path is a superpath of the changed path:")
     print()
     for entry in observers {
-        let notify = entry.isSuperpath(changedPath.componentKeyPaths)
+        let notify = entry.isSuperpath(of: changedPath)
         let mark = notify ? "▶ NOTIFY" : "  skip  "
         print("  \(mark)  \(entry.label)")
     }
     print()
+}
 
-    // Expected output:
-    //   ▶ NOTIFY  whole-blog  — identity, superpath of everything
-    //   ▶ NOTIFY  featured    — ancestor of engagement.views
-    //   ▶ NOTIFY  engagement  — direct parent of views
-    //   ▶ NOTIFY  views       — the changed path itself (reflexive)
-    //     skip    likes       — sibling, not an ancestor
-    //     skip    owner-name  — different branch entirely
-
-    // MARK: Using component sequences as dictionary keys
-
-    print("Paths as dictionary keys (keyed by component sequence):")
+private func runObserverPatternExamples_extensional() {
+    print("Extensional equality via ~= and isSuperpath:")
     print()
-
-    // Two independently constructed paths representing the same chain.
-    // Store by component sequence — same morphism → same key.
-    let keyA = #inductive(\Blog.featured.engagement.views)
-    let keyB = InductiveKeyPath.Branch(
-        step: \Blog.featured, name: "featured",
-        tail: InductiveKeyPath.Branch(
-            step: \Post.engagement, name: "engagement",
-            tail: InductiveKeyPath.Leaf(step: \Engagement.views, name: "views")
-        )
+    let keyA = makeBlogViewsPath()
+    let keyB = makeBlogViewsPath()
+    print("  keyA ~= keyB (same chain): \(keyA ~= keyB)")
+    print(
+        "  keyA.isSuperpath(of: keyB) && keyB.isSuperpath(of: keyA): \(keyA.isSuperpath(of: keyB) && keyB.isSuperpath(of: keyA))"
     )
-
-    var table: [[String]: String] = [:]
-    table[keyA.componentKeyPaths] = "registered via #inductive"
-
-    print("  keyA.componentKeyPaths == keyB.componentKeyPaths: \(keyA.componentKeyPaths == keyB.componentKeyPaths)")
-    print("  table[keyB.componentKeyPaths]: \(table[keyB.componentKeyPaths] ?? "nil")")
-    print("  (same component sequence → same key → same bucket)")
     print()
+}
+
+public func runObserverPatternExamples() {
+    print("=== Observer / Invalidation Pattern ===")
+    print()
+    runObserverPatternExamples_registry()
+    runObserverPatternExamples_extensional()
 }
