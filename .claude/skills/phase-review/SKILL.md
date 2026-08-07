@@ -132,7 +132,7 @@ The check list is a living catalogue. New checks receive the next sequential num
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

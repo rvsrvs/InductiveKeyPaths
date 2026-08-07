@@ -50,7 +50,7 @@ construct reappears). Extend `scripts/consistency-greps.sh` when a new invariant
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

@@ -136,7 +136,7 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

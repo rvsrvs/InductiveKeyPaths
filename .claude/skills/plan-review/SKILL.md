@@ -122,7 +122,7 @@ Does not produce Must fix or Should fix (informational only on first introductio
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

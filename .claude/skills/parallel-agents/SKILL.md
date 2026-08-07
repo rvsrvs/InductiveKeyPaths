@@ -117,7 +117,7 @@ When the orchestrator needs to *distill* multiple large reference documents into
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

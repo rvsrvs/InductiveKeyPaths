@@ -157,7 +157,7 @@ forbidden APIs (6) → altitude (7) → Rhai mirror (8) → verdict (9)). To upd
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

@@ -98,7 +98,7 @@ Rank by estimated token saving and answer: *"if forced to cut 80% of standing co
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

@@ -267,7 +267,7 @@ See `references/failure-type-matching.md` for the failure-type matching table, w
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

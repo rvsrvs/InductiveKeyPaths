@@ -140,7 +140,7 @@ invocation, stop-message template, and bug-enumerate note are in `references/lan
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

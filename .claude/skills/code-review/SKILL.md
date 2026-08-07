@@ -129,7 +129,7 @@ One-off violations need no capture: fix them and move on.
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

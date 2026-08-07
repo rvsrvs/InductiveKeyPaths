@@ -159,13 +159,9 @@ MAIN_TRANSCRIPT_SHORT="$MAIN_TRANSCRIPT_REL"
 # We do this ourselves (not via --since-minutes passthrough) so we can capture
 # per-file metrics for the rollup table.
 declare -a subagent_sessions # parallel arrays: one entry per discovered file
-subagent_sessions+=()
 declare -a subagent_peaks
-subagent_peaks+=()
 declare -a subagent_turns
-subagent_turns+=()
 declare -a subagent_verdicts_raw # raw SCRIPT-verdict pair output per session
-subagent_verdicts_raw+=()
 
 subagent_count=0
 
@@ -210,12 +206,10 @@ echo ""
 
 # Prepare combined rows as "peak TAB turns TAB session" for sorting
 declare -a combined_rows
-combined_rows+=()
-combined_rows+=("${MAIN_PEAK}	${MAIN_TURNS}	main (${MAIN_TRANSCRIPT_SHORT})")
+combined_rows=("${MAIN_PEAK}	${MAIN_TURNS}	main (${MAIN_TRANSCRIPT_SHORT})")
 
 # Collect main session SCRIPT verdicts for deduplication
 declare -A all_verdict_labels # label → verdict text (deduplicated)
-all_verdict_labels+=()
 
 _accumulate_verdicts() {
 	local pairs="$1"

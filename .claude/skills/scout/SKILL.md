@@ -104,7 +104,7 @@ Both scouts are embedded in their orchestrating skill. The brief format is defin
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

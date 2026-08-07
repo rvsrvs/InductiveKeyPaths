@@ -223,7 +223,7 @@ This skill does not replace `parallel-agents` (concurrent dispatch), `code-revie
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

@@ -111,7 +111,7 @@ review workflow above; it is advisory only and never blocks.
 
 ## Post-completion audit (optional)
 
-After this skill's workflow completes, run:
+After this skill completes, run:
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)

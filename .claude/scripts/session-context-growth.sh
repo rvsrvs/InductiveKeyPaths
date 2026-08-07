@@ -350,6 +350,7 @@ _analyse_transcript() {
 			"-------" "------------------------" "-------" "-------" "---------" "---------" "-----"
 
 		while IFS=$'\t' read -r tool size lines has_flow has_shebang is_sh_write lbl; do
+			local score verdict
 			score=$(_score "$size" "$lines" "$has_flow" "$has_shebang" "$is_sh_write")
 			verdict=$(_verdict "$score" "$tool" "$is_sh_write")
 			printf "| %5d | %-22s | %5d | %5d | %-7s | %-7s | %s\n" \
