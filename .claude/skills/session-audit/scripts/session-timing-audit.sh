@@ -1,8 +1,8 @@
 #!/opt/homebrew/bin/bash
 set -euo pipefail
-# when: during /session-audit Step 6 to extract per-invocation elapsed times for
+# when: during /session-audit Step 2 to extract per-invocation elapsed times for
 #       .claude/ script calls from the session transcript; surfaces unexpectedly slow
-#       scripts so the agent can flag them as candidates for optimisation
+#       scripts so the analysis agent can flag them as candidates for optimisation
 # usage: session-timing-audit.sh --transcript <session.jsonl>
 # approved: no
 #

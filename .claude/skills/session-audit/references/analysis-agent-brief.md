@@ -1,7 +1,7 @@
 # Analysis Agent Brief
 
-Paste this prompt verbatim into the Step 2 agent dispatch, substituting the bracketed
-placeholders with the actual output from Step 1.
+Paste this prompt verbatim into the Step 3 agent dispatch, substituting the bracketed
+placeholders with the actual output from Step 2.
 
 ---
 

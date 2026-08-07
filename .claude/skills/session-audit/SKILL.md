@@ -168,11 +168,11 @@ Present any findings as a `COULD_BE_SCRIPTED` table:
 
 If `COULD_BE_SCRIPTED=none`, skip this section.
 
-## Step 6 — Present full timing table (requires `--transcript`)
+## Step 7 — Present full timing table (requires `--transcript`)
 
 If `--transcript` was not supplied, skip this step.
 
-Present the full timing table collected in Step 2. The analysis agent (Step 3) already
+Present the full timing table collected in Step 2. The analysis agent dispatched in Step 3 already
 handled slow-script recommendations; this step gives the complete sorted table for
 reference. Note which scripts were flagged by the `SLOW_SCRIPTS` verdict and their
 category thresholds:
