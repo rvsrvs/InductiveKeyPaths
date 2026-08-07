@@ -15,7 +15,7 @@ Audits a session's skill and script usage to surface two categories of improveme
 1. **Skill gaps** — work that matched an existing skill's trigger but bypassed it, pointing to either a missed invocation or a description that needs sharpening so the skill surfaces more reliably in future sessions.
 2. **Script gaps** — recurring raw git/bash patterns that have a script equivalent in `.claude/scripts/` but were called directly, or patterns that recur enough to warrant a new script.
 
-Produces two prioritised finding tables and optional handoffs to `/script-extract` or `/skill-creator` for top candidates.
+Produces two prioritised finding tables, optional handoffs to `/script-extract` or `/skill-creator` for top candidates, and runs automated test verification of the detection scripts.
 
 ## Arguments
 
@@ -94,12 +94,11 @@ Capture the full output (AVAILABLE SKILLS, SCRIPTS IN INDEX, RECENT COMMITS, SKI
 Then capture the session's work surface — what files changed and what new tooling was created:
 
 ```bash
-echo "=== CHANGED .claude/ FILES ==="
-git diff --stat origin/master..HEAD
-git diff --name-only origin/master..HEAD | grep -E '\.(sh|js|md)$' | grep -E '\.claude/'
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-work-surface.sh"
 ```
 
-The second command shows new scripts and skill files added this session — these are evidence of patterns that were detected as missing during the session (a gap that was closed) and help the agent understand what was being done by hand before the script existed.
+The script prints a `=== CHANGED .claude/ FILES ===` section. New scripts and skill files it lists are evidence of patterns detected as missing during the session (gaps that were closed) and help the agent mark them as "closed this session" rather than open gaps.
 
 If `--transcript` was supplied, also run the timing audit now so the data is available to the analysis agent:
 
@@ -138,7 +137,7 @@ Apply only the top 1–2 items per session to keep the audit lightweight.
 
 Before closing the audit, run a deferred-work sweep: check whether any regression, out-of-scope issue, or non-obvious lesson surfaced during the session without a corresponding `/issue-create` or `/learning-capture` invocation. If yes, file them now — a regression recorded only in a test comment or TODO is not discoverable in future sessions.
 
-## Step 6 — COULD_BE_SCRIPTED detection + test verification (optional)
+## Step 6 — COULD_BE_SCRIPTED detection + test verification
 
 Scan for the LLM-as-script anti-pattern: agent dispatches in the session whose task is fully
 deterministic. Run the detection script and its test suite:
