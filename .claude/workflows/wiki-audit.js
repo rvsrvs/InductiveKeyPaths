@@ -175,6 +175,7 @@ if (!report) {
   return { status: 'SYNTHESIZE_ERROR', vault, verdicts: clean }
 }
 
+// Post-completion audit (optional): /opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains
 return {
   status: 'COMPLETE',
   vault,

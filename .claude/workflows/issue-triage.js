@@ -198,6 +198,7 @@ Return only the full Markdown as the "report" field.`,
   { label: 'synthesize', phase: 'Synthesize', schema: REPORT_SCHEMA }
 )
 
+// Post-completion audit (optional): /opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains
 return {
   report: synthesized ? synthesized.report : summaryLine,
   totalCount,

@@ -141,4 +141,5 @@ if (!synth) {
   return { verdict: hasMust ? 'Needs fixes' : 'Ready', findings: allFindings, target }
 }
 
+// Post-completion audit (optional): /opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains
 return { verdict: synth.verdict, findings: synth.findings, target }

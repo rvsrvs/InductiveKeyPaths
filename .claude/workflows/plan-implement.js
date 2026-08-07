@@ -338,6 +338,7 @@ for (const p of remaining) {
 }
 
 const lastPhase = remaining[remaining.length - 1]
+// Post-completion audit (optional): /opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains
 return {
   status: 'COMPLETE',
   completedPhases: remaining.map(p => p.id),

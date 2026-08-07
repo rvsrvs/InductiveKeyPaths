@@ -114,3 +114,15 @@ Do NOT edit any files.
 This skill does not replace the `phase-ledger` skill (progress tracking), the `code-review` skill (structured review), or the project's build command (authoritative build). It is a dispatch pattern — use it to run those tools on independent targets simultaneously.
 
 When the orchestrator needs to *distill* multiple large reference documents into a compact brief before dispatch — rather than distribute independent analysis — use the `scout` pattern instead. Scout is for information gathering; parallel-agents is for work distribution.
+
+## Post-completion audit (optional)
+
+After this skill completes, run:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+  --since-minutes 90 --sidechains
+```
+
+to audit spawned subagent contexts and surface scriptability candidates.

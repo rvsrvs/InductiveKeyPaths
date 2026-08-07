@@ -178,3 +178,15 @@ All N files across M targets: no violations found.
 - Test targets are reviewable by default. Test-specific rules (from `coding-standards` references `references/swift/testing/01-General.md` and `references/swift/testing/02-MacroTesting.md`) apply to test files at full effort.
 - Generated files (e.g. DocC output, `.build/`) are never in the Xcode project tree and are never listed by `XcodeGlob` — no explicit exclusion is needed.
 - If a target's source directory cannot be found, report it as a warning in the summary rather than silently skipping it.
+
+## Post-completion audit (optional)
+
+After this skill completes, run:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+  --since-minutes 90 --sidechains
+```
+
+to audit spawned subagent contexts and surface scriptability candidates.

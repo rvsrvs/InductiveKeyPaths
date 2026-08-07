@@ -220,3 +220,15 @@ Checkpoint left in place for resumption after fix.
 ## What this is not
 
 This skill does not replace `parallel-agents` (concurrent dispatch), `code-review` (structured review criteria), `coding-standards` (rule content), or the `scout` pattern (distilling multiple reference documents into a brief before dispatch). It is a sequential dispatch pattern — use it to apply those tools to a list of items one subagent at a time.
+
+## Post-completion audit (optional)
+
+After this skill completes, run:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+  --since-minutes 90 --sidechains
+```
+
+to audit spawned subagent contexts and surface scriptability candidates.

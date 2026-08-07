@@ -1,8 +1,8 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 50 bug(s) vs 44 schedulable plan file(s)).
-> Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
-> Do not whole-file-regenerate from an incomplete store.
+> Generated projection of every `kind:plan` git-bug — do not edit by hand.
+> Sorted by plan date, then landed version (pending last).
+> Whole store only: regenerate with `plan-project.sh index` (or `plan-index.sh` under a complete kind:plan graph).
 
 | Plan | Title | Version | Status | Tag |
 |---|---|---|---|---|
@@ -45,9 +45,30 @@
 | [2026-07-30-executable-discovery-optimization-index-and-surfacing](2026-07-30-executable-discovery-optimization-index-and-surfacing.md) | Executable Discovery-Optimization index & surfacing | 0.3.18 | complete | [0.3.18](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.18) |
 | [2026-07-30-plan-tracking-store-health-and-shell-safety-hardening](2026-07-30-plan-tracking-store-health-and-shell-safety-hardening.md) | Plan 2026-07-30 — Plan-tracking store health and shell-safety hardening | 0.3.19 | complete | [0.3.19](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.19) |
 | [2026-07-30-wiki-federation-split-design](2026-07-30-wiki-federation-split-design.md) | Wiki Federation Split Design | 0.3.21 | complete | [0.3.21](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.21) |
+| [2026-07-30-self-improving-discovery-optimization-for-ai-tooling](2026-07-30-self-improving-discovery-optimization-for-ai-tooling.md) | Self-Improving Discovery Optimization for AI Tooling | — (pending) | in-progress | — |
 | [2026-07-31-claude-md-context-rightsizing](2026-07-31-claude-md-context-rightsizing.md) | CLAUDE.md context rightsizing | 0.3.20 | complete | [0.3.20](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.20) |
-| 2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills | Forest-aware wiki-ingest hardening + kit half design scaffold | 0.3.22 | complete | [0.3.22](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.22) |
-| [2026-08-02-coding-standards-cains-rehome](2026-08-02-coding-standards-cains-rehome.md) | Coding Standards CAINS Rehome and Review Fixes | 0.3.29 | complete | [0.3.29](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.29) |
+| [2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills](2026-07-31-claude-kit-extraction-for-forest-aware-wiki-skills.md) | Forest-aware wiki-ingest hardening + kit half design scaffold | 0.3.22 | complete | [0.3.22](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.22) |
+| [2026-07-31-p0-p1-bug-backlog-plan-store-hygiene-borrowedwitness-ifconfig-doc-integrity-standards-index](2026-07-31-p0-p1-bug-backlog-plan-store-hygiene-borrowedwitness-ifconfig-doc-integrity-standards-index.md) | P0/P1 Bug Backlog: Plan-Store Hygiene, BorrowedWitness `#if`, Doc Integrity, Standards Index | 0.3.22 | complete | [0.3.22](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.22) |
+| [2026-07-31-claude-workflow-uplift-to-grok-workflows](2026-07-31-claude-workflow-uplift-to-grok-workflows.md) | Claude Workflow Uplift to Grok Workflows | 0.3.23 | complete | [0.3.23](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.23) |
+| [2026-07-31-forest-ingest-write-root-resolution](2026-07-31-forest-ingest-write-root-resolution.md) | Forest-ingest write-root resolution (no worktree vault clone) | 0.3.24 | complete | [0.3.24](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.24) |
+| [2026-08-02-land-path-bot-identity-cutover-honesty-and-store-reimport-tooling](2026-08-02-land-path-bot-identity-cutover-honesty-and-store-reimport-tooling.md) | Land-path bot identity, cutover honesty, and store reimport tooling | 0.3.25 | complete | [0.3.25](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.25) |
+| [2026-08-02-hard-gate-new-plans-into-git-bug-store](2026-08-02-hard-gate-new-plans-into-git-bug-store.md) | Hard-gate new plans into git-bug store | 0.3.26 | complete | [0.3.26](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.26) |
+| [2026-08-02-post-merge-router-and-worktree-recovery](2026-08-02-post-merge-router-and-worktree-recovery.md) | Post-merge router and worktree branch recovery | 0.3.27 | complete | [0.3.27](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.27) |
 | [2026-08-02-skill-quality-dimensions-and-review-tooling](2026-08-02-skill-quality-dimensions-and-review-tooling.md) | Skill Quality Dimensions and Review Tooling | 0.3.28 | complete | [0.3.28](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.28) |
-| [2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline](2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline.md) | Wiki as `wt/wiki` Orphan Branch with Archival Pipeline | 0.3.30 | active | — |
-| [2026-08-06-project-and-expert-skill-suite](2026-08-06-project-and-expert-skill-suite.md) | Project and Expert Skill Suite | — | active | — |
+| [2026-08-02-coding-standards-cains-rehome](2026-08-02-coding-standards-cains-rehome.md) | Coding Standards CAINS Rehome and Review Fixes | 0.3.29 | complete | [0.3.29](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.29) |
+| [2026-08-02-skip-index-fill-by-default](2026-08-02-skip-index-fill-by-default.md) | Skip plans/INDEX.md fill by default on land | 0.3.30 | complete | [0.3.30](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.30) |
+| [2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit](2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit.md) | Plan 2026-08-02 — git-bug CS performance analysis and store-access audit | 0.3.31 | complete | [0.3.31](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.31) |
+| [2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification](2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification.md) | @GADT Macro Completion: `.copyable` Witness + Borrowed Peel Unification | 0.3.35 | complete | [0.3.35](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.35) |
+| [2026-08-02-embedded-swift-gadt-smoke-standalone-build-script](2026-08-02-embedded-swift-gadt-smoke-standalone-build-script.md) | Embedded-Swift GADT Smoke: Standalone Build Script | — (pending) | in-progress | — |
+| [2026-08-02-skill-meta-coalescence-hub-package-and-thin-leaves](2026-08-02-skill-meta-coalescence-hub-package-and-thin-leaves.md) | Skill-meta coalescence: hub package and thin leaves | — (pending) | in-progress | — |
+| [2026-08-03-git-bug-import-batching-and-issue-skill-foundation](2026-08-03-git-bug-import-batching-and-issue-skill-foundation.md) | git-bug Import Batching and Issue Skill Foundation | 0.3.36 | complete | [0.3.36](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.36) |
+| [2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline](2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline.md) | Wiki as `wt/wiki` Orphan Branch with Archival Pipeline | 0.3.44 | complete | [0.3.44](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.44) |
+| [2026-08-04-skill-review-criteria-split-design](2026-08-04-skill-review-criteria-split-design.md) | skill-review criteria split: design | 0.3.36 | complete | [0.3.36](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.36) |
+| [2026-08-04-readme-as-project-hub](2026-08-04-readme-as-project-hub.md) | README as Project Hub | 0.3.39 | complete | [0.3.39](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.39) |
+| [2026-08-06-session-refine-skill](2026-08-06-session-refine-skill.md) | session-refine skill | 0.3.46 | complete | [0.3.46](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.46) |
+| [2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer](2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.md) | skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer | 0.3.47 | complete | [0.3.47](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.47) |
+| [2026-08-06-project-and-expert-skill-suite](2026-08-06-project-and-expert-skill-suite.md) | Project and Expert Skill Suite | 0.3.48 | complete | [0.3.48](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.48) |
+| [2026-08-06-tooling-and-skill-workflow-quality-patch-sweep](2026-08-06-tooling-and-skill-workflow-quality-patch-sweep.md) | Tooling and Skill/Workflow Quality Patch Sweep | 0.3.50 | complete | [0.3.50](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.3.50) |
+| [2026-08-06-session-refine-skill](2026-08-06-session-refine-skill.md) | session-refine skill | — (pending) | in-progress | — |
+| [2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer](2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.md) | skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer | — (pending) | in-progress | — |
+| [2026-08-07-subagent-session-audit](2026-08-07-subagent-session-audit.md) | Subagent Session Audit | — (pending) | in-progress | — |
