@@ -5,29 +5,44 @@ BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening, Phase 2;
 # bug aaf8251, Decision Log D3/D6).
 #
-# Every case runs against a HERMETIC git-bug repo with a `git` PATH shim whose
-# `push`/`fetch` are local no-ops (no network), exactly as plan-bug.bats and
-# plan-bug-backfill-close.bats do. The suite skips cleanly without git-bug.
+# Two fixture approaches:
 #
-# Coverage (Phase 2 Step 5):
-#   - every seeded bug is enumerated from refs (no dependence on the bleve index);
-#   - --kind bug excludes a seeded kind:plan bug (and vice versa) — the D6 contract;
-#   - --label further restricts to bugs carrying the exact label;
-#   - a seeded kindless bug is flagged under --strict (and exit 2), silent otherwise;
-#   - a dual-kind bug is flagged under --strict;
-#   - runs under the store lock without deadlock.
+#   1. setup_repo / teardown_repo (git-bug fixtures) — the original hermetic
+#      suite.  Tests in this group are guarded by `gitbug_available || skip`.
+#
+#   2. setup_raw_repo / teardown_raw_repo (pure git fixtures) — no git-bug
+#      process at all; creates refs/bugs/* and ops blobs directly via
+#      git hash-object + git commit-tree + git update-ref.  Used for --status
+#      tests, UTF-8 regression, and deep-chain reconstruction.  These tests run
+#      even without git-bug installed.
+#
+# Coverage:
+#   Argument/help guards (no repo needed)
+#   Enumeration basics (git-bug fixture)
+#   Kind filter / delineation contract D6 (git-bug fixture)
+#   Label filter (git-bug fixture)
+#   Status filter --status open|closed|all (raw fixture)
+#   TSV format, field correctness (raw fixture)
+#   UTF-8 multi-byte in title (raw fixture)
+#   Multi-commit chain reconstruction (raw fixture)
+#   Strict delineation violations (git-bug fixture + raw fixture)
+#   Performance gate: live store completes in < 8 s (real repo)
 
 setup() {
     ROOT="$(git rev-parse --show-toplevel)"
     ENUM="$ROOT/.claude/scripts/plan-bug-enumerate.sh"
 }
 
+# ---------------------------------------------------------------------------
+# git-bug fixture helpers (require git-bug to be installed)
+# ---------------------------------------------------------------------------
+
 gitbug_available() {
     command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
 }
 
-# A hermetic repo with a configured git-bug user and a `git` shim on PATH whose
-# `push`/`fetch` are local no-ops. Forwards every other subcommand to the real git.
+# Hermetic repo with a configured git-bug user and a PATH git shim whose
+# push/fetch are local no-ops.
 setup_repo() {
     TMP="$(mktemp -d)"
     OLD_PWD="$PWD"
@@ -60,7 +75,7 @@ teardown_repo() {
     unset TMP OLD_PWD OLD_PATH REAL_GIT
 }
 
-# new_bug <title> [label...] — create a bug and stamp the given labels; echo id.
+# new_bug <title> [label...] — create a bug via git-bug, echo its short id.
 new_bug() {
     local title="$1"
     shift
@@ -71,8 +86,105 @@ new_bug() {
     printf '%s' "$id"
 }
 
+# ---------------------------------------------------------------------------
+# Raw git fixture helpers (no git-bug; create ops blobs directly)
+# ---------------------------------------------------------------------------
+
+setup_raw_repo() {
+    RAW_TMP="$(mktemp -d)"
+    _RAW_OLD_PWD="$PWD"
+    _RAW_REAL_GIT="$(command -v git)"
+    "$_RAW_REAL_GIT" -C "$RAW_TMP" init -q
+    "$_RAW_REAL_GIT" -C "$RAW_TMP" config user.email t@t.local
+    "$_RAW_REAL_GIT" -C "$RAW_TMP" config user.name "Test Suite"
+    "$_RAW_REAL_GIT" -C "$RAW_TMP" config commit.gpgsign false
+    "$_RAW_REAL_GIT" -C "$RAW_TMP" commit -q --allow-empty -m init
+    cd "$RAW_TMP" || return 1
+}
+
+teardown_raw_repo() {
+    cd "$_RAW_OLD_PWD" || return 1
+    rm -rf "$RAW_TMP"
+    unset RAW_TMP _RAW_OLD_PWD _RAW_REAL_GIT
+}
+
+# _raw_author — minimal author JSON used by all raw ops blobs
+_raw_author='{"id":"test-id","human_id":"test","name":"Test","login":"test","avatar_url":""}'
+
+# make_bug_ref <bug_id> <title> [label...]
+# Creates a refs/bugs/<bug_id> entry in the current raw repo.
+# Chain: root CreateOp commit; optional second commit with SetLabelOp.
+make_bug_ref() {
+    local bug_id="$1" title="$2"
+    shift 2
+    local -a labels=("$@")
+
+    # Escape double quotes in title for JSON
+    local jtitle="${title//\"/\\\"}"
+
+    local create_blob
+    create_blob=$(printf '{"author":%s,"ops":[{"type":1,"timestamp":1700000000,"nonce":"dA==","title":"%s","message":"","files":null}]}' \
+        "$_raw_author" "$jtitle")
+    local c_sha
+    c_sha=$(printf '%s' "$create_blob" | git hash-object --stdin -w)
+
+    local tree1
+    tree1=$(printf '100644 blob %s\tops\n' "$c_sha" | git mktree)
+    local commit1
+    commit1=$(GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
+        GIT_AUTHOR_DATE='1700000000 +0000' GIT_COMMITTER_DATE='1700000000 +0000' \
+        git commit-tree "$tree1" -m 'CreateOp')
+
+    local head="$commit1"
+
+    if (( ${#labels[@]} > 0 )); then
+        local labels_json
+        labels_json=$(printf '"%s",' "${labels[@]}")
+        labels_json="[${labels_json%,}]"
+
+        local label_blob
+        label_blob=$(printf '{"author":%s,"ops":[{"type":5,"timestamp":1700000001,"added":%s,"removed":[]}]}' \
+            "$_raw_author" "$labels_json")
+        local l_sha
+        l_sha=$(printf '%s' "$label_blob" | git hash-object --stdin -w)
+
+        local tree2
+        tree2=$(printf '100644 blob %s\tops\n' "$l_sha" | git mktree)
+        local commit2
+        commit2=$(GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
+            GIT_AUTHOR_DATE='1700000001 +0000' GIT_COMMITTER_DATE='1700000001 +0000' \
+            git commit-tree "$tree2" -p "$commit1" -m 'SetLabelOp')
+        head="$commit2"
+    fi
+
+    git update-ref "refs/bugs/$bug_id" "$head"
+}
+
+# close_bug_ref <bug_id>
+# Appends a SetStatusOp (status=2/closed) commit to an existing raw bug ref.
+close_bug_ref() {
+    local bug_id="$1"
+    local current_head
+    current_head=$(git rev-parse "refs/bugs/$bug_id")
+
+    local status_blob
+    status_blob=$(printf '{"author":%s,"ops":[{"type":3,"timestamp":1700000002,"nonce":"cw==","status":2}]}' \
+        "$_raw_author")
+    local s_sha
+    s_sha=$(printf '%s' "$status_blob" | git hash-object --stdin -w)
+
+    local tree
+    tree=$(printf '100644 blob %s\tops\n' "$s_sha" | git mktree)
+    local close_commit
+    close_commit=$(GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
+        GIT_AUTHOR_DATE='1700000002 +0000' GIT_COMMITTER_DATE='1700000002 +0000' \
+        git commit-tree "$tree" -p "$current_head" -m 'SetStatusOp closed')
+
+    git update-ref "refs/bugs/$bug_id" "$close_commit"
+}
+
 # =========================================================================
-# Argument / help guards (no git-bug needed)
+# Argument / help guards (no repo needed)
 # =========================================================================
 
 @test "enumerate: unknown argument → exit 1" {
@@ -85,13 +197,199 @@ new_bug() {
     [ "$status" -eq 1 ]
 }
 
-@test "enumerate: --help → usage, exit 1" {
-    run "$BREW_BASH" "$ENUM" --help
+@test "enumerate: bad --status → exit 1" {
+    run "$BREW_BASH" "$ENUM" --status maybe
     [ "$status" -eq 1 ]
 }
 
+@test "enumerate: --help → usage, exit 1" {
+    run "$BREW_BASH" "$ENUM" --help
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--status"* ]]
+}
+
 # =========================================================================
-# Enumeration behaviour against a hermetic store
+# Empty store (raw fixture — no git-bug needed)
+# =========================================================================
+
+@test "enumerate: empty store → exit 0, no output" {
+    setup_raw_repo
+    run "$BREW_BASH" "$ENUM"
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+# =========================================================================
+# TSV format and field correctness (raw fixture)
+# =========================================================================
+
+@test "enumerate: output is tab-separated, 4 columns" {
+    setup_raw_repo
+    local id="aaaa$(printf '%060d' 1)"
+    make_bug_ref "$id" "A test bug title" kind:bug
+    run "$BREW_BASH" "$ENUM" --kind bug
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    local col1 col2 col3 col4
+    col1=$(printf '%s' "$output" | cut -f1)
+    col2=$(printf '%s' "$output" | cut -f2)
+    col3=$(printf '%s' "$output" | cut -f3)
+    col4=$(printf '%s' "$output" | cut -f4)
+    [ "$col1" = "$id" ]
+    [ "$col2" = "open" ]
+    [[ "$col3" == *"kind:bug"* ]]
+    [ "$col4" = "A test bug title" ]
+}
+
+@test "enumerate: open bug has status=open in column 2" {
+    setup_raw_repo
+    local id="bbbb$(printf '%060d' 1)"
+    make_bug_ref "$id" "open entry" kind:bug
+    run "$BREW_BASH" "$ENUM" --kind bug
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s' "$output" | cut -f2)" = "open" ]
+}
+
+@test "enumerate: labels are comma-joined and sorted in column 3" {
+    setup_raw_repo
+    local id="cccc$(printf '%060d' 1)"
+    make_bug_ref "$id" "labelled bug" kind:bug priority:high deferred
+    run "$BREW_BASH" "$ENUM" --kind bug
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    local labels
+    labels=$(printf '%s' "$output" | cut -f3)
+    # Labels should be sorted; deferred < kind:bug < priority:high alphabetically
+    [ "$labels" = "deferred,kind:bug,priority:high" ]
+}
+
+# =========================================================================
+# Status filter (raw fixture — no git-bug needed)
+# =========================================================================
+
+@test "enumerate: --status open (default) excludes closed bugs" {
+    setup_raw_repo
+    local open_id="dddd$(printf '%060d' 1)"
+    local closed_id="dddd$(printf '%060d' 2)"
+    make_bug_ref "$open_id"   "open bug"   kind:bug
+    make_bug_ref "$closed_id" "closed bug" kind:bug
+    close_bug_ref "$closed_id"
+    run "$BREW_BASH" "$ENUM" --kind bug
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"$open_id"* ]]
+    [[ "$output" != *"$closed_id"* ]]
+}
+
+@test "enumerate: --status open explicitly is same as default" {
+    setup_raw_repo
+    local open_id="eeee$(printf '%060d' 1)"
+    local closed_id="eeee$(printf '%060d' 2)"
+    make_bug_ref "$open_id"   "open bug"   kind:bug
+    make_bug_ref "$closed_id" "closed bug" kind:bug
+    close_bug_ref "$closed_id"
+    run "$BREW_BASH" "$ENUM" --kind bug --status open
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"$open_id"* ]]
+    [[ "$output" != *"$closed_id"* ]]
+}
+
+@test "enumerate: --status closed shows only closed bugs" {
+    setup_raw_repo
+    local open_id="ffff$(printf '%060d' 1)"
+    local closed_id="ffff$(printf '%060d' 2)"
+    make_bug_ref "$open_id"   "open bug"   kind:bug
+    make_bug_ref "$closed_id" "closed bug" kind:bug
+    close_bug_ref "$closed_id"
+    run "$BREW_BASH" "$ENUM" --kind bug --status closed
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"$open_id"* ]]
+    [[ "$output" == *"$closed_id"* ]]
+    [ "$(printf '%s' "$output" | cut -f2)" = "closed" ]
+}
+
+@test "enumerate: --status all includes both open and closed bugs" {
+    setup_raw_repo
+    local open_id="gggg$(printf '%060d' 1)"
+    local closed_id="gggg$(printf '%060d' 2)"
+    make_bug_ref "$open_id"   "open bug"   kind:bug
+    make_bug_ref "$closed_id" "closed bug" kind:bug
+    close_bug_ref "$closed_id"
+    run "$BREW_BASH" "$ENUM" --kind bug --status all
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"$open_id"* ]]
+    [[ "$output" == *"$closed_id"* ]]
+    [ "$(printf '%s\n' "$output" | wc -l | tr -d ' ')" -eq 2 ]
+}
+
+@test "enumerate: --status all with no --kind returns plans and bugs" {
+    setup_raw_repo
+    local bug_id="hhhh$(printf '%060d' 1)"
+    local plan_id="hhhh$(printf '%060d' 2)"
+    make_bug_ref "$bug_id"  "a bug"  kind:bug
+    make_bug_ref "$plan_id" "a plan" kind:plan
+    run "$BREW_BASH" "$ENUM" --status all
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"$bug_id"* ]]
+    [[ "$output" == *"$plan_id"* ]]
+}
+
+# =========================================================================
+# UTF-8 multi-byte title (raw fixture)
+# =========================================================================
+
+@test "enumerate: multi-byte UTF-8 in title does not corrupt output" {
+    # Em dash (U+2014, 3 bytes) and other non-ASCII in title
+    setup_raw_repo
+    local id="utf8$(printf '%060d' 1)"
+    make_bug_ref "$id" "result — summarize (naïve approach)" kind:bug
+    run "$BREW_BASH" "$ENUM" --kind bug
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s\n' "$output" | wc -l | tr -d ' ')" -eq 1 ]
+    local title
+    title=$(printf '%s' "$output" | cut -f4)
+    [ "$title" = "result — summarize (naïve approach)" ]
+}
+
+# =========================================================================
+# Multi-commit chain reconstruction (raw fixture)
+# =========================================================================
+
+@test "enumerate: closed status from a 3-commit chain is reconstructed correctly" {
+    # Chain: CreateOp → SetLabelOp → SetStatusOp(closed)
+    setup_raw_repo
+    local id="deep$(printf '%060d' 1)"
+    make_bug_ref "$id" "deep chain bug" kind:bug
+    close_bug_ref "$id"
+    # Default (--status open) should NOT show it
+    run "$BREW_BASH" "$ENUM" --kind bug
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "enumerate: label from second commit survives into final label set" {
+    setup_raw_repo
+    local id="lbl0$(printf '%060d' 1)"
+    make_bug_ref "$id" "labelled later" kind:bug priority:med
+    run "$BREW_BASH" "$ENUM" --kind bug
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    local labels
+    labels=$(printf '%s' "$output" | cut -f3)
+    [[ "$labels" == *"kind:bug"* ]]
+    [[ "$labels" == *"priority:med"* ]]
+}
+
+# =========================================================================
+# Kind filter / delineation contract D6 (git-bug fixture)
 # =========================================================================
 
 @test "enumerate lists every seeded bug from refs" {
@@ -130,6 +428,10 @@ new_bug() {
     [[ "$output" != *"$b"* ]]
 }
 
+# =========================================================================
+# Label filter (git-bug fixture)
+# =========================================================================
+
 @test "enumerate --label restricts to bugs carrying the exact label" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
@@ -142,16 +444,32 @@ new_bug() {
     [[ "$output" != *"$open"* ]]
 }
 
+# Label filter + status filter combined (raw fixture)
+@test "enumerate: --label and --status together narrow correctly" {
+    setup_raw_repo
+    local id1="lbls$(printf '%060d' 1)"
+    local id2="lbls$(printf '%060d' 2)"
+    make_bug_ref "$id1" "high open" kind:bug priority:high
+    make_bug_ref "$id2" "high closed" kind:bug priority:high
+    close_bug_ref "$id2"
+    run "$BREW_BASH" "$ENUM" --kind bug --label priority:high --status open
+    teardown_raw_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"$id1"* ]]
+    [[ "$output" != *"$id2"* ]]
+}
+
+# =========================================================================
+# TSV format via git-bug fixture
+# =========================================================================
+
 @test "enumerate emits a stable TSV: id, status, labels-csv, title" {
     gitbug_available || skip "git-bug not installed"
     setup_repo
-    # `git bug bug new` returns the SHORT id; enumerate emits the full ref id, which
-    # begins with the short id — so the id column is asserted by prefix.
     short="$(new_bug "plan title" kind:plan slug:2026-07-30-y)"
     run "$BREW_BASH" "$ENUM" --kind plan
     teardown_repo
     [ "$status" -eq 0 ]
-    # One row, tab-delimited: <id>\t<status>\t<labels>\t<title>
     line="$output"
     col1="$(printf '%s' "$line" | cut -f1)"
     col2="$(printf '%s' "$line" | cut -f2)"
@@ -159,13 +477,12 @@ new_bug() {
     [[ "$col1" == "$short"* ]]
     [ "$col2" = "open" ]
     [ "$col4" = "plan title" ]
-    # labels column (col3) carries both discriminator and slug, comma-joined.
     [[ "$(printf '%s' "$line" | cut -f3)" == *"kind:plan"* ]]
     [[ "$(printf '%s' "$line" | cut -f3)" == *"slug:2026-07-30-y"* ]]
 }
 
 # =========================================================================
-# Delineation violations under --strict (D6)
+# Delineation violations under --strict
 # =========================================================================
 
 @test "enumerate --strict flags a kindless bug and exits 2" {
@@ -198,7 +515,6 @@ new_bug() {
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" != *"DELINEATION-VIOLATION"* ]]
-    # The kindless bug is still enumerated (it just carries no kind filter).
     [[ "$output" == *"$kindless"* ]]
 }
 
@@ -211,4 +527,30 @@ new_bug() {
     teardown_repo
     [ "$status" -eq 0 ]
     [[ "$output" != *"DELINEATION-VIOLATION"* ]]
+}
+
+# Strict + raw fixture (kindless in raw store)
+@test "enumerate --strict flags kindless raw-fixture bug, exits 2" {
+    setup_raw_repo
+    local id="kndl$(printf '%060d' 1)"
+    make_bug_ref "$id" "no kind label"   # no label args → no kind:
+    run "$BREW_BASH" "$ENUM" --strict
+    teardown_raw_repo
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"DELINEATION-VIOLATION=${id}"* ]]
+    [[ "$output" == *"no kind: discriminator"* ]]
+}
+
+# =========================================================================
+# Performance gate (live repo — not a fixture)
+# =========================================================================
+
+@test "enumerate --kind bug completes in < 8 seconds on live store" {
+    # Runs against the actual project repo's bug store.
+    git for-each-ref --format='x' 'refs/bugs/*' | grep -q . || skip "empty bug store"
+    local start_s=$SECONDS
+    run "$BREW_BASH" "$ENUM" --kind bug
+    local elapsed=$(( SECONDS - start_s ))
+    [ "$status" -eq 0 ]
+    (( elapsed < 8 )) || { echo "SLOW: took ${elapsed}s (limit 8s)"; false; }
 }
