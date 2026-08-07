@@ -3,6 +3,8 @@ flowchart LR
     issue-create["Issue Create"]:::util
     issue-review["Issue Review"]:::util
 
+    issue-create --> issue-review
+    issue-create --> issue-triage
     issue-triage --> issue-create
     issue-triage --> issue-review
 
