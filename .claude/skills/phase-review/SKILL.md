@@ -129,3 +129,15 @@ FAIL, not silence. See `coding-standards` → `references/workflow/01-WorkflowRo
 ## Extensibility note
 
 The check list is a living catalogue. New checks receive the next sequential number and are appended to the end of the check list.
+
+## Post-completion audit (optional)
+
+After this skill's workflow completes, run:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+  --since-minutes 90 --sidechains
+```
+
+to audit spawned subagent contexts and surface scriptability candidates.

@@ -126,3 +126,15 @@ If a violation found here repeats one already corrected in an earlier review or
 session, capture the underlying rule with `/learning-capture` so it stops
 recurring — a repeated violation is a missing standing rule, not just a bug.
 One-off violations need no capture: fix them and move on.
+
+## Post-completion audit (optional)
+
+After this skill's workflow completes, run:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+  --since-minutes 90 --sidechains
+```
+
+to audit spawned subagent contexts and surface scriptability candidates.

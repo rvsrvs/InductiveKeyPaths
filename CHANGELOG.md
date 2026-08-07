@@ -1,5 +1,93 @@
 # Changelog
 
+## [Plan 2026-08-07-subagent-session-audit — Phase commit-and-tag] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-subagent-session-audit (Subagent Session Audit).
+**Phase goal:** Create the plan-final commit on wt/slot3, naming the plan label and release kind. No new file changes — all deliverables landed in Phases 0–6.
+
+### Process
+
+- Final commit for plan `2026-08-07-subagent-session-audit`; release kind: patch (version assigned at land).
+- Working tree confirmed clean; no release tag created on this branch (assigned at maintainer merge).
+
+### Build
+
+- Bash/Markdown-only plan; no Swift sources modified.
+
+---
+
+## [Plan 2026-08-07-subagent-session-audit — Phase changelog] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-subagent-session-audit (Subagent Session Audit).
+**Phase goal:** Record what this plan delivered in CHANGELOG.md and confirm the script discovery index is current.
+
+### Added
+
+- `CHANGELOG.md` — this entry; records all deliverables from the subagent-session-audit plan.
+- `.claude/scripts/session-context-growth.sh` — `--sidechains` flag (sidechain subagent analysis grouped by contiguous blocks) and `--since-minutes N` flag (workflow-session JSONL discovery by mtime).
+- `.claude/scripts/session-subagent-audit.sh` — aggregation wrapper; runs main-session and peer-JSONL analysis, emits ranked rollup of peak context and SCRIPT-verdict calls across all subagent populations.
+- `session-audit` SKILL.md Step 0b — optional post-workflow subagent audit step using the new wrapper.
+- Post-hoc audit notes added to all agent-dispatching skills and workflow JS files.
+
+### Build
+
+- Markdown-only phase; no Swift sources modified. `build-executable-index.sh` confirmed INDEX.md current (no diff). markdownlint gate passes.
+
+---
+
+## [Plan 2026-08-07-subagent-session-audit — Phase 2] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-subagent-session-audit (Subagent Session Audit).
+**Phase goal:** Create `session-subagent-audit.sh` — an aggregation script that runs `session-context-growth.sh` across the main session and all discovered workflow-session files, then emits a ranked rollup table and deduplicated SCRIPT-verdict report.
+
+### Added
+
+- `.claude/scripts/session-subagent-audit.sh` — new script with `--since-minutes N` (default 90), `--sidechains`, `--top N` (default 10), `--verbose`, and `--transcript <path>` flags; runs main-session analysis, discovers sibling JSONL files by mtime, emits `=== SUBAGENT ROLLUP ===` table ranked by peak context, and lists top SCRIPT-verdict calls (score ≥ 8) deduplicated by label.
+- `.claude/scripts/INDEX.md` — regenerated via `build-executable-index.sh` to include new script entry.
+
+### Build
+
+- Bash-only phase; no Swift sources modified. shellcheck 0 violations, shfmt diff clean, check-scripting-language-policy.sh passes. Smoke-test renders rollup table and verdict section correctly.
+
+---
+
+## [Plan 2026-08-07-subagent-session-audit — Phase 1] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-subagent-session-audit (Subagent Session Audit).
+**Phase goal:** Add `--sidechains` and `--since-minutes N` flags to session-context-growth.sh so it can analyse Agent-tool sidechain populations and discover workflow-spawned JSONL files.
+
+### Changed
+
+- `.claude/scripts/session-context-growth.sh` — added `--sidechains` flag (groups isSidechain assistant messages into contiguous blocks and emits per-block context/tool analysis) and `--since-minutes N` flag (discovers and analyses peer JSONL files by mtime cutoff); refactored existing analysis into `_analyse_transcript` helper to enable re-use; updated `# when:` and `# usage:` header comments
+- `.claude/scripts/INDEX.md` — regenerated via build-executable-index.sh to reflect updated script header
+
+### Build
+
+- Bash-only phase; no Swift sources modified. shellcheck 0 violations, shfmt diff clean, check-scripting-language-policy.sh passes. Smoke-test with `--sidechains` and `--since-minutes 60` both produce correct output.
+
+---
+
+## [Plan 2026-08-07-subagent-session-audit — Phase 0] — 2026-08-07
+
+### Context
+
+**Plan series:** Plan 2026-08-07-subagent-session-audit (Subagent Session Audit).
+**Phase goal:** Confirm the foundation commit (36592036) is the baseline and the working tree is clean before Phase 1.
+
+### Build
+
+- Housekeeping-only phase; no files added or modified. Working tree confirmed clean, branch rebased onto origin/master, and baseline commit 36592036 verified in log.
+
+---
+
 ## [Plan 2026-08-06-tooling-and-skill-workflow-quality-patch-sweep — Phase 9] — 2026-08-06
 
 ### Context

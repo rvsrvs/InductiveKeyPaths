@@ -98,3 +98,15 @@ A route helper that fails any of these is a `workflow-review` **Should fix**.
   decision function (a `route_after_*`-shaped function): run its route-contract fixture.
 - `workflow-review` applies the JS route rubric above to every route helper in a reviewed
   `.claude/workflows/*.js`.
+
+## Post-completion audit (optional)
+
+After this skill's workflow completes, run:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+  --since-minutes 90 --sidechains
+```
+
+to audit spawned subagent contexts and surface scriptability candidates.

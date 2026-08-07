@@ -25,7 +25,61 @@ Produces two prioritised finding tables and optional handoffs to `/script-extrac
 
 - `--since <ref>` — scope the git log to this ref (default: branch divergence from `origin/master`).
 
-## Step 1 — Gather the inventory
+## Step 0 — Measure context growth
+
+Run the context-growth script to capture per-turn context size for this session:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-context-growth.sh"
+```
+
+The script reports four things:
+
+1. **Header** — `Human turns` (user messages typed), `Perm escalations` (mode transitions away from `default`, e.g. to `acceptEdits` / `bypassPermissions`), and context threshold.
+2. **Per-turn table** — `Context`, `Delta`, `Input`, `Cached`, `Output`, `Flag` for every assistant turn.
+3. **Summary** — peak/final context, VERDICT (`OK` / `WARN` / `DANGER`).
+4. **Tool-call size histogram** — per-tool counts in four size buckets (`<100`, `100-499`, `500-1999`, `2000+` chars).
+5. **Scriptability scoring** — for every call ≥ 2000 chars: a 0–10 score (size + line count + control-flow keywords + shebang + `.sh`-file signals) and a three-way verdict:
+   - `SCRIPT` (8+) — strong `/script-extract` candidate; act on it
+   - `REVIEW` (5–7) — worth a manual look; extract if it recurs
+   - `SKIP` (<5) — ad-hoc, not worth extracting
+
+Capture the full output. If the verdict is `DANGER` (peak > 180k) or `WARN` (peak > 100k), note this in the Step 4 findings and recommend workflow decomposition for the heaviest phases. For any `SCRIPT` verdict from the scriptability table, invoke `/script-extract` with that call as input before closing the audit.
+
+## Step 1 — Subagent audit (optional, post-workflow)
+
+After any workflow-driven skill (`plan-implement`, `skill-review`, `wiki-audit`, `verify`, etc.)
+has completed, run the subagent audit to measure context growth and scriptability across every
+agent the workflow spawned:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+  --since-minutes 90 --sidechains
+```
+
+This step covers two populations:
+
+- **Population 1 — Sidechains:** Agent-tool spawns that ran inside the same JSONL transcript
+  as the orchestrating session. These appear as nested sub-conversations branching off the main
+  thread and are grouped by chain in the rollup table.
+- **Population 2 — Workflow sessions:** Separate JSONL transcript files created in the project
+  directory within the last N minutes (controlled by `--since-minutes`). Each file represents
+  an independent session spawned by the workflow orchestrator.
+
+Acting on the rollup output:
+
+- Any subagent row with a `SCRIPT` verdict (scriptability score ≥ 8) is a `/script-extract`
+  candidate. Invoke `/script-extract` with the call text as input before closing the audit —
+  the same threshold as Step 0 applies here.
+- A subagent whose peak context exceeds 100 k tokens is a decomposition signal: either the
+  subagent's dispatch prompt should be narrowed, or its inputs should be pre-filtered before
+  dispatch (e.g. strip irrelevant file sections, cap history passed in).
+
+Skip this step for interactive single-skill sessions where no workflow orchestrator was involved.
+
+## Step 2 — Gather the inventory
 
 Run the deterministic inventory script:
 
@@ -46,19 +100,19 @@ git diff --name-only origin/master..HEAD | grep -E '\.(sh|js|md)$' | grep -E '\.
 
 The second command shows new scripts and skill files added this session — these are evidence of patterns that were detected as missing during the session (a gap that was closed) and help the agent understand what was being done by hand before the script existed.
 
-## Step 2 — Dispatch the analysis agent
+## Step 3 — Dispatch the analysis agent
 
-Dispatch a fresh-context agent with the inventory output and work surface from Step 1.
+Dispatch a fresh-context agent with the inventory output and work surface from Step 2.
 Use the prompt template in `references/analysis-agent-brief.md`, substituting the two
-bracketed placeholders with the actual output from Step 1.
+bracketed placeholders with the actual output from Step 2.
 
-## Step 3 — Report findings
+## Step 4 — Report findings
 
 Present the agent's output as two tables followed by its top recommendations.
 
 If both tables are empty: "No gaps found — session skill and script usage appears appropriate."
 
-## Step 4 — Act on top recommendations (optional)
+## Step 5 — Act on top recommendations (optional)
 
 For each confirmed gap the agent flags as high-value:
 
@@ -73,7 +127,7 @@ Apply only the top 1–2 items per session to keep the audit lightweight.
 
 Before closing the audit, run a deferred-work sweep: check whether any regression, out-of-scope issue, or non-obvious lesson surfaced during the session without a corresponding `/issue-create` or `/learning-capture` invocation. If yes, file them now — a regression recorded only in a test comment or TODO is not discoverable in future sessions.
 
-## Step 5 — COULD_BE_SCRIPTED detection + test verification (optional)
+## Step 6 — COULD_BE_SCRIPTED detection + test verification (optional)
 
 Scan for the LLM-as-script anti-pattern: agent dispatches in the session whose task is fully
 deterministic. Run the detection script and its test suite:

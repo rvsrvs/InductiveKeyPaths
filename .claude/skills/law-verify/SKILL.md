@@ -60,3 +60,15 @@ Use the Agent tool with this prompt, substituting `<LAWS_FILE>` with the selecte
 > `references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4).
 
 Report the agent's verdict to the user.
+
+## Post-completion audit (optional)
+
+After this skill's workflow completes, run:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+  --since-minutes 90 --sidechains
+```
+
+to audit spawned subagent contexts and surface scriptability candidates.
