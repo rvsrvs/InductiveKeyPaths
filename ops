@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786196780,"nonce":"bzLHwMbf7c0toNiaBAriAEXLiu0=","message":"Fixed: check-wiki-health.sh added to .claude/scripts/ and wired into verify skill pre-flight. Verifies wiki worktree presence, branch, and non-empty content.","files":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786197008,"nonce":"GLVTuloUoA94z2efIz+2rB/j2GY=","status":2}]}
