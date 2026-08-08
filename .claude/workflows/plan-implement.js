@@ -103,7 +103,7 @@ async function stopWithTriage(phaseId, findings, handoff) {
     `cat > "$HF" <<'PLAN_IMPLEMENT_HANDOFF_EOF'\n` +
     `${handoff}\n` +
     `PLAN_IMPLEMENT_HANDOFF_EOF\n` +
-    `bash "$REPO/.claude/scripts/plan-stop-triage.sh" --plan '${args.plan}' --phase '${phaseId}' --class '${stopClass}' --handoff-file "$HF"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-stop-triage.sh" --plan '${args.plan}' --phase '${phaseId}' --class '${stopClass}' --handoff-file "$HF"\n` +
     `rm -f "$HF"\n` +
     `The script files exactly one kind:bug on a new stop-cause (prints FILED=<id>) or none on a duplicate signature (prints DEDUP=<id>). Report the FILED=/DEDUP= line. Do not file any bug yourself.`,
     { label: `triage:${phaseId}`, phase: 'Review' }
@@ -130,7 +130,7 @@ phase('Discover')
 // loudly here as DISCOVER_ERROR rather than being masked downstream.
 const resolved = await agent(
   `Run this exactly and report ONLY the raw stdout, nothing else:\n` +
-  `REPO="$(git rev-parse --show-toplevel)"; bash "$REPO/.claude/scripts/parse-plan-id.sh" '${args.plan}' | sed -n 's/^PLAN_FILE=//p'\n` +
+  `REPO="$(git rev-parse --show-toplevel)"; /opt/homebrew/bin/bash "$REPO/.claude/scripts/parse-plan-id.sh" '${args.plan}' | sed -n 's/^PLAN_FILE=//p'\n` +
   `Return the single filename it prints as planFile. If it prints nothing (the resolver rejected the label), return planFile: "".`,
   { schema: PLAN_FILE_SCHEMA, label: 'resolve-plan-file', phase: 'Discover' }
 )
@@ -305,7 +305,7 @@ for (const p of remaining) {
     const cleanup = await agent(
       `Run the following and report the output verbatim:\n` +
       `1. git status --porcelain\n` +
-      `2. git stash push -u -m "${stashMsg}"\n` +
+      `2. git stash push -u -m '${stashMsg}'\n` +
       `3. git stash list | head -1\n` +
       `4. git status --porcelain\n` +
       `The stash preserves all uncommitted work (tracked + untracked) and leaves the tree clean. ` +

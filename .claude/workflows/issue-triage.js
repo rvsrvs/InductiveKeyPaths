@@ -1,6 +1,7 @@
 export const meta = {
   name: 'issue-triage',
   description: 'Enumerate open kind:bug entries, classify by severity in parallel, synthesize a priority report',
+  whenToUse: 'When you need a prioritized, severity-classified report of all open kind:bug entries — e.g. before starting a bug-fix sweep, after a plan lands, or when the user asks what bugs are open.',
   phases: [
     { title: 'Enumerate', detail: 'run plan-bug-enumerate.sh --kind bug to list open bugs' },
     { title: 'Classify', detail: 'pipeline: classify each group then immediately format its table (no barrier)' },

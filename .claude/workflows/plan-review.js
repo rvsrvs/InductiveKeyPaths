@@ -1,6 +1,7 @@
 export const meta = {
   name: 'plan-review',
   description: 'Deep plan review — fan five evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict',
+  whenToUse: 'When a plan file needs a go/no-go verdict before implementation begins — invoked by /plan-review and by plan-implement at the start of Phase 1.',
   phases: [
     { title: 'Review', detail: 'one agent per evaluation dimension (structure, gates, code, interfaces, traceability), in parallel' },
     { title: 'Verify', detail: 'adversarially refute each Must-fix finding against actual repo state' },
