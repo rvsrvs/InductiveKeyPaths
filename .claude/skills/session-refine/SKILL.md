@@ -1,7 +1,7 @@
 ---
 name: session-refine
 description: This skill should be used when the user asks to improve or tune the harness, after a plan phase completes and recurring friction was felt, or when learnings.md has grown and has not been pruned in a while.
-allowed-tools: [Bash, Agent, Skill]
+allowed-tools: [Bash, Read, Agent, Skill, Workflow]
 ---
 
 # session-refine
@@ -26,107 +26,59 @@ the recurrence loop that currently requires manual escalation.
 
 ---
 
-## Step 1 — Gather the persistent record
+## Pre-flight — verify the worktree branch
 
-Run the deterministic context script and capture its output:
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+```
+
+If it exits non-zero, **HALT immediately and await instructions** — do not proceed.
+
+---
+
+## Invoke the Workflow (Gather + Synthesize)
+
+**Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/session-refine/scripts/session-refine-context.sh"
+HARNESS=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-agent-harness.sh" --print) \
+  || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 
-The script emits four labelled sections:
+| Host | Require | Invoke |
+|---|---|---|
+| `claude` | `.claude/workflows/session-refine.js` | Claude `Workflow` tool with `name: 'session-refine'` and args below |
+| `grok` | `.grok/workflows/session-refine.rhai` | Grok `workflow` tool with `name: 'session-refine'` and args below |
 
-| Section | Content |
-|---|---|
-| `=== LEARNINGS ===` | Full `learnings.md` with line numbers |
-| `=== RECURRENCE TABLE ===` | Tag counts; each line prefixed `RECURRING` (≥ 2) or `NEW` |
-| `=== MEMORY INDEX ===` | Full `memory/MEMORY.md` |
-| `=== SKILL DESCRIPTIONS ===` | One line per skill: `<name>: <description>` |
+Args (both hosts):
 
-Retain the full output — it is the synthesis agent's input in Step 2.
+```text
+{ sessionBrief: <user-supplied session brief> }
+```
 
----
-
-## Step 2 — Synthesize CRUD proposals
-
-Dispatch a synthesis agent with the Step 1 output and the session brief.
-
-> **Synthesis agent brief**
->
-> You are a harness synthesis agent for the InductiveKeyPath project. Your job is to
-> propose CRUD operations that improve the project's memory and skill layers based on
-> recurring patterns, friction signals, and the persistent record below.
->
-> Input provided:
->
-> 1. The persistent record (four sections from `session-refine-context.sh`)
-> 2. A session brief describing friction, corrections, and recurring patterns noticed
->    this session (may be empty)
->
-> **CRUD schema** — propose only operations from this table:
->
-> | `op` | Target | When to propose |
-> |---|---|---|
-> | `CAPTURE` | `learnings.md` (one-liner lesson) | A non-obvious lesson or correction recurred |
-> | `NEW_MEMORY` | `memory/<slug>.md` + MEMORY.md pointer | A structured observation with Why/How-to-apply; too long for a one-liner |
-> | `NEW_SKILL` | New skill stub via `skill-creator` | A recurring judgment task has no skill covering it |
-> | `SDO_FIX` | `description:` field in an existing skill | A skill description contains a workflow summary, capability list, or nuance clause |
-> | `LANG_GATE` | Issue + gate recommendation | A banned language (Python, zsh, bash3, Perl) appeared in generated scripts or workflow files more than once across sessions |
->
-> **Required columns for every proposal:**
->
-> | Column | Description |
-> |---|---|
-> | `op` | One of: `CAPTURE`, `NEW_MEMORY`, `NEW_SKILL`, `SDO_FIX` |
-> | `target` | File path, skill name, or `learnings.md` |
-> | `content` | The exact text to write or the description fix |
-> | `citation` | Direct quote or file:line reference from the input that supports this proposal |
-> | `confidence` | `high` or `med` (see rule below) |
->
-> **Confidence assignment rule:**
->
-> - `high` — requires a direct citation: a `RECURRING` tag in the recurrence table, an explicit
->   user correction, or a verbatim lesson from the session brief. No citation = not `high`.
-> - `med` — plausible from context but no direct citation; inference from patterns.
-> - Below `med` — silently drop; do not include in the proposal table.
->
-> **CAPTURE vs NEW_MEMORY decision rule:**
->
-> - **One-liner** (single action-oriented sentence, ≤ 120 characters, no Why/How-to-apply body
->   needed) → `CAPTURE` (goes into `learnings.md`)
-> - **Structured body** (needs a Why section, a How-to-apply section, or is longer than one
->   sentence) → `NEW_MEMORY` (goes into `memory/<slug>.md` with a MEMORY.md pointer)
->
-> **Language compliance sweep** — scan the LEARNINGS and MEMORY INDEX for any mention of
-> banned language violations: Python scripts, zsh scripts, bash3 (`#!/bin/bash`) shebangs,
-> Perl scripts, or workflow files with wrong extensions. For each violation pattern found:
->
-> - If it appears once → `CAPTURE` (one-liner reminder in `learnings.md`).
-> - If it appears in ≥ 2 sessions or recurs despite a prior CAPTURE → `LANG_GATE`: propose
->   filing an issue to tighten the matching pre-commit hook (`block-zsh-hazards.sh` for
->   zsh/bash3, scripting-language-policy guard for Python/Perl, a new gate for workflow
->   extensions). Include the specific gate recommendation in `content`.
-> - Assign `confidence: high` when the citation is a `RECURRING` tag; `med` when inferred
->   from a single learning entry.
->
-> Return a Markdown table with one row per proposal. Include only `confidence: high` and
-> `confidence: med` rows. Order by confidence descending, then by actionability.
+Omit `sessionBrief` from args if not supplied. Missing file for host → fail-closed.
 
 ---
 
-## Step 3 — Present and confirm
+## On Workflow Completion
 
-Display the synthesis agent's proposal table to the user.
+The workflow returns a status object. Branch on `status`:
+
+### `PROPOSALS_READY`
+
+The workflow returns `proposals` (array) and `persistentRecord`.
+
+**Step 1 — Present and confirm**
+
+Display the proposal table to the user.
 
 Default apply scope: **`confidence: high` items only, top 2 maximum**.
-
-Ask for confirmation before applying:
 
 ```text
 Proposed CRUD operations (top items, high confidence only):
 
-<table from synthesis agent>
+<table: op | target | content | citation | confidence>
 
 Apply the top N high-confidence items? [Y/n]  (default: Y)
 Alternatively, specify item numbers to apply or skip.
@@ -136,31 +88,31 @@ If the user confirms with no changes, proceed with the default scope.
 If the user requests a different selection, apply the specified items.
 If the user declines, stop and report which items were skipped.
 
----
+**Step 2 — Apply**
 
-## Step 4 — Apply
-
-For each confirmed proposal, dispatch the handler matching its `op`:
+Match each confirmed proposal's `op` to its handler and invoke it:
 
 | `op` | Handler |
 |---|---|
 | `CAPTURE` | Invoke `/learning-capture "<content>" [tag]` |
-| `NEW_MEMORY` | Write `memory/<slug>.md` with the structured content; append a pointer line to `memory/MEMORY.md` |
+| `NEW_MEMORY` | Write `memory/<slug>.md` with the structured content; append a pointer line to `memory/MEMORY.md` (both paths relative to git worktree root — skip if `memory/` is absent) |
 | `NEW_SKILL` | Invoke `/skill-creator <skill-name>` with the use-case description as context |
 | `SDO_FIX` | Edit the `description:` field in the skill's `SKILL.md` — triggering conditions only (SDO rule) |
 | `LANG_GATE` | Invoke `/issue-create` with the gate-gap description from `content`; note which hook file to extend |
 
-After applying all items:
+After all apply operations complete, run `skill-signals.sh` for every skill whose
+`description:` was touched (SDO_FIX) or newly created (NEW_SKILL):
 
-1. If any `SDO_FIX` was applied, run `skill-signals.sh` to verify no blocking signals
-   were introduced:
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-review/scripts/skill-signals.sh" <skill-name>
+```
 
-   ```bash
-   REPO=$(git rev-parse --show-toplevel)
-   /opt/homebrew/bin/bash "$REPO/.claude/skills/skill-review/scripts/skill-signals.sh" <skill-name>
-   ```
+Report what was applied and any items that were skipped or deferred.
 
-2. Report what was applied and any items that were skipped or deferred.
+### `AGENT_ERROR`
+
+Report which agent failed (`status.failedAgent`: `gather` or `synthesis`). Both are load-bearing — offer Retry.
 
 ---
 
