@@ -69,6 +69,10 @@ commit — nothing may be left over.
 
 ### 1. Consult open bugs
 
+**Unattended runs (invoked by `plan-implement`):** Skip this step entirely — `plan-implement`
+already ran the bug enumeration at pre-launch; re-scanning the full store once per phase adds
+O(phases) latency for no new signal (bug `1110ef3` class).
+
 Use the kind-scoped, ref-based bug enumeration (a bug view, never a plan view — the
 delineation contract, D6; `git bug ls`'s bleve index is stale/incomplete on git-bug
 0.10.1 and is never used for a listing):

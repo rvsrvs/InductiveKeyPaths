@@ -93,11 +93,23 @@ Do **not** hard-code a version; land assigns it from the release kind.
 
 ---
 
-## Step 5 — Do **not** register in plans/INDEX.md
+## Step 5 — Commit and import
 
 Feature branches never stage `plans/INDEX.md` (Plan
 `2026-07-30-index-master-only-land-fill`). Commit the plan file only — **no**
 `plan-index.sh add`. INDEX gains the row post-merge on the land path.
+
+After committing, import the new plan into the live DAG so it is immediately
+available to `plan-implement` and `phase-ledger`:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-import.sh" import --file "plans/$FILE"
+```
+
+This import is idempotent per slug — a re-run is a no-op if the entry already
+exists. `plan-review` **does not** re-import; plan-create is the one and only
+import point for a new plan.
 
 ---
 

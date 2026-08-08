@@ -86,11 +86,10 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
    - Question: "Apply all Should-fix items to the plan file automatically?"
    - Header: `"Auto-fix"`
    - Options:
-     - `"Yes — apply Should-fix items"` — description: "Claude applies every Should-fix finding to the plan file, commits, and imports; Must-fix items require manual judgment"
+     - `"Yes — apply Should-fix items"` — description: "Claude applies every Should-fix finding to the plan file and commits; Must-fix items require manual judgment"
      - `"No — show findings only"` — description: "Report findings only; you decide what to fix manually"
-5. **If user says Yes** — apply fixes, commit via **`/git-commit`**, then import into the
-   DAG. See `references/post-review-actions.md` §§2–3 for the commit field table, exception
-   handling, and import command.
+5. **If user says Yes** — apply fixes, commit via **`/git-commit`**. See
+   `references/post-review-actions.md` §2 for the commit field table and exception handling.
 6. **If user says No** — print the full findings table. Stop.
 
 ---
