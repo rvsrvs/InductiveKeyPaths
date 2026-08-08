@@ -172,6 +172,13 @@ public macro Prism<Root, Value>(
 ///
 /// The key path literal must have an explicit root type and every intermediate
 /// enum must be `CasePathable` (annotated with `@Prism` or a manual conformance).
+///
+/// > **Zero-heap limitation.** For multi-hop paths the macro emits `prismWitness:` only for
+/// > hops whose `Root` type has a resolvable `_{CaseName}Prism` witness at expansion time
+/// > (i.e. the enum is annotated with `@Prism`). Intermediate hops whose witness cannot be
+/// > resolved fall back to the legacy `Case<V>` dispatch path (one allocation per hop per
+/// > `preview`/`review` call). For guaranteed zero-heap dispatch on all hops, construct
+/// > `InductiveCasePath.Leaf`/`Branch` manually with explicit `prismWitness:` arguments.
 @freestanding(expression)
 public macro inductive<Root, Value>(
     _ casePath: CasePath<Root, Value>

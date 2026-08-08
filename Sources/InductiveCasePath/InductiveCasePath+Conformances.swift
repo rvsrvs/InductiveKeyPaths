@@ -31,6 +31,10 @@ extension InductiveCasePath.Leaf: Hashable {
 }
 
 public extension InductiveCasePath.Leaf {
+    /// Returns true iff `other` is the same concrete `Leaf` instance.
+    ///
+    /// `isEqual(to:)` uses concrete type equality (`as? Self`). For cross-type structural
+    /// equality across different `InductiveCasePathElement` implementations, use `~=`.
     func isEqual<Other: InductiveCasePathElement>(to other: Other) -> Bool
         where Other.Root == Root, Other.Value == Value
     {
@@ -96,6 +100,11 @@ public extension InductiveCasePathElement {
 public extension InductiveCasePathElement {
     /// Extensional equality: `self ~= other` iff both paths encode the same morphism
     /// (identical hop-ID sequence), regardless of structural representation.
+    ///
+    /// Mutual prefix implies equality: if A is a prefix of B **and** B is a prefix of A,
+    /// both sequences must be identical in length and element-wise content.
+    /// Use `~=` (not `isEqual(to:)`) for cross-type structural equality — `isEqual(to:)`
+    /// casts to `Self` and returns `false` across different concrete types.
     static func ~=(lhs: Self, rhs: some InductiveCasePathElement<Root, Value>) -> Bool {
         lhs.components.isPrefixOf(rhs.components) && rhs.components.isPrefixOf(lhs.components)
     }
@@ -123,6 +132,10 @@ extension InductiveCasePath.Branch: Hashable {
 }
 
 public extension InductiveCasePath.Branch {
+    /// Returns true iff `other` is the same concrete `Branch` instance.
+    ///
+    /// `isEqual(to:)` uses concrete type equality (`as? Self`). For cross-type structural
+    /// equality across different `InductiveCasePathElement` implementations, use `~=`.
     func isEqual<Other: InductiveCasePathElement>(to other: Other) -> Bool
         where Other.Root == Root, Other.Value == Value
     {

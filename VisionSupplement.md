@@ -868,9 +868,17 @@ func preview(_ root: Root) -> Value? {
 
 This eliminates the prior `Case<Value>._extract/_embed` path that constructed a heap-allocated
 `Case<Value>` instance with `@escaping` closures on every `preview`/`review` call. With
-whole-module optimisation the `AnyPrismWitness.init<P: PrismExtract>` specialises away
-the closure context into a direct function-pointer slot; without WMO a single
-allocation at `Leaf`/`Branch` construction time replaces the per-call allocation.
+whole-module optimisation the `AnyPrismWitness.init<P: PrismExtract>` may specialise away
+the closure context into a direct function-pointer slot; without WMO (or when specialisation
+does not fire) a single allocation at `Leaf`/`Branch` construction time replaces the per-call
+allocation.
+
+> **Note — existential call sites.** Zero-heap dispatch applies to statically-typed call
+> sites (concrete `InductiveCasePath.Leaf<Root, Value>` or `Branch<...>`). Callers holding
+> `any InductiveCasePathElement<Root, Value>` pass through an existential witness table;
+> `preview`/`review` calls then go through the `AnyPrismWitness` closures indirectly,
+> avoiding the per-call `Case<Value>` allocation but not eliminating the witness-table
+> overhead entirely. Prefer concrete types on hot paths.
 
 ---
 

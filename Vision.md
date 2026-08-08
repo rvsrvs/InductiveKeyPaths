@@ -400,7 +400,8 @@ extension OrgUnit: CasePathable {
 }
 // `\OrgUnit.Cases.division` remains the CaseKeyPath spelling at call sites.
 
-// Layer 2 + Layer 3 (generated as members of OrgUnit):
+// Layer 2 (generated as members of OrgUnit — DependentTypes conformances):
+// Layer 3 (generated as members of OrgUnit — hop tokens + PrismExtract witnesses):
 extension OrgUnit {
     public enum DivisionHop {}     // zero-byte hop token for the .division case
     public struct DivisionPath: DependentTypes {
@@ -434,7 +435,9 @@ Mirrors `@Lens(keyPath:)` for case paths. The annotated struct must be empty:
 @Prism(casePath: \OrgUnit.Cases.division)
 public struct OrgUnitDivisionPath {}
 
-// Generated:
+// Generated (uses legacy Case<V> dispatch path — no @Prism witness available
+// when only a casePath: argument is supplied; supply an explicit prismWitness:
+// via init(casePath:hopID:prismWitness:) for zero-heap preview/review dispatch):
 // extension OrgUnitDivisionPath: DependentTypes {
 //     public static let value = InductiveCasePath.Leaf(
 //         casePath: \OrgUnit.Cases.division,

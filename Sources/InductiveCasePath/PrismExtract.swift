@@ -57,11 +57,11 @@ public protocol PrismExtract {
 /// `InductiveCasePath.Branch.prismWitness`, replacing the heap-allocating `Case<Value>` path
 /// for `preview` and `review` calls.
 ///
-/// With whole-module optimisation the `init<P: PrismExtract>` specialises away the metatype
-/// capture in the two closures — each becomes a direct function-pointer slot with zero closure
-/// context. Without WMO the closures are allocated once at construction time (not per call),
-/// which is a significant improvement over prior `Case<Value>` construction on every
-/// `preview`/`review` invocation.
+/// With whole-module optimisation the `init<P: PrismExtract>` may specialise away the metatype
+/// capture in the two closures — each may become a direct function-pointer slot with reduced
+/// closure context. Without WMO (or when specialisation does not fire) the closures are allocated
+/// once at construction time (not per call), which is a significant improvement over prior
+/// `Case<Value>` construction on every `preview`/`review` invocation.
 ///
 /// - SeeAlso: `PrismExtract`, `InductiveCasePath.Leaf`, `InductiveCasePath.Branch`
 public struct AnyPrismWitness<Root, Value> {
