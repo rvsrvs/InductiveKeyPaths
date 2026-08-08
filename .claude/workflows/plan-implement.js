@@ -237,6 +237,10 @@ for (const p of remaining) {
         return `(scout returned no output — read plans/${planFile} directly for Phase ${p.id} steps and checklist)`
       })()
 
+  // Plan-before-code rule: if the plan file for this work has not yet been committed,
+  // the impl agent must commit the plan file first (as a standalone commit) before
+  // committing any implementation files. Committing implementation alongside the plan
+  // in the same commit creates misleading checklist states.
   const impl = await agent(
     `Read and follow .claude/skills/phase-implement/SKILL.md exactly, with these exceptions:\n` +
     `- Skip Step 4 (Phase Scout): the brief is already provided below — use it directly.\n` +
