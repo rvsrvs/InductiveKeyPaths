@@ -3,6 +3,9 @@
 //
 // Host N/A: Gather and Synthesize run sequentially (Grok has no concurrency primitive;
 // Synthesize depends on Gather output anyway — pipeline ordering is preserved).
+// validate_only: N/A — no validate_only path; dry-run residual is manual (invoke with a
+// minimal sessionBrief and no memory/ directory to exercise the gather→synthesize chain
+// without applying any changes).
 let meta = #{
     name: "session-refine",
     description: "Gather persistent record and synthesize CRUD proposals for memory and skill layer improvements",
@@ -70,6 +73,7 @@ prompt += "med = inferred from patterns. Below med = drop silently.\n\n";
 prompt += "CAPTURE vs NEW_MEMORY: one-liner ≤120 chars → CAPTURE; structured body with Why/How-to-apply → NEW_MEMORY.\n\n";
 prompt += "Language compliance sweep: scan LEARNINGS and MEMORY INDEX for banned languages (Python, zsh, bash3, Perl, wrong workflow extension). ";
 prompt += "Once → CAPTURE; 2+ sessions or recurs after CAPTURE → LANG_GATE with gate recommendation.\n\n";
+prompt += "Include only high and med confidence proposals. Order by confidence descending, then by actionability. Be concrete and evidence-based — do not propose an operation unless the citation supports it.\n\n";
 prompt += "---\nPERSISTENT RECORD:\n" + persistent_record + "\n\n" + brief_section;
 
 let props_result = agent(prompt, #{ label: "synthesis", output_schema: proposals_schema });
