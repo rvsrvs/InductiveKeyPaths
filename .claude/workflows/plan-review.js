@@ -1,8 +1,8 @@
 export const meta = {
   name: 'plan-review',
-  description: 'Deep plan review — fan six evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict',
+  description: 'Deep plan review — fan five evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict',
   phases: [
-    { title: 'Review', detail: 'one agent per evaluation dimension (structure, gates, code, interfaces, traceability, pre-landed), in parallel' },
+    { title: 'Review', detail: 'one agent per evaluation dimension (structure, gates, code, interfaces, traceability), in parallel' },
     { title: 'Verify', detail: 'adversarially refute each Must-fix finding against actual repo state' },
     { title: 'Synthesize', detail: 'dedupe findings, drop refuted Must-fixes, assign a verdict' },
   ],
@@ -94,13 +94,13 @@ const DIMENSIONS = [
       `Run \`git rev-parse --show-toplevel\` for ROOT. Read:\n` +
       `1. <ROOT>/.claude/skills/plan-create/SKILL.md — project-specific naming rules and conventions\n` +
       `2. <ROOT>/.claude/skills/plan-create/references/plan-template.md — exact required section structure\n` +
-      `3. <ROOT>/README.md — the versioning scheme\n` +
+      `3. <ROOT>/.claude/PROJECT.md — the versioning scheme\n` +
       `4. ${planFile}\n\n` +
       `Check every required section below against the target plan. Mark each Present | Missing | Deviation (with note):\n` +
       `Version target + depends-on header; Overview paragraph; Delivered vs. deferred table (domain-specific rows); ` +
       `Phases at a Glance table; Global Constraints; Architectural Notes (>=1 section); Phase 0 Housekeeping (conditional — only if the prior plan left trailing changes); ` +
       `each phase has Goal / Interfaces / Prerequisites / Steps / Checklist; second-to-last phase titled "Exports, Docs, CHANGELOG"; ` +
-      `last phase titled "Commit & Tag"; annotated tag version matches the README.md versioning scheme.\n` +
+      `last phase titled "Commit & Tag"; annotated tag version matches the PROJECT.md versioning scheme.\n` +
       `Also flag any naming or convention violations per the plan-create skill.`,
   },
   {
@@ -163,19 +163,6 @@ const DIMENSIONS = [
       `return ONE Informational finding: {priority: "Informational", item: "Traceability section absent or not yet populated — add a ## Traceability table mapping each goal to phase(s), key tasks, and verification method", location: "Plan overview"}.\n` +
       `This dimension NEVER produces Must fix or Should fix findings. It is informational only.`,
   },
-  {
-    key: 'prelanded',
-    title: 'Pre-landed deliverables',
-    prompt:
-      `You are an independent plan reviewer checking for pre-landed deliverables. Do not edit any files.\n\n` +
-      `Run \`git rev-parse --show-toplevel\` for ROOT. Read:\n` +
-      `1. ${planFile} — extract the proposed deliverables from the "Delivered vs. deferred" table and the Phases at a Glance table.\n` +
-      `2. <ROOT>/plans/INDEX.md — read the full index of plans.\n\n` +
-      `Cross-check each proposed deliverable against plans/INDEX.md. For every row whose status column is "complete" (a landed plan), read that plan file and check whether an equivalent deliverable was already shipped.\n` +
-      `If an equivalent deliverable was landed in a prior complete plan: flag it as pre-landed (Must fix) and recommend removing it from scope or explicitly noting it as a targeted extension of the prior deliverable.\n` +
-      `If no pre-landed deliverables are found: return an empty findings array (PASS).\n` +
-      `Return findings as objects of {priority, item, location}. Pre-landed deliverables are Must fix; do not flag any other issues in this dimension.`,
-  },
 ]
 
 // Review: one agent per dimension. Barrier before the verify stage so identical Must-fix
@@ -221,14 +208,9 @@ for (const f of allFindings) {
 // Verify: adversarially try to REFUTE each Must-fix against actual repo state. A Must-fix
 // that survives stays; a refuted one is downgraded or dropped by the synthesizer.
 phase('Verify')
-const MAX_VERIFY_AGENTS = 12  // defensive cap; prevents hang on very large finding sets
-if (mustFix.length > MAX_VERIFY_AGENTS) {
-  log(`plan-review: ${mustFix.length} Must-fix findings; capping verify pass to first ${MAX_VERIFY_AGENTS} — re-run to verify remainder`)
-}
-const cappedMustFix = mustFix.slice(0, MAX_VERIFY_AGENTS)
-log(`Adversarially verifying ${cappedMustFix.length} Must-fix finding${cappedMustFix.length === 1 ? '' : 's'}…`)
+log(`Adversarially verifying ${mustFix.length} Must-fix finding${mustFix.length === 1 ? '' : 's'}…`)
 const verdicts = await parallel(
-  cappedMustFix.map((f) => () =>
+  mustFix.map((f) => () =>
     agent(
       `You are adversarially verifying ONE "Must fix" finding from a plan review. Your default posture is skepticism: ` +
         `try to REFUTE it. Do not edit any files.\n\n` +

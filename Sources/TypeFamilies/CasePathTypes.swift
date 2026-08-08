@@ -1,7 +1,7 @@
 /// A phantom wrapper used to form ``CasePath`` values.
 ///
 /// `Case<Value>` carries embed and extract closures that mirror those
-/// of an ``AnyCasePath``. The **key path through** a `Case` wrapper is
+/// of a ``CasePathAccessor``. The **key path through** a `Case` wrapper is
 /// what becomes a ``CasePath`` — the wrapper itself is never stored
 /// at runtime.
 ///
@@ -16,7 +16,7 @@
 /// and prism steps can sit in the same `components: [AnyKeyPath]` array
 /// as lens steps.
 ///
-/// - SeeAlso: ``CasePath``, ``AnyCasePath``, ``CasePathable``
+/// - SeeAlso: ``CasePath``, ``CasePathAccessor``, ``CasePathable``
 // CasePath ergonomics: Case requires @dynamicMemberLookup (library API).
 // swiftlint:disable:next no_dynamic_member_lookup
 @dynamicMemberLookup
@@ -78,6 +78,38 @@ public typealias CasePath<Root, Value> = KeyPath<Case<Root>, Case<Value>>
 /// - SeeAlso: ``CasePath``
 public typealias PartialCasePath<Root> = PartialKeyPath<Case<Root>>
 
+// MARK: - CasePath legacy extraction helpers
+
+/// Legacy `Case<V>`-based extraction for backward-compatible `Leaf`/`Branch` initializers.
+///
+/// These methods are the fallback path used by `InductiveCasePath.Leaf.init(casePath:hopID:)` and
+/// `InductiveCasePath.Branch.init(casePath:hopID:tail:)` — the convenience initializers that omit
+/// `prismWitness:`. New code should supply an explicit `AnyPrismWitness` (via `@Prism`-generated
+/// `_{CaseName}Prism` witnesses) so that `preview`/`review` dispatches without constructing
+/// `Case<V>` on every call.
+public extension KeyPath {
+    /// Attempts to extract a `V` from `root` along this `CasePath<R, V>` (legacy path).
+    ///
+    /// Constructs `Case<V>(self)` and invokes `._extract(from:)`. Called only from the
+    /// backward-compatible `AnyPrismWitness.fromCasePath(_:)` factory.
+    func prismExtractLegacy<R, V>(from root: R) -> V?
+        where Root == Case<R>, Value == Case<V>
+    {
+        Case<V>(self)._extract(from: root)
+    }
+
+    /// Embeds a `V` into an `R` along this `CasePath<R, V>` (legacy path).
+    ///
+    /// Constructs `Case<V>(self)` and invokes `._embed(_:)`. Called only from the
+    /// backward-compatible `AnyPrismWitness.fromCasePath(_:)` factory.
+    func prismEmbedLegacy<R, V>(_ value: V) -> R
+        where Root == Case<R>, Value == Case<V>
+    {
+        // swiftlint:disable:next force_cast
+        Case<V>(self)._embed(value) as! R
+    }
+}
+
 public extension Case {
     /// Chains this `Case` through one more case path step via `AllCasePaths`.
     ///
@@ -88,7 +120,7 @@ public extension Case {
     ///   is not `Sendable` in the general case, but key path literals are safe
     ///   to capture across concurrency boundaries.
     subscript<AppendedValue>(
-        dynamicMember keyPath: KeyPath<Value.AllCasePaths, AnyCasePath<Value, AppendedValue>>
+        dynamicMember keyPath: KeyPath<Value.AllCasePaths, CasePathAccessor<Value, AppendedValue>>
     ) -> Case<AppendedValue>
         where Value: CasePathable & Sendable
     {

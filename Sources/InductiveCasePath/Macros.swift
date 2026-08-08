@@ -101,19 +101,30 @@ public macro BorrowedWitness() = #externalMacro(
 
 /// Generates case-path optic layers from an enum annotation:
 ///
-/// - Layer 1: `CasePathable` + `AllCasePaths` conformance (via `@attached(extension)`)
-/// - Layer 2: `{CaseName}Path` structs conforming to `DependentTypes` (via `@attached(member)`)
-/// - Layer 3: Zero-byte `{CaseName}Hop` token enums per case (via `@attached(member)`)
+/// - **Layer 1:** `CasePathable` + `AllCasePaths` conformance (via `@attached(extension)`) —
+///   normalises enum cases into `CaseKeyPath` values so that `\OrgUnit.Cases.division`-style
+///   key path syntax is available.
+/// - **Layer 2:** `{CaseName}Path` structs conforming to `DependentTypes` (via `@attached(member)`) —
+///   one promoted type per case, each with `static let value` holding an `InductiveCasePath.Leaf`.
+/// - **Layer 3 (hop tokens + `PrismExtract` witnesses):** (via `@attached(member)`)
+///   - Zero-byte `{CaseName}Hop` token enums for `PathHopID = ObjectIdentifier(XxxHop.self)` hop
+///     identity — the same token is used across all optic families navigating the same case.
+///   - `_{CaseName}Prism: PrismExtract` nested witness enums — each contains two `static` methods:
+///     `_prismExtract(from:)` using `guard case` pattern matching (zero heap, no `Case<V>`
+///     construction) and `_prismEmbed(_:)`. These are stored in `InductiveCasePath.Leaf.prismWitness`
+///     and `Branch.prismWitness` as `AnyPrismWitness` values so `preview`/`review` dispatch
+///     via the witness without allocating on every call.
 ///
 ///     @Prism
 ///     public enum OrgUnit { case division(Division); case contractor(String); case inactive }
 ///
-/// The macro is applied to an enum and produces:
+/// The macro produces (per case) in the annotated enum's own extension:
 ///
 /// - `extension OrgUnit: CasePathable { public struct AllCasePaths { ... } }`
 /// - `public struct DivisionPath: DependentTypes { ... }` etc. as direct members of the enum
-/// - `public enum DivisionHop {}`, `public enum ContractorHop {}`, `public enum InactiveHop {}`
-///   as zero-byte token types for `PathHopID = ObjectIdentifier(DivisionHop.self)` hop identity
+/// - `public enum DivisionHop {}` etc. — zero-byte hop token types
+/// - `public enum _DivisionPrism: PrismExtract { ... }` — `guard case`-based witness for
+///   zero-heap `preview`/`review` dispatch (see ``PrismExtract``, ``AnyPrismWitness``)
 ///
 /// The `XxxHop` types enable cross-family `isSuperpath`/`isSubpath` comparison: the same token
 /// type is referenced regardless of which optic family navigates through a given enum case.
@@ -161,6 +172,13 @@ public macro Prism<Root, Value>(
 ///
 /// The key path literal must have an explicit root type and every intermediate
 /// enum must be `CasePathable` (annotated with `@Prism` or a manual conformance).
+///
+/// > **Zero-heap limitation.** For multi-hop paths the macro emits `prismWitness:` only for
+/// > hops whose `Root` type has a resolvable `_{CaseName}Prism` witness at expansion time
+/// > (i.e. the enum is annotated with `@Prism`). Intermediate hops whose witness cannot be
+/// > resolved fall back to the legacy `Case<V>` dispatch path (one allocation per hop per
+/// > `preview`/`review` call). For guaranteed zero-heap dispatch on all hops, construct
+/// > `InductiveCasePath.Leaf`/`Branch` manually with explicit `prismWitness:` arguments.
 @freestanding(expression)
 public macro inductive<Root, Value>(
     _ casePath: CasePath<Root, Value>

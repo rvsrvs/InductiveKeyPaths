@@ -1,9 +1,8 @@
 #!/opt/homebrew/bin/bash
-# when: you need to emit or validate a git-bug plan-tracking label, parse/validate a phase
-#   comment's write-once node/deps header, or list the phases of a plan file — the single
-#   grammar source every other plan-tracking script reuses, so touch the vocabulary here
-#   rather than re-deriving it.
-# usage: plan-labels.sh {emit|validate-label|header|parse-header|validate-comment|parse-plan-phases} [args…]
+# when: you need to emit or validate a git-bug plan-tracking label, or parse/validate a phase
+#   comment's write-once node/deps header — the single grammar source every other plan-tracking
+#   script reuses, so touch the vocabulary here rather than re-deriving it.
+# usage: plan-labels.sh {emit|validate-label|header|parse-header|validate-comment} [args…]
 # approved: yes
 # plan-labels.sh — the single source for the git-bug plan-tracking grammar
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 1).
@@ -64,12 +63,6 @@
 #
 #   plan-labels.sh validate-comment <comment-body-or-file>
 #       → exit 0 if the body opens with a well-formed header, else exit 1.
-#
-#   plan-labels.sh parse-plan-phases <plan-file>
-#       → prints one line per phase: "<phase-number> <phase-title>".
-#         Delegates to plan-import.sh's internal parsing functions. The plan
-#         file must follow the `## Phase N — <title>` heading convention used
-#         by every plans/*.md file in this repo.
 
 set -euo pipefail
 
@@ -225,33 +218,6 @@ cmd_validate_comment() {
     [[ "$first" =~ $HEADER_RE ]]
 }
 
-# --- parse-plan-phases -------------------------------------------------------
-# Print one line per `## Phase N` heading: "<N> <phase-title>".
-# Delegates parsing to plan-import.sh helpers (phase_numbers, phase_title) via
-# sourcing — no duplication of the phase-heading grammar.
-cmd_parse_plan_phases() {
-    local file="${1:-}"
-    if [[ "$file" == "--help" || -z "$file" ]]; then
-        printf 'Usage: plan-labels.sh parse-plan-phases <plan-file>\n'
-        printf '  Prints one line per phase: "<phase-number> <phase-title>"\n'
-        [[ -z "$file" ]] && exit 1 || exit 0
-    fi
-    [[ -f "$file" ]] || die "parse-plan-phases: no such file '$file'"
-    local DIR
-    DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    # Source plan-import.sh to load phase_numbers and phase_title helpers.
-    # The BASH_SOURCE guard in plan-import.sh prevents its main() from running.
-    # shellcheck source-path=SCRIPTDIR source=plan-import.sh
-    # shellcheck disable=SC1091
-    source "$DIR/plan-import.sh"
-    local n title
-    while IFS= read -r n; do
-        [[ -n "$n" ]] || continue
-        title="$(phase_title "$file" "$n")"
-        printf '%s %s\n' "$n" "$title"
-    done < <(phase_numbers "$file")
-}
-
 main() {
     local sub="${1:-}"
     shift || true
@@ -261,13 +227,12 @@ main() {
         header) cmd_header "$@" ;;
         parse-header) cmd_parse_header "$@" ;;
         validate-comment) cmd_validate_comment "$@" ;;
-        parse-plan-phases) cmd_parse_plan_phases "$@" ;;
         "" | -h | --help)
-            sed -n '2,73p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
         *)
-            die "unknown subcommand '$sub' (expected: emit|validate-label|header|parse-header|validate-comment|parse-plan-phases)"
+            die "unknown subcommand '$sub' (expected: emit|validate-label|header|parse-header|validate-comment)"
             ;;
     esac
 }

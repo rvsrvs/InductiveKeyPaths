@@ -49,7 +49,7 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
         return try [ExtensionDeclSyntax(casePathable: cases, conformingTo: type)]
     }
 
-    // MARK: MemberMacro — Layer 2: {CaseName}Hop enums + {CaseName}Path structs
+    // MARK: MemberMacro — Layer 2: {CaseName}Hop enums + {CaseName}Path structs + _{CaseName}Prism witnesses
 
     public static func expansion(
         of node: AttributeSyntax,
@@ -77,6 +77,8 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
             result.append(DeclSyntax(hopDecl))
             // DependentTypes-conforming path struct: `public struct {CaseName}Path: DependentTypes`
             result.append(DeclSyntax(StructDeclSyntax(casePathStruct: c, typeName: typeName)))
+            // PrismExtract static witness: `public enum _{CaseName}Prism: PrismExtract { ... }`
+            result.append(DeclSyntax(EnumDeclSyntax(prismExtractWitness: c, typeName: typeName)))
         }
         return result
     }

@@ -3,12 +3,12 @@ import SwiftSyntax
 import SwiftSyntaxBuilder
 
 public extension VariableDeclSyntax {
-    /// Builds `public var caseName: AnyCasePath<TypeName, ValueType> { AnyCasePath(embed:extract:) }`.
+    /// Builds `public var caseName: CasePathAccessor<TypeName, ValueType> { CasePathAccessor(embed:extract:) }`.
     // swiftlint:disable:next function_body_length
     init(casePathProperty info: CaseInfo, typeName: String) throws {
         let valueTypeSyntax: TypeSyntax = "\(raw: info.valueType)"
         let casePathType = TypeSyntax(IdentifierTypeSyntax(
-            name: .identifier("AnyCasePath"),
+            name: .identifier("CasePathAccessor"),
             genericArgumentClause: GenericArgumentClauseSyntax(arguments: GenericArgumentListSyntax([
                 GenericArgumentSyntax(
                     argument: .type(TypeSyntax(IdentifierTypeSyntax(name: .identifier(typeName)))),
@@ -18,7 +18,7 @@ public extension VariableDeclSyntax {
             ]))
         ))
         let anyCasePathCall = FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("AnyCasePath"))),
+            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("CasePathAccessor"))),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([
                 LabeledExprSyntax(

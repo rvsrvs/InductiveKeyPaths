@@ -35,8 +35,6 @@ set -euo pipefail
 REPO="$(git rev-parse --show-toplevel)"
 cd "$REPO"
 
-LINTER_PKG="$REPO/.claude/skills/swift-project-rules/SwiftProjectRules"
-
 # Collect staged Swift files in Sources/ and Tests/ once; used by butler and the project-rules linter.
 # Scoped to staged files so existing violations in untouched files never block unrelated commits.
 staged_swift_files=()
@@ -107,17 +105,18 @@ else
 fi
 
 # --- Project rules: AST-level enforcement of coding standards (no-Any, no-@escaping, etc.) ---
+# Delegates to run-project-rules.sh so .lintignore filtering is applied consistently.
 # staged_swift_files collected above; swift run not blocked (only swift build/test are);
 # cached after first build so fast on repeat.
-if [[ -d "$LINTER_PKG" ]]; then
+if [[ -f "$REPO/.claude/scripts/run-project-rules.sh" ]]; then
     if [[ ${#staged_swift_files[@]} -gt 0 ]]; then
-        if ! swift run --package-path "$LINTER_PKG" SwiftProjectRules "${staged_swift_files[@]}" 2>&1; then
+        if ! /opt/homebrew/bin/bash "$REPO/.claude/scripts/run-project-rules.sh" "${staged_swift_files[@]}" 2>&1; then
             echo "Error: project-rules linter reported violations in staged files (see output above)" >&2
             exit 1
         fi
     fi
 else
-    echo "Should fix: linter package not found at $LINTER_PKG; project-rules check skipped" >&2
+    echo "Should fix: run-project-rules.sh not found; project-rules check skipped" >&2
 fi
 
 exit 0
