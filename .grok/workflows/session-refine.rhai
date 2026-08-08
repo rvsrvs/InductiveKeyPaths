@@ -47,7 +47,7 @@ let session_brief = if args != () && args.sessionBrief != () { args.sessionBrief
 phase("Gather");
 
 let ctx_result = agent(
-    "Run /opt/homebrew/bin/bash $REPO/.claude/skills/session-refine/scripts/session-refine-context.sh (resolve REPO with git rev-parse --show-toplevel). Return stdout as output.",
+    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/skills/session-refine/scripts/session-refine-context.sh\"",
     #{ label: "gather", output_schema: context_schema }
 );
 
@@ -65,7 +65,7 @@ let brief_section = if session_brief != "" {
     "(No session brief provided — synthesize from persistent record only.)"
 };
 
-let prompt = "You are a harness synthesis agent for the InductiveKeyPath project. Propose CRUD operations to improve memory and skill layers.\n\n";
+let prompt = "You are a harness synthesis agent. Propose CRUD operations to improve memory and skill layers.\n\n";
 prompt += "op enum: CAPTURE | NEW_MEMORY | NEW_SKILL | SDO_FIX | LANG_GATE. ";
 prompt += "Required fields: op, target, content, citation, confidence (high|med). ";
 prompt += "Confidence: high requires a direct citation (RECURRING tag, user correction, session brief verbatim). ";

@@ -66,7 +66,7 @@ const persistentRecord = ctxResult.output
 phase('Synthesize')
 
 const propsResult = await agent(
-  `You are a harness synthesis agent for the InductiveKeyPath project. Your job is to ` +
+  `You are a harness synthesis agent. Your job is to ` +
   `propose CRUD operations that improve the project's memory and skill layers based on ` +
   `recurring patterns, friction signals, and the persistent record below.\n\n` +
 
