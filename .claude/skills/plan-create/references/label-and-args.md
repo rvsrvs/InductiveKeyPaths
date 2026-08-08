@@ -32,15 +32,3 @@ interpolated step when a phase is split after the plan was written.
   product story warrants it. Written into the plan header in Step 4.
 - If `--release` is omitted, **Group B** of the interview settles the kind (not Group C).
 - INDEX is **not** updated at create time (filled post-merge only).
-
----
-
-## Scaffold variants
-
-| Variant | Template | When to use |
-|---|---|---|
-| Standard plan | `plan-template.md` | Default; use for all multi-phase work |
-| Hotfix | `hotfix-plan-template.md` | Single-squash-commit plans pushed directly after implementation, no inter-phase review cycle |
-
-The hotfix template drops the Exports/CHANGELOG and Commit & Tag phases, collapses everything
-into a single "Implement & Commit" phase, and defaults the release kind to `patch`.

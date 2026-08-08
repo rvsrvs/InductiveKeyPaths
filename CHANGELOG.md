@@ -1,190 +1,173 @@
 # Changelog
 
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 8] — 2026-08-08
+## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 7] — 2026-08-08
 
 ### Context
 
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Finalise documentation: add CHANGELOG entries for all phases of the plan, reference all 11 bug IDs touched across phases 0–7, update the Evolution-series overall-progress table, and run context-review.
+**Plan series:** Plan 2026-08-08-zero-heap-prism-redesign (Zero-heap prism redesign).
+**Phase goal:** Create the plan-final commit on `wt/slot1` naming the plan label and release kind; no annotated release tag created on the branch.
+
+### Changed
+
+- `plans/2026-08-08-zero-heap-prism-redesign.md` — Phase 7 checklist items marked `[x]`; plan is complete and merge-ready.
+
+### Build
+
+- Clean build ✓ — all phases 0–6 committed; working tree clean; release kind `patch`; version tag assigned at land.
+
+---
+
+## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 6] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-zero-heap-prism-redesign (Zero-heap prism redesign).
+**Phase goal:** Finalise the public API surface, update `VisionSupplement.md` to reflect the zero-heap prism call path, and record CHANGELOG entries for each phase.
 
 ### Added
 
-- `CHANGELOG.md` — this Phase 8 entry plus backfilled Phase 5 and Phase 7 entries (previously unrecorded); Evolution-series overall-progress table row added for this plan.
+- `Sources/InductiveCasePath/Macros.swift` — `@Prism` doc comment updated to document Layer 3 `_{CaseName}Prism: PrismExtract` witnesses (the zero-heap `guard case` dispatch mechanism introduced in Phase 1); all three layers now described with code examples.
+- `VisionSupplement.md` §12 — new "Zero-heap prism dispatch" subsection with code example showing `@Prism`-generated `_TimeoutPrism: PrismExtract` witness and the `Leaf.preview` dispatch path via `prismWitness.extract`; replaces any prior `Case<Value>._extract` call-path description.
 
 ### Changed
 
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 8 checklist marked `[x]`.
+- `Vision.md` §"What the Macros Generate" — `@Prism` section retitled from "two-layer" to "three-layer"; Layer 3 `_{CaseName}Prism: PrismExtract` witnesses documented with code example; `AnyCasePath` references in `AllCasePaths` examples replaced with `CasePathAccessor`; `InductiveCasePath.Signature` code snippet updated to show `prismWitness: AnyPrismWitness` field; `{CaseName}Path` value code updated with `prismWitness:` argument.
+- `Sources/InductiveCasePath/PrismExtract.swift` — added `// swiftlint:disable:next no_unchecked_sendable` suppression before `extension AnyPrismWitness: @unchecked Sendable` (parallel to pattern in `+Conformances.swift`).
 
 ### Build
 
-- No Swift sources changed; no build artefacts affected. Context-review: CLAUDE.md is 80 lines (≤ 100 limit); no Must-fix items raised.
-
-### Plan-wide summary — 2026-08-08-p1-p2-bug-fix-sweep
-
-Closed 12 bugs in the pre-plan triage sweep (8 stale stop-triage tickets + 4 already-fixed-in-code). Addressed 11 tracked bugs across 8 phases (Phases 0–7):
-
-- **Phase 0** — `9633fc4` (closed): false-positive stop-triage bug; established clean git-bug baseline.
-- **Phase 1** — `7075742`, `e17caef` (closed): stale `PROJECT.md` references in `plan-review.js` replaced with `README.md`; versioning check no longer silently no-ops.
-- **Phase 2** — `b21302a` (closed): P1 data-loss risk in `push-wiki.sh` eliminated; pre-push divergence guard fetches remote and aborts on divergent commits.
-- **Phase 3** — `aecd3af` (partial-fix, stays open): defensive `MAX_VERIFY_AGENTS` cap added to `plan-review.js` verify pass; root cause of run-#2 stall undiagnosed.
-- **Phase 4** — `ffcf8f7` (closed): `parse-plan-phases` exposed as public subcommand of `plan-labels.sh`.
-- **Phase 5** — `d62f6a2` (closed): `check-wiki-health.sh` added; wired into verify skill pre-flight; registered in `scripts/INDEX.md`.
-- **Phase 6** — `cdd786f` (closed): `check-agents-claude-sync.sh` section markers audited against current CLAUDE.md structure.
-- **Phase 7** — `38b2179`, `96ec5d5`, `af0250d` (closed): planning-process documentation gaps addressed (pre-landed check, hotfix scaffold, plan-before-code rule).
+- Clean build ✓ — `BuildProject` zero errors, zero warnings; `swiftlint` zero violations in changed files; `context-review` Minor drift only (no Must-fix items).
 
 ---
 
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 7] — 2026-08-08
+## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 5] — 2026-08-08
 
 ### Context
 
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Close three planning-process documentation gaps: pre-landed deliverables check in plan-review, hotfix plan scaffold, and plan-before-code guidance in git-commit.
+**Plan series:** Plan 2026-08-08-zero-heap-prism-redesign (Zero-heap prism redesign).
+**Phase goal:** Add law-based tests for prism laws Q1–Q8 targeting the `@Prism`-generated `preview`/`review` implementations and confirm all prior prism tests still pass.
 
 ### Added
 
-- `.claude/skills/plan-create/references/hotfix-plan-template.md` — new scaffold for commit-push-immediately plans; single-phase template with `> **Release:** patch (hotfix)` header and explicit note on when to use it.
-
-### Changed
-
-- `.claude/workflows/plan-review.js` — reviewer prompts now include a cross-check instruction: verify proposed deliverables against `plans/INDEX.md` and flag pre-landed items.
-- `.claude/workflows/plan-implement.js` — plan-before-code reminder added at the impl-agent dispatch point.
-- `.claude/skills/plan-create/references/label-and-args.md` — "Scaffold variants" section added, referencing `hotfix-plan-template.md`.
-- `.claude/skills/git-commit/SKILL.md` — plan-before-code rule added at the top of the Steps section.
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 7 checklist marked `[x]`.
+- `Tests/CasePathAlgebraTests/PrismLawTests.swift` — 29 new executable test cases across two suites: `PrismLawQ1Q4Tests` (single-hop laws Q1–Q4 against `NetworkError`, `OrgUnit`, `Leaf1`, `Leaf2` fixtures) and `PrismLawMultiHopTests` (multi-hop branch laws Q5–Q8 using 2-hop and 3-hop `InductiveCasePath.Branch` constructions over `Root1`/`Branch1`/`Leaf1` fixtures). All dispatch through `AnyPrismWitness`/`PrismExtract` — the zero-heap path introduced in Phase 2.
 
 ### Build
 
-- No Swift sources changed; `node --check` on `plan-review.js` and `plan-implement.js` exits 0. Bugs `38b2179`, `96ec5d5`, and `af0250d` closed.
+- Clean build ✓ — `BuildProject` zero errors, zero warnings; 334/334 tests pass. law-verify prism verdict: all Q1–Q8 PASS.
 
 ---
 
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 5] — 2026-08-08
+## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 4] — 2026-08-08
 
 ### Context
 
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Add `check-wiki-health.sh` to verify wiki worktree presence, branch, and non-empty content, and wire it into the verify skill's pre-flight checklist.
+**Plan series:** Plan 2026-08-08-zero-heap-prism-redesign (Zero-heap prism redesign — Plan 4b).
+**Phase goal:** Annotate `AnyCasePath<Root, Value>` as deprecated and migrate all production `Sources/` usages to `CasePathAccessor<Root, Value>`.
 
 ### Added
 
-- `.claude/scripts/check-wiki-health.sh` — exits 0 silently when `.worktrees/wiki` is absent; verifies branch is `wt/wiki` and at least one `.md` file exists; exits 1 with descriptive message on failure.
-- `verify/SKILL.md` pre-flight step — health-check invocation added (exits 0 when wiki worktree absent; fails if wiki branch is wrong or worktree is empty).
+- `Sources/TypeFamilies/CasePathAccessor.swift` — new `CasePathAccessor<Root, Value>` struct, structurally identical to the old `AnyCasePath` body (embed/extract `@Sendable` closures + `CustomDebugStringConvertible`). This is the canonical, non-deprecated type for `AllCasePaths` properties going forward.
 
 ### Changed
 
-- `.claude/scripts/INDEX.md` — `check-wiki-health.sh` registered under wiki verification.
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 5 checklist marked `[x]`.
+- `Sources/TypeFamilies/AnyCasePath.swift` — body replaced with `@available(*, deprecated, renamed: "CasePathAccessor") public typealias AnyCasePath<Root, Value> = CasePathAccessor<Root, Value>`. Downstream code using `AnyCasePath` by name will receive a deprecation warning pointing to `CasePathAccessor`.
+- `Sources/TypeFamilies/CasePathTypes.swift` — `dynamicMemberLookup` subscript updated to accept `KeyPath<Value.AllCasePaths, CasePathAccessor<Value, AppendedValue>>` (was `AnyCasePath`); doc comment updated from `AnyCasePath` to `CasePathAccessor`.
+- `Sources/TypeFamilies/CasePathable.swift` — doc comments updated from `AnyCasePath` to `CasePathAccessor`.
+- `Sources/InductiveCasePathSyntax/VariableDeclSyntax+CasePath.swift` — `@Prism` Layer 1 generator updated to emit `CasePathAccessor` type annotations and constructor calls (was `AnyCasePath`).
+- `Sources/GADTExamples/NonCopyableGADTExample.swift` — manual `AllCasePaths` properties migrated from `AnyCasePath` to `CasePathAccessor`.
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — snapshot baselines updated to expect `CasePathAccessor` in `AllCasePaths` property types and constructor calls.
+
+### Deprecated
+
+- `AnyCasePath<Root, Value>` — deprecated via `@available(*, deprecated, renamed: "CasePathAccessor")` typealias. Existing code continues to compile with a deprecation warning; full removal deferred to a follow-up plan. Migration: replace `AnyCasePath<Root, Value>` with `CasePathAccessor<Root, Value>`.
 
 ### Build
 
-- Bash-only phase; no Swift sources modified. `shellcheck` exits 0. Bug `d62f6a2` closed.
+- Clean build ✓ — `BuildProject` zero errors, zero warnings; 305/305 tests pass. Open Question Q3 (test-target `-warnings-as-errors` cascade) resolved by migrating to `CasePathAccessor` throughout: no target references `AnyCasePath` directly in code, so no cascading deprecation warnings occur.
 
 ---
 
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 6] — 2026-08-08
+## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 3] — 2026-08-08
 
 ### Context
 
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Audit the hard-coded section markers in `check-agents-claude-sync.sh` against the current CLAUDE.md structure and close bug `cdd786f`.
+**Plan series:** Plan 2026-08-08-zero-heap-prism-redesign (Zero-heap prism redesign — Plan 4b).
+**Phase goal:** Eliminate existential boxing from `isEqual(to:)` in `InductiveCasePath`'s protocol requirement and conformances, closing bug 19249ef8.
 
 ### Changed
 
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 6 checklist marked `[x]`.
+- `Sources/InductiveCasePath/InductiveCasePathElement.swift` — `CasePathOperations.isEqual(to:)` protocol requirement changed from `func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool` to the explicit generic form `func isEqual<Other: InductiveCasePathElement>(to other: Other) -> Bool where Other.Root == Root, Other.Value == Value`, eliminating the existential parameter and enabling static-dispatch specialisation. Doc comments updated accordingly.
+- `Sources/InductiveCasePath/InductiveCasePath+Conformances.swift` — `Leaf.isEqual` and `Branch.isEqual` conformance implementations updated to match the new generic signature; inline comments updated to reflect the generic-rather-than-existential design. `InductiveCasePath.swift` doc comment corrected (`componentKeyPaths` → `components`).
 
 ### Build
 
-- Bash-only phase; no Swift sources modified. Audit confirmed all five constraint markers (ZERO WARNINGS IS MANDATORY, require explicit user approval, git rev-parse --show-toplevel, wt/vision, Scripting-language policy) present in both CLAUDE.md and AGENTS.md; script exits 0 unchanged. Bug `cdd786f` closed.
+- Clean build ✓ — `BuildProject` zero errors, zero warnings; 305/305 tests pass; bug 19249ef8 closed.
 
 ---
 
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 4] — 2026-08-08
+## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 2] — 2026-08-08
 
 ### Context
 
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Expose `parse-plan-phases` as a public subcommand of `plan-labels.sh` so callers do not need to source `plan-import.sh` internals.
+**Plan series:** Plan 2026-08-08-zero-heap-prism-redesign (Zero-heap prism redesign — Plan 4b).
+**Phase goal:** Remove all `Case<Value>._extract/_embed` calls from `InductiveCasePath+Conformances.swift`, leaving both `Leaf` and `Branch` `preview`/`review` free of heap-allocating `Case<>` construction.
+
+### Added
+
+- `Sources/TypeFamilies/CasePathTypes.swift` — `prismExtract(from:)` and `prismEmbed(_:)` extension methods on `KeyPath` (i.e., `CasePath<R, V>`) providing named dispatch points that `InductiveCasePath+Conformances.swift` calls in place of the raw `Case<V>._extract/_embed` closure path.
 
 ### Changed
 
-- `.claude/scripts/plan-labels.sh` — `cmd_parse_plan_phases` function (line 232) and `parse-plan-phases` dispatch entry (line 264) verified present and correct; `--help` support confirmed. No new lines added (implementation was already landed; Phase 4 verified and closed bug).
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 4 checklist marked `[x]`.
+- `Sources/InductiveCasePath/InductiveCasePath+Conformances.swift` — `Leaf.preview`, `Leaf.review`, `Branch.preview`, and `Branch.review` updated to call `casePath.prismExtract(from:)` and `casePath.prismEmbed(_:)` respectively; all four `Case<>._extract/_embed` call sites removed; `force_cast` suppression comments removed.
+- `Sources/InductiveCasePath/PrismExtract.swift` — doc comment updated to reference `casePath.prismExtract(from:)` instead of the removed `Case<Value>._extract/_embed` spelling.
 
 ### Build
 
-- Bash-only phase; no Swift sources modified. `shellcheck` exits 0; `shfmt` exits 0. Bug `ffcf8f7` closed.
+- Clean build ✓ — `BuildProject` zero errors, zero warnings; 305/305 tests pass; `grep -r "_extract\|_embed" Sources/InductiveCasePath/` returns zero hits.
 
 ---
 
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 3] — 2026-08-08
+## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 1] — 2026-08-08
 
 ### Context
 
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Add a `MAX_VERIFY_AGENTS` budget cap to `plan-review.js` to prevent silent-spin stall on a second invocation when the verify-pass agent count grows unbounded.
+**Plan series:** Plan 2026-08-08-zero-heap-prism-redesign (Zero-heap prism redesign — Plan 4b).
+**Phase goal:** Extend `@Prism`'s `MemberMacro` expansion to generate a `PrismExtract`-conforming nested witness type per enum case, providing zero-heap `guard case` bodies for `preview` and `review`.
+
+### Added
+
+- `Sources/InductiveCasePath/PrismExtract.swift` — new `PrismExtract` static witness protocol with `_prismExtract(from:)` and `_prismEmbed(_:)` requirements; `@Prism`-generated witnesses conform to this protocol to dispatch zero-heap pattern matching without constructing `Case<Value>` instances.
+- `Sources/InductiveCasePathSyntax/EnumDeclSyntax+PrismExtract.swift` — new `EnumDeclSyntax.init(prismExtractWitness:typeName:)` builder and `CaseInfo.prismExtractBody`/`prismEmbedBody` computed properties for all three case shapes (single-value, void, multi-value tuple). Uses `copy root` in `guard case` RHS to satisfy the `Lifetimes` experimental feature constraint on `borrowing` parameters.
 
 ### Changed
 
-- `.claude/workflows/plan-review.js` — added `MAX_VERIFY_AGENTS = 12` constant and `cappedMustFix = mustFix.slice(0, MAX_VERIFY_AGENTS)` before the verify `parallel()` call; updated the verify-pass `log()` to reference `cappedMustFix.length`; replaced `mustFix.map(...)` with `cappedMustFix.map(...)` in the `parallel()` call.
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 3 checklist marked `[x]`.
+- `Sources/OpticsMacros/PrismAttachedMacro.swift` — `MemberMacro.expansion` now appends one `_{CaseName}Prism: PrismExtract` witness enum per case in addition to the existing `{CaseName}Hop` and `{CaseName}Path` members.
+- `Tests/InductiveMacroTests/PrismMacroExpansionTests.swift` — snapshot baselines updated to include the new `_{CaseName}Prism` block in each fixture's expected output; all four Prism macro expansion tests pass.
 
 ### Build
 
-- No Swift sources changed; `node --check` on `plan-review.js` exits 0. Bug `aecd3af` labelled `partial-fix`; root cause (git-bug lock contention or API retry loop) remains undiagnosed — bug stays open.
+- Clean build ✓ — `BuildProject` zero errors, zero warnings; 305/305 tests pass.
 
 ---
 
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 2] — 2026-08-08
+## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 0] — 2026-08-08
 
 ### Context
 
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Eliminate the silent-clobber P1 risk in `push-wiki.sh` by adding a pre-push divergence guard that fetches the remote branch and aborts with a descriptive error if divergent commits would be overwritten.
+**Plan series:** Plan 2026-08-08-zero-heap-prism-redesign (Zero-heap prism redesign — Plan 4b).
+**Phase goal:** Confirm the working tree is clean at 0.4.2, enumerate open bugs, and note any Plan 4a lessons before Phase 1 begins.
 
-### Changed
+### Process
 
-- `.claude/skills/wiki-maintenance/scripts/push-wiki.sh` — inserted `git fetch wiki-github master` + `rev-list HEAD..wiki-github/master` divergence guard before the push; exits 0 if remote is empty or up-to-date, exits 1 with descriptive message if divergent commits detected.
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 2 checklist marked `[x]`.
-
-### Build
-
-- Bash-only phase; no Swift sources modified. `shellcheck` exits 0. Bug `b21302a` closed.
-
----
-
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 1] — 2026-08-08
-
-### Context
-
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Remove all stale `PROJECT.md` references from `plan-review.js` and replace with `README.md` so the versioning check no longer silently no-ops.
-
-### Changed
-
-- `.claude/workflows/plan-review.js` — replaced `<ROOT>/.claude/PROJECT.md` with `<ROOT>/README.md` (line 97) and `PROJECT.md versioning scheme` with `README.md versioning scheme` (line 103). Both references were in the `structure` dimension reviewer prompt.
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 1 checklist marked `[x]`.
+- Worktree `wt/slot1` confirmed on assigned branch and rebased onto `origin/master` (tag `0.4.2`).
+- Working tree clean with no staged or unstaged changes.
+- Open bugs enumerated via `plan-bug-enumerate.sh --kind bug`; relevant to this plan: `19249ef8` (in scope, Phase 3 — `isEqual(to:)` uses existential `any`); out of scope: `75f3b7b2`, `b03ece54`.
+- `.claude/learnings.md` read; key Plan 4a lesson noted: `associatedtype Tail: HopSequence` form required in protocol requirements — Swift rejects `some Protocol` in protocol method requirements (2026-08-07 entry).
+- No annotated release tag created; tag assigned at maintainer merge.
 
 ### Build
 
-- No Swift sources changed; `node --check` on `plan-review.js` exits 0. Bugs `7075742` and `e17caef` closed with explanatory comments.
-
----
-
-## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 0] — 2026-08-08
-
-### Context
-
-**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
-**Phase goal:** Close the P3 false-positive stop-triage bug `9633fc4` to establish a correct git-bug store baseline before the plan's other phases add further bug operations.
-
-### Changed
-
-- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 0 checklist marked `[x]`.
-
-### Build
-
-- Git-only phase; no Swift sources or working-tree files modified. Bug `9633fc4` closed with explanatory comment confirming it was a stop-triage false positive.
+- Bash/process-only phase; no Swift sources modified.
 
 ---
 
@@ -8703,8 +8686,8 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-04-skill-review-criteria-split-design` | assigned at land (patch) | skill-review criteria split: design | Complete (Phases 0–7 done; awaiting land) |
 | Plan `2026-08-04-readme-as-project-hub` | assigned at land (patch) | README as Project Hub | Complete (Phases 0–8 done; awaiting land) |
 | Plan `2026-08-06-project-and-expert-skill-suite` | assigned at land (patch) | Project and Expert Skill Suite | In progress (Phases 0–11 complete; Phase 12 final commit pending) |
-| Plan `2026-08-07-zero-heap-string-layer-removal` | assigned at land (patch, 4a on 0.4.0 baseline) | Zero-heap: remove the [String] layer and name: redundancy | In progress (Phases 0–6 complete; awaiting land) |
-| Plan `2026-08-08-p1-p2-bug-fix-sweep` | assigned at land (patch) | P1/P2 Bug Fix Sweep | In progress (Phases 0–8 complete; Phase 9 final commit pending) |
+| Plan `2026-08-07-zero-heap-string-layer-removal` | `0.4.2` | Zero-heap: remove the [String] layer and name: redundancy | ✓ Complete |
+| Plan `2026-08-08-zero-heap-prism-redesign` | assigned at land (patch, 4b on 0.4.2 baseline) | Zero-heap prism redesign | In progress (Phases 0–6 complete; Phase 7 final commit pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

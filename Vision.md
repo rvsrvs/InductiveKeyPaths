@@ -367,16 +367,23 @@ extension CompanyDivisionRegionHub: DependentTypes {
 No nested structs are generated; the GADT value itself encodes all intermediate types in
 its type parameters.
 
-### `@Prism` — two-layer enum annotation
+### `@Prism` — three-layer enum annotation
 
-`@Prism` generates two prism layers from a single enum annotation. Applied to
+`@Prism` generates three layers from a single enum annotation. Applied to
 an enum, it produces:
 
 - **Layer 1** (`CasePathable` + `AllCasePaths`) — normalizes enum cases into
   `CaseKeyPath` values, enabling `\OrgUnit.Cases.division`-style key path syntax.
+  `AllCasePaths` stores one `CasePathAccessor<Root, Value>` per case.
 - **Layer 2** (`{CaseName}Path: DependentTypes` structs) — one promoted type per
   case, each conforming to `DependentTypes` with `static let value` holding an
   `InductiveCasePath.Leaf`. The `Path` suffix avoids shadowing the associated-value type.
+- **Layer 3** (`{CaseName}Hop` tokens + `_{CaseName}Prism: PrismExtract` witnesses) —
+  zero-byte hop token enums for `PathHopID` identity, plus per-case `PrismExtract`-conforming
+  witness enums that provide `guard case` extraction without constructing a `Case<V>` instance.
+  These witnesses are stored in `InductiveCasePath.Leaf.prismWitness` / `Branch.prismWitness`
+  so `preview`/`review` dispatches zero-heap. See `VisionSupplement.md` §12 "Zero-heap prism
+  dispatch" for the full account.
 
 ```swift
 @Prism
@@ -385,43 +392,39 @@ enum OrgUnit { case division(Division); case contractor(String); case inactive }
 // Layer 1 (generated):
 extension OrgUnit: CasePathable {
     public struct AllCasePaths {
-        public var division:   AnyCasePath<OrgUnit, Division> { AnyCasePath(embed:extract:) }
-        public var contractor: AnyCasePath<OrgUnit, String>   { AnyCasePath(embed:extract:) }
-        public var inactive:   AnyCasePath<OrgUnit, Void>     { AnyCasePath(embed:extract:) }
+        public var division:   CasePathAccessor<OrgUnit, Division> { CasePathAccessor(embed:extract:) }
+        public var contractor: CasePathAccessor<OrgUnit, String>   { CasePathAccessor(embed:extract:) }
+        public var inactive:   CasePathAccessor<OrgUnit, Void>     { CasePathAccessor(embed:extract:) }
     }
     public static var allCasePaths: AllCasePaths { .init() }
 }
-// `\OrgUnit.Cases.division` remains the CaseKeyPath spelling used at call sites; the
-// AllCasePaths members store the embed/extract pair as AnyCasePath.
+// `\OrgUnit.Cases.division` remains the CaseKeyPath spelling at call sites.
 
-// Layer 2 (generated):
+// Layer 2 + Layer 3 (generated as members of OrgUnit):
 extension OrgUnit {
     public enum DivisionHop {}     // zero-byte hop token for the .division case
     public struct DivisionPath: DependentTypes {
         public static let value = InductiveCasePath.Leaf(
             casePath: \OrgUnit.Cases.division,
-            hopID: PathHopID(OrgUnit.DivisionHop.self)
+            hopID: PathHopID(OrgUnit.DivisionHop.self),
+            prismWitness: AnyPrismWitness(OrgUnit._DivisionPrism.self)
         )
     }
-    public enum ContractorHop {}
-    public struct ContractorPath: DependentTypes {
-        public static let value = InductiveCasePath.Leaf(
-            casePath: \OrgUnit.Cases.contractor,
-            hopID: PathHopID(OrgUnit.ContractorHop.self)
-        )
+    public enum _DivisionPrism: PrismExtract {
+        public typealias Root = OrgUnit; public typealias Value = Division
+        public static func _prismExtract(from root: borrowing OrgUnit) -> Division? {
+            guard case .division(let v) = copy root else { return nil }; return v
+        }
+        public static func _prismEmbed(_ value: consuming Division) -> OrgUnit { .division(value) }
     }
-    public enum InactiveHop {}
-    public struct InactivePath: DependentTypes {
-        public static let value = InductiveCasePath.Leaf(
-            casePath: \OrgUnit.Cases.inactive,
-            hopID: PathHopID(OrgUnit.InactiveHop.self)
-        )
-    }
+    // ContractorHop, ContractorPath, _ContractorPrism, InactiveHop, InactivePath, _InactivePrism
+    // generated similarly.
 }
 ```
 
 The `Path` suffix disambiguates the generated struct from the associated-value type:
 `DivisionPath` inside `OrgUnit` does not shadow the standalone `Division` type.
+`AnyCasePath<Root, Value>` is deprecated; use `CasePathAccessor<Root, Value>` at new call sites.
 
 ### `@Prism(casePath:)` — single GADT conformance on a struct
 
@@ -695,16 +698,24 @@ requirements named by an `operations:` protocol (`CasePathOperations`):
 public enum InductiveCasePath {
     @GADT(namespace: InductiveCasePath.self, operations: CasePathOperations.self)
     public enum Signature<Root, Next, Value> {
-        case leaf(casePath: CasePath<Root, Value>, hopID: PathHopID)
-        case branch(casePath: CasePath<Root, Next>, hopID: PathHopID, tail: Inductive<Next, Value>)
+        case leaf(casePath: CasePath<Root, Value>, hopID: PathHopID,
+                  prismWitness: AnyPrismWitness<Root, Value>)
+        case branch(casePath: CasePath<Root, Next>, hopID: PathHopID,
+                    prismWitness: AnyPrismWitness<Root, Next>, tail: Inductive<Next, Value>)
     }
 }
 // Generates InductiveCasePath.{Induction, Match, Visitor, Leaf, Branch}:
-//   struct Leaf<Root, Value>: Induction { let casePath: CasePath<Root, Value>; let hopID: PathHopID }
+//   struct Leaf<Root, Value>: Induction {
+//       let casePath: CasePath<Root, Value>; let hopID: PathHopID
+//       let prismWitness: AnyPrismWitness<Root, Value>  // zero-heap guard-case dispatch
+//   }
 //   struct Branch<Root, Next, Tail: Induction>: Induction where Tail.Root == Next {
-//       let casePath: CasePath<Root, Next>; let hopID: PathHopID; let tail: Tail  // Value == Tail.Value
+//       let casePath: CasePath<Root, Next>; let hopID: PathHopID
+//       let prismWitness: AnyPrismWitness<Root, Next>   // zero-heap guard-case dispatch
+//       let tail: Tail  // Value == Tail.Value
 //   }
 // CasePath<Root, Next> encodes the single enum case projection Root → Next?
+// prismWitness stores the @Prism-generated _{CaseName}Prism guard-case bodies
 // Each hop contributes a PathHopID token — same token across optic families
 ```
 
@@ -762,36 +773,30 @@ enum OrgUnit { case division(Division); case contractor(String); case inactive }
 // Layer 1 — CasePathable normalization:
 extension OrgUnit: CasePathable {
     struct AllCasePaths {
-        var division:   AnyCasePath<OrgUnit, Division> { ... }
-        var contractor: AnyCasePath<OrgUnit, String>   { ... }
-        var inactive:   AnyCasePath<OrgUnit, Void>     { ... }
+        var division:   CasePathAccessor<OrgUnit, Division> { ... }
+        var contractor: CasePathAccessor<OrgUnit, String>   { ... }
+        var inactive:   CasePathAccessor<OrgUnit, Void>     { ... }
     }
     static var allCasePaths: AllCasePaths { .init() }
 }
 
-// Layer 2 — {CaseName}Hop tokens + {CaseName}Path structs:
+// Layer 2 + 3 — Hop tokens + Path structs + PrismExtract witnesses:
 extension OrgUnit {
     public enum DivisionHop {}
     public struct DivisionPath: DependentTypes {
         public static let value = InductiveCasePath.Leaf(
-            casePath: \OrgUnit.Cases.division, hopID: PathHopID(OrgUnit.DivisionHop.self))
+            casePath: \OrgUnit.Cases.division, hopID: PathHopID(OrgUnit.DivisionHop.self),
+            prismWitness: AnyPrismWitness(OrgUnit._DivisionPrism.self))
     }
-    public enum ContractorHop {}
-    public struct ContractorPath: DependentTypes {
-        public static let value = InductiveCasePath.Leaf(
-            casePath: \OrgUnit.Cases.contractor, hopID: PathHopID(OrgUnit.ContractorHop.self))
-    }
-    public enum InactiveHop {}
-    public struct InactivePath: DependentTypes {
-        public static let value = InductiveCasePath.Leaf(
-            casePath: \OrgUnit.Cases.inactive, hopID: PathHopID(OrgUnit.InactiveHop.self))
-    }
+    public enum _DivisionPrism: PrismExtract { /* guard case .division — zero heap */ }
+    // ContractorHop, ContractorPath, _ContractorPrism, InactiveHop, InactivePath,
+    // _InactivePrism generated similarly.
 }
 ```
 
 Each `{CaseName}Path` type IS the promoted case path. `OrgUnit.DivisionPath.value`
 provides the value-level inductive structure with `Next`-type preservation and the full
-path algebra.
+path algebra. `AnyCasePath<Root, Value>` is deprecated; new code uses `CasePathAccessor`.
 
 ---
 

@@ -14,11 +14,22 @@ public enum InductiveCasePath {
     /// recursive tail (marked ``TypeFamilies/Inductive``, which `@GADT` lifts to a constrained
     /// generic tail `Branch<Root, Next, Tail>` with `Value == Tail.Value`). `operations:` names
     /// ``CasePathOperations`` — the protocol the generated `Induction` refines — so
-    /// `componentKeyPaths`, `match`, `preview`/`review`, `isEqual`, and the borrowed witness are
+    /// `components`, `match`, `preview`/`review`, `isEqual`, and the borrowed witness are
     /// family-wide.
+    ///
+    /// `prismWitness` in `leaf` and `branch` carries the `AnyPrismWitness` that routes
+    /// `preview`/`review` through `@Prism`-generated `guard case` methods — zero heap per call.
+    /// Paths constructed without an explicit `prismWitness` use the backward-compatible
+    /// `init(casePath:hopID:)` / `init(casePath:hopID:tail:)` convenience initialisers which
+    /// fall back to the `Case<Value>` path.
     @GADT(namespace: InductiveCasePath.self, operations: CasePathOperations.self)
     public enum Signature<Root, Next, Value> {
-        case leaf(casePath: CasePath<Root, Value>, hopID: PathHopID)
-        case branch(casePath: CasePath<Root, Next>, hopID: PathHopID, tail: Inductive<Next, Value>)
+        case leaf(casePath: CasePath<Root, Value>, hopID: PathHopID, prismWitness: AnyPrismWitness<Root, Value>)
+        case branch(
+            casePath: CasePath<Root, Next>,
+            hopID: PathHopID,
+            prismWitness: AnyPrismWitness<Root, Next>,
+            tail: Inductive<Next, Value>
+        )
     }
 }

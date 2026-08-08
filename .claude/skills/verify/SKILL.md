@@ -27,10 +27,6 @@ Stop immediately and report an error — do not run any review dimension — whe
 
 Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check the --phase argument."
 
-## Pre-flight
-
-- Run `/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-wiki-health.sh"` — exits 0 if wiki worktree absent (not an error); fails if wiki branch is wrong or worktree is empty
-
 ## Steps
 
 0. Determine context.

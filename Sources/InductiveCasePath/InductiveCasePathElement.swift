@@ -13,8 +13,9 @@ import TypeFamilies
 /// zero-heap `withBorrowedWitness` entry point over exactly these requirements.
 ///
 /// Equality is heterogeneous: `isEqual(to:)` permits cross-constructor comparison (the concrete
-/// structs are also `Equatable`/`Hashable`, but the protocol is not, so existentials compare via
-/// `isEqual`).
+/// structs are also `Equatable`/`Hashable`, but the protocol is not). The requirement uses an
+/// explicit generic parameter rather than `any` so the call site is specialised without
+/// existential boxing.
 @BorrowedWitness
 public protocol CasePathOperations<Root, Value> {
     associatedtype Root
@@ -28,7 +29,12 @@ public protocol CasePathOperations<Root, Value> {
     var match: InductiveCasePath.Match { get }
 
     /// Heterogeneous structural equality across constructors of the same `Root`/`Value`.
-    func isEqual(to other: any InductiveCasePathElement<Root, Value>) -> Bool
+    ///
+    /// The explicit generic parameter avoids existential boxing: the caller passes the concrete
+    /// `Other` type directly, and Swift specialises the call at the static call site. See
+    /// design bug a2b3229 for the cross-family consistency rationale.
+    func isEqual<Other: InductiveCasePathElement>(to other: Other) -> Bool
+        where Other.Root == Root, Other.Value == Value
 
     /// Attempts to extract a `Value` from `root` along this case path (the optic's `preview`).
     func preview(_ root: Root) -> Value?

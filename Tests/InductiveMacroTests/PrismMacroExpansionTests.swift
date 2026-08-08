@@ -9,6 +9,7 @@ import Testing
 )
 struct PrismMacroSingleValueExpansionTests {
     @Test
+    // swiftlint:disable:next function_body_length
     func singleValueCase_allLayers() {
         assertMacro {
             """
@@ -26,14 +27,28 @@ struct PrismMacroSingleValueExpansionTests {
                 }
 
                 public struct ActivePath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Status.Cases.active, hopID: PathHopID(Status.ActiveHop.self))
+                    public static let value = InductiveCasePath.Leaf(casePath: \Status.Cases.active, hopID: PathHopID(Status.ActiveHop.self), prismWitness: AnyPrismWitness(Status._ActivePrism.self))
+                }
+
+                public enum _ActivePrism: PrismExtract {
+                    public typealias Root = Status
+                    public typealias Value = Int
+                    public static func _prismExtract(from root: borrowing Status) -> Int? {
+                        guard case .active(let v) = copy root else {
+                            return nil
+                        }
+                        return v
+                    }
+                    public static func _prismEmbed(_ value: consuming Int) -> Status {
+                        return .active(value)
+                    }
                 }
             }
 
             extension Status: CasePathable {
                 public struct AllCasePaths {
-                    public var active: AnyCasePath<Status, Int> {
-                        AnyCasePath(embed: {
+                    public var active: CasePathAccessor<Status, Int> {
+                        CasePathAccessor(embed: {
                                 .active($0)
                             }, extract: {
                                 if case let .active(v) = $0 {
@@ -58,6 +73,7 @@ struct PrismMacroSingleValueExpansionTests {
 )
 struct PrismMacroZeroValueExpansionTests {
     @Test
+    // swiftlint:disable:next function_body_length
     func zeroValueCase_allLayers() {
         assertMacro {
             """
@@ -75,14 +91,28 @@ struct PrismMacroZeroValueExpansionTests {
                 }
 
                 public struct EnabledPath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Flag.Cases.enabled, hopID: PathHopID(Flag.EnabledHop.self))
+                    public static let value = InductiveCasePath.Leaf(casePath: \Flag.Cases.enabled, hopID: PathHopID(Flag.EnabledHop.self), prismWitness: AnyPrismWitness(Flag._EnabledPrism.self))
+                }
+
+                public enum _EnabledPrism: PrismExtract {
+                    public typealias Root = Flag
+                    public typealias Value = Void
+                    public static func _prismExtract(from root: borrowing Flag) -> Void? {
+                        guard case .enabled = copy root else {
+                            return nil
+                        }
+                        return ()
+                    }
+                    public static func _prismEmbed(_ value: consuming Void) -> Flag {
+                        return .enabled
+                    }
                 }
             }
 
             extension Flag: CasePathable {
                 public struct AllCasePaths {
-                    public var enabled: AnyCasePath<Flag, Void> {
-                        AnyCasePath(embed: { _ in
+                    public var enabled: CasePathAccessor<Flag, Void> {
+                        CasePathAccessor(embed: { _ in
                                 .enabled
                             }, extract: {
                                 if case .enabled = $0 {
@@ -107,6 +137,7 @@ struct PrismMacroZeroValueExpansionTests {
 )
 struct PrismMacroMultiValueExpansionTests {
     @Test
+    // swiftlint:disable:next function_body_length
     func multiValueCase_allLayers() {
         assertMacro {
             """
@@ -124,14 +155,28 @@ struct PrismMacroMultiValueExpansionTests {
                 }
 
                 public struct FailurePath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Result.Cases.failure, hopID: PathHopID(Result.FailureHop.self))
+                    public static let value = InductiveCasePath.Leaf(casePath: \Result.Cases.failure, hopID: PathHopID(Result.FailureHop.self), prismWitness: AnyPrismWitness(Result._FailurePrism.self))
+                }
+
+                public enum _FailurePrism: PrismExtract {
+                    public typealias Root = Result
+                    public typealias Value = (Int, String)
+                    public static func _prismExtract(from root: borrowing Result) -> (Int, String)? {
+                        guard case .failure(let a, let b) = copy root else {
+                            return nil
+                        }
+                        return (a, b)
+                    }
+                    public static func _prismEmbed(_ value: consuming (Int, String)) -> Result {
+                        return .failure(value.0, value.1)
+                    }
                 }
             }
 
             extension Result: CasePathable {
                 public struct AllCasePaths {
-                    public var failure: AnyCasePath<Result, (Int, String)> {
-                        AnyCasePath(embed: {
+                    public var failure: CasePathAccessor<Result, (Int, String)> {
+                        CasePathAccessor(embed: {
                                 .failure($0.0, $0.1)
                             }, extract: {
                                 if case let .failure(a, b) = $0 {
@@ -178,28 +223,70 @@ struct PrismMacroMixedShapeExpansionTests {
                 }
 
                 public struct CirclePath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self))
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self), prismWitness: AnyPrismWitness(Shape._CirclePrism.self))
+                }
+
+                public enum _CirclePrism: PrismExtract {
+                    public typealias Root = Shape
+                    public typealias Value = Double
+                    public static func _prismExtract(from root: borrowing Shape) -> Double? {
+                        guard case .circle(let v) = copy root else {
+                            return nil
+                        }
+                        return v
+                    }
+                    public static func _prismEmbed(_ value: consuming Double) -> Shape {
+                        return .circle(value)
+                    }
                 }
 
                 public enum RectangleHop {
                 }
 
                 public struct RectanglePath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.rectangle, hopID: PathHopID(Shape.RectangleHop.self))
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.rectangle, hopID: PathHopID(Shape.RectangleHop.self), prismWitness: AnyPrismWitness(Shape._RectanglePrism.self))
+                }
+
+                public enum _RectanglePrism: PrismExtract {
+                    public typealias Root = Shape
+                    public typealias Value = (Double, Double)
+                    public static func _prismExtract(from root: borrowing Shape) -> (Double, Double)? {
+                        guard case .rectangle(let a, let b) = copy root else {
+                            return nil
+                        }
+                        return (a, b)
+                    }
+                    public static func _prismEmbed(_ value: consuming (Double, Double)) -> Shape {
+                        return .rectangle(value.0, value.1)
+                    }
                 }
 
                 public enum PointHop {
                 }
 
                 public struct PointPath: DependentTypes {
-                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.point, hopID: PathHopID(Shape.PointHop.self))
+                    public static let value = InductiveCasePath.Leaf(casePath: \Shape.Cases.point, hopID: PathHopID(Shape.PointHop.self), prismWitness: AnyPrismWitness(Shape._PointPrism.self))
+                }
+
+                public enum _PointPrism: PrismExtract {
+                    public typealias Root = Shape
+                    public typealias Value = Void
+                    public static func _prismExtract(from root: borrowing Shape) -> Void? {
+                        guard case .point = copy root else {
+                            return nil
+                        }
+                        return ()
+                    }
+                    public static func _prismEmbed(_ value: consuming Void) -> Shape {
+                        return .point
+                    }
                 }
             }
 
             extension Shape: CasePathable {
                 public struct AllCasePaths {
-                    public var circle: AnyCasePath<Shape, Double> {
-                        AnyCasePath(embed: {
+                    public var circle: CasePathAccessor<Shape, Double> {
+                        CasePathAccessor(embed: {
                                 .circle($0)
                             }, extract: {
                                 if case let .circle(v) = $0 {
@@ -208,8 +295,8 @@ struct PrismMacroMixedShapeExpansionTests {
                                 return nil
                             })
                     }
-                    public var rectangle: AnyCasePath<Shape, (Double, Double)> {
-                        AnyCasePath(embed: {
+                    public var rectangle: CasePathAccessor<Shape, (Double, Double)> {
+                        CasePathAccessor(embed: {
                                 .rectangle($0.0, $0.1)
                             }, extract: {
                                 if case let .rectangle(a, b) = $0 {
@@ -218,8 +305,8 @@ struct PrismMacroMixedShapeExpansionTests {
                                 return nil
                             })
                     }
-                    public var point: AnyCasePath<Shape, Void> {
-                        AnyCasePath(embed: { _ in
+                    public var point: CasePathAccessor<Shape, Void> {
+                        CasePathAccessor(embed: { _ in
                                 .point
                             }, extract: {
                                 if case .point = $0 {

@@ -3,11 +3,11 @@
 ///
 /// Use the `@Prism` macro (Plan 2) to synthesise this conformance automatically.
 /// Hand-write it by providing an `AllCasePaths` struct with one computed
-/// `AnyCasePath` property per case.
+/// ``CasePathAccessor`` property per case.
 ///
-/// - SeeAlso: ``CasePathIterable``, ``AnyCasePath``, ``DependentTypes``
+/// - SeeAlso: ``CasePathIterable``, ``CasePathAccessor``, ``DependentTypes``
 public protocol CasePathable {
-    /// A type holding one `AnyCasePath` property per enum case.
+    /// A type holding one ``CasePathAccessor`` property per enum case.
     associatedtype AllCasePaths
     /// The shared instance of the `AllCasePaths` struct.
     static var allCasePaths: AllCasePaths { get }

@@ -37,11 +37,6 @@ For ad-hoc commits, use a clear imperative title with no prefix:
 
 ## Pre-flight sequence
 
-> **Plan-before-code rule:** If a plan file for the current work has not yet been
-> committed, commit the plan file first (as a standalone commit) before committing any
-> implementation files. Committing implementation alongside the plan in the same commit
-> creates misleading checklist states.
-
 Run these steps in order. Abort and report on any failure — do not stage or commit.
 
 **Gate selection by staged file type:**

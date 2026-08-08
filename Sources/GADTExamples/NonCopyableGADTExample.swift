@@ -59,8 +59,8 @@ private enum NonCopyableColor: CasePathable, Equatable {
     case named(String)
 
     struct AllCasePaths {
-        var rgb: AnyCasePath<NonCopyableColor, Int> {
-            AnyCasePath(
+        var rgb: CasePathAccessor<NonCopyableColor, Int> {
+            CasePathAccessor(
                 embed: NonCopyableColor.rgb,
                 extract: {
                     if case let .rgb(v) = $0 {
@@ -72,8 +72,8 @@ private enum NonCopyableColor: CasePathable, Equatable {
             )
         }
 
-        var named: AnyCasePath<NonCopyableColor, String> {
-            AnyCasePath(
+        var named: CasePathAccessor<NonCopyableColor, String> {
+            CasePathAccessor(
                 embed: NonCopyableColor.named,
                 extract: {
                     if case let .named(v) = $0 {
