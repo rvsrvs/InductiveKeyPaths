@@ -15,6 +15,12 @@ For the roadmap — the embedded-Swift GADT encoding, writable lenses, traversal
 eventual `InductiveOptics` package — see
 [`GeneralizedAlgebraicDataTypes.md`](GeneralizedAlgebraicDataTypes.md).
 
+[`DiagonalFunctor.md`](DiagonalFunctor.md) explains the type-indexing behind the two
+families as the adjoint triple `∃ ⊣ Δ ⊣ ∀` — the diagonal (constant-family) functor whose
+left and right adjoints are the sum (`InductiveCasePath`) and product (`InductiveKeyPath`)
+families. Read it alongside `VisionSupplement.md` §14: §14 quantifies the optic *residual*
+`M`; `DiagonalFunctor.md` quantifies the type *index* `A`.
+
 ---
 
 ## The Problem with `KeyPath` Today
@@ -249,7 +255,10 @@ public extension DependentTypes {
 
 `DependentTypes<D>` is the general abstraction "a type that IS a specific value of type
 `D`." Zero-stored-property structs conforming to it are contractible: there is exactly
-one possible instance, and creating it is free. The `~Copyable` and `~Escapable`
+one possible instance, and creating it is free. Categorically, the conforming type is an
+object of an index category `I` and `value` is the point of the family `D` that index
+selects; the constant-family case is the diagonal functor `Δ` (see
+[`DiagonalFunctor.md`](DiagonalFunctor.md) §7). The `~Copyable` and `~Escapable`
 suppressions on `DependentTypes` make the protocol universe-polymorphic — future
 non-copyable path types can conform without friction.
 
@@ -958,6 +967,28 @@ Everything else — the `Induction` family bound, `Match`, the `Visitor`, `fold`
 and the whole `components` / `HopSequence` path algebra — is shared. This is the "free
 category over a step type" construction: pick a notion of single hop, and `Leaf`/`Branch`
 give the inductively-built, composable paths over it, for free.
+
+### The two families are the two adjoints of one functor
+
+There is a sharper way to state "one construction, two step types." Index the GADT by its
+refined type parameter (the `Next` of each hop), and consider the **diagonal functor**
+`Δ : Set → [I, Set]` that sends a type to the constant family over that index category —
+the index-agnostic scaffolding shared by both families (`Induction`, `Match`, `Visitor`,
+`fold`/`accept`, the `componentKeyPaths` algebra). `Δ` has two adjoints, and the two
+shipped families **are** those adjoints:
+
+- `InductiveCasePath` (prism) is the **left** adjoint `Σ = colim = ∃A. F(A)` — a coproduct
+  of cases. Its step `CasePath<Root, Next>` carries `review: Next → Root`, an **injector**
+  into the sum: the *unit* of the adjunction.
+- `InductiveKeyPath` (lens) is the **right** adjoint `Π = lim = ∀A. F(A)` — a product of
+  fields. Its step `KeyPath<Root, Next>` is a **projector** `Root → Next` out of the
+  product: the *counit* of the adjunction.
+
+So the two families are not merely parallel; they are formally dual, sitting on opposite
+sides of the same `Δ`. The generic constructors are the unit, the generic projectors are
+the counit, and the composition invariant and prism laws are the two adjunctions' triangle
+identities restricted to the diagonal. The full account — with Swift — is in
+[`DiagonalFunctor.md`](DiagonalFunctor.md).
 
 That framing is the spine of the roadmap. Each future optic is the *same* GADT with a new
 step type; "adding an optic" is never re-deriving the inductive machinery, only naming a

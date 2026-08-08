@@ -48,6 +48,15 @@ family; and `static var value: D` is the unique element that index selects.
 No instances are required. The selection is resolved entirely by the type
 system.
 
+In categorical terms the conforming type is an **object of an index category
+`I`**, the associated `D` is a **family** `F : I → Set` (an object of
+`[I, Set]`), and `static var value: D` is the **point** of that family the
+index selects. The degenerate family that ignores its index — the same value
+at every index — is the image of the **diagonal functor** `Δ : Set → [I, Set]`.
+`DependentTypes` is exactly "a point of a family over `I`," and the two optic
+families are the left and right adjoints of `Δ`. See the companion note
+`DiagonalFunctor.md` at the package root.
+
 ### Type as index, value as element
 
 Given:
@@ -103,6 +112,30 @@ type — a hardware register descriptor, an isolation-domain token, a
 communication-channel identifier, an effect row — and use `DependentTypes`
 to lift it to the type level. Key-path algebra is the first application;
 it is not the only one.
+
+### The diagonal functor and the `∃ ⊣ Δ ⊣ ∀` triple
+
+The constant-family functor `Δ : Set → [I, Set]` — "a value that does not
+depend on which index you are at" — has a left and a right adjoint, and they
+are the coproduct and product of the fibers taken over the index category:
+
+```text
+        colim  ⊣  Δ  ⊣  lim
+          Σ            Π
+          ∃            ∀
+```
+
+The left adjoint `Σ = ∃A. F(A)` is the sum: a value is built by *choosing* an
+index and supplying a fiber, then forgetting the index. The right adjoint
+`Π = ∀A. F(A)` is the product: a value is *ready for every* index and the
+consumer *supplies* one to project a fiber out. This is Lawvere's reading of
+the quantifiers as adjoints to substitution. In the library, `InductiveCasePath`
+(prism) is the `Σ` side and its `review` is the adjunction **unit**;
+`InductiveKeyPath` (lens) is the `Π` side and its `KeyPath` projection is the
+**counit**. The prism laws and the key-path composition invariant are the two
+triangle identities. `DiagonalFunctor.md` gives the Swift construction; note it
+quantifies the *type index*, distinct from `VisionSupplement.md` §14's coend
+over the optic *residual*.
 
 ## Linear and Affine Types
 
@@ -291,22 +324,31 @@ the semantics of an enum case accessor: extracting `.division` from an
 ### Enum structure
 
 ```swift
-public enum InductiveCasePath<Root, Next, Value> {
-    case leaf(CaseKeyPath<Root, Value>)
-    case branch(
-        caseKeyPath: CaseKeyPath<Root, Next>,
-        child:       any InductiveCasePathElement<Next, Value>
-    )
+public enum InductiveCasePath {
+    // @GADT-generated peers (from a bare Signature enum):
+    struct Leaf<Root, Value>: Induction {
+        let casePath: CasePath<Root, Value>
+        let name: String
+    }
+    struct Branch<Root, Next, Tail: Induction>: Induction where Tail.Root == Next {
+        let casePath: CasePath<Root, Next>
+        let name: String
+        let tail: Tail            // Value == Tail.Value; concrete tail, no `any`
+    }
 }
 ```
 
-- **`.leaf`** — a single-hop path. `Next == Never` signals no intermediate type.
-- **`.branch`** — a multi-hop path; the first hop extracts a `Next` value, then
-  the `child` element continues from `Next` to `Value`.
+- **`Leaf`** — a single-hop path; `match == .leaf`, the base case of the
+  induction.
+- **`Branch`** — a multi-hop path; the first hop extracts a `Next` value via
+  `casePath`, then the concrete `tail` continues from `Next` to `Value` with no
+  existential boxing.
 
-The parallel with `InductiveKeyPath` is exact: both use `.leaf` / `.branch` and
-the same `Next == Never` leaf convention. The only difference is the step type
-(`KeyPath` vs `CaseKeyPath`) and the evaluation semantics (total vs. partial).
+The parallel with `InductiveKeyPath` is exact: both are `@GADT`-generated
+`Leaf`/`Branch` structs discriminated by `match`, storing the remainder as a
+concrete `Tail` type parameter rather than an erased `any …Element` child. The
+only difference is the step type (`KeyPath` vs `CasePath`) and the evaluation
+semantics (total vs. partial).
 
 ### `componentKeyPaths` and extensional equality
 
