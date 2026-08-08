@@ -1,5 +1,6 @@
 flowchart LR
     session-refine["Session Refine"]:::util
+    issue-create["Issue Create"]:::util
     learning-capture["Learning Capture"]:::util
     skill-creator["Skill Creator"]:::orch
     script-extract["Script Extract"]:::orch
@@ -7,7 +8,6 @@ flowchart LR
     verify["Verify"]:::review
     workflow-promote["Workflow Promote"]:::orch
     code-review["Code Review"]:::review
-    issue-create["Issue Create"]:::util
     parallel-agents["Parallel Agents"]:::orch
     phase-review["Phase Review"]:::phase
     vision-consistency-review["Vision Consistency Review"]:::review
@@ -35,6 +35,7 @@ flowchart LR
     script-extract --> workflow-promote
     script-review --> code-review
     script-review --> route-verify
+    session-refine --> issue-create
     session-refine --> learning-capture
     session-refine --> skill-creator
     skill-creator --> script-extract
