@@ -374,4 +374,6 @@ two adjunctions.**
 See also: `Vision.md` §"Optics as Instances of a Single GADT";
 `VisionSupplement.md` §14 (coend/end optic presentations) and §3.3 (the
 forgetful functor); `Sources/TypeFamilies/TypeFamilies.docc/TypeFamiliesProtocolStack.md`
-(the protocol stack and prism laws).
+(the protocol stack and prism laws); [`EigenspacesOfACategory.md`](EigenspacesOfACategory.md)
+(`Δ` as eigenprojection and trace — the constant families as the eigenvalue-1
+eigenspace of the reindexing symmetry).
