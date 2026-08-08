@@ -1,5 +1,6 @@
 flowchart LR
     session-refine["Session Refine"]:::util
+    session-audit["Session Audit"]:::util
     issue-create["Issue Create"]:::util
     learning-capture["Learning Capture"]:::util
     skill-creator["Skill Creator"]:::orch
@@ -35,6 +36,7 @@ flowchart LR
     script-extract --> workflow-promote
     script-review --> code-review
     script-review --> route-verify
+    session-audit --> session-refine
     session-refine --> issue-create
     session-refine --> learning-capture
     session-refine --> skill-creator
