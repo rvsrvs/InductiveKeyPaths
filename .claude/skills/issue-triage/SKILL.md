@@ -27,7 +27,8 @@ Invoke the `issue-triage` workflow (`.claude/workflows/issue-triage.js`) via the
 |---|---|
 | P0 | Blocking with no workaround; data-loss risk; CI/land path broken |
 | P1 | Performance regression with measured numbers; hard workflow stall |
-| P2 | Design-question bug; deferred with a known resolution path; soft workflow degradation |
+| P2 | Design-question or taxonomy bug; resolution path known but not yet implemented |
+| P2 | Soft workflow degradation; workaround exists; no data-loss risk |
 | P3 | Out-of-scope; accepted residual; cosmetic or doc-only |
 
 ---
