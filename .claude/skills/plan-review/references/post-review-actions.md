@@ -46,25 +46,9 @@ or draft-only plan cannot be implemented):
 | Title | `Plan <PLAN> — register reviewed plan (plan-review passed)` |
 | Body | One line noting the verdict and the `Should fix` items applied (or "no actionable findings" if already clean) |
 
-## 3. Import into the live DAG
+## 3. DAG import
 
-Once (and only once) the plan is committed at `Ready to implement`, import it into git-bug so
-the in-progress plan resolves `SOURCE=gitbug` and `phase-ledger`'s per-phase status flip
-activates from the first `plan-implement` phase — store as live coordination, not only a
-landed-plan archive (bug `e636deb`, D2).
-
-Skip import for any outcome other than a committed `Ready to implement` (a
-`Needs revision` / `Must fix` plan is not yet real and must not enter the DAG).
-
-The import is **idempotent per slug**: later `plan-cutover.sh` at land and re-review
-re-import are no-ops.
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-import.sh" import --file "plans/$PLAN_FILE"
-```
-
-The imported plan-bug carries `kind:plan`, its `slug:`, `release:`/`type:`, one phase node
-per `## Phase N` at checklist-derived state (`not-started` for a fresh plan), and **no**
-`landed:` label — INDEX projects version as `— (pending)` until land. Do **not** stamp a
-version here. Host without git-bug → no-op (`SOURCE=file` fallback).
+`plan-create` imports the plan into git-bug at authoring time (Step 5). `plan-review` does
+**not** re-import — doing so with the global `plan-import.sh import` creates duplicate
+plan-bug entries (bug `1110ef3`). The import in `plan-create` is idempotent per slug; no
+action is needed here.
