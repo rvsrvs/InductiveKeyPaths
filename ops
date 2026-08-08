@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":5,"timestamp":1786212013,"nonce":"gtyx1kHzvIPQTBv6Iatg6vHf0xg=","added":["phase/phase-1:complete"],"removed":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786212013,"nonce":"d86Z8B6hkIbMaFSVGJFmfzoGdlo=","message":"\u003c!-- node: phase-2 --\u003e\u003c!-- deps: phase-1 --\u003e","files":null}]}
