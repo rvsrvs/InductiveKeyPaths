@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786196437,"nonce":"jUUNoQinJhJA/3D+10IhiVqaXsk=","message":"Fixed: plan-labels.sh now exposes parse-plan-phases as a public subcommand (kebab-case, matching existing conventions). Callers no longer need to source plan-import.sh internals.","files":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786197226,"nonce":"JS9cwbxXPlgL9QbiBRF5iKhrbNA=","status":2}]}
