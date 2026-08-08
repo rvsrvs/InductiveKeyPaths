@@ -88,8 +88,18 @@ objective counts rather than cold qualitative transcript reads.
 | 6 | `_subagent_summary` | Cross-agent token/turn/tool ratio with verdict thresholds |
 | 7 | INDEX.md Update | Update `when:` header; regenerate via `build-executable-index.sh` |
 | 8 | session-refine Step 1 Extension | Update SKILL.md + synthesis agent brief |
-| 9 | Tests, Exports, Docs, CHANGELOG | Both test suites pass; smoke test on real transcript; CHANGELOG |
+| 9 | Exports, Docs, CHANGELOG | Both test suites pass; smoke test on real transcript; CHANGELOG |
 | 10 | Commit & Tag | Plan commit; release kind recorded; **version tag at land** |
+
+---
+
+## Architectural Notes
+
+This plan's design is captured in the Decision Log (D1–D3) below. D1 establishes the
+jq→mlr→datamash tool division that governs every signal function. D2 justifies Approach C
+(function-per-signal) over monolithic or class-based alternatives. D3 explains why
+`--most-recent` is a distinct flag rather than auto-detection. No architectural decisions fall
+outside these three entries.
 
 ---
 
@@ -125,7 +135,7 @@ The monolithic `_analyse_transcript` was difficult to isolate for testing and im
 extend without touching the same large function body. Approach C extracts each signal into a
 named function with signature `(file sc_filter)` — the same two parameters the current function
 already uses internally. The dispatcher remains a thin wrapper. Each named function is
-independently testable via `bash -c "_session_duration <file> ''"`.
+independently testable via `/opt/homebrew/bin/bash -c "_session_duration <file> ''"`.
 
 ```bash
 _analyse_transcript() {
@@ -172,13 +182,14 @@ _resolve_most_recent() {
 |---|---|---|---|
 | Script runs cleanly on existing transcript (all 9 sections) | 1–6 | All named functions implemented | Phase 9 smoke test |
 | Histogram output identical to prior format | 2 | `jq→mlr` bucket pipeline rewrite | Phase 2 diff against captured prior output |
-| `_tool_name_counts` / `_blast_radius` / `_repeated_calls` produce correct tables | 4–5 | New signal functions | Phase 9: `run-tests.sh` |
-| `_session_duration` produces valid `HH:MM:SS` span | 3 | Timestamp extraction + epoch math | Phase 9: `run-tests.sh` |
+| `_tool_name_counts` / `_blast_radius` / `_repeated_calls` produce correct tables | 4–5 | New signal functions | Phase 9 smoke test (Step 3) |
+| `_session_duration` produces valid `HH:MM:SS` span | 3 | Timestamp extraction + epoch math | Phase 9 smoke test (Step 3) |
 | No `declare -A` in histogram path | 2 | Delete bash-array histogram code | Phase 2 grep check |
 | `_subagent_summary` ratio verdict | 6 | `datamash` column sums + threshold logic | Phase 6 smoke with `--sidechains` |
 | session-refine Step 1 calls `session-context-growth.sh` | 8 | SKILL.md edit | Phase 8 manual verify |
 | INDEX.md reflects updated `when:` header | 7 | `build-executable-index.sh` | Phase 7 output diff |
 | Both test suites pass | 9 | Both `run-tests.sh` invocations | Phase 9 gate |
+| Smoke test on real transcript passes (all 9 sections, ratio verdict) | 9 | Phase 9 Step 3 smoke-test on real multi-agent transcript | Phase 9 Step 3 |
 | Bug `88f45aa1` closed (array expansion guard) | 1 | Removed by extracting away from bash arrays | Phase 1 checklist |
 
 ---
@@ -226,9 +237,9 @@ Working tree clean (design spec committed).
    ```
 
 2. Add `--session-id <uuid>`, `--most-recent`, and `--list [--project <slug>]` to the
-   flag-parsing block. Implement `_resolve_session_id`, `_resolve_most_recent`, and
-   `_list_sessions` per the spec (see `docs/specs/2026-08-08-session-stats-design.md`
-   § Session ID Resolution).
+   flag-parsing block. Implement `_resolve_session_id` per the spec § Session ID Resolution;
+   `_resolve_most_recent` per § `--most-recent` flag description; `_list_sessions` per
+   § `--list` flag description (see `docs/specs/2026-08-08-session-stats-design.md`).
 
 3. Enforce mutual exclusivity: if more than one of `--session-id`, `--most-recent`,
    `--transcript` is provided, exit 1 with a clear error naming which flags conflict.
@@ -292,7 +303,7 @@ Phase 0 checklist all `[x]`.
 
    ```bash
    diff <(git show HEAD:".claude/scripts/session-context-growth.sh" | /opt/homebrew/bin/bash /dev/stdin --transcript "$T") \
-        <(/opt/homebrew/bin/bash .claude/scripts/session-context-growth.sh --transcript "$T")
+        <(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/session-context-growth.sh" --transcript "$T")
    ```
 
 4. Close bug `88f45aa1` in the commit message — the inconsistent guard is isolated into
@@ -321,8 +332,8 @@ Replace the `_tool_histogram` bash-associative-array implementation (~60 lines) 
 
 ### Interfaces
 
-- **Consumes:** `_tool_histogram` stub from Phase 1 (logic still intact in the extracted
-  function)
+- **Consumes:** `_tool_histogram` extracted with logic intact from Phase 1 (Phase 2 rewrites
+  the implementation)
 - **Produces:** `_tool_histogram` implemented via `jq | mlr put bucket | mlr stats1 | mlr
   reshape`; no `declare -A` anywhere in the script
 
@@ -572,6 +583,9 @@ Phase 6 checklist all `[x]`.
 - [ ] `when:` header updated to list all 9 signal sections and 3 new flags
 - [ ] INDEX.md regenerated via `build-executable-index.sh`
 - [ ] `session-context-growth.sh` entry in INDEX.md reflects updated `when:` header
+- [ ] `shellcheck` reports zero warnings/errors on `session-context-growth.sh`
+- [ ] `shfmt` diff clean; reformatted files staged
+- [ ] `markdownlint` clean on `INDEX.md`
 - [ ] `script-review` skill run; violations fixed
 - [ ] `code-review` skill (low effort) run; violations fixed
 
@@ -626,12 +640,19 @@ Phase 7 checklist all `[x]`.
 
 ---
 
-## Phase 9 — Tests, Exports, Docs, CHANGELOG
+## Phase 9 — Exports, Docs, CHANGELOG
 
 ### Goal
 
 Run both test suites, smoke-test the full script on a real multi-agent transcript, verify all
 9 success criteria, run `/context-review`, and record the CHANGELOG entry.
+
+### Interfaces
+
+- **Consumes:** `session-context-growth.sh` (all phases 0–6), `session-refine` SKILL.md
+  (Phase 8), both test suites, and `CHANGELOG.md`
+- **Produces:** no new symbols; terminal verification phase — confirms all prior phases'
+  outputs are correct and records CHANGELOG entries
 
 ### Prerequisites
 
@@ -681,6 +702,10 @@ Phase 8 checklist all `[x]`.
 - [ ] Success criteria 1–9 from design spec all met
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] CHANGELOG entries added for all phases
+- [ ] `markdownlint` clean on `CHANGELOG.md`
+- [ ] New skills created? N/A — no new skills; CLAUDE.md unchanged
+- [ ] Stale skill references removed from CLAUDE.md? N/A — no skills modified
+- [ ] Evolution table updated if applicable? N/A — no protocol evolution
 - [ ] `script-review` skill run; violations fixed
 - [ ] `code-review` skill (low effort) run; violations fixed
 
