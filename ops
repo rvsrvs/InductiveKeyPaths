@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786148392,"nonce":"PsCr8Zqv3KozSTFmztAdks+iOMw=","status":2}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786148456,"nonce":"131Kf2CEFg4haCItKeTHnAMFXjg=","message":"Closed: parent plan wiki-as-wt-wiki-orphan-branch-with-archival-pipeline (0.3.44) has landed (plans/INDEX.md). Stop-triage ticket no longer actionable.","files":null}]}
