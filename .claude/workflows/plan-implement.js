@@ -103,7 +103,7 @@ async function stopWithTriage(phaseId, findings, handoff) {
     `cat > "$HF" <<'PLAN_IMPLEMENT_HANDOFF_EOF'\n` +
     `${handoff}\n` +
     `PLAN_IMPLEMENT_HANDOFF_EOF\n` +
-    `bash "$REPO/.claude/scripts/plan-stop-triage.sh" --plan '${args.plan}' --phase '${phaseId}' --class '${stopClass}' --handoff-file "$HF"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-stop-triage.sh" --plan '${args.plan}' --phase '${phaseId}' --class '${stopClass}' --handoff-file "$HF"\n` +
     `rm -f "$HF"\n` +
     `The script files exactly one kind:bug on a new stop-cause (prints FILED=<id>) or none on a duplicate signature (prints DEDUP=<id>). Report the FILED=/DEDUP= line. Do not file any bug yourself.`,
     { label: `triage:${phaseId}`, phase: 'Review' }
@@ -130,7 +130,7 @@ phase('Discover')
 // loudly here as DISCOVER_ERROR rather than being masked downstream.
 const resolved = await agent(
   `Run this exactly and report ONLY the raw stdout, nothing else:\n` +
-  `REPO="$(git rev-parse --show-toplevel)"; bash "$REPO/.claude/scripts/parse-plan-id.sh" '${args.plan}' | sed -n 's/^PLAN_FILE=//p'\n` +
+  `REPO="$(git rev-parse --show-toplevel)"; /opt/homebrew/bin/bash "$REPO/.claude/scripts/parse-plan-id.sh" '${args.plan}' | sed -n 's/^PLAN_FILE=//p'\n` +
   `Return the single filename it prints as planFile. If it prints nothing (the resolver rejected the label), return planFile: "".`,
   { schema: PLAN_FILE_SCHEMA, label: 'resolve-plan-file', phase: 'Discover' }
 )
@@ -258,7 +258,8 @@ for (const p of remaining) {
     `- If it is wrong, incomplete in a misleading way, or diverges from the plan: discard it and start fresh.\n` +
     `Either way, state in the commit body which stash you found, whether you applied or discarded it, and why. If no matching stash exists, proceed normally.\n` +
     `\n` +
-    `IMPORTANT: You MUST complete through Step 13 (Commit) before returning. The workflow verifies your commit and ledger entry immediately after you return. Do not return early — if a build or review step fails, fix it and continue. Returning without a commit is always an error.\n` +
+    `IMPORTANT: You MUST complete through Step 13 (Commit) before returning. The workflow verifies your commit and ledger entry immediately after you return. Do not return early — if a build or review step fails, fix it and continue.\n` +
+    `CRITICAL FAILURE MODE — do not return a gate result as final output: if your last action was running /code-review, /markdown-review, SwiftProjectRules, swiftlint, shfmt, markdownlint, or any lint/format check and it returned PASS or clean, you have NOT finished the phase. Gate pass ≠ phase complete. You must continue to Steps 11 (mark every checklist item [x]), 12 (update CHANGELOG.md), and 13 (git commit via the git-commit skill). Returning a "passed", "clean", or "no violations" gate report as your final text without having committed is always an error.\n` +
     `\n` +
     `Plan: ${args.plan}  Phase: ${p.id}`,
     { label: `impl:${p.id}` }
@@ -304,7 +305,7 @@ for (const p of remaining) {
     const cleanup = await agent(
       `Run the following and report the output verbatim:\n` +
       `1. git status --porcelain\n` +
-      `2. git stash push -u -m "${stashMsg}"\n` +
+      `2. git stash push -u -m '${stashMsg}'\n` +
       `3. git stash list | head -1\n` +
       `4. git status --porcelain\n` +
       `The stash preserves all uncommitted work (tracked + untracked) and leaves the tree clean. ` +

@@ -74,16 +74,22 @@ rewrite_cross_wiki_links() {
     local file="$1" dry="$2"
     [[ -f "$FOREST_CACHE" ]] || return 0
     command -v jq >/dev/null 2>&1 || return 0
+    command -v rg >/dev/null 2>&1 || return 0
     local content new_content
     content="$(cat "$file")"
     new_content="$content"
     local prefixes
     prefixes="$(jq -r 'keys[]' "$FOREST_CACHE")"
-    local pref url path slug label md
+    local pref url path slug label md rg_out rg_rc
     while IFS= read -r pref; do
         [[ -n "$pref" ]] || continue
         url="$(jq -r --arg p "$pref" '.[$p].url' "$FOREST_CACHE")"
         [[ "$url" != "null" && -n "$url" ]] || continue
+        # Capture rg output separately so we can distinguish exit 1 (no matches)
+        # from exit 2+ (rg error — regex failure, permission denied, etc.).
+        rg_out=$(printf '%s' "$content" | rg -o '\[\[[A-Za-z]+/[^]]+\]\]' 2>/dev/null) || {
+            rg_rc=$?; [[ $rg_rc -eq 1 ]] || { echo "Error: rg failed (exit $rg_rc) reading $file" >&2; return 1; }
+        }
         # Match [[Prefix/rest]] optionally with display [[Prefix/rest|label]]
         while IFS= read -r match; do
             [[ -n "$match" ]] || continue
@@ -106,7 +112,7 @@ rewrite_cross_wiki_links() {
                 echo "REWRITE $file: $match → $md"
             fi
             new_content="${new_content//$match/$md}"
-        done < <(printf '%s' "$content" | rg -o '\[\[[A-Za-z]+/[^]]+\]\]' || true)
+        done <<<"$rg_out"
     done <<<"$prefixes"
     if [[ "$dry" -eq 0 && "$new_content" != "$content" ]]; then
         printf '%s' "$new_content" >"$file"
@@ -180,6 +186,22 @@ if git diff --cached --quiet; then
     exit 0
 fi
 git commit -m "$MSG"
+# Pre-push divergence check (b21302a): fetch and verify HEAD is not behind the remote before
+# pushing. Without this, a push to the wiki-github remote could silently overwrite concurrent
+# remote commits (e.g. direct GitHub web edits). Fetch failure is fatal: proceeding blind is
+# worse than refusing to push.
+if ! git fetch wiki-github master --quiet; then
+    echo "Error: could not fetch wiki-github/master — refusing to push blind." >&2
+    /opt/homebrew/bin/bash "$SLUGS" hide 2>/dev/null || true
+    exit 1
+fi
+behind=$(git rev-list HEAD..wiki-github/master --count 2>/dev/null || echo 0)
+if [[ "$behind" -gt 0 ]]; then
+    echo "Error: wiki-github/master is $behind commit(s) ahead of HEAD. Rebase before pushing." >&2
+    echo "  git fetch wiki-github master && git rebase wiki-github/master" >&2
+    /opt/homebrew/bin/bash "$SLUGS" hide 2>/dev/null || true
+    exit 1
+fi
 # Wiki remote is wiki-github (*.wiki.git); block-master-push allows it.
 git push wiki-github HEAD:master
 echo "Pushed to GitHub wiki."
