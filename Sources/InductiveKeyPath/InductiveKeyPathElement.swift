@@ -3,7 +3,7 @@ import TypeFamilies
 // MARK: - KeyPathOperations
 
 /// The observable operations of the inductive key-path family: the composed `keyPath`, the
-/// cut-eliminated `componentKeyPaths`, and the `match` discriminator.
+/// zero-heap `components` hop-ID sequence, and the `match` discriminator.
 ///
 /// This is the `operations:` protocol the generated ``InductiveKeyPath/Induction`` refines (see the
 /// ``GADT(namespace:operations:witness:)`` macro). The bare `Signature` spec enum carries only its
@@ -12,22 +12,16 @@ import TypeFamilies
 /// family a zero-heap `withBorrowedWitness` entry point over exactly these requirements — the shape
 /// the `BorrowedWitnessExamples` call sites invoke.
 @BorrowedWitness
-public protocol KeyPathOperations<Root, Value>: ComponentPathReflecting, Sendable, Hashable, Equatable {
+public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
     associatedtype Root
     associatedtype Value
+    /// The zero-heap hop-ID sequence for this path.
+    associatedtype Components: HopSequence
+    /// The hop-ID sequence for this path instance.
+    var components: Components { get }
 
     /// The fully composed key path from `Root` to `Value`.
     var keyPath: KeyPath<Root, Value> { get }
-    #if !EMBEDDED_SWIFT
-        /// Property names in root-to-value order; identity hops (`\.self`) are cut-eliminated.
-        ///
-        /// Restated from ``TypeFamilies/ComponentPathReflecting`` so the ``BorrowedWitness`` vtable still
-        /// sees the member. Gated like the base heap `[String]` normal form; safe now that
-        /// `@BorrowedWitness` evaluates `#if` via the pure `activeFlags` evaluator.
-        var componentKeyPaths: [String] {
-            get
-        }
-    #endif
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveKeyPath.Match { get }
 }

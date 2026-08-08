@@ -74,56 +74,46 @@ die() {
     exit 1
 }
 
-# This READ path serializes on the SAME shared store lock as the write path
-# (with_store_lock): git-bug 0.10.1's read blocks under concurrent store access,
-# so a projector read running against a plan-bug.sh write can deadlock. Every
-# subcommand runs end-to-end under the lock (see main) — Plan
-# 2026-07-29-plan-dag-hardening-self-triage, Phase 1, D1. Sourced AFTER die so the
-# helper keeps this script's own die.
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
+# Reads use the shared snapshot (gitbug_snapshot_all) — one bulk git-bug call per
+# session, ~90ms, replacing per-ref git bug bug show loops (~27s for 166 bugs).
+# The snapshot lib sources gitbug-store-lock.sh so with_store_lock is still
+# available (used by plan-bug.sh's write path which is separate). Sourced AFTER
+# die so the helper keeps this script's own die.
+# shellcheck source-path=SCRIPTDIR source=lib/gitbug-snapshot.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-store-lock.sh"
+source "$DIR/lib/gitbug-snapshot.sh"
 
-# Sourced for its `all_bug_ids` primitive — the single canonical `refs/bugs/*` scan
-# (Phase 2, D3) this script's enumeration reuses instead of the stale-index
-# `git bug bug --format json`. Sourcing only defines functions (enumerate's `main`
-# is BASH_SOURCE-guarded); its idempotent re-source of the lock lib and its identical
-# `die`/`DIR` are no-ops here.
+# Sourced for backward-compat: all_bug_ids and _read_bug_json are still defined for
+# callers / bats tests that source plan-project.sh. enumerate's main is guarded.
 # shellcheck source-path=SCRIPTDIR source=plan-bug-enumerate.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$ENUMERATE"
 
 # --- git-bug reads ----------------------------------------------------------
 
-# plan_json <id> — the full `show --format json` for a bug, asserted kind:plan.
+# plan_json <id> — the JSON object for a kind:plan bug.
+# NOTE: uses `git bug bug show <id>` (single-bug format) because the bulk-format
+# snapshot (gitbug_snapshot_all) stores comment count as an integer, not the full
+# comment array; phase-node headers live in comment bodies and must be present.
+# The with_store_lock is held inside plan_json so callers need no outer lock.
 # Exits 1 if the bug is missing its kind:plan discriminator (D3): the read path
-# never projects a non-plan bug.
+# never projects a non-plan bug. Accepts a full id or a short prefix/human_id.
 plan_json() {
     local id="$1" json
-    json="$(git bug bug show "$id" --format json)" || die "no such bug: $id"
+    json="$(with_store_lock git bug bug show "$id" --format json 2>/dev/null)"
+    [[ -n "$json" ]] || die "no such bug: $id"
     printf '%s' "$json" |
         jq -e 'any(.labels[]?; . == "kind:plan")' >/dev/null ||
         die "bug $id is not a kind:plan bug"
     printf '%s' "$json"
 }
 
-# all_plan_ids — every kind:plan bug id, one per line. Empty output when no
-# plan-bug exists. Enumeration is a DIRECT `refs/bugs/*` scan (via the shared
-# plan-bug-enumerate.sh `all_bug_ids` primitive, sourced below), NOT the whole-store
-# `git bug bug --format json`, whose bleve index is stale/incomplete on git-bug
-# 0.10.1 (surfaces 3 of 135; bug aaf8251, Phase 2 D3). Each id's kind:plan test is a
-# per-bug `git bug bug show` — reliable per-ref — and runs under the outer store lock
-# every subcommand already holds (main: `with_store_lock cmd_*`), so it is NOT
-# re-wrapped (self-deadlock guard, D1): the ref scan is lock-free, the per-bug read
-# runs under the held lock.
+# all_plan_ids — every kind:plan bug id, one per line, from the snapshot.
 all_plan_ids() {
-    local id
-    while IFS= read -r id; do
-        [[ -n "$id" ]] || continue
-        git bug bug show "$id" --format json 2>/dev/null |
-            jq -e 'any(.labels[]?; . == "kind:plan")' >/dev/null 2>&1 || continue
-        printf '%s\n' "$id"
-    done < <(all_bug_ids)
+    local all_json
+    all_json="$(gitbug_snapshot_all)" || return 0
+    printf '%s' "$all_json" | jq -r \
+        '.[] | select(any(.labels[]?; . == "kind:plan")) | .id' 2>/dev/null
 }
 
 # --- graph reconstruction ---------------------------------------------------
@@ -439,9 +429,9 @@ cmd_plan() {
     done
     [[ -n "$id" ]] || die "plan: a plan-bug id is required"
 
-    # Short CS: one locked show (plan_json). Markdown render + file write stay unlocked.
+    # plan_json acquires with_store_lock internally (single-bug read, not snapshot).
     local json out slug
-    json="$(with_store_lock plan_json "$id")"
+    json="$(plan_json "$id")"
     slug="$(label_value "$json" "slug:")"
     [[ -n "$slug" ]] || die "plan: plan-bug has no slug: label"
     out="$(render_plan "$json")"
@@ -574,9 +564,9 @@ cmd_index() {
 cmd_ready() {
     local id="${1:-}"
     [[ -n "$id" ]] || die "ready: a plan-bug id is required"
-    # Short CS: one locked show. Graph partition is pure over the snapshot.
+    # plan_json acquires with_store_lock internally (single-bug read, not snapshot).
     local json nodes order
-    json="$(with_store_lock plan_json "$id")"
+    json="$(plan_json "$id")"
     nodes="$(printf '%s' "$json" | node_slugs)"
     order="$(topo_sort "$json" "$nodes")"
 

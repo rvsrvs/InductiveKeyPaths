@@ -42,19 +42,18 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly PARSE_PLAN_ID="$DIR/parse-plan-id.sh"
 
-# The git-bug reads below serialize on the SAME shared store lock as the write path
-# (with_store_lock): git-bug 0.10.1's read blocks under concurrent store access, so
-# an unlocked resolve running against a plan-bug.sh write can deadlock (Plan
-# 2026-07-29-plan-dag-hardening-self-triage, Phase 1, D1). This script defines no die
-# of its own, so the helper's die is used.
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
+# Reads use the shared snapshot (gitbug_snapshot_all) — one bulk git-bug call per
+# session instead of one git bug bug show per bug. The snapshot lib sources
+# gitbug-store-lock.sh, so with_store_lock is available even though this script
+# no longer calls it directly.
+# shellcheck source-path=SCRIPTDIR source=lib/gitbug-snapshot.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-store-lock.sh"
+source "$DIR/lib/gitbug-snapshot.sh"
 
-# Sourced for its `all_bug_ids` primitive — the single canonical `refs/bugs/*` scan
-# (Phase 2, D3) the slug lookup below reuses instead of the stale-index
-# `git bug bug --format json`. Sourcing only defines functions (enumerate's `main`
-# is BASH_SOURCE-guarded); its idempotent re-source of the lock lib is a no-op here.
+# Sourced for backward-compat only: callers / bats tests that source plan-resolve.sh
+# and use all_bug_ids or _read_bug_json still find them. enumerate's `main` is
+# BASH_SOURCE-guarded so no execution side-effect. Its gitbug-snapshot.sh source
+# is idempotent (guarded).
 # shellcheck source-path=SCRIPTDIR source=plan-bug-enumerate.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$DIR/plan-bug-enumerate.sh"
@@ -70,41 +69,24 @@ PLAN_ID="$1"
 PLAN_FILE="$(/opt/homebrew/bin/bash "$PARSE_PLAN_ID" "$PLAN_ID" | sed -n 's/^PLAN_FILE=//p')"
 
 # plan_bug_for <slug> — the id of a `kind:plan` bug carrying slug:<slug>, or
-# empty. Uses the canonical projector filter (Phase 0 spike): a kind:plan bug
-# whose slug: label matches. git-bug being absent, or the store empty, both
-# yield empty — SOURCE then falls back to file, keeping the tooling working on a
-# host with no git-bug or a not-yet-populated store.
-# _read_plan_bug <slug> — the id of a `kind:plan` bug carrying slug:<slug>, or
-# empty. Enumeration is a DIRECT `refs/bugs/*` scan (via the shared
-# plan-bug-enumerate.sh `all_bug_ids` primitive), NOT the whole-store
-# `git bug bug --format json` whose bleve index is stale/incomplete on git-bug
-# 0.10.1 (bug aaf8251, Phase 2 D3). Factored out so it runs under with_store_lock:
-# the ref scan is lock-free, and each per-bug `git bug bug show` runs under the held
-# lock (called only through plan_bug_for's wrapper), so it is NOT re-wrapped.
+# empty. Uses the shared snapshot (gitbug_snapshot_all): one bulk read per session
+# instead of a per-ref git bug bug show loop. git-bug being absent or the store
+# empty yields empty — SOURCE then falls back to file.
 _read_plan_bug() {
-    local slug="$1" id match
-    while IFS= read -r id; do
-        [[ -n "$id" ]] || continue
-        match="$(git bug bug show "$id" --format json 2>/dev/null |
-            jq -r --arg s "slug:$slug" \
-                'select(any(.labels[]?; . == "kind:plan") and any(.labels[]?; . == $s)) | .id' \
-                2>/dev/null || true)"
-        if [[ -n "$match" ]]; then
-            printf '%s' "$match"
-            return 0
-        fi
-    done < <(all_bug_ids)
+    local slug="$1" all_json
+    all_json="$(gitbug_snapshot_all 2>/dev/null)" || return 0
+    [[ -n "$all_json" ]] || return 0
+    printf '%s' "$all_json" | jq -r --arg s "slug:$slug" \
+        '.[] | select(any(.labels[]?; . == "kind:plan") and any(.labels[]?; . == $s)) | .id' \
+        2>/dev/null | head -n1
 }
 
 plan_bug_for() {
     local slug="$1"
-    # git-bug being absent (or the store empty) yields empty → SOURCE falls back to
-    # file. This availability guard runs OUTSIDE the lock so a host with no git-bug
-    # never blocks on flock over a store it cannot read.
     command -v git-bug >/dev/null 2>&1 ||
         { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||
         return 0
-    with_store_lock _read_plan_bug "$slug"
+    _read_plan_bug "$slug"
 }
 
 # The slug: label is exactly the date-slug label; a Dewey label has no slug form,

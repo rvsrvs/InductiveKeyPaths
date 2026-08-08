@@ -3,7 +3,7 @@ import TypeFamilies
 // MARK: - CasePathOperations
 
 /// The observable operations of the inductive case-path family: the cut-eliminated
-/// `componentKeyPaths`, the `match` discriminator, heterogeneous `isEqual(to:)`, and the optic's
+/// the `components` hop-ID sequence, the `match` discriminator, heterogeneous `isEqual(to:)`, and the optic's
 /// `preview`/`review` pair.
 ///
 /// This is the `operations:` protocol the generated ``InductiveCasePath/Induction`` refines (see the
@@ -19,18 +19,10 @@ import TypeFamilies
 public protocol CasePathOperations<Root, Value> {
     associatedtype Root
     associatedtype Value
-
-    #if !EMBEDDED_SWIFT
-        /// Cut-eliminated component path names (heap `[String]` normal form).
-        ///
-        /// Restated so the ``BorrowedWitness`` vtable still sees the member. Gated like the heap
-        /// normal form elsewhere; safe now that `@BorrowedWitness` evaluates `#if` via the pure
-        /// `activeFlags` evaluator. (`CasePathOperations` does not refine `ComponentPathReflecting`
-        /// but uses the same restatement gate as the KeyPath ops protocols.)
-        var componentKeyPaths: [String] {
-            get
-        }
-    #endif
+    /// The structural hop-ID sequence for this path, providing a zero-heap identity walk.
+    associatedtype Components: HopSequence
+    /// The structural hop-ID sequence for this path instance.
+    var components: Components { get }
 
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveCasePath.Match { get }

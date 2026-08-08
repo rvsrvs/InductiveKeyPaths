@@ -13,7 +13,7 @@ struct CasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.direct)"
         } expansion: {
-            "InductiveCasePath.Leaf(casePath: \\Root1.Cases.direct, name: \"direct\")"
+            "InductiveCasePath.Leaf(casePath: \\Root1.Cases.direct, hopID: PathHopID(Root1.DirectHop.self))"
         }
     }
 
@@ -22,7 +22,7 @@ struct CasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.unit)"
         } expansion: {
-            "InductiveCasePath.Leaf(casePath: \\Root1.Cases.unit, name: \"unit\")"
+            "InductiveCasePath.Leaf(casePath: \\Root1.Cases.unit, hopID: PathHopID(Root1.UnitHop.self))"
         }
     }
 
@@ -31,7 +31,7 @@ struct CasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.branch.left)"
         } expansion: {
-            "InductiveCasePath.Branch(casePath: \\Root1.Cases.branch, name: \"branch\", tail: InductiveCasePath.Leaf(casePath: \\.left, name: \"left\"))"
+            "InductiveCasePath.Branch(casePath: \\Root1.Cases.branch, hopID: PathHopID(Root1.BranchHop.self), tail: InductiveCasePath.Leaf(casePath: \\.left, hopID: PathHopID(LeftHop.self)))"
         }
     }
 
@@ -40,7 +40,7 @@ struct CasePathExpansionTests {
         assertMacro {
             "#inductive(\\Root1.Cases.branch.left.x)"
         } expansion: {
-            "InductiveCasePath.Branch(casePath: \\Root1.Cases.branch, name: \"branch\", tail: InductiveCasePath.Branch(casePath: \\.left, name: \"left\", tail: InductiveCasePath.Leaf(casePath: \\.x, name: \"x\")))"
+            "InductiveCasePath.Branch(casePath: \\Root1.Cases.branch, hopID: PathHopID(Root1.BranchHop.self), tail: InductiveCasePath.Branch(casePath: \\.left, hopID: PathHopID(LeftHop.self), tail: InductiveCasePath.Leaf(casePath: \\.x, hopID: PathHopID(XHop.self))))"
         }
     }
 

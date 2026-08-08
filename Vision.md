@@ -513,19 +513,27 @@ sequence as a `StructuralProduct<PathHopID, Tail.Components>` for branch nodes, 
 
 ```swift
 // HopSequence — CPS prefix-comparison protocol
+// `checkHead` uses `associatedtype Tail` so the continuation receives a statically-typed
+// tail with no existential boxing. `StructuralNil.Tail = StructuralNil` (terminal —
+// `checkHead` never invokes `then`); `StructuralProduct.Tail` is its generic `Tail` param.
 public protocol HopSequence: Equatable, Hashable, Sendable {
+    associatedtype Tail: HopSequence
+
+    /// Returns true iff `self` is a prefix of `other`.
     func isPrefixOf(_ other: some HopSequence) -> Bool
-    func checkHead(matching id: PathHopID, then: (some HopSequence) -> Bool) -> Bool
+    /// CPS step: if `other` starts with `id`, call `then` with the remainder.
+    func checkHead(matching id: PathHopID, then: (Tail) -> Bool) -> Bool
 }
 extension StructuralNil: HopSequence {
+    public typealias Tail = StructuralNil
     public func isPrefixOf(_ other: some HopSequence) -> Bool { true }
-    public func checkHead(matching: PathHopID, then: (some HopSequence) -> Bool) -> Bool { false }
+    public func checkHead(matching: PathHopID, then: (StructuralNil) -> Bool) -> Bool { false }
 }
 extension StructuralProduct: HopSequence where Head == PathHopID, Tail: HopSequence {
     public func isPrefixOf(_ other: some HopSequence) -> Bool {
-        other.checkHead(matching: head) { otherTail in self.tail.isPrefixOf(otherTail) }
+        other.checkHead(matching: head) { self.tail.isPrefixOf($0) }
     }
-    public func checkHead(matching id: PathHopID, then: (some HopSequence) -> Bool) -> Bool {
+    public func checkHead(matching id: PathHopID, then: (Tail) -> Bool) -> Bool {
         guard id == head else { return false }
         return then(tail)
     }

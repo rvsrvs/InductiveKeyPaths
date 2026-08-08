@@ -13,7 +13,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\Base1.i)"
         } expansion: {
-            "InductiveKeyPath.Leaf(step: \\Base1.i, name: \"i\")"
+            "InductiveKeyPath.Leaf(step: \\Base1.i, hopID: PathHopID(IHop.self))"
         }
     }
 
@@ -22,7 +22,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\Parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath.Branch(step: \\Parent1.base1, name: \"base1\", tail: InductiveKeyPath.Leaf(step: \\.i, name: \"i\"))"
+            "InductiveKeyPath.Branch(step: \\Parent1.base1, hopID: PathHopID(Base1Hop.self), tail: InductiveKeyPath.Leaf(step: \\.i, hopID: PathHopID(IHop.self)))"
         }
     }
 
@@ -31,7 +31,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\GrandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath.Branch(step: \\GrandParent.parent1, name: \"parent1\", tail: InductiveKeyPath.Branch(step: \\.base1, name: \"base1\", tail: InductiveKeyPath.Leaf(step: \\.i, name: \"i\")))"
+            "InductiveKeyPath.Branch(step: \\GrandParent.parent1, hopID: PathHopID(Parent1Hop.self), tail: InductiveKeyPath.Branch(step: \\.base1, hopID: PathHopID(Base1Hop.self), tail: InductiveKeyPath.Leaf(step: \\.i, hopID: PathHopID(IHop.self))))"
         }
     }
 
@@ -40,7 +40,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath.Branch(step: \\PrimalAncestor.ancestor, name: \"ancestor\", tail: InductiveKeyPath.Branch(step: \\.greatGrandParent, name: \"greatGrandParent\", tail: InductiveKeyPath.Branch(step: \\.grandParent, name: \"grandParent\", tail: InductiveKeyPath.Branch(step: \\.parent1, name: \"parent1\", tail: InductiveKeyPath.Branch(step: \\.base1, name: \"base1\", tail: InductiveKeyPath.Leaf(step: \\.i, name: \"i\"))))))"
+            "InductiveKeyPath.Branch(step: \\PrimalAncestor.ancestor, hopID: PathHopID(AncestorHop.self), tail: InductiveKeyPath.Branch(step: \\.greatGrandParent, hopID: PathHopID(GreatGrandParentHop.self), tail: InductiveKeyPath.Branch(step: \\.grandParent, hopID: PathHopID(GrandParentHop.self), tail: InductiveKeyPath.Branch(step: \\.parent1, hopID: PathHopID(Parent1Hop.self), tail: InductiveKeyPath.Branch(step: \\.base1, hopID: PathHopID(Base1Hop.self), tail: InductiveKeyPath.Leaf(step: \\.i, hopID: PathHopID(IHop.self)))))))"
         }
     }
 
@@ -51,7 +51,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.s.dummy)"
         } expansion: {
-            "InductiveKeyPath.Branch(step: \\PrimalAncestor.ancestor, name: \"ancestor\", tail: InductiveKeyPath.Branch(step: \\.greatGrandParent, name: \"greatGrandParent\", tail: InductiveKeyPath.Branch(step: \\.grandParent, name: \"grandParent\", tail: InductiveKeyPath.Branch(step: \\.parent1, name: \"parent1\", tail: InductiveKeyPath.Branch(step: \\.base1, name: \"base1\", tail: InductiveKeyPath.Branch(step: \\.s, name: \"s\", tail: InductiveKeyPath.Leaf(step: \\.dummy, name: \"dummy\")))))))"
+            "InductiveKeyPath.Branch(step: \\PrimalAncestor.ancestor, hopID: PathHopID(AncestorHop.self), tail: InductiveKeyPath.Branch(step: \\.greatGrandParent, hopID: PathHopID(GreatGrandParentHop.self), tail: InductiveKeyPath.Branch(step: \\.grandParent, hopID: PathHopID(GrandParentHop.self), tail: InductiveKeyPath.Branch(step: \\.parent1, hopID: PathHopID(Parent1Hop.self), tail: InductiveKeyPath.Branch(step: \\.base1, hopID: PathHopID(Base1Hop.self), tail: InductiveKeyPath.Branch(step: \\.s, hopID: PathHopID(SHop.self), tail: InductiveKeyPath.Leaf(step: \\.dummy, hopID: PathHopID(DummyHop.self))))))))"
         }
     }
 
@@ -82,7 +82,7 @@ struct InductiveWritableMacroExpansionTests {
         assertMacro {
             "#inductiveWritable(\\Base1.i)"
         } expansion: {
-            "InductiveWritableKeyPath.Leaf(step: \\Base1.i, name: \"i\")"
+            "InductiveWritableKeyPath.Leaf(step: \\Base1.i, hopID: PathHopID(IHop.self))"
         }
     }
 
@@ -91,7 +91,7 @@ struct InductiveWritableMacroExpansionTests {
         assertMacro {
             "#inductiveWritable(\\Parent1.base1.i)"
         } expansion: {
-            "InductiveWritableKeyPath.Branch(step: \\Parent1.base1, name: \"base1\", tail: InductiveWritableKeyPath.Leaf(step: \\.i, name: \"i\"))"
+            "InductiveWritableKeyPath.Branch(step: \\Parent1.base1, hopID: PathHopID(Base1Hop.self), tail: InductiveWritableKeyPath.Leaf(step: \\.i, hopID: PathHopID(IHop.self)))"
         }
     }
 
@@ -100,7 +100,7 @@ struct InductiveWritableMacroExpansionTests {
         assertMacro {
             "#inductiveWritable(\\GrandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveWritableKeyPath.Branch(step: \\GrandParent.parent1, name: \"parent1\", tail: InductiveWritableKeyPath.Branch(step: \\.base1, name: \"base1\", tail: InductiveWritableKeyPath.Leaf(step: \\.i, name: \"i\")))"
+            "InductiveWritableKeyPath.Branch(step: \\GrandParent.parent1, hopID: PathHopID(Parent1Hop.self), tail: InductiveWritableKeyPath.Branch(step: \\.base1, hopID: PathHopID(Base1Hop.self), tail: InductiveWritableKeyPath.Leaf(step: \\.i, hopID: PathHopID(IHop.self))))"
         }
     }
 

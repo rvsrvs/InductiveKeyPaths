@@ -22,7 +22,9 @@ struct KeyPathExpansionTests {
             public struct Foo {}
 
             extension Foo: DependentTypes {
-                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, name: "division")
+                public enum DivisionHop {
+                }
+                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, hopID: PathHopID(DivisionHop.self))
             }
             """
         }
@@ -40,7 +42,11 @@ struct KeyPathExpansionTests {
             public struct Foo {}
 
             extension Foo: DependentTypes {
-                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveWritableKeyPath.Leaf(step: \\.region, name: "region"))
+                public enum DivisionHop {
+                }
+                public enum RegionHop {
+                }
+                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, hopID: PathHopID(DivisionHop.self), tail: InductiveWritableKeyPath.Leaf(step: \\.region, hopID: PathHopID(RegionHop.self)))
             }
             """
         }
@@ -58,7 +64,13 @@ struct KeyPathExpansionTests {
             public struct CompanyDivisionRegionHub {}
 
             extension CompanyDivisionRegionHub: DependentTypes {
-                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveWritableKeyPath.Branch(step: \\.region, name: "region", tail: InductiveWritableKeyPath.Leaf(step: \\.hub, name: "hub")))
+                public enum DivisionHop {
+                }
+                public enum RegionHop {
+                }
+                public enum HubHop {
+                }
+                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, hopID: PathHopID(DivisionHop.self), tail: InductiveWritableKeyPath.Branch(step: \\.region, hopID: PathHopID(RegionHop.self), tail: InductiveWritableKeyPath.Leaf(step: \\.hub, hopID: PathHopID(HubHop.self))))
             }
             """
         }
@@ -78,7 +90,9 @@ struct KeyPathExpansionTests {
             public struct Foo {}
 
             extension Foo: DependentTypes {
-                public static let value = InductiveKeyPath.Leaf(step: \\Company.division, name: "division")
+                public enum DivisionHop {
+                }
+                public static let value = InductiveKeyPath.Leaf(step: \\Company.division, hopID: PathHopID(DivisionHop.self))
             }
             """
         }
@@ -96,7 +110,13 @@ struct KeyPathExpansionTests {
             public struct CompanyDivisionRegionHub {}
 
             extension CompanyDivisionRegionHub: DependentTypes {
-                public static let value = InductiveKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveKeyPath.Branch(step: \\.region, name: "region", tail: InductiveKeyPath.Leaf(step: \\.hub, name: "hub")))
+                public enum DivisionHop {
+                }
+                public enum RegionHop {
+                }
+                public enum HubHop {
+                }
+                public static let value = InductiveKeyPath.Branch(step: \\Company.division, hopID: PathHopID(DivisionHop.self), tail: InductiveKeyPath.Branch(step: \\.region, hopID: PathHopID(RegionHop.self), tail: InductiveKeyPath.Leaf(step: \\.hub, hopID: PathHopID(HubHop.self))))
             }
             """
         }
@@ -114,7 +134,9 @@ struct KeyPathExpansionTests {
             public struct Foo {}
 
             extension Foo: DependentTypes {
-                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, name: "division")
+                public enum DivisionHop {
+                }
+                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, hopID: PathHopID(DivisionHop.self))
             }
             """
         }
@@ -170,7 +192,9 @@ struct KeyPathExpansionTests {
             public struct Foo {}
 
             extension Foo: DependentTypes {
-                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, name: "division")
+                public enum DivisionHop {
+                }
+                public static let value = InductiveWritableKeyPath.Leaf(step: \\Company.division, hopID: PathHopID(DivisionHop.self))
             }
             """
         }
@@ -188,7 +212,13 @@ struct KeyPathExpansionTests {
             public struct CompanyDivisionRegionHub {}
 
             extension CompanyDivisionRegionHub: DependentTypes {
-                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveWritableKeyPath.Branch(step: \\.region, name: "region", tail: InductiveWritableKeyPath.Leaf(step: \\.hub, name: "hub")))
+                public enum DivisionHop {
+                }
+                public enum RegionHop {
+                }
+                public enum HubHop {
+                }
+                public static let value = InductiveWritableKeyPath.Branch(step: \\Company.division, hopID: PathHopID(DivisionHop.self), tail: InductiveWritableKeyPath.Branch(step: \\.region, hopID: PathHopID(RegionHop.self), tail: InductiveWritableKeyPath.Leaf(step: \\.hub, hopID: PathHopID(HubHop.self))))
             }
             """
         }
@@ -206,7 +236,13 @@ struct KeyPathExpansionTests {
             public struct CompanyDivisionRegionHub {}
 
             extension CompanyDivisionRegionHub: DependentTypes {
-                public static let value = InductiveKeyPath.Branch(step: \\Company.division, name: "division", tail: InductiveKeyPath.Branch(step: \\.region, name: "region", tail: InductiveKeyPath.Leaf(step: \\.hub, name: "hub")))
+                public enum DivisionHop {
+                }
+                public enum RegionHop {
+                }
+                public enum HubHop {
+                }
+                public static let value = InductiveKeyPath.Branch(step: \\Company.division, hopID: PathHopID(DivisionHop.self), tail: InductiveKeyPath.Branch(step: \\.region, hopID: PathHopID(RegionHop.self), tail: InductiveKeyPath.Leaf(step: \\.hub, hopID: PathHopID(HubHop.self))))
             }
             """
         }

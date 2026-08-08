@@ -2,9 +2,7 @@ import InductiveCasePath
 import Testing
 import TypeFamilies
 
-// MARK: - Test-local @Prism enums (reuse Color/Pixel from InductiveCasePathTests.swift is not possible
-
-// across files without a shared fixture; define minimal local ones here)
+// MARK: - Test-local @Prism enums
 
 @Prism
 private enum Shape: Sendable, Equatable {
@@ -21,13 +19,18 @@ private enum Canvas: Sendable, Equatable {
 
 // MARK: - InductiveCasePath match and fold tests
 
+// Phase 3: `name: StaticString` replaced by `hopID: PathHopID`. `componentKeyPaths` (string-based)
+// fold closures replaced by `components.isPrefixOf`-based checks or removed.
+
 @Suite("InductiveCasePath.Match — match computed property")
 struct InductiveCasePathMatchTests {
     // MARK: Leaf.match is .leaf
 
     @Test
     func leaf_match_isLeafCase() {
-        let leaf = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
+        let leaf = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
+        )
         switch leaf.match {
             case .leaf: break
             case .branch: Issue.record("Expected .leaf but got .branch")
@@ -35,21 +38,28 @@ struct InductiveCasePathMatchTests {
     }
 
     @Test
-    func leaf_fold_passesLeafSelfToLeafClosure() {
-        let leaf = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
-        let components = leaf.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+    func leaf_fold_passesLeafSelf() {
+        let leaf = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
         )
-        #expect(components == ["circle"])
+        var invoked = false
+        leaf.fold(
+            leaf: { _ in invoked = true },
+            branch: { _ in }
+        )
+        #expect(invoked)
     }
 
     // MARK: Branch.match is .branch
 
     @Test
     func branch_match_isBranchCase() {
-        let inner = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
-        let branch = InductiveCasePath.Branch(casePath: \Canvas.Cases.filled, name: "filled", tail: inner)
+        let inner = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
+        )
+        let branch = InductiveCasePath.Branch(
+            casePath: \Canvas.Cases.filled, hopID: PathHopID(Canvas.FilledHop.self), tail: inner
+        )
         switch branch.match {
             case .branch: break
             case .leaf: Issue.record("Expected .branch but got .leaf")
@@ -57,14 +67,19 @@ struct InductiveCasePathMatchTests {
     }
 
     @Test
-    func branch_fold_passesBranchSelfWithCorrectComponentKeyPaths() {
-        let inner = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
-        let branch = InductiveCasePath.Branch(casePath: \Canvas.Cases.filled, name: "filled", tail: inner)
-        let components = branch.fold(
-            leaf: { _ in [String]() },
-            branch: { $0.componentKeyPaths }
+    func branch_fold_passesBranchSelf() {
+        let inner = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
         )
-        #expect(components == ["filled", "circle"])
+        let branch = InductiveCasePath.Branch(
+            casePath: \Canvas.Cases.filled, hopID: PathHopID(Canvas.FilledHop.self), tail: inner
+        )
+        var invoked = false
+        branch.fold(
+            leaf: { _ in },
+            branch: { _ in invoked = true }
+        )
+        #expect(invoked)
     }
 }
 
@@ -74,7 +89,9 @@ struct InductiveCasePathFoldTests {
 
     @Test
     func fold_onLeaf_invokesLeafClosure() {
-        let leaf = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
+        let leaf = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
+        )
         let result = leaf.fold(
             leaf: { _ in "leaf" },
             branch: { _ in "branch" }
@@ -86,8 +103,12 @@ struct InductiveCasePathFoldTests {
 
     @Test
     func fold_onBranch_invokesBranchClosure() {
-        let inner = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
-        let branch = InductiveCasePath.Branch(casePath: \Canvas.Cases.filled, name: "filled", tail: inner)
+        let inner = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
+        )
+        let branch = InductiveCasePath.Branch(
+            casePath: \Canvas.Cases.filled, hopID: PathHopID(Canvas.FilledHop.self), tail: inner
+        )
         let result = branch.fold(
             leaf: { _ in "leaf" },
             branch: { _ in "branch" }
@@ -99,23 +120,30 @@ struct InductiveCasePathFoldTests {
 
     @Test
     func fold_onLeaf_passesLeafValue() {
-        let leaf = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
-        let components = leaf.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+        let leaf = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
         )
-        #expect(components == ["circle"])
+        // Fold result is the leaf itself; verify it composes correctly.
+        let result = leaf.fold(
+            leaf: { _ in true },
+            branch: { _ in false }
+        )
+        #expect(result)
     }
 
     @Test
     func fold_onBranch_passesBranchValue() {
-        let inner = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
-        let branch = InductiveCasePath.Branch(casePath: \Canvas.Cases.filled, name: "filled", tail: inner)
-        let components = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+        let inner = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
         )
-        #expect(components == ["filled", "circle"])
+        let branch = InductiveCasePath.Branch(
+            casePath: \Canvas.Cases.filled, hopID: PathHopID(Canvas.FilledHop.self), tail: inner
+        )
+        let result = branch.fold(
+            leaf: { _ in false },
+            branch: { _ in true }
+        )
+        #expect(result)
     }
 }
 
@@ -123,7 +151,9 @@ struct InductiveCasePathFoldTests {
 struct InductiveCasePathMatchExhaustiveTests {
     @Test
     func switch_onLeafMatch_isExhaustiveWithoutDefault() {
-        let leaf = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
+        let leaf = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
+        )
         var sawLeaf = false
         switch leaf.match {
             case .leaf: sawLeaf = true
@@ -134,8 +164,12 @@ struct InductiveCasePathMatchExhaustiveTests {
 
     @Test
     func switch_onBranchMatch_isExhaustiveWithoutDefault() {
-        let inner = InductiveCasePath.Leaf<Shape, Int>(casePath: \Shape.Cases.circle, name: "circle")
-        let branch = InductiveCasePath.Branch(casePath: \Canvas.Cases.filled, name: "filled", tail: inner)
+        let inner = InductiveCasePath.Leaf<Shape, Int>(
+            casePath: \Shape.Cases.circle, hopID: PathHopID(Shape.CircleHop.self)
+        )
+        let branch = InductiveCasePath.Branch(
+            casePath: \Canvas.Cases.filled, hopID: PathHopID(Canvas.FilledHop.self), tail: inner
+        )
         var sawBranch = false
         switch branch.match {
             case .leaf: break

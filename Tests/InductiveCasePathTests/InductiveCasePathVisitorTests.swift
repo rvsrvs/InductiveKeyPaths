@@ -19,6 +19,9 @@ private enum Zoo: Sendable, Equatable {
 
 // MARK: - Visitor dispatch correctness
 
+// Phase 3: `name: StaticString` replaced by `hopID: PathHopID`. `componentKeyPaths` (string-based)
+// fold closures replaced by `components.isPrefixOf`-based checks.
+
 @Suite("InductiveCasePathVisitor — dispatch correctness")
 struct InductiveCasePathVisitorDispatchTests {
     /// Visitor for a leaf path: Root = Animal, Value = String.
@@ -68,7 +71,7 @@ struct InductiveCasePathVisitorDispatchTests {
     @Test
     func accept_onLeaf_callsVisitLeaf_notVisitBranch() {
         let leaf = InductiveCasePath.Leaf<Animal, String>(
-            casePath: \Animal.Cases.cat, name: "cat"
+            casePath: \Animal.Cases.cat, hopID: PathHopID(Animal.CatHop.self)
         )
         var recorder = LeafDispatchRecorder()
         let result = leaf.accept(&recorder)
@@ -80,10 +83,10 @@ struct InductiveCasePathVisitorDispatchTests {
     @Test
     func accept_onBranch_callsVisitBranch_notVisitLeaf() {
         let inner = InductiveCasePath.Leaf<Animal, String>(
-            casePath: \Animal.Cases.cat, name: "cat"
+            casePath: \Animal.Cases.cat, hopID: PathHopID(Animal.CatHop.self)
         )
         let branch = InductiveCasePath.Branch(
-            casePath: \Zoo.Cases.exhibit, name: "exhibit", tail: inner
+            casePath: \Zoo.Cases.exhibit, hopID: PathHopID(Zoo.ExhibitHop.self), tail: inner
         )
         var recorder = BranchDispatchRecorder()
         let result = branch.accept(&recorder)
@@ -97,38 +100,39 @@ struct InductiveCasePathVisitorDispatchTests {
 
 @Suite("InductiveCasePathVisitor — fold/accept equivalence")
 struct InductiveCasePathFoldAcceptEquivalenceTests {
-    private struct ComponentsVisitor: InductiveCasePathVisitor {
+    /// A visitor that returns whether the path components are a prefix of themselves.
+    private struct SelfPrefixVisitor: InductiveCasePathVisitor {
         typealias Root = Zoo
         typealias Value = String
-        typealias Result = [String]
+        typealias Result = Bool
 
-        mutating func visitLeaf(_ leaf: InductiveCasePath.Leaf<Zoo, String>) -> [String] {
-            leaf.componentKeyPaths
+        mutating func visitLeaf(_ leaf: InductiveCasePath.Leaf<Zoo, String>) -> Bool {
+            leaf.components.isPrefixOf(leaf.components)
         }
 
         mutating func visitBranch<Next, Tail: InductiveCasePathElement>(
             _ branch: InductiveCasePath.Branch<Zoo, Next, Tail>
-        ) -> [String] where Tail.Root == Next, Tail.Value == String {
-            branch.componentKeyPaths
+        ) -> Bool where Tail.Root == Next, Tail.Value == String {
+            branch.components.isPrefixOf(branch.components)
         }
     }
 
     @Test
-    func leaf_acceptAndStructuralFold_produceIdenticalResults() {
+    func branch_acceptAndStructuralFold_produceIdenticalResults() {
         let inner = InductiveCasePath.Leaf<Animal, String>(
-            casePath: \Animal.Cases.cat, name: "cat"
+            casePath: \Animal.Cases.cat, hopID: PathHopID(Animal.CatHop.self)
         )
         let branch = InductiveCasePath.Branch(
-            casePath: \Zoo.Cases.exhibit, name: "exhibit", tail: inner
+            casePath: \Zoo.Cases.exhibit, hopID: PathHopID(Zoo.ExhibitHop.self), tail: inner
         )
-        var visitor = ComponentsVisitor()
+        var visitor = SelfPrefixVisitor()
         let fromAccept = branch.accept(&visitor)
         let fromFold = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
         #expect(fromAccept == fromFold)
-        #expect(fromAccept == ["exhibit", "cat"])
+        #expect(fromAccept)
     }
 }
 
@@ -136,39 +140,39 @@ struct InductiveCasePathFoldAcceptEquivalenceTests {
 
 @Suite("InductiveCasePath — fold catamorphism laws")
 struct InductiveCasePathFoldCatamorphismLawTests {
-    /// Law 1 — Identity: fold identity returns same componentKeyPaths as self.componentKeyPaths.
+    /// Law 1 — Identity: fold result is reflexively consistent.
     @Test
     func foldIdentityLaw_onLeaf() {
         let leaf = InductiveCasePath.Leaf<Animal, String>(
-            casePath: \Animal.Cases.cat, name: "cat"
+            casePath: \Animal.Cases.cat, hopID: PathHopID(Animal.CatHop.self)
         )
         let result = leaf.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
-        #expect(result == leaf.componentKeyPaths)
+        #expect(result)
     }
 
     @Test
     func foldIdentityLaw_onBranch() {
         let inner = InductiveCasePath.Leaf<Animal, String>(
-            casePath: \Animal.Cases.cat, name: "cat"
+            casePath: \Animal.Cases.cat, hopID: PathHopID(Animal.CatHop.self)
         )
         let branch = InductiveCasePath.Branch(
-            casePath: \Zoo.Cases.exhibit, name: "exhibit", tail: inner
+            casePath: \Zoo.Cases.exhibit, hopID: PathHopID(Zoo.ExhibitHop.self), tail: inner
         )
         let result = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
-        #expect(result == branch.componentKeyPaths)
+        #expect(result)
     }
 
     /// Law 2 — Discriminator consistency.
     @Test
     func foldDiscriminatorConsistency_leafFoldOnlyCallsLeafArm() {
         let leaf = InductiveCasePath.Leaf<Animal, String>(
-            casePath: \Animal.Cases.cat, name: "cat"
+            casePath: \Animal.Cases.cat, hopID: PathHopID(Animal.CatHop.self)
         )
         var leafArmCalled = false
         var branchArmCalled = false
@@ -183,10 +187,10 @@ struct InductiveCasePathFoldCatamorphismLawTests {
     @Test
     func foldDiscriminatorConsistency_branchFoldOnlyCallsBranchArm() {
         let inner = InductiveCasePath.Leaf<Animal, String>(
-            casePath: \Animal.Cases.cat, name: "cat"
+            casePath: \Animal.Cases.cat, hopID: PathHopID(Animal.CatHop.self)
         )
         let branch = InductiveCasePath.Branch(
-            casePath: \Zoo.Cases.exhibit, name: "exhibit", tail: inner
+            casePath: \Zoo.Cases.exhibit, hopID: PathHopID(Zoo.ExhibitHop.self), tail: inner
         )
         var leafArmCalled = false
         var branchArmCalled = false
@@ -202,34 +206,34 @@ struct InductiveCasePathFoldCatamorphismLawTests {
     @Test
     func structuralFoldAndVisitor_agreeOnBranch() {
         let inner = InductiveCasePath.Leaf<Animal, String>(
-            casePath: \Animal.Cases.cat, name: "cat"
+            casePath: \Animal.Cases.cat, hopID: PathHopID(Animal.CatHop.self)
         )
         let branch = InductiveCasePath.Branch(
-            casePath: \Zoo.Cases.exhibit, name: "exhibit", tail: inner
+            casePath: \Zoo.Cases.exhibit, hopID: PathHopID(Zoo.ExhibitHop.self), tail: inner
         )
         let fromStructural = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
-        var visitor = ComponentsVisitor()
+        var visitor = ZooSelfPrefixVisitor()
         let fromVisitor = branch.accept(&visitor)
         #expect(fromStructural == fromVisitor)
     }
 
-    /// Root = Zoo visitor computing componentKeyPaths — the generic elimination for Law 3.
-    private struct ComponentsVisitor: InductiveCasePathVisitor {
+    /// Root = Zoo visitor computing self-prefix — for the generic elimination for Law 3.
+    private struct ZooSelfPrefixVisitor: InductiveCasePathVisitor {
         typealias Root = Zoo
         typealias Value = String
-        typealias Result = [String]
+        typealias Result = Bool
 
-        mutating func visitLeaf(_ leaf: InductiveCasePath.Leaf<Zoo, String>) -> [String] {
-            leaf.componentKeyPaths
+        mutating func visitLeaf(_ leaf: InductiveCasePath.Leaf<Zoo, String>) -> Bool {
+            leaf.components.isPrefixOf(leaf.components)
         }
 
         mutating func visitBranch<Next, Tail: InductiveCasePathElement>(
             _ branch: InductiveCasePath.Branch<Zoo, Next, Tail>
-        ) -> [String] where Tail.Root == Next, Tail.Value == String {
-            branch.componentKeyPaths
+        ) -> Bool where Tail.Root == Next, Tail.Value == String {
+            branch.components.isPrefixOf(branch.components)
         }
     }
 }

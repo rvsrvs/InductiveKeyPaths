@@ -281,10 +281,17 @@ build_fixture_dag() {
     gitbug_available || skip "git-bug not installed"
     setup_repo
     id="$(build_fixture_dag)"
-    pending="$("$BREW_BASH" "$PROJECT" index --stdout)"
+    # Use per-call GITBUG_SNAPSHOT_FILE paths so each index call gets a fresh
+    # fetch. The direct git bug bug label new below bypasses plan-bug.sh (and its
+    # gitbug_snapshot_invalidate call), so without isolation the second index call
+    # would read a stale cache that does not yet have the landed: label.
+    SNAP1="/tmp/gitbug-snap-test-idx-pending-$$.json"
+    SNAP2="/tmp/gitbug-snap-test-idx-landed-$$.json"
+    pending="$(GITBUG_SNAPSHOT_FILE="$SNAP1" "$BREW_BASH" "$PROJECT" index --stdout)"
     # Stamp a landed: label directly (land's tag path is tested in plan-bug.bats).
     git bug bug label new "$id" "landed:0.3.9" >/dev/null
-    landed="$("$BREW_BASH" "$PROJECT" index --stdout)"
+    landed="$(GITBUG_SNAPSHOT_FILE="$SNAP2" "$BREW_BASH" "$PROJECT" index --stdout)"
+    rm -f "$SNAP1" "$SNAP2"
     teardown_repo
     [[ "$pending" == *"| [$SLUG]($SLUG.md) | A fixture plan | — (pending) | in-progress | — |"* ]]
     [[ "$landed" == *"| A fixture plan | 0.3.9 | complete | [0.3.9]("* ]]

@@ -7,21 +7,36 @@ public extension ExprSyntax {
     ///
     /// Mirrors `ExprSyntax(inductiveKeyPath:components:)` but emits GADT case-path
     /// initializer calls and uses `\Root.Cases.caseName` as the anchor.
+    ///
+    /// The first hop's token enum is qualified with the **original root type name** (before
+    /// the `Cases` prefix drain) so that `Root.XxxHop` resolves at the call site. The original
+    /// root is passed as `originalRoot`; subsequent hops' tokens are bare (the macro cannot
+    /// infer intermediate enum types without type-checking the key path).
     init(inductiveCasePath root: String?, components: [String]) {
         precondition(!components.isEmpty)
         let (effectiveRoot, props) = ExprSyntax.drainUppercasePrefix(root: root, from: components)
+        // Determine the bare root type name (strip the ".Cases" suffix that drain appended).
+        // e.g. "Root1.Cases" → "Root1"
+        let bareRoot: String? = root.map { r in
+            if r.hasSuffix(".Cases") {
+                return String(r.dropLast(".Cases".count))
+            }
+            return r
+        }
         guard let er = effectiveRoot else {
             self = ExprSyntax.inductiveCasePathBody(
-                head: ExprSyntax(relativeKeyPath: props[0]), props: props
+                head: ExprSyntax(relativeKeyPath: props[0]), props: props, qualifiedRootForFirstHop: nil
             )
             return
         }
         guard !props.isEmpty else {
-            self = ExprSyntax(inductiveCasePathLeaf: ExprSyntax(identityKeyPath: er), name: "self")
+            self = ExprSyntax(inductiveCasePathLeaf: ExprSyntax(identityKeyPath: er), hopTypeName: "SelfHop")
             return
         }
         self = ExprSyntax.inductiveCasePathBody(
-            head: ExprSyntax(absoluteKeyPath: er, component: props[0]), props: props
+            head: ExprSyntax(absoluteKeyPath: er, component: props[0]),
+            props: props,
+            qualifiedRootForFirstHop: bareRoot
         )
     }
 
@@ -31,9 +46,14 @@ public extension ExprSyntax {
     /// Unlike `init(inductiveCasePath:components:)`, this entry point is used when the
     /// case name is already known and the anchor must be spelled `\Root.Cases.caseName`
     /// (rather than draining `Cases` from the component list).
+    ///
+    /// The hop token is qualified as `Root.{CaseName}Hop` so it resolves from within the nested
+    /// `{CaseName}Path` struct's static member initializer, where bare sibling-type names are not
+    /// automatically in scope.
     init(inductiveCasePathStruct root: String, caseName: String) {
         let anchor = ExprSyntax(casePathKeyPath: root, caseName: caseName)
-        self = ExprSyntax(inductiveCasePathLeaf: anchor, name: caseName)
+        let qualifiedHopTypeName = "\(root).\(caseName.upperCamelCased)Hop"
+        self = ExprSyntax(inductiveCasePathLeaf: anchor, hopTypeName: qualifiedHopTypeName)
     }
 }
 
@@ -53,14 +73,28 @@ extension ExprSyntax {
         return (effectiveRoot, Array(components[idx...]))
     }
 
-    private static func inductiveCasePathBody(head: ExprSyntax, props: [String]) -> ExprSyntax {
+    /// Builds the GADT case-path expression for `props` starting from `head`.
+    ///
+    /// `qualifiedRootForFirstHop`: when non-nil, the first hop's token is qualified as
+    /// `Root.XxxHop` so it resolves when the `@Prism` macro placed it as a member of `Root`.
+    /// Subsequent hops' tokens are bare (intermediate types are not known at macro expansion time).
+    private static func inductiveCasePathBody(
+        head: ExprSyntax,
+        props: [String],
+        qualifiedRootForFirstHop: String? = nil
+    ) -> ExprSyntax {
+        let firstHopName = if let root = qualifiedRootForFirstHop {
+            "\(root).\(props[0].upperCamelCased)Hop"
+        } else {
+            "\(props[0].upperCamelCased)Hop"
+        }
         switch props.count {
             case 1:
-                ExprSyntax(inductiveCasePathLeaf: head, name: props[0])
+                return ExprSyntax(inductiveCasePathLeaf: head, hopTypeName: firstHopName)
             default:
-                ExprSyntax(
+                return ExprSyntax(
                     inductiveCasePathBranch: head,
-                    headName: props[0],
+                    headHopTypeName: firstHopName,
                     tail: ExprSyntax(inductiveCasePath: nil, components: Array(props.dropFirst()))
                 )
         }
@@ -87,7 +121,7 @@ extension ExprSyntax {
         ))
     }
 
-    init(inductiveCasePathLeaf anchor: ExprSyntax, name: String) {
+    init(inductiveCasePathLeaf anchor: ExprSyntax, hopTypeName: String) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(MemberAccessExprSyntax(
                 base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
@@ -103,24 +137,16 @@ extension ExprSyntax {
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
                 LabeledExprSyntax(
-                    label: .identifier("name"),
+                    label: .identifier("hopID"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(
-                        openingQuote: .stringQuoteToken(),
-                        segments: StringLiteralSegmentListSyntax([
-                            .stringSegment(StringSegmentSyntax(
-                                content: .stringSegment(name)
-                            )),
-                        ]),
-                        closingQuote: .stringQuoteToken()
-                    ))
+                    expression: ExprSyntax(hopIDExpr: hopTypeName)
                 ),
             ]),
             rightParen: .rightParenToken()
         ))
     }
 
-    init(inductiveCasePathBranch head: ExprSyntax, headName: String, tail: ExprSyntax) {
+    init(inductiveCasePathBranch head: ExprSyntax, headHopTypeName: String, tail: ExprSyntax) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(MemberAccessExprSyntax(
                 base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
@@ -136,17 +162,9 @@ extension ExprSyntax {
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
                 LabeledExprSyntax(
-                    label: .identifier("name"),
+                    label: .identifier("hopID"),
                     colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(StringLiteralExprSyntax(
-                        openingQuote: .stringQuoteToken(),
-                        segments: StringLiteralSegmentListSyntax([
-                            .stringSegment(StringSegmentSyntax(
-                                content: .stringSegment(headName)
-                            )),
-                        ]),
-                        closingQuote: .stringQuoteToken()
-                    )),
+                    expression: ExprSyntax(hopIDExpr: headHopTypeName),
                     trailingComma: .commaToken(trailingTrivia: .spaces(1))
                 ),
                 LabeledExprSyntax(

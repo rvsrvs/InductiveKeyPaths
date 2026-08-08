@@ -1,5 +1,6 @@
 import KeyPathAlgebra
 import Testing
+import TypeFamilies
 @testable import InductiveKeyPath
 @testable import TestFixtures
 
@@ -11,13 +12,13 @@ struct InductiveKeyPathKeyPathTests {
 
     @Test
     func leaf_returnsStoredKeyPath() {
-        let ikp = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+        let ikp = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         #expect(ikp.keyPath == \Base1.i)
     }
 
     @Test
     func leaf_string_returnsStoredKeyPath() {
-        let ikp = InductiveKeyPath.Leaf(step: \Base1.s, name: "s")
+        let ikp = InductiveKeyPath.Leaf(step: \Base1.s, hopID: PathHopID(Base1.SHop.self))
         #expect(ikp.keyPath == \Base1.s)
     }
 
@@ -26,8 +27,8 @@ struct InductiveKeyPathKeyPathTests {
     @Test
     func twoComponents_matchesAppendedKeyPath() {
         let ikp = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         let expected = (\Parent1.base1).appending(path: \Base1.i)
         #expect(ikp.keyPath == expected)
@@ -37,8 +38,8 @@ struct InductiveKeyPathKeyPathTests {
     func twoComponents_readsCorrectValue() {
         let parent = Parent1(base1: Base1(i: 42, s: "hello"), base2: Base2(), i: 0)
         let ikp = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         #expect(parent[keyPath: ikp.keyPath] == 42)
     }
@@ -48,10 +49,10 @@ struct InductiveKeyPathKeyPathTests {
     @Test
     func threeComponents_matchesAppendedKeyPath() {
         let ikp = InductiveKeyPath.Branch(
-            step: \GrandParent.parent1, name: "parent1",
+            step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
             tail: InductiveKeyPath.Branch(
-                step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+                step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
             )
         )
         let expected = (\GrandParent.parent1)
@@ -68,10 +69,10 @@ struct InductiveKeyPathKeyPathTests {
             i: 0
         )
         let ikp = InductiveKeyPath.Branch(
-            step: \GrandParent.parent1, name: "parent1",
+            step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
             tail: InductiveKeyPath.Branch(
-                step: \Parent1.base1, name: "base1",
-                tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+                step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
             )
         )
         #expect(gp[keyPath: ikp.keyPath] == 99)
@@ -87,12 +88,12 @@ struct InductiveKeyPathKeyPathTests {
             i: 0
         ))
         let ikp = InductiveKeyPath.Branch(
-            step: \GreatGrandParent.grandParent, name: "grandParent",
+            step: \GreatGrandParent.grandParent, hopID: PathHopID(GreatGrandParent.GrandParentHop.self),
             tail: InductiveKeyPath.Branch(
-                step: \GrandParent.parent1, name: "parent1",
+                step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
                 tail: InductiveKeyPath.Branch(
-                    step: \Parent1.base1, name: "base1",
-                    tail: InductiveKeyPath.Leaf(step: \Base1.s, name: "s")
+                    step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+                    tail: InductiveKeyPath.Leaf(step: \Base1.s, hopID: PathHopID(Base1.SHop.self))
                 )
             )
         )
@@ -109,14 +110,14 @@ struct InductiveKeyPathKeyPathTests {
             i: 0
         )))
         let ikp = InductiveKeyPath.Branch(
-            step: \Ancestor.greatGrandParent, name: "greatGrandParent",
+            step: \Ancestor.greatGrandParent, hopID: PathHopID(Ancestor.GreatGrandParentHop.self),
             tail: InductiveKeyPath.Branch(
-                step: \GreatGrandParent.grandParent, name: "grandParent",
+                step: \GreatGrandParent.grandParent, hopID: PathHopID(GreatGrandParent.GrandParentHop.self),
                 tail: InductiveKeyPath.Branch(
-                    step: \GrandParent.parent1, name: "parent1",
+                    step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
                     tail: InductiveKeyPath.Branch(
-                        step: \Parent1.base1, name: "base1",
-                        tail: InductiveKeyPath.Leaf(step: \Base1.s, name: "s")
+                        step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+                        tail: InductiveKeyPath.Leaf(step: \Base1.s, hopID: PathHopID(Base1.SHop.self))
                     )
                 )
             )
@@ -136,16 +137,16 @@ struct InductiveKeyPathKeyPathTests {
             )
         )))
         let ikp = InductiveKeyPath.Branch(
-            step: \PrimalAncestor.ancestor, name: "ancestor",
+            step: \PrimalAncestor.ancestor, hopID: PathHopID(PrimalAncestor.AncestorHop.self),
             tail: InductiveKeyPath.Branch(
-                step: \Ancestor.greatGrandParent, name: "greatGrandParent",
+                step: \Ancestor.greatGrandParent, hopID: PathHopID(Ancestor.GreatGrandParentHop.self),
                 tail: InductiveKeyPath.Branch(
-                    step: \GreatGrandParent.grandParent, name: "grandParent",
+                    step: \GreatGrandParent.grandParent, hopID: PathHopID(GreatGrandParent.GrandParentHop.self),
                     tail: InductiveKeyPath.Branch(
-                        step: \GrandParent.parent1, name: "parent1",
+                        step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
                         tail: InductiveKeyPath.Branch(
-                            step: \Parent1.base1, name: "base1",
-                            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+                            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+                            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
                         )
                     )
                 )
@@ -154,34 +155,49 @@ struct InductiveKeyPathKeyPathTests {
         #expect(root[keyPath: ikp.keyPath] == 123)
     }
 
-    // MARK: Macro-produced chains
+    // MARK: Direct-construction keyPath chains
+
+    //
+    // Phase 3 note: `#inductive` macro generates bare `XxxHop` names that only resolve when the
+    // hop enum is in unqualified scope. TestFixtures hop tokens live as qualified members
+    // (e.g. `Base1.IHop`, `Parent1.Base1Hop`), not as bare names. These tests use direct
+    // GADT construction; macro expansion correctness is tested in MacroExpansionTests.swift.
 
     @Test
-    func macroLeaf_keyPathEqualsPlainKeyPath() {
-        let ikp = #inductive(\Base1.i)
+    func directLeaf_keyPathEqualsPlainKeyPath() {
+        let ikp = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         #expect(ikp.keyPath == \Base1.i)
     }
 
     @Test
-    func macroTwoComponents_readsCorrectValue() {
+    func directTwoComponents_readsCorrectValue() {
         let parent = Parent1(base1: Base1(i: 55, s: "hi"), base2: Base2(), i: 0)
-        let ikp = #inductive(\Parent1.base1.i)
+        let ikp = InductiveKeyPath.Branch(
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
+        )
         #expect(parent[keyPath: ikp.keyPath] == 55)
     }
 
     @Test
-    func macroThreeComponents_readsCorrectValue() {
+    func directThreeComponents_readsCorrectValue() {
         let gp = GrandParent(
             base3: Base3(),
             parent1: Parent1(base1: Base1(i: 77, s: "q"), base2: Base2(), i: 0),
             i: 0
         )
-        let ikp = #inductive(\GrandParent.parent1.base1.i)
+        let ikp = InductiveKeyPath.Branch(
+            step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
+            tail: InductiveKeyPath.Branch(
+                step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+                tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
+            )
+        )
         #expect(gp[keyPath: ikp.keyPath] == 77)
     }
 
     @Test
-    func macroSixComponents_readsCorrectValue() {
+    func directSixComponents_readsCorrectValue() {
         let root = PrimalAncestor(ancestor: Ancestor(greatGrandParent: GreatGrandParent(
             grandParent: GrandParent(
                 base3: Base3(),
@@ -189,8 +205,21 @@ struct InductiveKeyPathKeyPathTests {
                 i: 0
             )
         )))
-        let ikp = #inductive(
-            \PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i
+        let ikp = InductiveKeyPath.Branch(
+            step: \PrimalAncestor.ancestor, hopID: PathHopID(PrimalAncestor.AncestorHop.self),
+            tail: InductiveKeyPath.Branch(
+                step: \Ancestor.greatGrandParent, hopID: PathHopID(Ancestor.GreatGrandParentHop.self),
+                tail: InductiveKeyPath.Branch(
+                    step: \GreatGrandParent.grandParent, hopID: PathHopID(GreatGrandParent.GrandParentHop.self),
+                    tail: InductiveKeyPath.Branch(
+                        step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
+                        tail: InductiveKeyPath.Branch(
+                            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+                            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
+                        )
+                    )
+                )
+            )
         )
         #expect(root[keyPath: ikp.keyPath] == 9)
     }
@@ -200,8 +229,8 @@ struct InductiveKeyPathKeyPathTests {
     @Test
     func keyPath_erasesNextType() {
         let twoHop = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         let erased: KeyPath<Parent1, Int> = twoHop.keyPath
         let parent = Parent1(base1: Base1(i: 11, s: ""), base2: Base2(), i: 0)

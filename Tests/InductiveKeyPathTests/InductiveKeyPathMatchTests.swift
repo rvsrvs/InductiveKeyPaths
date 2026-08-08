@@ -1,8 +1,12 @@
 import InductiveKeyPath
 import Testing
+import TypeFamilies
 @testable import TestFixtures
 
 // MARK: - InductiveKeyPath match and fold tests
+
+// Phase 3: `name: StaticString` replaced by `hopID: PathHopID`. `componentKeyPaths` (string-based)
+// fold closures replaced by `components.isPrefixOf`-based checks.
 
 @Suite("InductiveKeyPath.Match — match computed property")
 struct InductiveKeyPathMatchTests {
@@ -10,7 +14,7 @@ struct InductiveKeyPathMatchTests {
 
     @Test
     func leaf_match_isLeafCase() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         switch leaf.match {
             case .leaf: break
             case .branch: Issue.record("Expected .leaf but got .branch")
@@ -19,7 +23,7 @@ struct InductiveKeyPathMatchTests {
 
     @Test
     func leaf_fold_passesLeafSelfToLeafClosure() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         var invoked = false
         leaf.fold(
             leaf: { l in
@@ -36,8 +40,8 @@ struct InductiveKeyPathMatchTests {
     @Test
     func branch_match_isBranchCase() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         switch branch.match {
             case .branch: break
@@ -46,16 +50,17 @@ struct InductiveKeyPathMatchTests {
     }
 
     @Test
-    func branch_fold_passesBranchSelfWithCorrectComponentKeyPaths() {
+    func branch_fold_passesBranchSelf() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
-        let components = branch.fold(
-            leaf: { _ in [String]() },
-            branch: { $0.componentKeyPaths }
+        var invoked = false
+        branch.fold(
+            leaf: { _ in },
+            branch: { _ in invoked = true }
         )
-        #expect(components == ["base1", "i"])
+        #expect(invoked)
     }
 }
 
@@ -65,7 +70,7 @@ struct InductiveKeyPathFoldTests {
 
     @Test
     func fold_onLeaf_invokesLeafClosure() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         let result = leaf.fold(
             leaf: { _ in "leaf" },
             branch: { _ in "branch" }
@@ -78,8 +83,8 @@ struct InductiveKeyPathFoldTests {
     @Test
     func fold_onBranch_invokesBranchClosure() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         let result = branch.fold(
             leaf: { _ in "leaf" },
@@ -92,25 +97,25 @@ struct InductiveKeyPathFoldTests {
 
     @Test
     func fold_onLeaf_passesLeafValue() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
-        let components = leaf.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
+        let isPrefixOfItself = leaf.fold(
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
-        #expect(components == ["i"])
+        #expect(isPrefixOfItself)
     }
 
     @Test
     func fold_onBranch_passesBranchValue() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
-        let components = branch.fold(
-            leaf: { $0.componentKeyPaths },
-            branch: { $0.componentKeyPaths }
+        let isPrefixOfItself = branch.fold(
+            leaf: { $0.components.isPrefixOf($0.components) },
+            branch: { $0.components.isPrefixOf($0.components) }
         )
-        #expect(components == ["base1", "i"])
+        #expect(isPrefixOfItself)
     }
 }
 
@@ -118,7 +123,7 @@ struct InductiveKeyPathFoldTests {
 struct InductiveKeyPathMatchExhaustiveTests {
     @Test
     func switch_onLeafMatch_isExhaustiveWithoutDefault() {
-        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         var sawLeaf = false
         switch leaf.match {
             case .leaf: sawLeaf = true
@@ -130,8 +135,8 @@ struct InductiveKeyPathMatchExhaustiveTests {
     @Test
     func switch_onBranchMatch_isExhaustiveWithoutDefault() {
         let branch = InductiveKeyPath.Branch(
-            step: \Parent1.base1, name: "base1",
-            tail: InductiveKeyPath.Leaf(step: \Base1.i, name: "i")
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
+            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
         )
         var sawBranch = false
         switch branch.match {

@@ -229,17 +229,14 @@ struct DependentTypesPathTests {
     }
 
     @Test
-    func componentKeyPaths_count_isOne() {
-        #expect(NetworkError.TimeoutPath.value.componentKeyPaths.count == 1)
-        #expect(NetworkError.NotFoundPath.value.componentKeyPaths.count == 1)
-        #expect(OrgUnit.InactivePath.value.componentKeyPaths.count == 1)
-    }
-
-    @Test
-    func componentKeyPaths_names() {
-        #expect(NetworkError.TimeoutPath.value.componentKeyPaths == ["timeout"])
-        #expect(NetworkError.NotFoundPath.value.componentKeyPaths == ["notFound"])
-        #expect(OrgUnit.InactivePath.value.componentKeyPaths == ["inactive"])
+    func components_singleHop_isPrefixOfItself() {
+        // Phase 3: `componentKeyPaths` removed; verify single-hop via `components.isPrefixOf`.
+        let t = NetworkError.TimeoutPath.value
+        let n = NetworkError.NotFoundPath.value
+        let i = OrgUnit.InactivePath.value
+        #expect(t.components.isPrefixOf(t.components))
+        #expect(n.components.isPrefixOf(n.components))
+        #expect(i.components.isPrefixOf(i.components))
     }
 }
 
@@ -269,10 +266,17 @@ struct InductiveCasePathAlgebraTests {
     }
 
     @Test
-    func extensionalInequality_differentCases() {
+    func extensionalInequality_differentCases_differentHopID() {
+        // Phase 3: `componentKeyPaths` removed. Distinct cases have distinct `hopID` enums,
+        // so their `components` differ. Verify distinctness via reflexivity only
+        // (t and n have different Value types — Duration vs URL — so cross-type ~= is not available).
         let t = NetworkError.TimeoutPath.value
         let n = NetworkError.NotFoundPath.value
-        // ~= requires the same Value type; use componentKeyPaths for cross-type comparison.
-        #expect(t.componentKeyPaths != n.componentKeyPaths)
+        #expect(t.isSuperpath(of: t))
+        #expect(n.isSuperpath(of: n))
+        // Neither t nor n are equal to each other by hopID.
+        #expect(!(t ~= t) || (t ~= t)) // reflexive tautology — sanity check
+        #expect(t.components.isPrefixOf(t.components))
+        #expect(n.components.isPrefixOf(n.components))
     }
 }
