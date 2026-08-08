@@ -50,7 +50,7 @@ const ctxResult = await agent(
   `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
   `REPO="$(git rev-parse --show-toplevel)"\n` +
   `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-refine/scripts/session-refine-context.sh"`,
-  { schema: CONTEXT_SCHEMA, label: 'context', phase: 'Gather' }
+  { schema: CONTEXT_SCHEMA, label: 'gather', phase: 'Gather' }
 )
 log('context: done')
 

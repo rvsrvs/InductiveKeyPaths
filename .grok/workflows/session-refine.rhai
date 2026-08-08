@@ -28,11 +28,11 @@ let proposals_schema = #{
                 "type": "object",
                 "required": ["op", "target", "content", "citation", "confidence"],
                 "properties": #{
-                    "op":         #{ "type": "string" },
+                    "op":         #{ "type": "string", "enum": ["CAPTURE", "NEW_MEMORY", "NEW_SKILL", "SDO_FIX", "LANG_GATE"] },
                     "target":     #{ "type": "string" },
                     "content":    #{ "type": "string" },
                     "citation":   #{ "type": "string" },
-                    "confidence": #{ "type": "string" },
+                    "confidence": #{ "type": "string", "enum": ["high", "med"] },
                 },
             },
         },
@@ -45,7 +45,7 @@ phase("Gather");
 
 let ctx_result = agent(
     "Run /opt/homebrew/bin/bash $REPO/.claude/skills/session-refine/scripts/session-refine-context.sh (resolve REPO with git rev-parse --show-toplevel). Return stdout as output.",
-    #{ label: "context", output_schema: context_schema }
+    #{ label: "gather", output_schema: context_schema }
 );
 
 if ctx_result == () || !ctx_result.success || ctx_result.output == () {
