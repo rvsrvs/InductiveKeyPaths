@@ -180,6 +180,22 @@ if git diff --cached --quiet; then
     exit 0
 fi
 git commit -m "$MSG"
+# Pre-push divergence check (b21302a): fetch and verify HEAD is not behind the remote before
+# pushing. Without this, a push to the wiki-github remote could silently overwrite concurrent
+# remote commits (e.g. direct GitHub web edits). Fetch failure is fatal: proceeding blind is
+# worse than refusing to push.
+if ! git fetch wiki-github master --quiet; then
+    echo "Error: could not fetch wiki-github/master — refusing to push blind." >&2
+    /opt/homebrew/bin/bash "$SLUGS" hide 2>/dev/null || true
+    exit 1
+fi
+behind=$(git rev-list HEAD..wiki-github/master --count 2>/dev/null || echo 0)
+if [[ "$behind" -gt 0 ]]; then
+    echo "Error: wiki-github/master is $behind commit(s) ahead of HEAD. Rebase before pushing." >&2
+    echo "  git fetch wiki-github master && git rebase wiki-github/master" >&2
+    /opt/homebrew/bin/bash "$SLUGS" hide 2>/dev/null || true
+    exit 1
+fi
 # Wiki remote is wiki-github (*.wiki.git); block-master-push allows it.
 git push wiki-github HEAD:master
 echo "Pushed to GitHub wiki."

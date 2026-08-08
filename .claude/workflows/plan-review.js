@@ -94,13 +94,13 @@ const DIMENSIONS = [
       `Run \`git rev-parse --show-toplevel\` for ROOT. Read:\n` +
       `1. <ROOT>/.claude/skills/plan-create/SKILL.md — project-specific naming rules and conventions\n` +
       `2. <ROOT>/.claude/skills/plan-create/references/plan-template.md — exact required section structure\n` +
-      `3. <ROOT>/.claude/PROJECT.md — the versioning scheme\n` +
+      `3. <ROOT>/README.md — the versioning scheme (PROJECT.md was absorbed into README.md)\n` +
       `4. ${planFile}\n\n` +
       `Check every required section below against the target plan. Mark each Present | Missing | Deviation (with note):\n` +
       `Version target + depends-on header; Overview paragraph; Delivered vs. deferred table (domain-specific rows); ` +
       `Phases at a Glance table; Global Constraints; Architectural Notes (>=1 section); Phase 0 Housekeeping (conditional — only if the prior plan left trailing changes); ` +
       `each phase has Goal / Interfaces / Prerequisites / Steps / Checklist; second-to-last phase titled "Exports, Docs, CHANGELOG"; ` +
-      `last phase titled "Commit & Tag"; annotated tag version matches the PROJECT.md versioning scheme.\n` +
+      `last phase titled "Commit & Tag"; annotated tag version matches the versioning scheme in README.md.\n` +
       `Also flag any naming or convention violations per the plan-create skill.`,
   },
   {
@@ -168,6 +168,7 @@ const DIMENSIONS = [
 // Review: one agent per dimension. Barrier before the verify stage so identical Must-fix
 // findings across dimensions are deduped once, not verified twice.
 phase('Review')
+log(`Reviewing plan ${plan} across ${DIMENSIONS.length} dimensions…`)
 const reviews = await parallel(
   DIMENSIONS.map((d) => () =>
     agent(
@@ -191,7 +192,13 @@ const reviews = await parallel(
   )
 )
 
-const allFindings = reviews.filter(Boolean).flatMap((r) => r.findings)
+const liveReviews = reviews.filter(Boolean)
+log(`Review phase complete: ${liveReviews.length}/${DIMENSIONS.length} dimension agents returned results`)
+if (liveReviews.length === 0) {
+  log('All dimension agents returned null — returning AGENT_ERROR to avoid silent 0-byte output (aecd3af)')
+  return { status: 'AGENT_ERROR', verdict: 'Needs revision', findings: [], designConcerns: [], plan, planFile }
+}
+const allFindings = liveReviews.flatMap((r) => r.findings)
 
 // Dedupe Must-fix findings by (item + location) before the expensive verify pass.
 const keyOf = (f) => `${f.item} ${f.location}`.toLowerCase()

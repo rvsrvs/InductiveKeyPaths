@@ -258,7 +258,8 @@ for (const p of remaining) {
     `- If it is wrong, incomplete in a misleading way, or diverges from the plan: discard it and start fresh.\n` +
     `Either way, state in the commit body which stash you found, whether you applied or discarded it, and why. If no matching stash exists, proceed normally.\n` +
     `\n` +
-    `IMPORTANT: You MUST complete through Step 13 (Commit) before returning. The workflow verifies your commit and ledger entry immediately after you return. Do not return early — if a build or review step fails, fix it and continue. Returning without a commit is always an error.\n` +
+    `IMPORTANT: You MUST complete through Step 13 (Commit) before returning. The workflow verifies your commit and ledger entry immediately after you return. Do not return early — if a build or review step fails, fix it and continue.\n` +
+    `CRITICAL FAILURE MODE — do not return a gate result as final output: if your last action was running /code-review, /markdown-review, SwiftProjectRules, swiftlint, shfmt, markdownlint, or any lint/format check and it returned PASS or clean, you have NOT finished the phase. Gate pass ≠ phase complete. You must continue to Steps 11 (mark every checklist item [x]), 12 (update CHANGELOG.md), and 13 (git commit via the git-commit skill). Returning a "passed", "clean", or "no violations" gate report as your final text without having committed is always an error.\n` +
     `\n` +
     `Plan: ${args.plan}  Phase: ${p.id}`,
     { label: `impl:${p.id}` }
