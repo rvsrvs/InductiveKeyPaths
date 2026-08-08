@@ -216,9 +216,14 @@ for (const f of allFindings) {
 // Verify: adversarially try to REFUTE each Must-fix against actual repo state. A Must-fix
 // that survives stays; a refuted one is downgraded or dropped by the synthesizer.
 phase('Verify')
-log(`Adversarially verifying ${mustFix.length} Must-fix finding${mustFix.length === 1 ? '' : 's'}…`)
+const MAX_VERIFY_AGENTS = 12  // defensive cap — prevents stall on large finding sets (aecd3af)
+if (mustFix.length > MAX_VERIFY_AGENTS) {
+  log(`plan-review: ${mustFix.length} Must-fix findings; capping verify pass to first ${MAX_VERIFY_AGENTS} — re-run to verify remainder`)
+}
+const cappedMustFix = mustFix.slice(0, MAX_VERIFY_AGENTS)
+log(`Adversarially verifying ${cappedMustFix.length} Must-fix finding${cappedMustFix.length === 1 ? '' : 's'}…`)
 const verdicts = await parallel(
-  mustFix.map((f) => () =>
+  cappedMustFix.map((f) => () =>
     agent(
       `You are adversarially verifying ONE "Must fix" finding from a plan review. Your default posture is skepticism: ` +
         `try to REFUTE it. Do not edit any files.\n\n` +
