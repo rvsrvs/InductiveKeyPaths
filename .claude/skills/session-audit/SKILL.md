@@ -1,6 +1,6 @@
 ---
 name: session-audit
-description: This skill should be used when the session is ending, when the user asks to review how skills and scripts were used, or when asked to identify missed skill invocations or raw git/bash patterns that have a script equivalent. Runs a pre-flight worktree-branch check before invoking the session-audit workflow.
+description: This skill should be used when the session is ending, when the user asks to review how skills and scripts were used, or when asked to identify missed skill invocations or raw git/bash patterns that have a script equivalent.
 allowed-tools: [Bash, Read, Agent, Skill, Workflow]
 ---
 

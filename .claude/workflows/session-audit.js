@@ -128,7 +128,7 @@ const gathered = await parallel([
     ? agent(
         `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
         `REPO="$(git rev-parse --show-toplevel)"\n` +
-        `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-permission-gaps.sh" ${transcriptFlag}`,
+        `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-permission-gaps.sh" ${transcriptFlag} 2>&1 || true`,
         { schema: GATHER_SCHEMA, label: 'permission-gaps', phase: 'Gather' }
       ).then(r => { log('permission-gaps: done'); return r })
     : Promise.resolve({ output: '(transcript not supplied — permission gaps not available)' })

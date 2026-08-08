@@ -25,6 +25,11 @@ signals — the per-step context reload cost is high enough to trigger Must fix 
 corroborating signal. A **sequential-halt/abort chain** does not count as a signal toward this
 rule regardless of length. 1 signal → **Should fix** with the same recommendation.
 
+Exception: when the skill targets a host that lacks a concurrency primitive (e.g. Grok — see
+`.grok/workflows/README.md` Host N/A map), sequential execution is a port constraint, not a
+design failure. Apply this rule only to the Claude JS source (`.claude/workflows/*.js`); a
+Rhai port that runs the same agents sequentially is conformant for its host.
+
 ## Agent-task determinism (LLM-as-script anti-pattern)
 
 A fourth signal type distinct from fan-out, loop-language, and fan-out helpers. For each
