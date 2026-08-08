@@ -72,6 +72,7 @@ Dispatch a synthesis agent with the Step 1 output and the session brief.
 > | `NEW_MEMORY` | `memory/<slug>.md` + MEMORY.md pointer | A structured observation with Why/How-to-apply; too long for a one-liner |
 > | `NEW_SKILL` | New skill stub via `skill-creator` | A recurring judgment task has no skill covering it |
 > | `SDO_FIX` | `description:` field in an existing skill | A skill description contains a workflow summary, capability list, or nuance clause |
+> | `LANG_GATE` | Issue + gate recommendation | A banned language (Python, zsh, bash3, Perl) appeared in generated scripts or workflow files more than once across sessions |
 >
 > **Required columns for every proposal:**
 >
@@ -96,6 +97,18 @@ Dispatch a synthesis agent with the Step 1 output and the session brief.
 >   needed) → `CAPTURE` (goes into `learnings.md`)
 > - **Structured body** (needs a Why section, a How-to-apply section, or is longer than one
 >   sentence) → `NEW_MEMORY` (goes into `memory/<slug>.md` with a MEMORY.md pointer)
+>
+> **Language compliance sweep** — scan the LEARNINGS and MEMORY INDEX for any mention of
+> banned language violations: Python scripts, zsh scripts, bash3 (`#!/bin/bash`) shebangs,
+> Perl scripts, or workflow files with wrong extensions. For each violation pattern found:
+>
+> - If it appears once → `CAPTURE` (one-liner reminder in `learnings.md`).
+> - If it appears in ≥ 2 sessions or recurs despite a prior CAPTURE → `LANG_GATE`: propose
+>   filing an issue to tighten the matching pre-commit hook (`block-zsh-hazards.sh` for
+>   zsh/bash3, scripting-language-policy guard for Python/Perl, a new gate for workflow
+>   extensions). Include the specific gate recommendation in `content`.
+> - Assign `confidence: high` when the citation is a `RECURRING` tag; `med` when inferred
+>   from a single learning entry.
 >
 > Return a Markdown table with one row per proposal. Include only `confidence: high` and
 > `confidence: med` rows. Order by confidence descending, then by actionability.
@@ -135,6 +148,7 @@ For each confirmed proposal, dispatch the handler matching its `op`:
 | `NEW_MEMORY` | Write `memory/<slug>.md` with the structured content; append a pointer line to `memory/MEMORY.md` |
 | `NEW_SKILL` | Invoke `/skill-creator <skill-name>` with the use-case description as context |
 | `SDO_FIX` | Edit the `description:` field in the skill's `SKILL.md` — triggering conditions only (SDO rule) |
+| `LANG_GATE` | Invoke `/issue-create` with the gate-gap description from `content`; note which hook file to extend |
 
 After applying all items:
 

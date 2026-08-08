@@ -1,7 +1,7 @@
 ---
 name: session-audit
 description: This skill should be used when the session is ending, when the user asks to review how skills and scripts were used, or when asked to identify missed skill invocations or raw git/bash patterns that have a script equivalent.
-allowed-tools: [Bash, Read, Agent, Skill]
+allowed-tools: [Bash, Read, Agent, Skill, Workflow]
 ---
 
 # session-audit
@@ -10,12 +10,14 @@ allowed-tools: [Bash, Read, Agent, Skill]
 > new session. The Xcode extension snapshots the skill catalog at session start; skills added
 > during the session (e.g. via a merged PR) are not visible until the next session.
 
-Audits a session's skill and script usage to surface two categories of improvement:
+Audits a session's skill and script usage to surface improvements:
 
-1. **Skill gaps** — work that matched an existing skill's trigger but bypassed it, pointing to either a missed invocation or a description that needs sharpening so the skill surfaces more reliably in future sessions.
-2. **Script gaps** — recurring raw git/bash patterns that have a script equivalent in `.claude/scripts/` but were called directly, or patterns that recur enough to warrant a new script.
+1. **Skill gaps** — work that matched an existing skill's trigger but bypassed it, pointing to either a missed invocation or a description that needs sharpening.
+2. **Script gaps** — recurring raw git/bash patterns that have a script equivalent but were called directly, or patterns that recur enough to warrant a new script.
+3. **Permission gaps** — un-allowlisted Bash/MCP calls that signal a needed pre-written script or allowlist entry.
+4. **Language violations** — scripts or workflows generated this session that violate the shebang/interpreter policy.
 
-Produces two prioritised finding tables, optional handoffs to `/script-extract` or `/skill-creator` for top candidates, and runs automated test verification of the detection scripts.
+Execution runs in the `session-audit` workflow: six gather agents run concurrently (context growth, permission gaps, subagent audit, inventory, language compliance, LLM-as-script detection), then a synthesis agent produces structured findings.
 
 ## Arguments
 
@@ -24,158 +26,73 @@ Produces two prioritised finding tables, optional handoffs to `/script-extract` 
 ```
 
 - `--since <ref>` — scope the git log to this ref (default: branch divergence from `origin/master`).
-- `--transcript <path>` — path to the current session's JSONL transcript file. Used by Step 2 to extract per-invocation elapsed times for `.claude/` script calls so the analysis agent sees timing data. The path is visible in the system context (shown as the session's `.jsonl` file under the project's config directory). When omitted, timing data is unavailable to the agent.
+- `--transcript <path>` — path to the current session's JSONL transcript file. Enables permission gap analysis and per-script timing data. Visible in the system context as the session's `.jsonl` file under the project's config directory.
 
-## Step 0 — Measure context growth
+## Pre-flight — verify the worktree branch
 
-Run the context-growth script to capture per-turn context size for this session:
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+```
+
+If it exits non-zero, **HALT immediately and await instructions** — do not proceed.
+
+## Invoke the Workflow
+
+Parse the `--since` and `--transcript` flags from the user's invocation (accept either `--since <ref>` or bare `<ref>` as the first positional arg; `--transcript <path>` is always a named flag).
+
+**Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-context-growth.sh"
+HARNESS=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-agent-harness.sh" --print) \
+  || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 
-The script reports four things:
+| Host | Require | Invoke |
+|---|---|---|
+| `claude` | `.claude/workflows/session-audit.js` | Claude `Workflow` tool with `name: 'session-audit'` and args below |
+| `grok` | `.grok/workflows/session-audit.rhai` | Grok `workflow` tool with `name: 'session-audit'` and args below |
 
-1. **Header** — `Human turns` (user messages typed), `Perm escalations` (mode transitions away from `default`, e.g. to `acceptEdits` / `bypassPermissions`), and context threshold.
-2. **Per-turn table** — `Context`, `Delta`, `Input`, `Cached`, `Output`, `Flag` for every assistant turn.
-3. **Summary** — peak/final context, VERDICT (`OK` / `WARN` / `DANGER`).
-4. **Tool-call size histogram** — per-tool counts in four size buckets (`<100`, `100-499`, `500-1999`, `2000+` chars).
-5. **Scriptability scoring** — for every call ≥ 2000 chars: a 0–10 score (size + line count + control-flow keywords + shebang + `.sh`-file signals) and a three-way verdict:
-   - `SCRIPT` (8+) — strong `/script-extract` candidate; act on it
-   - `REVIEW` (5–7) — worth a manual look; extract if it recurs
-   - `SKIP` (<5) — ad-hoc, not worth extracting
+Args (both hosts):
 
-Capture the full output. If the verdict is `DANGER` (peak > 180k) or `WARN` (peak > 100k), note this in the Step 4 findings and recommend workflow decomposition for the heaviest phases. For any `SCRIPT` verdict from the scriptability table, invoke `/script-extract` with that call as input before closing the audit.
-
-## Step 1 — Subagent audit (optional, post-workflow)
-
-After any workflow-driven skill (`plan-implement`, `skill-review`, `wiki-audit`, `verify`, etc.)
-has completed, run the subagent audit to measure context growth and scriptability across every
-agent the workflow spawned:
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
-  --since-minutes 90 --sidechains
+```text
+{ since: SINCE, transcript: TRANSCRIPT }
 ```
 
-This step covers two populations:
+Omit `since` and/or `transcript` from args if not supplied — pass only what was given. Missing file for host → fail-closed.
 
-- **Population 1 — Sidechains:** Agent-tool spawns that ran inside the same JSONL transcript
-  as the orchestrating session. These appear as nested sub-conversations branching off the main
-  thread and are grouped by chain in the rollup table.
-- **Population 2 — Workflow sessions:** Separate JSONL transcript files created in the project
-  directory within the last N minutes (controlled by `--since-minutes`). Each file represents
-  an independent session spawned by the workflow orchestrator.
+## On Workflow Completion
 
-Acting on the rollup output:
+The workflow returns a status object. Branch on `status`:
 
-- Any subagent row with a `SCRIPT` verdict (scriptability score ≥ 8) is a `/script-extract`
-  candidate. Invoke `/script-extract` with the call text as input before closing the audit —
-  the same threshold as Step 0 applies here.
-- A subagent whose peak context exceeds 100 k tokens is a decomposition signal: either the
-  subagent's dispatch prompt should be narrowed, or its inputs should be pre-filtered before
-  dispatch (e.g. strip irrelevant file sections, cap history passed in).
+**`COMPLETE`** — present findings from the returned `findings` object:
 
-Skip this step for interactive single-skill sessions where no workflow orchestrator was involved.
+1. **Skill gaps** table (from `findings.skillGaps`)
+2. **Script gaps** table (from `findings.scriptGaps`)
+3. **Permission gaps** table (from `findings.permissionGaps`) — omit if empty
+4. **Language violations** table (from `findings.languageViolations`) — omit if empty
+5. **Slow scripts** table (from `findings.slowScripts`) — omit if empty
+6. **Closed this session** list (from `findings.closedThisSession`) — gaps already resolved
+7. **Top recommendations** (from `findings.topRecommendations`) — the 1–2 highest-value actions
 
-## Step 2 — Gather the inventory
-
-Run the deterministic inventory script:
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-skill-audit.sh" ${SINCE:+--since "$SINCE"}
-```
-
-Capture the full output (AVAILABLE SKILLS, SCRIPTS IN INDEX, RECENT COMMITS, SKILL INVOCATIONS IN RECENT COMMITS sections).
-
-Then capture the session's work surface — what files changed and what new tooling was created:
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-work-surface.sh"
-```
-
-The script prints a `=== CHANGED .claude/ FILES ===` section. New scripts and skill files it lists are evidence of patterns detected as missing during the session (gaps that were closed) and help the agent mark them as "closed this session" rather than open gaps.
-
-If `--transcript` was supplied, also run the timing audit now so the data is available to the analysis agent:
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-timing-audit.sh" \
-    --transcript "<TRANSCRIPT>"
-```
-
-Capture the full output (timing table + `SLOW_SCRIPTS` verdict). If `--transcript` was not supplied, note the omission and leave timing data empty.
-
-## Step 3 — Dispatch the analysis agent
-
-Dispatch a fresh-context agent with the inventory, work surface, and timing data from Step 2.
-Use the prompt template in `references/analysis-agent-brief.md`, substituting the three
-bracketed placeholders with the actual output from Step 2.
-
-## Step 4 — Report findings
-
-Present the agent's output as two tables followed by its top recommendations.
-
-If both tables are empty: "No gaps found — session skill and script usage appears appropriate."
-
-## Step 5 — Act on top recommendations (optional)
-
-For each confirmed gap the agent flags as high-value:
+For each confirmed top-recommendation gap:
 
 | Finding type | Handoff |
 |---|---|
 | New script warranted | Invoke `/script-extract` with the recurring pattern as input |
 | New skill warranted | Invoke `/skill-creator` with the use-case description |
-| Existing skill description too narrow | Edit the `description:` field in the skill's `SKILL.md` — triggering conditions only (SDO rule) |
-| Existing script `when:` header too narrow | Edit the `# when:` comment in the script |
+| Existing skill description too narrow | Edit the `description:` field in the skill's `SKILL.md` |
+| Language violation | File an issue if no gate covers the violation type |
 
-Apply only the top 1–2 items per session to keep the audit lightweight.
+Before closing the audit, run a deferred-work sweep: check whether any regression, out-of-scope issue, or non-obvious lesson surfaced without a corresponding `/issue-create` or `/learning-capture`. File them now if so.
 
-Before closing the audit, run a deferred-work sweep: check whether any regression, out-of-scope issue, or non-obvious lesson surfaced during the session without a corresponding `/issue-create` or `/learning-capture` invocation. If yes, file them now — a regression recorded only in a test comment or TODO is not discoverable in future sessions.
+**`AGENT_ERROR`** — report which agent failed (`status.failedAgent`). The inventory agent failing is fatal; offer Retry. Other agent failures degrade gracefully (that signal is marked unavailable in the analysis).
 
-## Step 6 — COULD_BE_SCRIPTED detection + test verification
+---
 
-Scan for the LLM-as-script anti-pattern: agent dispatches in the session whose task is fully
-deterministic. Run the detection script and its test suite:
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-deterministic-llm.sh"
-# Run the test suite to verify the detection script:
-/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/tests/run-tests.sh"
-```
-
-The script (`detect-deterministic-llm.sh`) scans commit text since branch divergence for three
-patterns:
-
-1. **Deterministic-only prompt** — commit text has deterministic-task language (`check if`,
-   `count the`, `list all`, `verify that`, `find all`, `compare … to`, `return yes/no`, etc.)
-   with no judgment keywords (`weigh`, `assess`, `decide whether`, `evaluate`, etc.).
-2. **Structurally identical responses** — a KEY= prefix repeats across multiple commit bodies,
-   signalling a for-loop over identical inputs dispatched as separate agents instead.
-3. **Threshold comparison** — commit text describes a number-vs-threshold verdict (no judgment
-   language) — pure predicate logic that belongs in a script.
-
-Present any findings as a `COULD_BE_SCRIPTED` table:
-
-| Pattern | Context | Suggested replacement |
-|---|---|---|
-
-If `COULD_BE_SCRIPTED=none`, skip this section.
-
-## Step 7 — Present full timing table (requires `--transcript`)
-
-If `--transcript` was not supplied, skip this step.
-
-Present the full timing table collected in Step 2. The analysis agent dispatched in Step 3 already
-handled slow-script recommendations; this step gives the complete sorted table for
-reference. Note which scripts were flagged by the `SLOW_SCRIPTS` verdict and their
-category thresholds:
-
-- Query/check scripts: threshold 15s — these are pure git queries; anything over 15s warrants investigation.
-- Lint/format scripts (`markdown-gate.sh`, `run-linters.sh`, `check-doc-links.sh`): threshold 30s.
-- Build-class scripts (`cli-preflight.sh`): threshold 90s.
+`scripts/session-permission-gaps.sh` — permission gap detector (Gather: permission-gaps agent)
+`scripts/session-language-compliance.sh` — language policy scan (Gather: language-compliance agent)
+`scripts/session-work-surface.sh` — changed `.claude/` files surface (Gather: inventory agent)
+`scripts/session-timing-audit.sh` — per-script elapsed times (Gather: inventory agent)
+`tests/run-tests.sh` — detection-script verification (Gather: llm-detection agent)
+`assets/graph.mmd` · `assets/graph.md` · `assets/graph.png` — invocation graph; regenerate with `.claude/skills/skill-review/scripts/refresh-graph.sh session-audit`

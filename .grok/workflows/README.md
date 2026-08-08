@@ -36,6 +36,7 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` (prints `HARNESS=…` o
 | `plan-review` | `plan-review.js` | `plan-review.rhai` | `plan`, `planFile` |
 | `plan-implement` | `plan-implement.js` | `plan-implement.rhai` | `plan`, `endPhase`, `pauseBeforePR`, `pauseBeforeMerge` (inert), resume via host journal if any |
 | `skill-review` | `skill-review.js` | `skill-review.rhai` | `target` (skill name or SKILL.md path) |
+| `session-audit` | `session-audit.js` | `session-audit.rhai` | `since` (optional date/ref), `transcript` (optional JSONL path) |
 | `wiki-audit` | `wiki-audit.js` | `wiki-audit.rhai` | `vault` (default `"."`) |
 
 ## Skill-facing status shapes
@@ -54,6 +55,11 @@ Also: `phase`, `findings`, `handoff`, `isFinalPhase`, `completedPhases` as appli
 
 `verdict`: `Ready` | `Needs fixes` | `Needs redesign`  
 `findings[]` same priority/item/location shape
+
+### session-audit
+
+`status`: `COMPLETE` | `AGENT_ERROR`  
+On complete: `contextGrowth`, `permissionGaps`, `subagentAudit`, `inventory`, `languageCompliance`, `couldBeScripted`, `findings` (full FINDINGS_SCHEMA object)
 
 ### wiki-audit
 

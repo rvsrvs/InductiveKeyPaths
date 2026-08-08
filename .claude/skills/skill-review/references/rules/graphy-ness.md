@@ -17,14 +17,18 @@ This is distinct from the body-content repeatable-process check: repeatable-proc
 deterministic *single-threaded* mechanics (grep/git/jq) that belong in a **script**;
 graphy-ness is *multi-agent orchestration* that belongs in a **workflow**.
 
-Severity: 2+ signals → **Should fix** — "Candidate for promotion to a workflow; invoke
-`workflow-promote`." A **non-halt** sequential gate chain alone (≥ 3 steps) counts as 2
-signals — the per-step context reload cost is high enough to make it a Should fix without a
-second corroborating signal. A **sequential-halt/abort chain** does not count as a signal
-toward this rule regardless of length. 1 signal → **Informational** with the same
-recommendation. Promotion is a judgment-and-cost tradeoff against the four quality dimensions
-(especially token efficiency vs. usability of a dedicated workflow), never a **Must fix** — a
-frequently-run, cheap check may be better left a skill.
+Severity: 2+ signals → **Must fix** — "Promote to a workflow; invoke `workflow-promote`."
+Work that can be parallelized must be parallelized: sequential fan-out over independent agents
+wastes wall-clock time and forces the user to wait for serial context reloads that a workflow
+would run concurrently. A **non-halt** sequential gate chain alone (≥ 3 steps) counts as 2
+signals — the per-step context reload cost is high enough to trigger Must fix without a second
+corroborating signal. A **sequential-halt/abort chain** does not count as a signal toward this
+rule regardless of length. 1 signal → **Should fix** with the same recommendation.
+
+Exception: when the skill targets a host that lacks a concurrency primitive (e.g. Grok — see
+`.grok/workflows/README.md` Host N/A map), sequential execution is a port constraint, not a
+design failure. Apply this rule only to the Claude JS source (`.claude/workflows/*.js`); a
+Rhai port that runs the same agents sequentially is conformant for its host.
 
 ## Agent-task determinism (LLM-as-script anti-pattern)
 
@@ -56,6 +60,7 @@ agent's role is to execute each gate in order and abort on the first failure —
 sequential mechanism, not multi-agent orchestration.
 
 **Correct disposition for a sequential gate chain:**
+
 - If all steps are pure mechanism (shell checks, file existence, pattern matching): **script-extract**.
 - If any step requires LLM judgment (interpreting output, making a design call): **keep as a skill** (halt logic and judgment must co-locate).
 
