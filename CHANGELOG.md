@@ -1,5 +1,193 @@
 # Changelog
 
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 8] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Finalise documentation: add CHANGELOG entries for all phases of the plan, reference all 11 bug IDs touched across phases 0–7, update the Evolution-series overall-progress table, and run context-review.
+
+### Added
+
+- `CHANGELOG.md` — this Phase 8 entry plus backfilled Phase 5 and Phase 7 entries (previously unrecorded); Evolution-series overall-progress table row added for this plan.
+
+### Changed
+
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 8 checklist marked `[x]`.
+
+### Build
+
+- No Swift sources changed; no build artefacts affected. Context-review: CLAUDE.md is 80 lines (≤ 100 limit); no Must-fix items raised.
+
+### Plan-wide summary — 2026-08-08-p1-p2-bug-fix-sweep
+
+Closed 12 bugs in the pre-plan triage sweep (8 stale stop-triage tickets + 4 already-fixed-in-code). Addressed 11 tracked bugs across 8 phases (Phases 0–7):
+
+- **Phase 0** — `9633fc4` (closed): false-positive stop-triage bug; established clean git-bug baseline.
+- **Phase 1** — `7075742`, `e17caef` (closed): stale `PROJECT.md` references in `plan-review.js` replaced with `README.md`; versioning check no longer silently no-ops.
+- **Phase 2** — `b21302a` (closed): P1 data-loss risk in `push-wiki.sh` eliminated; pre-push divergence guard fetches remote and aborts on divergent commits.
+- **Phase 3** — `aecd3af` (partial-fix, stays open): defensive `MAX_VERIFY_AGENTS` cap added to `plan-review.js` verify pass; root cause of run-#2 stall undiagnosed.
+- **Phase 4** — `ffcf8f7` (closed): `parse-plan-phases` exposed as public subcommand of `plan-labels.sh`.
+- **Phase 5** — `d62f6a2` (closed): `check-wiki-health.sh` added; wired into verify skill pre-flight; registered in `scripts/INDEX.md`.
+- **Phase 6** — `cdd786f` (closed): `check-agents-claude-sync.sh` section markers audited against current CLAUDE.md structure.
+- **Phase 7** — `38b2179`, `96ec5d5`, `af0250d` (closed): planning-process documentation gaps addressed (pre-landed check, hotfix scaffold, plan-before-code rule).
+
+---
+
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 7] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Close three planning-process documentation gaps: pre-landed deliverables check in plan-review, hotfix plan scaffold, and plan-before-code guidance in git-commit.
+
+### Added
+
+- `.claude/skills/plan-create/references/hotfix-plan-template.md` — new scaffold for commit-push-immediately plans; single-phase template with `> **Release:** patch (hotfix)` header and explicit note on when to use it.
+
+### Changed
+
+- `.claude/workflows/plan-review.js` — reviewer prompts now include a cross-check instruction: verify proposed deliverables against `plans/INDEX.md` and flag pre-landed items.
+- `.claude/workflows/plan-implement.js` — plan-before-code reminder added at the impl-agent dispatch point.
+- `.claude/skills/plan-create/references/label-and-args.md` — "Scaffold variants" section added, referencing `hotfix-plan-template.md`.
+- `.claude/skills/git-commit/SKILL.md` — plan-before-code rule added at the top of the Steps section.
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 7 checklist marked `[x]`.
+
+### Build
+
+- No Swift sources changed; `node --check` on `plan-review.js` and `plan-implement.js` exits 0. Bugs `38b2179`, `96ec5d5`, and `af0250d` closed.
+
+---
+
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 5] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Add `check-wiki-health.sh` to verify wiki worktree presence, branch, and non-empty content, and wire it into the verify skill's pre-flight checklist.
+
+### Added
+
+- `.claude/scripts/check-wiki-health.sh` — exits 0 silently when `.worktrees/wiki` is absent; verifies branch is `wt/wiki` and at least one `.md` file exists; exits 1 with descriptive message on failure.
+- `verify/SKILL.md` pre-flight step — health-check invocation added (exits 0 when wiki worktree absent; fails if wiki branch is wrong or worktree is empty).
+
+### Changed
+
+- `.claude/scripts/INDEX.md` — `check-wiki-health.sh` registered under wiki verification.
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 5 checklist marked `[x]`.
+
+### Build
+
+- Bash-only phase; no Swift sources modified. `shellcheck` exits 0. Bug `d62f6a2` closed.
+
+---
+
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 6] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Audit the hard-coded section markers in `check-agents-claude-sync.sh` against the current CLAUDE.md structure and close bug `cdd786f`.
+
+### Changed
+
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 6 checklist marked `[x]`.
+
+### Build
+
+- Bash-only phase; no Swift sources modified. Audit confirmed all five constraint markers (ZERO WARNINGS IS MANDATORY, require explicit user approval, git rev-parse --show-toplevel, wt/vision, Scripting-language policy) present in both CLAUDE.md and AGENTS.md; script exits 0 unchanged. Bug `cdd786f` closed.
+
+---
+
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 4] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Expose `parse-plan-phases` as a public subcommand of `plan-labels.sh` so callers do not need to source `plan-import.sh` internals.
+
+### Changed
+
+- `.claude/scripts/plan-labels.sh` — `cmd_parse_plan_phases` function (line 232) and `parse-plan-phases` dispatch entry (line 264) verified present and correct; `--help` support confirmed. No new lines added (implementation was already landed; Phase 4 verified and closed bug).
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 4 checklist marked `[x]`.
+
+### Build
+
+- Bash-only phase; no Swift sources modified. `shellcheck` exits 0; `shfmt` exits 0. Bug `ffcf8f7` closed.
+
+---
+
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 3] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Add a `MAX_VERIFY_AGENTS` budget cap to `plan-review.js` to prevent silent-spin stall on a second invocation when the verify-pass agent count grows unbounded.
+
+### Changed
+
+- `.claude/workflows/plan-review.js` — added `MAX_VERIFY_AGENTS = 12` constant and `cappedMustFix = mustFix.slice(0, MAX_VERIFY_AGENTS)` before the verify `parallel()` call; updated the verify-pass `log()` to reference `cappedMustFix.length`; replaced `mustFix.map(...)` with `cappedMustFix.map(...)` in the `parallel()` call.
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 3 checklist marked `[x]`.
+
+### Build
+
+- No Swift sources changed; `node --check` on `plan-review.js` exits 0. Bug `aecd3af` labelled `partial-fix`; root cause (git-bug lock contention or API retry loop) remains undiagnosed — bug stays open.
+
+---
+
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 2] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Eliminate the silent-clobber P1 risk in `push-wiki.sh` by adding a pre-push divergence guard that fetches the remote branch and aborts with a descriptive error if divergent commits would be overwritten.
+
+### Changed
+
+- `.claude/skills/wiki-maintenance/scripts/push-wiki.sh` — inserted `git fetch wiki-github master` + `rev-list HEAD..wiki-github/master` divergence guard before the push; exits 0 if remote is empty or up-to-date, exits 1 with descriptive message if divergent commits detected.
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 2 checklist marked `[x]`.
+
+### Build
+
+- Bash-only phase; no Swift sources modified. `shellcheck` exits 0. Bug `b21302a` closed.
+
+---
+
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 1] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Remove all stale `PROJECT.md` references from `plan-review.js` and replace with `README.md` so the versioning check no longer silently no-ops.
+
+### Changed
+
+- `.claude/workflows/plan-review.js` — replaced `<ROOT>/.claude/PROJECT.md` with `<ROOT>/README.md` (line 97) and `PROJECT.md versioning scheme` with `README.md versioning scheme` (line 103). Both references were in the `structure` dimension reviewer prompt.
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 1 checklist marked `[x]`.
+
+### Build
+
+- No Swift sources changed; `node --check` on `plan-review.js` exits 0. Bugs `7075742` and `e17caef` closed with explanatory comments.
+
+---
+
+## [Plan 2026-08-08-p1-p2-bug-fix-sweep — Phase 0] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-p1-p2-bug-fix-sweep (P1/P2 Bug Fix Sweep).
+**Phase goal:** Close the P3 false-positive stop-triage bug `9633fc4` to establish a correct git-bug store baseline before the plan's other phases add further bug operations.
+
+### Changed
+
+- `plans/2026-08-08-p1-p2-bug-fix-sweep.md` — Phase 0 checklist marked `[x]`.
+
+### Build
+
+- Git-only phase; no Swift sources or working-tree files modified. Bug `9633fc4` closed with explanatory comment confirming it was a stop-triage false positive.
+
+---
+
 ## [Plan 2026-08-07-zero-heap-string-layer-removal — Phase 7] — 2026-08-07
 
 ### Context
@@ -8516,6 +8704,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-04-readme-as-project-hub` | assigned at land (patch) | README as Project Hub | Complete (Phases 0–8 done; awaiting land) |
 | Plan `2026-08-06-project-and-expert-skill-suite` | assigned at land (patch) | Project and Expert Skill Suite | In progress (Phases 0–11 complete; Phase 12 final commit pending) |
 | Plan `2026-08-07-zero-heap-string-layer-removal` | assigned at land (patch, 4a on 0.4.0 baseline) | Zero-heap: remove the [String] layer and name: redundancy | In progress (Phases 0–6 complete; awaiting land) |
+| Plan `2026-08-08-p1-p2-bug-fix-sweep` | assigned at land (patch) | P1/P2 Bug Fix Sweep | In progress (Phases 0–8 complete; Phase 9 final commit pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

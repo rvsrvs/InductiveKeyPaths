@@ -181,6 +181,18 @@ if git diff --cached --quiet; then
 fi
 git commit -m "$MSG"
 # Wiki remote is wiki-github (*.wiki.git); block-master-push allows it.
+# Divergence guard: abort if the remote has commits not in our local branch
+git fetch wiki-github master 2>/dev/null || true
+REMOTE_REF=$(git ls-remote wiki-github refs/heads/master 2>/dev/null | awk '{print $1}')
+if [[ -n "$REMOTE_REF" ]]; then
+    DIVERGED=$(git rev-list HEAD..wiki-github/master 2>/dev/null | wc -l | tr -d ' ' || true)
+    if [[ "$DIVERGED" -gt 0 ]]; then
+        echo "ERROR: wiki-github/master has ${DIVERGED} commit(s) not in local HEAD:" >&2
+        git log --oneline HEAD..wiki-github/master >&2
+        echo "Resolve divergence before pushing. Aborting." >&2
+        exit 1
+    fi
+fi
 git push wiki-github HEAD:master
 echo "Pushed to GitHub wiki."
 /opt/homebrew/bin/bash "$SLUGS" hide
