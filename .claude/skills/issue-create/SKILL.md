@@ -32,7 +32,7 @@ For the enumerate/update/close lifecycle after creation, use the companion skill
 | `--title TEXT` | Yes | Bug title, ≤72 characters |
 | `--body TEXT` | No | What was noticed, where (file:line), why deferred; defaults to title |
 | `--label LABEL` | No, repeatable | Arbitrary label; see labels table below for deferred-finding vocabulary |
-| `--priority high\|med\|low` | No | Appended as `priority:<value>` label |
+| `--priority P0\|P1\|P2\|P3` | No | Appended as `priority:<value>` label; `high\|med\|low` rejected with migration hint |
 
 Delegates to `scripts/file-bug.sh` — the locked create + `kind:bug` stamp path.
 

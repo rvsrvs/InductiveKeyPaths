@@ -55,7 +55,7 @@ Workflow({ name: 'issue-triage' })
    If every bug is already labeled, return immediately:
    `"All N bugs already have priority labels."` — near-instant on second run.
 3. **Classify** untagged bugs only via LLM agents (parallel group → classify pipeline).
-4. **Write labels** — call `plan-bug-set-priority.sh` for each newly classified bug.
+4. **Write labels** — call `plan-bug-set-priority.sh` then `triage-cache-write.sh` for each newly classified bug; both must succeed.
    Individual errors are logged and skipped; they do not abort the run.
 5. **Return** a report of newly labeled bugs only.
 
