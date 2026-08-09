@@ -74,6 +74,8 @@ let dims = [
        extra: "Check every fenced code block for temporal comments, compilability, naming, prohibited constructs. Return findings." },
     #{ key: "interfaces", title: "Interfaces + placeholders",
        extra: "Placeholder scan (TBD/TODO=Must fix). Interface Consumes/Produces consistency. Return findings." },
+    #{ key: "traceability", title: "Traceability",
+       extra: "Check whether the plan includes a Traceability section mapping each goal to phase(s), key tasks, and verification method. If present and populated: empty findings. If absent/empty/placeholder-only: return ONE Informational finding. Never produce Must fix or Should fix for this dimension." },
 ];
 for d in dims {
     let p = "You are an independent plan reviewer. Do not edit any files.\n\n";

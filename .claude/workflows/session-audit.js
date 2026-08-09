@@ -1,7 +1,7 @@
 export const meta = {
   name: 'session-audit',
-  description: 'Parallel session-signal gather, then synthesis into prioritized gap findings',
-  whenToUse: 'When a session is winding down and you want to surface missed skill invocations, script gaps, permission prompts signaling candidate scripts, or language-policy violations in files generated this session.',
+  description: 'When a session is winding down and you want to surface missed skill invocations, script gaps, permission prompts signaling candidate scripts, or language-policy violations in files generated this session.',
+  whenToUse: 'Parallel session-signal gather, then synthesis into prioritized gap findings.',
   phases: [
     { title: 'Gather', detail: 'parallel: context growth, permission gaps, subagent audit, inventory, language compliance, LLM-as-script detection' },
     { title: 'Analyze', detail: 'synthesis agent produces structured gap findings from all gathered signals' },
@@ -215,9 +215,7 @@ const couldBeScripted    = llmResult  ? llmResult.output   : '(LLM-as-script det
 
 // ── Phase: Analyze ────────────────────────────────────────────────────────────
 
-phase('Analyze')
-
-const findings = await agent(
+const ANALYSIS_CRITERIA =
   `You are auditing a work session to find gaps in skill and script usage. Be concrete and ` +
   `evidence-based — do not report a gap unless the evidence supports it. Mark ambiguous cases as "possible".\n\n` +
 
@@ -245,9 +243,13 @@ const findings = await agent(
   `language violations > permission SCRIPT_CANDIDATEs > skill gaps > script gaps > slow scripts.\n\n` +
 
   `**Closed this session:** list any new .claude/ scripts or skills that appear in the INVENTORY ` +
-  `work surface as already-closed gaps. Do not report these as open gaps.\n\n` +
+  `work surface as already-closed gaps. Do not report these as open gaps.`
 
-  `---\n\n` +
+phase('Analyze')
+
+const findings = await agent(
+  ANALYSIS_CRITERIA +
+  `\n\n---\n\n` +
   `CONTEXT GROWTH:\n${contextGrowth}\n\n` +
   `INVENTORY (skills, scripts, commits, work surface, timing):\n${inventory}\n\n` +
   `PERMISSION GAPS:\n${permissionGaps}\n\n` +

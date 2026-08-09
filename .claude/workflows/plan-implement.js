@@ -144,6 +144,7 @@ const resolved = await agent(
   { schema: PLAN_FILE_SCHEMA, label: 'resolve-plan-file', phase: 'Discover' }
 )
 if (!resolved || !resolved.planFile) {
+  log(`plan-implement DISCOVER_ERROR: plan label '${args.plan}' did not resolve to a file — halting`)
   return { status: 'DISCOVER_ERROR', plan: args.plan }
 }
 const planFile = resolved.planFile
@@ -179,6 +180,7 @@ const [ledger, planData] = await parallel([
 ])
 
 if (!ledger || !planData) {
+  log(`plan-implement DISCOVER_ERROR: ledger or plan data could not be read for '${args.plan}' — halting`)
   return { status: 'DISCOVER_ERROR', plan: args.plan }
 }
 

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'issue-fix-sweep',
   description: 'When the /issue-fix-sweep skill needs a priority-sorted bug list: enumerate open kind:bug entries, classify P0-P3, return sorted list for the conversation-driven fix loop.',
-  whenToUse: 'Called by the /issue-fix-sweep skill before it drives the serial fix loop. Returns bugs[] sorted P0-P3 and totalCount.',
+  whenToUse: 'Use when the /issue-fix-sweep skill needs a priority-sorted bug list before driving the serial fix loop.',
   phases: [
     { title: 'Triage', detail: 'enumerate + classify open bugs into P0-P3 priority order' },
   ],
@@ -112,10 +112,6 @@ const grouped = await agent(
 if (!grouped || grouped.groups.length === 0) {
   log('Grouping failed — aborting sweep.')
   return { bugs: [], totalCount }
-}
-
-if (grouped.groups.length >= MAX_GROUPS) {
-  log('group cap hit — ' + grouped.groups.length + '/' + MAX_GROUPS + ' groups; some components were merged')
 }
 
 if (grouped.groups.length >= MAX_GROUPS) {
