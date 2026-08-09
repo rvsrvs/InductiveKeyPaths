@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":5,"timestamp":1785855262,"nonce":"1A9LCUggPNG0CzcRBVxfzkLRjcU=","added":["kind:bug","design"],"removed":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786234445,"nonce":"Q5xbokeXrr3R8rfhTGgUnIN24NA=","message":"Fixed: deleted all 42 graph.md wrapper files from skills, removed graph.md generation from generate-focus-graph.sh, updated 41 SKILL.md asset lists to drop graph.md reference.","files":null}]}
