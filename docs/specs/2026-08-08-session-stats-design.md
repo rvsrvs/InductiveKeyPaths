@@ -31,8 +31,7 @@ session rather than reading the whole transcript cold.
 
 **Out of scope:**
 
-- Changes to `session-audit.js` — the workflow already calls `session-context-growth.sh` as
-  gather agent #1; once the script is extended, that agent picks up the new sections automatically
+- Changes to `session-audit.js` beyond session-selection flag forwarding — Phase 0 adds `sessionId`/`mostRecent` arg parsing and `contextGrowthFlag` selection; the existing gather-agent invocations (`permission-gaps`, `timing-audit`) are unchanged (conservative: they still require an explicit `--transcript`)
 - Changes to `session-permission-gaps.sh` — already covers Bash + MCP frequency counting
 - Any external API calls, caching, or cross-session aggregation
 
@@ -174,7 +173,7 @@ exclusive; the script exits 1 if more than one is supplied.
 |---|---|
 | `session-context-growth.sh` | Add `--session-id`, `--most-recent`, `--list` flags; resolution logic as above |
 | `session-audit` SKILL.md | Document all three in the Arguments section alongside `--transcript` |
-| `session-audit.js` | Parse `args.sessionId` and `args.mostRecent`; pass through to scripts that accept `--transcript` via the resolved path |
+| `session-audit.js` | Parse `args.sessionId` and `args.mostRecent`; forward to `session-context-growth.sh` via `contextGrowthFlag`; other gather scripts (`permission-gaps`, `timing-audit`) still require explicit `--transcript` (conservative) |
 | `session-refine` SKILL.md | Document `--session-id` and `--most-recent` as alternatives to `--transcript` in Step 1 |
 
 **Phase:** Add to Phase 0 (preflight) as flag-parsing concerns, not a separate phase.

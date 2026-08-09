@@ -33,7 +33,7 @@ objective counts rather than cold qualitative transcript reads.
 - All existing output sections produced by `session-context-growth.sh` (context growth table,
   scriptability scoring, permission escalation header) remain identical in format, column
   headers, and sort order.
-- `session-audit.js` is not modified; it already passes `--transcript` to the script.
+- `session-audit.js` is modified: `sessionId` and `mostRecent` args added; `sinceMinutes` removed; `contextGrowthFlag` selection logic introduced to forward the most specific flag to `session-context-growth.sh`.
 - `session-permission-gaps.sh`, `session-subagent-audit.sh`, and `session-skill-audit.sh` are
   not modified.
 - `session-refine` Steps 2–4 are unchanged.
@@ -194,15 +194,11 @@ _resolve_most_recent() {
 
 > **Depends on:** _none (root)_
 
-
-
 ---
 
 ## Phase `phase-1` — [x]
 
 > **Depends on:** phase-0
-
-
 
 ---
 

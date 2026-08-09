@@ -1177,8 +1177,8 @@ _analyse_transcript() {
 		echo ""
 		return
 	}
-	_context_growth_table "$file" "$sc_filter"
-	_context_growth_summary "$file" "$sc_filter"
+	_context_growth_table
+	_context_growth_summary
 	_tool_name_counts "$file" "$sc_filter"
 	_tool_histogram "$file" "$sc_filter"
 	_scriptability_scoring "$file" "$sc_filter"

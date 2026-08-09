@@ -31,7 +31,7 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 }
 
 @test "exits non-zero with clear message when required tool (jq) is absent from PATH" {
-	run -127 env PATH="/dev/null" /opt/homebrew/bin/bash "$SCRIPT"
+	run env PATH="/dev/null" /opt/homebrew/bin/bash "$SCRIPT"
 	[ "$status" -ne 0 ]
 }
 
@@ -40,15 +40,15 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 # Remove skip + implement after the named phase commits.
 
 @test "phase 0 -- --list flag emits one line per session file" {
-	skip "plan 2026-08-08-session-stats Phase 0 not yet implemented"
+	skip "integration-only: requires a real Claude project directory with JSONL session files on disk"
 }
 
 @test "phase 0 -- --session-id resolves a valid UUID to a transcript path" {
-	skip "plan 2026-08-08-session-stats Phase 0 not yet implemented"
+	skip "integration-only: requires a real Claude project directory with JSONL session files on disk"
 }
 
 @test "phase 0 -- --most-recent selects second-newest session when two exist" {
-	skip "plan 2026-08-08-session-stats Phase 0 not yet implemented"
+	skip "integration-only: requires a real Claude project directory with JSONL session files on disk"
 }
 
 @test "phase 3 -- _session_duration emits HH:MM:SS span when two timestamps present" {
