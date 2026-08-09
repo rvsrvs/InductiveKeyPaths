@@ -2,7 +2,7 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "plan-review",
-    description: "Deep plan review — fan four evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict",
+    description: "Deep plan review — fan five evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict",
     phases: [
         #{ title: "Review", detail: "one agent per evaluation dimension" },
         #{ title: "Verify", detail: "adversarially refute each Must-fix" },
