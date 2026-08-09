@@ -105,6 +105,38 @@ if ! grep -qE "status: 'COMPLETE',\s*$" "$PI" && ! grep -qF "status: 'COMPLETE',
 fi
 echo "ok: every STOP routes through stopWithTriage (auto-files a prioritized de-duplicated bug); clean completion does not triage (5eddbb1)"
 
+PR="$REPO/.claude/workflows/plan-review.js"
+
+echo "== plan-review.js maxTurns contracts (aecd3af) =="
+
+# Contract 4 (aecd3af): plan-review.js must declare MAX_REVIEW_TURNS and
+# MAX_VERIFY_TURNS constants and pass them to each review and verify agent()
+# call respectively. Without these caps a single stalling agent blocks the
+# parallel() barrier indefinitely, producing 0-byte output after 20+ minutes.
+if ! grep -qF 'const MAX_REVIEW_TURNS' "$PR"; then
+	echo "FAIL: plan-review.js does not declare MAX_REVIEW_TURNS (aecd3af)" >&2
+	exit 1
+fi
+if ! grep -qF 'const MAX_VERIFY_TURNS' "$PR"; then
+	echo "FAIL: plan-review.js does not declare MAX_VERIFY_TURNS (aecd3af)" >&2
+	exit 1
+fi
+# Every review agent() call must pass maxTurns: MAX_REVIEW_TURNS
+review_agent_count="$(grep -c "phase: 'Review'" "$PR" || true)"
+review_maxturn_count="$(grep -c 'maxTurns: MAX_REVIEW_TURNS' "$PR" || true)"
+if [[ "$review_agent_count" -eq 0 || "$review_maxturn_count" -ne "$review_agent_count" ]]; then
+	echo "FAIL: $review_maxturn_count review agent() call(s) pass maxTurns: MAX_REVIEW_TURNS, expected $review_agent_count (aecd3af)" >&2
+	exit 1
+fi
+# Every verify agent() call must pass maxTurns: MAX_VERIFY_TURNS
+verify_agent_count="$(grep -c "phase: 'Verify'" "$PR" || true)"
+verify_maxturn_count="$(grep -c 'maxTurns: MAX_VERIFY_TURNS' "$PR" || true)"
+if [[ "$verify_agent_count" -eq 0 || "$verify_maxturn_count" -ne "$verify_agent_count" ]]; then
+	echo "FAIL: $verify_maxturn_count verify agent() call(s) pass maxTurns: MAX_VERIFY_TURNS, expected $verify_agent_count (aecd3af)" >&2
+	exit 1
+fi
+echo "ok: MAX_REVIEW_TURNS ($review_maxturn_count/$review_agent_count) and MAX_VERIFY_TURNS ($verify_maxturn_count/$verify_agent_count) caps present on all agent() call sites (aecd3af)"
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path

@@ -72,6 +72,9 @@ const SYNTH_SCHEMA = {
   required: ['verdict', 'findings', 'designConcerns'],
 }
 
+const MAX_REVIEW_TURNS = 15  // per-dimension review agent turn cap — bounds API retry stall (aecd3af)
+const MAX_VERIFY_TURNS = 10  // per-finding verify agent turn cap — bounds API retry stall (aecd3af)
+
 const planFile = args.planFile
 const plan = args.plan
 
@@ -177,7 +180,7 @@ const reviews = await parallel(
         `\n\n${VERIFY_PREAMBLE}` +
         `Return findings as objects of {priority, item, location} (priority one of "Must fix", "Should fix", "Informational"); ` +
         `return an empty array if this dimension is clean.`,
-      { schema: FINDINGS_SCHEMA, label: `review:${d.key}`, phase: 'Review' }
+      { schema: FINDINGS_SCHEMA, label: `review:${d.key}`, phase: 'Review', maxTurns: MAX_REVIEW_TURNS }
     ).then((r) => {
       if (!r) { log(`review:${d.key} (${d.title}) — no result`); return r }
       const must = r.findings.filter((f) => f.priority === 'Must fix').length
@@ -234,7 +237,7 @@ const verdicts = await parallel(
         `Decide: is this finding real and correctly rated Must fix? Set refuted=true if it is false, already satisfied, or based on a mistaken assumption. ` +
         `Set revisedPriority to the correct priority ("Must fix" if it stands; "Should fix"/"Informational" if it is real but over-rated; "drop" if it is a false positive). ` +
         `Give a one-sentence reason grounded in what you verified.`,
-      { schema: VERIFY_SCHEMA, label: `verify:${f.location}`.slice(0, 60), phase: 'Verify' }
+      { schema: VERIFY_SCHEMA, label: `verify:${f.location}`.slice(0, 60), phase: 'Verify', maxTurns: MAX_VERIFY_TURNS }
     ).then((v) => {
       if (!v) { log(`verify: no result for "${f.item.slice(0, 60)}"`); return { finding: f, verdict: v } }
       const tag = v.refuted ? `REFUTED → ${v.revisedPriority}` : 'confirmed Must fix'
