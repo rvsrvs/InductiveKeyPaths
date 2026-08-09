@@ -546,13 +546,15 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
         # D6 (revised): only ensure the landing plan is in the store — a full migrate
         # over all plans is wasteful and deadlock-prone (6aacd5b). Plans already carry
         # their kind:plan bug from plan-create; finish_plan_bug_at_land below handles
-        # the single-plan import fallback when SOURCE!=gitbug.
+        # the single-plan import fallback when SOURCE!=gitbug. Unlike full migrate, a
+        # single-plan import does not hit the bleve deadlock, but is still wrapped in
+        # the land timeout for uniformity with other best-effort land steps.
         resolve_src="$(/opt/homebrew/bin/bash "$RESOLVE" "$PLAN" 2>/dev/null | sed -n 's/^SOURCE=//p' || true)"
         if [[ "$resolve_src" == "gitbug" ]]; then
             echo "# cutover: $PLAN already SOURCE=gitbug — skipping"
         else
-            # Plan not yet in store: import just this one plan. finish_plan_bug_at_land
-            # will retry on failure, so treat any non-zero here as a logged warning.
+            # Plan not yet in store: single-plan import attempt (idempotent).
+            # finish_plan_bug_at_land retries independently if this fails.
             plan_file="$REPO/plans/${PLAN}.md"
             if [[ -f "$plan_file" && -f "$IMPORT" ]]; then
                 cutover_rc=0
