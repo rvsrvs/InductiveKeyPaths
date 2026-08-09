@@ -37,7 +37,7 @@ teardown() { teardown_fixture; }
 
 @test "extracted git-commit reports clean scriptability (0)" {
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
-    run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh git-commit"
+    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/skills/skill-review/scripts/skill-signals.sh git-commit"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=0$'
 }
@@ -46,9 +46,18 @@ teardown() { teardown_fixture; }
     # SCRIPTABILITY_RUN was 0 when gh-pr-merge was first extracted; it has since
     # accumulated 1 un-extracted mechanism step.  This test documents the current
     # regressed value so any future change (toward 0 = fixed, or higher = worse)
-    # is caught.  To fix: extract the raw mechanism steps in gh-pr-merge to scripts/.
+    # is caught.  To fix: run /script-extract on gh-pr-merge targeting this step:
+    #
+    #   Step 1 — prerequisite gate: inline `gh auth status` raw query drives the
+    #             SCRIPTABILITY_RUN=1 count (script calls like assert-bot-identity.sh
+    #             are exempted by the detection algorithm and do not contribute).
+    #             Extract to a verify-merge-prereqs.sh script under gh-pr-merge/scripts/.
+    #
+    # NOTE: Steps 4 and 5 (plan-tag-on-merge.sh and post-merge-sync.sh) are general
+    # scriptability extraction candidates but do NOT drive this signal — the algorithm
+    # exempts .claude/scripts/*.sh and skills/*/scripts/*.sh calls from the count.
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
-    run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh gh-pr-merge"
+    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/skills/skill-review/scripts/skill-signals.sh gh-pr-merge"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=1$'
 }
@@ -67,7 +76,7 @@ teardown() { teardown_fixture; }
     # after extraction — verifying that the references/ scan path works.
     # To fix: shorten the checklist or split into shorter sub-lists.
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
-    run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh plan-brainstorm"
+    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/skills/skill-review/scripts/skill-signals.sh plan-brainstorm"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^NUMBERED_LIST_MAXRUN=8$'
 }

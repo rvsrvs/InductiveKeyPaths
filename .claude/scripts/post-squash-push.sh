@@ -6,6 +6,8 @@
 # usage: post-squash-push.sh [--detect-only]
 #   --detect-only  emit SQUASH_PUSH=true|false and exit without pushing
 #   default        detect; if SQUASH_PUSH=true push and emit PUSH_STATUS=ok
+# note: when called standalone (not from git-push), run 'git fetch origin' first — the
+#   divergence check reads the remote tracking ref which may be stale without a fetch.
 # approved: yes
 set -euo pipefail
 
