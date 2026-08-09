@@ -27,7 +27,6 @@ flowchart LR
     gh-pr-create --> gh-pr-review
     gh-pr-create --> git-push
     gh-pr-create --> markdown-review
-    gh-pr-create --> verify
     gh-pr-review --> gh-pr-create
     gh-pr-review --> verify
     git-push --> gh-pr-create

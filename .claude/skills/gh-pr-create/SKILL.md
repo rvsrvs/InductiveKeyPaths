@@ -33,7 +33,7 @@ Act on the `KEY=value` verdict block:
 
 | Signal | Action |
 |---|---|
-| `REMOTE_EXISTS=false` or `UNPUSHED > 0` | Stop: "Branch has unpushed commits. Run `/git-push` first." Do not push here. |
+| `REMOTE_EXISTS=false` or `UNPUSHED > 0` | Stop: "Branch not pushed to remote. Run `/git-push` first." Do not push here. |
 | `EXISTING_PR=true` | Report `EXISTING_PR_URL` and `EXISTING_PR_STATE`, then stop. |
 | `BEHIND_BASE > 0` | Run `post-merge-sync.sh` (see below), then re-run `pr-preflight.sh` from the top. |
 | `CONTENT_EMPTY=true` (and `COMMIT_COUNT > 0`) | Run `resync-worktree-after-squash.sh`, then re-run `pr-preflight.sh`. |
@@ -95,7 +95,7 @@ gh pr view --json url,number,title,author --jq '"PR #\(.number): \(.title) (auth
 
 Report the PR number, title, author (must be the bot), and URL.
 
-Invoke `/gh-pr-review` to check CI status and run verification. For plan-final PRs this is handled by `plan-implement`; for all other PRs it must be run now.
+Invoke `/gh-pr-review` to check CI status and run verification. (Exception: when `plan-implement` invoked this skill for a plan-final PR, `plan-implement` drives the review step — do not invoke it again here.)
 
 ---
 

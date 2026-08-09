@@ -1,6 +1,6 @@
 # Plan-final PR body template
 
-Substitute `<PLAN_LABEL>`, `<FINAL_PHASE>`, `<PROSPECTIVE_VERSION>`, and the bullets:
+Substitute `<PLAN_LABEL>`, `<FINAL_PHASE>`, `<PROSPECTIVE_VERSION>`, and the primary-change and test-plan bullets:
 
 ```markdown
 ## Summary
