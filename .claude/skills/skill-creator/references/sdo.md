@@ -11,7 +11,7 @@ field discipline — keeping the `description:` frontmatter to triggering condit
 description instead of reading the full SKILL.md body.
 
 A description saying "dispatches subagent per task with code review between tasks" caused an
-agent to do ONE review, even though the skill flowchart clearly showed TWO stages. Changing
+agent to do ONE review, even though the skill flowchart showed TWO stages. Changing
 the description to just the triggering condition fixed the problem.
 
 **Rule:** Description = WHEN to use, never HOW it works or WHAT it does.
