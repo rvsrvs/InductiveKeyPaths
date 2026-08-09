@@ -68,12 +68,29 @@ if (!enumerated || enumerated.bugs.length === 0) {
 }
 
 const totalCount = enumerated.bugs.length
-log(totalCount + ' open bugs found — splitting by priority:P* label…')
+log(totalCount + ' open bugs — grouping by component for priority classification…')
 
-// Pure-JS split: tagged vs untagged based on persisted priority:P* labels.
-var taggedBugs = []
-var untaggedIds = []
+const grouped = await agent(
+  'Group these ' + totalCount + ' bugs by component into AT MOST ' + MAX_GROUPS + ' groups.\n' +
+  'Use label prefixes and title keywords as heuristics. Assign each bug to exactly one group.\n' +
+  'Merge small or closely related components so the total does not exceed ' + MAX_GROUPS + '.\n' +
+  'Use "Uncategorized" as the catch-all.\n\n' +
+  'Bugs (id, labels, title):\n' +
+  enumerated.bugs.map(function(b) { return b.id + '\t' + (b.labels || '') + '\t' + b.title }).join('\n') + '\n\n' +
+  'Return groups with "component" name and "bugIds" array. Total groups must be ≤ ' + MAX_GROUPS + '.',
+  { label: 'group', phase: 'Triage', schema: GROUP_SCHEMA }
+)
 
+if (!grouped || grouped.groups.length === 0) {
+  log('Grouping failed — aborting sweep.')
+  return { bugs: [], totalCount }
+}
+
+if (grouped.groups.length === MAX_GROUPS) {
+  log('group count at cap (' + MAX_GROUPS + ') — some components may have been merged')
+}
+
+const bugMap = {}
 for (var i = 0; i < enumerated.bugs.length; i++) {
   var bug = enumerated.bugs[i]
   var priority = parsePriority(bug.labels || '')
