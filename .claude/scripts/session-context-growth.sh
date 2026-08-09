@@ -183,9 +183,9 @@ _resolve_session_id() {
 # Args: <project_dir> <current_file>
 _resolve_most_recent() {
 	local dir="$1" current="$2"
-	# Return the newest .jsonl in dir that is not current (sort -r = newest first)
-	find "$dir" -maxdepth 1 -name "*.jsonl" -print |
-		sort -r |
+	# Return the newest .jsonl in dir that is not current (mtime order, newest first)
+	find "$dir" -maxdepth 1 -name "*.jsonl" -print0 2>/dev/null |
+		xargs -0 ls -1t 2>/dev/null |
 		grep -Fv "$current" |
 		head -1 || true
 }

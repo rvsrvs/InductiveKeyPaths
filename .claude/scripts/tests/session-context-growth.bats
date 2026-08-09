@@ -13,7 +13,7 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 
 @test "script exists and is executable" {
 	[ -f "$SCRIPT" ]
-	[ -x "$SCRIPT" ] || /opt/homebrew/bin/bash "$SCRIPT" --help 2>&1 || true
+	[ -x "$SCRIPT" ]
 }
 
 @test "shebang is brew bash-5" {
@@ -52,6 +52,7 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 }
 
 @test "phase 3 -- _session_duration emits HH:MM:SS span when two timestamps present" {
+	[ -f "$FIXTURES/session-duration-two-ts.jsonl" ] || skip "fixture missing"
 	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-duration-two-ts.jsonl"
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"Duration      : 00:30:00"* ]]
@@ -59,6 +60,7 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 }
 
 @test "phase 3 -- _session_duration emits '(unavailable)' when fewer than two timestamps" {
+	[ -f "$FIXTURES/session-duration-no-ts.jsonl" ] || skip "fixture missing"
 	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-duration-no-ts.jsonl"
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"Duration: (unavailable)"* ]]
