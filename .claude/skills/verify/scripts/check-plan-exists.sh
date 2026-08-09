@@ -1,12 +1,9 @@
 #!/opt/homebrew/bin/bash
-# Usage: check-plan-exists.sh PLAN-PHASE
+# when: verify needs to check whether a plan file exists before attempting phase-review;
+#   called internally by the verify skill with a PLAN-PHASE argument.
+# usage: check-plan-exists.sh PLAN-PHASE  (e.g. 2026-07-28-my-plan/2)
+# approved: no
 # Outputs: OK if the plan file exists, MISSING if not.
-# Example: check-plan-exists.sh 2.12/2 → checks plans/Plan2.12.md
-#          check-plan-exists.sh 2026-07-27-affine-traversal/2 → checks plans/2026-07-27-affine-traversal.md
-#
-# The plan id is dual-form (Plan 3.8): a Dewey-decimal label or a date-slug.
-# Resolution is delegated to the shared .claude/scripts/parse-plan-id.sh. The
-# PLAN-PHASE separator is "/", so the slug's own internal hyphens are preserved.
 
 set -euo pipefail
 

@@ -102,12 +102,13 @@ const FINDINGS_SCHEMA = {
 
 // ── Args ─────────────────────────────────────────────────────────────────────
 
-// args: { since?: string, transcript?: string }
-const since      = (args && args.since)      ? String(args.since)      : ''
-const transcript = (args && args.transcript) ? String(args.transcript) : ''
+// args: { since?: string, transcript?: string, sinceMinutes?: number }
+const since        = (args && args.since)        ? String(args.since)        : ''
+const transcript   = (args && args.transcript)   ? String(args.transcript)   : ''
+const sinceMinutes = (args && args.sinceMinutes) ? Number(args.sinceMinutes) : 90
 
-const sinceFlag      = since      ? `--since '${since}'`           : ''
-const transcriptFlag = transcript ? `--transcript '${transcript}'` : ''
+const sinceFlag      = since      ? `--since "${since}"`           : ''
+const transcriptFlag = transcript ? `--transcript "${transcript}"` : ''
 
 // ── Phase: Gather (all six collectors run in parallel) ────────────────────────
 
@@ -138,7 +139,7 @@ const gathered = await parallel([
   () => agent(
     `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
     `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains`,
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes ${sinceMinutes} --sidechains`,
     { schema: GATHER_SCHEMA, label: 'subagent-audit', phase: 'Gather' }
   ).then(r => { log('subagent-audit: done'); return r }),
 

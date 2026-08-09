@@ -16,8 +16,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-# Script lives at .claude/skills/session-refine/scripts/ — root is four levels up
-ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
+ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 
 # Allow test overrides via environment variables
 LEARNINGS="${LEARNINGS_OVERRIDE:-$ROOT/.claude/learnings.md}"

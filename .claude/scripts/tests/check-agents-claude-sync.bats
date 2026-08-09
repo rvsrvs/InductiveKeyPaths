@@ -96,3 +96,42 @@ EOF
     [ "$status" -eq 1 ]
     [[ "$output" == *"not a file"* ]]
 }
+
+# ---------------------------------------------------------------------------
+# Marker-list drift guard: every string in constraint_markers() must actually
+# appear in the real CLAUDE.md.  If a marker was renamed or deleted in CLAUDE.md
+# without updating constraint_markers(), this test fails at commit time.
+# ---------------------------------------------------------------------------
+
+@test "every constraint_markers() entry is present in the real CLAUDE.md" {
+    local repo_root
+    repo_root="$(git rev-parse --show-toplevel)"
+    local real_claude="$repo_root/CLAUDE.md"
+    # Extract the markers the same way the script does: source the function via
+    # a subshell that loads only constraint_markers from the script, then read them.
+    local marker missing=0
+    while IFS= read -r marker; do
+        [ -n "$marker" ] || continue
+        if ! grep -qE "$marker" "$real_claude"; then
+            echo "# constraint_markers() entry not found in real CLAUDE.md: /$marker/" >&3
+            missing=1
+        fi
+    done < <("$BREW_BASH" -c '. "$1" 2>/dev/null; constraint_markers' _ "$SCRIPT")
+    [ "$missing" -eq 0 ]
+}
+
+@test "marker absent from one real file → script exits non-zero (negative/regression)" {
+    # Build a CLAUDE.md that is a copy of the real one but with one marker stripped,
+    # then run the guard against the real AGENTS.md — it must detect the divergence.
+    local repo_root real_agents stripped_canon fixture
+    repo_root="$(git rev-parse --show-toplevel)"
+    real_agents="$repo_root/AGENTS.md"
+    fixture="$(mktemp -d)"
+    stripped_canon="$fixture/CLAUDE.md"
+    # Strip the first canonical marker (ZERO WARNINGS) from the copy.
+    sed '/ZERO WARNINGS IS MANDATORY/d' "$repo_root/CLAUDE.md" >"$stripped_canon"
+    run "$BREW_BASH" "$SCRIPT" "$stripped_canon" "$real_agents"
+    rm -rf "$fixture"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"present in only one file"* || "$output" == *"missing from BOTH"* || "$output" == *"drifted"* ]]
+}

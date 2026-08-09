@@ -568,11 +568,11 @@ Phase 6 checklist all `[x]`.
 
 > **Depends on:** phase-7
 
-Update the script index, PROJECT.md, and CHANGELOG to reflect the new wiki topology and
+Update the script index, README.md, and CHANGELOG to reflect the new wiki topology and
 the new scripts introduced by this plan.
 
 - **Consumes:** all prior phases complete; `build-executable-index.sh`
-- **Produces:** updated `.claude/scripts/INDEX.md`, `.claude/PROJECT.md`, `CLAUDE.md` (if needed), `CHANGELOG.md`
+- **Produces:** updated `.claude/scripts/INDEX.md`, `README.md`, `CLAUDE.md` (if needed), `CHANGELOG.md`
 
 **Worktree:** slot (`wt/slot[1-4]`) — run the slot-phase guard from [Session Discipline](#session-discipline) before any step. Switch back from the wiki worktree session after Phase 7.
 
@@ -587,7 +587,7 @@ Phase 7 checklist all `[x]`.
 
    Confirm `--check` exits 0 (INDEX.md reflects the current script set).
 
-2. Update the **Wiki federation** section of `.claude/PROJECT.md` to describe the new topology:
+2. Update the **Wiki federation** section of `README.md` to describe the new topology:
    `wt/wiki` orphan branch, `.worktrees/wiki/` worktree, `wiki-github` remote, `lib/wiki-root.sh`
    as the path discipline helper. Remove references to `InductiveKeyPath_wiki/`.
 
@@ -609,7 +609,7 @@ Phase 7 checklist all `[x]`.
 7. Run `script-review` final check on `wiki-root.sh` and `wiki-archive-bug.sh`.
 
 - [x] `build-executable-index.sh --check` exits 0; `INDEX.md` includes `wiki-root.sh` and `wiki-archive-bug.sh`
-- [x] `PROJECT.md` wiki federation section updated; no references to old sibling repo path
+- [x] `README.md` wiki federation section updated; no references to old sibling repo path
 - [x] `CLAUDE.md` full overview-table audit: wiki references updated (sibling-repo path → `.worktrees/wiki/`); `lib/wiki-root.sh` and `wiki-archive-bug.sh` rows added if the overview table covers new shared scripts; stale skill references removed
 - [x] `/context-review` run; all Must-fix items resolved
 - [x] CHANGELOG entry added covering all phases

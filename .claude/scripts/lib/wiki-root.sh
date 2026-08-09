@@ -13,7 +13,8 @@ GIT_COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null) || {
 if [[ "$GIT_COMMON_DIR" == ".git" ]]; then
     MAIN_ROOT="$(git rev-parse --show-toplevel)"
 else
-    MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
+    # Use git's canonical path resolution (handles filesystem symlinks)
+    MAIN_ROOT="$(git -C "$(dirname "$GIT_COMMON_DIR")" rev-parse --show-toplevel)"
 fi
 WIKI_ROOT="$MAIN_ROOT/.worktrees/wiki"
 if [[ ! -d "$WIKI_ROOT" ]]; then
@@ -21,4 +22,9 @@ if [[ ! -d "$WIKI_ROOT" ]]; then
     echo "Run: git worktree add .worktrees/wiki wt/wiki" >&2
     exit 1 # exit terminates the sourcing process — missing wiki worktree is fatal for callers
 fi
+# WIKI_ROOT — worktree-based path (always set; primary wiki access path).
+# For the legacy sibling clone path (separate <repo>.wiki.git clone on disk),
+# source lib/wiki-sibling-path.sh to get $WIKI_SIBLING_PATH.
+# Configure via: git config wiki.siblingPath /path/to/InductiveKeyPath_wiki
+# or set $WIKI_SIBLING_PATH in the environment before sourcing.
 export WIKI_ROOT MAIN_ROOT

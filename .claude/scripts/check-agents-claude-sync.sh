@@ -49,6 +49,9 @@ extract_worktree_rows() {
     } | sort || true
 }
 
+# SELF-CHECK: when a new HARD-rule is added to CLAUDE.md, add a corresponding marker
+# string below — the bats test in tests/check-agents-claude-sync.bats will fail at
+# commit time if any marker here is absent from the real CLAUDE.md.
 # The canonical hard-constraint markers. Each is an extended-regex fragment that must
 # match somewhere in BOTH files. Keep these anchored to stable, verbatim phrasing that
 # both files already share, decoration-free — do NOT anchor to text either file wraps

@@ -16,7 +16,22 @@ source "$REPO/.claude/scripts/lib/wiki-root.sh"
 # $MAIN_ROOT — main repo root
 ```
 
-All wiki file operations use `$WIKI_ROOT`; all `.claude/` paths use `$MAIN_ROOT`. Nested markdown under namespace folders is
+All wiki file operations use `$WIKI_ROOT`; all `.claude/` paths use `$MAIN_ROOT`.
+
+**Sibling clone path (legacy / alternative):** if you have a separate `<repo>.wiki.git` clone
+on disk (e.g. `InductiveKeyPath_wiki/` next to the main repo), configure its path so scripts
+can find it without hardcoding:
+
+```bash
+# Persistent (repo-local git config):
+git config wiki.siblingPath /path/to/InductiveKeyPath_wiki
+
+# Or one-shot via env var:
+export WIKI_SIBLING_PATH=/path/to/InductiveKeyPath_wiki
+```
+
+Scripts source `lib/wiki-sibling-path.sh` to read `$WIKI_SIBLING_PATH` (empty if not
+configured); callers decide whether a missing value is fatal. Nested markdown under namespace folders is
 the **source of truth**. Root `Namespace-Page.md` files are **generated** for
 GitHub wiki URL resolution.
 
@@ -43,11 +58,9 @@ Live under this skill:
 | `.claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh` | Generate / check / list root hyphen aliases |
 | `.claude/skills/wiki-maintenance/scripts/push-wiki.sh` | Restore aliases → sync → commit → push → re-hide for Obsidian |
 | `.claude/skills/wiki-maintenance/scripts/obsidian-github-slugs.sh` | `hide` / `restore` generated root aliases in the working tree |
-| `.claude/skills/wiki-maintenance/scripts/wiki-forest-sync.sh` | Refresh local wiki-forest registry cache and regenerate foreign-prefix stub trees |
-| `.claude/skills/wiki-maintenance/scripts/wiki-forest-migrate.sh` | Migrate IKP wiki nested pages into federation staging trees per the page map |
-| `.claude/skills/wiki-maintenance/scripts/wiki-forest-preflight.sh` | Verify the three non-IKP forest repos and their wikis exist before migration |
-| `.claude/skills/wiki-maintenance/scripts/verify-wiki-federation-page-map.sh` | Verify the wiki federation Phase 1 page map against the nested vault sources |
-| `.claude/skills/wiki-maintenance/scripts/lib/wiki-slug.sh` | Shared slug-generation library sourced by `push-wiki.sh` and `wiki-forest-sync.sh` |
+| `.claude/skills/wiki-maintenance/scripts/dual-target-wikilinks.sh` | Toggle wikilink form between Obsidian (slash) and GitHub (hyphen); runs on Home.md/log.md |
+| `.claude/skills/wiki-maintenance/scripts/audit-dual-target-links.sh` | Audit vault for wrong wikilink forms (nested pages must use slash, generated root slugs must use hyphen) |
+| `.claude/skills/wiki-maintenance/scripts/lib/wiki-slug.sh` | Shared slug-generation library sourced by `push-wiki.sh` |
 
 **Thin wrappers** (same behavior; convenient from vault root):
 
@@ -59,14 +72,28 @@ Live under this skill:
 
 ### Obsidian File Explorer vs GitHub root aliases
 
-Generated `Namespace-Page.md` files at the vault root are required on the **remote**
-for GitHub wiki URLs, but they duplicate nested notes in Obsidian’s File Explorer.
-CSS and Excluded files do not hide them reliably there. The same hide path covers
-the generated `index.md` mirror of `Home.md` (Obsidian uses **only** `Home`).
+Generated `Namespace-Page.md` files are required in the **GitHub wiki git tree**
+for `/wiki/Namespace-Page` URLs, but they **must not remain** in the Obsidian
+working tree after ingest/sync/publish — they pollute File Explorer every time.
+CSS / Excluded files are **not** a reliable control; **delete + skip-worktree is**.
 
-- **`hide`** — delete generated root aliases + Home→index mirror from the working tree + `git update-index --skip-worktree` (remote unchanged; Explorer shows nested folders and root meta like `Home`, not `index` or `Optics-…`).
+The same hide path covers the generated `index.md` mirror of `Home.md` (Obsidian
+uses **only** `Home`).
+
+- **`hide`** — **delete** every generated root alias + Home→index mirror from the
+  working tree; `git update-index --skip-worktree` when tracked (remote/index
+  unchanged). Explorer shows nested folders + root meta (`Home`, `log`) only —
+  never `Optics-…`, `History-…`, or `index.md`.
 - **`restore`** — undo that so sync/publish can write root slugs / the index mirror.
-- **Publish** always restore → sync → push → hide.
+- **Default sync** ends with **hide**. `--keep-slugs` is **publish mid-flight only**;
+  never leave a session with root aliases on disk.
+- **Publish** always restore → sync `--keep-slugs` → commit → push → **hide**.
+- **Dual-safe links** in Obsidian use nested frontmatter `aliases: [NS-Page]` (not
+  root files on disk). See `wiki-standards/references/github-wiki.md`.
+
+**Hard stop for agents:** after any slug-sync or ingest that creates/updates nested
+pages, confirm root has no `Namespace-*.md` generated aliases (run `hide` if any
+remain). Leaving them is a bug.
 
 Do **not** invent alternate publish paths. Prefer the skill scripts (or their wrappers)
 over bare `git push` or hand-copying root aliases.
@@ -247,4 +274,4 @@ When creating or moving nested pages in this session:
 
 ---
 
-`assets/graph.mmd` · `assets/graph.md` · `assets/graph.png` — invocation graph; generated by `refresh-graph.sh`.
+`assets/graph.mmd` · `assets/graph.png` — invocation graph; generated by `refresh-graph.sh`.

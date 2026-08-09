@@ -15,7 +15,7 @@ Diamond orchestrator — fans out three review dimensions in parallel, synthesis
 ```
 
 - `--effort low|full` — passed through to `code-review` (default: `low`)
-- `--phase PLAN-PHASE` — e.g. `--phase 2.12/2`; enables the phase-review dimension and scopes the diff context to that phase's commit
+- `--phase PLAN-PHASE` — e.g. `--phase 2026-07-28-my-plan/2`; enables the phase-review dimension and scopes the diff context to that phase's commit
 - `--branch [BASE_REF]` — review all files changed in `BASE_REF..HEAD` (default base: `origin/master`). Use this when files are already pushed and nothing is staged — the standard post-push PR review context.
 
 ## Hard-stop conditions
@@ -25,7 +25,7 @@ Stop immediately and report an error — do not run any review dimension — whe
 1. `scripts/get-verify-files.sh` exits with code 1 (no staged files, no `--phase` commit, and no `--branch` diff to inspect).
 2. `--phase` is supplied and `scripts/check-plan-exists.sh <PLAN-PHASE>` prints `MISSING`.
 
-Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check the --phase argument."
+Hard-stop message for condition 2: "Plan file plans/YYYY-MM-DD-kebab-title.md not found. Check the --phase argument."
 
 ## Steps
 
@@ -43,13 +43,13 @@ Hard-stop message for condition 2: "Plan file plans/Plan<N>.md not found. Check 
    if [[ -n "$PHASE_ARG" ]]; then
      PLAN_STATUS=$(/opt/homebrew/bin/bash "$REPO/.claude/skills/verify/scripts/check-plan-exists.sh" "$PHASE_ARG")
      if [[ "$PLAN_STATUS" == "MISSING" ]]; then
-       echo "Plan file plans/Plan<N>.md not found. Check the --phase argument."
+       echo "Plan file plans/YYYY-MM-DD-kebab-title.md not found. Check the --phase argument."
        exit 1
      fi
    fi
    ```
 
-   Parse PLAN and PHASE_NUM from `--phase` when supplied (e.g. `2.12/2` → PLAN=`2.12`, PHASE_NUM=`2`).
+   Parse PLAN and PHASE_NUM from `--phase` when supplied (e.g. `2026-07-28-my-plan/2` → PLAN=`2026-07-28-my-plan`, PHASE_NUM=`2`).
 
    When `--branch` is supplied without a base ref, `BRANCH_ARG` is `origin/master`. When supplied with a ref (e.g. `--branch origin/main`), `BRANCH_ARG` is that ref.
 

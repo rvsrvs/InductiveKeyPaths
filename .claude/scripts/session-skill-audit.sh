@@ -4,7 +4,7 @@
 #   that should have been routed through an existing script.
 # usage: session-skill-audit.sh [--since <tag-or-sha>]
 #   --since <ref>  show git log since this ref (default: last merge commit on master)
-#   Prints three sections: AVAILABLE SKILLS, SCRIPTS IN INDEX, RECENT GIT LOG.
+#   Prints four sections: AVAILABLE SKILLS, SCRIPTS IN INDEX, RECENT COMMITS, SKILL INVOCATIONS.
 #   The judgment synthesis (were the right skills used?) is an agent task that reads
 #   this output — this script only provides the deterministic inventory.
 # approved: yes
@@ -64,7 +64,9 @@ git log --oneline "${SINCE}..HEAD" 2>/dev/null || git log --oneline -10
 echo ""
 echo "=== SKILL INVOCATIONS IN RECENT COMMITS ==="
 git log --format="%s%n%b" "${SINCE}..HEAD" 2>/dev/null |
-    grep -oE '/([-a-z]+)' | sort | uniq -c | sort -rn || echo "  (none found)"
+    grep -v '://' |
+    grep -oE '(^| )/([a-z][-a-z]+)' | grep -oE '/[a-z][-a-z]+' |
+    sort | uniq -c | sort -rn || echo "  (none found)"
 
 echo ""
 echo "NOTE: judgment synthesis (were the right skills used, what was bypassed)"

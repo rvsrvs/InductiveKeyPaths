@@ -11,6 +11,8 @@ Phases that only touch markdown/docs omit the first two items but keep the rest.
 - [ ] `code-review` skill (low effort) run; violations fixed
 ```
 
+Phases that touch **only bash scripts** (no Swift, no markdown) omit categories 1–2 but must include 3–5, substituting `/script-review` for `/code-review` at category 5.
+
 ## Notes
 
 **`XcodeRefreshCodeIssuesInFile` + `BuildProject`** are both required:

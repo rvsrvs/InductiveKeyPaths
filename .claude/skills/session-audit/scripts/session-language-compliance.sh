@@ -28,6 +28,11 @@ else
 		| grep '\.claude/workflows/' \
 		| grep -vE '\.(js|ts)$' \
 		| while IFS= read -r f; do printf 'WORKFLOW_LANG_VIOLATION\t%s\n' "$f"; done
+	# Grok workflow extension check (must be .rhai, .js, or .ts)
+	git diff --name-only --diff-filter=ACM "$BASE" HEAD \
+		| grep '\.grok/workflows/' \
+		| grep -vE '\.(rhai|js|ts)$' \
+		| while IFS= read -r f; do printf 'WORKFLOW_LANG_VIOLATION\t%s\n' "$f"; done
 fi
 
 echo "=== END LANGUAGE COMPLIANCE ==="
