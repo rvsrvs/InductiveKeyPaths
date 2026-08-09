@@ -116,9 +116,12 @@ const mostRecent = (args && args.mostRecent) ? Boolean(args.mostRecent) : false
 // only if transcript was explicitly provided. This is conservative: the new flags
 // are forwarded to session-context-growth.sh; other gather scripts continue to
 // require an explicit --transcript path.
-const sinceFlag          = since      ? `--since '${since}'`           : ''
-const transcriptFlag     = transcript ? `--transcript '${transcript}'` : ''
-const sessionIdFlag      = sessionId  ? `--session-id '${sessionId}'`  : ''
+// Escape embedded single quotes so the values are safe inside single-quoted
+// shell strings (e.g. a path like "Rob's Work" → "Rob'\''s Work").
+const sqEscape = v => v.replace(/'/g, "'\\''")
+const sinceFlag          = since      ? `--since '${sqEscape(since)}'`           : ''
+const transcriptFlag     = transcript ? `--transcript '${sqEscape(transcript)}'` : ''
+const sessionIdFlag      = sessionId  ? `--session-id '${sqEscape(sessionId)}'`  : ''
 const mostRecentFlag     = mostRecent ? '--most-recent'                 : ''
 
 // The session-context-growth invocation uses the most specific flag available.

@@ -65,6 +65,7 @@ echo ""
 echo "=== SKILL INVOCATIONS IN RECENT COMMITS ==="
 git log --format="%s%n%b" "${SINCE}..HEAD" 2>/dev/null |
     grep -v '://' |
+    grep -v '\.claude/' |
     grep -oE '(^| )/([a-z][-a-z]+)' | grep -oE '/[a-z][-a-z]+' |
     sort | uniq -c | sort -rn || echo "  (none found)"
 

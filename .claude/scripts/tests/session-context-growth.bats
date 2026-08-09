@@ -119,16 +119,19 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-sidechain-summary.jsonl" --sidechains
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"SUBAGENT SUMMARY"* ]]
+	# Pin block count — fixture produces exactly 2 sidechain blocks
+	[[ "$output" == *"Found 2 sidechain block(s) in transcript."* ]]
 }
 
 @test "phase 6 -- _subagent_summary emits block table and VERDICT line with --sidechains" {
 	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-sidechain-summary.jsonl" --sidechains
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"SUBAGENT SUMMARY"* ]]
-	[[ "$output" == *"| TOTAL |"* ]]
-	[[ "$output" == *"3050"* ]]
-	[[ "$output" == *"VERDICT"* ]]
-	[[ "$output" == *"Ratio"* ]]
+	# Pin token totals from fixture (sidechain blocks: 2150 + 900 = 3050 total)
+	[[ "$output" == *"| TOTAL |     3050 |"* ]]
+	# Pin ratio value computed from fixture (3050 sidechain / 4400 main-chain = 0.69)
+	[[ "$output" == *"Ratio              : 0.69"* ]]
+	# Pin verdict string
+	[[ "$output" == *"VERDICT            : OK"* ]]
 }
 
 @test "phase 6 -- _subagent_summary correct ratio and verdict for known fixture" {
@@ -142,4 +145,34 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-sidechain-summary.jsonl"
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"subagent summary requires --sidechains and/or --since-minutes"* ]]
+}
+
+# Bug 7db77c1: _analyse_transcript dispatcher missing trailing echo after _repeated_calls.
+# Without the fix (echo "" before the closing `}` of _analyse_transcript), the last line
+# of the MAIN CHAIN section runs directly into the "=== SIDECHAINS ===" header, producing
+# output like "...REPEATED IDENTICAL CALLS section=== SIDECHAINS ===" with no blank line
+# separator. The fix adds `echo ""` before the closing `}` so every _analyse_transcript
+# invocation ends with a blank line.
+@test "bug-7db77c1 -- _analyse_transcript emits trailing blank line before next sidechain header" {
+	# Without the fix (echo "" before the closing } of _analyse_transcript), the last
+	# line of one sidechain's _repeated_calls section runs directly into the
+	# "=== SUBAGENT N (sidechain) ===" header of the next sidechain with no blank line.
+	# The fix adds echo "" at the end of _analyse_transcript so each section ends with
+	# a blank line before the next header begins.
+	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-sidechain-summary.jsonl" --sidechains
+	[ "$status" -eq 0 ]
+	# The fixture produces 2 sidechain blocks; SUBAGENT 1's _analyse_transcript output
+	# must be followed by a blank line before "=== SUBAGENT 2 (sidechain) ===" begins.
+	# Walk through the output; when we hit the second SUBAGENT header the preceding
+	# line must be empty (the trailing echo "" from _analyse_transcript).
+	found_blank_before_header=false
+	prev_line="SENTINEL"
+	while IFS= read -r line; do
+		if [[ "$line" == *"=== SUBAGENT 2 (sidechain) ==="* && -z "$prev_line" ]]; then
+			found_blank_before_header=true
+			break
+		fi
+		prev_line="$line"
+	done <<<"$output"
+	[ "$found_blank_before_header" = "true" ]
 }

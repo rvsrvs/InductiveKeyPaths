@@ -3,8 +3,6 @@ name: obsidian-cli
 description: This skill should be used when the user wants to drive a running Obsidian vault from the command line via the `obsidian` CLI.
 source: https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-cli
 allowed-tools: Bash(obsidian *)
-version: "1.13.4"
-date: 2026-08-05
 ---
 
 # Obsidian CLI

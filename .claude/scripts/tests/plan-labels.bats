@@ -331,6 +331,33 @@ teardown_gitbug_fixture() {
 }
 
 # ===========================================================================
+# parse-plan-phases — restored subcommand (bug ffcf8f731b32)
+# ===========================================================================
+
+@test "parse-plan-phases emits one line per Phase heading" {
+    local f
+    f="$(mktemp)"
+    printf '## Phase 1 — Setup\n\nBody.\n\n## Phase 2 — Implementation\n\nMore.\n\n## Phase 3 — Cleanup\n' >"$f"
+    run "$BREW_BASH" "$SCRIPT" parse-plan-phases "$f"
+    rm -f "$f"
+    [ "$status" -eq 0 ]
+    [ "$(echo "$output" | wc -l | tr -d ' ')" -eq 3 ]
+    [[ "$output" == *"1 Setup"* ]]
+    [[ "$output" == *"2 Implementation"* ]]
+    [[ "$output" == *"3 Cleanup"* ]]
+}
+
+@test "parse-plan-phases exits 1 with no file argument" {
+    run "$BREW_BASH" "$SCRIPT" parse-plan-phases
+    [ "$status" -eq 1 ]
+}
+
+@test "parse-plan-phases exits 1 for a nonexistent file path" {
+    run "$BREW_BASH" "$SCRIPT" parse-plan-phases /tmp/no-such-plan-file-xyzzy.md
+    [ "$status" -eq 1 ]
+}
+
+# ===========================================================================
 # DATE_SLUG_RE single-source agreement (Plan 2026-07-30-land-path-hardening
 # Phase 6 / 2b206ff) — plan-labels emit slug, plan-cutover is_schedulable_label,
 # and plan-migrate is_schedulable_label accept/reject the same fixture set.

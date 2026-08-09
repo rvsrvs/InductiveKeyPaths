@@ -1,8 +1,6 @@
 ---
 name: issue-triage
 description: This skill should be used when starting a session before plan selection, when a plan has just landed and follow-up bugs need identifying, or when asked to prioritize, categorize, or report on outstanding bugs.
-version: 1.1.0
-date: 2026-08-04
 ---
 
 # Issue Triage
@@ -27,8 +25,7 @@ Invoke the `issue-triage` workflow (`.claude/workflows/issue-triage.js`) via the
 |---|---|
 | P0 | Blocking with no workaround; data-loss risk; CI/land path broken |
 | P1 | Performance regression with measured numbers; hard workflow stall |
-| P2 | Design-question or taxonomy bug; resolution path known but not yet implemented |
-| P2 | Soft workflow degradation; workaround exists; no data-loss risk |
+| P2 | Design-question or taxonomy bug with a known resolution path not yet implemented, **or** soft workflow degradation where a workaround exists and there is no data-loss risk. When both apply, use P2. When a bug is *purely* a deferred design question with no observable workflow impact, prefer P3. |
 | P3 | Out-of-scope; accepted residual; cosmetic or doc-only |
 
 ---

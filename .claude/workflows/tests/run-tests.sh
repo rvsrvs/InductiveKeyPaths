@@ -105,6 +105,106 @@ if ! grep -qE "status: 'COMPLETE',\s*$" "$PI" && ! grep -qF "status: 'COMPLETE',
 fi
 echo "ok: every STOP routes through stopWithTriage (auto-files a prioritized de-duplicated bug); clean completion does not triage (5eddbb1)"
 
+PR="$REPO/.claude/workflows/plan-review.js"
+
+echo "== plan-review.js maxTurns contracts (aecd3af) =="
+
+# Contract 4 (aecd3af): plan-review.js must declare MAX_REVIEW_TURNS and
+# MAX_VERIFY_TURNS constants and pass them to each review and verify agent()
+# call respectively. Without these caps a single stalling agent blocks the
+# parallel() barrier indefinitely, producing 0-byte output after 20+ minutes.
+if ! grep -qF 'const MAX_REVIEW_TURNS' "$PR"; then
+	echo "FAIL: plan-review.js does not declare MAX_REVIEW_TURNS (aecd3af)" >&2
+	exit 1
+fi
+if ! grep -qF 'const MAX_VERIFY_TURNS' "$PR"; then
+	echo "FAIL: plan-review.js does not declare MAX_VERIFY_TURNS (aecd3af)" >&2
+	exit 1
+fi
+# Every review agent() call must pass maxTurns: MAX_REVIEW_TURNS
+review_agent_count="$(grep -c "phase: 'Review'" "$PR" || true)"
+review_maxturn_count="$(grep -c 'maxTurns: MAX_REVIEW_TURNS' "$PR" || true)"
+if [[ "$review_agent_count" -eq 0 || "$review_maxturn_count" -ne "$review_agent_count" ]]; then
+	echo "FAIL: $review_maxturn_count review agent() call(s) pass maxTurns: MAX_REVIEW_TURNS, expected $review_agent_count (aecd3af)" >&2
+	exit 1
+fi
+# Every verify agent() call must pass maxTurns: MAX_VERIFY_TURNS
+verify_agent_count="$(grep -c "phase: 'Verify'" "$PR" || true)"
+verify_maxturn_count="$(grep -c 'maxTurns: MAX_VERIFY_TURNS' "$PR" || true)"
+if [[ "$verify_agent_count" -eq 0 || "$verify_maxturn_count" -ne "$verify_agent_count" ]]; then
+	echo "FAIL: $verify_maxturn_count verify agent() call(s) pass maxTurns: MAX_VERIFY_TURNS, expected $verify_agent_count (aecd3af)" >&2
+	exit 1
+fi
+echo "ok: MAX_REVIEW_TURNS ($review_maxturn_count/$review_agent_count) and MAX_VERIFY_TURNS ($verify_maxturn_count/$verify_agent_count) caps present on all agent() call sites (aecd3af)"
+
+echo "== plan-review.js log()-before-early-return contracts (0ccacdbe) =="
+
+# Contract 5 (0ccacdbe): plan-review.js must call log() before every early return
+# so failures are never silent.  Two required sites:
+#   a) the DISCOVER_ERROR return (absent planFile) — log() must appear inside the
+#      same if block, before the return statement.
+#   b) the synth null-fallback return — log() must appear after `if (!synth) {`
+#      and before the return statement inside that block.
+
+# Note: plan-review.js contains UTF-8 multi-byte characters (em dashes) which cause
+# grep to treat it as binary; -a forces text mode so line-number extraction works.
+
+# Site a: DISCOVER_ERROR — assert a log() call appears before the early return for
+# the missing-planFile case.  We match on the ASCII-only prefix of the message.
+if ! grep -qaF "planFile argument is absent" "$PR"; then
+	echo "FAIL: DISCOVER_ERROR path has no log() — silent failure on missing planFile (0ccacdbe)" >&2
+	exit 1
+fi
+# Assert the log() line comes before the DISCOVER_ERROR return in the file.
+# Use "status: 'DISCOVER_ERROR'" to match only the return statement (not the log message,
+# which also contains the word DISCOVER_ERROR).
+log_a_line="$(grep -anF "planFile argument is absent" "$PR" | head -1 | cut -d: -f1)"
+err_line="$(grep -anF "status: 'DISCOVER_ERROR'" "$PR" | head -1 | cut -d: -f1)"
+if [[ -z "$log_a_line" || -z "$err_line" || "$log_a_line" -ge "$err_line" ]]; then
+	echo "FAIL: log() for DISCOVER_ERROR does not precede the return (log=$log_a_line, return=$err_line) (0ccacdbe)" >&2
+	exit 1
+fi
+echo "ok: DISCOVER_ERROR path calls log() before returning (0ccacdbe site a)"
+
+# Site b: synth null-fallback — assert a log() call appears before the fallback return
+# when the synthesize agent returns null.
+if ! grep -qaF "synthesize agent returned null" "$PR"; then
+	echo "FAIL: synth null-fallback path has no log() — silent failure when synthesize agent returns null (0ccacdbe)" >&2
+	exit 1
+fi
+# Assert the log() line appears after `if (!synth) {` in the file.
+synth_log_line="$(grep -anF "synthesize agent returned null" "$PR" | head -1 | cut -d: -f1)"
+synth_if_line="$(grep -anF "if (!synth) {" "$PR" | head -1 | cut -d: -f1)"
+if [[ -z "$synth_log_line" || -z "$synth_if_line" || "$synth_log_line" -le "$synth_if_line" ]]; then
+	echo "FAIL: log() for synth null-fallback does not follow the if(!synth) guard (log=$synth_log_line, if=$synth_if_line) (0ccacdbe)" >&2
+	exit 1
+fi
+echo "ok: synth null-fallback path calls log() before returning (0ccacdbe site b)"
+
+SA="$REPO/.claude/workflows/session-audit.js"
+
+echo "== session-audit.js sqEscape contracts (f0d3246d) =="
+
+# Contract 5 (f0d3246d): session-audit.js must declare the sqEscape helper with
+# the correct replace idiom and must thread it through the three flag-construction
+# lines (sinceFlag, transcriptFlag, sessionIdFlag). Without it, any embedded
+# single quote in those argument values breaks the surrounding single-quoted
+# shell string. The raw variable names (since/transcript/sessionId) must not be
+# interpolated directly into any of those three flag lines.
+if ! grep -qF "const sqEscape = v => v.replace(/'/g, \"'\\\\''\")" "$SA"; then
+	echo "FAIL: session-audit.js does not declare sqEscape with the correct replace idiom (f0d3246d)" >&2
+	exit 1
+fi
+# Each of the three flag lines must use sqEscape (not the raw variable).
+for raw_var in 'since' 'transcript' 'sessionId'; do
+	# The flag line must call sqEscape(...) — not interpolate $raw_var directly.
+	if grep -E "\\\$\{${raw_var}\}" "$SA" | grep -qE "(sinceFlag|transcriptFlag|sessionIdFlag)\s*="; then
+		echo "FAIL: session-audit.js interpolates raw '\${${raw_var}}' in a flag-construction line — sqEscape not threaded (f0d3246d)" >&2
+		exit 1
+	fi
+done
+echo "ok: sqEscape helper present with correct replace idiom; all three flag lines thread it (f0d3246d)"
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path

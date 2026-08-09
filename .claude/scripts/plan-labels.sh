@@ -66,6 +66,9 @@
 
 set -euo pipefail
 
+# Locate the scripts directory so plan-import.sh can be sourced.
+_PLAN_LABELS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # --- grammar fragments ------------------------------------------------------
 # Sourceable: plan-cutover.sh / plan-migrate.sh `source` this file for
 # DATE_SLUG_RE (Plan 2026-07-30-land-path-hardening Phase 6 / 2b206ff). Guard
@@ -218,6 +221,27 @@ cmd_validate_comment() {
     [[ "$first" =~ $HEADER_RE ]]
 }
 
+# --- parse-plan-phases ------------------------------------------------------
+# Print one "<N> <title>" line per `## Phase N` heading in a plan file.
+# Sources plan-import.sh (guarded by its BASH_SOURCE check) for the private
+# phase_numbers / phase_title helpers so the heading grammar stays in one place.
+cmd_parse_plan_phases() {
+    local file="${1:-}"
+    [[ -n "$file" ]] || die "parse-plan-phases requires a plan file argument"
+    [[ -f "$file" ]] || die "parse-plan-phases: file not found: $file"
+
+    # Source plan-import.sh for phase_numbers + phase_title.
+    # Its BASH_SOURCE guard makes this a no-op if already sourced in this shell.
+    # shellcheck source=plan-import.sh
+    source "$_PLAN_LABELS_DIR/plan-import.sh"
+
+    local n title
+    while IFS= read -r n; do
+        title="$(phase_title "$file" "$n")"
+        printf '%s %s\n' "$n" "$title"
+    done < <(phase_numbers "$file")
+}
+
 main() {
     local sub="${1:-}"
     shift || true
@@ -227,12 +251,13 @@ main() {
         header) cmd_header "$@" ;;
         parse-header) cmd_parse_header "$@" ;;
         validate-comment) cmd_validate_comment "$@" ;;
+        parse-plan-phases) cmd_parse_plan_phases "$@" ;;
         "" | -h | --help)
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
         *)
-            die "unknown subcommand '$sub' (expected: emit|validate-label|header|parse-header|validate-comment)"
+            die "unknown subcommand '$sub' (expected: emit|validate-label|header|parse-header|validate-comment|parse-plan-phases)"
             ;;
     esac
 }
