@@ -208,8 +208,8 @@ echo ""
 declare -a combined_rows
 combined_rows=("${MAIN_PEAK}	${MAIN_TURNS}	main (${MAIN_TRANSCRIPT_SHORT})")
 
-# Collect main session SCRIPT verdicts for deduplication
-declare -A all_verdict_labels # label → verdict text (deduplicated)
+# Accumulate SCRIPT verdicts from all sessions (main + all subagents) for deduplication
+declare -A all_verdict_labels # label → verdict text (deduplicated across all sessions)
 
 _accumulate_verdicts() {
 	local pairs="$1"
@@ -257,7 +257,7 @@ while IFS=$'\t' read -r peak turns session; do
 	[[ $rank -gt $TOP_N ]] && break
 	printf "| %4d | %-50s | %5s | %6sk   | %s\n" \
 		"$rank" "$session" "$turns" "$peak" "(see below)"
-done < <(printf '%s\n' "${combined_rows[@]}" | sort -t$'\t' -k1 -rn)
+done < <(printf '%s\n' "${combined_rows[@]+"${combined_rows[@]}"}" | sort -t$'\t' -k1 -rn)
 
 echo ""
 
@@ -269,7 +269,7 @@ verdict_count=0
 if [[ ${#all_verdict_labels[@]} -eq 0 ]]; then
 	echo "  (no SCRIPT-verdict calls found across all sessions)"
 else
-	for key in "${!all_verdict_labels[@]}"; do
+	for key in "${!all_verdict_labels[@]+"${!all_verdict_labels[@]}"}"; do
 		verdict_info="${all_verdict_labels[$key]}"
 		echo "  Label : $key"
 		echo "  Verdict: $verdict_info"

@@ -32,21 +32,22 @@ let findings_schema = #{
     },
 };
 
-let since      = if args != () && args.since      != ()  { args.since }      else { "" };
-let transcript = if args != () && args.transcript != ()  { args.transcript } else { "" };
-let since_flag      = if since      != "" { "--since '" + since + "'" }           else { "" };
-let transcript_flag = if transcript != "" { "--transcript '" + transcript + "'" } else { "" };
+let since        = if args != () && args.since        != () { args.since }        else { "" };
+let transcript   = if args != () && args.transcript   != () { args.transcript }   else { "" };
+let since_minutes = if args != () && args.sinceMinutes != () { args.sinceMinutes.to_string() } else { "90" };
+let since_flag      = if since      != "" { "--since \"" + since + "\"" }           else { "" };
+let transcript_flag = if transcript != "" { "--transcript \"" + transcript + "\"" } else { "" };
 
 phase("Gather");
 
 let ctx_result = agent(
-    "Run /opt/homebrew/bin/bash $REPO/.claude/scripts/session-context-growth.sh (resolve REPO with git rev-parse --show-toplevel). Return stdout as output.",
+    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/scripts/session-context-growth.sh\"",
     #{ label: "context-growth", output_schema: gather_schema }
 );
 
 let perm_output = if transcript != "" {
     let r = agent(
-        "Run /opt/homebrew/bin/bash $REPO/.claude/skills/session-audit/scripts/session-permission-gaps.sh " + transcript_flag + ". Return stdout as output.",
+        "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/skills/session-audit/scripts/session-permission-gaps.sh\" " + transcript_flag,
         #{ label: "permission-gaps", output_schema: gather_schema }
     );
     if r != () && r.success && r.output != () { r.output.output } else { "(permission gaps unavailable)" }
@@ -55,12 +56,12 @@ let perm_output = if transcript != "" {
 };
 
 let sub_result = agent(
-    "Run /opt/homebrew/bin/bash $REPO/.claude/scripts/session-subagent-audit.sh --since-minutes 90 --sidechains. Return stdout as output.",
+    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/scripts/session-subagent-audit.sh\" --since-minutes " + since_minutes + " --sidechains",
     #{ label: "subagent-audit", output_schema: gather_schema }
 );
 
 let inv_result = agent(
-    "Run session-skill-audit.sh " + since_flag + ", session-work-surface.sh, and (if transcript provided) session-timing-audit.sh " + transcript_flag + ". Combine stdout and return as output.",
+    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/scripts/session-skill-audit.sh\" " + since_flag + "\n/opt/homebrew/bin/bash \"$REPO/.claude/skills/session-audit/scripts/session-work-surface.sh\"\n" + (if transcript_flag != "" { "/opt/homebrew/bin/bash \"$REPO/.claude/skills/session-audit/scripts/session-timing-audit.sh\" " + transcript_flag } else { "" }),
     #{ label: "inventory", output_schema: gather_schema }
 );
 
@@ -69,12 +70,12 @@ if inv_result == () || !inv_result.success || inv_result.output == () {
 }
 
 let lang_result = agent(
-    "Run /opt/homebrew/bin/bash $REPO/.claude/skills/session-audit/scripts/session-language-compliance.sh. Return stdout as output.",
+    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/skills/session-audit/scripts/session-language-compliance.sh\"",
     #{ label: "language-compliance", output_schema: gather_schema }
 );
 
 let llm_result = agent(
-    "Run detect-deterministic-llm.sh and session-audit/tests/run-tests.sh. Combine stdout and return as output.",
+    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/scripts/detect-deterministic-llm.sh\"\n/opt/homebrew/bin/bash \"$REPO/.claude/skills/session-audit/tests/run-tests.sh\"",
     #{ label: "llm-detection", output_schema: gather_schema }
 );
 
