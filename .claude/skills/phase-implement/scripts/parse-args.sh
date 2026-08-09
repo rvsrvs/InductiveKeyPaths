@@ -1,15 +1,28 @@
 #!/opt/homebrew/bin/bash
+# when: you need to split a phase-implement invocation argument into PLAN and PHASE identifiers
+#   before reading a plan file or invoking phase-implement steps; handles both date-slug and
+#   legacy Dewey-decimal plan labels.
+# usage: parse-args.sh PLAN-PHASE | PLAN PHASE
+#   e.g. parse-args.sh 2026-08-08-session-stats-1  → PLAN=2026-08-08-session-stats PHASE=1
+#   e.g. parse-args.sh 2.1-1.2                     → PLAN=2.1 PHASE=1.2
+# approved: yes
 # Parse plan and phase identifiers from phase-implement arguments.
-# Both plan and phase are Dewey-decimal numbers separated by a hyphen.
+# Accepts both Dewey-decimal plan labels (legacy) and date-slug plan labels.
 #
-# Accepts:  PLAN-PHASE   (single argument, hyphen-separated)
-#           PLAN PHASE   (two arguments)
+# Forms accepted:
+#   PLAN-PHASE   (single arg, hyphen-separated — last -N or -N.M suffix is PHASE)
+#   PLAN PHASE   (two args — PLAN is any label, PHASE is Dewey-decimal)
 #
-# Examples:
+# Examples (Dewey):
 #   2-1       → PLAN=2,   PHASE=1
 #   2.1-1     → PLAN=2.1, PHASE=1
 #   2.1-1.2   → PLAN=2.1, PHASE=1.2
 #   2.1 1.2   → PLAN=2.1, PHASE=1.2
+#
+# Examples (date-slug):
+#   2026-08-08-session-stats-1   → PLAN=2026-08-08-session-stats, PHASE=1
+#   2026-08-08-session-stats-1.2 → PLAN=2026-08-08-session-stats, PHASE=1.2
+#   2026-08-08-session-stats 1   → PLAN=2026-08-08-session-stats, PHASE=1
 #
 # Prints:  PLAN=...  then  PHASE=...
 # Exits 0 on success, 1 on parse failure.
@@ -18,28 +31,36 @@ DEWEY='^[0-9]+(\.[0-9]+)*$'
 
 usage() {
     echo "Usage: parse-args.sh PLAN-PHASE | PLAN PHASE" >&2
-    echo "  e.g. parse-args.sh 2-1       (plan 2, phase 1)" >&2
-    echo "  e.g. parse-args.sh 2.1-1     (sub-plan 2.1, phase 1)" >&2
-    echo "  e.g. parse-args.sh 2.1-1.2   (sub-plan 2.1, phase 1.2)" >&2
-    echo "  e.g. parse-args.sh 2.1 1.2   (two-arg form)" >&2
+    echo "  e.g. parse-args.sh 2-1                          (Dewey plan 2, phase 1)" >&2
+    echo "  e.g. parse-args.sh 2.1-1.2                      (Dewey sub-plan 2.1, phase 1.2)" >&2
+    echo "  e.g. parse-args.sh 2026-08-08-session-stats-1   (date-slug plan, phase 1)" >&2
+    echo "  e.g. parse-args.sh 2026-08-08-session-stats 1   (two-arg form)" >&2
     exit 1
 }
 
 if [ $# -eq 1 ]; then
-    # PLAN-PHASE — split on hyphen
-    if [[ "$1" =~ ^([0-9]+(\.[0-9]+)*)-([0-9]+(\.[0-9]+)*)$ ]]; then
+    # PLAN-PHASE — split on the last hyphen followed by a Dewey phase ordinal.
+    # Greedy match: everything up to the last -N[.M] is the plan label; the
+    # trailing -N[.M] is the phase.  Works for both Dewey and date-slug plans.
+    if [[ "$1" =~ ^(.+)-([0-9]+(\.[0-9]+)*)$ ]]; then
         PLAN="${BASH_REMATCH[1]}"
-        PHASE="${BASH_REMATCH[3]}"
+        PHASE="${BASH_REMATCH[2]}"
     else
-        echo "Error: single argument must be PLAN-PHASE (e.g. 2.1-1 or 2-1.2)" >&2
+        echo "Error: could not parse PLAN and PHASE from '$1'" >&2
+        echo "  Expected: PLAN-PHASE where PHASE ends in a number (e.g. 2.1-1 or 2026-08-08-my-plan-1)" >&2
         usage
     fi
 elif [ $# -eq 2 ]; then
-    if [[ "$1" =~ $DEWEY ]] && [[ "$2" =~ $DEWEY ]]; then
+    # Two-arg form: PLAN is any non-empty label; PHASE must be Dewey-decimal.
+    if [[ -z "$1" ]]; then
+        echo "Error: PLAN argument is empty" >&2
+        usage
+    fi
+    if [[ "$2" =~ $DEWEY ]]; then
         PLAN="$1"
         PHASE="$2"
     else
-        echo "Error: both arguments must be Dewey-decimal numbers (e.g. 2.1 1.2)" >&2
+        echo "Error: PHASE argument '$2' must be a Dewey-decimal number (e.g. 1, 1.2)" >&2
         usage
     fi
 else

@@ -102,13 +102,32 @@ const FINDINGS_SCHEMA = {
 
 // ── Args ─────────────────────────────────────────────────────────────────────
 
-// args: { since?: string, transcript?: string, sinceMinutes?: number }
-const since        = (args && args.since)        ? String(args.since)        : ''
-const transcript   = (args && args.transcript)   ? String(args.transcript)   : ''
-const sinceMinutes = (args && args.sinceMinutes) ? Number(args.sinceMinutes) : 90
+// args: { since?: string, transcript?: string, sessionId?: string, mostRecent?: boolean }
+const since      = (args && args.since)      ? String(args.since)      : ''
+const transcript = (args && args.transcript) ? String(args.transcript) : ''
+const sessionId  = (args && args.sessionId)  ? String(args.sessionId)  : ''
+const mostRecent = (args && args.mostRecent) ? Boolean(args.mostRecent) : false
 
-const sinceFlag      = since      ? `--since "${since}"`           : ''
-const transcriptFlag = transcript ? `--transcript "${transcript}"` : ''
+// Resolve the effective transcript path:
+// --session-id and --most-recent are forwarded directly to session-context-growth.sh
+// which resolves them to a file; the resolved path is then used for other scripts.
+// For session-id / most-recent, we pass the flag to context-growth and accept that
+// other scripts (permission-gaps, timing-audit) receive the same resolved transcript
+// only if transcript was explicitly provided. This is conservative: the new flags
+// are forwarded to session-context-growth.sh; other gather scripts continue to
+// require an explicit --transcript path.
+const sinceFlag          = since      ? `--since '${since}'`           : ''
+const transcriptFlag     = transcript ? `--transcript '${transcript}'` : ''
+const sessionIdFlag      = sessionId  ? `--session-id '${sessionId}'`  : ''
+const mostRecentFlag     = mostRecent ? '--most-recent'                 : ''
+
+// The session-context-growth invocation uses the most specific flag available.
+// Priority: explicit transcript > session-id > most-recent > auto-detect.
+const contextGrowthFlag =
+  transcript ? transcriptFlag :
+  sessionId  ? sessionIdFlag  :
+  mostRecent ? mostRecentFlag :
+  ''
 
 // ── Phase: Gather (all six collectors run in parallel) ────────────────────────
 
@@ -120,7 +139,7 @@ const gathered = await parallel([
   () => agent(
     `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
     `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-context-growth.sh"`,
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-context-growth.sh" ${contextGrowthFlag}`,
     { schema: GATHER_SCHEMA, label: 'context-growth', phase: 'Gather' }
   ).then(r => { log('context-growth: done'); return r }),
 
@@ -139,7 +158,7 @@ const gathered = await parallel([
   () => agent(
     `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
     `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes ${sinceMinutes} --sidechains`,
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains`,
     { schema: GATHER_SCHEMA, label: 'subagent-audit', phase: 'Gather' }
   ).then(r => { log('subagent-audit: done'); return r }),
 

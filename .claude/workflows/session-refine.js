@@ -3,8 +3,8 @@ export const meta = {
   description: 'Gather persistent record and synthesize CRUD proposals for memory and skill layer improvements',
   whenToUse: 'When the user asks to improve or tune the harness, after a plan phase completes and recurring friction was felt, or when learnings.md has grown and has not been pruned in a while.',
   phases: [
-    { title: 'Gather', detail: 'run session-refine-context.sh — learnings, recurrence table, memory index, skill descriptions' },
-    { title: 'Synthesize', detail: 'synthesis agent proposes CRUD operations from persistent record and session brief' },
+    { title: 'Gather', detail: 'run session-refine-context.sh (persistent record) + session-context-growth.sh (session stats) in parallel' },
+    { title: 'Synthesize', detail: 'synthesis agent proposes CRUD operations from persistent record, session stats, and session brief' },
   ],
 }
 
@@ -39,19 +39,37 @@ const PROPOSALS_SCHEMA = {
 
 // ── Args ──────────────────────────────────────────────────────────────────────
 
-// args: { sessionBrief?: string }
+// args: { sessionBrief?: string, transcript?: string, sessionId?: string, mostRecent?: boolean }
 const sessionBrief = (args && args.sessionBrief) ? String(args.sessionBrief) : ''
+const transcript   = (args && args.transcript)   ? String(args.transcript)   : ''
+const sessionId    = (args && args.sessionId)    ? String(args.sessionId)    : ''
+const mostRecent   = (args && args.mostRecent)   ? Boolean(args.mostRecent)  : false
+
+// Priority: explicit transcript > session-id > most-recent > auto-detect (no flag).
+const contextGrowthFlag =
+  transcript ? `--transcript '${transcript}'` :
+  sessionId  ? `--session-id '${sessionId}'`  :
+  mostRecent ? '--most-recent'                  :
+  ''
 
 // ── Phase: Gather ─────────────────────────────────────────────────────────────
 
 phase('Gather')
 
-const ctxResult = await agent(
-  `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
-  `REPO="$(git rev-parse --show-toplevel)"\n` +
-  `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-refine/scripts/session-refine-context.sh"`,
-  { schema: CONTEXT_SCHEMA, label: 'gather', phase: 'Gather' }
-)
+const [ctxResult, statsResult] = await parallel([
+  () => agent(
+    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-refine/scripts/session-refine-context.sh"`,
+    { schema: CONTEXT_SCHEMA, label: 'gather:persistent-record', phase: 'Gather' }
+  ),
+  () => agent(
+    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-context-growth.sh" ${contextGrowthFlag}`,
+    { schema: CONTEXT_SCHEMA, label: 'gather:session-stats', phase: 'Gather' }
+  ),
+])
 log('context: done')
 
 if (!ctxResult) {
@@ -60,6 +78,7 @@ if (!ctxResult) {
 }
 
 const persistentRecord = ctxResult.output
+const sessionStats = statsResult ? statsResult.output : ''
 
 // ── Phase: Synthesize ─────────────────────────────────────────────────────────
 
@@ -110,6 +129,9 @@ const propsResult = await agent(
 
   `---\n\n` +
   `PERSISTENT RECORD:\n${persistentRecord}\n\n` +
+  (sessionStats
+    ? `SESSION STATS (from session-context-growth.sh):\n${sessionStats}\n\n`
+    : '') +
   (sessionBrief
     ? `SESSION BRIEF:\n${sessionBrief}`
     : `(No session brief provided — synthesize from persistent record only.)`),

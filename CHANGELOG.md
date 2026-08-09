@@ -1,5 +1,157 @@
 # Changelog
 
+## [Plan 2026-08-08-session-stats — Phase 7] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-session-stats (Session Stats).
+**Phase goal:** Update the `when:` header comment in `session-context-growth.sh` to list all 9 signal sections and 3 new flags, then regenerate `.claude/scripts/INDEX.md`.
+
+### Changed
+
+- `.claude/scripts/session-context-growth.sh` — `# when:` header updated to enumerate all 9 signal sections by descriptive name (session-duration, session-header, context-growth-table, context-growth-summary, tool-name-counts, tool-histogram, scriptability-scoring, blast-radius, repeated-calls, subagent-summary) and 3 new flags (--session-id, --most-recent, --list). Underscore-prefixed function names replaced with hyphenated descriptors to avoid markdown emphasis false-positives in the generated INDEX.md table.
+- `.claude/scripts/INDEX.md` — regenerated via `build-executable-index.sh`; session-context-growth.sh entry now reflects the updated `when:` header.
+
+### Build
+
+- Clean build ✓ — comment-and-index-only phase; no Swift changes; `shellcheck` zero warnings/errors; `shfmt` diff clean; `markdownlint` 0 issues on INDEX.md.
+
+---
+
+## [Plan 2026-08-08-session-stats — Phase 6] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-session-stats (Session Stats).
+**Phase goal:** Implement `_subagent_summary` as a top-level function covering inline sidechains and workflow session files, producing per-block tables, cross-block datamash totals, a token ratio, and a DANGER/WARN/OK verdict.
+
+### Added
+
+- `.claude/scripts/session-context-growth.sh` — `_subagent_summary` function: called once after main-chain `_analyse_transcript`, before per-sidechain blocks. Extracts inline sidechain assistant records via jq, groups them into contiguous blocks using the same parentUuid-chain logic as the sidechain analysis, sums tokens/turns/tool_calls per block, and computes cross-block totals via `datamash sum 1 sum 2 sum 3`. Iterates workflow session files discovered via `--since-minutes`, extracts main-chain token totals per file via jq+awk. Computes ratio `(sidechain_total + workflow_total) / main_chain_total` using integer arithmetic (×100 then formatted as X.XX). Emits DANGER (≥5.0), WARN (≥2.0), or OK verdict. When neither `--sidechains` nor `--since-minutes` is set, emits graceful skip line instead of tables.
+- `.claude/scripts/tests/fixtures/session-sidechain-summary.jsonl` — minimal JSONL fixture with 2 main-chain assistant turns and 3 sidechain assistant turns across 2 contiguous blocks; used by Phase 6 bats tests.
+
+### Changed
+
+- `.claude/scripts/tests/session-context-growth.bats` — Phase 6 stub test replaced by 3 live tests: `SUBAGENT SUMMARY` header presence with `--sidechains`, block table + VERDICT line with `--sidechains`, and graceful-skip line when neither flag is given.
+
+### Build
+
+- Clean build ✓ — script-only phase; no Swift changes; `shellcheck` zero warnings/errors; `shfmt` diff clean; bats Phase 6 tests 18–20 all pass. Smoke test on real session confirms populated path (DANGER verdict with `--since-minutes 300`) and graceful-skip path (no flags).
+
+---
+
+## [Plan 2026-08-08-session-stats — Phase 5] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-session-stats (Session Stats).
+**Phase goal:** Implement `_blast_radius` (file access heatmap for Read/Write/Edit) and `_repeated_calls` (repeated identical calls ≥ 3× for Read/Write/Edit/Bash/Grep), sharing a common `_normalize_file_access` jq normalization helper.
+
+### Added
+
+- `.claude/scripts/session-context-growth.sh` — `_normalize_file_access` helper: single jq pass over Read/Write/Edit/Bash/Grep tool_use records, emitting `{tool, path, key}` JSONL. `path` holds `file_path` for Read/Write/Edit and `"(unknown)"` for Bash/Grep. `key` holds `file_path` for Read/Write/Edit, first 80 chars of first Bash command line for Bash, and `pattern` for Grep. Accepts `(file sc_filter)` to support sidechain filtering uniformly.
+- `.claude/scripts/session-context-growth.sh` — `_blast_radius` function: filters the normalized stream to Read/Write/Edit only, computes distinct file count via `mlr uniq -g path | wc -l`, then counts per `(tool, path)` via `mlr stats1`, filters to ≥ 2 accesses, and emits a `| Tool | Path | Count |` hot-files table. Emits `(none)` lines when no qualifying files exist.
+- `.claude/scripts/session-context-growth.sh` — `_repeated_calls` function: uses the full normalized stream (all 5 tools), counts per `(tool, key)` via `mlr stats1`, filters to count ≥ 3, and emits a `| Tool | Key / Command | Count |` table. Emits `(none — no calls repeated 3+ times)` when no qualifying records.
+- `.claude/scripts/tests/fixtures/session-blast-radius.jsonl` — minimal JSONL fixture with 3× Read on the same path, 1× Edit, 1× Write, and 1× Bash; used by Phase 5 bats tests.
+
+### Changed
+
+- `.claude/scripts/tests/session-context-growth.bats` — Phase 5 stub tests replaced by 4 live tests: `FILE BLAST RADIUS` header + distinct count, `REPEATED IDENTICAL CALLS` header + hot path, `_blast_radius` `(none)` on no-file-access transcript, and `_repeated_calls` `(none)` on no-repeat transcript.
+
+### Build
+
+- Clean build ✓ — script-only phase; no Swift changes; `shellcheck` zero warnings/errors; `shfmt` diff clean; bats Phase 5 tests 14–17 all pass.
+
+---
+
+## [Plan 2026-08-08-session-stats — Phase 4] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-session-stats (Session Stats).
+**Phase goal:** Implement `_tool_name_counts` to emit a count+percentage table of tool calls sorted by frequency descending.
+
+### Added
+
+- `.claude/scripts/session-context-growth.sh` — `_tool_name_counts` function: extracts tool names from `_AT_TOOL_CALL_DATA` using `awk`, counts total via `grep -c`, pipes through a two-pass `mlr` pipeline (`label → stats1 → rename → put ENV["TOTAL"] → sort -rn`) to produce a `| Tool | Count | % |` table sorted by frequency descending, with a `Total: N tool calls` trailing line. Emits `(none)` when no tool calls are present.
+- `.claude/scripts/tests/fixtures/session-tool-counts.jsonl` — minimal JSONL fixture with 4 tool calls (3×Bash, 1×Read) for Phase 4 tests.
+
+### Changed
+
+- `.claude/scripts/tests/session-context-growth.bats` — Phase 4 stub expanded to three live tests: section header presence, Bash as top tool with correct total, and `(none)` on no-tool-call transcript.
+
+### Build
+
+- Clean build ✓ — script-only phase; no Swift changes; `shellcheck` zero warnings/errors; `shfmt` diff clean; bats Phase 4 tests 457–459 all pass.
+
+---
+
+## [Plan 2026-08-08-session-stats — Phase 3] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-session-stats (Session Stats).
+**Phase goal:** Implement `_session_duration` to emit wall-clock session span as the first output line of each analysis block.
+
+### Added
+
+- `.claude/scripts/session-context-growth.sh` — `_session_duration` function: extracts all timestamps via `jq` with `sc_filter`, sorts them, converts first/last to epoch seconds via `date -j -u`, formats as `HH:MM:SS`, and emits `Duration      : HH:MM:SS  (startZ → endZ)`. Falls back to `Duration: (unavailable)` when fewer than two timestamps are found or `date` conversion fails.
+- `.claude/scripts/tests/fixtures/session-duration-two-ts.jsonl` — minimal two-record JSONL fixture with timestamps 30 minutes apart, for the Phase 3 duration test.
+- `.claude/scripts/tests/fixtures/session-duration-no-ts.jsonl` — minimal two-record JSONL fixture with no timestamps, for the `(unavailable)` edge-case test.
+
+### Changed
+
+- `.claude/scripts/tests/session-context-growth.bats` — Phase 3 stub test expanded to two live tests: HH:MM:SS span format and `(unavailable)` edge case.
+
+### Build
+
+- Clean build ✓ — script-only phase; no Swift changes; `shellcheck` zero warnings/errors; `shfmt` diff clean; bats Phase 3 tests pass.
+
+---
+
+## [Plan 2026-08-08-session-stats — Phase 2] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-session-stats (Session Stats).
+**Phase goal:** Replace the `_tool_histogram` bash-associative-array implementation with a `jq | mlr` pipeline, producing identical output, and remove all `declare -A`/`declare -a` from the script.
+
+### Changed
+
+- `.claude/scripts/session-context-growth.sh` — `_tool_histogram` rewritten: bash associative arrays (`declare -A`) replaced by a `mlr --nidx --ojsonl` pivot pipeline that labels columns, assigns bucket labels via mlr DSL, counts with `stats1`, reshapes with `reshape -s`, and normalises missing bucket columns to 0 via a trailing `jq` pass. Output is byte-for-byte identical to the Phase 1 version on the test transcript.
+- `.claude/scripts/session-context-growth.sh` — `declare -a block_uuids_list` and `declare -a found_files` replaced with implicit bash array initialisation (`block_uuids_list=()`, `found_files=()`); no behavioural change.
+
+### Build
+
+- Clean build ✓ — script-only phase; no Swift changes; `shellcheck` zero warnings/errors; `shfmt` diff clean; output diff against Phase 1 reference is empty.
+
+---
+
+## [Plan 2026-08-08-session-stats — Phase 0] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-session-stats (Session Stats).
+**Phase goal:** Verify all required tools are available at needed versions, add `--session-id`, `--most-recent`, and `--list` flags to `session-context-growth.sh`, and propagate new flags to `session-audit` SKILL.md, `session-audit.js`, and `session-refine` SKILL.md.
+
+### Added
+
+- `.claude/scripts/session-context-growth.sh` — `_check_deps` function that exits 1 with install hints if `mlr` or `datamash` are absent, and warns if mlr < 6.
+- `.claude/scripts/session-context-growth.sh` — `_resolve_session_id`, `_resolve_most_recent`, `_find_project_dir`, and `_list_sessions` helper functions.
+- `.claude/scripts/session-context-growth.sh` — `--session-id <uuid>`, `--most-recent`, `--list`, and `--project <slug>` flags with mutual exclusivity enforcement.
+
+### Changed
+
+- `.claude/workflows/session-audit.js` — parses `args.sessionId` and `args.mostRecent`; forwards the resolved session-selection flag to `session-context-growth.sh` in the context-growth gather agent.
+- `.claude/skills/session-audit/SKILL.md` — Arguments section documents `--session-id`, `--most-recent`, and the `--list` shell invocation alongside `--transcript`.
+- `.claude/skills/session-refine/SKILL.md` — Invocation section documents `--transcript`, `--session-id`, and `--most-recent` as session-selection alternatives.
+
+### Build
+
+- Clean build ✓ — script-only phase; no Swift changes; `shellcheck` zero warnings; `shfmt` clean; `markdownlint` zero issues; `node --check` clean.
+
+---
+
 ## [Plan 2026-08-08-zero-heap-prism-redesign — Phase 7] — 2026-08-08
 
 ### Context

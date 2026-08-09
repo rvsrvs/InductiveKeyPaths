@@ -1,29 +1,36 @@
 ---
 name: phase-implement
-description: This skill should be used when the user asks to implement a single phase of a PlanN.md plan end-to-end.
+description: This skill should be used when the user asks to implement a single phase of a plan file end-to-end; accepts both date-slug labels (primary) and legacy Dewey-decimal labels.
 ---
 
 # Phase Implement
 
 > For running multiple phases unattended, prefer `/plan-implement`. This skill handles single phases only.
 
-Invoke as `/phase-implement PLAN-PHASE` where PLAN and PHASE are both Dewey-decimal numbers separated by a hyphen.
-Examples:
+Invoke as `/phase-implement PLAN-PHASE` where PLAN is a date-slug label or a legacy Dewey-decimal
+label, and PHASE is a Dewey-decimal ordinal. Both single-arg and two-arg forms are accepted.
+
+Examples (date-slug — primary form):
+
+- `/phase-implement 2026-08-08-session-stats-1` → Phase 1 of plan `2026-08-08-session-stats`
+- `/phase-implement 2026-08-08-session-stats 1` → same, two-arg form
+- `/phase-implement 2026-08-08-session-stats 1.2` → Phase 1.2 of plan `2026-08-08-session-stats`
+
+Examples (Dewey — legacy form, still resolves):
 
 - `/phase-implement 2-1` → Phase 1 of Plan 2
-- `/phase-implement 2.1-1` → Phase 1 of Plan 2.1
 - `/phase-implement 2.1-1.2` → Phase 1.2 of Plan 2.1
 
 Parse the arguments by running:
 
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/parse-args.sh" <args>
-# e.g. bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/parse-args.sh" 2.1-1
-# outputs: PLAN=2.1  PHASE=1
+# e.g. bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/parse-args.sh" 2026-08-08-session-stats-1
+# outputs: PLAN=2026-08-08-session-stats  PHASE=1
 ```
 
 Use the printed PLAN and PHASE values for all subsequent steps.
-If M and N are not provided, infer them from the user's most recent message or ask.
+If PLAN and PHASE are not provided, infer them from the user's most recent message or ask.
 
 ---
 
@@ -89,7 +96,7 @@ Include the open bug list in the pre-flight summary so any relevant deferred iss
 bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/check-plan-file.sh" "${PLAN}"
 ```
 
-If it exits non-zero, stop immediately. The missing plan file means this session is on the wrong branch. Report the mismatch and tell the user to invoke `/phase-implement` from the session whose branch owns `plans/Plan${PLAN}.md`. Do not proceed, create the file, or copy it from another branch.
+If it exits non-zero, stop immediately. The missing plan file means this session is on the wrong branch. Report the mismatch and tell the user to invoke `/phase-implement` from the session whose branch owns the plan file for `${PLAN}`. Do not proceed, create the file, or copy it from another branch.
 
 ### 3. Check the ledger
 
@@ -254,8 +261,8 @@ a valid completion state; it always means a step was skipped.
 
 Invoke the `git-commit` skill with:
 
-- the files changed by this phase (plus `PlanM.md` and `CHANGELOG.md` from Steps 11–12)
-- title: `Plan M · Phase N — <Phase Title>`
+- the files changed by this phase (plus `plans/<PLAN_FILE>` and `CHANGELOG.md` from Steps 11–12)
+- title: `Plan <PLAN> · Phase <PHASE> — <Phase Title>`
 - body: 2–4 sentence summary matching the CHANGELOG entry
 
 **This step must follow Steps 11 and 12 without pausing.** Do not ask the user whether to
@@ -317,7 +324,7 @@ This skill depends only on:
 - `code-review` skill — post-implementation review
 - `land-branch` skill — final-phase branch landing pipeline
 - `git-commit` skill — pre-flight checks and commit
-- A `PlanM.md` that follows the `plan-create` template (Prerequisites, Goal, Steps, Checklist sections)
+- A plan file that follows the `plan-create` template (Prerequisites, Goal, Steps, Checklist sections)
 - `CHANGELOG.md` at the repo root
 - CLAUDE.md for project-specific build/lint commands and key reference documents
 

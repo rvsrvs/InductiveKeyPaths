@@ -42,7 +42,7 @@ or draft-only plan cannot be implemented):
 
 | Field | Value |
 |---|---|
-| Files | `plans/<PLAN_FILE>` plus `plans/INDEX.md` if it carries an uncommitted registration for this plan |
+| Files | `plans/<PLAN_FILE>` (feature branches never stage `plans/INDEX.md` — see `plan-create` Step 5) |
 | Title | `Plan <PLAN> — register reviewed plan (plan-review passed)` |
 | Body | One line noting the verdict and the `Should fix` items applied (or "no actionable findings" if already clean) |
 

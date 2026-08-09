@@ -23,6 +23,7 @@ Fill every template placeholder — no `<!-- … -->` comments may remain:
 | **Unchanged Behaviors** | Regression contract |
 | **Risks & Mitigations** | Top risks with recovery paths |
 | **Decision Log** | At minimum D1: table row **and** prose subsection |
+| **Architectural Notes** | Key design constraints or invariants that span phases — or an explicit one-line stand-in: `This plan introduces no new architectural constraints.` (silent omission is not acceptable) |
 
 ## Every implementation phase
 

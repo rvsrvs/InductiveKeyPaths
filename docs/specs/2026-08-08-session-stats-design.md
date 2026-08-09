@@ -1,7 +1,7 @@
 # Session Stats — Design Spec
 
 **Date:** 2026-08-08
-**Status:** Draft — pending plan-create
+**Status:** Accepted — plan created 2026-08-08
 **Scope:** `session-context-growth.sh` refactor + `session-refine` Step 1 extension
 
 ---
@@ -31,8 +31,7 @@ session rather than reading the whole transcript cold.
 
 **Out of scope:**
 
-- Changes to `session-audit.js` — the workflow already calls `session-context-growth.sh` as
-  gather agent #1; once the script is extended, that agent picks up the new sections automatically
+- Changes to `session-audit.js` beyond session-selection flag forwarding — Phase 0 adds `sessionId`/`mostRecent` arg parsing and `contextGrowthFlag` selection; the existing gather-agent invocations (`permission-gaps`, `timing-audit`) are unchanged (conservative: they still require an explicit `--transcript`)
 - Changes to `session-permission-gaps.sh` — already covers Bash + MCP frequency counting
 - Any external API calls, caching, or cross-session aggregation
 
@@ -70,7 +69,7 @@ and `session-audit.js`.
 
 ### Flag spec
 
-```
+```text
 --session-id <uuid>   Resolve <uuid>.jsonl from the Claude project directories and use it
                       as the transcript. Mutually exclusive with --transcript.
                       <uuid> is the bare UUID (no .jsonl suffix).
@@ -101,22 +100,24 @@ session-context-growth.sh --list [--project <slug>]
 Scans both Xcode and CLI project directories for the current project (same slug-resolution logic
 as auto-detection), then for each `.jsonl` file emits one line:
 
-```
+```text
 <uuid-prefix-8>  <mtime ISO8601>  <spawned-subagents?>  <ai-title>
 ```
 
 Fields:
+
 - `ai-title`: extracted from the `{"type":"ai-title","aiTitle":"..."}` record via jq; `(untitled)` if absent
 - `spawned-subagents?`: emit `[spawned]` if a sibling directory `<uuid>/` exists alongside the `.jsonl` (this is how Claude Code marks sessions that launched workflow agents); omit otherwise
 
 Output is sorted newest-first. `--project <slug>` overrides auto-detection.
 
 Example:
-```
+
+```text
 cab37744  2026-08-08T18:52Z            Add statistics reporting to session audit tools
-ad9472ad  2026-07-16T09:57Z  [spawned] Category theory: diagonal functor
-d3e9a504  2026-07-16T10:57Z  [spawned] InductiveTraversal protocol stack
 a5f2ac19  2026-07-17T09:09Z            session-audit workflow refactor
+d3e9a504  2026-07-16T10:57Z  [spawned] InductiveTraversal protocol stack
+ad9472ad  2026-07-16T09:57Z  [spawned] Category theory: diagonal functor
 ```
 
 **Why not show which parent spawned a session:** there is no cross-session parent link in the
@@ -144,7 +145,8 @@ current session. Use this when opening a fresh new session specifically to audit
 just finished — `--most-recent` skips the new (empty) session and targets the prior one.
 
 Typical invocation from a new session:
-```
+
+```text
 /session-audit --most-recent
 ```
 
@@ -171,7 +173,7 @@ exclusive; the script exits 1 if more than one is supplied.
 |---|---|
 | `session-context-growth.sh` | Add `--session-id`, `--most-recent`, `--list` flags; resolution logic as above |
 | `session-audit` SKILL.md | Document all three in the Arguments section alongside `--transcript` |
-| `session-audit.js` | Parse `args.sessionId` and `args.mostRecent`; pass through to scripts that accept `--transcript` via the resolved path |
+| `session-audit.js` | Parse `args.sessionId` and `args.mostRecent`; forward to `session-context-growth.sh` via `contextGrowthFlag`; other gather scripts (`permission-gaps`, `timing-audit`) still require explicit `--transcript` (conservative) |
 | `session-refine` SKILL.md | Document `--session-id` and `--most-recent` as alternatives to `--transcript` in Step 1 |
 
 **Phase:** Add to Phase 0 (preflight) as flag-parsing concerns, not a separate phase.
@@ -204,6 +206,7 @@ jq -rc '
 ```
 
 Each tool call record has:
+
 - `.name` — tool name (Bash, Read, Write, Edit, Agent, mcp__xcode-tools__*, etc.)
 - `.input.command` — for Bash calls
 - `.input.file_path` — for Read, Write, Edit calls
@@ -242,9 +245,9 @@ jq -r 'select(.type == "user") | .permissionMode // "default"' "$TRANSCRIPT"
 
 ## Design: Approach C — Function-per-Signal
 
-`_analyse_transcript()` becomes a thin dispatcher calling 9 named functions. Each function
-takes `(file sc_filter label)` as positional arguments — the same signature the current
-function uses internally.
+`_analyse_transcript()` becomes a thin dispatcher calling 9 named functions. Each named
+function takes `(file sc_filter)` as positional arguments — `label` is consumed by the
+dispatcher itself and is not forwarded to the named functions.
 
 ### Dispatcher structure
 
@@ -314,7 +317,7 @@ then subtract and format as `HH:MM:SS`.
 
 **Output:**
 
-```
+```text
 Duration      : 00:47:23  (18:05:01Z → 18:52:24Z)
 ```
 
@@ -338,7 +341,7 @@ jq -rc "
   {tool: .name}
 " "$file" \
   | mlr --jsonl \
-      stats1 -a count -f tool -g tool \
+      stats1 -a count -g tool \
       then sort -rn -f count \
       then put '$pct = int(100 * $count / ${total_count})'
 ```
@@ -349,7 +352,7 @@ mlr `put '$pct = int(100 * $count / ENVIRON["TOTAL"])'`.
 
 **Output:**
 
-```
+```text
 --- TOOL CALL COUNTS ---
 | Tool                    | Count |   % |
 |-------------------------|-------|-----|
@@ -436,7 +439,7 @@ jq -rc "
 
 **Output:**
 
-```
+```text
 --- FILE BLAST RADIUS ---
 Distinct files touched: 14
 Hot files (accessed 2+ times):
@@ -444,7 +447,6 @@ Hot files (accessed 2+ times):
 |-------|-----------------------------------------------|-------|
 | Read  | Sources/InductiveKeyPath/InductiveKeyPath.swift |     5 |
 | Read  | .claude/scripts/INDEX.md                      |     4 |
-| Bash  | (not tracked — see REPEATED CALLS)            |     — |
 ```
 
 Distinct file count is computed as: total unique `path` values across all tools in the normalized
@@ -484,7 +486,7 @@ jq -rc "
 
 **Output:**
 
-```
+```text
 --- REPEATED IDENTICAL CALLS (≥3 times) ---
 | Tool  | Key / Command                                  | Count |
 |-------|------------------------------------------------|-------|
@@ -548,7 +550,7 @@ own perspective) and accumulate results.
 
 **Output:**
 
-```
+```text
 === SUBAGENT SUMMARY ===
 Inline sidechain blocks : 3
   Main chain tokens     : 120k  (input+cache: 95k, output: 25k)
@@ -575,6 +577,7 @@ VERDICT: workflow agents consumed 3.2× main-chain tokens — review heaviest ag
 ```
 
 **Verdict thresholds:**
+
 - Ratio ≥ 5.0 → `DANGER: subagent token burn is disproportionate`
 - Ratio ≥ 2.0 → `WARN: subagent tokens exceed main chain`
 - Ratio < 2.0 → `OK`
@@ -681,7 +684,7 @@ This is a mandatory gate step — the INDEX drives skill and agent discovery.
 
 | Phase | Deliverable |
 |---|---|
-| 0 | Preflight: worktree branch check, dependency check (miller, datamash, jq) |
+| 0 | Preflight: dependency check (miller, datamash, jq); add `--session-id`, `--most-recent`, `--list` session-selection flags to `session-context-growth.sh` |
 | 1 | Extract existing `_analyse_transcript` logic into named functions (no behavior change) |
 | 2 | Replace bash-array histogram with `jq \| mlr` pipeline; verify identical output |
 | 3 | Add `_session_duration` |
@@ -690,4 +693,5 @@ This is a mandatory gate step — the INDEX drives skill and agent discovery.
 | 6 | Add `_subagent_summary` (inline sidechains + workflow files; datamash for cross-block totals) |
 | 7 | Update `when:` header; regenerate INDEX.md |
 | 8 | Update `session-refine` SKILL.md Step 1 + synthesis agent brief |
-| 9 | Run `session-audit/tests/run-tests.sh`; smoke-test on a real transcript with `--sidechains --since-minutes 90` |
+| 9 | Exports, Docs, CHANGELOG: run both test suites, smoke-test on a real transcript, verify all success criteria, add CHANGELOG entries |
+| 10 | Commit & Tag |
