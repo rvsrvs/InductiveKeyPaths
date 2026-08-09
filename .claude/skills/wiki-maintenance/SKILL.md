@@ -16,7 +16,22 @@ source "$REPO/.claude/scripts/lib/wiki-root.sh"
 # $MAIN_ROOT — main repo root
 ```
 
-All wiki file operations use `$WIKI_ROOT`; all `.claude/` paths use `$MAIN_ROOT`. Nested markdown under namespace folders is
+All wiki file operations use `$WIKI_ROOT`; all `.claude/` paths use `$MAIN_ROOT`.
+
+**Sibling clone path (legacy / alternative):** if you have a separate `<repo>.wiki.git` clone
+on disk (e.g. `InductiveKeyPath_wiki/` next to the main repo), configure its path so scripts
+can find it without hardcoding:
+
+```bash
+# Persistent (repo-local git config):
+git config wiki.siblingPath /path/to/InductiveKeyPath_wiki
+
+# Or one-shot via env var:
+export WIKI_SIBLING_PATH=/path/to/InductiveKeyPath_wiki
+```
+
+Scripts source `lib/wiki-sibling-path.sh` to read `$WIKI_SIBLING_PATH` (empty if not
+configured); callers decide whether a missing value is fatal. Nested markdown under namespace folders is
 the **source of truth**. Root `Namespace-Page.md` files are **generated** for
 GitHub wiki URL resolution.
 

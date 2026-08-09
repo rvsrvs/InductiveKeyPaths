@@ -21,4 +21,9 @@ if [[ ! -d "$WIKI_ROOT" ]]; then
     echo "Run: git worktree add .worktrees/wiki wt/wiki" >&2
     exit 1 # exit terminates the sourcing process — missing wiki worktree is fatal for callers
 fi
+# WIKI_ROOT — worktree-based path (always set; primary wiki access path).
+# For the legacy sibling clone path (separate <repo>.wiki.git clone on disk),
+# source lib/wiki-sibling-path.sh to get $WIKI_SIBLING_PATH.
+# Configure via: git config wiki.siblingPath /path/to/InductiveKeyPath_wiki
+# or set $WIKI_SIBLING_PATH in the environment before sourcing.
 export WIKI_ROOT MAIN_ROOT
