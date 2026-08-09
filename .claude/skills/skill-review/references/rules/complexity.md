@@ -27,16 +27,20 @@ the run against the skill text (the signal is heuristic) before flagging.
 items (`1. … 2. … 3. …`) found in any single section of the skill body, outside code
 fences. A numbered list of three or more items is a first-class complexity smell —
 ordering implies a protocol the agent re-derives identically every invocation, which
-belongs in a workflow or script rather than the skill body. Inspect to determine the exit
-path:
+belongs in a workflow, script, or helper skill rather than the skill body. Inspect to
+determine the exit path:
 
-- **Items involve agent dispatch, sub-skill invocations, branching, or iteration** →
-  **Should fix**: recommend `/workflow-promote`.
+- **"Steps to complete in order" / execution protocol** — a sequential task list where
+  each item is a distinct LLM or tool action — is a **for-loop shape**
+  (`for step in steps { execute(step) }`). **Should fix**: recommend `/for-each` when
+  items are homogeneous; `/workflow-promote` when items are heterogeneous, involve
+  sub-skill invocations, branching, or user-consent gates. This is the primary exit path
+  for skill checklists and process steps; do not route these to `references/`.
 - **Items are deterministic mechanical CLI/git steps** →
   **Should fix**: recommend `/script-extract`.
-- **Items describe the skill's *internal* protocol** (what the workflow does internally,
-  not how the caller invokes it) → **Should fix**: extract to a `references/` document and
-  replace with a one-sentence pointer.
+- **Items describe static design or reference content** (what the skill IS or how it was
+  designed, not what it DOES each invocation) → **Should fix**: extract to a
+  `references/` document and replace with a one-sentence pointer.
 
 A run of 1–2 items is **Informational**. Never a **Must fix** — confirm the intent of the
 list against the skill body before routing. This rule is the primary owner of numbered-step
