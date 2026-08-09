@@ -269,7 +269,7 @@ verdict_count=0
 if [[ ${#all_verdict_labels[@]} -eq 0 ]]; then
 	echo "  (no SCRIPT-verdict calls found across all sessions)"
 else
-	for key in "${!all_verdict_labels[@]+"${!all_verdict_labels[@]}"}"; do
+	for key in "${!all_verdict_labels[@]}"; do
 		verdict_info="${all_verdict_labels[$key]}"
 		echo "  Label : $key"
 		echo "  Verdict: $verdict_info"
