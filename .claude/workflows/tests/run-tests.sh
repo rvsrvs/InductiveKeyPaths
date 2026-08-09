@@ -205,6 +205,7 @@ for raw_var in 'since' 'transcript' 'sessionId'; do
 done
 echo "ok: sqEscape helper present with correct replace idiom; all three flag lines thread it (f0d3246d)"
 
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path
