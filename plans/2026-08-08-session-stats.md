@@ -186,7 +186,12 @@ _resolve_most_recent() {
 |---|---|
 | phase-0 | [x] complete |
 | phase-1 | [x] complete |
+| phase-2 | [x] complete |
+| phase-3 | [x] complete |
 | phase-4 | [x] complete |
+| phase-5 | [x] complete |
+| phase-6 | [x] complete |
+| phase-7 | [x] complete |
 
 ---
 
@@ -202,6 +207,36 @@ _resolve_most_recent() {
 
 ---
 
+## Phase `phase-2` — [x]
+
+> **Depends on:** phase-1
+
+---
+
+## Phase `phase-3` — [x]
+
+> **Depends on:** phase-2
+
+---
+
 ## Phase `phase-4` — [x]
 
 > **Depends on:** phase-3
+
+---
+
+## Phase `phase-5` — [x]
+
+> **Depends on:** phase-4
+
+---
+
+## Phase `phase-6` — [x]
+
+> **Depends on:** phase-5
+
+---
+
+## Phase `phase-7` — [x]
+
+> **Depends on:** phase-6

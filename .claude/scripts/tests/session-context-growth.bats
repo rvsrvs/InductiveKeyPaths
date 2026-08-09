@@ -123,8 +123,17 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-sidechain-summary.jsonl" --sidechains
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"SUBAGENT SUMMARY"* ]]
+	[[ "$output" == *"| TOTAL |"* ]]
+	[[ "$output" == *"3050"* ]]
 	[[ "$output" == *"VERDICT"* ]]
 	[[ "$output" == *"Ratio"* ]]
+}
+
+@test "phase 6 -- _subagent_summary correct ratio and verdict for known fixture" {
+	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-sidechain-summary.jsonl" --sidechains
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Ratio              : 0.69"* ]]
+	[[ "$output" == *"VERDICT            : OK"* ]]
 }
 
 @test "phase 6 -- _subagent_summary emits graceful skip when neither --sidechains nor --since-minutes given" {

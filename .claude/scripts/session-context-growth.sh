@@ -1184,6 +1184,7 @@ _analyse_transcript() {
 	_scriptability_scoring "$file" "$sc_filter"
 	_blast_radius "$file" "$sc_filter"
 	_repeated_calls "$file" "$sc_filter"
+	echo ""
 }
 
 # ── Scriptability helpers (used by _scriptability_scoring) ───────────────────
