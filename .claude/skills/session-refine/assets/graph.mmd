@@ -3,7 +3,7 @@ flowchart LR
     session-audit["Session Audit"]:::util
     issue-create["Issue Create"]:::util
     learning-capture["Learning Capture"]:::util
-    skill-creator["Skill Creator"]:::orch
+    skill-create["Skill Create"]:::orch
     script-extract["Script Extract"]:::orch
     skill-review["Skill Review"]:::orch
     verify["Verify"]:::review
@@ -39,11 +39,11 @@ flowchart LR
     session-audit --> session-refine
     session-refine --> issue-create
     session-refine --> learning-capture
-    session-refine --> skill-creator
-    skill-creator --> script-extract
-    skill-creator --> skill-review
-    skill-creator --> verify
-    skill-creator --> workflow-promote
+    session-refine --> skill-create
+    skill-create --> script-extract
+    skill-create --> skill-review
+    skill-create --> verify
+    skill-create --> workflow-promote
     skill-review --> script-extract
     skill-review --> workflow-promote
     verify --> code-review

@@ -95,13 +95,13 @@ const reviews = await parallel(
       `You are an independent skill reviewer evaluating ONE enforceable rule family of a skill.\n` +
         `Run \`git rev-parse --show-toplevel\` for ROOT.\n\n` +
         `Vocabulary guard and signals key reference:\n${preambleText}\n\n` +
-        `Standard references, load only if your rule family needs them: <ROOT>/.claude/skills/skill-creator/SKILL.md, ` +
-        `<ROOT>/.claude/skills/skill-creator/references/sdo.md, <ROOT>/.claude/skills/skill-creator/references/failure-type-matching.md.\n` +
+        `Standard references, load only if your rule family needs them: <ROOT>/.claude/skills/skill-create/SKILL.md, ` +
+        `<ROOT>/.claude/skills/skill-create/references/sdo.md, <ROOT>/.claude/skills/skill-create/references/failure-type-matching.md.\n` +
         `Target skill: ${target}. Read its SKILL.md; for the resource rule also read every file under its references/, scripts/, assets/.\n\n` +
         `Deterministic signals already computed for this skill — use as your objective basis:\n${signals}\n\n` +
         `Read <ROOT>/.claude/skills/skill-review/references/rules/${d.key}.md — the rule for "${d.title}".\n` +
         `Evaluate ONLY the "${d.title}" rule family. Apply that family's thresholds to the signals and the skill text, and confirm each candidate against the text before flagging it. ` +
-        `Do not score the four quality dimensions (discoverability, usability, token efficiency, improvability) — those are authoring trade-offs in skill-creator, not gates. ` +
+        `Do not score the four quality dimensions (discoverability, usability, token efficiency, improvability) — those are authoring trade-offs in skill-create, not gates. ` +
         `Return findings as objects of {priority, item, location}; return an empty array if the rule family is clean.`,
       { schema: FINDINGS_SCHEMA, label: `review:${d.key}`, phase: 'Review' }
     ).then((r) => {

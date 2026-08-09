@@ -4,7 +4,7 @@
 # an agent applies the thresholds and judges only the ambiguous residue. This is the
 # script-review pattern (objective gate, then LLM pass) applied to skill review itself.
 # Not the four quality dimensions (discoverability / usability / token efficiency /
-# improvability) — those are authoring trade-offs in skill-creator, not signal keys.
+# improvability) — those are authoring trade-offs in skill-create, not signal keys.
 #
 # Argument: a bare skill name or a path to the skill directory or its SKILL.md.
 set -euo pipefail

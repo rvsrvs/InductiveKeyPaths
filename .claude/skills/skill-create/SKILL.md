@@ -1,5 +1,5 @@
 ---
-name: skill-creator
+name: skill-create
 description: This skill should be used when the user asks to "create a skill", "write a new skill", "update a skill", "improve a skill description", "audit skills for SDO compliance", or "check skill trigger conditions".
 sources:
   - anthropics/skills (Apache-2.0)
@@ -101,6 +101,20 @@ Skip only when usage patterns are already fully clear.
 
 For each example, identify what scripts, references, and assets would help:
 
+**Brew-first audit.** Before writing any bundled script, check whether a brew-available CLI already covers the need. Wrapping an established tool is strongly preferred over a custom implementation. Common candidates:
+
+| Domain | Brew CLI |
+|---|---|
+| Prose / style linting | `vale` |
+| Shell script linting | `shellcheck` |
+| Shell formatting | `shfmt` |
+| Markdown linting | `markdownlint-cli2` |
+| JSON / YAML transformation | `jq`, `yq` |
+| Fast file search | `fd`, `ripgrep` (`rg`) |
+| Diagram generation | `mermaid-cli` (`mmdc`) |
+
+A custom script is warranted only when (a) no brew CLI covers the need, or (b) the brew CLI requires non-trivial orchestration that a thin wrapper encapsulates cleanly. Thin wrappers (arguments in, brew-tool output out) are correct; re-implementing the tool's core logic is not.
+
 - Code rewritten repeatedly → `scripts/`
 - Documentation Claude needs to reference → `references/`
 - Templates/files used in output → `assets/`
@@ -187,7 +201,7 @@ the built-in over writing another skill, mirroring the anti-proliferation intent
 1. Identify the most frequent manual follow-up that keeps being re-run.
 2. Try the built-in `/verify` first — write a new skill only if it does not cover the check.
 3. Write the check procedure in plain English.
-4. Implement it via this skill (`skill-creator`) or a hand-authored `SKILL.md`.
+4. Implement it via this skill (`skill-create`) or a hand-authored `SKILL.md`.
 5. Invoke and iterate, then consider chaining it into an existing sequence.
 
 See `coding-standards` → `references/context/02-VerificationLoops.md` for the deployment-pattern taxonomy

@@ -1,6 +1,6 @@
 ---
 name: skill-review
-description: This skill should be used when asked to review, audit, or check a skill for quality, SDO compliance, or conformance to skill-creator standards.
+description: This skill should be used when asked to review, audit, or check a skill for quality, SDO compliance, or conformance to skill-create standards.
 allowed-tools: [Agent, Bash, Skill]
 ---
 
@@ -14,11 +14,11 @@ underpin every review — neither restates the rules.
 
 | Term | What it is | Where defined |
 |---|---|---|
-| **Quality dimensions** | Four **trade-offs** used when authoring: discoverability, usability, token efficiency, improvability | `skill-creator` |
+| **Quality dimensions** | Four **trade-offs** used when authoring: discoverability, usability, token efficiency, improvability | `skill-create` |
 | **Enforceable rules** | Threshold/conformance checks (structure, SDO, body style, body content, interface over examples, resource focus & altitude, workflow shape, complexity, verification-trigger reliability) | `references/criteria.md` (thin index); rule content: `references/rules/` |
 
 This skill **gates rules**. It does not score the four dimensions; those are design judgment
-in `skill-creator`. Calling a rule family a "dimension" blurs the trade-off language.
+in `skill-create`. Calling a rule family a "dimension" blurs the trade-off language.
 
 ## Invocation
 
@@ -96,7 +96,7 @@ To change any rule threshold, edit the target file under `references/rules/`. Ke
 (verified by `scripts/check-rule-families-sync.sh`).
 
 The four **quality dimensions** (discoverability, usability, token efficiency, improvability)
-remain in `skill-creator` as design trade-offs — not restated as gates here.
+remain in `skill-create` as design trade-offs — not restated as gates here.
 
 The sibling `scripts/decision-signals.sh` is the advisory transform-direction detector this
 skill owns: it scans a skill body for the five workflow-route signals of

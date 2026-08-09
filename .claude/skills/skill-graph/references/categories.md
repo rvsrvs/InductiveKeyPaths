@@ -72,7 +72,7 @@ Skills that coordinate multi-agent or multi-step workflows.
 | scout | Scout pattern — distil context before parallel agents |
 | parallel-agents | Fan out independent agents for breadth coverage |
 | for-each | Loop a subagent over a list of items with checkpointing |
-| skill-creator | Create/improve skills; owns the four quality dimensions (trade-offs) |
+| skill-create | Create/improve skills; owns the four quality dimensions (trade-offs) |
 | skill-review | Gate enforceable skill rules (not the four trade-off dimensions) |
 | skill-graph | Generate and render the skill invocation graph |
 | workflow-create | Author a new .claude/workflows/*.js script |

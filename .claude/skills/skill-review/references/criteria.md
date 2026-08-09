@@ -4,7 +4,7 @@
 
 | Vocabulary | Members | Role |
 |---|---|---|
-| **Quality dimensions (trade-offs)** | discoverability, usability, token efficiency, improvability | Authoring judgment in `skill-creator`. They compete; optimizing one often costs another. **Not** Must-fix gates and **not** scored by this review. |
+| **Quality dimensions (trade-offs)** | discoverability, usability, token efficiency, improvability | Authoring judgment in `skill-create`. They compete; optimizing one often costs another. **Not** Must-fix gates and **not** scored by this review. |
 | **Enforceable rules** | structure; description (SDO); body style; body content; interface over examples; resource focus & altitude; workflow shape (graphy-ness); complexity (scriptability + decomposition); verification-trigger reliability | Threshold/conformance checks. They do not trade off — a skill either meets them or gets findings. |
 
 Do not call a rule family a "quality dimension." Do not invent Must-fix findings for the four
@@ -17,8 +17,8 @@ Assume nothing about the skill's quality until it has been read. Run
 
 Load these as the **standard** (not review targets):
 
-1. `<ROOT>/.claude/skills/skill-creator/SKILL.md` — four quality dimensions, SDO rules, body style, structure, and word budget.
-2. `<ROOT>/.claude/skills/skill-creator/references/sdo.md` and `<ROOT>/.claude/skills/skill-creator/references/failure-type-matching.md`.
+1. `<ROOT>/.claude/skills/skill-create/SKILL.md` — four quality dimensions, SDO rules, body style, structure, and word budget.
+2. `<ROOT>/.claude/skills/skill-create/references/sdo.md` and `<ROOT>/.claude/skills/skill-create/references/failure-type-matching.md`.
 
 Then read the target `SKILL.md` and every file under its `references/`, `scripts/`, and
 `assets/` directories (review targets, not standards).

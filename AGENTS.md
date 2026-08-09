@@ -226,9 +226,10 @@ Skills grouped by category (canonical groupings in
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
 | `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
 | `for-each` | Process a list one item at a time with fail-fast/resume |
-| `skill-creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
+| `skill-create` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
 | `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
 | `skill-graph` | Visualize/render the skill invocation graph |
+| `skill-optimize` | Optimize a skill's SKILL.md using held-out corpus items and validation gates |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
 | `session-audit` | Review skill and script usage at session end; identify missed skill invocations |
 | `session-refine` | Cross-session harness synthesis; propose and apply CRUD ops to memory and skill layers based on recurrence signals |

@@ -187,7 +187,7 @@ Phase N-2 checklist all `[x]`.
 1. Audit `Sources/` — add `public` to any type/member that belongs in the public API.
 2. Add/update DocC documentation comments on all new public symbols.
 3. Fix any Vision.md inconsistencies introduced by this plan.
-4. Create or update any skills introduced by this plan; invoke `skill-creator` for each.
+4. Create or update any skills introduced by this plan; invoke `skill-create` for each.
 5. Run `/context-review`; resolve all Must-fix items before proceeding.
    - CLAUDE.md must remain a map (≤ 100 lines, no duplicated skill procedures).
    - All skill `description:` fields must be WHEN-only, third person, ≤ 500 chars.
@@ -199,7 +199,7 @@ Phase N-2 checklist all `[x]`.
 
 - [ ] All new public symbols have DocC comments
 - [ ] Vision.md reflects current API (no stale type or namespace names)
-- [ ] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
+- [ ] New skills created (invoked `skill-create`); CLAUDE.md updated if needed
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] Stale skill references removed from CLAUDE.md
 - [ ] CHANGELOG entries added for all phases
