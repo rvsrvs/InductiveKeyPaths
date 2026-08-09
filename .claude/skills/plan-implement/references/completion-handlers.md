@@ -46,7 +46,13 @@ A phase-review check blocked the phase:
 
 3. Present the scout summary alongside the review findings.
 
-4. Call `AskUserQuestion` with these options:
+4. Invoke `/learning-capture` with a one-sentence description of what went wrong
+   (e.g. "phase-implement completed but no commit landed — stash recovery needed
+   when impl agent returns before Step 13"). This records the stop-cause as a
+   lesson before the user decides how to proceed, so the lesson is captured even
+   if the user chooses Abort. Tag: `process`.
+
+5. Call `AskUserQuestion` with these options:
 
    - **Fix and continue** — "Fix the issue, then re-run `/plan-implement PLAN` to resume
      from this phase (ledger will skip prior phases)."
