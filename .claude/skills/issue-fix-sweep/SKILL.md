@@ -7,16 +7,35 @@ date: 2026-08-09
 
 # Issue Fix Sweep
 
-Enumerate all open `kind:bug` entries, classify them by severity (P0–P3), then attempt to
-fix or close each one serially — highest priority first.
+Enumerate all open `kind:bug` entries, read persisted `priority:P*` labels, then attempt to
+fix or close each tagged bug serially — highest priority first.
 
 > **Preconditions:**
 >
 > - Xcode must be running (build and test steps require the Xcode MCP).
 > - The git-bug store must be accessible (standard worktree setup; no lock contention).
+> - Open bugs must already carry `priority:P*` labels. Run `/issue-triage` first if any bugs
+>   are untagged — untagged bugs are **skipped** by the sweep (not classified inline).
 
 The sweep is **conversation-driven**: each bug result is reported here in the conversation
 window as it finishes, not held until the end.
+
+---
+
+## Recommended Workflow
+
+Run `/issue-triage` before `/issue-fix-sweep` to ensure all bugs carry priority labels:
+
+```text
+# Step 1: Triage all open bugs (near-instant if already labeled)
+Workflow({ name: 'issue-triage' })
+
+# Step 2: Fix all tagged bugs in priority order
+Workflow({ name: 'issue-fix-sweep' })
+```
+
+If `issue-triage` was run recently and all bugs are already labeled, Mode 1 returns
+instantly (no LLM calls). Running it before a sweep costs nothing on a pre-triaged store.
 
 ---
 
@@ -24,7 +43,7 @@ window as it finishes, not held until the end.
 
 The sweep runs in two steps driven from the conversation:
 
-### Step 1 — Triage
+### Step 1 — Prepare
 
 Call the `issue-fix-sweep` workflow to get a priority-sorted bug list:
 
@@ -32,17 +51,35 @@ Call the `issue-fix-sweep` workflow to get a priority-sorted bug list:
 Workflow({ name: 'issue-fix-sweep' })
 ```
 
-Wait for the completion notification. The workflow returns:
+Wait for the completion notification. The workflow **Prepare** phase:
+
+1. Enumerates all open `kind:bug` entries via `plan-bug-enumerate.sh --kind bug`.
+2. Reads the `labels` column in pure JS — splits bugs into `tagged` (has `priority:P*`)
+   and `untagged` (no priority label).
+3. If any bugs are untagged, emits a persistent warning with their IDs:
+
+   ```text
+   Warning: 3 bugs have no priority label and will be skipped.
+   Run: /issue-triage with these IDs: abc1234 def5678 ghi9012
+   ```
+
+   Paste those IDs as `args.bugIds` in a `/issue-triage` Mode 2 call to label them, then
+   re-run the sweep.
+
+4. Sorts `tagged` bugs P0 → P3.
+5. Continues to the serial Sweep phase.
+
+The workflow returns:
 
 | Field | Description |
 |---|---|
-| `bugs` | Priority-sorted array of `{ id, title, priority, notes }` |
-| `totalCount` | Total open bugs found |
+| `bugs` | Priority-sorted array of `{ id, title, priority, notes }` (tagged only) |
+| `totalCount` | Total open bugs found (tagged + untagged) |
 
 When the notification arrives, report a triage summary to the user:
 
 ```text
-Triage complete: N bugs — X P0, Y P1, Z P2, W P3. Starting fix loop…
+Prepare complete: N bugs — X P0, Y P1, Z P2, W P3 (M untagged, skipped). Starting fix loop…
 ```
 
 ### Step 2 — Fix loop (conversation-driven)
@@ -93,18 +130,25 @@ and recording protocol.
 
 ---
 
-## Triage Phase
+## Prepare Phase (detail)
 
-Before fix attempts begin, the sweep enumerates all open `kind:bug` entries and classifies
-them by severity (P0–P3). See `/issue-triage` for the standalone reporting equivalent
-(no fix attempts).
+The Prepare phase replaces the former Triage phase. It is pure JS with no LLM agents —
+all priority information comes from persisted `priority:P*` labels in the git-bug store
+(written by a prior `/issue-triage` run). This makes the sweep startup near-instant
+regardless of how many bugs are in the store.
+
+| Former Triage phase | Prepare phase |
+|---|---|
+| Enumerate + group + LLM classify (~4–6 agents) | Enumerate + label-parse in pure JS (no LLM) |
+| Re-classified every sweep run | Reads persisted labels; stale only if bugs added since last triage |
+| No warning for untagged bugs | Warns with bug IDs; skips untagged bugs |
 
 ---
 
 ## Related Skills
 
 - `/issue-fix` — fix or close a single bug by ID
-- `/issue-triage` — produce a standalone priority report without attempting fixes
+- `/issue-triage` — classify and label open bugs by severity; run this first
 - `/issue-review` — inspect, annotate, label, or close a specific bug
 
 ---

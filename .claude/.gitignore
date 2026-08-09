@@ -1,0 +1,4 @@
+# Session-local triage decision cache — rebuilt on first read-path miss.
+# Canonical store is git-bug priority:P* labels; this file is advisory only.
+triage-cache.jsonl
+triage-cache.lock
