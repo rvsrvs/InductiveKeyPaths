@@ -48,9 +48,11 @@ Report each check by name and status.
 
 ## Step 4 — Verification
 
-Invoke `/verify --effort low`.
+Invoke `/verify --effort low --branch`.
 
-Forward any effort override the caller supplied (e.g. if the caller passed `--effort full`, invoke `/verify --effort full`).
+`--branch` is required here because gh-pr-review is always invoked post-push: files are already committed and pushed, nothing is staged locally. Without `--branch`, `/verify` hard-stops with "no staged files, no --phase commit, and no --branch diff to inspect."
+
+Forward any effort override the caller supplied (e.g. if the caller passed `--effort full`, invoke `/verify --effort full --branch`).
 
 If `/verify` returns NO-GO, stop: "Verification returned NO-GO — fix the Must-fix findings before merging."
 

@@ -46,7 +46,19 @@ teardown() { teardown_fixture; }
     # SCRIPTABILITY_RUN was 0 when gh-pr-merge was first extracted; it has since
     # accumulated 1 un-extracted mechanism step.  This test documents the current
     # regressed value so any future change (toward 0 = fixed, or higher = worse)
-    # is caught.  To fix: extract the raw mechanism steps in gh-pr-merge to scripts/.
+    # is caught.  To fix: run /script-extract on gh-pr-merge targeting these steps:
+    #
+    #   Step 1 — prerequisite gate: inline `gh auth status` + `assert-bot-identity.sh`
+    #             invocation; pure mechanism with no judgment — extract to a
+    #             verify-merge-prereqs.sh script under gh-pr-merge/scripts/.
+    #
+    #   Step 4 — tag dispatch: `plan-tag-on-merge.sh` invocation + output parsing
+    #             (KEY=value verdict block); pure mechanism dispatch — extract to a
+    #             push-tag-on-merge.sh script under gh-pr-merge/scripts/.
+    #
+    #   Step 5 — post-merge resync: `post-merge-sync.sh` invocation + output parsing
+    #             (KEY=value verdict block); pure mechanism dispatch — extract to a
+    #             resync-after-merge.sh script (or reuse gh-pr-create's shared script).
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
     run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh gh-pr-merge"
     [ "$status" -eq 0 ]

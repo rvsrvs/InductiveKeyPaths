@@ -99,7 +99,15 @@ bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
   ancestor of `origin/master`** (else deletes the tag and HALTs — `14a41a0`), then runs
   `plan-cutover.sh` (store ignition). INDEX fill is **skipped** unless `--index-fill` is
   passed (then `plan-index-fill-on-land.sh` may open `index-fill/*` — never a `master` push).
-  It emits `TAGGED=<X.Y.Z>`, `INDEX_FILL=skipped|…`, and `STATUS=tagged`;
+  It emits a machine-readable `KEY=value` block on stdout:
+  `PLAN_LABEL=<label>`, `MERGE_COMMIT=<sha>`, `PROSPECTIVE_VERSION=<X.Y.Z>`,
+  `ACTUAL_VERSION=<X.Y.Z>`, `DRIFT=true|false`, `TAGGED=<X.Y.Z>` (on success — the tag
+  pushed), `CORRECTION_BRANCH=<name>` (only on DRIFT — the prepared correction branch),
+  `INDEX_FILL=skipped|…` (skipped unless `--index-fill`; else fill script lines),
+  `PLAN_BUG_CLOSED=<id>` (finish-land succeeded), `PLAN_BUG_CLOSE_SKIPPED=…` (no git-bug /
+  no plan-bug; hermetic or pre-import), `PLAN_BUG_CLOSE_FAILED=<id>` (finish-land failed;
+  tag still live), `NO_PLAN=true` (only when `--no-plan`; plan-bug binding skipped), and
+  `STATUS=tagged|drift-correction`;
 + on **drift** (`STATUS=drift-correction`, `DRIFT=true` — a parallel plan-final landed between
   prep and tag): it does **not** push `master`. It still tags the actual version and prepares a
   `correction/<plan>-<version>` branch for the corrected `Landed:` header. INDEX fill still
@@ -125,6 +133,8 @@ Otherwise, after the tag is confirmed on origin, immediately run:
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/post-merge-sync.sh"
 ```
+
+(`post-merge-sync.sh` is owned by the `gh-pr-create` skill. If the path is not found, `gh-pr-create` is not installed — stop and report before proceeding.)
 
 All PRs in this repo use squash-merge. The branch still carries the original pre-squash
 commits; a raw `git rebase origin/master` would conflict trying to re-apply them.
