@@ -2,10 +2,10 @@
 # when: you are running the deterministic half of a skill-optimize scoring round — applying a
 #   candidate SKILL.md against held-out corpus items, capturing verbatim build/test/law-verify/oracle
 #   traces (D8), and aggregating results into score.json; invoked by the skill-optimize SKILL.md loop.
-# usage: score.sh <skill> <candidate-path> [<N>]
+# usage: score.sh <skill> <candidate-path> [<N>] [--oracle-mode swift]
 # approved: no
 set -euo pipefail
-# score.sh <skill> <candidate-path> [<N>]
+# score.sh <skill> <candidate-path> [<N>] [--oracle-mode swift]
 #
 # Runs the deterministic scoring pipeline for a candidate SKILL.md against the
 # held-out corpus items for the named skill.
@@ -14,6 +14,7 @@ set -euo pipefail
 #   skill          — skill name (e.g. law-verify); must have a corpus/ directory
 #   candidate-path — path to the candidate SKILL.md being evaluated
 #   N              — (optional) round number; auto-detected from candidates/ if omitted
+#   --oracle-mode swift — compile oracle.swift via swiftc and record real exit codes
 #
 # For each held-out item (or dev items if heldout is empty) the script:
 #   1. Sets up a scratch directory with the candidate SKILL.md and item files
@@ -30,18 +31,63 @@ set -euo pipefail
 #
 # IMPORTANT (D3): build output is stored VERBATIM — full compiler output, not filtered.
 # IMPORTANT (D8): store-traces.sh is called inline after each rollout for every artifact kind.
+# IMPORTANT (--oracle-mode swift): swiftc is invoked standalone; oracle.swift files that import
+#   project modules will produce PARTIAL results (missing imports recorded, not a fatal error).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO=$(git rev-parse --show-toplevel)
 
 if [[ $# -lt 2 ]]; then
-    printf 'Usage: score.sh <skill> <candidate-path> [<N>]\n' >&2
+    printf 'Usage: score.sh <skill> <candidate-path> [<N>] [--oracle-mode swift]\n' >&2
     exit 1
 fi
 
 SKILL=$1
 CANDIDATE_PATH=$2
-ROUND=${3:-}
+shift 2
+
+# Parse optional positional round number and flags
+ROUND=""
+ORACLE_MODE="deferred"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --oracle-mode)
+            shift
+            if [[ $# -eq 0 ]]; then
+                printf 'score.sh: --oracle-mode requires an argument\n' >&2
+                exit 1
+            fi
+            if [[ "$1" != "swift" ]]; then
+                printf 'score.sh: unknown --oracle-mode value: %s (only "swift" is supported)\n' "$1" >&2
+                exit 1
+            fi
+            ORACLE_MODE="swift"
+            shift
+            ;;
+        --oracle-mode=*)
+            val="${1#--oracle-mode=}"
+            if [[ "$val" != "swift" ]]; then
+                printf 'score.sh: unknown --oracle-mode value: %s (only "swift" is supported)\n' "$val" >&2
+                exit 1
+            fi
+            ORACLE_MODE="swift"
+            shift
+            ;;
+        [0-9]*)
+            if [[ -z "$ROUND" ]]; then
+                ROUND="$1"
+            else
+                printf 'score.sh: unexpected argument: %s\n' "$1" >&2
+                exit 1
+            fi
+            shift
+            ;;
+        *)
+            printf 'score.sh: unknown flag: %s\n' "$1" >&2
+            exit 1
+            ;;
+    esac
+done
 
 if [[ -z "$SKILL" ]]; then
     printf 'score.sh: skill must not be empty\n' >&2
@@ -195,18 +241,75 @@ for item_dir in "${item_dirs[@]}"; do
 
     # --- Oracle phase ---
     oracle_trace="$item_scratch/oracle.txt"
+    # oracle_passed: 1=oracle reported success for this item, 0=failure/deferred
+    oracle_passed=0
     if [[ -f "$item_dir/oracle.swift" ]]; then
-        # Validate oracle.swift is present and readable; capture verbatim (D3)
-        {
-            printf 'skill-optimize score.sh: oracle phase\n'
-            printf 'skill: %s\n' "$SKILL"
-            printf 'round: %s\n' "$ROUND"
-            printf 'item: %s\n' "$item_id"
-            printf 'is_mutation_oracle: %s\n' "$is_mutation_oracle"
-            printf 'oracle.swift: present (%s bytes)\n' "$(wc -c <"$item_dir/oracle.swift" | tr -d ' ')"
-            printf 'oracle: DEFERRED (Swift oracle execution requires Phase 4 build pipeline)\n'
-            printf 'oracle_exit: 0 (deferred; real exit captured after Phase 4 integration)\n'
-        } >"$oracle_trace"
+        if [[ "$ORACLE_MODE" == "swift" ]]; then
+            # --oracle-mode swift: compile oracle.swift with swiftc and record real results
+            oracle_out="$item_scratch/oracle-compiler.txt"
+            oracle_exit=0
+            /usr/bin/swiftc -parse-as-library "$item_dir/oracle.swift" \
+                -o "$item_scratch/oracle-bin" \
+                >"$oracle_out" 2>&1 || oracle_exit=$?
+
+            # Detect missing imports: swiftc emits "no such module '<name>'" for unresolvable imports
+            missing_imports=""
+            if grep -q "no such module" "$oracle_out" 2>/dev/null; then
+                missing_imports=$(grep "no such module" "$oracle_out" |
+                    sed "s/.*no such module '\\([^']*\\)'.*/\\1/" | sort -u | tr '\n' ',' | sed 's/,$//')
+            fi
+
+            {
+                printf 'skill-optimize score.sh: oracle phase\n'
+                printf 'skill: %s\n' "$SKILL"
+                printf 'round: %s\n' "$ROUND"
+                printf 'item: %s\n' "$item_id"
+                printf 'is_mutation_oracle: %s\n' "$is_mutation_oracle"
+                printf 'oracle.swift: present (%s bytes)\n' "$(wc -c <"$item_dir/oracle.swift" | tr -d ' ')"
+                printf 'oracle_mode: swift\n'
+                printf 'swiftc_exit: %s\n' "$oracle_exit"
+                printf '--- swiftc output ---\n'
+                cat "$oracle_out"
+                printf '--- end swiftc output ---\n'
+            } >"$oracle_trace"
+
+            if [[ -n "$missing_imports" ]]; then
+                # Partial result: imports the oracle needs are not available standalone
+                printf 'oracle: PARTIAL (missing imports: %s)\n' "$missing_imports" >>"$oracle_trace"
+                oracle_passed=0
+            elif [[ $is_mutation_oracle -eq 1 ]]; then
+                # Mutation oracle: swiftc must FAIL (non-zero exit or diagnostic errors)
+                # A mutation oracle that compiles cleanly is a scoring failure
+                if [[ $oracle_exit -ne 0 ]]; then
+                    printf 'oracle: PASS (mutation oracle correctly failed compilation; exit=%s)\n' "$oracle_exit" >>"$oracle_trace"
+                    oracle_passed=1
+                else
+                    printf 'oracle: FAIL (mutation oracle compiled cleanly — expected compilation failure; exit=0)\n' >>"$oracle_trace"
+                    oracle_passed=0
+                fi
+            else
+                # Normal oracle: swiftc must succeed (exit 0)
+                if [[ $oracle_exit -eq 0 ]]; then
+                    printf 'oracle: PASS (compilation succeeded; exit=0)\n' >>"$oracle_trace"
+                    oracle_passed=1
+                else
+                    printf 'oracle: FAIL (compilation failed; exit=%s)\n' "$oracle_exit" >>"$oracle_trace"
+                    oracle_passed=0
+                fi
+            fi
+        else
+            # ORACLE_MODE=deferred: original behaviour — no swiftc invocation
+            {
+                printf 'skill-optimize score.sh: oracle phase\n'
+                printf 'skill: %s\n' "$SKILL"
+                printf 'round: %s\n' "$ROUND"
+                printf 'item: %s\n' "$item_id"
+                printf 'is_mutation_oracle: %s\n' "$is_mutation_oracle"
+                printf 'oracle.swift: present (%s bytes)\n' "$(wc -c <"$item_dir/oracle.swift" | tr -d ' ')"
+                printf 'oracle: DEFERRED (Swift oracle execution requires Phase 4 build pipeline)\n'
+                printf 'oracle_exit: 0 (deferred; real exit captured after Phase 4 integration)\n'
+            } >"$oracle_trace"
+        fi
     else
         {
             printf 'skill-optimize score.sh: oracle phase\n'
@@ -219,10 +322,34 @@ for item_dir in "${item_dirs[@]}"; do
     /opt/homebrew/bin/bash "$SCRIPT_DIR/store-traces.sh" "$SKILL" "$ROUND" "$item_id" "oracle" "$oracle_trace"
 
     # --- Per-item result ---
-    # Phase 2 scaffold: passes_correct and fails_broken are set to 0 (deferred execution).
-    # Phase 4 will integrate real Swift execution results via SKILL.md loop.
+    # passes_correct: incremented when oracle ran (--oracle-mode swift) and passed
+    # fails_broken:   incremented when oracle ran and mutation oracle incorrectly passed
+    # Both remain 0 when oracle mode is deferred (Phase 2 scaffold behaviour preserved).
     passes_correct=0
     fails_broken=0
+    if [[ "$ORACLE_MODE" == "swift" && -f "$item_dir/oracle.swift" ]]; then
+        if [[ $is_mutation_oracle -eq 1 ]]; then
+            # Mutation oracle: oracle_passed=1 means it correctly rejected (compilation failed)
+            # oracle_passed=0 means the broken code compiled — that's a fails_broken regression
+            if [[ $oracle_passed -eq 1 ]]; then
+                passes_correct=1
+            else
+                # Only count as fails_broken when oracle actually ran (not PARTIAL/missing imports)
+                oracle_partial=0
+                if grep -q 'oracle: PARTIAL' "$oracle_trace" 2>/dev/null; then
+                    oracle_partial=1
+                fi
+                if [[ $oracle_partial -eq 0 ]]; then
+                    fails_broken=1
+                fi
+            fi
+        else
+            # Normal oracle: oracle_passed=1 means compilation succeeded as expected
+            if [[ $oracle_passed -eq 1 ]]; then
+                passes_correct=1
+            fi
+        fi
+    fi
 
     # lm_calls: 0 at Phase 2 (no LM invocations in deterministic scoring half)
     lm_calls=0
@@ -233,8 +360,11 @@ for item_dir in "${item_dirs[@]}"; do
         item_tokens=$("$SCRIPT_DIR/token-count.sh" "$item_dir/oracle.swift" | grep -o '"lines":[0-9]*' | cut -d: -f2 || echo 0)
     fi
 
-    # pass_rate: passes_correct / total_oracle_checks; 0 when deferred
+    # pass_rate: passes_correct / 1 for items with an oracle; 0 when deferred or no oracle
     pass_rate="0.0"
+    if [[ $passes_correct -gt 0 ]]; then
+        pass_rate="1.0"
+    fi
 
     total_passes_correct=$((total_passes_correct + passes_correct))
     total_fails_broken=$((total_fails_broken + fails_broken))

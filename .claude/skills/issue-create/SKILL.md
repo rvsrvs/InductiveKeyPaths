@@ -73,4 +73,4 @@ Delegates to `plan-bug.sh import` — batches all CRDT ops under a single store 
 
 ---
 
-`assets/graph.mmd` · `assets/graph.md` · `assets/graph.png` — invocation graph.
+`assets/graph.mmd` · `assets/graph.png` — invocation graph.

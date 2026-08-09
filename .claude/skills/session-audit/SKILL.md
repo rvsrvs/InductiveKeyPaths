@@ -95,4 +95,4 @@ Before closing the audit, run a deferred-work sweep: check whether any regressio
 `scripts/session-work-surface.sh` — changed `.claude/` files surface (Gather: inventory agent)
 `scripts/session-timing-audit.sh` — per-script elapsed times (Gather: inventory agent)
 `tests/run-tests.sh` — detection-script verification (Gather: llm-detection agent)
-`assets/graph.mmd` · `assets/graph.md` · `assets/graph.png` — invocation graph; regenerate with `.claude/skills/skill-review/scripts/refresh-graph.sh session-audit`
+`assets/graph.mmd` · `assets/graph.png` — invocation graph; regenerate with `.claude/skills/skill-review/scripts/refresh-graph.sh session-audit`
