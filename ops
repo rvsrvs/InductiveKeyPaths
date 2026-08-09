@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786234446,"nonce":"4ZB5xjHQRMRNBd/shSEOmEFdJwY=","message":"Fixed: updated 4 lines in verify/SKILL.md (--phase example, hard-stop message, echo, parse explanation) and 2 comment blocks in check-plan-exists.sh to use date-slug format instead of Dewey N.NN/N form.","files":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786234446,"nonce":"2UHTFpTANyn1+P3/bM/tXb3w+eY=","status":2}]}
