@@ -85,7 +85,7 @@ The workflow returns:
 
 | Field | Description |
 |---|---|
-| `bugs` | Priority-sorted array of `{ id, title, priority, notes }` (tagged only) |
+| `bugs` | Priority-sorted array of `{ id, title, priority }` (tagged only) |
 | `totalCount` | Total open bugs found (tagged + untagged) |
 
 When the notification arrives, report a triage summary to the user:
