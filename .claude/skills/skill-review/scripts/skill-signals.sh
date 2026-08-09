@@ -188,14 +188,25 @@ echo "SCRIPTABILITY_RUN=$scriptability_run"
 # --- Numbered-list run -------------------------------------------------------
 # Counts the maximum number of ordered-list items (lines starting ^[0-9]+\. )
 # in any single section between headings, outside code fences.
+# Scans both the SKILL.md body and top-level references/ files so that moving
+# an execution protocol into references/ does not evade the signal.
 # Three or more items in one section is the first-class complexity smell:
 # inspect for workflow-promote (agent steps) or script-extract (CLI steps).
-numbered_list_maxrun=$(printf '%s\n' "$body" | awk '
+_nlist_awk='
     /^#{1,6} / { if (count > best) best = count; count = 0; incode = 0; next }
     /^```/     { incode = !incode; next }
     incode     { next }
     /^[0-9]+\. / { count++ }
-    END        { if (count > best) best = count; print best + 0 }')
+    END        { if (count > best) best = count; print best + 0 }'
+_nlist_body=$(printf '%s\n' "$body" | awk "$_nlist_awk")
+_nlist_refs=0
+if [[ -d "$SKILL_DIR/references" ]]; then
+    while IFS= read -r ref_file; do
+        n=$(awk "$_nlist_awk" "$ref_file")
+        [[ "$n" -gt "$_nlist_refs" ]] && _nlist_refs=$n
+    done < <(find "$SKILL_DIR/references" -maxdepth 1 -type f -name '*.md')
+fi
+numbered_list_maxrun=$(( _nlist_body > _nlist_refs ? _nlist_body : _nlist_refs ))
 echo "NUMBERED_LIST_MAXRUN=$numbered_list_maxrun"
 
 # --- Workflow shape (graphy-ness) ------------------------------------------
