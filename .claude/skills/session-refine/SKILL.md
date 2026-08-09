@@ -107,7 +107,7 @@ Match each confirmed proposal's `op` to its handler and invoke it:
 |---|---|
 | `CAPTURE` | Invoke `/learning-capture "<content>" [tag]` |
 | `NEW_MEMORY` | Write `memory/<slug>.md` with the structured content; append a pointer line to `memory/MEMORY.md` (both paths relative to git worktree root — skip if `memory/` is absent) |
-| `NEW_SKILL` | Invoke `/skill-creator <skill-name>` with the use-case description as context |
+| `NEW_SKILL` | Invoke `/skill-create <skill-name>` with the use-case description as context |
 | `SDO_FIX` | Edit the `description:` field in the skill's `SKILL.md` — triggering conditions only (SDO rule) |
 | `LANG_GATE` | Invoke `/issue-create` with the gate-gap description from `content`; note which hook file to extend |
 

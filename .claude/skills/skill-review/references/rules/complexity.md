@@ -61,3 +61,19 @@ Threshold rationale: `git-commit/SKILL.md` (`PROSE_BRANCH_COUNT=14`) is the prot
 false-negative that motivated this rule. A threshold of 8 catches clear routing-table cases
 without firing on well-reasoned skills with 4–6 conditional clauses. Like all complexity
 findings, never a **Must fix**.
+
+## Brew-tool preference (advisory)
+
+When a bundled `scripts/` file re-implements logic that a brew-available CLI already
+provides — for example, a custom markdown parser where `markdownlint-cli2` would serve,
+a custom prose checker where `vale` would serve, or a custom YAML transformer where `yq`
+would serve — report as **Should fix**:
+
+> "`<script-name>` re-implements functionality available in `<brew-cli>`; prefer wrapping
+> the brew CLI per the brew-first audit in `skill-create`."
+
+This is **never a Must fix** and is advisory only. The reviewing agent must read the
+script source to confirm that the duplication is substantive before flagging. Thin wrappers
+that add project-specific argument marshalling around a brew CLI are correct and must not
+be flagged. When both a resource-focus finding and a brew-preference finding apply to the
+same script, report under **Brew-tool preference** and omit the resource-focus duplicate.
