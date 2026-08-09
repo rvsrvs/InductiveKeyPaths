@@ -137,6 +137,30 @@ if [[ "$verify_agent_count" -eq 0 || "$verify_maxturn_count" -ne "$verify_agent_
 fi
 echo "ok: MAX_REVIEW_TURNS ($review_maxturn_count/$review_agent_count) and MAX_VERIFY_TURNS ($verify_maxturn_count/$verify_agent_count) caps present on all agent() call sites (aecd3af)"
 
+SA="$REPO/.claude/workflows/session-audit.js"
+
+echo "== session-audit.js sqEscape contracts (f0d3246d) =="
+
+# Contract 5 (f0d3246d): session-audit.js must declare the sqEscape helper with
+# the correct replace idiom and must thread it through the three flag-construction
+# lines (sinceFlag, transcriptFlag, sessionIdFlag). Without it, any embedded
+# single quote in those argument values breaks the surrounding single-quoted
+# shell string. The raw variable names (since/transcript/sessionId) must not be
+# interpolated directly into any of those three flag lines.
+if ! grep -qF "const sqEscape = v => v.replace(/'/g, \"'\\\\''\")" "$SA"; then
+	echo "FAIL: session-audit.js does not declare sqEscape with the correct replace idiom (f0d3246d)" >&2
+	exit 1
+fi
+# Each of the three flag lines must use sqEscape (not the raw variable).
+for raw_var in 'since' 'transcript' 'sessionId'; do
+	# The flag line must call sqEscape(...) — not interpolate $raw_var directly.
+	if grep -E "\\\$\{${raw_var}\}" "$SA" | grep -qE "(sinceFlag|transcriptFlag|sessionIdFlag)\s*="; then
+		echo "FAIL: session-audit.js interpolates raw '\${${raw_var}}' in a flag-construction line — sqEscape not threaded (f0d3246d)" >&2
+		exit 1
+	fi
+done
+echo "ok: sqEscape helper present with correct replace idiom; all three flag lines thread it (f0d3246d)"
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path
