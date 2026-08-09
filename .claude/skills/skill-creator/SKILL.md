@@ -70,23 +70,11 @@ rules. Do not call the rule families "the four dimensions."
 
 ## The SDO Rule — Description Field is Triggering Conditions Only
 
-**This is the most important quality rule.** When a `description:` field summarizes the skill's workflow, agents follow the description instead of reading the full SKILL.md body. A description that says "dispatches subagent per task with code review between tasks" caused an agent to do ONE review even though the skill clearly showed TWO stages. Changing the description to just the triggering condition fixed it.
+**This is the most important quality rule.** When a `description:` field summarizes the skill's workflow, agents follow the description instead of reading the full SKILL.md body. A description that says "dispatches subagent per task with code review between tasks" caused an agent to do ONE review even though the skill showed TWO stages. Changing the description to just the triggering condition fixed it.
 
 **Rule:** `description:` = WHEN to use. Never HOW it works or WHAT it does.
 
-```yaml
-# BAD: workflow summary — agent skips SKILL.md and follows this instead
-description: Use when executing plans — dispatches a subagent per task with code review between tasks.
-
-# BAD: capability list in description
-description: Use when writing Swift files. Checks style violations, migration constraints, and coding-standards compliance.
-
-# GOOD: triggering conditions only
-description: This skill should be used when asked to implement a single phase of a PlanN.md plan end-to-end.
-
-# GOOD: concrete trigger phrases, no workflow
-description: This skill should be used when the user says "create a hook", "add a PreToolUse hook", or mentions hook events.
-```
+See `references/sdo.md` for the full example set (BAD workflow-summary, BAD capability-list, GOOD trigger-phrase patterns) and the character budget guidance.
 
 Additional SDO constraints:
 
@@ -124,13 +112,19 @@ mkdir -p .claude/skills/skill-name/{references,scripts,assets}
 touch .claude/skills/skill-name/SKILL.md
 ```
 
+> **Naming rule (hard):** The main skill file is always **`SKILL.md`** (all caps). The
+> directory name is always **lowercase-kebab** (e.g. `issue-fix/`). `skill.md` (lowercase)
+> is wrong — on macOS the case-insensitive filesystem silently accepts it, but the signals
+> script, Vale, and skill-review all expect `SKILL.md`. Creating `skill.md` will cause
+> false-clean CI results and confusing `skill-review` findings.
+
 Skills belong in the **project-local** `.claude/skills/` directory, not in `~/.claude/skills/`. Project-local skills are under version control, auditable, and evolvable with the codebase.
 
 ### Step 4 — Write SKILL.md
 
 **Workflow-shape pre-check (before writing any body steps):**
 
-Enumerate the steps you plan to include. Apply this gate before writing any step content:
+Enumerate the planned steps. Apply this gate before writing any step content:
 
 | Signal | Threshold | Action |
 |---|---|---|
@@ -146,62 +140,21 @@ A sequential gate chain of ≥ 3 steps costs N × (full skill load) in agent con
 
 **Body writing style:** Imperative/infinitive form — verb-first instructions, not second person.
 
-```markdown
-# Correct (imperative)
-To create a hook, define the event type.
-Validate settings before use.
-
-# Incorrect (second person)
-You should create a hook by defining the event type.
-You must validate settings.
-```
-
 **Body content:** Core concepts, essential workflow steps, quick-reference tables, and pointers to `references/`. Keep the body under 2,000 words. Move detailed content to `references/`.
 
 **Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `coding-standards` → `references/context/01-ContextEngineering.md` §18.6.
 
 ### Step 5 — Validate
 
-Two passes before finalising. Do not merge them into one "quality score."
+Two passes before finalising — do not merge into one "quality score":
 
 **A. Design dimensions (trade-offs)** — re-read the four dimensions above. State which
 trade-offs were accepted (e.g. "lean body over exhaustive examples"). No checklist boxes;
 this is judgment.
 
-**B. Enforceable rules (conformance)** — these are binary/threshold checks. Full thresholds
-and severity live in `skill-review` → `references/criteria.md`; run `/skill-review` for the
-gate. Quick author checklist:
-
-**Structure:**
-
-- [ ] `SKILL.md` exists with valid YAML frontmatter (`name`, `description`)
-- [ ] All referenced files exist; every bundled resource is referenced in SKILL.md
-
-**Description (SDO):**
-
-- [ ] Third person ("This skill should be used when…")
-- [ ] Triggering conditions only — no workflow summary, no capability list
-- [ ] No nuance clauses ("Do NOT use when…")
-- [ ] Under 500 characters
-
-**Body style & content:**
-
-- [ ] Imperative/infinitive form throughout
-- [ ] Under 2,000 words (3,000 max); detailed content in `references/`, not SKILL.md
-- [ ] Repeatable-process: any step that must run identically every invocation is in a script or CLI call, not prose (see **Repeatable-process principle** in `CLAUDE.md`)
-
-**Workflow shape** — the pre-check in Step 4 must have cleared before reaching this step. Run `/skill-review` to confirm: graphy-ness (fan-out or sequential gate chain → `workflow-promote`) and scriptability (deterministic mechanism run → `script-extract`) are enforced there, not here.
-
-**Resource focus and complexity** — covered by `/skill-review` (single-concern resources, decomposition cues).
-
-**Agent-dispatch judgment audit:** For each step that calls Agent or Workflow:
-
-1. State the task in one sentence.
-2. Ask: could the output be predicted exactly from fixed inputs without reasoning?
-   - **YES (deterministic)** → replace with a script call or brew CLI invocation.
-   - **NO (judgment)** → keep; confirm judgment keywords appear in the task description.
-
-Invariant: "If you can write a unit test for the return value, write a script instead."
+**B. Enforceable rules (conformance)** — run `/skill-review`. Full thresholds and severity
+live in `skill-review` → `references/criteria.md`. The workflow fans each rule family to its
+own agent and returns a structured verdict with prioritised findings.
 
 ### Step 6 — Iterate
 
@@ -246,7 +199,12 @@ and the escalation signal that says a manual check has earned a permanent home.
 
 To audit a set of existing skills for SDO compliance:
 
-1. Extract all `description:` fields with `grep -rn "^description:" .claude/skills/*/SKILL.md`
+1. Extract all `description:` fields:
+
+   ```bash
+   grep -rn "^description:" .claude/skills/*/SKILL.md
+   ```
+
 2. For each description, check: does it describe WHEN to trigger, or HOW/WHAT the skill does?
 3. Flag violations: workflow summaries, capability lists, nuance clauses, missing third person
 4. Rewrite flagged descriptions to triggering conditions only

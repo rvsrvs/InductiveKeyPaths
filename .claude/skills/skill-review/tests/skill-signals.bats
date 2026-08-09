@@ -42,15 +42,34 @@ teardown() { teardown_fixture; }
     printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=0$'
 }
 
-@test "regression marker: gh-pr-merge SCRIPTABILITY_RUN (regressed from 0 to 3 — needs extraction)" {
+@test "regression marker: gh-pr-merge SCRIPTABILITY_RUN (regressed from 0 to 1 — needs extraction)" {
     # SCRIPTABILITY_RUN was 0 when gh-pr-merge was first extracted; it has since
-    # accumulated 3 un-extracted mechanism steps.  This test documents the current
+    # accumulated 1 un-extracted mechanism step.  This test documents the current
     # regressed value so any future change (toward 0 = fixed, or higher = worse)
     # is caught.  To fix: extract the raw mechanism steps in gh-pr-merge to scripts/.
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
     run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh gh-pr-merge"
     [ "$status" -eq 0 ]
-    printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=3$'
+    printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=1$'
+}
+
+# ---------------------------------------------------------------------------
+# AGENT_DETERMINISM_HINTS
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# NUMBERED_LIST_MAXRUN
+# ---------------------------------------------------------------------------
+
+@test "regression marker: plan-brainstorm NUMBERED_LIST_MAXRUN=8 (checklist in references/process.md detected)" {
+    # The 8-item process checklist was extracted from plan-brainstorm/SKILL.md body
+    # to references/process.md.  This test confirms the signal still fires (= 8)
+    # after extraction — verifying that the references/ scan path works.
+    # To fix: shorten the checklist or split into shorter sub-lists.
+    REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
+    run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh plan-brainstorm"
+    [ "$status" -eq 0 ]
+    printf '%s\n' "$output" | grep -q '^NUMBERED_LIST_MAXRUN=8$'
 }
 
 # ---------------------------------------------------------------------------
