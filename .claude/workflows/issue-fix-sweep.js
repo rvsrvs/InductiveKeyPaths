@@ -118,6 +118,10 @@ if (grouped.groups.length >= MAX_GROUPS) {
   log('group cap hit — ' + grouped.groups.length + '/' + MAX_GROUPS + ' groups; some components were merged')
 }
 
+if (grouped.groups.length >= MAX_GROUPS) {
+  log('group cap hit — ' + grouped.groups.length + '/' + MAX_GROUPS + ' groups; some components were merged')
+}
+
 const bugMap = {}
 for (var i = 0; i < enumerated.bugs.length; i++) {
   bugMap[enumerated.bugs[i].id] = enumerated.bugs[i]
