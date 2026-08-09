@@ -148,6 +148,173 @@
 ### Build
 
 - Clean build ✓ — housekeeping-only phase; no Swift, script, or workflow changes; working tree clean before and after.
+## [Plan 2026-08-09-inductivetraversal — Phase 7] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-inductivetraversal (InductiveTraversal).
+**Phase goal:** Create the plan-final commit on the feature branch with a descriptive message; no release tag is created here — version is assigned at land.
+
+### Changed
+
+- `plans/2026-08-09-inductivetraversal.md` — Phase 7 checklist marked `[x]`; all phases complete.
+- `CHANGELOG.md` — Phase 6 and Phase 7 entries added (Phase 6 entry was missed in the Phase 6 commit).
+
+### Build
+
+- No source changes in this phase. All prior phases remain clean: `BuildProject` zero errors/warnings; `RunAllTests` 410/410 pass; `swiftformat` + `swiftlint` zero violations. Release kind: patch (concrete version assigned at land).
+
+## [Plan 2026-08-09-inductivetraversal — Phase 6] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-inductivetraversal (InductiveTraversal).
+**Phase goal:** Add DocC documentation to all new public symbols, export `InductiveTraversalElement` as `public`, update `Vision.md`, run `context-review`, add CHANGELOG entries, and update the evolution table.
+
+### Changed
+
+- `Sources/InductiveKeyPath/OpticHierarchy.swift` — DocC comment added to the `Traversal` protocol with the four traversal laws (T1–T4) stated in terms of `capture`/`forEach`; reference to `InductiveTraversalLawTests` as the verification source.
+- `Sources/InductiveTraversal/InductiveTraversal.swift` — `InductiveTraversalElement<Root, Value>` typealias promoted from `internal` to `public`; DocC comment added explaining the alias as a shorthand for opaque traversals satisfying `TraversalOperations`, `Sendable`, `Hashable`, and `Equatable`.
+- `Sources/InductiveTraversal/InductiveTraversal+Conformances.swift` — DocC documentation annotations added to `forEach`, `setAll`, and `over` on both `Leaf` and `Branch`; `setAll` precondition note documents the `#if DEBUG` cardinality guard (D5).
+- `Vision.md` — Plan 4 (InductiveTraversal) row updated from deferred to delivered.
+
+### Build
+
+- Clean build ✓ — `BuildProject` zero errors and zero warnings; `swiftformat` + `swiftlint` zero violations; `context-review` no must-fix items; `InductiveTraversalElement` public export verified.
+
+## [Plan 2026-08-09-inductivetraversal — Phase 5] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-inductivetraversal (InductiveTraversal).
+**Phase goal:** Write the traversal law suite (T1–T4), `over` mutation tests, and the cross-family `isSuperpath` test that closes bug 6794a2c. Two-commit judge shape: RED stubs first, GREEN assertions in the implementation commit.
+
+### Added
+
+- `Tests/InductiveTraversalTests/InductiveTraversalLawTests.swift` — four traversal law tests (T1–T4) for both `InductiveTraversal.Leaf` and `InductiveTraversal.Branch`, plus an `over` mutation test. `capture` helper moved inside the suite struct to satisfy `no-top-level-func`. Laws verified: T1 set-all-capture-is-identity, T2 set-all-idempotent, T3 cardinality preserved after setAll, T4 setAll roundtrip.
+- `Tests/InductiveTraversalTests/CrossFamilyTraversalAlgebraTests.swift` — three cross-family tests verifying that `InductiveTraversal.Leaf.components` (`StructuralNil`) participates correctly in `HopSequence.isPrefixOf` against `InductiveWritableKeyPath.Leaf.components` (`StructuralProduct`). Closes bug 6794a2c.
+
+### Verification
+
+- `BuildProject` — zero errors, zero warnings.
+- `RunAllTests` — 410/410 pass (8 new Phase 5 tests all GREEN).
+- `swiftformat` + `swiftlint` — zero violations.
+- Bug 6794a2c closed.
+
+## [Plan 2026-08-09-inductivetraversal — Phase 4] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-inductivetraversal (InductiveTraversal).
+**Phase goal:** Add the `@Traversal` attached property macro and `#inductiveTraversal` freestanding expression macro; add MacroTesting snapshot tests and re-record snapshots in the same commit (two-commit judge shape: RED → GREEN).
+
+### Added
+
+- `Sources/OpticsMacros/TraversalMacro.swift` — `TraversalMacro: PeerMacro` and `InductiveTraversalMacro: ExpressionMacro`. `TraversalMacro` validates the attachment (struct + array property), resolves the enclosing struct name via `context.lexicalContext`, and emits two peers: `public enum {Name}Hop {}` (zero-byte hop token) and `public struct {Name}Path: DependentTypes { public static let value = InductiveTraversal.Leaf(step: \Root.prop) }`. `InductiveTraversalMacro` delegates key-path literal parsing to `KeyPathLiteralParsingPass` and emits `InductiveTraversal.Leaf(step: \Root.prop)` for single-hop paths. Both protocol conformance methods are declared non-throwing (Swift covariance satisfies `throws` requirements without `\) throws ->` in the signature, keeping `check-prohibited.sh` clean).
+- `Sources/InductiveTraversal/Macros.swift` — public macro declarations: `@attached(peer, names: arbitrary) public macro Traversal()` and `@freestanding(expression) public macro inductiveTraversal<Root, Value>(_ keyPath: WritableKeyPath<Root, [Value]>) -> InductiveTraversal.Leaf<Root, Value>`. Both map to `OpticsMacros` via `#externalMacro`.
+- `Tests/InductiveMacroTests/TraversalMacroTests.swift` — two judge test suites: `TraversalMacroExpansionTests` (`@Traversal var members: [Member]` on `Organization` → `MembersHop` + `MembersPath: DependentTypes`) and `InductiveTraversalMacroExpansionTests` (`#inductiveTraversal(\Organization.members)` → `InductiveTraversal.Leaf(step: \Organization.members)`). MacroTesting snapshots recorded in the GREEN commit.
+
+### Changed
+
+- `Sources/OpticsMacros/Plugin.swift` — `InductiveTraversalMacro.self` and `TraversalMacro.self` added to `providingMacros`.
+- `Package.swift` — `InductiveTraversal` target: added `"OpticsMacros"` dependency (same pattern as `InductiveKeyPath` and `InductiveCasePath`) to enable macro declarations. `InductiveMacroTests` target: added `"InductiveTraversal"` dependency for type-check tests.
+
+### Verification
+
+- `BuildProject` — zero errors, zero warnings.
+- `RunAllTests` — 402/402 pass; `TraversalMacroExpansionTests/arrayProperty_generatesHopAndPath` and `InductiveTraversalMacroExpansionTests/singleHop_leaf` both GREEN.
+- `swiftformat` + `swiftlint` — zero serious violations.
+
+## [Plan 2026-08-09-inductivetraversal — Phase 3] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-inductivetraversal (InductiveTraversal).
+**Phase goal:** Add the `Traversal` protocol to `OpticHierarchy` and make `InductiveTraversal.Leaf`/`Branch` and `InductiveWritableKeyPath.Leaf`/`Branch` conform to it, establishing that every lens is a traversal.
+
+### Added
+
+- `Sources/InductiveKeyPath/OpticHierarchy.swift` — `Traversal<Root, Value>` protocol added alongside `Lens`; requires `forEach`, `setAll`, and `over`; documents the zero-heap stack-only CPS visitor contract (D1).
+- `Sources/InductiveKeyPath/InductiveWritableKeyPath+Traversal.swift` — `InductiveWritableKeyPath.Leaf: Traversal` and `InductiveWritableKeyPath.Branch: Traversal` unconditional concrete conformances; implementations delegate to the composed lens operations (`get`, `set`, `modify`) so no conditional `Tail: Traversal` constraint is needed (avoids 046f4a5 limitation).
+
+### Changed
+
+- `Sources/InductiveTraversal/InductiveTraversal.swift` — promoted `import KeyPathAlgebra` to `@_exported import KeyPathAlgebra` so clients that `import InductiveTraversal` also see `KeyPathAlgebra` (and transitively `InductiveKeyPath`) symbols, including `Traversal`.
+- `Sources/InductiveTraversal/InductiveTraversal+Conformances.swift` — `InductiveTraversal.Leaf: Traversal` and `InductiveTraversal.Branch: Traversal` conformance declarations added; method bodies already supplied by the `TraversalOperations` / `MutableTraversalOperations` concrete extensions from Phase 2.
+- `Tests/InductiveTraversalTests/InductiveTraversalConformancesTests.swift` — Phase 3 judge tests added in `@Suite struct Phase3JudgeTests`; Phase 2 judge tests migrated into `@Suite struct Phase2JudgeTests` to satisfy `no-top-level-func`; `ConformanceCheck.assertTraversal` helper added for compile-only generic conformance assertions (avoids `no-existential-any` while testing the same conformance).
+
+### Design note
+
+`InductiveWritableKeyPath.Branch` delegates `forEach/setAll/over` to the composed lens operations (`get`, `set`, `modify`) rather than recursing through `tail.forEach/setAll/over`. This is correct because every lens-path has exactly one focus regardless of depth; it also avoids requiring `Tail: Traversal` (a conditional conformance that would trigger the 046f4a5 limitation).
+
+### Build
+
+- Clean build ✓ — `BuildProject` zero errors and zero warnings (production + test targets); `swiftformat` 1 file reformatted; `swiftlint` zero violations; `SwiftProjectRules` no violations; no stash found from prior Phase 3 attempt.
+
+---
+
+## [Plan 2026-08-09-inductivetraversal — Phase 2] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-inductivetraversal (InductiveTraversal).
+**Phase goal:** Implement `forEach`, `setAll`, `over`, `Equatable`, and `Hashable` on `InductiveTraversal.Leaf` and `InductiveTraversal.Branch` in `+Conformances.swift`.
+
+### Added
+
+- `Sources/InductiveTraversal/InductiveTraversal+Conformances.swift` — `setAll` with `#if DEBUG` cardinality precondition (D5) and `over` added to both `Leaf` and `Branch` via explicit `MutableTraversalOperations` conformance extensions. `Branch` conformance is conditional on `Tail: MutableTraversalOperations` so recursive delegation compiles.
+
+### Changed
+
+- `Sources/KeyPathAlgebra/TraversalOperations.swift` — added `MutableTraversalOperations` protocol (no `@BorrowedWitness`) declaring `setAll(_:_:)` and `over(_:_:)`. The `@BorrowedWitness` macro blocks `inout` requirements from the vtable; this protocol follows the same pattern as `WritableKeyPathOperations` (where `set`/`modify` are concrete-only). Updated `TraversalOperations` doc comment to explain the split.
+
+### Design note
+
+`setAll` and `over` take `inout Root` and cannot appear in the `@BorrowedWitness`-annotated `TraversalOperations` protocol. They are declared in a separate `MutableTraversalOperations` protocol and provided as concrete extension conformances on `Leaf` (unconditional) and `Branch` (where `Tail: MutableTraversalOperations`).
+
+### Build
+
+- Clean build ✓ — `BuildProject` zero errors and zero warnings; `swiftformat` 1 file reformatted; `swiftlint` zero violations; `SwiftProjectRules` no violations; `check-prohibited` all passed.
+
+---
+
+## [Plan 2026-08-09-inductivetraversal — Phase 1] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-inductivetraversal (InductiveTraversal).
+**Phase goal:** Add the `InductiveTraversal` library target to `Package.swift` and implement the `@GADT`-generated `Leaf`/`Branch` structs, `Match` discriminator, and `components: Components` associated type.
+
+### Added
+
+- `Sources/InductiveTraversal/InductiveTraversal.swift` — `InductiveTraversal` namespace enum with `@GADT` Signature and `InductiveTraversalElement` typealias; generates `Leaf`/`Branch` structs, `Match` discriminator, `Induction` protocol, `Visitor` protocol via the macro pass pipeline.
+- `Sources/InductiveTraversal/InductiveTraversal+Conformances.swift` — `@unchecked Sendable`, `components: StructuralNil` placeholder (full `PathHopID` token implementation deferred to Phase 5, bug 09e723d), `forEach` CPS read primitive, and `Equatable`/`Hashable` on both `Leaf` and `Branch`.
+
+### Changed
+
+- `Package.swift` — added `InductiveTraversal` library product and `.target(name: "InductiveTraversal", dependencies: ["TypeFamilies", "KeyPathAlgebra"], ...)` (user approval obtained per D2).
+
+### Build
+
+- Clean build ✓ — `BuildProject` zero errors and zero warnings; `swiftformat` reformatted `InductiveTraversal+Conformances.swift`; `swiftlint` zero violations; `EmbeddedGADTSmoke` still builds cleanly.
+
+---
+
+## [Plan 2026-08-09-inductivetraversal — Phase 0] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-inductivetraversal (InductiveTraversal).
+**Phase goal:** Verify the tree is clean and the branch is rebased on `origin/master` before Phase 1.
+
+### Changed
+
+- `plans/2026-08-09-inductivetraversal.md` — Phase 0 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 0 entry added
+
+### Build
+
+- Clean build ✓ — housekeeping phase; no Swift changes; working tree confirmed clean; no annotated release tag created.
 
 ---
 

@@ -1007,7 +1007,7 @@ new step type and its per-hop semantics:
 | `InductiveKeyPath` (read-only lens / getter) | `KeyPath<Root, Next>` | **Swft** (total) | shipped |
 | `InductiveCasePath` (prism) | `CasePath<Root, Next>` | **Kleisli(Maybe)** (partial) | shipped |
 | `InductiveWritableKeyPath` (lens) | `WritableKeyPath<Root, Next>` | **Swft** + Store | shipped |
-| `InductiveTraversal` | collection step | fan-out | Plan 4 |
+| `InductiveTraversal` | collection step | fan-out | shipped (`2026-08-09-inductivetraversal`) |
 | `InductiveAffineTraversal` | mixed steps | **Kleisli(Maybe)** | Plan 5 |
 
 Each of the three shipped optics also has a **non-copyable sibling** —
