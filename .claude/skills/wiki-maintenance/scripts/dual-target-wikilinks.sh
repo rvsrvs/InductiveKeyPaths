@@ -6,7 +6,11 @@ set -euo pipefail
 
 NAMESPACES=(Optics TypeTheory Content People Learning Reference Tooling Development)
 
-MODE="${1:?usage: dual-target-wikilinks.sh {ensure-aliases|to-github|to-obsidian|label-home} [vault_root]}"
+if [[ -z "${1:-}" ]]; then
+    printf 'usage: dual-target-wikilinks.sh {ensure-aliases|to-github|to-obsidian|label-home} [vault_root]\n' >&2
+    exit 1
+fi
+MODE="$1"
 VAULT="${2:-.}"
 VAULT="$(cd "$VAULT" && pwd)"
 
