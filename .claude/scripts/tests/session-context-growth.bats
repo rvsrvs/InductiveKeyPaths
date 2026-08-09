@@ -119,16 +119,19 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-sidechain-summary.jsonl" --sidechains
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"SUBAGENT SUMMARY"* ]]
+	# Pin block count — fixture produces exactly 2 sidechain blocks
+	[[ "$output" == *"Found 2 sidechain block(s) in transcript."* ]]
 }
 
 @test "phase 6 -- _subagent_summary emits block table and VERDICT line with --sidechains" {
 	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-sidechain-summary.jsonl" --sidechains
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"SUBAGENT SUMMARY"* ]]
-	[[ "$output" == *"| TOTAL |"* ]]
-	[[ "$output" == *"3050"* ]]
-	[[ "$output" == *"VERDICT"* ]]
-	[[ "$output" == *"Ratio"* ]]
+	# Pin token totals from fixture (sidechain blocks: 2150 + 900 = 3050 total)
+	[[ "$output" == *"| TOTAL |     3050 |"* ]]
+	# Pin ratio value computed from fixture (3050 sidechain / 4400 main-chain = 0.69)
+	[[ "$output" == *"Ratio              : 0.69"* ]]
+	# Pin verdict string
+	[[ "$output" == *"VERDICT            : OK"* ]]
 }
 
 @test "phase 6 -- _subagent_summary correct ratio and verdict for known fixture" {
