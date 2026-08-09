@@ -93,6 +93,14 @@
 
 ---
 
+## Architectural Notes
+
+<!-- Key design constraints or invariants that span phases.
+     If none apply, write exactly: "This plan introduces no new architectural constraints."
+     Silent omission is not acceptable (write-plan-checklist.md gates this section). -->
+
+---
+
 ## Traceability
 
 | Goal / requirement | Phase(s) | Key tasks | Verification |

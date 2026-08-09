@@ -17,12 +17,22 @@ the recurrence loop that currently requires manual escalation.
 ## Invocation
 
 ```text
-/session-refine [<session brief>]
+/session-refine [<session brief>] [--transcript <path>]
+                [--session-id <uuid>] [--most-recent]
 ```
 
 - `<session brief>` — optional free-text summary of friction, corrections, and
   recurring patterns noticed this session. If omitted, the synthesis agent works
   from the persistent record alone.
+- `--transcript <path>` — path to the session's JSONL transcript file. Passed to
+  `session-context-growth.sh` in Step 1. If omitted, the script auto-detects the
+  current session.
+- `--session-id <uuid>` — resolve `<uuid>.jsonl` from the Claude project directories
+  and use it as the transcript for `session-context-growth.sh`. Mutually exclusive
+  with `--transcript` and `--most-recent`.
+- `--most-recent` — select the most recently modified session file that is **not**
+  the current session. Use this when opening a fresh context to refine the session
+  you just finished. Mutually exclusive with `--transcript` and `--session-id`.
 
 ---
 

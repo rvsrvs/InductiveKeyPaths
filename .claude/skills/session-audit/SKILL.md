@@ -23,10 +23,20 @@ Execution runs in the `session-audit` workflow: six gather agents run concurrent
 
 ```text
 /session-audit [--since <tag-or-sha>] [--transcript <path>]
+               [--session-id <uuid>] [--most-recent]
 ```
 
 - `--since <ref>` — scope the git log to this ref (default: branch divergence from `origin/master`).
 - `--transcript <path>` — path to the current session's JSONL transcript file. Enables permission gap analysis and per-script timing data. Visible in the system context as the session's `.jsonl` file under the project's config directory.
+- `--session-id <uuid>` — resolve `<uuid>.jsonl` from the Claude project directories (Xcode first, then CLI) and use it as the transcript. Mutually exclusive with `--transcript` and `--most-recent`.
+- `--most-recent` — select the most recently modified session file that is **not** the current session. Use this when opening a fresh context to audit the session you just finished — auto-detection would otherwise point to the new (nearly empty) session. Mutually exclusive with `--transcript` and `--session-id`.
+
+To list available sessions (newest-first with UUID prefix, timestamp, and title):
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-context-growth.sh" --list
+```
 
 ## Pre-flight — verify the worktree branch
 
