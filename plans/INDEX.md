@@ -72,3 +72,4 @@
 | [2026-08-06-session-refine-skill](2026-08-06-session-refine-skill.md) | session-refine skill | — (pending) | in-progress | — |
 | [2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer](2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.md) | skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer | — (pending) | in-progress | — |
 | [2026-08-07-subagent-session-audit](2026-08-07-subagent-session-audit.md) | Subagent Session Audit | — (pending) | in-progress | — |
+| [2026-08-09-issue-triage-persistence-design](2026-08-09-issue-triage-persistence-design.md) | Issue Triage Persistence + Dedup Design | — (pending) | in-progress | — |
