@@ -307,9 +307,13 @@ timestamps are not sidechain-gated in practice — apply anyway).
 **Pipeline:**
 
 ```bash
-# Extract all timestamps, sort, take first and last
-FIRST=$(jq -r 'select(.timestamp != null) | .timestamp' "$file" | sort | head -1)
-LAST=$( jq -r 'select(.timestamp != null) | .timestamp' "$file" | sort | tail -1)
+# Extract all timestamps in one jq pass, sort, then head/tail for first/last.
+# (Note: the implementation uses a single jq | sort pass rather than two separate
+# jq invocations — same result, avoids re-reading the file for LAST.)
+ts_sorted=$(jq -r "select(($sc_filter) and .timestamp != null) | .timestamp" \
+    "$file" | sort || true)
+ts_first=$(printf '%s\n' "$ts_sorted" | head -1)
+ts_last=$( printf '%s\n' "$ts_sorted" | tail -1)
 ```
 
 Compute duration: convert ISO 8601 → epoch seconds using `date -j -f '%Y-%m-%dT%H:%M:%S' -u`,
@@ -551,36 +555,26 @@ own perspective) and accumulate results.
 **Output:**
 
 ```text
-=== SUBAGENT SUMMARY ===
-Inline sidechain blocks : 3
-  Main chain tokens     : 120k  (input+cache: 95k, output: 25k)
-  Sidechain total tokens: 45k   (ratio: 0.38 subagent tokens per main-chain token)
-  Turns / tool calls in sidechains: 16 turns, 24 tool calls
-
-  | Block | Input+Cache | Output | Turns | Tool Calls |
-  |-------|-------------|--------|-------|------------|
-  |     1 |        22k  |    4k  |     8 |         12 |
-  |     2 |        14k  |    3k  |     5 |          8 |
-  |     3 |         9k  |    2k  |     3 |          4 |
-
-Workflow session files (last Nm): 6
-  Workflow total tokens : 380k  (ratio: 3.17 workflow tokens per main-chain token)
-  Turns / tool calls    : 42 turns, 67 tool calls (invisible to main context)
-
-  | File (truncated)              | Input+Cache | Output | Turns | Tool Calls |
-  |-------------------------------|-------------|--------|-------|------------|
-  | cab37744…jsonl                |        95k  |   18k  |    12 |         22 |
-  | 616d7667…jsonl                |        72k  |   14k  |     8 |         15 |
-  | ...                           |             |        |       |            |
-
-VERDICT: workflow agents consumed 3.2× main-chain tokens — review heaviest agents above.
+--- SUBAGENT SUMMARY ---
+| Block | Tokens | Turns | ToolCalls |
+|-------|--------|-------|-----------|
+|     1 |   2150 |     2 |         3 |
+|     2 |    900 |     1 |         0 |
+| TOTAL |   3050 |     3 |         3 |
+Main-chain tokens  : 4400
+Subagent tokens    : 3050
+Ratio              : 0.69
+VERDICT            : OK
 ```
+
+Note: columns are combined (input+cache+output) tokens per block, not split. The TOTAL row
+gives cross-block sums. Ratio = subagent_tokens / main_chain_tokens (two decimal places).
 
 **Verdict thresholds:**
 
-- Ratio ≥ 5.0 → `DANGER: subagent token burn is disproportionate`
-- Ratio ≥ 2.0 → `WARN: subagent tokens exceed main chain`
-- Ratio < 2.0 → `OK`
+- Ratio ≥ 5.0 → `VERDICT            : DANGER`
+- Ratio ≥ 2.0 → `VERDICT            : WARN`
+- Ratio < 2.0 → `VERDICT            : OK`
 
 If `--sidechains` is not set and no `--since-minutes` value is provided, emit a one-liner:
 `(subagent summary requires --sidechains and/or --since-minutes)`.

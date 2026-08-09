@@ -5,7 +5,7 @@ export const meta = {
   phases: [
     { title: 'Discover', detail: 'read plan-file checklist + phase list to find remaining phases' },
     { title: 'Implement', detail: 'phase-implement subagent for each phase' },
-    { title: 'Review', detail: 'phase-review subagent verifies each commit' },
+    { title: 'Review', detail: 'commit-verify + file-type review gates (script-review/workflow-review) + phase-review subagent' },
   ],
 }
 
@@ -42,6 +42,15 @@ const PHASES_SCHEMA = {
     },
   },
   required: ['phases'],
+}
+
+const FILE_TYPE_REVIEW_SCHEMA = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', enum: ['PASS', 'FAIL'] },
+    reason: { type: 'string' },
+  },
+  required: ['verdict'],
 }
 
 const COMMIT_VERIFY_SCHEMA = {
@@ -320,6 +329,34 @@ for (const p of remaining) {
       description: `phase-implement agent completed but no "Phase ${p.id}" commit landed on a clean tree. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'commit check failed'}.`,
       file: `plans/${planFile}`,
       evidence: `${verify?.reason ?? 'commit-verify returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
+    }], handoff)
+  }
+
+  // ── File-type review gates (c504053) ──────────────────────────────────
+  // Mirror git-commit Steps 6 and 8: if the phase commit touched
+  // .claude/scripts/*.sh or .claude/workflows/*.js, run the corresponding
+  // reviews before phase-review. Fires even when the impl agent skipped
+  // them — the workflow is the backstop.
+  const ftReview = await agent(
+    `Determine whether the latest commit (HEAD) touched any files matching:\n` +
+    `  a) .claude/scripts/*.sh or .claude/skills/*/scripts/*.sh\n` +
+    `  b) .claude/workflows/*.js\n` +
+    `Run: git show --name-only HEAD --format=''\n` +
+    `For each category present:\n` +
+    `  a) Invoke /script-review on the .sh files\n` +
+    `  b) Invoke /workflow-review on the .js files\n` +
+    `If no files match either category, return verdict=PASS, reason="no script or workflow files in commit".\n` +
+    `Return verdict=PASS if all reviews pass (or no relevant files). Return verdict=FAIL with reason listing each blocking finding if any review has Must-fix findings.`,
+    { schema: FILE_TYPE_REVIEW_SCHEMA, label: `file-type-review:${p.id}`, phase: 'Review' }
+  )
+  if (ftReview && ftReview.verdict === 'FAIL') {
+    log(`Phase ${p.id}: file-type-review FAIL — ${ftReview.reason}`)
+    return await stopWithTriage(p.id, [{
+      category: 'completeness',
+      severity: 'blocking',
+      description: `script-review or workflow-review failed for Phase ${p.id}: ${ftReview.reason ?? 'see findings'}`,
+      file: `plans/${planFile}`,
+      evidence: ftReview.reason ?? 'file-type-review returned FAIL',
     }], handoff)
   }
 
