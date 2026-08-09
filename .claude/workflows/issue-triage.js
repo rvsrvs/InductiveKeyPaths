@@ -240,7 +240,7 @@ Return the component name as "Targeted" and each bug with id, title, priority (P
 /opt/homebrew/bin/bash "${mode2Root}/.claude/scripts/plan-bug-set-priority.sh" "${bug.id}" "${bug.priority}"
 
 If it exits with code 0, report: "ok". If it fails, report the error message from stderr. Do not retry.`,
-        { label: `set-priority-mode2:${bug.id}`, phase: 'Write Labels', schema: { type: 'string' } }
+        { label: `set-priority-mode2:${bug.id}`, phase: 'Write Labels' }
       )
       const outcome = setPriorityResult ? String(setPriorityResult).trim().toLowerCase() : ''
       if (outcome === 'ok' || outcome.startsWith('ok')) {
@@ -452,7 +452,7 @@ if (root) {
 2. /opt/homebrew/bin/bash "${root}/.claude/scripts/triage-cache-write.sh" "${bug.id}" "${bug.priority}"
 
 If both exit with code 0, report: "ok". If either fails, report the error message from stderr. Do not retry.`,
-        { label: `set-priority:${bug.id}`, phase: 'Write Labels', schema: { type: 'string' } }
+        { label: `set-priority:${bug.id}`, phase: 'Write Labels' }
       )
       const outcome = setPriorityResult ? String(setPriorityResult).trim().toLowerCase() : ''
       if (outcome === 'ok' || outcome.startsWith('ok')) {
