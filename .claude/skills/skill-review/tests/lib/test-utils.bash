@@ -86,6 +86,18 @@ agent_determinism_hints() {
 }
 
 # ---------------------------------------------------------------------------
+# numbered_list_maxrun <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# NUMBERED_LIST_MAXRUN integer.
+# ---------------------------------------------------------------------------
+numbered_list_maxrun() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^NUMBERED_LIST_MAXRUN=//p'
+}
+
+# ---------------------------------------------------------------------------
 # decision_field <fixture-name> <KEY>
 #
 # Runs decision-signals.sh against an installed fixture and prints just the

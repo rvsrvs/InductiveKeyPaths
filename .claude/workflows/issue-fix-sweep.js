@@ -1,6 +1,6 @@
 export const meta = {
   name: 'issue-fix-sweep',
-  description: 'Triage all open bugs then fix or close them serially — highest priority first',
+  description: 'Triage all open bugs then fix or close them serially — highest priority first. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report without attempting fixes.',
   whenToUse: 'For unattended nightly sweeps. Enumerates all open kind:bug entries, classifies them P0→P3, then attempts to fix or close each one serially in priority order.',
   phases: [
     { title: 'Triage', detail: 'enumerate + classify open bugs into P0-P3 priority order' },

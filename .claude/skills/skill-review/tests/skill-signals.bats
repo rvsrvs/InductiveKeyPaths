@@ -57,6 +57,25 @@ teardown() { teardown_fixture; }
 # AGENT_DETERMINISM_HINTS
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# NUMBERED_LIST_MAXRUN
+# ---------------------------------------------------------------------------
+
+@test "regression marker: plan-brainstorm NUMBERED_LIST_MAXRUN=8 (checklist in references/process.md detected)" {
+    # The 8-item process checklist was extracted from plan-brainstorm/SKILL.md body
+    # to references/process.md.  This test confirms the signal still fires (= 8)
+    # after extraction — verifying that the references/ scan path works.
+    # To fix: shorten the checklist or split into shorter sub-lists.
+    REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
+    run "$BREW_BASH" -c "cd '$REPO' && "$BREW_BASH" .claude/skills/skill-review/scripts/skill-signals.sh plan-brainstorm"
+    [ "$status" -eq 0 ]
+    printf '%s\n' "$output" | grep -q '^NUMBERED_LIST_MAXRUN=8$'
+}
+
+# ---------------------------------------------------------------------------
+# AGENT_DETERMINISM_HINTS
+# ---------------------------------------------------------------------------
+
 @test "AGENT_DETERMINISM_HINTS positive: deterministic dispatch language fires (>= 1)" {
     install_fixture "det-positive"
     run agent_determinism_hints "det-positive"
