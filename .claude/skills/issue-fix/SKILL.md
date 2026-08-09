@@ -21,11 +21,11 @@ Implemented by the `issue-fix` workflow (`.claude/workflows/issue-fix.js`).
 
 ## Invocation
 
-Invoke the `issue-fix` workflow via the Workflow tool, passing `{ bugId: "<id>" }` as args:
+Invoke the `issue-fix` workflow via the Workflow tool with `args: { bugId: "<id>" }`.
 
-```text
-Workflow({ name: 'issue-fix', args: { bugId: '<id>' } })
-```
+| Argument | Type | Description |
+|---|---|---|
+| `bugId` | string | The git-bug ID of the `kind:bug` entry to assess |
 
 The workflow returns:
 
@@ -50,19 +50,7 @@ The workflow returns:
 
 ## Fix Protocol
 
-When the decision is `fix`, the workflow:
-
-1. Locates the defect location using `XcodeGrep` / `XcodeRead`.
-2. Applies the minimal change addressing the root cause — no unrelated cleanup.
-3. Writes a new `@Test` (Swift Testing, `import Testing`) or updates an existing test
-   that reproduces the bug and verifies the fix. If a unit test genuinely cannot be
-   written, the summary must explain why.
-4. Builds via `BuildProject`. Zero warnings — the project treats warnings as errors.
-5. Runs `RunAllTests`. All tests must pass.
-6. Commits via the `git-commit` skill (invoked with the Skill tool inside the workflow
-   subagent to preserve all pre-flight gates).
-
-A fix is `success: true` only when the build and all tests pass and a commit is recorded.
+See `references/fix-protocol.md` — the workflow executes these phases internally.
 
 ---
 

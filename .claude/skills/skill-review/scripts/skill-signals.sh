@@ -185,6 +185,19 @@ scriptability_run=$(printf '%s\n' "$body" | awk '
     END { flush(); if (run > best) best = run; print best + 0 }')
 echo "SCRIPTABILITY_RUN=$scriptability_run"
 
+# --- Numbered-list run -------------------------------------------------------
+# Counts the maximum number of ordered-list items (lines starting ^[0-9]+\. )
+# in any single section between headings, outside code fences.
+# Three or more items in one section is the first-class complexity smell:
+# inspect for workflow-promote (agent steps) or script-extract (CLI steps).
+numbered_list_maxrun=$(printf '%s\n' "$body" | awk '
+    /^#{1,6} / { if (count > best) best = count; count = 0; incode = 0; next }
+    /^```/     { incode = !incode; next }
+    incode     { next }
+    /^[0-9]+\. / { count++ }
+    END        { if (count > best) best = count; print best + 0 }')
+echo "NUMBERED_LIST_MAXRUN=$numbered_list_maxrun"
+
 # --- Workflow shape (graphy-ness) ------------------------------------------
 agent_hits=$(printf '%s\n' "$body" | grep -ciE 'agent tool|dispatch|sub-?agent|fresh-context agent' || true)
 echo "AGENT_DISPATCH_HITS=$agent_hits"

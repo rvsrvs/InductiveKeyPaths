@@ -52,9 +52,10 @@ and recording protocol.
 
 ## Triage Phase
 
-The sweep performs an inline triage using the same `plan-bug-enumerate.sh` → classify
-pipeline as `/issue-triage`. Unlike `/issue-triage`, it retains the structured classified
-list (instead of formatting a Markdown report) so it can iterate over bugs in priority order.
+Before fix attempts begin, the sweep enumerates all open `kind:bug` entries and classifies
+them by severity (P0–P3). Bugs are processed in priority order within the workflow; no
+Markdown report is produced at this stage. See `/issue-triage` for the standalone reporting
+equivalent.
 
 ---
 
@@ -66,4 +67,5 @@ list (instead of formatting a Markdown report) so it can iterate over bugs in pr
 
 ---
 
-`assets/graph.mmd` · `assets/graph.md` · `assets/graph.png` — invocation graph.
+`assets/graph-direct.mmd` · `assets/graph-direct.png` — first-degree invocation graph (this skill and its direct callees).
+`assets/graph.mmd` · `assets/graph.md` · `assets/graph.png` — full transitive invocation graph (auto-generated).
