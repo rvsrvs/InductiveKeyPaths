@@ -40,6 +40,7 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 | `session-refine` | `session-refine.js` | `session-refine.rhai` | `sessionBrief` (optional free text) |
 | `wiki-audit` | `wiki-audit.js` | `wiki-audit.rhai` | `vault` (default `"."`) |
 | `workflow-create` | `workflow-create.js` | `workflow-create.rhai` | `intent` (required), `wrap` (optional bool) |
+| `issue-fix-sweep` | `issue-fix-sweep.js` | `issue-fix-sweep.rhai` | (none — called by /issue-fix-sweep skill; returns `bugs[]` sorted P0→P3 + `totalCount`) |
 
 ## Skill-facing status shapes
 
