@@ -114,8 +114,8 @@ if (!grouped || grouped.groups.length === 0) {
   return { bugs: [], totalCount }
 }
 
-if (grouped.groups.length >= MAX_GROUPS) {
-  log('group cap hit — ' + grouped.groups.length + '/' + MAX_GROUPS + ' groups; some components were merged')
+if (grouped.groups.length === MAX_GROUPS) {
+  log('group count at cap (' + MAX_GROUPS + ') — some components may have been merged')
 }
 
 const bugMap = {}

@@ -277,7 +277,7 @@ for (const p of remaining) {
   )
   if (!impl) {
     log(`Phase ${p.id}: implement agent returned no result — stopping`)
-    return { status: 'AGENT_ERROR', phase: p.id, stage: 'implement' }
+    return await stopWithTriage(p.id, [{ category: 'completeness', severity: 'blocking', description: 'implement agent returned no result (agent crash or timeout)', file: `plans/${planFile}`, evidence: 'impl agent returned null' }], '(no handoff — implement agent returned null)')
   }
 
   // Capture the phase agent's final handoff message (the free-form return text
