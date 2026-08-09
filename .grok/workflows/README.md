@@ -27,7 +27,7 @@ Copy into each skill that launches a named workflow:
 
 4. **Missing file for host:** fail-closed with the expected path; do not emulate with ad-hoc subagents when a port exists.
 
-Detect helper: `.claude/scripts/detect-agent-harness.sh` (prints `HARNESS=…` or `--print` token).
+Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` prints `HARNESS=<token>`; with `--print` prints only the bare token.
 
 ## Named workflows and args
 
