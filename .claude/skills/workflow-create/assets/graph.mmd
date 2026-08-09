@@ -1,9 +1,9 @@
 flowchart LR
     workflow-create["Workflow Create"]:::orch
     workflow-promote["Workflow Promote"]:::orch
-    workflow-review["Workflow Review"]:::orch
     script-extract["Script Extract"]:::orch
     skill-review["Skill Review"]:::orch
+    workflow-review["Workflow Review"]:::orch
     script-review["Script Review"]:::review
     code-review["Code Review"]:::review
     route-verify["Route Verify"]:::review
@@ -29,7 +29,6 @@ flowchart LR
     skill-review --> script-extract
     skill-review --> workflow-promote
     workflow-create --> workflow-promote
-    workflow-create --> workflow-review
     workflow-promote --> script-extract
     workflow-promote --> skill-review
     workflow-promote --> workflow-create

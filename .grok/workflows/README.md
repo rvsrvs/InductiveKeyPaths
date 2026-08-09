@@ -39,6 +39,7 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` (prints `HARNESS=…` o
 | `session-audit` | `session-audit.js` | `session-audit.rhai` | `since` (optional date/ref), `transcript` (optional JSONL path) |
 | `session-refine` | `session-refine.js` | `session-refine.rhai` | `sessionBrief` (optional free text) |
 | `wiki-audit` | `wiki-audit.js` | `wiki-audit.rhai` | `vault` (default `"."`) |
+| `workflow-create` | `workflow-create.js` | `workflow-create.rhai` | `intent` (required), `wrap` (optional bool) |
 
 ## Skill-facing status shapes
 
@@ -70,6 +71,13 @@ On `PROPOSALS_READY`: `persistentRecord` (string), `proposals[]` (`op`, `target`
 ### wiki-audit
 
 Report-only aggregate: per-page verdicts + structural synthesis. **Never** writes or deletes vault pages.
+
+### workflow-create
+
+`status`: `COMPLETE` | `NOT_WORKFLOW_SHAPED` | `REVIEW_FAILED` | `AGENT_ERROR`  
+On `COMPLETE`: `scriptPath`, optional `skillPath` (when `wrap` was true)  
+On `NOT_WORKFLOW_SHAPED`: `reason`  
+On `REVIEW_FAILED`: `findings[]`
 
 ## Parity checklist (every port phase)
 
