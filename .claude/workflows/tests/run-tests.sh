@@ -89,11 +89,11 @@ if [[ "$stopped_literals" -ne 1 ]]; then
 	echo "FAIL: expected exactly one status:'STOPPED' literal (inside stopWithTriage); found $stopped_literals — a STOP path bypasses the triage helper" >&2
 	exit 1
 fi
-# Every phase-loop STOP is a call to the triage helper: assert at least the two
-# known STOP sites (commit-verify failure, review FAIL) route through it.
+# Every phase-loop STOP is a call to the triage helper: assert at least the three
+# known STOP sites (commit-verify failure, file-type-review FAIL, review FAIL) route through it.
 triage_calls="$(grep -c 'return await stopWithTriage(' "$PI" || true)"
-if [[ "$triage_calls" -lt 2 ]]; then
-	echo "FAIL: expected the two phase-loop STOP sites to route through stopWithTriage; found $triage_calls" >&2
+if [[ "$triage_calls" -lt 3 ]]; then
+	echo "FAIL: expected the three phase-loop STOP sites to route through stopWithTriage; found $triage_calls" >&2
 	exit 1
 fi
 # Clean completion must NOT triage: the COMPLETE return object carries no triage.
@@ -185,7 +185,7 @@ SA="$REPO/.claude/workflows/session-audit.js"
 
 echo "== session-audit.js sqEscape contracts (f0d3246d) =="
 
-# Contract 5 (f0d3246d): session-audit.js must declare the sqEscape helper with
+# Contract 6 (f0d3246d): session-audit.js must declare the sqEscape helper with
 # the correct replace idiom and must thread it through the three flag-construction
 # lines (sinceFlag, transcriptFlag, sessionIdFlag). Without it, any embedded
 # single quote in those argument values breaks the surrounding single-quoted

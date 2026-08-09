@@ -58,6 +58,7 @@ let synth_schema = #{
 let plan_file = if args == () { () } else { args.planFile };
 let plan = if args == () { () } else { args.plan };
 if plan_file == () || plan_file == "" {
+    log("plan-review: planFile argument is absent — halting");
     complete(#{ status: "DISCOVER_ERROR", verdict: "Needs revision", findings: [], designConcerns: [], plan: plan });
 }
 

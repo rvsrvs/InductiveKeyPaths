@@ -49,11 +49,17 @@ Report the agent's verdict to the user.
 
 ---
 
-## When to invoke
+## When to invoke — hard triggers
 
-- After writing or modifying Swift source files (Step 5b in CLAUDE.md)
-- Before creating a PR
-- When the user asks for "low effort" review
+These are **mandatory, non-optional** invocations:
+
+- **After writing or modifying any Swift source file** — invoke before marking a phase complete
+  (Step 8 of `phase-implement` post-flight; must not be skipped even when changes seem trivial)
+- **Before creating a PR** — always at full effort
+
+Soft trigger (invoke when explicitly requested):
+
+- When the user asks for a "low effort" or "full" review on demand
 
 ## Effort levels
 

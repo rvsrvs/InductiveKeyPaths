@@ -36,7 +36,7 @@ FIX:  func register() async -> Void
 Every `RULE:` line must begin with a bracketed file+section citation in the form
 `[<path-relative-to-.claude/> §<section-heading>]`. A finding without a citation is malformed.
 
-- When the violation comes from `Evolution.md` (migration constraints), cite the relevant epoch heading, e.g. `[Evolution.md §Protocol Stack Removal]`.
+- When the violation comes from `Evolution.md` (migration constraints), cite the matching epoch heading, e.g. `[Evolution.md §Protocol Stack Removal]`.
 - When the violation comes from `CLAUDE.md` directly, cite `[CLAUDE.md §<heading>]`.
 
 If no violations: "No violations found."

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'session-audit',
-  description: 'When a session is winding down and you want to surface missed skill invocations, script gaps, permission prompts signaling candidate scripts, or language-policy violations in files generated this session.',
-  whenToUse: 'Parallel session-signal gather, then synthesis into prioritized gap findings.',
+  description: 'Parallel session-signal gather, then synthesis into prioritized gap findings.',
+  whenToUse: 'When a session is winding down and you want to surface missed skill invocations, script gaps, permission prompts signaling candidate scripts, or language-policy violations in files generated this session.',
   phases: [
     { title: 'Gather', detail: 'parallel: context growth, permission gaps, subagent audit, inventory, language compliance, LLM-as-script detection' },
     { title: 'Analyze', detail: 'synthesis agent produces structured gap findings from all gathered signals' },
