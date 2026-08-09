@@ -181,6 +181,7 @@ if [[ -z "$synth_log_line" || -z "$synth_if_line" || "$synth_log_line" -le "$syn
 fi
 echo "ok: synth null-fallback path calls log() before returning (0ccacdbe site b)"
 
+
 SA="$REPO/.claude/workflows/session-audit.js"
 
 echo "== session-audit.js sqEscape contracts (f0d3246d) =="
@@ -204,7 +205,6 @@ for raw_var in 'since' 'transcript' 'sessionId'; do
 	fi
 done
 echo "ok: sqEscape helper present with correct replace idiom; all three flag lines thread it (f0d3246d)"
-
 
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
