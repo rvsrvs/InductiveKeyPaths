@@ -225,7 +225,7 @@ Return the component name as "Targeted" and each bug with id, title, priority (P
 
   const mode2RepoRoot = await agent(
     'Run the command: git rev-parse --show-toplevel\nReturn the single line of output as a plain string.',
-    { label: 'get-repo-root-mode2', phase: 'Write Labels', schema: { type: 'string' } }
+    { label: 'get-repo-root-mode2', phase: 'Write Labels' }
   )
   const mode2Root = mode2RepoRoot ? String(mode2RepoRoot).trim() : ''
 
@@ -240,7 +240,7 @@ Return the component name as "Targeted" and each bug with id, title, priority (P
 /opt/homebrew/bin/bash "${mode2Root}/.claude/scripts/plan-bug-set-priority.sh" "${bug.id}" "${bug.priority}"
 
 If it exits with code 0, report: "ok". If it fails, report the error message from stderr. Do not retry.`,
-        { label: `set-priority-mode2:${bug.id}`, phase: 'Write Labels', schema: { type: 'string' } }
+        { label: `set-priority-mode2:${bug.id}`, phase: 'Write Labels' }
       )
       const outcome = setPriorityResult ? String(setPriorityResult).trim().toLowerCase() : ''
       if (outcome === 'ok' || outcome.startsWith('ok')) {
@@ -413,8 +413,8 @@ Return the component name and each bug with id, title, priority (P0/P1/P2/P3), a
   },
   // Stage 2: format to Markdown table immediately (pure JS, no LLM).
   // prevResult is the classified group from stage 1; originalItem is the original group.
-  (classified) => {
-    if (!classified) return Promise.resolve(null)
+  (classified, group) => {
+    if (!classified) { log(`classify-format:${group.component} — stage 1 returned null; skipping format`); return Promise.resolve(null) }
     const table = buildGroupTable(classified.component, classified.classified)
     const topPriority = classified.classified.reduce(
       (best, b) => Math.min(best, pOrd[b.priority] ?? 4), 4
@@ -437,7 +437,7 @@ const formatted = pipelineResults.filter(Boolean)
 // Collect all classified bugs across all groups for label writing.
 const repoRoot = await agent(
   'Run the command: git rev-parse --show-toplevel\nReturn the single line of output as a plain string.',
-  { label: 'get-repo-root', phase: 'Write Labels', schema: { type: 'string' } }
+  { label: 'get-repo-root', phase: 'Write Labels' }
 )
 const root = repoRoot ? String(repoRoot).trim() : ''
 
@@ -452,7 +452,7 @@ if (root) {
 2. /opt/homebrew/bin/bash "${root}/.claude/scripts/triage-cache-write.sh" "${bug.id}" "${bug.priority}"
 
 If both exit with code 0, report: "ok". If either fails, report the error message from stderr. Do not retry.`,
-        { label: `set-priority:${bug.id}`, phase: 'Write Labels', schema: { type: 'string' } }
+        { label: `set-priority:${bug.id}`, phase: 'Write Labels' }
       )
       const outcome = setPriorityResult ? String(setPriorityResult).trim().toLowerCase() : ''
       if (outcome === 'ok' || outcome.startsWith('ok')) {
