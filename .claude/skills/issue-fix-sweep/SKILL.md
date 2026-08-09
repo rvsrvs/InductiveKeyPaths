@@ -39,6 +39,14 @@ instantly (no LLM calls). Running it before a sweep costs nothing on a pre-triag
 
 ---
 
+## Arguments
+
+| Argument | Values | Default | Description |
+|---|---|---|---|
+| `--priority` | `P0` `P1` `P2` `P3` | (all tiers) | Limit the sweep to one priority tier. Use when running parallel sweeps on separate worktrees (e.g. P1 on slot2, P2 on slot3). |
+
+---
+
 ## Invocation
 
 The sweep runs in two steps driven from the conversation:
@@ -48,7 +56,11 @@ The sweep runs in two steps driven from the conversation:
 Call the `issue-fix-sweep` workflow to get a priority-sorted bug list:
 
 ```text
+# All tiers (default)
 Workflow({ name: 'issue-fix-sweep' })
+
+# Single tier (e.g. P2 only)
+Workflow({ name: 'issue-fix-sweep', args: { priority: 'P2' } })
 ```
 
 Wait for the completion notification. The workflow **Prepare** phase:

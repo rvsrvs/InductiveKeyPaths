@@ -1,10 +1,10 @@
 export const meta = {
   name: 'issue-fix-sweep',
-  description: 'Prepare all open bugs (reading persisted priority:P* labels) then fix or close them serially — highest priority first. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report without attempting fixes.',
-  whenToUse: 'For unattended nightly sweeps. Reads persisted priority:P* labels from all open kind:bug entries, warns about untagged bugs, sorts tagged bugs P0→P3, then attempts to fix or close each one serially in priority order.',
+  description: 'Prepare all open bugs (reading persisted priority:P* labels) then fix or close them serially — highest priority first. Optional args.priority (e.g. "P2") limits the sweep to one tier. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report without attempting fixes.',
+  whenToUse: 'For unattended nightly sweeps. Reads persisted priority:P* labels from all open kind:bug entries, warns about untagged bugs, sorts tagged bugs P0→P3, then attempts to fix or close each one serially in priority order. Pass args.priority to sweep only one tier (e.g. run P1 and P2 in parallel on separate worktrees).',
   phases: [
-    { title: 'Prepare', detail: 'enumerate open bugs; split by priority:P* label; warn on untagged; sort P0→P3' },
-    { title: 'Sweep',   detail: 'serial loop: issue-fix workflow per bug, P0 first' },
+    { title: 'Prepare', detail: 'enumerate open bugs; split by priority:P* label; warn on untagged; apply optional priority filter; sort' },
+    { title: 'Sweep',   detail: 'serial loop: issue-fix workflow per bug, highest priority first' },
     { title: 'Report',  detail: 'summarize outcomes: fixed, closed, failed' },
   ],
 }
@@ -97,11 +97,21 @@ taggedBugs.sort(function(a, b) {
          (pOrd[b.priority] !== undefined ? pOrd[b.priority] : 4)
 })
 
+// Optional single-tier filter: args.priority = "P0"|"P1"|"P2"|"P3"
+var priorityFilter = (args && args.priority) ? args.priority.toUpperCase() : null
+if (priorityFilter) {
+  taggedBugs = taggedBugs.filter(function(b) { return b.priority === priorityFilter })
+  log('Priority filter active: ' + priorityFilter + ' only — ' + taggedBugs.length + ' matching bug(s).')
+}
+
 if (taggedBugs.length === 0) {
-  log('No tagged bugs to sweep — all ' + totalCount + ' open bugs lack a priority:P* label.')
+  var noTagMsg = priorityFilter
+    ? 'No ' + priorityFilter + ' bugs to sweep.'
+    : 'No tagged bugs to sweep — all ' + totalCount + ' open bugs lack a priority:P* label.'
+  log(noTagMsg)
   return {
-    report: '## Issue Fix Sweep\n\nNo tagged `kind:bug` entries found.\n\n' +
-      (untaggedIds.length > 0
+    report: '## Issue Fix Sweep\n\n' + noTagMsg + '\n\n' +
+      (!priorityFilter && untaggedIds.length > 0
         ? 'Run `/issue-triage` for these untagged bugs: ' + untaggedIds.join(' ')
         : ''),
     totalCount,
@@ -109,7 +119,8 @@ if (taggedBugs.length === 0) {
   }
 }
 
-log('Prepare complete: ' + taggedBugs.length + ' tagged bugs sorted P0→P3. Starting serial sweep…')
+var sweepLabel = priorityFilter ? (taggedBugs.length + ' ' + priorityFilter + ' bugs') : (taggedBugs.length + ' tagged bugs sorted P0→P3')
+log('Prepare complete: ' + sweepLabel + '. Starting serial sweep…')
 
 // ─── Phase 2: Sweep ───────────────────────────────────────────────────────────
 //
