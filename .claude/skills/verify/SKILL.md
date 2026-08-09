@@ -88,7 +88,7 @@ Hard-stop message for condition 2: "Plan file plans/YYYY-MM-DD-kebab-title.md no
 
    For each Should-fix finding:
    - Apply the fix to the affected file(s).
-   - Re-invoke the affected standalone skill (e.g. `/code-review` or `/vision-consistency-review`) on the changed file to confirm the fix resolves the finding.
+   - Re-invoke the affected standalone skill (e.g. `/code-review` or `/vision-consistency-review`) on the changed file to confirm the fix resolves the finding. When the fix edits one or more `.md` files, also invoke `/markdown-review` on those files to verify prose quality.
    - If the re-invoke returns clean: mark the item resolved.
    - If the re-invoke returns a new violation: escalate to Must-fix and add to the blocking list.
 

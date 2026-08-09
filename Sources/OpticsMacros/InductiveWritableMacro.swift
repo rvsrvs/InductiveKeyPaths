@@ -1,3 +1,4 @@
+import GADTMacroPasses
 import InductiveKeyPathSyntax
 import SwiftDiagnostics
 import SwiftSyntax
@@ -6,11 +7,12 @@ import SwiftSyntaxMacros
 // MARK: - InductiveWritableMacro
 
 /// Backs the `#inductiveWritable` term-former — the read-write **lens** parallel to
-/// ``InductiveMacro``. It emits `InductiveWritableKeyPath.Leaf`/`Branch` constructors from a composed
-/// `WritableKeyPath` literal (D2). The term-former is a distinctly named macro rather than a
-/// `writable:` overload of `#inductive`: overloading a freestanding expression macro defeats Swift's
-/// type-directed re-expansion of the bare `#inductive(_:)` into `some InductiveKeyPathElement`
-/// contexts, so a separate name keeps the read-only form byte-for-byte unchanged.
+/// ``InductiveMacro``. It emits `InductiveWritableKeyPath.Leaf`/`Branch` constructors from a
+/// composed `WritableKeyPath` literal (D2). The term-former is a distinctly named macro rather
+/// than a `writable:` overload of `#inductive`: overloading a freestanding expression macro
+/// defeats Swift's type-directed re-expansion of the bare `#inductive(_:)` into
+/// `some InductiveKeyPathElement` contexts, so a separate name keeps the read-only form
+/// byte-for-byte unchanged.
 public struct InductiveWritableMacro: ExpressionMacro {
     public static func expansion(
         of node: some FreestandingMacroExpansionSyntax,
@@ -18,37 +20,47 @@ public struct InductiveWritableMacro: ExpressionMacro {
     ) throws -> ExprSyntax {
         let placeholder = ExprSyntax.fatalErrorPlaceholder
 
-        guard node.arguments.count == 1,
-              let kpExpr = node.arguments.first?.expression.as(KeyPathExprSyntax.self) else
-        {
-            context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-            return placeholder
-        }
-
-        guard let rootSyntax = kpExpr.root else {
-            context.diagnose(
-                Diagnostic(node: node, message: InductiveDiagnostic.requiresExplicitRootType, highlights: [])
-            )
-            return placeholder
-        }
-        let rootType = rootSyntax.trimmedDescription
-
-        var components: [String] = []
-        for comp in kpExpr.components {
-            guard let prop = comp.component.as(KeyPathPropertyComponentSyntax.self) else {
-                context.diagnose(Diagnostic(
-                    node: Syntax(comp),
-                    message: InductiveDiagnostic.unsupportedComponent(comp.component.trimmedDescription)
-                ))
-                return .fatalErrorPlaceholder
+        // I1 — key-path literal parsing (shared with #inductive)
+        let parsePass = KeyPathLiteralParsingPass()
+        let parseInput = KeyPathLiteralParsingInput(node: node)
+        let parseOutput: KeyPathLiteralParsingOutput
+        do {
+            parseOutput = try parsePass.run(parseInput)
+        } catch {
+            // `parsePass` uses throws(GADTPassError); `error` is statically GADTPassError here.
+            switch error {
+                case .missingArgument:
+                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
+                case let .unexpectedShape(_, detail) where detail.contains("explicit root type"):
+                    context.diagnose(
+                        Diagnostic(node: node, message: InductiveDiagnostic.requiresExplicitRootType, highlights: [])
+                    )
+                case let .unexpectedShape(_, detail):
+                    let raw = detail.hasPrefix("unsupported component '")
+                        ? String(detail.dropFirst("unsupported component '".count).dropLast())
+                        : detail
+                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.unsupportedComponent(raw)))
+                case .wrongAttachmentKind:
+                    // KeyPathLiteralParsingPass never throws wrongAttachmentKind;
+                    // present for exhaustiveness only.
+                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
             }
-            components.append(prop.declName.baseName.text)
-        }
-        guard !components.isEmpty else {
-            context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-            return .fatalErrorPlaceholder
+            return placeholder
         }
 
-        return ExprSyntax(inductiveKeyPath: rootType, components: components, namespace: "InductiveWritableKeyPath")
+        // I2 — GADT spine expression build with the writable namespace
+        let exprPass = InductiveKeyPathExprBuildPass()
+        let exprInput = InductiveKeyPathExprBuildInput(
+            rootType: parseOutput.rootType,
+            components: parseOutput.components,
+            namespace: "InductiveWritableKeyPath"
+        )
+        do {
+            let exprOutput = try exprPass.run(exprInput)
+            return exprOutput.expr
+        } catch {
+            // The parse pass already validated non-empty components; this branch is unreachable.
+            return placeholder
+        }
     }
 }

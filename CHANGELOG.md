@@ -1,5 +1,91 @@
 # Changelog
 
+## [Plan 2026-08-08-gadt-macro-decomposition — Phase 6] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-08-gadt-macro-decomposition (GADT Macro Decomposition).
+**Phase goal:** Create the plan-final commit on `wt/slot1` naming the plan label and release kind; no annotated tag on this branch (assigned at land).
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 6 entry added; plan-final commit closes the GADT Macro Decomposition plan series.
+
+### Build
+
+- Clean build ✓ — no Swift or documentation changes; documentation-only CHANGELOG addition; working tree clean after commit; no annotated tag created on `wt/slot1`.
+
+---
+
+## [Plan 2026-08-08-gadt-macro-decomposition — Phase 5] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-08-gadt-macro-decomposition (GADT Macro Decomposition).
+**Phase goal:** Finalise documentation by updating `GeneralizedAlgebraicDataTypes.md` to reflect the pass-pipeline architecture, annotating the 2026-08-02 spec doc, adding a post-landing note, confirming DocC comments on all `GADTMacroPasses` types, running context-review, and adding the plan row to the Evolution-series overall-progress table.
+
+### Added
+
+- `GeneralizedAlgebraicDataTypes.md` — new Part IIb "The Macro Pass-Pipeline Architecture" (§2b.1–§2b.7): overview of the `GADTPass` protocol, the L1–L5 `@Lens` pipeline, the P1–P6 `@Prism` pipeline, the I1–I2 freestanding pipeline, the D1 protocol-based rationale, and the internal-target discipline note.
+- `CHANGELOG.md` — this Phase 5 entry; Evolution-series overall-progress table gains a row for this plan.
+
+### Changed
+
+- `docs/specs/2026-08-02-gadt-macro-completion-copyable-witness-peel-unification-design.md` — post-landing annotation added to the status block: records the `0.3.12` tag, the Approach C no-op outcome (peel conformances already present), and the connection to the `GADTMacroPasses` decomposition plan.
+
+### Build
+
+- Clean build ✓ — documentation-only phase; no Swift changes; `markdownlint-cli2` 0 issues on touched files; context-review verdict: minor drift (learnings.md 41 lines, 1 over 40-line target — no Must-fix); no stale CLAUDE.md skill references from this plan; all `GADTMacroPasses` public types carry DocC comments (added Phases 1–3).
+
+---
+
+## [Plan 2026-08-08-gadt-macro-decomposition — Phase 4] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-gadt-macro-decomposition (GADT Macro Decomposition).
+**Phase goal:** Unify the `isEqual(to:)` implementations across `InductiveKeyPath` (Lens) and `InductiveCasePath` (Prism) families so that both satisfy symmetry and reflexivity, and close bug a2b3229c.
+
+### Added
+
+- `Sources/InductiveKeyPath/InductiveKeyPath+Conformances.swift` — `isEqual<Other: InductiveKeyPathElement>(to:) -> Bool` implemented on `InductiveKeyPath.Leaf` and `InductiveKeyPath.Branch` using the same `guard let other = other as? Self` cast pattern as the Prism family, completing the cross-family symmetry contract.
+- `Tests/InductiveKeyPathTests/IsEqualLawTests.swift` — new law-verify test file with 15 cases asserting reflexivity (`a.isEqual(to: a) == true`) and symmetry (`a.isEqual(to: b) == b.isEqual(to: a)`) for both `InductiveKeyPath.Leaf`, `InductiveKeyPath.Branch`, `InductiveCasePath.Leaf`, and `InductiveCasePath.Branch`; all 395 tests pass.
+
+### Changed
+
+- `Sources/InductiveKeyPath/InductiveKeyPathElement.swift` — `KeyPathOperations` protocol gains the `isEqual<Other: InductiveKeyPathElement>(to:) -> Bool` requirement (mirroring `CasePathOperations`), with doc comment citing bug a2b3229c and explaining that the generic parameter avoids existential boxing.
+
+### Build
+
+- Clean build ✓ — `BuildProject` zero errors/warnings; 395/395 tests pass; `EmbeddedGADTSmoke` builds cleanly; bug a2b3229c closed in git-bug; `swiftformat` 1 file auto-reformatted (test whitespace only); `swiftlint` zero new violations (pre-existing `PartialOrderTests.swift` file-length warning in bug `3612bf24` is out of scope).
+
+---
+
+## [Plan 2026-08-08-gadt-macro-decomposition — Phase 3] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-gadt-macro-decomposition (GADT Macro Decomposition).
+**Phase goal:** Extract `@Prism` generation into named passes in `GADTMacroPasses` and formally resolve the conditional-extension constraint from bug 046f4a59 by settling D2 (static `PrismExtract` witness, peer macro, or conformance stubs).
+
+### Added
+
+- `Sources/GADTMacroPasses/PrismPasses.swift` — six new named `GADTPass` conformers: `PrismAttachmentValidationPass` (P1), `PrismCaseCollectionPass` (P2), `PrismCasePathableExtensionEmissionPass` (P3), `PrismHopEnumEmissionPass` (P4), `PrismCasePathStructEmissionPass` (P5), and `PrismExtractWitnessEmissionPass` (P6). Each pass has typed `*Input`/`*Output` structs and borrows its input per the `GADTPass` protocol.
+- `Tests/GADTMacroPassesTests/PrismPassTests.swift` — 22 per-pass unit tests (5 suites) asserting correct outputs for zero-, single-, and multi-payload cases; all pass.
+
+### Changed
+
+- `Sources/OpticsMacros/PrismAttachedMacro.swift` — both `ExtensionMacro` and `MemberMacro` expansions now delegate to the P1–P6 passes, replacing the inline monolithic logic. Behavior is source-identical to the prior expansion (MacroTesting snapshots unchanged).
+- `Package.swift` — `GADTMacroPasses` target gains `InductiveCasePathSyntax` dependency (required to construct `EnumDeclSyntax` and `StructDeclSyntax` in the Prism passes); `GADTMacroPassesTests` target gains the same dependency (required to construct `CaseInfo` values in tests). No external package additions.
+- `plans/2026-08-08-gadt-macro-decomposition.md` — Decision Log D2 settled: static `PrismExtract` witness chosen; peer macro approach blocked by macro limitation rules 3/10; Phase 3 checklist marked `[x]`.
+- `docs/specs/2026-08-08-gadt-macro-decomposition-architecture.md` — (implicitly updated via plan file: D2 outcome recorded).
+
+### Build
+
+- Clean build ✓ — `BuildProject` zero errors/warnings; 47/47 `GADTMacroPassesTests` pass; 4/4 `PrismMacroExpansionTests` (MacroTesting) pass; `swiftformat` no reformatted files; `swiftlint` zero new violations; bug 046f4a59 closed.
+
+---
+
 ## [Plan 2026-08-08-session-stats — Phase 7] — 2026-08-08
 
 ### Context
@@ -149,6 +235,72 @@
 ### Build
 
 - Clean build ✓ — script-only phase; no Swift changes; `shellcheck` zero warnings; `shfmt` clean; `markdownlint` zero issues; `node --check` clean.
+
+## [Plan 2026-08-08-gadt-macro-decomposition — Phase 2] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-gadt-macro-decomposition (GADT Macro Decomposition).
+**Phase goal:** Extract `@Lens`, `#inductive`, and `#inductiveWritable` expansion logic into named, independently-testable pass types in `GADTMacroPasses`; make `OpticsMacros` delegate to those passes; write per-pass unit tests.
+
+### Added
+
+- `Sources/GADTMacroPasses/LensAttachmentValidationPass.swift` — L1: validates `@Lens` is attached to a struct.
+- `Sources/GADTMacroPasses/LensArgumentParsingPass.swift` — L2: parses `keyPath:` and `readOnly:` arguments; extracts root type, components, and namespace.
+- `Sources/GADTMacroPasses/HopTypeDeclarationPass.swift` — L3: generates `public enum XxxHop {}` declarations; includes inline `upperCamelCasedHop` String extension.
+- `Sources/GADTMacroPasses/InductiveKeyPathExprBuildPass.swift` — L4/I2 (shared): builds the nested `InductiveKeyPath.Leaf`/`Branch` GADT spine expression; algorithm inlined from `InductiveKeyPathSyntax` to keep `GADTMacroPasses` depending only on `SwiftSyntax`.
+- `Sources/GADTMacroPasses/LensExtensionEmissionPass.swift` — L5: assembles `extension Foo: DependentTypes { … }` from hop decls + value expr.
+- `Sources/GADTMacroPasses/KeyPathLiteralParsingPass.swift` — I1: validates `#inductive(\Root.a.b)` / `#inductiveWritable(...)` — exactly one key-path literal arg with explicit root.
+- `Tests/GADTMacroPassesTests/LensPassTests.swift` — 25 per-pass unit tests (suites: `LensAttachmentValidationPassTests`, `LensArgumentParsingPassTests`, `HopTypeDeclarationPassTests`, `InductiveKeyPathExprBuildPassTests`, `KeyPathLiteralParsingPassTests`).
+
+### Changed
+
+- `Sources/GADTMacroPasses/GADTPass.swift` — added `GADTPassErrors` wrapper struct (satisfies `Result<Output, Failure: Error>` constraint); updated `GADTPassResult` typealias to `Result<Output, GADTPassErrors>`.
+- `Sources/OpticsMacros/LensAttachedMacro.swift` — now delegates to L1→L2→L3→L4→L5 passes; `diagnostic(from:node:)` maps `GADTPassError` to `LensAttachedDiagnostic`; `readOnly:` error targets the argument expression node for precise source-location arrows.
+- `Sources/OpticsMacros/InductiveMacro.swift` — delegates to `KeyPathLiteralParsingPass` (I1) + `InductiveKeyPathExprBuildPass` (I2, namespace `"InductiveKeyPath"`).
+- `Sources/OpticsMacros/InductiveWritableMacro.swift` — delegates to I1 + I2 (namespace `"InductiveWritableKeyPath"`).
+- `Package.swift` — added `"GADTMacroPasses"` to `OpticsMacros` dependencies; added `GADTMacroPassesTests` test target (depends on `GADTMacroPasses`, `SwiftSyntax`, `SwiftParser`).
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; 359/359 tests pass (MacroTesting snapshots unchanged — no re-recording needed); `swiftformat` formats 4 files; `swiftlint` reports only the pre-existing `PartialOrderTests.swift` file-length violation (out-of-scope, bug 3612bf2); `EmbeddedGADTSmoke` builds cleanly with no dependency on `GADTMacroPasses`.
+- Out-of-scope bug `55b01db` filed: `no-untyped-throws` violations in `OpticsMacros` expansion methods — pre-existing inherited API constraints from `SwiftSyntaxMacros` protocol requirements.
+
+---
+
+## [Plan 2026-08-08-gadt-macro-decomposition — Phase 1] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-gadt-macro-decomposition (GADT Macro Decomposition).
+**Phase goal:** Establish the pass pipeline architecture: write the design doc, settle D1 (pass API shape), add the `GADTMacroPasses` target to `Package.swift`, and verify `EmbeddedGADTSmoke` still builds.
+
+### Added
+
+- `docs/specs/2026-08-08-gadt-macro-decomposition-architecture.md` — pass inventory (G1–G14 for `@GADT`, L1–L5 for `@Lens`, P1–P6 for `@Prism`, I1–I2 for `#inductive`), pass boundary rationale, D1 decision (protocol-based `GADTPass`), and benchmark methodology.
+- `Sources/GADTMacroPasses/GADTPass.swift` — `GADTPass` protocol (with `Input`, `Output`, typed `throws(GADTPassError)` `run`), `GADTPassInput` and `GADTPassOutput` marker protocols, `GADTPassError` typed error enum, and `GADTPassResult` typealias. No existing logic moved.
+- `Package.swift` — `GADTMacroPasses` internal library target (depends only on SwiftSyntax; not in any library product; not in `EmbeddedGADTSmoke` dependency graph).
+
+### Build
+
+- Clean build ✓ — `BuildProject` reports zero errors and zero warnings; `swiftformat` and `swiftlint` report clean (pre-existing `PartialOrderTests.swift` file-length violation filed as bug 3612bf2, out-of-scope); `EmbeddedGADTSmoke` target has no dependency on `GADTMacroPasses` and builds cleanly.
+
+---
+
+## [Plan 2026-08-08-gadt-macro-decomposition — Phase 0] — 2026-08-08
+
+### Context
+
+**Plan series:** Plan 2026-08-08-gadt-macro-decomposition (GADT Macro Decomposition).
+**Phase goal:** Confirm the working tree is clean after 0.4.4 and commit any leftover files before Phase 1.
+
+### Changed
+
+- `plans/2026-08-08-gadt-macro-decomposition.md` — Phase 0 checklist items marked `[x]`.
+
+### Build
+
+- Working tree confirmed clean after prior plan (2026-08-08-zero-heap-prism-redesign); no leftover files found; no annotated release tag created.
 
 ---
 
@@ -8839,6 +8991,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-04-readme-as-project-hub` | assigned at land (patch) | README as Project Hub | Complete (Phases 0–8 done; awaiting land) |
 | Plan `2026-08-06-project-and-expert-skill-suite` | assigned at land (patch) | Project and Expert Skill Suite | In progress (Phases 0–11 complete; Phase 12 final commit pending) |
 | Plan `2026-08-07-zero-heap-string-layer-removal` | `0.4.2` | Zero-heap: remove the [String] layer and name: redundancy | ✓ Complete |
+| Plan `2026-08-08-gadt-macro-decomposition` | assigned at land (patch) | GADT Macro Decomposition | In progress (Phases 0–5 complete; Phase 6 final commit pending) |
 | Plan `2026-08-08-zero-heap-prism-redesign` | assigned at land (patch, 4b on 0.4.2 baseline) | Zero-heap prism redesign | In progress (Phases 0–6 complete; Phase 7 final commit pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
