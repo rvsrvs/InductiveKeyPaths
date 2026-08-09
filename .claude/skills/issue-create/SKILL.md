@@ -1,8 +1,6 @@
 ---
 name: issue-create
 description: This skill should be used when an agent needs to create a kind:bug or kind:plan entry in the git-bug store.
-version: 1.1.0
-date: 2026-08-05
 ---
 
 # Issue Create

@@ -1,8 +1,6 @@
 ---
 name: issue-triage
 description: This skill should be used when starting a session before plan selection, when a plan has just landed and follow-up bugs need identifying, or when asked to prioritize, categorize, or report on outstanding bugs.
-version: 1.1.0
-date: 2026-08-04
 ---
 
 # Issue Triage

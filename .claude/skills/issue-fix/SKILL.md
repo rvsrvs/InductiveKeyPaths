@@ -1,8 +1,6 @@
 ---
 name: issue-fix
 description: This skill should be used when asked to fix, diagnose, or close a specific bug entry in the git-bug store by its ID, or when an automated sweep delegates a single-bug fix task.
-version: 1.0.0
-date: 2026-08-08
 ---
 
 # Issue Fix
