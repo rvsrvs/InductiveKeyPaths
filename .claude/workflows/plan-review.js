@@ -79,6 +79,7 @@ const planFile = args.planFile
 const plan = args.plan
 
 if (!planFile) {
+  log('plan-review: planFile argument is absent — cannot locate plan; returning DISCOVER_ERROR')
   return { status: 'DISCOVER_ERROR', verdict: 'Needs revision', findings: [], designConcerns: [], plan }
 }
 
@@ -285,6 +286,7 @@ const synth = await agent(
 )
 
 if (!synth) {
+  log('plan-review: synthesize agent returned null — falling back to adjusted findings with heuristic verdict')
   const hasBlocking = adjusted.some((f) => f.priority === 'Must fix' || f.priority === 'Should fix')
   return {
     status: 'COMPLETE',
