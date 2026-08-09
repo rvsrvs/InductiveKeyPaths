@@ -92,7 +92,7 @@ const enumerated = await agent(
 
 if (!enumerated || enumerated.bugs.length === 0) {
   log('No open bugs found — nothing to sweep.')
-  return { report: '## Issue Fix Sweep\n\nNo open `kind:bug` entries found.', totalCount: 0, results: [] }
+  return { bugs: [], totalCount: 0 }
 }
 
 const totalCount = enumerated.bugs.length
@@ -111,7 +111,7 @@ const grouped = await agent(
 
 if (!grouped || grouped.groups.length === 0) {
   log('Grouping failed — aborting sweep.')
-  return { report: '## Issue Fix Sweep\n\nGrouping failed.', totalCount, results: [] }
+  return { bugs: [], totalCount }
 }
 
 if (grouped.groups.length >= MAX_GROUPS) {
