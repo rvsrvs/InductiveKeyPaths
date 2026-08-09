@@ -28,12 +28,19 @@ Effort level: [low or full — default is low for phase gates].
 
 ```text
 FILE: Sources/Foo.swift:42
-RULE: @escaping closure prohibited outside macro targets
+RULE: [skills/coding-standards/references/swift/core/01-QuickReference.md §Prohibited Constructs (Non-Macro Code)] @escaping closure prohibited outside macro targets
 CODE: func register(handler: @escaping () -> Void)
 FIX:  func register() async -> Void
 ```
 
+Every `RULE:` line must begin with a bracketed file+section citation in the form
+`[<path-relative-to-.claude/> §<section-heading>]`. A finding without a citation is malformed.
+
+- When the violation comes from `Evolution.md` (migration constraints), cite the relevant epoch heading, e.g. `[Evolution.md §Protocol Stack Removal]`.
+- When the violation comes from `CLAUDE.md` directly, cite `[CLAUDE.md §<heading>]`.
+
 If no violations: "No violations found."
+
 For findings in files NOT in the changed-file list, include them in an `OUT-OF-SCOPE:` section at the end.
 
 Do not propose architectural changes.

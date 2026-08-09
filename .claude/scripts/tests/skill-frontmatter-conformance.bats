@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Tests that SKILL.md frontmatter files do not carry the `version:` and `date:`
-# fields that are non-standard per the skill-create spec (which only defines
+# fields that are non-standard per the skill-creator spec (which only defines
 # name, description, sources, and allowed-tools as valid frontmatter fields).
 #
 # Bug f86806a8: issue-fix/SKILL.md and issue-fix-sweep/SKILL.md (and four other

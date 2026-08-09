@@ -53,7 +53,7 @@ flowchart LR
         scout["Scout"]:::orch
         parallel-agents["Parallel Agents"]:::orch
         for-each["For Each"]:::orch
-        skill-create["Skill Create"]:::orch
+        skill-creator["Skill Creator"]:::orch
         skill-review["Skill Review"]:::orch
         skill-graph["Skill Graph"]:::orch
         workflow-create["Workflow Create"]:::orch
@@ -143,7 +143,7 @@ flowchart LR
     script-extract --> workflow-promote
     script-review --> code-review
     script-review --> route-verify
-    skill-create --> verify
+    skill-creator --> verify
     skill-review --> script-extract
     skill-review --> skill-graph
     skill-review --> workflow-promote

@@ -146,6 +146,33 @@ One targeted question beats proceeding on a wrong assumption.
 
 **Unattended runs (invoked by `plan-implement`):** Skip this step entirely. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous. Note each assumption in the commit message body.
 
+### 6.5. Write failing judge tests *(judged phases only; skip when JUDGE_PRESENT is exempt)*
+
+1. Write `@Test` functions (or law-verify entries) with the exact names listed in the scout's
+   `JUDGE:` field. Do not write any implementation code in this step.
+2. Run `RunAllTests`. Every judge test must fail. If any judge test passes before implementation:
+   - The test does not assert the right property — revise it, or
+   - The feature already exists — stop and report to the user.
+   Resolve before continuing.
+3. Commit as:
+
+   ```text
+   Plan <PLAN> · Phase <PHASE> · Judge — RED
+   ```
+
+   This commit contains only the judge test files. No implementation code is included.
+
+**Two-commit shape for judged phases:**
+
+```text
+Plan 2026-08-09-foo · Phase 2 · Judge — RED    ← judge tests only; all failing
+Plan 2026-08-09-foo · Phase 2 — Implement Foo  ← implementation; judge tests now GREEN
+```
+
+The phase-ledger records completion on the GREEN commit. The RED commit is git-verifiable proof
+the judge was valid before implementation began: a reader can check out the RED SHA and confirm
+every `@Test` function named in the `### Judge` section fails before any implementation exists.
+
 ---
 
 ## Handoff — implementation
@@ -192,6 +219,12 @@ Run the project's build command (e.g. `BuildProject` in Xcode projects).
 Do not mark a phase complete until the build reports a clean result with an empty error list.
 Fix all warnings before proceeding — do not suppress them with attributes unless the plan
 explicitly calls for it and documents why.
+
+**GREEN gate (judged phases only; skip when JUDGE_PRESENT is exempt):** After `BuildProject`
+reports clean, run `RunAllTests`. Every test named in the scout's `JUDGE:` field must pass.
+A failing judge test at this point is a phase-completion blocker — not a deferred bug and
+not an out-of-scope finding. Fix the implementation until every judge test passes before
+proceeding to Step 8.
 
 **On any failure — reflect before fixing.** The build is the most expensive step in this
 loop; mine each run for maximum signal instead of patching one line at a time:

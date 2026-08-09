@@ -119,6 +119,8 @@ Commit leftover work from the prior plan and leave a clean tree before Phase 1.
 
 Prior plan's final phase checklist complete `[x]` (or none if first plan on branch).
 
+> Judge: exempt — housekeeping phase has no testable unit.
+
 ### Steps
 
 1. Run `git status` — list all modified/untracked files.
@@ -146,6 +148,13 @@ Prior plan's final phase checklist complete `[x]` (or none if first plan on bran
 ### Prerequisites
 
 Phase 0 checklist all `[x]` (or prior plan final phase if no Phase 0).
+
+### Judge
+
+- `fooBarRoundTrips()` — asserts that `Foo.bar` round-trips through `baz`
+- `law_foo_isIdentity` in `LawVerifyTests.swift` — property: `bar(foo) == foo`
+
+> These must fail (RED) before the implementation steps begin and pass (GREEN) after.
 
 ### Steps
 
@@ -182,12 +191,14 @@ Finalise the public API surface, update documentation, create skills, and record
 
 Phase N-2 checklist all `[x]`.
 
+> Judge: exempt — documentation and export phase.
+
 ### Steps
 
 1. Audit `Sources/` — add `public` to any type/member that belongs in the public API.
 2. Add/update DocC documentation comments on all new public symbols.
 3. Fix any Vision.md inconsistencies introduced by this plan.
-4. Create or update any skills introduced by this plan; invoke `skill-create` for each.
+4. Create or update any skills introduced by this plan; invoke `skill-creator` for each.
 5. Run `/context-review`; resolve all Must-fix items before proceeding.
    - CLAUDE.md must remain a map (≤ 100 lines, no duplicated skill procedures).
    - All skill `description:` fields must be WHEN-only, third person, ≤ 500 chars.
@@ -199,7 +210,7 @@ Phase N-2 checklist all `[x]`.
 
 - [ ] All new public symbols have DocC comments
 - [ ] Vision.md reflects current API (no stale type or namespace names)
-- [ ] New skills created (invoked `skill-create`); CLAUDE.md updated if needed
+- [ ] New skills created (invoked `skill-creator`); CLAUDE.md updated if needed
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] Stale skill references removed from CLAUDE.md
 - [ ] CHANGELOG entries added for all phases
@@ -221,6 +232,8 @@ created here** — it is computed at land from the header `Release:` kind and or
 ### Prerequisites
 
 Phase N-1 checklist all `[x]`.
+
+> Judge: exempt — commit-and-tag phase has no testable unit.
 
 ### Steps
 
