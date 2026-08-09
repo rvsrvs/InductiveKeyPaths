@@ -205,6 +205,41 @@ for raw_var in 'since' 'transcript' 'sessionId'; do
 done
 echo "ok: sqEscape helper present with correct replace idiom; all three flag lines thread it (f0d3246d)"
 
+PI="$REPO/.claude/workflows/plan-implement.js"
+
+echo "== plan-implement.js log()-before-DISCOVER_ERROR contracts =="
+
+# Contract: both DISCOVER_ERROR early returns in plan-implement.js must be
+# preceded by a log() call so failures are never silent.
+#   Site a: resolve-plan-file agent returns no planFile
+#   Site b: ledger or planData parallel agents both fail
+
+# Site a
+if ! grep -qaF "did not resolve to a file" "$PI"; then
+	echo "FAIL: plan-implement.js resolve DISCOVER_ERROR path has no log() — silent failure" >&2
+	exit 1
+fi
+pi_log_a="$(grep -anF "did not resolve to a file" "$PI" | head -1 | cut -d: -f1)"
+pi_err_a="$(grep -anF "status: 'DISCOVER_ERROR'" "$PI" | head -1 | cut -d: -f1)"
+if [[ -z "$pi_log_a" || -z "$pi_err_a" || "$pi_log_a" -ge "$pi_err_a" ]]; then
+	echo "FAIL: plan-implement.js resolve DISCOVER_ERROR: log() must precede return (log=$pi_log_a, return=$pi_err_a)" >&2
+	exit 1
+fi
+echo "ok: plan-implement.js resolve DISCOVER_ERROR path calls log() before returning (site a)"
+
+# Site b
+if ! grep -qaF "could not be read" "$PI"; then
+	echo "FAIL: plan-implement.js ledger DISCOVER_ERROR path has no log() — silent failure" >&2
+	exit 1
+fi
+pi_log_b="$(grep -anF "could not be read" "$PI" | head -1 | cut -d: -f1)"
+pi_err_b="$(grep -anF "status: 'DISCOVER_ERROR'" "$PI" | tail -1 | cut -d: -f1)"
+if [[ -z "$pi_log_b" || -z "$pi_err_b" || "$pi_log_b" -ge "$pi_err_b" ]]; then
+	echo "FAIL: plan-implement.js ledger DISCOVER_ERROR: log() must precede return (log=$pi_log_b, return=$pi_err_b)" >&2
+	exit 1
+fi
+echo "ok: plan-implement.js ledger DISCOVER_ERROR path calls log() before returning (site b)"
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path
