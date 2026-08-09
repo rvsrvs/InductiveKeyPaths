@@ -1,6 +1,6 @@
 ---
 name: wiki-query
-description: This skill should be used when asked what the wiki says about a topic, to search or look something up in the wiki or across the wiki forest (registry-spanning query), or to answer a question from wiki knowledge.
+description: This skill should be used when asked what the wiki says about a topic, to search or look something up in the wiki, or to answer a question from wiki knowledge.
 ---
 
 # Wiki Query
@@ -25,15 +25,6 @@ session. `wiki-ingest` routes dangerous-if-wrong knowledge there (decision D4). 
 `MEMORY.md` already answers the question completely, cite it and stop; only fall
 through to the wiki for deep, inconvenient-if-wrong knowledge (L2).
 
-## Forest span (when a wiki-forest registry is present)
-
-If `.claude/wiki-forest/wiki-forest.json` exists, treat the query as **forest-capable**:
-
-1. Read the local registry cache (keys = registered wikis).
-2. Prefer local vault hubs first; if routing is empty, consult forest stubs under
-   `wiki/<Prefix>/` (from `wiki-forest-sync.sh`) and page indexes of linked wikis.
-3. Cite cross-wiki sources with reserved-prefix wikilinks (`[[TypeTheory/…]]`, etc.).
-
 ## Query flow
 
 Four stages, at map altitude. Format details are in the `wiki-standards` references
@@ -42,8 +33,7 @@ named at each step.
 ### Phase 0 — Route (cheap)
 
 - Parse the question; identify the candidate namespaces (per the 8 namespaces in
-  [schema.md](../wiki-standards/references/schema.md)) and, if forest-aware, candidate
-  destination wikis.
+  [schema.md](../wiki-standards/references/schema.md)).
 - Read **only** the hub pages for those namespaces — specifically their `### Index`
   routing lines, not the full child pages.
 - Match the question against each routing line's description and `#tags` and pick

@@ -46,6 +46,7 @@ Run against the vault root (pass `$WIKI_ROOT` as the argument, or `cd` into it f
 | `lint` | [`scripts/lint-scan.sh`](scripts/lint-scan.sh) | orphans, broken refs, stale, empty, weak cross-refs, credential leaks, index drift, root knowledge pages |
 | `prune` | [`scripts/prune-lru.sh`](scripts/prune-lru.sh) | cold-page **demote candidates** (no access in N months, default 6) |
 | `status` | [`scripts/status-metrics.sh`](scripts/status-metrics.sh) | counts, per-namespace / per-type breakdown, live-vs-archive index sizes, git activity |
+| `markdown` | [`scripts/markdown-lint-all.sh`](scripts/markdown-lint-all.sh) | Full-pass markdownlint structure + vale prose (skills tree only) |
 
 ### lint
 
@@ -119,6 +120,22 @@ breakdown, total cross-references, live-vs-archive index sizes, newest
 `archived::` date (last prune), and 7-/30-day git activity. Present them as a
 dashboard. Pair with a `prune --months N` dry run to show the demote-ready cold
 count and recommend a prune when it is high. `status` never modifies a page.
+
+### markdown
+
+```bash
+.claude/skills/wiki-lint/scripts/markdown-lint-all.sh [VAULT_ROOT]
+```
+
+The report-only full pass complementing per-ingest / per-commit gates (which see
+only changed files). It runs markdownlint-cli2 over all content pages (structure,
+respecting `.markdownlint-cli2.jsonc` ignores) and vale error-level over
+`.claude/skills/**` (prose; content pages are vale-ungated per `.vale.ini`). It
+never `--fix`es and never stages — present the findings as a backlog to triage,
+then fix per page and hand publishing to
+[`wiki-maintenance`](../wiki-maintenance/SKILL.md). Structure config is
+`.markdownlint.json`; prose styles are `.vale/styles/InductiveKeyPath/`. `wiki-ingest`
+Phase 4 runs the changed-file gate; this mode is the whole-vault sweep.
 
 ## Fixture
 
