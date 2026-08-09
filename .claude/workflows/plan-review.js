@@ -102,7 +102,7 @@ const DIMENSIONS = [
       `3. <ROOT>/README.md — the versioning scheme (PROJECT.md was absorbed into README.md)\n` +
       `4. ${planFile}\n\n` +
       `Check every required section below against the target plan. Mark each Present | Missing | Deviation (with note):\n` +
-      `Version target + depends-on header; Overview paragraph; Delivered vs. deferred table (domain-specific rows); ` +
+      `Version target (Release: header); Overview paragraph; Delivered vs. deferred table (domain-specific rows); ` +
       `Phases at a Glance table; Global Constraints; Architectural Notes (>=1 section); Phase 0 Housekeeping (conditional — only if the prior plan left trailing changes); ` +
       `each phase has Goal / Interfaces / Prerequisites / Steps / Checklist; second-to-last phase titled "Exports, Docs, CHANGELOG"; ` +
       `last phase titled "Commit & Tag"; annotated tag version matches the versioning scheme in README.md.\n` +
