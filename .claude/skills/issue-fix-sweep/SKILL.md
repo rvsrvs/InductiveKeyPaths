@@ -1,6 +1,8 @@
 ---
 name: issue-fix-sweep
 description: This skill should be used when asked to run a bug-fix sweep, start a nightly fix run, or process all open bugs automatically in priority order.
+version: 1.1.0
+date: 2026-08-09
 ---
 
 # Issue Fix Sweep
