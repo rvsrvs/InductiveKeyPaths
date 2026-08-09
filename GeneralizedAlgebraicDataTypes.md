@@ -661,7 +661,7 @@ heap allocation; no string comparison.
 Every path family (lens, prism, traversal) carries a `components: Components` property
 where `Components: HopSequence`:
 
-- `Leaf.Components = StructuralNil`
+- `Leaf.Components = StructuralProduct<PathHopID, StructuralNil>`
 - `Branch.Components = StructuralProduct<PathHopID, Tail.Components>`
 
 `PathHopID = ObjectIdentifier` wraps the metatype of a zero-byte per-property token
@@ -1473,7 +1473,7 @@ construction.
 | **PathHopID** | `typealias PathHopID = ObjectIdentifier`; the hop identity token — `ObjectIdentifier` of a per-property zero-byte enum type; pointer-sized, no ARC, O(1) comparison; cross-family by construction |
 | **HopToken** | A zero-byte enum generated per property by `@Lens`/`@Prism`/`@Traversal` on the root type (e.g. `Company.DivisionHop {}`); its metatype wraps into a `PathHopID`; the same token is used regardless of optic family |
 | **HopSequence** | Protocol on `StructuralProduct<PathHopID, ...>` and `StructuralNil`; provides `isPrefixOf` and `checkHead` for CPS prefix comparison without array allocation |
-| **Components** | Associated type on `KeyPathOperations`; `StructuralNil` for leaf nodes, `StructuralProduct<PathHopID, Tail.Components>` for branch nodes; encodes path length and identity statically; replaces `componentKeyPaths: [String]` |
+| **Components** | Associated type on `KeyPathOperations`; `StructuralProduct<PathHopID, StructuralNil>` for leaf nodes, `StructuralProduct<PathHopID, Tail.Components>` for branch nodes; encodes path length and identity statically; replaces `componentKeyPaths: [String]` |
 | **InductiveStep** | Protocol for a single composable hop type; `KeyPath`, `CaseKeyPath`, `WritableKeyPath` all conform; the generic type parameter of `InductiveLeaf`/`InductiveBranch` |
 | **InductiveLeaf** | Generic GADT leaf constructor over any `InductiveStep` — the free-category base case; `InductiveKeyPath.Leaf<Root,Value>` = `InductiveLeaf<KeyPath<Root,Value>>` |
 | **InductiveBranch** | Generic GADT branch constructor over any `InductiveStep` — the free-category recursive case; `InductiveKeyPath.Branch<Root,Next,Tail>` = `InductiveBranch<KeyPath<Root,Next>,Tail>` |

@@ -29,14 +29,15 @@
 public protocol GADTPass {
     /// The typed input this pass consumes.
     ///
-    /// Suppressing `Copyable` here allows pass-input types that hold large syntax-tree values
-    /// (e.g. `DeclSyntax` bundles) to opt out of automatic copying without affecting
-    /// conformers that are `Copyable` — `Copyable` types satisfy `~Copyable` constraints.
+    /// Suppressing `Copyable` is a forward-compatibility affordance: all current pass types
+    /// are copyable and satisfy `~Copyable` trivially. The suppression reserves the ability
+    /// to introduce non-copyable pass inputs (e.g. move-only syntax bundles) without
+    /// breaking existing conformers.
     associatedtype Input: GADTPassInput & ~Copyable
     /// The typed output this pass produces.
     ///
-    /// Suppressing `Copyable` here is symmetric with `Input`: output types may be large
-    /// value types that should not be copied implicitly.
+    /// Suppressing `Copyable` is symmetric with `Input` and serves the same forward-
+    /// compatibility purpose. All current output types are copyable.
     associatedtype Output: GADTPassOutput & ~Copyable
 
     /// Runs the pass, transforming `input` into `Output`, or throwing a `GADTPassError`

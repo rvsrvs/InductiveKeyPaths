@@ -93,6 +93,10 @@ public struct PrismCaseCollectionOutput: GADTPassOutput {
 /// For a single associated value the value type is the parameter type description.
 /// For two or more associated values the value type is a tuple description, e.g.
 /// `"(String, Int)"`.
+///
+/// - Note: This pass never throws in practice — `GADTPass` requires `throws(GADTPassError)`
+///   for protocol uniformity, but all non-case members are silently skipped rather than
+///   rejected. The `try` at call sites is required by the protocol but the catch is unreachable.
 public struct PrismCaseCollectionPass: GADTPass {
     public typealias Input = PrismCaseCollectionInput
     public typealias Output = PrismCaseCollectionOutput

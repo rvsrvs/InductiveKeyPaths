@@ -1,3 +1,4 @@
+import InductiveKeyPathSyntax
 import SwiftSyntax
 
 // MARK: - HopTypeDeclarationInput
@@ -59,7 +60,7 @@ public struct HopTypeDeclarationPass: GADTPass {
                 detail: "components must be non-empty"
             )
         }
-        let names = Self.hopTypeNames(root: input.rootType, components: input.components)
+        let names = ExprSyntax.hopTypeNames(root: input.rootType, components: input.components)
         let decls = names.map { name in
             EnumDeclSyntax(
                 modifiers: DeclModifierListSyntax([
@@ -70,58 +71,5 @@ public struct HopTypeDeclarationPass: GADTPass {
             )
         }
         return HopTypeDeclarationOutput(hopDecls: decls, hopTypeNames: names)
-    }
-}
-
-// MARK: - Hop-name computation
-
-extension HopTypeDeclarationPass {
-    /// Derives hop type names using the same prefix-drain logic as
-    /// `ExprSyntax.hopTypeNames(root:components:)` in `InductiveKeyPathSyntax`.
-    ///
-    /// Kept inline here so `GADTMacroPasses` does not depend on the
-    /// `InductiveKeyPathSyntax` module solely for this helper.
-    static func hopTypeNames(root: String?, components: [String]) -> [String] {
-        guard !components.isEmpty else { return [] }
-        var effectiveRoot = root
-        var props = components
-        var consumed = false
-        if root != nil {
-            var idx = 0
-            while idx < props.count, props[idx].first?.isUppercase == true {
-                effectiveRoot = effectiveRoot.map { "\($0).\(props[idx])" }
-                idx += 1
-            }
-            if idx > 0 {
-                consumed = true
-                props = Array(props[idx...])
-            }
-        }
-        var names: [String] = []
-        if consumed {
-            names.append("SelfHop")
-        }
-        for prop in props {
-            names.append("\(prop.upperCamelCasedHop)Hop")
-        }
-        return names
-    }
-}
-
-// MARK: - String.upperCamelCased
-
-extension String {
-    /// Converts the string to UpperCamelCase, handling underscore-separated words.
-    ///
-    /// Mirrors `String.upperCamelCased` in `InductiveKeyPathSyntax/StringUtilities.swift`
-    /// so `GADTMacroPasses` does not need to import that module for this one helper.
-    var upperCamelCasedHop: String {
-        guard !isEmpty else { return self }
-        if contains("_") {
-            return split(separator: "_")
-                .map { $0.prefix(1).uppercased() + $0.dropFirst() }
-                .joined()
-        }
-        return prefix(1).uppercased() + dropFirst()
     }
 }

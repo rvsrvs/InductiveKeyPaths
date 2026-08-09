@@ -31,13 +31,16 @@ public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveKeyPath.Match { get }
 
-    /// Heterogeneous structural equality across constructors of the same `Root`/`Value`.
+    /// Concrete-type equality between elements of the same `Root`/`Value` family.
     ///
     /// The explicit generic parameter avoids existential boxing: the caller passes the concrete
-    /// `Other` type directly, and Swift specialises the call at the static call site. The
-    /// implementation casts `other` to `Self`; if the cast fails (different concrete constructor)
-    /// it returns `false`, preserving symmetry: if `a.isEqual(to: b)` is `false` because `b` is
-    /// a different type then `b.isEqual(to: a)` is also `false` by the same cast.
+    /// `Other` type directly, and Swift specialises the call at the static call site.
+    ///
+    /// - Important: This is **same-static-type equality**, not structural equality across
+    ///   differently-constructed paths. The implementation casts `other as? Self`; if the cast
+    ///   fails (e.g. `Leaf` vs `Branch` with the same `Root`/`Value`) it returns `false`.
+    ///   For structural (hop-sequence) comparison across any constructor, use `~=` or compare
+    ///   `self.components` and `other.components` via `HopSequence`.
     func isEqual<Other: InductiveKeyPathElement>(to other: Other) -> Bool
         where Other.Root == Root, Other.Value == Value
 }

@@ -65,8 +65,10 @@ public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
         // L1 — attachment validation
         let validationPass = LensAttachmentValidationPass()
         let validationInput = LensAttachmentValidationInput(attribute: node, declaration: declaration)
-        guard (try? validationPass.run(validationInput)) != nil else {
-            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.mustBeAttachedToStruct))
+        do {
+            _ = try validationPass.run(validationInput)
+        } catch {
+            context.diagnose(Self.diagnostic(from: error, node: node))
             return []
         }
 
