@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/bash
 # when: the maintainer has told you a plan-final PR is merged and the bot must run its post-merge
 #   land step — assert actual==prospective version, push the annotated tag ref (with `plan:`
-#   trailer) on the master merge commit, and run cutover. Never merges or pushes master.
+#   trailer) on the master merge commit, and ensure the landing plan is in the git-bug store. Never merges or pushes master.
 # usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--index-fill] [--no-index-fill]
 #        plan-tag-on-merge.sh --no-plan --release <kind> --prospective <X.Y.Z> [--pr <n|url>] [--current X.Y.Z] [--no-cutover]
 # approved: yes
@@ -51,7 +51,7 @@ set -euo pipefail
 #   --pr <number|url>      PR to verify (default: the PR for the current branch).
 #   --current <X.Y.Z>      Override the detected max tag (deterministic for tests).
 #                          Forwarded to next-version.sh.
-#   --no-cutover           Skip the plan-cutover.sh store ignition (tests).
+#   --no-cutover           Skip the single-plan store import check (tests).
 #   --index-fill           Opt-in: run post-merge plans/INDEX.md fill + index-fill/*
 #                          correction PR. Default is OFF — version truth is plan
 #                          `Landed:` + annotated tag + git-bug `landed:`; INDEX is
@@ -542,28 +542,32 @@ if [[ "$ACTUAL" == "$PROSPECTIVE" ]]; then
         echo "Error: tag-release.sh failed to push the tag ref for $ACTUAL" >&2
         exit 1
     }
-    if $DO_CUTOVER; then
-        # D6: the tag ref is ALREADY pushed above — the release has landed. The
-        # store cutover is a best-effort, NON-BLOCKING backstop: git-bug 0.10.1 can
-        # deadlock and hang with no output (6aacd5b), so wrap it in a timeout and
-        # treat ANY non-zero (timeout OR round-trip drift) as a logged warning, never
-        # a hang and never a failure of this step. The dogfooded in-plan verified loop
-        # (D2) is the guaranteed migration; SOURCE=file stays authoritative meanwhile.
-        # Use the GATED `migrate` entry point (Phase 5) — the per-plan verified loop
-        # (one-plan-per-fresh-process import + three-way verify) plus the round-trip
-        # gate — so a single wedged plan cannot hang the whole cutover and a re-run
-        # resumes from the wedge.
-        cutover_rc=0
-        ltb="$(land_timeout_bin)"
-        if [[ -n "$ltb" ]]; then
-            "$ltb" "$LAND_CUTOVER_TIMEOUT" /opt/homebrew/bin/bash "$CUTOVER" migrate || cutover_rc=$?
+    if $DO_CUTOVER && [[ "$NO_PLAN" == "false" ]]; then
+        # D6 (revised): only ensure the landing plan is in the store — a full migrate
+        # over all plans is wasteful and deadlock-prone (6aacd5b). Plans already carry
+        # their kind:plan bug from plan-create; finish_plan_bug_at_land below handles
+        # the single-plan import fallback when SOURCE!=gitbug. Unlike full migrate, a
+        # single-plan import does not hit the bleve deadlock, but is still wrapped in
+        # the land timeout for uniformity with other best-effort land steps.
+        resolve_src="$(/opt/homebrew/bin/bash "$RESOLVE" "$PLAN" 2>/dev/null | sed -n 's/^SOURCE=//p' || true)"
+        if [[ "$resolve_src" == "gitbug" ]]; then
+            echo "# cutover: $PLAN already SOURCE=gitbug — skipping"
         else
-            /opt/homebrew/bin/bash "$CUTOVER" migrate || cutover_rc=$?
-        fi
-        if [[ "$cutover_rc" -eq 124 ]]; then
-            echo "Warning: land-time cutover TIMED OUT after ${LAND_CUTOVER_TIMEOUT}s (git-bug 0.10.1 deadlock, 6aacd5b); the tag ref is pushed and the release landed. Run 'plan-cutover.sh migrate' by hand to ignite the store (SOURCE=file fallback stays live)." >&2
-        elif [[ "$cutover_rc" -ne 0 ]]; then
-            echo "Warning: land-time cutover exited ${cutover_rc} (round-trip drift or import error); the tag ref is pushed but the store is not to be trusted (SOURCE=file fallback stays live)." >&2
+            # Plan not yet in store: single-plan import attempt (idempotent).
+            # finish_plan_bug_at_land retries independently if this fails.
+            plan_file="$REPO/plans/${PLAN}.md"
+            if [[ -f "$plan_file" && -f "$IMPORT" ]]; then
+                cutover_rc=0
+                ltb="$(land_timeout_bin)"
+                if [[ -n "$ltb" ]]; then
+                    "$ltb" "$LAND_CUTOVER_TIMEOUT" /opt/homebrew/bin/bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || cutover_rc=$?
+                else
+                    /opt/homebrew/bin/bash "$IMPORT" import --file "$plan_file" >/dev/null 2>&1 || cutover_rc=$?
+                fi
+                if [[ "$cutover_rc" -ne 0 ]]; then
+                    echo "Warning: single-plan import failed for ${PLAN} (rc=${cutover_rc}); the tag ref is pushed. finish_plan_bug_at_land will retry." >&2
+                fi
+            fi
         fi
     fi
     # Store-side land half (60ad96f): stamp landed: + close after tag (best-effort).
