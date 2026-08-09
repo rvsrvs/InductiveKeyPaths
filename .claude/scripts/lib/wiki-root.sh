@@ -13,7 +13,8 @@ GIT_COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null) || {
 if [[ "$GIT_COMMON_DIR" == ".git" ]]; then
     MAIN_ROOT="$(git rev-parse --show-toplevel)"
 else
-    MAIN_ROOT="$(dirname "$GIT_COMMON_DIR")"
+    # Use git's canonical path resolution (handles filesystem symlinks)
+    MAIN_ROOT="$(git -C "$(dirname "$GIT_COMMON_DIR")" rev-parse --show-toplevel)"
 fi
 WIKI_ROOT="$MAIN_ROOT/.worktrees/wiki"
 if [[ ! -d "$WIKI_ROOT" ]]; then
