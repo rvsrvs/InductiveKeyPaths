@@ -22,6 +22,22 @@ PREREQUISITES:
 PREREQUISITES_MET: yes | no
 <if no: list each unchecked item>
 
+JUDGE:
+<verbatim copy of Phase N's ### Judge section bullets, or "exempt" for Phase 0/N-1/N>
+JUDGE_PRESENT: yes | no | exempt
+
+Rules for JUDGE_PRESENT:
+- "exempt" — Phase 0, Phase N-1 (Docs/Exports), and Phase N (Commit & Tag) are structurally
+  exempt; also applies to any plan that pre-dates the judge requirement (created before
+  Phase 2 of 2026-08-09-judge-first-process-design landed).
+- "yes" — a ### Judge subsection is present in Phase N's plan text.
+- "no" — Phase N is non-exempt and has no ### Judge subsection.
+
+If JUDGE_PRESENT is "no": set PREREQUISITES_MET: no with reason:
+"Phase <N> has no ### Judge section — plan-review must pass before phase-implement is invoked."
+
+If JUDGE_PRESENT is "exempt": the judge gate is skipped; phase proceeds normally.
+
 BUILD_COMMAND: <from CLAUDE.md>
 FORMAT_LINT_COMMAND: <from CLAUDE.md>
 

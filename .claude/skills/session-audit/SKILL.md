@@ -90,7 +90,7 @@ For each confirmed top-recommendation gap:
 | Finding type | Handoff |
 |---|---|
 | New script warranted | Invoke `/script-extract` with the recurring pattern as input |
-| New skill warranted | Invoke `/skill-create` with the use-case description |
+| New skill warranted | Invoke `/skill-creator` with the use-case description |
 | Existing skill description too narrow | Edit the `description:` field in the skill's `SKILL.md` |
 | Language violation | File an issue if no gate covers the violation type |
 

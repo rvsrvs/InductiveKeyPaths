@@ -13,7 +13,7 @@ generates and renders a Mermaid flowchart of the complete skill dependency graph
 Does **not** score skill quality. Vocabulary for skill quality (owned elsewhere):
 
 - **Four quality dimensions** (trade-offs) — discoverability, usability, token efficiency,
-  improvability — `skill-create`
+  improvability — `skill-creator`
 - **Enforceable rules** — structure, SDO, body style, body content, interface over examples,
   resources, workflow shape, complexity, verification-trigger — `skill-review`
 

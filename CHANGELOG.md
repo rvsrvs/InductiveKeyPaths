@@ -1,183 +1,107 @@
 # Changelog
 
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference] — 2026-08-09
-
-**Skill-Create Rename and Brew-First Preference** (patch)
-
-Renamed `skill-creator` → `skill-create` across all 14 live reference locations, aligning the skill name with the verb-form convention used by every other action skill (`plan-create`, `issue-fix`, `skill-review`, etc.). Added a brew-first audit callout and CLI lookup table to `skill-create/SKILL.md` Step 2, and appended an advisory brew-tool preference section to `skill-review/references/rules/complexity.md`. No Swift source, `Package.swift`, or public API changes.
-
-### Verifications
-
-- `grep -r "skill-creator" .claude/ AGENTS.md` → zero hits
-- `skill-signals.sh skill-create` → `NAME_MATCHES_DIR=yes`, `DESCRIPTION_PRESENT=yes`
-- `check-rule-families-sync.sh` → exits 0 (9 rule files in lockstep)
-- markdownlint-cli2 + vale → zero violations on all changed files
-
----
-
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 8] — 2026-08-09
+## [Plan 2026-08-09-judge-first-process-design — Phase 5] — 2026-08-09
 
 ### Context
 
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Create the plan-final commit on the feature branch recording the rename and brew-first preference work.
-
-### Build
-
-- Clean build ✓ — `.claude/`-only patch; no Swift source changes; working tree clean after all prior phases.
-
----
-
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 7] — 2026-08-09
-
-### Context
-
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Run full validation confirming zero live references to `skill-creator` remain, then record the CHANGELOG entry and commit.
+**Plan series:** Plan 2026-08-09-judge-first-process-design (Judge-First Process Design).
+**Phase goal:** Create the plan-final commit on the feature branch, recording the release kind; the annotated version tag is computed at land, not here.
 
 ### Changed
 
-- `AGENTS.md` — added missing `skill-optimize` row to the orch skill map (context-review Must-fix).
-- `.claude/learnings.md` — pruned 5 lessons that were fully captured by CLAUDE.md hard rules or MEMORY.md, bringing the file to the 40-line threshold.
-- `.claude/scripts/tests/skill-frontmatter-conformance.bats` — updated comment from "skill-creator spec" to "skill-create spec" to eliminate the last stale reference.
-
-### Verifications
-
-- `grep -r "skill-creator" .claude/ AGENTS.md` → zero hits (stale comment in bats test updated).
-- `skill-signals.sh skill-create` → `NAME_MATCHES_DIR=yes`, `DESCRIPTION_PRESENT=yes`.
-- `/skill-review skill-create` → PASS, no Must-fix findings.
-- `check-rule-families-sync.sh` → exits 0.
-- `/context-review` → Must-fix resolved (AGENTS.md skill-optimize row added); Should-fix resolved (learnings.md pruned to 40 lines).
+- `plans/2026-08-09-judge-first-process-design.md` — Phase 5 checklist marked `[x]`
+- `CHANGELOG.md` — this Phase 5 entry added
 
 ### Build
 
-- Clean build ✓ — no Swift source changes; markdown-only; markdownlint-cli2 and vale pass with zero violations on all changed files.
+- Clean build ✓ — commit-and-tag phase; no Swift or skill-file changes; working tree clean; release kind: patch (concrete version assigned at land); no annotated tag created on feature branch.
 
 ---
 
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 6] — 2026-08-09
+## [Plan 2026-08-09-judge-first-process-design — Phase 4] — 2026-08-09
 
 ### Context
 
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Append the `## Brew-tool preference (advisory)` section to `skill-review/references/rules/complexity.md`, making the brew-first preference visible during skill review without creating a new rule family.
+**Plan series:** Plan 2026-08-09-judge-first-process-design (Judge-First Process Design).
+**Phase goal:** Finalise the CHANGELOG entry and verify no reference documents need correction after the process changes introduced in Phases 1–3.
 
 ### Changed
 
-- `.claude/skills/skill-review/references/rules/complexity.md` — appended `## Brew-tool preference (advisory)` section defining the Should-fix report for scripts that duplicate brew-available CLI functionality, with thin-wrapper and resource-focus deduplication rules.
+- `CHANGELOG.md` — Phase 1, 2, 3, and 4 entries added; Evolution-series overall-progress table gains a row for this plan.
 
 ### Build
 
-- Clean build ✓ — markdown-only change; markdownlint-cli2 and vale pass with zero violations; `check-rule-families-sync.sh` exits 0 (9 rule files in lockstep, no new rule family added).
+- Clean build ✓ — documentation-only phase; no Swift or skill-file changes; context-review verdict: minor drift (learnings.md 45 lines, 5 over 40-line target — no Must-fix); no stale CLAUDE.md skill references; Vision.md unaffected (no Swift API changes); cross-references in all changed skill files verified consistent.
 
 ---
 
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 5] — 2026-08-09
+## [Plan 2026-08-09-judge-first-process-design — Phase 3] — 2026-08-09
 
 ### Context
 
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Add a brew-first audit callout and CLI lookup table to `skill-create/SKILL.md` Step 2 so authors check for existing brew CLIs before writing custom scripts.
+**Plan series:** Plan 2026-08-09-judge-first-process-design (Judge-First Process Design).
+**Phase goal:** Add JUDGE:/JUDGE_PRESENT: fields to the scout-brief-spec so the scout reads and exposes the Judge section, and add Step 6.5 to phase-implement/SKILL.md enforcing the two-commit (RED then GREEN) shape for judged phases.
 
 ### Changed
 
-- `.claude/skills/skill-create/SKILL.md` — inserted **Brew-first audit** callout with a 7-row CLI lookup table and thin-wrapper clarification immediately after the Step 2 introductory sentence, before the bullet list.
+- `.claude/skills/phase-implement/references/scout-brief-spec.md` — added `JUDGE:` and `JUDGE_PRESENT:` fields with enumerated rules: "exempt" for Phase 0/N-1/N and pre-judge plans; "yes"/"no" for all others; "no" forces `PREREQUISITES_MET: no` to block phase-implement invocation.
+- `.claude/skills/phase-implement/SKILL.md` — added Step 6.5 "Write failing judge tests" (judged phases only; skip when `JUDGE_PRESENT: exempt`): write `@Test` functions matching the `JUDGE:` field names, confirm all fail before implementation, commit as `Plan · Phase · Judge — RED`; updated Step 7 GREEN gate to verify all judge tests pass after implementation.
 
 ### Build
 
-- Clean build ✓ — markdown-only change; markdownlint-cli2 and vale pass with zero violations on the changed file.
+- Clean build ✓ — skill-file-only phase; no Swift changes; markdownlint-cli2 0 issues on touched files.
 
 ---
 
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 4] — 2026-08-09
+## [Plan 2026-08-09-judge-first-process-design — Phase 2] — 2026-08-09
 
 ### Context
 
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Update the path string literals in the two workflow JS files (`skill-review.js` and `session-refine.js`) that reference the old `skill-creator` directory to reference `.claude/skills/skill-create/`.
+**Plan series:** Plan 2026-08-09-judge-first-process-design (Judge-First Process Design).
+**Phase goal:** Add a `### Judge` subsection to the plan template for non-exempt phases and add a Dimension 2 Must-fix check to plan-review that gates plans missing a Judge section before phase-implement is ever invoked.
 
 ### Changed
 
-- `.claude/workflows/skill-review.js` — 3 string literals updated: 2 absolute path references (`skill-creator/SKILL.md`, `skill-creator/references/sdo.md`, `skill-creator/references/failure-type-matching.md`) and 1 prose mention in the no-score note changed to `skill-create`.
-- `.claude/workflows/session-refine.js` — 1 table cell string literal updated (`skill-creator` → `skill-create`).
+- `.claude/skills/plan-create/references/plan-template.md` — added `### Judge` subsection with example bullet predicates and boilerplate rationale to Phase 1 template block; added `> Judge: exempt — …` notes to Phase 0, Phase N-1, and Phase N template blocks.
+- `.claude/skills/plan-review/SKILL.md` — added Dimension 2 "Judge section check": for each non-exempt phase block, emits a Must-fix finding if `### Judge` is absent; phases carrying `> Judge: exempt — …` are excluded; check does not apply retroactively to plans committed before this phase landed.
 
 ### Build
 
-- Clean build ✓ — JS-only harness changes; `node --check` passes on both workflow files; `grep "skill-creator" .claude/workflows/` reports zero hits.
+- Clean build ✓ — skill-file-only phase; no Swift changes; markdownlint-cli2 0 issues on touched files.
 
 ---
 
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 3] — 2026-08-09
+## [Plan 2026-08-09-judge-first-process-design — Phase 1] — 2026-08-09
 
 ### Context
 
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Update all 11 live reference locations outside the renamed skill-create directory so every prose mention, path string, and Mermaid node label reads `skill-create` instead of `skill-creator`.
+**Plan series:** Plan 2026-08-09-judge-first-process-design (Judge-First Process Design).
+**Phase goal:** Add mandatory bracketed file+section citations to every `RULE:` line in the code-review agent brief so repeated violations can be traced back to the rule that needs strengthening.
 
 ### Changed
 
-- `.claude/skills/skill-review/SKILL.md` — 3 prose references updated (`skill-creator` → `skill-create`).
-- `.claude/skills/skill-review/references/criteria.md` — 2 absolute file paths and 1 prose mention updated.
-- `.claude/skills/skill-review/scripts/skill-signals.sh` — 1 comment line updated.
-- `.claude/skills/skill-graph/SKILL.md` — 1 prose reference updated.
-- `.claude/skills/skill-graph/references/skill-graph.md` — node label and edge updated (`skill-creator` → `skill-create`).
-- `.claude/skills/skill-graph/references/categories.md` — 1 table row key updated.
-- `.claude/skills/session-refine/SKILL.md` — 1 invocation reference updated (`/skill-creator` → `/skill-create`).
-- `.claude/skills/session-audit/SKILL.md` — 1 invocation reference updated.
-- `.claude/skills/plan-create/references/plan-template.md` — 2 references updated (numbered step body + checklist item).
-- `AGENTS.md` — 1 skill registry table row key updated.
-- Graph assets updated: `session-audit/assets/graph.mmd`, `session-refine/assets/graph.mmd`, `skill-create/assets/graph.mmd`, `skill-graph/references/skill-graph.mmd`.
+- `.claude/skills/code-review/references/agent-brief.md` — added requirement that every `RULE:` line begins with a bracketed file+section citation in the form `[<path-relative-to-.claude/> §<section-heading>]`; example citation updated to show the full form; added citation rules for `Evolution.md` and `CLAUDE.md` sources; a finding without a citation is now explicitly malformed.
 
 ### Build
 
-- Clean build ✓ — markdown-only changes; `grep -r "skill-creator" .claude/skills/ AGENTS.md` reports zero hits; markdownlint-cli2 and vale pass with zero violations.
+- Clean build ✓ — skill-file-only phase; no Swift changes; markdownlint-cli2 0 issues on touched file.
 
 ---
 
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 2] — 2026-08-09
+## [Plan 2026-08-09-judge-first-process-design — Phase 0] — 2026-08-09
 
 ### Context
 
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Update `skill-create/SKILL.md` to reflect the new name in the frontmatter `name:` field and the one body self-reference.
+**Plan series:** Plan 2026-08-09-judge-first-process-design (Judge-First Process Design).
+**Phase goal:** Confirm the working tree is clean and no leftover uncommitted work from the prior plan remains.
 
 ### Changed
 
-- `.claude/skills/skill-create/SKILL.md` — body self-reference at line 190 updated from `` `skill-creator` `` to `` `skill-create` ``; frontmatter `name:` field already correct from Phase 1 commit.
+- `plans/2026-08-09-judge-first-process-design.md` — Phase 0 checklist marked `[x]`; working tree was already clean.
 
 ### Build
 
-- Clean build ✓ — Markdown-only change; `skill-signals.sh skill-create` reports `NAME_MATCHES_DIR=yes`; markdownlint-cli2 and vale both pass with zero violations.
-
----
-
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 1] — 2026-08-09
-
-### Context
-
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Rename the `skill-creator` directory to `skill-create` so the harness resolves the skill under its new name.
-
-### Changed
-
-- `.claude/skills/skill-create/` (formerly `.claude/skills/skill-creator/`) — directory renamed via `git mv`; all contents unchanged; harness now resolves the skill as `skill-create`.
-
-### Build
-
-- Clean build ✓ — directory rename only; no Swift, script, or workflow changes; markdown-review on `skill-create/SKILL.md` passes with zero violations.
-
----
-
-## [Plan 2026-08-09-skill-create-rename-and-brew-first-preference — Phase 0] — 2026-08-09
-
-### Context
-
-**Plan series:** Plan 2026-08-09-skill-create-rename-and-brew-first-preference (Skill-Create Rename and Brew-First Preference).
-**Phase goal:** Confirm a clean working tree and review learnings before Phase 1.
-
-### Build
-
-- Clean build ✓ — housekeeping only; no Swift, script, or workflow changes; working tree clean after branch pin; `learnings.md` reviewed (no skill-creator or skill-naming entries requiring action).
+- Clean build ✓ — housekeeping phase; no Swift or skill-file changes; working tree clean after commit; no annotated tag created on `wt/slot1`.
 
 ---
 
@@ -9174,6 +9098,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-07-zero-heap-string-layer-removal` | `0.4.2` | Zero-heap: remove the [String] layer and name: redundancy | ✓ Complete |
 | Plan `2026-08-08-gadt-macro-decomposition` | assigned at land (patch) | GADT Macro Decomposition | In progress (Phases 0–5 complete; Phase 6 final commit pending) |
 | Plan `2026-08-08-zero-heap-prism-redesign` | assigned at land (patch, 4b on 0.4.2 baseline) | Zero-heap prism redesign | In progress (Phases 0–6 complete; Phase 7 final commit pending) |
+| Plan `2026-08-09-judge-first-process-design` | assigned at land (patch) | Judge-First Process Design | In progress (Phases 0–4 complete; Phase 5 final commit pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

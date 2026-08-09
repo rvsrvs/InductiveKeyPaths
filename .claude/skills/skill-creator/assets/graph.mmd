@@ -1,37 +1,32 @@
 flowchart LR
-    skill-create["Skill Create"]:::orch
-    script-extract["Script Extract"]:::orch
-    skill-review["Skill Review"]:::orch
-    verify["Verify"]:::review
-    workflow-promote["Workflow Promote"]:::orch
-    code-review["Code Review"]:::review
-    issue-create["Issue Create"]:::util
-    markdown-review["Markdown Review"]:::review
+    skill-creator["Skill Creator"]:::orch
     parallel-agents["Parallel Agents"]:::orch
-    phase-review["Phase Review"]:::phase
-    vision-consistency-review["Vision Consistency Review"]:::review
+    script-extract["Script Extract"]:::orch
+    skill-graph["Skill Graph"]:::orch
+    skill-review["Skill Review"]:::orch
     workflow-create["Workflow Create"]:::orch
+    workflow-promote["Workflow Promote"]:::orch
     workflow-review["Workflow Review"]:::orch
-    learning-capture["Learning Capture"]:::util
-    issue-review["Issue Review"]:::util
-    issue-triage["Issue Triage"]:::util
-    context-review["Context Review"]:::util
-    script-review["Script Review"]:::review
-    phase-ledger["Phase Ledger"]:::phase
+    verify["Verify"]:::review
+    code-review["Code Review"]:::review
+    coding-standards["Coding Standards"]:::review
     route-verify["Route Verify"]:::review
+    script-review["Script Review"]:::review
+    vision-consistency-review["Vision Consistency Review"]:::review
+    phase-ledger["Phase Ledger"]:::phase
+    phase-review["Phase Review"]:::phase
+    context-review["Context Review"]:::util
+    learning-capture["Learning Capture"]:::util
+    log-bug["Log Bug"]:::util
+    swift-ownership-expert["Swift Ownership Expert"]:::util
 
-    code-review --> issue-create
+    code-review --> coding-standards
     code-review --> learning-capture
-    issue-create --> issue-review
-    issue-create --> issue-triage
-    issue-triage --> issue-create
-    issue-triage --> issue-review
+    code-review --> log-bug
+    code-review --> swift-ownership-expert
+    context-review --> code-review
     learning-capture --> context-review
     learning-capture --> script-extract
-    markdown-review --> code-review
-    markdown-review --> issue-create
-    markdown-review --> learning-capture
-    markdown-review --> script-review
     parallel-agents --> code-review
     parallel-agents --> phase-ledger
     script-extract --> script-review
@@ -39,28 +34,26 @@ flowchart LR
     script-extract --> workflow-promote
     script-review --> code-review
     script-review --> route-verify
-    skill-create --> script-extract
-    skill-create --> skill-review
-    skill-create --> verify
-    skill-create --> workflow-promote
+    skill-creator --> skill-review
+    skill-creator --> verify
     skill-review --> script-extract
+    skill-review --> skill-graph
     skill-review --> workflow-promote
     verify --> code-review
-    verify --> issue-create
-    verify --> markdown-review
+    verify --> log-bug
     verify --> parallel-agents
     verify --> phase-review
     verify --> vision-consistency-review
     workflow-create --> workflow-promote
+    workflow-create --> workflow-review
     workflow-promote --> script-extract
     workflow-promote --> skill-review
     workflow-promote --> workflow-create
     workflow-promote --> workflow-review
 
-    classDef plan    fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
     classDef phase   fill:#dcfce7,stroke:#22c55e,color:#14532d
-    classDef gitpr   fill:#fef9c3,stroke:#eab308,color:#713f12
     classDef review  fill:#fce7f3,stroke:#ec4899,color:#831843
     classDef orch    fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
     classDef util    fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
-    style skill-create stroke-width:3px
+
+    style skill-creator stroke-width:3px

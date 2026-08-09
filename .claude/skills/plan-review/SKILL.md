@@ -106,6 +106,21 @@ The `plan-review.js` workflow runs five dimensions in parallel.
 | 4 | Interface consistency + Placeholder scan + Rich references | Must fix / Should fix |
 | 5 | Traceability | Informational only (never Must fix / Should fix) |
 
+### Dimension 2 — Judge section check
+
+For each phase block that is **not** Phase 0 (Housekeeping), Phase N-1 (Exports, Docs, CHANGELOG),
+or Phase N (Commit & Tag): scan the phase block for a `### Judge` subsection. If the subsection
+is absent, emit a Must-fix finding:
+
+```text
+MUST-FIX: Phase <N> — "<title>" has no ### Judge section.
+Define at least one @Test or law-verify predicate, or split the phase.
+```
+
+Phases carrying the exemption note (`> Judge: exempt — …`) are treated as exempt and do not
+trigger this check. Do not apply this check retroactively to plans already in progress or
+committed before Phase 2 of `2026-08-09-judge-first-process-design` landed.
+
 ### Dimension 5 — Traceability
 
 Check: does the plan include a section (or inline table) mapping each stated goal /

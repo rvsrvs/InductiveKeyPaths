@@ -94,7 +94,7 @@ const propsResult = await agent(
   `|---|---|---|\n` +
   `| CAPTURE | learnings.md (one-liner lesson) | A non-obvious lesson or correction recurred |\n` +
   `| NEW_MEMORY | memory/<slug>.md + MEMORY.md pointer | A structured observation with Why/How-to-apply; too long for a one-liner |\n` +
-  `| NEW_SKILL | New skill stub via skill-create | A recurring judgment task has no skill covering it |\n` +
+  `| NEW_SKILL | New skill stub via skill-creator | A recurring judgment task has no skill covering it |\n` +
   `| SDO_FIX | description: field in an existing skill | A skill description contains a workflow summary, capability list, or nuance clause |\n` +
   `| LANG_GATE | Issue + gate recommendation | A banned language (Python, zsh, bash3, Perl) appeared in generated scripts or workflow files more than once across sessions |\n\n` +
 
