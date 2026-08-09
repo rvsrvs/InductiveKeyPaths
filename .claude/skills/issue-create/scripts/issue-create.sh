@@ -1,7 +1,8 @@
 #!/opt/homebrew/bin/bash
 # when: you need to create a new kind:bug or kind:plan entry in the git-bug store — always
 #   use this script instead of calling file-bug.sh or plan-bug.sh directly for creation.
-# usage: issue-create.sh --kind bug  --title <title> [--body <body>] [--label <k>]... [--priority <p>]
+# usage: issue-create.sh --kind bug  --title <title> [--body <body>] [--label <k>]...
+#                        [--priority <P0|P1|P2|P3>] [--force-create] [--most-recent <N>]
 #        issue-create.sh --kind plan --slug <slug> --phases-file <path>
 #                        --release <kind> --type <type>
 # approved: yes
@@ -32,6 +33,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FILE_BUG="$DIR/file-bug.sh"
 PLAN_BUG="$DIR/../../../scripts/plan-bug.sh"
 PLAN_BUG_ENUMERATE="$DIR/../../../scripts/plan-bug-enumerate.sh"
+TRIAGE_DEDUP="$DIR/../../../scripts/triage-dedup-check.sh"
 
 die() {
     echo "Error: $1" >&2
@@ -44,6 +46,8 @@ TITLE=""
 BODY=""
 LABELS_EXTRA=()
 PRIORITY=""
+FORCE_CREATE=0
+MOST_RECENT=50
 # kind:plan args
 SLUG=""
 PLAN_TITLE=""
@@ -72,6 +76,14 @@ while [[ $# -gt 0 ]]; do
             ;;
         --priority)
             PRIORITY="${2:?}"
+            shift 2
+            ;;
+        --force-create)
+            FORCE_CREATE=1
+            shift
+            ;;
+        --most-recent)
+            MOST_RECENT="${2:?}"
             shift 2
             ;;
         --slug)
@@ -115,6 +127,22 @@ case "$KIND" in
         [[ -n "$TITLE" ]] || die "--kind bug requires --title"
         [[ -f "$FILE_BUG" ]] || die "file-bug.sh not found at '$FILE_BUG'"
 
+        # Validate priority value. The convention was updated in
+        # Plan 2026-08-09-issue-triage-persistence-design Phase 1:
+        # only P0|P1|P2|P3 are accepted; high|med|low are rejected with
+        # a clear migration message.
+        if [[ -n "$PRIORITY" ]]; then
+            case "$PRIORITY" in
+                P0 | P1 | P2 | P3) ;;
+                high | med | low)
+                    die "--priority '$PRIORITY' is no longer accepted. Use P0, P1, P2, or P3 instead (e.g. --priority P1)."
+                    ;;
+                *)
+                    die "--priority '$PRIORITY' is not valid. Must be one of: P0 P1 P2 P3."
+                    ;;
+            esac
+        fi
+
         # Build the file-bug.sh argument list.
         file_bug_args=(--title "$TITLE" --body "${BODY:-$TITLE}")
         for lab in "${LABELS_EXTRA[@]+"${LABELS_EXTRA[@]}"}"; do
@@ -122,6 +150,21 @@ case "$KIND" in
         done
         if [[ -n "$PRIORITY" ]]; then
             file_bug_args+=(--label "priority:$PRIORITY")
+        fi
+
+        export FORCE_CREATE MOST_RECENT
+
+        # Dedup check — fuzzy jq title match before filing (Decision D2).
+        # Skipped when --force-create is set or triage-dedup-check.sh is absent.
+        # Exit 2 from the check means a similar bug already exists; the caller must
+        # pass --force-create to bypass (documented in SKILL.md Duplicate check flow).
+        if [[ "$FORCE_CREATE" -eq 0 && -x "$TRIAGE_DEDUP" ]]; then
+            dedup_exit=0
+            /opt/homebrew/bin/bash "$TRIAGE_DEDUP" --title "$TITLE" >&2 || dedup_exit=$?
+            if [[ "$dedup_exit" -eq 2 ]]; then
+                echo "Duplicate bug detected — pass --force-create to bypass." >&2
+                exit 2
+            fi
         fi
 
         /opt/homebrew/bin/bash "$FILE_BUG" "${file_bug_args[@]}"

@@ -102,6 +102,141 @@
 ### Build
 
 - Clean build ✓ — housekeeping phase; no Swift or skill-file changes; working tree clean after commit; no annotated tag created on `wt/slot1`.
+## [Plan 2026-08-09-issue-triage-persistence-design — Phase 5] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-issue-triage-persistence-design (Issue Triage Persistence + Dedup Design).
+**Phase goal:** Document the duplicate-check flow in `issue-create` SKILL.md and align `issue-create.sh` comment block with the `--force-create` / `--most-recent` contract.
+
+### Added
+
+- `.claude/skills/issue-create/SKILL.md` — new "Duplicate check flow (kind:bug only)" section documenting the `--force-create` (default: off) and `--most-recent N` (default: 50) flags, the 3-step LLM similarity-check procedure (enumerate open bugs → classify as `likely-duplicate` / `related` / `unrelated` → act on classification), and guidance for automated callers to pass `--force-create` when bug novelty is pre-confirmed.
+
+### Changed
+
+- `.claude/skills/issue-create/scripts/issue-create.sh` — comment block for `--force-create` and `--most-recent` updated to align with SKILL.md: enforcement (dedup check, recency filter) is the responsibility of the invoking agent following the duplicate-check flow, not the script; reformatted to 4-space indentation per project `shfmt -i 4 -ci` style.
+
+### Build
+
+- Clean build ✓ — tooling-only phase (documentation + comment update only); no Swift or `Package.swift` changes; `markdownlint-cli2` passes on SKILL.md (0 issues); `shellcheck` passes on `issue-create.sh` (0 violations); `shfmt -i 4 -ci` diff clean; script-review passes with no must-fix findings.
+- `plans/2026-08-09-issue-triage-persistence-design.md` — Phase 5 checklist marked `[x]` complete.
+- `CHANGELOG.md` — this Phase 5 entry added.
+
+---
+
+## [Plan 2026-08-09-issue-triage-persistence-design — Phase 3 (Read Path)] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-issue-triage-persistence-design (Issue Triage Persistence + Dedup Design).
+**Phase goal:** Implement `triage-cache-read.sh` — JSONL-cache-first read path with git-bug label fallback; refreshes the cache on a fallback hit; exits 1 cleanly when no persisted decision exists.
+
+### Added
+
+- `.claude/scripts/triage-cache-read.sh` — new hybrid read script; checks `.claude/triage-cache.jsonl` for a matching `id` field via jq first (O(1) per-line); on cache miss reads `priority:P*` labels from git-bug under `with_store_lock`; on a fallback hit calls `triage-cache-write.sh` (if present) to refresh the cache; exits 0 and prints the priority (P0–P3) on success; exits 1 with no output when the bug has no persisted decision; passes shellcheck (0 violations) and shfmt (-i 4 -ci); indexed in `.claude/scripts/INDEX.md`.
+
+### Verified
+
+- `test-triage-read.bats` — 6/6 tests pass: JSONL fast path (single and multi-entry), git-bug fallback (cold miss and cache-delete-then-re-read), cold start exit-1, and missing-argument exit-1.
+
+### Build
+
+- Clean build ✓ — tooling-only phase; no Swift or `Package.swift` changes; shellcheck and shfmt pass on `triage-cache-read.sh`; script-review passes with no violations.
+
+---
+
+## [Plan 2026-08-09-issue-triage-persistence-design — Phase 4] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-issue-triage-persistence-design (Issue Triage Persistence + Dedup Design).
+**Phase goal:** Replace the LLM-driven Triage phase in `issue-fix-sweep.js` with a pure-JS Prepare phase that reads persisted `priority:P*` labels, skips untagged bugs with a logged warning, and sorts tagged bugs P0→P3 before passing them to the existing Sweep phase.
+
+### Changed
+
+- `.claude/workflows/issue-fix-sweep.js` — replaced the enumerate→group→classify LLM Triage phase with a pure-JS Prepare phase: enumerates open bugs via `plan-bug-enumerate.sh --kind bug`, parses the labels column for `priority:P*` patterns (via `parsePriority()` helper), splits into tagged and untagged sets, emits a persistent warning with exact untagged IDs when any are present (formatted for direct paste as `/issue-triage` args), sorts tagged bugs P0→P3, and passes only tagged bugs to the unchanged Sweep phase; removed GROUP_SCHEMA, CLASSIFIED_SCHEMA, P0P3_SIGNALS, MAX_GROUPS, and pipeline classification constants; `meta.description`, `meta.whenToUse`, and `meta.phases` updated to reflect the Prepare-first design.
+- `.grok/workflows/issue-fix-sweep.rhai` — Rhai stub `meta.description` and `meta.phases` updated to match the JS workflow (parity required by `check-workflow-parity.sh`).
+
+### Build
+
+- Clean build ✓ — tooling-only phase; no Swift or `Package.swift` changes; `node --check` passes on `issue-fix-sweep.js`; `check-workflow-parity.sh` passes (all 10 pairs agree); workflow-review passes.
+
+---
+
+## [Plan 2026-08-09-issue-triage-persistence-design — Phase 3] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-issue-triage-persistence-design (Issue Triage Persistence + Dedup Design).
+**Phase goal:** Extend `issue-triage.js` with Mode 2 — a targeted re-triage path that accepts an explicit list of bug IDs (`args.bugIds`), re-classifies only those bugs via LLM, overwrites their priority labels via `plan-bug-set-priority.sh`, and returns a report showing old priority → new priority for each re-classified bug.
+
+### Changed
+
+- `.claude/workflows/issue-triage.js` — added Mode 2 dispatch (`args.bugIds` presence check at top); Mode 2 enumerates all open bugs, filters to requested IDs (warns on IDs not found), classifies the filtered set via a single LLM classify agent using the existing `P0P3_SIGNALS` + `CLASSIFIED_SCHEMA`, calls `plan-bug-set-priority.sh` per bug (individual errors logged and skipped), and returns a structured report of `{ id, title, oldPriority, newPriority, notes }` per re-classified bug; `meta.description`, `meta.whenToUse`, and `meta.phases` updated to document both modes with inline single-line phase entries compatible with `check-workflow-parity.sh`.
+- `.grok/workflows/issue-triage.rhai` — Rhai mirror `meta.description` and `meta.phases` updated to match JS workflow; args table in `.grok/workflows/README.md` updated with `bugIds` arg.
+- `.grok/workflows/README.md` — `issue-triage` args row updated to document `bugIds` (optional string[]); `### issue-triage` return shape expanded to document both Mode 1 and Mode 2 return contracts.
+
+### Build
+
+- Clean build ✓ — tooling-only phase; no Swift or `Package.swift` changes; `node --check` passes on `issue-triage.js`; `check-workflow-parity.sh` passes (all 10 pairs agree); workflow-review passes.
+
+---
+
+## [Plan 2026-08-09-issue-triage-persistence-design — Phase 2] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-issue-triage-persistence-design (Issue Triage Persistence + Dedup Design).
+**Phase goal:** Rework `issue-triage.js` so it filters pre-labeled bugs (priority:P*), writes priority labels for newly-classified bugs via `plan-bug-set-priority.sh`, and returns immediately on second run with no LLM calls.
+
+### Changed
+
+- `.claude/workflows/issue-triage.js` — added Filter phase (pure JS, no LLM): skips bugs already carrying a `priority:P*` label; returns immediately with "All N bugs already have priority labels." if all bugs are labeled; passes only untagged bugs to Group → Classify pipeline; adds Write Labels phase that calls `plan-bug-set-priority.sh` per classified bug (logs and skips individual errors); summary line updated to show Newly labeled count alongside Total open; `meta.phases` extended to document all five phases; `meta.description` and `meta.whenToUse` updated to describe filter/label-write behavior.
+- `.claude/scripts/plan-bug-set-priority.sh` — shfmt tab-to-4-space reformatting applied (no logic change).
+
+### Build
+
+- Clean build ✓ — tooling-only phase; no Swift or `Package.swift` changes; `node --check` passes on `issue-triage.js`; shellcheck and shfmt pass on `plan-bug-set-priority.sh`; workflow-review passes.
+
+---
+
+## [Plan 2026-08-09-issue-triage-persistence-design — Phase 1] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-issue-triage-persistence-design (Issue Triage Persistence + Dedup Design).
+**Phase goal:** Create `plan-bug-set-priority.sh` (idempotent P0–P3 label writer under flock) and update `issue-create.sh` to accept `P0|P1|P2|P3` instead of `high|med|low`, adding `--force-create` and `--most-recent N` flags.
+
+### Added
+
+- `.claude/scripts/plan-bug-set-priority.sh` — new idempotent priority-label writer; removes all existing `priority:*` labels then adds the canonical `priority:P<n>` label under `with_gitbug_lock`; exits non-zero for unknown bug ID or invalid priority value; passes shellcheck + shfmt; indexed in `.claude/scripts/INDEX.md`.
+- `.claude/scripts/INDEX.md` — regenerated to include `plan-bug-set-priority.sh` and pick up previously unindexed workflows (`issue-fix-sweep.js`, `issue-fix.js`, `workflow-create.js`).
+
+### Changed
+
+- `.claude/skills/issue-create/scripts/issue-create.sh` — `--priority` flag updated to accept `P0|P1|P2|P3` and reject `high|med|low` with a clear migration error message; `--force-create` (boolean) and `--most-recent N` (integer, default 50) flags added and exported as env vars for Phase 5 skill-layer enforcement.
+
+### Build
+
+- Clean build ✓ — tooling-only phase; no Swift or `Package.swift` changes; shellcheck and shfmt pass on both modified/created scripts; Xcode build reports zero errors.
+
+---
+
+## [Plan 2026-08-09-issue-triage-persistence-design — Phase 0] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-issue-triage-persistence-design (Issue Triage Persistence + Dedup Design).
+**Phase goal:** Close done-but-open bugs and clean orphaned `triage:*` labels before schema work begins.
+
+### Changed
+
+- `plans/2026-08-09-issue-triage-persistence-design.md` — Phase 0 checklist marked complete.
+
+### Build
+
+- Clean build ✓ — tooling-only housekeeping phase; no Swift or script changes; 8 resolved bugs closed in the git-bug store (2 with `status:fixed` label, 6 with `closed` label but open store status); no `triage:*` labels found in the store; no annotated tag created.
 
 ---
 

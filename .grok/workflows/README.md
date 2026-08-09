@@ -40,6 +40,8 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 | `session-refine` | `session-refine.js` | `session-refine.rhai` | `sessionBrief` (optional free text) |
 | `wiki-audit` | `wiki-audit.js` | `wiki-audit.rhai` | `vault` (default `"."`) |
 | `workflow-create` | `workflow-create.js` | `workflow-create.rhai` | `intent` (required), `wrap` (optional bool) |
+| `issue-triage` | `issue-triage.js` | `issue-triage.rhai` ★ | `date` (optional YYYY-MM-DD); `bugIds` (optional string[] — enables Mode 2 targeted re-triage) |
+| `issue-fix` | `issue-fix.js` | `issue-fix.rhai` ★ | `bugId` (required) |
 | `issue-fix-sweep` | `issue-fix-sweep.js` | `issue-fix-sweep.rhai` | (none — called by /issue-fix-sweep skill; returns `bugs[]` sorted P0→P3 + `totalCount`) |
 
 ## Skill-facing status shapes
@@ -79,6 +81,32 @@ Report-only aggregate: per-page verdicts + structural synthesis. **Never** write
 On `COMPLETE`: `scriptPath`, optional `skillPath` (when `wrap` was true)  
 On `NOT_WORKFLOW_SHAPED`: `reason`  
 On `REVIEW_FAILED`: `findings[]`
+
+★ Rhai mirror is a stub — calls `complete(#{ status: "DISCOVER_ERROR", … })` immediately. Use the Claude JS harness.
+
+### issue-triage
+
+Two-mode workflow. Select mode via args:
+
+**Mode 1** (default — no `bugIds`): `{ report, totalCount, newlyLabeled, totals }`  
+`totals` — `{ P0, P1, P2, P3 }` counts after labeling.
+
+**Mode 2** (`bugIds: string[]` present): `{ mode: 2, report, requestedIds, notFound, reclassified, writeCount, writeErrors }`  
+`reclassified` — array of `{ id, title, oldPriority, newPriority, notes }` (old priority is `null` if the bug had no priority label before re-triage).  
+`notFound` — array of requested IDs not present in the open bug store.  
+Rhai: stub only — see ★ note above.
+
+### issue-fix
+
+Returns `{ bugId, action, success, summary }`.  
+`action` — one of `fixed`, `closed-stale`, `closed-notapplicable`, `failed`.  
+Rhai: stub only — see ★ note above.
+
+### issue-fix-sweep
+
+Returns `{ report, totalCount, results, counts }`.  
+`results` — per-bug `{ bugId, action, success, summary }` array.  
+Rhai: stub only — see ★ note above.
 
 ## Parity checklist (every port phase)
 
