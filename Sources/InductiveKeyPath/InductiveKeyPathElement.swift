@@ -3,7 +3,8 @@ import TypeFamilies
 // MARK: - KeyPathOperations
 
 /// The observable operations of the inductive key-path family: the composed `keyPath`, the
-/// zero-heap `components` hop-ID sequence, and the `match` discriminator.
+/// zero-heap `components` hop-ID sequence, the `match` discriminator, and heterogeneous
+/// `isEqual(to:)` for cross-constructor structural comparison.
 ///
 /// This is the `operations:` protocol the generated ``InductiveKeyPath/Induction`` refines (see the
 /// ``GADT(namespace:operations:witness:)`` macro). The bare `Signature` spec enum carries only its
@@ -11,6 +12,11 @@ import TypeFamilies
 /// any `some InductiveKeyPathElement` reads them generically. ``BorrowedWitness`` gives the whole
 /// family a zero-heap `withBorrowedWitness` entry point over exactly these requirements — the shape
 /// the `BorrowedWitnessExamples` call sites invoke.
+///
+/// `isEqual(to:)` mirrors the ``CasePathOperations`` requirement so both families obey the same
+/// symmetry and reflexivity contract. The explicit generic parameter avoids existential boxing:
+/// the caller passes the concrete `Other` type directly, and Swift specialises the call at the
+/// static call site. See design bug a2b3229c for the cross-family consistency rationale.
 @BorrowedWitness
 public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
     associatedtype Root
@@ -24,6 +30,16 @@ public protocol KeyPathOperations<Root, Value>: Sendable, Hashable, Equatable {
     var keyPath: KeyPath<Root, Value> { get }
     /// The GADT constructor discriminator (`.leaf` for a single-hop leaf, `.branch` otherwise).
     var match: InductiveKeyPath.Match { get }
+
+    /// Heterogeneous structural equality across constructors of the same `Root`/`Value`.
+    ///
+    /// The explicit generic parameter avoids existential boxing: the caller passes the concrete
+    /// `Other` type directly, and Swift specialises the call at the static call site. The
+    /// implementation casts `other` to `Self`; if the cast fails (different concrete constructor)
+    /// it returns `false`, preserving symmetry: if `a.isEqual(to: b)` is `false` because `b` is
+    /// a different type then `b.isEqual(to: a)` is also `false` by the same cast.
+    func isEqual<Other: InductiveKeyPathElement>(to other: Other) -> Bool
+        where Other.Root == Root, Other.Value == Value
 }
 
 // MARK: - InductiveKeyPathElement

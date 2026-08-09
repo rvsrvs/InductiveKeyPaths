@@ -1,3 +1,4 @@
+import GADTMacroPasses
 import InductiveKeyPathSyntax
 import SwiftDiagnostics
 import SwiftSyntax
@@ -48,39 +49,49 @@ public struct InductiveMacro: ExpressionMacro {
         // recursive macro expansion (which returning the original macro call would).
         let placeholder = ExprSyntax.fatalErrorPlaceholder
 
-        guard node.arguments.count == 1,
-              let kpExpr = node.arguments.first?.expression.as(KeyPathExprSyntax.self) else
-        {
-            context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-            return placeholder
-        }
-
-        guard let rootSyntax = kpExpr.root else {
-            context.diagnose(
-                Diagnostic(node: node, message: InductiveDiagnostic.requiresExplicitRootType, highlights: [])
-            )
-            return placeholder
-        }
-        let rootType = rootSyntax.trimmedDescription
-
-        var components: [String] = []
-        for comp in kpExpr.components {
-            guard let prop = comp.component.as(KeyPathPropertyComponentSyntax.self) else {
-                context.diagnose(Diagnostic(
-                    node: Syntax(comp),
-                    message: InductiveDiagnostic.unsupportedComponent(comp.component.trimmedDescription)
-                ))
-                return .fatalErrorPlaceholder
+        // I1 — key-path literal parsing
+        let parsePass = KeyPathLiteralParsingPass()
+        let parseInput = KeyPathLiteralParsingInput(node: node)
+        let parseOutput: KeyPathLiteralParsingOutput
+        do {
+            parseOutput = try parsePass.run(parseInput)
+        } catch {
+            // `parsePass` uses throws(GADTPassError); `error` is statically GADTPassError here.
+            switch error {
+                case .missingArgument:
+                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
+                case let .unexpectedShape(_, detail) where detail.contains("explicit root type"):
+                    context.diagnose(
+                        Diagnostic(node: node, message: InductiveDiagnostic.requiresExplicitRootType, highlights: [])
+                    )
+                case let .unexpectedShape(_, detail):
+                    let raw = detail.hasPrefix("unsupported component '")
+                        ? String(detail.dropFirst("unsupported component '".count).dropLast())
+                        : detail
+                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.unsupportedComponent(raw)))
+                case .wrongAttachmentKind:
+                    // KeyPathLiteralParsingPass never throws wrongAttachmentKind;
+                    // present for exhaustiveness only.
+                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
             }
-            components.append(prop.declName.baseName.text)
-        }
-        guard !components.isEmpty else {
-            context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-            return .fatalErrorPlaceholder
+            return placeholder
         }
 
+        // I2 — GADT spine expression build
         // Bare `#inductive(_:)` is read-only across the algebra (D2); the writable opt-in is the
-        // separate `#inductive(writable:)` term-former backed by ``InductiveWritableMacro``.
-        return ExprSyntax(inductiveKeyPath: rootType, components: components, namespace: "InductiveKeyPath")
+        // separate `#inductiveWritable` term-former backed by ``InductiveWritableMacro``.
+        let exprPass = InductiveKeyPathExprBuildPass()
+        let exprInput = InductiveKeyPathExprBuildInput(
+            rootType: parseOutput.rootType,
+            components: parseOutput.components,
+            namespace: "InductiveKeyPath"
+        )
+        do {
+            let exprOutput = try exprPass.run(exprInput)
+            return exprOutput.expr
+        } catch {
+            // The parse pass already validated non-empty components; this branch is unreachable.
+            return placeholder
+        }
     }
 }

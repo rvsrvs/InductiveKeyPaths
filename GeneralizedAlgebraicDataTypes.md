@@ -502,6 +502,100 @@ A macro could in principle derive the composition rules automatically from
 
 ---
 
+## Part IIb — The Macro Pass-Pipeline Architecture
+
+### 2b.1 Overview
+
+The `@Lens`, `@Prism`, `#inductive`, and `#inductiveWritable` macros expand through a
+**named, independently-testable pass pipeline** hosted in the internal `GADTMacroPasses`
+target (Plan `2026-08-08-gadt-macro-decomposition`, Phase 1–3). Each pass is a
+protocol conformance with typed `*Input` and `*Output` structs. The pipeline replaces
+the monolithic expansion logic that formerly lived inline in `Sources/OpticsMacros/`.
+
+### 2b.2 Pass Protocol
+
+Every pass conforms to `GADTPass`:
+
+```swift
+public protocol GADTPass {
+    associatedtype Input: GADTPassInput & ~Copyable
+    associatedtype Output: GADTPassOutput & ~Copyable
+    func run(_ input: borrowing Input) throws(GADTPassError) -> Output
+}
+```
+
+The input is borrowed — passes read but do not consume their input, allowing a caller
+to fan one input to multiple passes without copies. The compiler resolves all
+`some GADTPass` witnesses statically inside the macro plugin; there is no vtable in
+the production path. Typed errors (`GADTPassError`) replace the inline `throw`
+statements that previously scattered diagnostic logic across the macro entry points.
+
+### 2b.3 @Lens Pipeline (L1–L5)
+
+`LensAttachedMacro` delegates to five named passes:
+
+| Pass | Name | Input → Output |
+|---|---|---|
+| L1 | `LensAttachmentValidationPass` | `(AttributeSyntax, DeclGroupSyntax)` → `StructDeclSyntax` |
+| L2 | `LensArgumentParsingPass` | `AttributeSyntax` → `(rootType, components, namespace)` |
+| L3 | `HopTypeDeclarationPass` | `(rootType, [components])` → `[EnumDeclSyntax]` hop enums |
+| L4 | `InductiveKeyPathExprBuildPass` | `(rootType, components, namespace)` → `ExprSyntax` |
+| L5 | `LensExtensionEmissionPass` | `(type, hopDecls, valueExpr)` → `ExtensionDeclSyntax` |
+
+L4 is shared with the freestanding macro pipeline (I2 below).
+
+### 2b.4 @Prism Pipeline (P1–P6)
+
+`PrismAttachedMacro` delegates to six named passes. D2 (the conditional-extension
+constraint on foreign types from bug 046f4a59) is resolved by the static
+`PrismExtract` witness protocol — P6 generates the `_{CaseName}Prism: PrismExtract`
+zero-heap witness for each case, avoiding any `extension InductiveCasePath.Leaf: Prism
+where …` conditional conformance on the foreign type.
+
+| Pass | Name | Input → Output |
+|---|---|---|
+| P1 | `PrismAttachmentValidationPass` | `(AttributeSyntax, DeclGroupSyntax)` → `EnumDeclSyntax` |
+| P2 | `PrismCaseCollectionPass` | `EnumDeclSyntax` → `[CaseInfo]` |
+| P3 | `PrismCasePathableExtensionEmissionPass` | `([CaseInfo], TypeSyntax)` → `ExtensionDeclSyntax` |
+| P4 | `PrismHopEnumEmissionPass` | `CaseInfo` → `EnumDeclSyntax` |
+| P5 | `PrismCasePathStructEmissionPass` | `(CaseInfo, typeName)` → `StructDeclSyntax` |
+| P6 | `PrismExtractWitnessEmissionPass` | `(CaseInfo, typeName)` → `EnumDeclSyntax` |
+
+### 2b.5 Freestanding Macro Pipeline (I1–I2)
+
+`#inductive` and `#inductiveWritable` delegate to two passes:
+
+| Pass | Name | Input → Output |
+|---|---|---|
+| I1 | `KeyPathLiteralParsingPass` | `FreestandingMacroExpansionSyntax` → `(rootType, [components])` |
+| I2 | `InductiveKeyPathExprBuildPass` | `(rootType, components, namespace)` → `ExprSyntax` |
+
+I2 is shared with the @Lens pipeline (L4) — the same pass builds the nested
+`InductiveKeyPath.Branch(…).Leaf(…)` GADT spine for both macro families.
+
+### 2b.6 Why Protocol-Based (D1)
+
+The protocol approach (Candidate A) was chosen over typed-closure structs (Candidate B)
+for three reasons:
+
+1. **Static dispatch in the plugin.** The macro plugin knows all concrete conforming
+   types at compile time; the compiler resolves `some GADTPass` witnesses statically
+   and inlines them. No vtable.
+2. **Test-time swappability.** Tests can supply mock conformers without triggering a
+   full macro expansion, enabling per-pass output assertions in `GADTMacroPassesTests`.
+3. **Borrowing enforcement.** Protocol requirements with `borrowing Input` enforce that
+   pass inputs are consumed at most once per pipeline step.
+
+### 2b.7 Internal Target Discipline
+
+`GADTMacroPasses` is an internal target only. It does **not** appear in any library
+product in `Package.swift`. The `public` access modifiers on all pass types are required
+for cross-target visibility within the package (Swift's module system requires `public`
+for any symbol used outside its defining module, including sibling targets in the same
+package). `EmbeddedGADTSmoke` does not depend on `GADTMacroPasses`.
+
+---
+
 ## Part III — The Path Algebra in the GADT Encoding
 
 ### 3.1 The Path Identity Problem and Its Solution

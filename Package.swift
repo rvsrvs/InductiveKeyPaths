@@ -135,6 +135,21 @@ let package = Package(
             swiftSettings: strict
         ),
 
+        // Pass pipeline foundation for the GADT macro decomposition
+        // (Plan `2026-08-08-gadt-macro-decomposition`, Phase 1).
+        // Internal build dependency only — not a library product and not a dependency of
+        // any embedded product (EmbeddedGADTSmoke remains self-contained).
+        .target(
+            name: "GADTMacroPasses",
+            dependencies: [
+                "InductiveKeyPathSyntax",
+                "InductiveCasePathSyntax",
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+            ],
+            path: "Sources/GADTMacroPasses",
+            swiftSettings: strict
+        ),
+
         // SwiftSyntax construction helpers for lens (InductiveKeyPath) macros.
         // Internal build dependency only — not a library product.
         .target(
@@ -161,9 +176,12 @@ let package = Package(
 
         // Compiler plugin + macro implementation for all optics (@inductive, @Prism).
         // Tests can import this target directly to reference macro types.
+        // Phase 2 of 2026-08-08-gadt-macro-decomposition: OpticsMacros now depends on
+        // GADTMacroPasses so the Lens/KeyPath macro entry points can delegate to named passes.
         .macro(
             name: "OpticsMacros",
             dependencies: [
+                "GADTMacroPasses",
                 "InductiveKeyPathSyntax",
                 "InductiveCasePathSyntax",
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
@@ -320,6 +338,22 @@ let package = Package(
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
             ],
+            swiftSettings: strict
+        ),
+
+        // Per-pass unit tests for GADTMacroPasses (Plan 2026-08-08-gadt-macro-decomposition, Phase 2–3).
+        // Tests pass inputs/outputs directly without triggering a full macro expansion.
+        // SwiftParser is needed to synthesise minimal DeclSyntax / ExprSyntax input nodes in tests.
+        // InductiveCasePathSyntax is needed to construct CaseInfo values in Prism pass tests (Phase 3).
+        .testTarget(
+            name: "GADTMacroPassesTests",
+            dependencies: [
+                "GADTMacroPasses",
+                "InductiveCasePathSyntax",
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftParser", package: "swift-syntax"),
+            ],
+            path: "Tests/GADTMacroPassesTests",
             swiftSettings: strict
         ),
     ]

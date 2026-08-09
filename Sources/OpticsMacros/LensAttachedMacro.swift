@@ -1,3 +1,4 @@
+import GADTMacroPasses
 import InductiveKeyPathSyntax
 import SwiftDiagnostics
 import SwiftSyntax
@@ -61,110 +62,69 @@ public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
         conformingTo _: [TypeSyntax],
         in context: some MacroExpansionContext
     ) throws -> [ExtensionDeclSyntax] {
-        guard declaration.as(StructDeclSyntax.self) != nil else {
+        // L1 — attachment validation
+        let validationPass = LensAttachmentValidationPass()
+        let validationInput = LensAttachmentValidationInput(attribute: node, declaration: declaration)
+        guard (try? validationPass.run(validationInput)) != nil else {
             context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.mustBeAttachedToStruct))
             return []
         }
 
-        guard let args = node.arguments?.as(LabeledExprListSyntax.self) else {
-            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument))
+        // L2 — argument parsing
+        let argPass = LensArgumentParsingPass()
+        let argInput = LensArgumentParsingInput(attribute: node)
+        let argOutput: LensArgumentParsingOutput
+        do {
+            argOutput = try argPass.run(argInput)
+        } catch {
+            // `argPass` uses throws(GADTPassError); `error` is statically GADTPassError here.
+            let diagnostic = Self.diagnostic(from: error, node: node)
+            context.diagnose(diagnostic)
             return []
         }
 
-        guard let kpArg = args.first(where: { $0.label?.text == "keyPath" }),
-              let kpExpr = kpArg.expression.as(KeyPathExprSyntax.self) else
-        {
-            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument))
+        // L3 — hop type declarations
+        let hopPass = HopTypeDeclarationPass()
+        let hopInput = HopTypeDeclarationInput(rootType: argOutput.rootType, components: argOutput.components)
+        let hopOutput: HopTypeDeclarationOutput
+        do {
+            hopOutput = try hopPass.run(hopInput)
+        } catch {
+            context.diagnose(Diagnostic(node: node, message: LensPassError(error)))
             return []
         }
 
-        guard let rootType = Self.rootType(from: node, keyPath: kpExpr) else {
-            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.requiresExplicitRootType))
-            return []
-        }
-
-        var components: [String] = []
-        for comp in kpExpr.components {
-            guard let prop = comp.component.as(KeyPathPropertyComponentSyntax.self) else {
-                context.diagnose(Diagnostic(
-                    node: Syntax(comp),
-                    message: LensAttachedDiagnostic.unsupportedComponent(comp.component.trimmedDescription)
-                ))
-                return []
-            }
-            components.append(prop.declName.baseName.text)
-        }
-        guard !components.isEmpty else {
-            context.diagnose(Diagnostic(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument))
-            return []
-        }
-
-        // @Lens is writable-by-default (a lens); `readOnly: true` opts back to the read-only
-        // InductiveKeyPath getter family (D1). `readOnly:` must be a boolean literal — the macro
-        // cannot evaluate a runtime expression.
-        let namespace: String
-        if let readOnlyArg = args.first(where: { $0.label?.text == "readOnly" }) {
-            guard let literal = readOnlyArg.expression.as(BooleanLiteralExprSyntax.self) else {
-                context.diagnose(Diagnostic(
-                    node: Syntax(readOnlyArg.expression),
-                    message: LensAttachedDiagnostic.readOnlyMustBeLiteral
-                ))
-                return []
-            }
-            namespace = literal.literal.tokenKind == .keyword(.true) ? "InductiveKeyPath" : "InductiveWritableKeyPath"
-        } else {
-            namespace = "InductiveWritableKeyPath"
-        }
-
-        let gadtExpr = ExprSyntax(inductiveKeyPath: rootType, components: components, namespace: namespace)
-
-        let valueDecl = VariableDeclSyntax(
-            modifiers: DeclModifierListSyntax([
-                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
-                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
-            ]),
-            bindingSpecifier: .keyword(.let, trailingTrivia: .space),
-            bindings: PatternBindingListSyntax([
-                PatternBindingSyntax(
-                    pattern: IdentifierPatternSyntax(identifier: .identifier("value")),
-                    initializer: InitializerClauseSyntax(
-                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                        value: gadtExpr
-                    )
-                ),
-            ])
+        // L4 — GADT spine expression
+        let exprPass = InductiveKeyPathExprBuildPass()
+        let exprInput = InductiveKeyPathExprBuildInput(
+            rootType: argOutput.rootType,
+            components: argOutput.components,
+            namespace: argOutput.namespace
         )
-
-        let inheritedTypes = InheritedTypeListSyntax([
-            InheritedTypeSyntax(
-                type: TypeSyntax(IdentifierTypeSyntax(name: .identifier("DependentTypes")))
-            ),
-        ])
-
-        // Build one `public enum XxxHop {}` declaration per hop in this key path.
-        let hopTypeNames = ExprSyntax.hopTypeNames(root: rootType, components: components)
-        let hopDecls: [MemberBlockItemSyntax] = hopTypeNames.map { hopName in
-            MemberBlockItemSyntax(decl: DeclSyntax(EnumDeclSyntax(
-                modifiers: DeclModifierListSyntax([
-                    DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
-                ]),
-                name: .identifier(hopName),
-                memberBlock: MemberBlockSyntax(members: MemberBlockItemListSyntax([]))
-            )))
+        let exprOutput: InductiveKeyPathExprBuildOutput
+        do {
+            exprOutput = try exprPass.run(exprInput)
+        } catch {
+            context.diagnose(Diagnostic(node: node, message: LensPassError(error)))
+            return []
         }
-        let allMembers = MemberBlockItemListSyntax(hopDecls + [MemberBlockItemSyntax(decl: DeclSyntax(valueDecl))])
 
-        return [
-            ExtensionDeclSyntax(
-                extensionKeyword: .keyword(.extension, trailingTrivia: .space),
-                extendedType: TypeSyntax(type.trimmed),
-                inheritanceClause: InheritanceClauseSyntax(
-                    colon: .colonToken(trailingTrivia: .space),
-                    inheritedTypes: inheritedTypes
-                ),
-                memberBlock: MemberBlockSyntax(members: allMembers)
-            ),
-        ]
+        // L5 — extension emission
+        let extPass = LensExtensionEmissionPass()
+        let extInput = LensExtensionEmissionInput(
+            extendedType: TypeSyntax(type.trimmed),
+            hopDecls: hopOutput.hopDecls,
+            valueExpr: exprOutput.expr
+        )
+        let extOutput: LensExtensionEmissionOutput
+        do {
+            extOutput = try extPass.run(extInput)
+        } catch {
+            context.diagnose(Diagnostic(node: node, message: LensPassError(error)))
+            return []
+        }
+
+        return [extOutput.extensionDecl]
     }
 
     // MARK: MemberMacro
@@ -179,21 +139,65 @@ public struct LensAttachedMacro: ExtensionMacro, MemberMacro {
     }
 }
 
-// MARK: - Root type extraction
+// MARK: - Error → diagnostic mapping
 
 extension LensAttachedMacro {
-    /// Returns the root type name from either the key path's explicit root
-    /// (`\Root.foo`) or the attribute's first generic argument (`@Lens<Root>`).
-    static func rootType(from node: AttributeSyntax, keyPath kpExpr: KeyPathExprSyntax) -> String? {
-        if let root = kpExpr.root {
-            return root.trimmedDescription
+    /// Maps a `GADTPassError` from L2 to the corresponding `Diagnostic`.
+    ///
+    /// The `readOnly:` shape error is targeted to the specific argument expression (preserving
+    /// the source-location arrow in the diagnostic output); all other errors are targeted to the
+    /// whole `@Lens(…)` attribute node. This mapping keeps the diagnostic enum as the single source
+    /// of message strings visible to the end user.
+    static func diagnostic(from error: GADTPassError, node: AttributeSyntax) -> Diagnostic {
+        switch error {
+            case .wrongAttachmentKind:
+                return Diagnostic(node: node, message: LensAttachedDiagnostic.mustBeAttachedToStruct)
+            case .missingArgument:
+                return Diagnostic(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument)
+            case let .unexpectedShape(_, detail) where detail.contains("root type"):
+                return Diagnostic(node: node, message: LensAttachedDiagnostic.requiresExplicitRootType)
+            case let .unexpectedShape(_, detail) where detail.contains("readOnly"):
+                // Point the diagnostic at the non-literal readOnly: argument expression,
+                // matching the pre-pass behaviour where the node was `readOnlyArg.expression`.
+                if let args = node.arguments?.as(LabeledExprListSyntax.self),
+                   let readOnlyArg = args.first(where: { $0.label?.text == "readOnly" })
+                {
+                    return Diagnostic(
+                        node: Syntax(readOnlyArg.expression),
+                        message: LensAttachedDiagnostic.readOnlyMustBeLiteral
+                    )
+                }
+                return Diagnostic(node: node, message: LensAttachedDiagnostic.readOnlyMustBeLiteral)
+            case let .unexpectedShape(_, detail):
+                // Extract the component name from "unsupported component 'X'"
+                let raw = detail.hasPrefix("unsupported component '")
+                    ? String(detail.dropFirst("unsupported component '".count).dropLast())
+                    : detail
+                return Diagnostic(node: node, message: LensAttachedDiagnostic.unsupportedComponent(raw))
         }
-        if let identType = node.attributeName.as(IdentifierTypeSyntax.self),
-           let genericArgs = identType.genericArgumentClause,
-           let firstArg = genericArgs.arguments.first
-        {
-            return firstArg.argument.trimmedDescription
-        }
-        return nil
+    }
+}
+
+// MARK: - LensPassError
+
+/// Wraps a `GADTPassError` as a `DiagnosticMessage` for pass errors that do not
+/// have a dedicated `LensAttachedDiagnostic` case (e.g. internal pass failures).
+private struct LensPassError: DiagnosticMessage {
+    let error: GADTPassError
+
+    init(_ error: GADTPassError) {
+        self.error = error
+    }
+
+    var message: String {
+        error.description
+    }
+
+    var diagnosticID: MessageID {
+        MessageID(domain: "LensAttachedMacro", id: "passError")
+    }
+
+    var severity: DiagnosticSeverity {
+        .error
     }
 }

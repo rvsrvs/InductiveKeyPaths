@@ -12,3 +12,9 @@ Sources/TypeFamilies/
 # pattern. See VisionSupplement.md §8.1.
 Sources/InductiveCasePath/InductiveCasePathElement.swift
 Sources/InductiveCasePath/InductiveCasePath+Conformances.swift
+
+# OpticsMacros macro entry points: ExtensionMacro / MemberMacro protocol conformances
+# impose untyped `throws` — the SwiftSyntaxMacros API constraint prevents typed throws
+# in expansion(_:attachedTo:providingExtensionsOf:conformingTo:in:) and its peers.
+# Tracked in bug 435858b9 / 55b01db9 (inherited API constraint, out-of-scope).
+Sources/OpticsMacros/

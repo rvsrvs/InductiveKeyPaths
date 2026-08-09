@@ -48,6 +48,21 @@ public extension InductiveKeyPath.Leaf {
         hasher.combine(step)
         hasher.combine(hopID)
     }
+
+    // MARK: Heterogeneous isEqual (Phase 4 — cross-family symmetry/reflexivity, bug a2b3229c)
+
+    /// Returns true iff `other` is the same concrete `Leaf` instance.
+    ///
+    /// `isEqual(to:)` uses concrete type equality (`as? Self`). For cross-type structural
+    /// equality across different `InductiveKeyPathElement` implementations, use `~=`.
+    /// Symmetry is preserved: if `other` is a different concrete type the cast fails and both
+    /// `a.isEqual(to: b)` and `b.isEqual(to: a)` return `false`.
+    func isEqual<Other: InductiveKeyPathElement>(to other: Other) -> Bool
+        where Other.Root == Root, Other.Value == Value
+    {
+        guard let other = other as? Self else { return false }
+        return self == other
+    }
 }
 
 // MARK: - Branch domain operations & value semantics
@@ -81,5 +96,20 @@ public extension InductiveKeyPath.Branch {
         hasher.combine(step)
         hasher.combine(hopID)
         hasher.combine(tail)
+    }
+
+    // MARK: Heterogeneous isEqual (Phase 4 — cross-family symmetry/reflexivity, bug a2b3229c)
+
+    /// Returns true iff `other` is the same concrete `Branch` instance.
+    ///
+    /// `isEqual(to:)` uses concrete type equality (`as? Self`). For cross-type structural
+    /// equality across different `InductiveKeyPathElement` implementations, use `~=`.
+    /// Symmetry is preserved: if `other` is a different concrete type the cast fails and both
+    /// `a.isEqual(to: b)` and `b.isEqual(to: a)` return `false`.
+    func isEqual<Other: InductiveKeyPathElement>(to other: Other) -> Bool
+        where Other.Root == Root, Other.Value == Value
+    {
+        guard let other = other as? Self else { return false }
+        return self == other
     }
 }

@@ -4,6 +4,16 @@
 > **Date:** 2026-08-02  
 > **Release:** patch  
 > **Refines:** Plan `2026-07-25-full-gadt-dogfooding-self-host-the-optic-families-on-the-macro` (deferred `.copyable` stub, Plan 2.14 D2) and Plan `2026-07-28-existential-free-zero-heap-gadt-specification-erased-walk` (deferred Approach C peel unification)
+>
+> **Post-landing note (2026-08-08):** This design shipped as part of Plan
+> `2026-08-02-gadt-macro-completion-copyable-witness-borrowed-peel-unification`
+> (tagged `0.3.12` via `plan-tag-on-merge.sh` on the merge commit). Approach C peel
+> unification (Phase 4) was a no-op: the Phase 0 gate found that all production
+> `.borrowed`-generated families carrying `name: StaticString` fields already conform
+> to `NonCopyableInductivePath`; no retroactive extensions were needed. The macro
+> decomposition plan (`2026-08-08-gadt-macro-decomposition`) later extracted the
+> `@Lens`/`@Prism` expansion logic into the named `GADTMacroPasses` pass pipeline,
+> which this design's pass-inventory analysis directly influenced.
 
 ---
 
@@ -15,6 +25,7 @@ Two independent features shipped together as one squash PR:
 2. **Retroactive `NonCopyableInductivePath` conformances** on `.borrowed` families — add peel-walk access to the `~Copyable` GADT families that currently only support the borrowed-witness walk. No protocol changes; extensions only.
 
 **Explicitly out of scope:**
+
 - `Components` type-level path-length encoding (blocked; deferred to a later plan)
 - Lazy/coinductive GADTs (deferred to a theory plan)
 - Any `Package.swift` dependency changes
@@ -42,6 +53,7 @@ public struct CopyableInduction<Root, Value>: Copyable, Sendable {
 ```
 
 Properties are **pre-computed at construction**, not stored as closures. This gives:
+
 - No heap allocation (value type, stack or inline storage)
 - No `@escaping` closure captures
 - No raw pointer bookkeeping
