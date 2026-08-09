@@ -28,21 +28,19 @@ OUTFILE="$DEST/${SLUG}.md"
 if git -C "$WIKI_ROOT" ls-files --error-unmatch "Reference/Bugs/${SLUG}.md" 2>/dev/null; then
     echo "Already archived: $OUTFILE — skipping commit, retrying push"
 else
-    # Extract fields using --field selectors and JSON for body text
-    TITLE=$(with_store_lock git bug bug show "$BUG_ID" --field title)
-    STATUS=$(with_store_lock git bug bug show "$BUG_ID" --field status)
-    # labels: one per line — join with ', '
-    LABELS=$(with_store_lock git bug bug show "$BUG_ID" --field labels | paste -sd ',' - | sed 's/,/, /g')
-    CREATED=$(with_store_lock git bug bug show "$BUG_ID" --field createTime)
-    AUTHOR=$(with_store_lock git bug bug show "$BUG_ID" --field author)
-
-    # Extract body from first comment via JSON format; jq required
+    # Single locked JSON read — all fields in one lock cycle (fix 59329ba)
     command -v jq >/dev/null || {
         echo "Error: jq is required (brew install jq)" >&2
         exit 1
     }
-    BODY=$(with_store_lock git bug bug show "$BUG_ID" --format json |
-        jq -r 'if (.comments | length) > 0 then .comments[0].message else "" end')
+    BUG_JSON=$(with_store_lock git bug bug show "$BUG_ID" --format json)
+    TITLE=$(printf '%s' "$BUG_JSON" | jq -r '.title')
+    STATUS=$(printf '%s' "$BUG_JSON" | jq -r '.status')
+    # labels: array → ', '-joined CSV
+    LABELS=$(printf '%s' "$BUG_JSON" | jq -r '[.labels[]] | join(", ")')
+    CREATED=$(printf '%s' "$BUG_JSON" | jq -r '.createTime')
+    AUTHOR=$(printf '%s' "$BUG_JSON" | jq -r '.author.name')
+    BODY=$(printf '%s' "$BUG_JSON" | jq -r 'if (.comments | length) > 0 then .comments[0].message else "" end')
 
     printf '# %s\n\n**ID:** %s\n**Status:** %s\n**Labels:** %s\n**Author:** %s\n**Created:** %s\n\n---\n\n%s\n' \
         "$TITLE" "$SLUG" "$STATUS" "$LABELS" "$AUTHOR" "$CREATED" "$BODY" >"$OUTFILE"
