@@ -242,6 +242,52 @@ struct HopTypeDeclarationPassTests {
             try pass.run(HopTypeDeclarationInput(rootType: "Root", components: []))
         }
     }
+
+    // MARK: - SelfHop / uppercase-prefix-drain branch (bug a3b12fa1)
+
+    //
+    // The tests below exercise the uppercase-prefix-drain path in
+    // ExprSyntax.hopTypeNames(root:components:) (lines 91–104 of
+    // ExprSyntax+InductiveKeyPath.swift).  Before the fix for bug a3b12fa1
+    // this path had no dedicated unit test through HopTypeDeclarationPass;
+    // these cases would have failed (returned ["DivisionHop"] instead of
+    // ["SelfHop"]) had the drain logic ever regressed.
+
+    @Test("single uppercase component produces only SelfHop")
+    func singleUppercaseComponentProducesSelfHop() throws(GADTPassError) {
+        let pass = HopTypeDeclarationPass()
+        // "Division" starts with an uppercase letter → drained into effectiveRoot;
+        // no lowercase props remain → result must be exactly ["SelfHop"].
+        let output = try pass.run(HopTypeDeclarationInput(rootType: "Company", components: ["Division"]))
+        #expect(output.hopTypeNames == ["SelfHop"])
+        #expect(output.hopDecls.count == 1)
+        #expect(output.hopDecls[0].name.text == "SelfHop")
+    }
+
+    @Test("uppercase prefix followed by lowercase component produces SelfHop then lowercase hop")
+    func uppercasePrefixThenLowercaseComponent() throws(GADTPassError) {
+        let pass = HopTypeDeclarationPass()
+        // "Division" is uppercase → drained; "region" is lowercase → RegionHop.
+        let output = try pass.run(
+            HopTypeDeclarationInput(rootType: "Company", components: ["Division", "region"])
+        )
+        #expect(output.hopTypeNames == ["SelfHop", "RegionHop"])
+        #expect(output.hopDecls.count == 2)
+        #expect(output.hopDecls[0].name.text == "SelfHop")
+        #expect(output.hopDecls[1].name.text == "RegionHop")
+    }
+
+    @Test("multiple consecutive uppercase components all drain into root, producing only SelfHop")
+    func multipleUppercaseComponentsDrainToSelfHop() throws(GADTPassError) {
+        let pass = HopTypeDeclarationPass()
+        // Both "Division" and "Region" are uppercase → both drained; result is ["SelfHop"].
+        let output = try pass.run(
+            HopTypeDeclarationInput(rootType: "Company", components: ["Division", "Region"])
+        )
+        #expect(output.hopTypeNames == ["SelfHop"])
+        #expect(output.hopDecls.count == 1)
+        #expect(output.hopDecls[0].name.text == "SelfHop")
+    }
 }
 
 // MARK: - InductiveKeyPathExprBuildPass Tests

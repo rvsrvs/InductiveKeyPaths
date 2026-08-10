@@ -13,6 +13,15 @@ Phases that only touch markdown/docs omit the first two items but keep the rest.
 
 Phases that touch **only bash scripts** (no Swift, no markdown) omit categories 1–2 but must include 3–5, substituting `/script-review` for `/code-review` at category 5.
 
+Phases that touch **only JS workflow files** (`.claude/workflows/*.js`, no Swift, no bash) omit categories 1–4 entirely and substitute the following for category 5:
+
+```markdown
+- [ ] `node --check` passes on every changed `.js` file (via `.claude/scripts/js-syntax-gate.sh`)
+- [ ] `/script-review` (or `/workflow-review` if a full workflow review is warranted) run; violations fixed
+```
+
+The bespoke workflow dialect (top-level `return`/`await`, harness-injected globals) is not parseable by standard JS linters; `node --check` is the only valid syntax gate. See the `workflow-js-testing` memory entry for rationale.
+
 ## Notes
 
 **`XcodeRefreshCodeIssuesInFile` + `BuildProject`** are both required:

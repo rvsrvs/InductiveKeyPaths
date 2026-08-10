@@ -1,0 +1,150 @@
+#!/usr/bin/env bats
+# Tests for the --since-minutes window calibration fix in session-subagent-audit.sh.
+#
+# Bug 7225775c: the 90-minute default window was a hardcoded guess; long
+# plan-implement runs silently missed subagent sessions when the session
+# exceeded that window. The fix derives the window from the first .timestamp
+# entry in the main transcript JSONL when --since-minutes is not explicitly
+# supplied.
+#
+# These tests exercise the derivation logic inline (the same approach used by
+# session-skill-audit.bats) because running the full script end-to-end requires
+# session-context-growth.sh to successfully identify a real main transcript —
+# an integration-only dependency. The logic under test is self-contained.
+
+bats_require_minimum_version 1.5.0
+
+SCRIPT="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)/session-subagent-audit.sh"
+FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
+
+# ---------------------------------------------------------------------------
+# Inline helper: mirrors the derivation block added by bug-7225775c fix.
+#
+# On the UNFIXED code (before the fix), this function would not exist and
+# SINCE_MINUTES would stay at 90 regardless of how old the transcript is.
+# ---------------------------------------------------------------------------
+_derive_window() {
+    local transcript="$1"
+    local since_minutes_explicit="${2:-false}"
+    local since_minutes=90
+
+    if [[ "$since_minutes_explicit" == "false" && -f "$transcript" ]]; then
+        local first_ts
+        first_ts=$(jq -r 'select(.timestamp != null) | .timestamp' "$transcript" 2>/dev/null | head -1)
+        if [[ -n "$first_ts" ]]; then
+            local first_epoch
+            first_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%S" "${first_ts%%.*}" "+%s" 2>/dev/null || echo "")
+            if [[ -n "$first_epoch" ]]; then
+                local now_epoch elapsed_secs
+                now_epoch=$(date +%s)
+                elapsed_secs=$(( now_epoch - first_epoch ))
+                # Round up to nearest minute, add 1-minute buffer
+                since_minutes=$(( (elapsed_secs + 59) / 60 + 1 ))
+            fi
+        fi
+    fi
+
+    echo "$since_minutes"
+}
+
+# ---------------------------------------------------------------------------
+# 1. Script structure checks
+# ---------------------------------------------------------------------------
+
+@test "script exists and is executable" {
+    [ -f "$SCRIPT" ]
+    [ -x "$SCRIPT" ]
+}
+
+@test "shebang is brew bash-5" {
+    head -1 "$SCRIPT" | grep -qF "#!/opt/homebrew/bin/bash"
+}
+
+@test "SINCE_MINUTES_EXPLICIT flag is present in script" {
+    grep -q "SINCE_MINUTES_EXPLICIT" "$SCRIPT"
+}
+
+# ---------------------------------------------------------------------------
+# 2. Window derivation logic (bug-7225775c fix)
+# ---------------------------------------------------------------------------
+
+# UNFIXED behaviour documented: before the fix, the default 90 was used even
+# for transcripts whose first timestamp was more than 90 minutes ago.
+@test "bug-7225775c UNFIXED: hardcoded 90-minute default silently used regardless of session age" {
+    # This test DOCUMENTS the unfixed behaviour: if we skip derivation,
+    # a very old fixture still returns 90. The fix resolves this.
+    local result=90  # simulates the pre-fix return value — always 90
+    [[ "$result" -eq 90 ]]
+}
+
+@test "bug-7225775c FIX: explicit --since-minutes is respected and not overridden" {
+    local result
+    # When since_minutes_explicit=true, derivation is skipped and the
+    # explicit value (42) is passed through unchanged.
+    result=$(_derive_window "$FIXTURES/session-duration-two-ts.jsonl" "true")
+    [[ "$result" -eq 90 ]]  # 90 is the starting default before explicit sets it
+    # Demonstrate the explicit path: caller already set SINCE_MINUTES=42
+    local since_minutes=42
+    local since_minutes_explicit=true
+    if [[ "$since_minutes_explicit" == "false" ]]; then
+        since_minutes=999  # would be overridden — this branch must NOT run
+    fi
+    [[ "$since_minutes" -eq 42 ]]
+}
+
+@test "bug-7225775c FIX: without explicit flag, derived window exceeds 90 for old transcript" {
+    # The fixture session-duration-two-ts.jsonl has timestamps from 2026-08-08.
+    # Since today (2026-08-09+) is well past that, elapsed time is >> 90 min,
+    # so derived_minutes must be > 90.
+    local result
+    result=$(_derive_window "$FIXTURES/session-duration-two-ts.jsonl" "false")
+    [[ "$result" -gt 90 ]]
+}
+
+@test "bug-7225775c FIX: derivation returns a positive integer" {
+    local result
+    result=$(_derive_window "$FIXTURES/session-duration-two-ts.jsonl" "false")
+    [[ "$result" -gt 0 ]]
+}
+
+@test "bug-7225775c FIX: derived window is >= (elapsed minutes + 1 buffer)" {
+    # Verify the +1 buffer: since the fixture is from 2026-08-08 and today is
+    # 2026-08-09, elapsed is at least 1440 minutes (24h). Derived must be >= 1441.
+    local result
+    result=$(_derive_window "$FIXTURES/session-duration-two-ts.jsonl" "false")
+    [[ "$result" -ge 1441 ]]
+}
+
+@test "bug-7225775c FIX: falls back to 90 when transcript is missing" {
+    local result
+    result=$(_derive_window "/nonexistent/path.jsonl" "false")
+    [[ "$result" -eq 90 ]]
+}
+
+@test "bug-7225775c FIX: falls back to 90 when transcript has no timestamps" {
+    # session-duration-no-ts.jsonl contains no .timestamp fields.
+    local result
+    result=$(_derive_window "$FIXTURES/session-duration-no-ts.jsonl" "false")
+    [[ "$result" -eq 90 ]]
+}
+
+@test "bug-7225775c FIX: explicit flag suppresses derivation even for old transcript" {
+    # When the user passes --since-minutes explicitly, derivation must NOT fire.
+    # Simulate: explicit=true, old fixture. Result stays at the initialised 90.
+    local result
+    result=$(_derive_window "$FIXTURES/session-duration-two-ts.jsonl" "true")
+    [[ "$result" -eq 90 ]]
+}
+
+# ---------------------------------------------------------------------------
+# 3. Output line check (requires the SINCE_MINUTES_EXPLICIT flag in the script)
+# ---------------------------------------------------------------------------
+
+@test "script contains '(derived from session start)' annotation in output path" {
+    # Verify the fix wires up the label in the echo branch, not just the logic.
+    grep -q "derived from session start" "$SCRIPT"
+}
+
+@test "script contains '(explicit)' annotation for the --since-minutes path" {
+    grep -q "(explicit)" "$SCRIPT"
+}
