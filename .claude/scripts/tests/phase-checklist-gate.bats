@@ -144,6 +144,50 @@ PLAN
 }
 
 # ---------------------------------------------------------------------------
+# Regression: double-digit phase numbers — phase "1" must not match "## Phase 10"
+# ---------------------------------------------------------------------------
+
+@test "phase 1 complete does not false-positive on phase 10 incomplete" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    cat >"$TMPFILE" <<'PLAN'
+## Phase 1 — Complete
+
+- [x] Item A
+- [x] Item B
+
+## Phase 10 — Incomplete
+
+- [x] Item C
+- [ ] Item D — still pending
+PLAN
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "1"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"COMPLETE=yes"* ]]
+}
+
+@test "phase 10 incomplete is detected independently of phase 1" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    cat >"$TMPFILE" <<'PLAN'
+## Phase 1 — Complete
+
+- [x] Item A
+
+## Phase 10 — Incomplete
+
+- [ ] Item B — pending
+PLAN
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "10"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"COMPLETE=no"* ]]
+}
+
+# ---------------------------------------------------------------------------
 # Bonus: backtick-quoted phase IDs (actual plan file format)
 # ---------------------------------------------------------------------------
 

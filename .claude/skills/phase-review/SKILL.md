@@ -57,7 +57,7 @@ First verify the commit under review is for this phase:
 git log --oneline -1   # message must reference "Phase N" for this plan
 ```
 
-- **blocking** — commit message does not reference Phase N (the wrong commit is being reviewed; the phase was likely never committed)
+- **blocking** — commit message does not reference Phase N (the wrong commit is HEAD — `plan-implement.js` confirmed the commit exists before invoking this skill, so this indicates a branch or HEAD state error, not an absent commit)
 
 Read the phase's Checklist from the plan's projected view. Post-cutover (Plan
 `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, D6) that view is generated from the

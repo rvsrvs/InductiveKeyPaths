@@ -69,7 +69,7 @@ INCOMPLETE_ITEMS="$(awk -v phase_id="${PHASE_ID}" '
         # Strip backticks from the heading for a clean comparison.
         heading = $0
         gsub(/`/, "", heading)
-        if (index(heading, phase_id) > 0) {
+        if (heading ~ ("## Phase " phase_id "([^0-9]|$)")) {
             in_section = 1
         }
         next
@@ -82,7 +82,7 @@ SECTION_FOUND="$(awk -v phase_id="${PHASE_ID}" '
     /^## Phase / {
         heading = $0
         gsub(/`/, "", heading)
-        if (index(heading, phase_id) > 0) {
+        if (heading ~ ("## Phase " phase_id "([^0-9]|$)")) {
             print "yes"
             exit
         }
