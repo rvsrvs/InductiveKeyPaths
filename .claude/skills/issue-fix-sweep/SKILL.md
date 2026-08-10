@@ -1,7 +1,7 @@
 ---
 name: issue-fix-sweep
 description: This skill should be used when asked to run a bug-fix sweep, start a nightly fix run, or process all open bugs automatically in priority order.
-version: 2.3.0
+version: 2.4.0
 date: 2026-08-10
 ---
 
@@ -34,18 +34,71 @@ as a conversation text message so progress is visible in all contexts (Xcode and
 
 ## Invocation
 
-One call. The workflow enumerates, sorts, and processes every bug itself.
+### Step 1 — Prepare
+
+Call the `issue-fix-sweep` workflow to get a priority-sorted bug list:
 
 ```text
 # All tiers (default)
 Workflow({ name: 'issue-fix-sweep' })
 
-# Single tier only (e.g. P2)
+# Single tier (e.g. P2 only)
 Workflow({ name: 'issue-fix-sweep', args: { priority: 'P2' } })
 ```
 
-The workflow logs each result (`→ fixed / closed-stale / closed-notapplicable / failed: …`)
-immediately as each bug completes, and prints a final count when done.
+Wait for the completion notification. When it arrives, post a triage summary:
+
+```text
+Prepare complete: N bugs — X P0, Y P1, Z P2, W P3 (M untagged, skipped). Starting fix loop…
+```
+
+### Step 2 — Fix loop (sequential Workflow calls)
+
+Iterate through `result.bugs` one bug at a time. For **each** bug:
+
+1. **Post a text message** announcing the bug before calling anything:
+
+   ```text
+   **[n/total] P2 — bugId: title**
+   ```
+
+2. **Call** the `issue-fix` workflow and wait for its notification:
+
+   ```text
+   Workflow({ name: 'issue-fix', args: { bugId: bug.id } })
+   ```
+
+   > **CRITICAL — one at a time:** Never call `Workflow({ name: 'issue-fix' })` for multiple
+   > bugs in the same message. Dispatch one call, receive its notification, post the result,
+   > then dispatch the next. This is what makes each result visible in the conversation window.
+
+3. **Post a text message** with the result immediately after the notification arrives:
+
+   ```text
+   → action (fixed / closed-stale / closed-notapplicable / failed): one-line summary
+   ```
+
+4. Move to the next bug.
+
+### Step 3 — Final summary
+
+After the loop, post a Markdown table:
+
+```text
+| ID | Title | Priority | Outcome | Summary |
+|---|---|---|---|---|
+| abc1234 | ... | P2 | fixed | ... |
+```
+
+Followed by counts: `Fixed: N | Closed-stale: N | Closed-N/A: N | Failed: N | Errors: N`
+
+---
+
+## Resuming after interruption
+
+**No manual resume step is needed.** Each bug is closed by `issue-fix` the moment it is
+resolved. If the sweep is interrupted, just re-run from Step 1 — the re-enumeration will
+return only still-open bugs, so the loop automatically continues from where it left off.
 
 ---
 
