@@ -3,7 +3,7 @@ export const meta = {
   description: 'Parallel session-signal gather, then synthesis into prioritized gap findings.',
   whenToUse: 'When a session is winding down and you want to surface missed skill invocations, script gaps, permission prompts signaling candidate scripts, or language-policy violations in files generated this session.',
   phases: [
-    { title: 'Gather', detail: 'parallel: context growth, permission gaps, subagent audit, inventory, language compliance, LLM-as-script detection' },
+    { title: 'Gather', detail: 'parallel: context growth, permission gaps, subagent audit, inventory, language compliance, LLM-as-script detection, interrupt audit' },
     { title: 'Analyze', detail: 'synthesis agent produces structured gap findings from all gathered signals' },
   ],
 }
@@ -83,6 +83,24 @@ const FINDINGS_SCHEMA = {
         required: ['file', 'violationType', 'requiredForm', 'gate'],
       },
     },
+    interruptedCalls: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          toolName:        { type: 'string' },
+          command:         { type: 'string' },
+          classification:  { type: 'string', enum: [
+            'INTERRUPTED_APPROVED', 'INTERRUPTED_DENIED',
+            'UNLISTED_FAST', 'ALLOWLISTED', 'BYPASS', 'UNKNOWN_TIMING'
+          ]},
+          count:           { type: 'number' },
+          deltaMsAvg:      { type: 'number' },
+          recommendedFix:  { type: 'string' },
+        },
+        required: ['toolName', 'command', 'classification', 'count', 'recommendedFix'],
+      },
+    },
     topRecommendations: {
       type: 'array',
       items: { type: 'string' },
@@ -95,7 +113,7 @@ const FINDINGS_SCHEMA = {
   },
   required: [
     'skillGaps', 'scriptGaps', 'slowScripts',
-    'permissionGaps', 'languageViolations',
+    'permissionGaps', 'languageViolations', 'interruptedCalls',
     'topRecommendations', 'closedThisSession',
   ],
 }
@@ -132,7 +150,7 @@ const contextGrowthFlag =
   mostRecent ? mostRecentFlag :
   ''
 
-// ── Phase: Gather (all six collectors run in parallel) ────────────────────────
+// ── Phase: Gather (all seven collectors run in parallel) ─────────────────────
 
 phase('Gather')
 
@@ -146,16 +164,13 @@ const gathered = await parallel([
     { schema: GATHER_SCHEMA, label: 'context-growth', phase: 'Gather' }
   ).then(r => { log('context-growth: done'); return r }),
 
-  // 2. Permission gaps — un-allowlisted Bash/MCP calls (transcript-conditional)
-  () => transcript
-    ? agent(
-        `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
-        `REPO="$(git rev-parse --show-toplevel)"\n` +
-        `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-permission-gaps.sh" ${transcriptFlag} 2>&1 || true`,
-        { schema: GATHER_SCHEMA, label: 'permission-gaps', phase: 'Gather' }
-      ).then(r => { log('permission-gaps: done'); return r })
-    : Promise.resolve({ output: '(transcript not supplied — permission gaps not available)' })
-        .then(r => { log('permission-gaps: skipped (no transcript)'); return r }),
+  // 2. Permission gaps — runs unconditionally with auto-detect
+  () => agent(
+    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-permission-gaps.sh" ${contextGrowthFlag} 2>&1 || true`,
+    { schema: GATHER_SCHEMA, label: 'permission-gaps', phase: 'Gather' }
+  ).then(r => { log('permission-gaps: done'); return r }),
 
   // 3. Subagent audit — context growth across workflow-spawned agents
   () => agent(
@@ -194,11 +209,19 @@ const gathered = await parallel([
     { schema: GATHER_SCHEMA, label: 'llm-detection', phase: 'Gather' }
   ).then(r => { log('llm-detection: done'); return r }),
 
+  // 7. Interrupt audit — per-call permissionMode + timestamp delta classification
+  () => agent(
+    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-interrupt-audit.sh" ${contextGrowthFlag} 2>&1 || true`,
+    { schema: GATHER_SCHEMA, label: 'interrupt-audit', phase: 'Gather' }
+  ).then(r => { log('interrupt-audit: done'); return r }),
+
 ])
 
 // Per-slot null checks below instead of .filter(Boolean): parallel() preserves positional
-// indices, and each of the six results is consumed by name — filtering would shift indices.
-const [ctxResult, permResult, subResult, invResult, langResult, llmResult] = gathered
+// indices, and each of the seven results is consumed by name — filtering would shift indices.
+const [ctxResult, permResult, subResult, invResult, langResult, llmResult, intResult] = gathered
 
 // Inventory is load-bearing for the analysis agent — fail fast if it returned null
 if (!invResult) {
@@ -207,11 +230,12 @@ if (!invResult) {
 }
 
 const contextGrowth      = ctxResult  ? ctxResult.output  : '(context growth unavailable)'
-const permissionGaps     = permResult ? permResult.output  : '(transcript not supplied — permission gaps not available)'
+const permissionGaps     = permResult ? permResult.output  : '(permission gaps unavailable)'
 const subagentAudit      = subResult  ? subResult.output  : '(subagent audit unavailable)'
 const inventory          = invResult.output
 const languageCompliance = langResult ? langResult.output  : '(language compliance scan unavailable)'
 const couldBeScripted    = llmResult  ? llmResult.output   : '(LLM-as-script detection unavailable)'
+const interruptAudit     = intResult  ? intResult.output   : '(interrupt audit unavailable)'
 
 // ── Phase: Analyze ────────────────────────────────────────────────────────────
 
@@ -231,9 +255,12 @@ const ANALYSIS_CRITERIA =
   `**Category 3 — Slow scripts.** Scan the SLOW_SCRIPTS section of INVENTORY. Report each flagged ` +
   `script with its elapsed time, threshold, and likely cause.\n\n` +
 
-  `**Category 4 — Permission exposure gaps.** From PERMISSION GAPS, identify Bash command patterns ` +
-  `that appear 2+ times and are NOT in the allowlist. Classify: SCRIPT_CANDIDATE (multi-line or ` +
-  `deterministic/reusable) or ALLOWLIST_CANDIDATE (short, simple, safe to pre-approve directly).\n\n` +
+  `**Category 4 — Interrupt exposure gaps.** From INTERRUPT AUDIT, identify calls classified ` +
+  `as INTERRUPTED_APPROVED or UNLISTED_FAST with count >= 2. Classify each as ` +
+  `SCRIPT_CANDIDATE (multi-line or deterministic/reusable) or ALLOWLIST_CANDIDATE ` +
+  `(short, simple, safe to pre-approve). INTERRUPTED_DENIED entries are noted but classified ` +
+  `as INVESTIGATE. Use PERMISSION GAPS as a complementary signal for calls that were unlisted ` +
+  `regardless of interrupt status.\n\n` +
 
   `**Category 5 — Language compliance violations.** From LANGUAGE COMPLIANCE, report every violation ` +
   `with the gate that should have caught it (block-zsh-hazards.sh for zsh/env-bash; ` +
@@ -253,6 +280,7 @@ const findings = await agent(
   `CONTEXT GROWTH:\n${contextGrowth}\n\n` +
   `INVENTORY (skills, scripts, commits, work surface, timing):\n${inventory}\n\n` +
   `PERMISSION GAPS:\n${permissionGaps}\n\n` +
+  `INTERRUPT AUDIT:\n${interruptAudit}\n\n` +
   `LANGUAGE COMPLIANCE:\n${languageCompliance}\n\n` +
   `COULD_BE_SCRIPTED DETECTION:\n${couldBeScripted}\n\n` +
   `SUBAGENT AUDIT:\n${subagentAudit}`,
@@ -268,6 +296,7 @@ return {
   status: 'COMPLETE',
   contextGrowth,
   permissionGaps,
+  interruptAudit,
   subagentAudit,
   inventory,
   languageCompliance,

@@ -36,7 +36,7 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 | `plan-review` | `plan-review.js` | `plan-review.rhai` | `plan`, `planFile` |
 | `plan-implement` | `plan-implement.js` | `plan-implement.rhai` | `plan`, `endPhase`, `pauseBeforePR`, `pauseBeforeMerge` (inert), resume via host journal if any |
 | `skill-review` | `skill-review.js` | `skill-review.rhai` | `target` (skill name or SKILL.md path) |
-| `session-audit` | `session-audit.js` | `session-audit.rhai` | `since` (optional date/ref), `transcript` (optional JSONL path) |
+| `session-audit` | `session-audit.js` | `session-audit.rhai` | `since` (optional date/ref), `transcript` (optional JSONL path), `sessionId` (optional string), `mostRecent` (optional bool) |
 | `session-refine` | `session-refine.js` | `session-refine.rhai` | `sessionBrief` (optional free text) |
 | `wiki-audit` | `wiki-audit.js` | `wiki-audit.rhai` | `vault` (default `"."`) |
 | `workflow-create` | `workflow-create.js` | `workflow-create.rhai` | `intent` (required), `wrap` (optional bool) |
@@ -65,7 +65,7 @@ Also: `phase`, `findings`, `handoff`, `isFinalPhase`, `completedPhases` as appli
 ### session-audit
 
 `status`: `COMPLETE` | `AGENT_ERROR`  
-On complete: `contextGrowth`, `permissionGaps`, `subagentAudit`, `inventory`, `languageCompliance`, `couldBeScripted`, `findings` (full FINDINGS_SCHEMA object)
+On complete: `contextGrowth`, `permissionGaps`, `subagentAudit`, `inventory`, `languageCompliance`, `couldBeScripted`, `interruptAudit`, `findings` (full FINDINGS_SCHEMA object)
 
 ### session-refine
 
