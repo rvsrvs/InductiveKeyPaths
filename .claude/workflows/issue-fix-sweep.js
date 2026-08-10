@@ -55,6 +55,8 @@ const enumResult = await agent(
 
 if (!enumResult || enumResult.bugs.length === 0) {
   log('No open tagged bugs found — nothing to sweep.')
+  // totalCount is totalOpen (all open bugs, tagged + untagged) — the skill uses it
+  // for the "(of TOTAL total open)" display even when no tagged bugs remain.
   return { bugs: [], totalCount: enumResult ? enumResult.totalOpen : 0, untaggedCount: 0 }
 }
 

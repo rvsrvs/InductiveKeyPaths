@@ -160,7 +160,8 @@ if (assessment.action === 'close-stale' || assessment.action === 'close-notappli
     'Verify that bug ' + bugId + ' is now closed. Run:\n\n' +
     '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" \\\n' +
     '  --kind bug --status closed 2>/dev/null | grep -c "^' + bugId + '" || echo "0"\n\n' +
-    'Return { closed: true } if the output is "1", { closed: false } otherwise.',
+    'Return { closed: true } if the output is "1", { closed: false } if the output is "0".\n' +
+    'If the enumerate script itself fails (non-zero exit or error on stderr), return { closed: false }.',
     {
       label: 'verify-close:' + bugId,
       phase: 'Record',
@@ -297,7 +298,8 @@ if (fixSucceeded) {
     'Verify that bug ' + bugId + ' is now closed. Run:\n\n' +
     '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" \\\n' +
     '  --kind bug --status closed 2>/dev/null | grep -c "^' + bugId + '" || echo "0"\n\n' +
-    'Return { closed: true } if the output is "1", { closed: false } otherwise.',
+    'Return { closed: true } if the output is "1", { closed: false } if the output is "0".\n' +
+    'If the enumerate script itself fails (non-zero exit or error on stderr), return { closed: false }.',
     {
       label: 'verify-close:' + bugId,
       phase: 'Record',
