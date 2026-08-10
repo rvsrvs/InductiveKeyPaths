@@ -7,16 +7,20 @@ public enum RecordingUtilities {
     ///
     /// Set the `MACRO_TESTING_RECORD` environment variable before running tests:
     /// - `all`     — overwrite all snapshots
-    /// - `missing` — record only snapshots that don't exist yet (default)
-    /// - `never`   — never record; fail if a snapshot is missing
+    /// - `missing` — record only snapshots that don't exist yet
+    /// - `never`   — never record; fail if a snapshot is missing (default)
+    ///
+    /// The default (`never`) is the CI-safe choice: an absent or unrecognised
+    /// value treats missing snapshots as test failures rather than silently
+    /// recording new ones.
     public static var recordMode: SnapshotTestingConfiguration.Record {
         switch ProcessInfo.processInfo
             .environment["MACRO_TESTING_RECORD"]?
             .lowercased()
         {
             case "all": .all
-            case "never": .never
-            default: .missing
+            case "missing": .missing
+            default: .never
         }
     }
 }

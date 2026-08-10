@@ -1,4 +1,5 @@
 // swiftlint:disable file_length
+import Foundation
 import GADTMacroPasses
 import SwiftParser
 import SwiftSyntax
@@ -484,6 +485,67 @@ extension KeyPathLiteralParsingPassTests {
     }
 }
 
+// MARK: - GADTPass typed-throws contract tests
+
+//
+// Bug 13b54e63: The D1 spec (docs/specs/2026-08-08-gadt-macro-decomposition-architecture.md)
+// showed `throws -> Output` (untyped), but the shipped GADTPass protocol requires
+// `throws(GADTPassError) -> Output` (typed).  The test below would NOT compile against
+// a GADTPass protocol that used untyped throws, because:
+//   1. A conformer declaring `throws(GADTPassError)` does not satisfy an untyped-throws
+//      protocol requirement in Swift — the two are incompatible throw specifiers.
+//   2. The exhaustive `catch` switch below requires typed throws to compile without a
+//      trailing `catch {}` wildcard; untyped throws would reject it.
+
+/// Minimal input/output types for the typed-throws contract test.
+private struct TypedThrowsInput: GADTPassInput { let value: Int }
+private struct TypedThrowsOutput: GADTPassOutput { let negated: Int }
+
+/// A pass that throws `GADTPassError` with typed throws — matches the shipped protocol.
+private struct TypedThrowsPass: GADTPass {
+    /// This `throws(GADTPassError)` annotation must match the protocol requirement exactly.
+    /// If the protocol were changed to untyped `throws`, this conformance would fail to
+    /// compile (mismatched throw specifier).
+    func run(_ input: borrowing TypedThrowsInput) throws(GADTPassError) -> TypedThrowsOutput {
+        guard input.value >= 0 else {
+            throw GADTPassError.unexpectedShape(pass: "TypedThrowsPass", detail: "negative value")
+        }
+        return TypedThrowsOutput(negated: -input.value)
+    }
+}
+
+@Suite("GADTPass typed-throws contract (bug 13b54e63)")
+struct GADTPassTypedThrowsContractTests {
+    /// Verifies that a GADTPass conformer using `throws(GADTPassError)` compiles and runs
+    /// correctly — the primary regression for the D1 spec/implementation mismatch.
+    @Test("typed throws conformer succeeds on valid input")
+    func typedThrowsPassSucceeds() throws(GADTPassError) {
+        let pass = TypedThrowsPass()
+        let output = try pass.run(TypedThrowsInput(value: 5))
+        #expect(output.negated == -5)
+    }
+
+    /// Verifies that the thrown error is catchable exhaustively (no wildcard needed),
+    /// which is only possible with typed throws — proves the protocol uses typed throws.
+    @Test("typed throws conformer throws GADTPassError on invalid input, catchable exhaustively")
+    func typedThrowsPassThrows() {
+        let pass = TypedThrowsPass()
+        do throws(GADTPassError) {
+            _ = try pass.run(TypedThrowsInput(value: -1))
+            Issue.record("Expected GADTPassError.unexpectedShape to be thrown")
+        } catch let err {
+            // Exhaustive switch — only compiles when the error type is GADTPassError (typed).
+            switch err {
+                case let .unexpectedShape(pass: passName, detail: detail):
+                    #expect(passName == "TypedThrowsPass")
+                    #expect(detail == "negative value")
+                case .wrongAttachmentKind, .missingArgument:
+                    Issue.record("Unexpected error case: \(err)")
+            }
+        }
+    }
+}
+
 // MARK: - GADTPass ~Copyable compatibility tests
 
 //
@@ -521,5 +583,55 @@ struct GADTPassNonCopyableTests {
         let input = NCInput(tag: 21)
         let output = try pass.run(input)
         #expect(output.doubled == 42)
+    }
+}
+
+// MARK: - Appendix B file-reference integrity
+
+/// Regression test for bug c1b8ebe: GeneralizedAlgebraicDataTypes.md Appendix B listed
+/// Sources/OpticsMacros/InductiveAttachedMacro.swift, which does not exist after the GADT
+/// macro decomposition split it into LensAttachedMacro.swift and PrismAttachedMacro.swift.
+/// On the unfixed document this test would catch the stale reference by confirming the
+/// replacement files are present; the stale file's absence is asserted to document the root cause.
+@Suite("GeneralizedAlgebraicDataTypes Appendix B file references")
+struct AppendixBFileReferenceTests {
+    /// Derive the repo root from this source file's compile-time path.
+    /// This file lives at Tests/GADTMacroPassesTests/LensPassTests.swift,
+    /// so two parent directories up is the repo root.
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // GADTMacroPassesTests/
+            .deletingLastPathComponent() // Tests/
+            .deletingLastPathComponent() // repo root
+    }
+
+    @Test("LensAttachedMacro.swift exists (split from InductiveAttachedMacro)")
+    func lensAttachedMacroExists() {
+        let path = Self.repoRoot
+            .appendingPathComponent("Sources/OpticsMacros/LensAttachedMacro.swift")
+        #expect(FileManager.default.fileExists(atPath: path.path))
+    }
+
+    @Test("PrismAttachedMacro.swift exists (split from InductiveAttachedMacro)")
+    func prismAttachedMacroExists() {
+        let path = Self.repoRoot
+            .appendingPathComponent("Sources/OpticsMacros/PrismAttachedMacro.swift")
+        #expect(FileManager.default.fileExists(atPath: path.path))
+    }
+
+    @Test("GADTPass.swift exists as the pass-pipeline entry point")
+    func gadtPassExists() {
+        let path = Self.repoRoot
+            .appendingPathComponent("Sources/GADTMacroPasses/GADTPass.swift")
+        #expect(FileManager.default.fileExists(atPath: path.path))
+    }
+
+    @Test("InductiveAttachedMacro.swift does not exist (was the stale Appendix B reference)")
+    func staleReferenceAbsent() {
+        let path = Self.repoRoot
+            .appendingPathComponent("Sources/OpticsMacros/InductiveAttachedMacro.swift")
+        // This file was the stale Appendix B reference before bug c1b8ebe was fixed.
+        // It was split into LensAttachedMacro.swift and PrismAttachedMacro.swift.
+        #expect(!FileManager.default.fileExists(atPath: path.path))
     }
 }

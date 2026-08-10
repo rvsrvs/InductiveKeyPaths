@@ -1,6 +1,8 @@
+import Foundation
 import MacroTesting
 import MacroTestUtils
 import OpticsMacros
+import SnapshotTesting
 import Testing
 
 @Suite(
@@ -113,6 +115,95 @@ struct InductiveWritableMacroExpansionTests {
             #inductiveWritable(\\.parent1.base1.i)
             ╰─ 🛑 #inductive requires an explicit root type, e.g. \\GrandParent.parent1 not \\.parent1
             """
+        }
+    }
+}
+
+// MARK: - RecordingUtilities.recordMode env-var routing
+
+/// Regression guard for bug a303cc77: the `default` branch of `recordMode` used
+/// to return `.missing`, which silently records new snapshots in CI when the env
+/// var is absent.  After the fix it returns `.never` (CI-safe default).
+///
+/// These tests exercise `RecordingUtilities.recordMode` by temporarily setting
+/// the `MACRO_TESTING_RECORD` environment variable via `setenv`/`unsetenv` and
+/// then reading back the computed value.  They do NOT call `assertMacro`; the
+/// record-mode logic lives entirely in `RecordingUtilities` and can be tested
+/// in isolation.
+@Suite("RecordingUtilities.recordMode env-var routing")
+struct RecordingUtilitiesRecordModeTests {
+    // MARK: Explicit values
+
+    @Test("MACRO_TESTING_RECORD=all → .all")
+    func envAll_returnsAll() {
+        withEnv("MACRO_TESTING_RECORD", value: "all") {
+            #expect(RecordingUtilities.recordMode == .all)
+        }
+    }
+
+    @Test("MACRO_TESTING_RECORD=ALL → .all (case-insensitive)")
+    func envAllUppercase_returnsAll() {
+        withEnv("MACRO_TESTING_RECORD", value: "ALL") {
+            #expect(RecordingUtilities.recordMode == .all)
+        }
+    }
+
+    @Test("MACRO_TESTING_RECORD=missing → .missing")
+    func envMissing_returnsMissing() {
+        withEnv("MACRO_TESTING_RECORD", value: "missing") {
+            #expect(RecordingUtilities.recordMode == .missing)
+        }
+    }
+
+    @Test("MACRO_TESTING_RECORD=never → .never")
+    func envNever_returnsNever() {
+        withEnv("MACRO_TESTING_RECORD", value: "never") {
+            #expect(RecordingUtilities.recordMode == .never)
+        }
+    }
+
+    // MARK: Default / absent cases
+
+    /// Bug a303cc77: before the fix `default: .missing` would silently record
+    /// new snapshots in CI.  After the fix `default: .never` makes a missing
+    /// env var a hard test failure rather than silent recording.
+    @Test("absent MACRO_TESTING_RECORD → .never (not .missing — CI-safe default)")
+    func envAbsent_returnsNever() {
+        withoutEnv("MACRO_TESTING_RECORD") {
+            #expect(RecordingUtilities.recordMode == .never)
+        }
+    }
+
+    @Test("unrecognised MACRO_TESTING_RECORD value → .never (CI-safe default)")
+    func envUnrecognised_returnsNever() {
+        withEnv("MACRO_TESTING_RECORD", value: "bogus") {
+            #expect(RecordingUtilities.recordMode == .never)
+        }
+    }
+
+    // MARK: Helpers
+
+    /// Runs `body` with `key` set to `value` in the process environment,
+    /// restoring the previous value (or removing the variable) afterwards.
+    private func withEnv(_ key: String, value: String, body: () -> Void) {
+        let previous = ProcessInfo.processInfo.environment[key]
+        setenv(key, value, 1)
+        body()
+        if let previous {
+            setenv(key, previous, 1)
+        } else {
+            unsetenv(key)
+        }
+    }
+
+    /// Runs `body` with `key` absent from the process environment,
+    /// restoring the previous value afterwards.
+    private func withoutEnv(_ key: String, body: () -> Void) {
+        let previous = ProcessInfo.processInfo.environment[key]
+        unsetenv(key)
+        body()
+        if let previous {
+            setenv(key, previous, 1)
         }
     }
 }

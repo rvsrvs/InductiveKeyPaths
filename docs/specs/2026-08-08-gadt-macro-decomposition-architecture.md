@@ -100,7 +100,7 @@ Each pass boundary is drawn at a point where the transformation changes represen
 protocol GADTPass {
     associatedtype Input
     associatedtype Output
-    func run(_ input: borrowing Input) throws -> Output
+    func run(_ input: borrowing Input) throws(GADTPassError) -> Output
 }
 ```
 
@@ -135,7 +135,13 @@ argument is decisive:
 ### Decision: Candidate A — Protocol-based
 
 **Chosen:** `GADTPass` as a protocol with `associatedtype Input`, `associatedtype Output`,
-and `func run(_ input: borrowing Input) throws -> Output`.
+and `func run(_ input: borrowing Input) throws(GADTPassError) -> Output`.
+
+> **Implementation note:** Typed throws (`throws(GADTPassError)`) was adopted at
+> implementation time (Phase 1 of `2026-08-08-gadt-macro-decomposition`) in place of the
+> untyped `throws` shown in the original candidate sketch. Typed throws enables exhaustive
+> `catch` handling at call sites and makes the error contract part of the protocol's static
+> interface, consistent with the codebase's zero-warnings / exhaustive-errors policy.
 
 **Rationale:**
 

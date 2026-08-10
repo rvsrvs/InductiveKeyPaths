@@ -383,6 +383,31 @@ assert_all_pushes_are_tag_refs() {
     : "$branch_tip_before"
 }
 
+# =========================================================================
+# INDEX-FILL-DEFAULT — INDEX fill is ON by default (bug 4215a6ee regression guard)
+# Without --no-index-fill the script must NOT emit INDEX_FILL=skipped.
+# This test would FAIL on the unfixed code (DO_INDEX_FILL=false default) because the
+# old default always produced INDEX_FILL=skipped without --index-fill.
+# =========================================================================
+
+@test "INDEX fill runs by default (no --no-index-fill flag): INDEX_FILL must not be skipped" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # No --index-fill or --no-index-fill flag — the default must be ON (bug 4215a6ee).
+    # Use --no-cutover to keep the git-bug store out; let the fill attempt run.
+    # plan-index-fill-on-land.sh will try to push/open a PR but the gh shim and git
+    # push shim make it best-effort (fills locally, may emit INDEX_FILL=branched or warn).
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.3.11 --no-cutover
+    st=$status
+    out="$output"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"STATUS=tagged"* ]]
+    # The key regression guard: with the old DO_INDEX_FILL=false default, this line
+    # would be INDEX_FILL=skipped. After the fix it must be anything except skipped.
+    [[ "$out" != *"INDEX_FILL=skipped"* ]]
+}
+
 @test "post-tag assertion: orphaned merge commit (not ancestor of origin/master) → HALT" {
     setup_repo
     write_plan "$SLUG" patch

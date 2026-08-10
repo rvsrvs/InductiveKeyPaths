@@ -191,6 +191,46 @@ PLAN
 # Bonus: backtick-quoted phase IDs (actual plan file format)
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Bug 0743784: usage comment showed relative path; absolute path is required.
+# A relative path silently exits 1 (file-not-found) when cwd differs from the
+# directory containing the plan file. The comment now says "absolute path required".
+# This test would have caught the misleading comment by verifying the behavior:
+# passing a bare filename with no directory component fails when cwd != that dir.
+# ---------------------------------------------------------------------------
+
+@test "relative path fails when cwd does not contain the plan file" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    cat >"$TMPFILE" <<'PLAN'
+## Phase 1 — Complete
+
+- [x] Item A
+PLAN
+    BASENAME="$(basename "$TMPFILE")"
+
+    # Run from a directory that does NOT contain the file — relative path must fail.
+    run "$BREW_BASH" "$SCRIPT" "$BASENAME" "1"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 1 ]
+}
+
+@test "absolute path succeeds regardless of cwd" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    cat >"$TMPFILE" <<'PLAN'
+## Phase 1 — Complete
+
+- [x] Item A
+PLAN
+
+    # Absolute path must always work.
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "1"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"COMPLETE=yes"* ]]
+}
+
 @test "backtick-quoted phase-id match → exit 0, COMPLETE=yes" {
     TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
     cat >"$TMPFILE" <<'PLAN'

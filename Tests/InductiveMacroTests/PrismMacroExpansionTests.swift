@@ -324,3 +324,45 @@ struct PrismMacroMixedShapeExpansionTests {
         }
     }
 }
+
+// MARK: - PrismAttachedMacro P2 error-path diagnostics (bug 2533b75)
+
+/// The P2 catch block in `PrismAttachedMacro.expansion(of:attachedTo:providingExtensionsOf:…)`
+/// calls `context.diagnose(…)` and `return []` — it does NOT re-throw.
+/// The bug was a comment/code mismatch: the comment said "re-throw is acceptable here" while
+/// the code actually performed diagnose-and-return.
+///
+/// This test suite verifies the observable consequence: applying `@Prism` to a non-enum type
+/// surfaces a compile-time diagnostic rather than propagating a thrown error through the
+/// expansion machinery. On the unfixed code the comment was incorrect (behaviour was always
+/// diagnose-and-return); on the fixed code both comment and behaviour are aligned.
+@Suite(
+    "PrismAttachedMacro diagnostics — non-enum attachment (bug 2533b75)",
+    .macros(["Prism": PrismAttachedMacro.self], record: RecordingUtilities.recordMode)
+)
+struct PrismMacroDiagnosticTests {
+    /// Applying @Prism to a struct must emit a diagnostic and produce an empty expansion,
+    /// not re-throw — confirming the diagnose-and-return path described by the corrected
+    /// P2 comment (bug 2533b75: comment/code mismatch in PrismAttachedMacro).
+    @Test
+    func prism_appliedToStruct_diagnoses() {
+        assertMacro {
+            """
+            @Prism
+            struct NotAnEnum {
+                var value: Int
+            }
+            """
+        } diagnostics: {
+            """
+            @Prism
+            ┬─────
+            ├─ 🛑 @Prism can only be applied to an enum
+            ╰─ 🛑 @Prism can only be applied to an enum
+            struct NotAnEnum {
+                var value: Int
+            }
+            """
+        }
+    }
+}

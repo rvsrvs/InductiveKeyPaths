@@ -24,7 +24,7 @@ This plan fixes the plan-import.sh bulk-import hang by batching all git-bug CRDT
 
 ### Unchanged behaviors
 
-- All existing `plan-bug.sh` subcommands (`cmd_new`, `cmd_phase_add`, `cmd_close`, `cmd_phase_update`, `cmd_comment`) — interfaces and behavior unchanged
+- All existing `plan-bug.sh` public subcommands (`new`, `phase-add`, `phase-status`, `land`, `finish-land`) — interfaces and behavior unchanged; `close_plan_bug` is a private helper called by `land`/`finish-land`, not a public subcommand
 - `file-bug.sh` internals unchanged; `issue-create.sh --kind bug` delegates to it without modification
 - `plan-import.sh` parse logic (slug/release/type extraction from `plans/*.md`) unchanged; only the store-write delegation path changes
 - All existing lock contracts: `with_store_lock` / `with_gitbug_lock`, no-nested-re-entry rule

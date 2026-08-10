@@ -1,7 +1,8 @@
 import SwiftSyntax
 
-struct NoRuntimeReflectionRule: LintRule {
-    func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
+public struct NoRuntimeReflectionRule: LintRule {
+    public init() {}
+    public func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
         let visitor = NoRuntimeReflectionVisitor(file: file, converter: converter)
         visitor.walk(tree)
         return visitor.violations

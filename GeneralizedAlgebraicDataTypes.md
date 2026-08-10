@@ -1508,7 +1508,9 @@ When resuming work in a new session, read these files before beginning:
 | `Sources/InductiveKeyPath/InductiveKeyPath.swift` | `InductiveKeyPath` namespace with `Leaf` and `Branch` GADT structs |
 | `Sources/InductiveKeyPath/DependentTypes.swift` | `DependentTypes` and `InductiveTypes` protocols |
 | `Sources/InductiveKeyPath/Macros.swift` | All macro declarations |
-| `Sources/OpticsMacros/InductiveAttachedMacro.swift` | Attached macro implementation |
+| `Sources/OpticsMacros/LensAttachedMacro.swift` | Attached `@Lens` macro implementation |
+| `Sources/OpticsMacros/PrismAttachedMacro.swift` | Attached `@Prism` macro implementation |
+| `Sources/GADTMacroPasses/GADTPass.swift` | Pass-pipeline entry point (coordinates all GADT macro passes) |
 | `Sources/OpticsMacros/InductiveMacro.swift` | Expression macro and `#keypath` |
 | `Sources/InductiveKeyPathExamples/DependentTypeExamples.swift` | `@Lens(keyPath:)` usage examples |
 | `Sources/InductiveKeyPathExamples/RootKeyPathAlgebraExamples.swift` | Path algebra operator examples |

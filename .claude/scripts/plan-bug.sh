@@ -596,6 +596,22 @@ cmd_finish_land() {
 main() {
     local sub="${1:-}"
     shift || true
+    # ── Public subcommand dispatch ───────────────────────────────────────────
+    # PUBLIC subcommands (callable by external scripts and agents):
+    #   new          → cmd_new          (create a plan-bug)
+    #   phase-add    → cmd_phase_add    (add a phase-node comment + status label)
+    #   phase-status → cmd_phase_status (flip a phase's status label)
+    #   land         → cmd_land         (tag release, stamp landed:, close bug)
+    #   finish-land  → cmd_finish_land  (stamp landed: + close, no tag push)
+    #   import       → cmd_import       (batch-import one plan under one lock)
+    #
+    # PRIVATE helpers (used internally only, not valid subcommands):
+    #   _cmd_import_body   (lock-protected body of cmd_import)
+    #   close_plan_bug     (timeout-guarded close, called by land/finish-land)
+    #   with_gitbug_lock   (lock/retry wrapper, called by each cmd)
+    #   with_store_lock    (outer flock serializer, called by dispatch below)
+    #   gitbug_snapshot_invalidate  (cache invalidation after any write)
+    # ────────────────────────────────────────────────────────────────────────
     # new / phase-add / phase-status / finish-land: multi-CLI RMW under one outer
     # with_store_lock (atomic-multi, D5). land manages its own short locks so
     # tag-release (network) never runs under the flock. import manages its own

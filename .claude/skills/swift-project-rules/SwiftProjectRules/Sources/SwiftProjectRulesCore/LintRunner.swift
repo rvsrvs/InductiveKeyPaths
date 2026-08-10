@@ -2,17 +2,17 @@ import Foundation
 import SwiftParser
 import SwiftSyntax
 
-struct LintRunner {
+public struct LintRunner {
     /// Store rules as closures to avoid existential `any LintRule` in the stored property.
     private let ruleRunners: [(SourceFileSyntax, String, SourceLocationConverter) -> [Violation]]
 
-    typealias RuleRunner = (SourceFileSyntax, String, SourceLocationConverter) -> [Violation]
+    public typealias RuleRunner = (SourceFileSyntax, String, SourceLocationConverter) -> [Violation]
 
-    init(rules: [RuleRunner]) {
+    public init(rules: [RuleRunner]) {
         self.ruleRunners = rules
     }
 
-    func run(on paths: [String]) -> [Violation] {
+    public func run(on paths: [String]) -> [Violation] {
         var allViolations: [Violation] = []
         for path in paths {
             guard let source = try? String(contentsOfFile: path, encoding: .utf8) else {
@@ -38,7 +38,7 @@ struct LintRunner {
 }
 
 extension LintRunner {
-    static func collectSwiftFiles(at paths: [String]) -> [String] {
+    public static func collectSwiftFiles(at paths: [String]) -> [String] {
         var result: [String] = []
         let fm = FileManager.default
         for path in paths {

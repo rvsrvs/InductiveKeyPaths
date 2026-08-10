@@ -8,13 +8,29 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax", exact: "603.0.1"),
     ],
     targets: [
-        .executableTarget(
-            name: "SwiftProjectRules",
+        .target(
+            name: "SwiftProjectRulesCore",
             dependencies: [
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
             ],
+            path: "Sources/SwiftProjectRulesCore"
+        ),
+        .executableTarget(
+            name: "SwiftProjectRules",
+            dependencies: [
+                "SwiftProjectRulesCore",
+            ],
             path: "Sources/SwiftProjectRules"
+        ),
+        .testTarget(
+            name: "SwiftProjectRulesTests",
+            dependencies: [
+                "SwiftProjectRulesCore",
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftParser", package: "swift-syntax"),
+            ],
+            path: "Tests/SwiftProjectRulesTests"
         ),
     ]
 )
