@@ -53,6 +53,15 @@ const FILE_TYPE_REVIEW_SCHEMA = {
   required: ['verdict'],
 }
 
+const GATE_SCHEMA = {
+  type: 'object',
+  properties: {
+    passed: { type: 'boolean' },
+    output: { type: 'string' },
+  },
+  required: ['passed', 'output'],
+}
+
 const COMMIT_VERIFY_SCHEMA = {
   type: 'object',
   properties: {
@@ -270,7 +279,7 @@ for (const p of remaining) {
     `Either way, state in the commit body which stash you found, whether you applied or discarded it, and why. If no matching stash exists, proceed normally.\n` +
     `\n` +
     `IMPORTANT: You MUST complete through Step 13 (Commit) before returning. The workflow verifies your commit and ledger entry immediately after you return. Do not return early — if a build or review step fails, fix it and continue.\n` +
-    `CRITICAL FAILURE MODE — do not return a gate result as final output: if your last action was running /code-review, /markdown-review, SwiftProjectRules, swiftlint, shfmt, markdownlint, or any lint/format check and it returned PASS or clean, you have NOT finished the phase. Gate pass ≠ phase complete. You must continue to Steps 11 (mark every checklist item [x]), 12 (update CHANGELOG.md), and 13 (git commit via the git-commit skill). Returning a "passed", "clean", or "no violations" gate report as your final text without having committed is always an error.\n` +
+    `CRITICAL FAILURE MODE — do not return a gate result as final output: if your last action was running /code-review, /workflow-review, /script-review, /markdown-review, SwiftProjectRules, swiftlint, shfmt, markdownlint, or ANY lint/format/review check and it returned PASS, Ready, or clean, you have NOT finished the phase. Gate pass ≠ phase complete. /workflow-review returning "Ready" is especially dangerous — it is a pre-flight gate inside the git-commit skill, not the commit itself. You must continue to Steps 11 (mark every checklist item [x]), 12 (update CHANGELOG.md), and 13 (git commit via the git-commit skill). Returning a "passed", "clean", "Ready", or "no violations" gate report as your final text without having committed is always an error.\n` +
     `\n` +
     `Plan: ${args.plan}  Phase: ${p.id}`,
     { label: `impl:${p.id}` }
@@ -359,6 +368,49 @@ for (const p of remaining) {
       description: `script-review or workflow-review failed for Phase ${p.id}: ${ftReview.reason ?? 'see findings'}`,
       file: `plans/${planFile}`,
       evidence: ftReview.reason ?? 'file-type-review returned FAIL',
+    }], handoff)
+  }
+
+  // ── Deterministic completeness gates (Phase 3 of 2026-08-09-phase-review-deterministic-gates) ──
+  // Gate 1: phase-commit-gate.sh — did a Phase N commit land on this branch?
+  const commitGate = await agent(
+    `Run the following command exactly and report the exit code and raw stdout:\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/phase-commit-gate.sh" '${args.plan}' '${p.id}'\n` +
+    `Return passed=true if the script exits 0; passed=false if it exits 1 or any other non-zero code.\n` +
+    `Return the full stdout of the script as output (KEY=value lines, e.g. "COMMIT=MISSING" or "COMMIT=<sha>\\nCLEAN=yes").`,
+    { schema: GATE_SCHEMA, label: `commit-gate:${p.id}`, phase: 'Review' }
+  )
+  if (!commitGate || !commitGate.passed) {
+    const gateOutput = commitGate?.output ?? 'COMMIT=MISSING (gate agent returned no output)'
+    log(`Phase ${p.id}: commit-gate FAIL — ${gateOutput}`)
+    return await stopWithTriage(p.id, [{
+      category: 'completeness',
+      severity: 'blocking',
+      description: `phase-commit-gate: no commit for Phase ${p.id} of plan '${args.plan}' found on this branch. ${gateOutput}`,
+      file: `plans/${planFile}`,
+      evidence: gateOutput,
+    }], handoff)
+  }
+
+  // Gate 2: phase-checklist-gate.sh — are all checklist items complete?
+  const checklistGate = await agent(
+    `Run the following command exactly and report the exit code and raw stdout:\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/phase-checklist-gate.sh" "$REPO/plans/${planFile}" '${p.id}'\n` +
+    `Return passed=true if the script exits 0; passed=false if it exits 1 or any other non-zero code.\n` +
+    `Return the full stdout of the script as output (e.g. "COMPLETE=yes" or "COMPLETE=no\\nINCOMPLETE_ITEM=- [ ] ...").`,
+    { schema: GATE_SCHEMA, label: `checklist-gate:${p.id}`, phase: 'Review' }
+  )
+  if (!checklistGate || !checklistGate.passed) {
+    const gateOutput = checklistGate?.output ?? 'COMPLETE=no (gate agent returned no output)'
+    log(`Phase ${p.id}: checklist-gate FAIL — ${gateOutput}`)
+    return await stopWithTriage(p.id, [{
+      category: 'completeness',
+      severity: 'blocking',
+      description: `phase-checklist-gate: Phase ${p.id} checklist has incomplete items. ${gateOutput}`,
+      file: `plans/${planFile}`,
+      evidence: gateOutput,
     }], handoff)
   }
 

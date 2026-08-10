@@ -1,0 +1,168 @@
+#!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
+# Tests for .claude/scripts/phase-checklist-gate.sh
+#
+# Five principal cases:
+#   1. All items [x] → exit 0, COMPLETE=yes
+#   2. One bare [ ] item → exit 1, COMPLETE=no, item listed
+#   3. [~] items only → exit 0, COMPLETE=yes
+#   4. Plan file not found → exit 1, diagnostic message
+#   5. Phase section not found → exit 1, diagnostic message
+
+SCRIPT="$(git rev-parse --show-toplevel)/.claude/scripts/phase-checklist-gate.sh"
+
+# ---------------------------------------------------------------------------
+# Fixture helper: write a plan markdown file with a known phase/checklist layout.
+# ---------------------------------------------------------------------------
+
+# make_plan_file <path> — writes a multi-phase plan fixture.
+#   Phase 1:  all [x] items
+#   Phase 2:  one bare [ ] item among [x] items
+#   Phase 3:  [~]-only items
+#   Phase 4:  [!] item mixed with [x]
+make_plan_file() {
+    local path="$1"
+    cat >"$path" <<'PLAN'
+## Phase 1 — All complete
+
+### Checklist
+
+- [x] Item A
+- [x] Item B
+- [x] Item C
+
+## Phase 2 — One incomplete
+
+### Checklist
+
+- [x] Item D
+- [ ] Item E — still to do
+- [x] Item F
+
+## Phase 3 — Tilde only
+
+### Checklist
+
+- [~] Item G
+- [~] Item H
+
+## Phase 4 — Mixed bang and done
+
+### Checklist
+
+- [x] Item I
+- [!] Item J — blocked
+- [x] Item K
+PLAN
+}
+
+# ---------------------------------------------------------------------------
+# Case 1: all items [x] → exit 0, COMPLETE=yes
+# ---------------------------------------------------------------------------
+
+@test "all [x] items → exit 0, COMPLETE=yes" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    make_plan_file "$TMPFILE"
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "1"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"COMPLETE=yes"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# Case 2: one bare [ ] item → exit 1, COMPLETE=no, item listed
+# ---------------------------------------------------------------------------
+
+@test "one bare [ ] item → exit 1, COMPLETE=no, item listed" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    make_plan_file "$TMPFILE"
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "2"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"COMPLETE=no"* ]]
+    [[ "$output" == *"INCOMPLETE_ITEM="*"Item E"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# Case 3: [~] items only → exit 0, COMPLETE=yes
+# ---------------------------------------------------------------------------
+
+@test "[~] items only → exit 0, COMPLETE=yes" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    make_plan_file "$TMPFILE"
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "3"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"COMPLETE=yes"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# Case 4: plan file not found → exit 1, diagnostic message
+# ---------------------------------------------------------------------------
+
+@test "plan file not found → exit 1, diagnostic message" {
+    run "$BREW_BASH" "$SCRIPT" "/nonexistent/path/to/plan.md" "1"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not found"* ]] || [[ "$stderr" == *"not found"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# Case 5: phase section not found → exit 1, diagnostic message
+# ---------------------------------------------------------------------------
+
+@test "phase section not found → exit 1, diagnostic message" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    make_plan_file "$TMPFILE"
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "99"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not found"* ]] || [[ "$stderr" == *"not found"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# Bonus: [!] items treated as complete → exit 0, COMPLETE=yes
+# ---------------------------------------------------------------------------
+
+@test "[!] items among [x] → exit 0, COMPLETE=yes" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    make_plan_file "$TMPFILE"
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "4"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"COMPLETE=yes"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# Bonus: backtick-quoted phase IDs (actual plan file format)
+# ---------------------------------------------------------------------------
+
+@test "backtick-quoted phase-id match → exit 0, COMPLETE=yes" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    cat >"$TMPFILE" <<'PLAN'
+## Phase `phase-1` — Something
+
+- [x] Item A
+- [~] Item B
+
+## Phase `phase-2` — Another
+
+- [ ] Item C
+PLAN
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "phase-1"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"COMPLETE=yes"* ]]
+}

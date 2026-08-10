@@ -43,6 +43,7 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 | `issue-triage` | `issue-triage.js` | `issue-triage.rhai` ★ | `date` (optional YYYY-MM-DD); `bugIds` (optional string[] — enables Mode 2 targeted re-triage) |
 | `issue-fix` | `issue-fix.js` | `issue-fix.rhai` ★ | `bugId` (required) |
 | `issue-fix-sweep` | `issue-fix-sweep.js` | `issue-fix-sweep.rhai` | (none — called by /issue-fix-sweep skill; returns `bugs[]` sorted P0→P3 + `totalCount`) |
+| `stop-review-sweep` | `stop-review-sweep.js` | `stop-review-sweep.rhai` ★ | `bugIds` (optional string[] — targets specific bugs; omit to sweep all open completeness STOP bugs) |
 
 ## Skill-facing status shapes
 
@@ -83,6 +84,12 @@ On `NOT_WORKFLOW_SHAPED`: `reason`
 On `REVIEW_FAILED`: `findings[]`
 
 ★ Rhai mirror is a stub — calls `complete(#{ status: "DISCOVER_ERROR", … })` immediately. Use the Claude JS harness.
+
+### stop-review-sweep
+
+Returns `{ status, swept, closed, labelled, errors, results }`.  
+`results` — per-bug `{ action, bugId, detail }` array; `action` is `closed`, `labelled`, or `error`.  
+Rhai: stub only — see ★ note above.
 
 ### issue-triage
 

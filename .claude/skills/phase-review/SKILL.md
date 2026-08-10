@@ -1,5 +1,7 @@
 ---
 name: phase-review
+version: 1.1
+date: 2026-08-09
 description: This skill should be used when a committed phase needs to be verified against the plan before it is recorded as done.
 allowed-tools: [Agent, Read, Bash, mcp__xcode-tools__RunAllTests]
 ---
@@ -7,6 +9,8 @@ allowed-tools: [Agent, Read, Bash, mcp__xcode-tools__RunAllTests]
 # Phase Review
 
 Verifies that a single committed phase delivered exactly what was planned.
+
+**Pre-gating note:** Completeness (commit existence and checklist state) is verified deterministically by `plan-implement.js` before this skill is invoked. Do not produce `severity: blocking` findings for commit absence or unchecked checklist items.
 
 ## Invocation
 
