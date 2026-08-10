@@ -2,12 +2,11 @@
 
 > **Release:** patch
 > **Landed:** _assigned at land_
-> **Spec:** docs/specs/2026-08-10-portable-pack-deployment-design.md (authored in Phase 1)
-> **Depends on:** Plan `2026-08-10-portability-enforcement-and-skill-workflow-script-scoping` (must be **landed** first)
+>
+> Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
+> Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
 
 ---
-
-## Overview
 
 The portability-enforcement plan makes every skill, workflow, and shared script **provably
 movable** — it derives an effective scope, verifies an optional `portable` contract, and proves
@@ -22,20 +21,17 @@ tooling is authored and gated); `~/.claude` (git-controlled) is a **deployed con
 artifact to its user-scope home (bundled scripts travel inside their skill; shared scripts go to
 `~/.claude/scripts/`; workflows only if the enforcement plan's loadability spike said they load),
 stamps provenance, and offers `--dry-run` / `--verify` so the deploy is auditable and drift is
-caught rather than silent.
-
-### Delivered vs. deferred
+caught rather than silent. The enforcement plan's D5 spike resolved that workflows do not load at
+user scope; `deploy.sh` therefore deploys only skills and shared scripts (deterministic tier).
 
 | Concern | Prior plan (enforcement) end state | This plan end state |
 |---|---|---|
 | Identify movable set | `check-portability.sh` classifies one target; `portable:` / `# portability:` declared + closure-checked | `check-portability.sh --list-portable` emits the whole portable-closure set as a machine-readable manifest |
 | Move skills | resolution correct in place; nothing copied to user scope | `portable-pack deploy` copies portable skills (bundled scripts included) into `~/.claude/skills/` |
 | Move shared scripts | consumers resolve via `${CLAUDE_CONFIG_DIR}`; script not present there | portable shared scripts deployed to `~/.claude/scripts/`; closure resolves at user scope |
-| Move workflows | contingent on the enforcement plan's Phase 5 spike | deployed iff the spike proved user-scope loadability; else deterministic tier only, recorded |
+| Move workflows | contingent on the enforcement plan's Phase 5 spike | D5 resolved: do not load at user scope; deterministic tier only; no workflow rows in deploy |
 | Drift / provenance | n/a | provenance stamp in `~/.claude`; `deploy --verify` flags any divergence from source |
 | Deferred | — | bidirectional sync (edits in `~/.claude` flowing back); scheduled/auto deploy; making `~/.claude` the canonical source |
-
-### Unchanged behaviors
 
 Explicit regression contract — these must remain true after this plan:
 
@@ -51,8 +47,6 @@ Explicit regression contract — these must remain true after this plan:
 
 ---
 
-## Non-Goals
-
 - Re-litigating enforcement. The classifier, declarations, and closure check are owned by the
   prior plan; this plan only _consumes_ them.
 - Making `~/.claude` the canonical source. Source of truth stays the InductiveKeyPath repo;
@@ -66,20 +60,16 @@ Explicit regression contract — these must remain true after this plan:
 
 ---
 
-## Risks & Mitigations
-
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| Enforcement plan not landed → classifier/declarations absent | Med | Phase 0 hard-gates on the prior plan being all `[x]` and `check-portability.sh --list-portable` existing; HALT otherwise |
+| Enforcement plan not landed → classifier/declarations absent | Med | Phase 0 hard-gates on the prior plan's Landed stamp (or `0.4.20` tag) and `check-portability.sh` existing; HALT otherwise |
 | Deploy overwrites a user's local `~/.claude` edits | Med | `--dry-run` + `--verify` first; provenance stamp; documented "edit in source, re-deploy" discipline; deploy touches only manifest paths |
-| Workflows deployed but do not load at user scope | Med | Phase 3 is gated on the prior plan's Phase 5 spike result; if not loadable, only the deterministic tier deploys |
+| Workflows not loadable at user scope (D5 resolved) | Low | D5 resolved: workflows do not load at user scope; Phase 3 deploys only the deterministic tier — no conditional branch remains |
 | A closure-green artifact still breaks at user scope (missed dep kind) | Low | Phase 2 smoke test: deploy into a temp `CLAUDE_CONFIG_DIR` and run a portable skill's deterministic path end-to-end |
 | Secret/ephemeral leakage into `~/.claude` git | Low | Deploy writes only manifest artifacts; `~/.claude/.gitignore` whitelist already excludes secrets; a Phase 2 assertion refuses to write outside `skills/`, `scripts/`, `workflows/` |
 | Source ↔ deployed divergence over time | Med | `deploy --verify` diff + provenance reconciliation; documented re-run flow |
 
 ---
-
-## Global Constraints
 
 One line each — invariants every phase must respect:
 
@@ -102,33 +92,13 @@ One line each — invariants every phase must respect:
 > `> Judge: exempt — …` _only_ when its correctness predicates are mechanically verified by
 > another **named** phase's tests — name that phase in the exemption note.
 
----
-
-## Phases at a Glance
-
-| # | Title | Delivers |
-|---|---|---|
-| 0 | Housekeeping | Branch gate; prior enforcement plan landed; baseline portable-set count recorded |
-| 1 | Manifest + deploy design | `check-portability.sh --list-portable`; `docs/specs/…-deployment-design.md`; the deploy model |
-| 2 | Deploy mechanism (skills + shared scripts) | `portable-pack` skill: `deploy` / `--dry-run` / `--verify`; provenance stamp; smoke test |
-| 3 | Workflow deployment (spike-contingent) | workflows deployed iff loadable; else deterministic-tier-only, recorded |
-| 4 | Drift guard + sync discipline | `--verify` drift report; documented re-run flow; provenance reconciliation |
-| 5 | Exports, Docs, CHANGELOG | CLAUDE.md map pointer, context-review, CHANGELOG (one entry per phase) |
-| 6 | Commit & Tag | Plan-final commit; release kind recorded; version tag at land |
-
----
-
-## Decision Log
-
 | ID | Decision | Context | Options considered | Outcome |
 |---|---|---|---|---|
 | D1 | One-way deploy; IKP source, `~/.claude` target | Portable pack authored + gated in IKP; `~/.claude` is git-controlled but not the gate | Author-in-place in `~/.claude`; standalone pack repo; one-way deploy from IKP | One-way copy IKP → `~/.claude`; `~/.claude` is a reproducible deployment, not the source |
 | D2 | Manifest-driven, not hand-listed | A separate artifact list would drift from the enforcement truth | Hand-maintained list; classifier-derived manifest | `check-portability.sh --list-portable` is the single enumeration source the deploy consumes |
 | D3 | Deploy is a `portable-pack` skill wrapping the classifier | Discoverability + reuse of the plan-1 tooling | Bare script; dedicated skill | `portable-pack` skill (project-scoped) with `deploy`/`verify`/`dry-run` over the manifest |
 | D4 | Drift caught by `--verify` + provenance; no bidirectional sync | Two copies can diverge silently | Bidirectional merge; verify-only guard | One-way + `--verify` diff + provenance stamp; out-of-band `~/.claude` edits reported, not merged |
-| D5 | Workflows deploy only if the enforcement spike proved loadability | User-scope workflow discovery is the plan-1 open question | Always deploy; gate on spike | Gate on the prior plan's Phase 5 result; else deterministic tier only |
-
-### D1 — One-way deploy; IKP source, `~/.claude` target
+| D5 | Workflows do not deploy — spike resolved "Does not load" | User-scope workflow discovery was the plan-1 open question; answered by the enforcement plan | Always deploy; gate on spike; deterministic tier only | Resolved: workflows do not load at user scope; deterministic tier only; no workflow rows in `deploy.sh` |
 
 The portable artifacts are authored and gated inside the InductiveKeyPath repo (the enforcement
 rule family, `check-portability.sh`, `/skill-review`, `/script-review` all live there). Making
@@ -141,14 +111,10 @@ IKP .claude/  ──(portable-pack deploy, manifest-driven)──▶  ${CLAUDE_C
    (source of truth, gated)                                  (deployed, reproducible, git-tracked)
 ```
 
-### D2 — Manifest-driven, not hand-listed
-
 A hand-maintained "these are the portable ones" list would immediately drift from the classifier.
 The deploy consumes `check-portability.sh --list-portable`, which emits exactly the
 `portable`-declared, closure-green set. If an artifact loses its portability (a project-bound dep
 creeps in), it silently drops out of the next deploy — the manifest _is_ the enforcement truth.
-
-### D3 — Deploy is a `portable-pack` skill wrapping the classifier
 
 Packaging deploy/verify as a `portable-pack` skill makes it invocable (`/portable-pack deploy`),
 keeps its own resources resolved by the plan-1 rules (it is itself a project-scoped artifact that
@@ -158,23 +124,18 @@ must pass the gate), and reuses `check-portability.sh` rather than re-deriving s
 /portable-pack deploy   [--dry-run] [--verify] [--config-dir <path>]
 ```
 
-### D4 — Drift caught by `--verify` + provenance; no bidirectional sync
-
 `--verify` diffs each deployed artifact against its source and reports divergence (missing, stale,
 or locally edited). A provenance file in `~/.claude` records the source commit of the last deploy,
 so "what is deployed and from where" is always answerable. Bidirectional sync (flowing `~/.claude`
 edits back to the repo) is out of scope — the discipline is edit-in-source, re-deploy.
 
-### D5 — Workflows deploy only if the enforcement spike proved loadability
-
-The prior plan's Phase 5 spike resolves whether the harness loads a user-scope workflow. This
-plan reads that recorded result: if loadable, workflows are deployed to `~/.claude/workflows/`; if
-not, only `skill-review`'s deterministic tier is deployed and the fan-out is documented as
-project-only, exactly as the prior plan's D5 contingency prescribes.
+The enforcement plan's Phase 5 spike recorded the result: workflows **do not load at user scope**.
+This plan therefore excludes all workflow rows from `deploy.sh`'s manifest→target mapping. Only
+`skill-review`'s deterministic tier is deployed to user scope; the fan-out stays project-only,
+exactly as the prior plan's D5 contingency prescribes. This decision is closed — no conditional
+branch remains in Phase 3.
 
 ---
-
-## Architectural Notes
 
 The spanning invariant is **the deployed set equals the verified-portable closure, always**. Every
 mechanism here is subordinate to that: the manifest is the classifier's output (not a copy), the
@@ -184,8 +145,6 @@ faithful projection of the enforcement plan's truth onto user scope.
 
 ---
 
-## Traceability
-
 | Goal / requirement | Phase(s) | Key tasks | Verification |
 |---|---|---|---|
 | Enforcement landed before deploy | 0 | hard-gate on prior plan `[x]` + classifier present | Phase 0 checklist; HALT otherwise |
@@ -193,49 +152,55 @@ faithful projection of the enforcement plan's truth onto user scope.
 | Skills + shared scripts move to user scope | 2 | `portable-pack deploy` into `${CLAUDE_CONFIG_DIR}` | bats: temp-dir deploy reproduces manifest; re-run no-op |
 | Deploy is safe + auditable | 2 | `--dry-run`, `--verify`, write-scope fence, provenance | bats: fence rejects out-of-scope writes; verify detects drift |
 | End-to-end portability holds | 2 | smoke test in temp `CLAUDE_CONFIG_DIR` | a deployed portable skill's deterministic path runs green |
-| Workflows handled per spike | 3 | read spike result; deploy or record contingency | smoke/load check or recorded contingency |
+| Workflows excluded (D5 not-loadable) | 3 | record D5 resolution; exclude workflow rows from `deploy.sh`; document deterministic-tier-only | bats: no `workflows/` target written; contingency recorded in design doc |
 | Drift never silent | 4 | `--verify` + provenance reconciliation; documented re-run | bats: verify non-zero on introduced drift |
 
 ---
 
-## Phase 0 — Housekeeping
+## Phases at a Glance
 
-### Goal
+| Phase | Status |
+|---|---|
+| phase-0 | [ ] not-started |
+| phase-1 | [ ] not-started |
+| phase-2 | [ ] not-started |
+| phase-3 | [ ] not-started |
+| phase-4 | [ ] not-started |
+| phase-5 | [ ] not-started |
+| phase-6 | [ ] not-started |
+
+---
+
+## Phase `phase-0` — [ ]
+
+> **Depends on:** _none (root)_
 
 Confirm the enforcement prerequisite is met and the starting state is clean.
-
-### Prerequisites
 
 Fresh session on `wt/claude`; Plan `2026-08-10-portability-enforcement-and-skill-workflow-script-scoping` **landed**.
 
 > Judge: exempt — housekeeping phase has no testable unit beyond the gate itself.
 
-### Steps
-
 1. Run the branch gate: `bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase`
-2. **Hard prerequisite:** confirm the enforcement plan is all `[x]` in `plans/INDEX.md` and that
-   `.claude/skills/skill-review/scripts/check-portability.sh` exists and supports `--list-portable`.
-   If either is missing → **HALT**; this plan cannot proceed without it.
-3. Record the baseline: run `check-portability.sh --list-portable | wc -l` and note the portable
-   artifact count in the phase commit message — the set this plan will deploy.
-4. Note any open P1/P2 bugs affecting scope; record in the phase commit message.
-
-### Checklist
+2. **Hard prerequisite:** confirm the enforcement plan is landed by running
+   `grep 'Landed:.*0\.' plans/2026-08-10-portability-enforcement-and-skill-workflow-script-scoping.md`
+   (or `git tag -l '0.4.20'`) and that
+   `.claude/skills/skill-review/scripts/check-portability.sh` exists and is executable.
+   If either check fails → **HALT**; this plan cannot proceed without it.
+   (`--list-portable` is a Phase 1 deliverable; its readiness is checked at Phase 1 start.)
+3. Note any open P1/P2 bugs affecting scope; record in the phase commit message.
 
 - [ ] Branch gate green; working tree clean
-- [ ] Enforcement plan all `[x]`; `check-portability.sh --list-portable` present and runnable
-- [ ] Baseline portable-artifact count recorded in the commit message
+- [ ] Enforcement plan landed (Landed stamp present or `git tag -l '0.4.20'` non-empty); `check-portability.sh` exists and is executable
 - [ ] Open P1/P2 blockers reviewed; none block this plan's scope
 
 ---
 
-## Phase 1 — Manifest + deploy design
+## Phase `phase-1` — [ ]
 
-### Goal
+> **Depends on:** phase-0
 
 Emit the portable-closure set as a machine-readable manifest and settle the deployment model.
-
-### Interfaces
 
 - **Consumes:** `check-portability.sh` (single-target classification) from the enforcement plan.
 - **Produces:** a `--list-portable` batch mode on `check-portability.sh` emitting a manifest
@@ -243,21 +208,16 @@ Emit the portable-closure set as a machine-readable manifest and settle the depl
   `docs/specs/2026-08-10-portable-pack-deployment-design.md` capturing D1–D5, the manifest format,
   the write-scope fence, and the provenance-stamp format.
 
-### Prerequisites
+Phase 0 checklist all `[x]`. Confirm `check-portability.sh --list-portable` does not yet exist
+(or exits non-zero for the flag) — this phase adds it.
 
-Phase 0 checklist all `[x]`.
-
-### Judge
-
-- `tests/list-portable.bats`: `--list-portable` over a fixture tree lists exactly the
+- `.claude/skills/skill-review/tests/list-portable.bats`: `--list-portable` over a fixture tree lists exactly the
   `portable`-declared, closure-green artifacts and **excludes** every project-bound one and every
   `pfw-*` entry.
-- `tests/list-portable.bats`: each manifest row maps a source path to the correct
-  `skills/` \| `scripts/` \| `workflows/` target path.
+- `.claude/skills/skill-review/tests/list-portable.bats`: each manifest row maps a source path to
+  the correct `skills/` \| `scripts/` \| `workflows/` target path.
 
 > These bats cases must fail (RED) before `--list-portable` exists and pass (GREEN) after.
-
-### Steps
 
 1. Write the failing bats fixtures/cases first (RED); commit them.
 2. Implement `--list-portable`: reuse the derivation logic; emit one row per portable artifact
@@ -266,47 +226,39 @@ Phase 0 checklist all `[x]`.
    skill; shared scripts → `scripts/`; workflows → `workflows/`), write-scope fence, provenance
    file format.
 
-### Checklist
-
 - [ ] `--list-portable` emits the full portable-closure manifest; excludes project-bound + `pfw-*`
 - [ ] Manifest maps each source to its correct user-scope target path
 - [ ] `docs/specs/2026-08-10-portable-pack-deployment-design.md` records D1–D5 + formats
-- [ ] `bats` green; `shellcheck` + `shfmt` clean; `/script-review` on `check-portability.sh`
+- [ ] `.claude/skills/skill-review/tests/list-portable.bats` green (RED before, GREEN after)
+- [ ] `shellcheck` + `shfmt` clean on `check-portability.sh`; `/script-review` on `check-portability.sh`
 - [ ] `/markdown-review` clean on the design doc
 
 ---
 
-## Phase 2 — Deploy mechanism (skills + shared scripts)
+## Phase `phase-2` — [ ]
 
-### Goal
+> **Depends on:** phase-1
 
 Deliver the `portable-pack` skill that copies the manifest set into user scope, safely and idempotently.
-
-### Interfaces
 
 - **Consumes:** the `--list-portable` manifest.
 - **Produces:** `.claude/skills/portable-pack/` (SKILL.md + `scripts/deploy.sh`); deploy modes
   `--dry-run` and `--verify`; a provenance file written under `${CLAUDE_CONFIG_DIR}` recording the
   source commit; the write-scope fence.
 
-### Prerequisites
-
 Phase 1 checklist all `[x]`.
 
-### Judge
-
-- `tests/deploy.bats`: `deploy --config-dir <tmp>` reproduces exactly the manifest set under
-  `<tmp>/{skills,scripts}/`; a second run is a byte-identical no-op.
-- `tests/deploy.bats`: `--verify` exits non-zero after a deployed file is mutated, zero when in sync.
-- `tests/deploy.bats`: the write-scope fence refuses a manifest row resolving outside
-  `{skills,scripts,workflows}/` (e.g. rejects any attempt to write `settings.json`).
+- `.claude/skills/portable-pack/tests/deploy.bats`: `deploy --config-dir <tmp>` reproduces exactly
+  the manifest set under `<tmp>/{skills,scripts}/`; a second run is a byte-identical no-op.
+- `.claude/skills/portable-pack/tests/deploy.bats`: `--verify` exits non-zero after a deployed file
+  is mutated, zero when in sync.
+- `.claude/skills/portable-pack/tests/deploy.bats`: the write-scope fence refuses a manifest row
+  resolving outside `{skills,scripts,workflows}/` (e.g. rejects any attempt to write `settings.json`).
 - **Smoke test:** after `deploy --config-dir <tmp>`, a deployed portable skill's deterministic
   path (e.g. `skill-signals.sh`) runs green with `CLAUDE_CONFIG_DIR=<tmp>` — proving end-to-end
   user-scope portability, not just file copies.
 
 > These bats cases must fail (RED) before `deploy.sh` exists and pass (GREEN) after.
-
-### Steps
 
 1. Write the failing bats fixtures/cases first (RED); commit them.
 2. Implement `deploy.sh`: read the manifest, copy each artifact to its target (bundled scripts
@@ -318,8 +270,6 @@ Phase 1 checklist all `[x]`.
 5. Author `portable-pack/SKILL.md` (WHEN-only description; own resources via `${CLAUDE_SKILL_DIR}`
    / `BASH_SOURCE` per the enforcement rules — it must pass its own gate).
 
-### Checklist
-
 - [ ] `deploy` reproduces the manifest set; re-run is a byte-identical no-op (Judge)
 - [ ] `--dry-run` writes nothing; `--verify` detects drift (Judge)
 - [ ] Write-scope fence rejects out-of-scope targets (Judge)
@@ -329,71 +279,59 @@ Phase 1 checklist all `[x]`.
 
 ---
 
-## Phase 3 — Workflow deployment (spike-contingent)
+## Phase `phase-3` — [ ]
 
-### Goal
+> **Depends on:** phase-2
 
-Deploy portable workflows to user scope iff the enforcement plan proved they load there.
+Record the D5 resolution (workflows do not load at user scope) and ensure `deploy.sh` excludes
+workflow rows and documents `skill-review`'s deterministic-tier-only constraint. The "If loadable"
+branch is a resolved dead path — no workflow deployment is built here.
 
-### Interfaces
-
-- **Consumes:** the recorded Phase 5 loadability result from the enforcement plan's design doc;
-  the deploy mechanism.
-- **Produces:** workflow rows honored by `deploy.sh` (target `~/.claude/workflows/`) when loadable;
-  otherwise a recorded contingency that deploys only `skill-review`'s deterministic tier.
-
-### Prerequisites
+- **Consumes:** the recorded D5 resolution from the enforcement plan's design doc ("Does not
+  load"); the deploy mechanism from Phase 2.
+- **Produces:** `deploy.sh` extended to exclude all workflow rows from the manifest→target mapping
+  and assert the exclusion; the design doc updated to record the deterministic-tier-only
+  contingency (workflows stay project-only, per prior plan D5).
 
 Phase 2 checklist all `[x]`.
 
-### Judge
+- `.claude/skills/portable-pack/tests/deploy.bats`: asserts no `workflows/` target is ever written
+  by `deploy.sh` and that the deterministic tier is still deployed; the contingency is recorded in
+  the design doc.
 
-- If loadable: after `deploy --config-dir <tmp>`, the deployed workflow is discovered/runnable
-  under `CLAUDE_CONFIG_DIR=<tmp>` (smoke check).
-- If not loadable: `tests/deploy.bats` asserts no `workflows/` target is written and the
-  deterministic tier is still deployed; the contingency is recorded in the design doc.
+1. Confirm the enforcement plan's design doc records D5 as "Does not load"; note the commit or
+   section reference in this plan's design doc.
+2. Extend `deploy.sh`: add an explicit guard that excludes any workflow-kind manifest rows and logs
+   the exclusion; update the design doc with the deterministic-tier-only statement.
+3. Document in the design doc that `skill-review`'s fan-out stays project-only and its
+   deterministic tier is the user-scope gate (prior plan D5, resolved).
 
-### Steps
-
-1. Read the enforcement plan's recorded loadability result; select the branch.
-2. If loadable: include workflow rows in the manifest→target mapping; smoke-test discovery under a
-   temp `CLAUDE_CONFIG_DIR`.
-3. If not loadable: exclude workflow rows; document that `skill-review`'s fan-out stays
-   project-only and its deterministic tier is the user-scope gate (prior plan D5).
-
-### Checklist
-
-- [ ] Branch selected from the recorded spike result; recorded in this plan's design doc
-- [ ] Loadable → workflows deployed + smoke-discovered; not loadable → excluded, deterministic tier deployed
-- [ ] `node --check` passes on any `.js` touched (via `.claude/scripts/js-syntax-gate.sh`)
-- [ ] `bats` green; `/workflow-review` clean if any workflow file changed
+- [ ] D5 resolved not-loadable — recorded in the design doc; no `workflows/` target written by `deploy.sh`
+- [ ] Deterministic-tier-only contingency recorded in the design doc
+- [ ] `deploy.sh` exclusion guard present; `.claude/skills/portable-pack/tests/deploy.bats` green
+- [ ] `shellcheck` + `shfmt` clean on `deploy.sh`; `/script-review` on `deploy.sh`
+- [ ] `/markdown-review` clean on the design-doc update
+- [ ] D5 resolved not-loadable — no workflow file written; JS gate vacuously satisfied
 
 ---
 
-## Phase 4 — Drift guard + sync discipline
+## Phase `phase-4` — [ ]
 
-### Goal
+> **Depends on:** phase-3
 
 Make source↔deployed divergence observable and document the re-run flow.
 
-### Interfaces
-
 - **Consumes:** `deploy --verify`, the provenance stamp.
-- **Produces:** a documented sync discipline (edit-in-source, re-deploy); a `verify` summary that
-  reconciles the provenance stamp against the current source commit.
-
-### Prerequisites
+- **Produces:** `deploy.sh` extended with stale-vs-drifted `--verify` reconciliation; a documented
+  sync discipline (edit-in-source, re-deploy); a `verify` summary that reconciles the provenance
+  stamp against the current source commit.
 
 Phase 3 checklist all `[x]`.
 
-### Judge
-
-- `tests/verify.bats`: after an out-of-band edit to a deployed artifact, `deploy --verify` exits
-  non-zero and names the drifted path; a clean deploy exits zero.
-- `tests/verify.bats`: `--verify` reports when the provenance source commit differs from the
-  current source (stale deployment).
-
-### Steps
+- `.claude/skills/portable-pack/tests/verify.bats`: after an out-of-band edit to a deployed
+  artifact, `deploy --verify` exits non-zero and names the drifted path; a clean deploy exits zero.
+- `.claude/skills/portable-pack/tests/verify.bats`: `--verify` reports when the provenance source
+  commit differs from the current source (stale deployment).
 
 1. Extend `--verify` to reconcile the provenance stamp against the current source commit and
    report stale-vs-drifted distinctly.
@@ -401,60 +339,54 @@ Phase 3 checklist all `[x]`.
    changes; `~/.claude` edits are drift, not canonical.
 3. Record the CI-`--verify` idea in Open Questions (not built here).
 
-### Checklist
-
 - [ ] `--verify` distinguishes drift (edited target) from staleness (older provenance) (Judge)
 - [ ] Sync discipline documented in `portable-pack/SKILL.md`
-- [ ] `bats` green; `shellcheck`/`shfmt` clean; `/script-review` on changed scripts
+- [ ] `.claude/skills/portable-pack/tests/verify.bats` green
+- [ ] `shellcheck`/`shfmt` clean on `deploy.sh`; `/script-review` on `deploy.sh`
+- [ ] `/markdown-review` clean on `portable-pack/SKILL.md`
 
 ---
 
-## Phase 5 — Exports, Docs, CHANGELOG
+## Phase `phase-5` — [ ]
 
-### Goal
+> **Depends on:** phase-4
 
 Finalize documentation, keep CLAUDE.md a map, and record the CHANGELOG entries.
-
-### Prerequisites
 
 Phase 4 checklist all `[x]`.
 
 > Judge: exempt — documentation phase.
 
-### Steps
-
-1. Add a concise pointer to `portable-pack` (deploy/verify) from the project `CLAUDE.md`, map-only.
-2. Run `/context-review`; resolve all Must-fix items (CLAUDE.md ≤ map size; descriptions WHEN-only,
+1. Invoke `/skill-creator` on `portable-pack`; update `CLAUDE.md` if the skill-creator audit
+   requires it (description, WHEN-only form, resource-resolution compliance).
+2. Add a concise pointer to `portable-pack` (deploy/verify) from the project `CLAUDE.md`, map-only.
+3. Run `/context-review`; resolve all Must-fix items (CLAUDE.md ≤ map size; descriptions WHEN-only,
    third person, ≤ 500 chars).
-3. Remove any stale skill references from CLAUDE.md.
-4. Add CHANGELOG entries for all phases (one entry per phase), covering the manifest, the deploy
-   mechanism, the workflow branch, and the drift guard.
+4. Remove any stale skill references from CLAUDE.md.
+5. Add CHANGELOG entries for all phases (one entry per phase), covering the manifest, the deploy
+   mechanism, the D5 resolution, and the drift guard.
 
-### Checklist
-
+- [ ] `/skill-creator` invoked on `portable-pack`; CLAUDE.md updated if needed
 - [ ] CLAUDE.md points to `portable-pack` as a map, not a manual
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] Stale skill references removed from CLAUDE.md
 - [ ] `/skill-review` run on `portable-pack`
 - [ ] CHANGELOG entries added for all phases (one per phase); overall-progress tables updated
 - [ ] `/markdown-review` clean on all changed docs
+- [ ] Vision.md: N/A — this plan introduces no new Swift API; no Vision.md update needed
 
 ---
 
-## Phase 6 — Commit & Tag
+## Phase `phase-6` — [ ]
 
-### Goal
+> **Depends on:** phase-5
 
 Create the plan-final commit on the feature branch. The annotated release tag is computed at land,
 not here.
 
-### Prerequisites
-
 Phase 5 checklist all `[x]`.
 
 > Judge: exempt — commit-and-tag phase has no testable unit.
-
-### Steps
 
 1. `git status` — confirm the working tree is clean (or only intentional final files).
 2. Stage any files not yet committed.
@@ -471,22 +403,7 @@ Phase 5 checklist all `[x]`.
 4. Do **not** run `git tag -a` for the release on the feature branch; the land path stamps the
    version on the master merge commit and fills `> **Landed:** X.Y.Z`.
 
-### Checklist
-
 - [ ] Working tree clean after final commit
 - [ ] Commit message names plan label and release kind
 - [ ] No release annotated tag created on this branch
 - [ ] Header still has `> **Release:** patch` and `> **Landed:** _assigned at land_`
-
----
-
-## Open Questions
-
-- **CI drift check.** Whether to run `portable-pack deploy --verify` in CI (or a `~/.claude`
-  post-merge hook) to catch stale deployments automatically is deferred; this plan ships the
-  `--verify` primitive but wires no automation.
-- **Bidirectional sync.** If editing directly in `~/.claude` becomes common, a source-ward sync
-  (deployed → repo) would be a separate plan; out of scope here by Non-Goal.
-- **Standalone pack repo.** If a third consumer (beyond IKP and `~/.claude`) appears, extracting
-  the portable pack into its own repository with both consumers deploying from it may beat the
-  one-way IKP→`~/.claude` model; revisit then.
