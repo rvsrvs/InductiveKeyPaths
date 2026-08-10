@@ -1,9 +1,9 @@
 export const meta = {
   name: 'issue-fix-sweep',
-  description: 'Prepare all open bugs (reading persisted priority:P* labels) and return a priority-sorted list for the calling skill to drive. Does NOT run fixes — the skill calls issue-fix per bug so each result appears in the conversation window. Optional args.priority (e.g. "P2") limits to one tier. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report without attempting fixes.',
-  whenToUse: 'Called by the issue-fix-sweep skill to enumerate and sort open kind:bug entries before a conversation-driven fix loop. Pass args.priority to scope to one tier (e.g. run P1 and P2 in parallel on separate worktrees). Returns { bugs, totalCount } — the skill loops, calling issue-fix per bug and reporting each result inline.',
+  description: 'Enumerate open kind:bug entries, sort by priority P0→P3, and return a priority-sorted list. The calling skill drives the per-bug loop via sequential Workflow calls — one issue-fix per bug — reporting each result as a conversation text message so progress is visible in all contexts (CLI and Xcode). Optional args.priority (e.g. "P2") limits to one tier. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report.',
+  whenToUse: 'Called by the issue-fix-sweep skill to enumerate and sort open kind:bug entries. Returns { bugs, totalCount } — the skill then loops, calling Workflow({ name: "issue-fix", args: { bugId } }) for each bug one at a time and posting a text message for each result.',
   phases: [
-    { title: 'Prepare', detail: 'enumerate open bugs; split by priority:P* label; warn on untagged; apply optional priority filter; sort; return list' },
+    { title: 'Prepare', detail: 'enumerate open bugs; split by priority:P* label; warn on untagged; apply optional priority filter; sort P0→P3; return list' },
   ],
 }
 
@@ -11,11 +11,10 @@ export const meta = {
 
 const pOrd = { P0: 0, P1: 1, P2: 2, P3: 3 }
 
-// Parse a labels string (tab-separated TSV field) and return the first matching
-// priority:P* value, or null if none found.
+// Labels column is comma-separated (e.g. "deferred,design,kind:bug,priority:P2").
 function parsePriority(labelsStr) {
   if (!labelsStr) return null
-  var parts = labelsStr.split(/\s+/)
+  var parts = labelsStr.split(/[\s,]+/)
   for (var i = 0; i < parts.length; i++) {
     var m = parts[i].match(/^priority:(P[0-3])$/i)
     if (m) return m[1].toUpperCase()
@@ -24,10 +23,6 @@ function parsePriority(labelsStr) {
 }
 
 // ─── Phase 1: Prepare ─────────────────────────────────────────────────────────
-//
-// Pure JS — no LLM agents. Reads persisted priority:P* labels and splits bugs
-// into tagged (has priority:P*) and untagged (no priority label at all).
-// Returns { bugs, totalCount } for the skill to drive the fix loop.
 
 phase('Prepare')
 
@@ -69,7 +64,6 @@ if (!enumerated || enumerated.bugs.length === 0) {
 const totalCount = enumerated.bugs.length
 log(totalCount + ' open bugs found — splitting by priority:P* label…')
 
-// Pure-JS split: tagged vs untagged based on persisted priority:P* labels.
 var taggedBugs = []
 var untaggedIds = []
 
@@ -90,13 +84,11 @@ if (untaggedIds.length > 0) {
   )
 }
 
-// Sort tagged bugs P0→P3.
 taggedBugs.sort(function(a, b) {
   return (pOrd[a.priority] !== undefined ? pOrd[a.priority] : 4) -
          (pOrd[b.priority] !== undefined ? pOrd[b.priority] : 4)
 })
 
-// Optional single-tier filter: args.priority = "P0"|"P1"|"P2"|"P3"
 var priorityFilter = (args && args.priority) ? args.priority.toUpperCase() : null
 if (priorityFilter) {
   taggedBugs = taggedBugs.filter(function(b) { return b.priority === priorityFilter })
@@ -118,6 +110,6 @@ if (taggedBugs.length === 0) {
 var sweepLabel = priorityFilter
   ? (taggedBugs.length + ' ' + priorityFilter + ' bug(s)')
   : (taggedBugs.length + ' tagged bugs sorted P0→P3')
-log('Prepare complete: ' + sweepLabel + '. Returning list to skill for per-bug reporting.')
+log('Prepare complete: ' + sweepLabel + '. Returning list to skill for per-bug Workflow calls.')
 
 return { bugs: taggedBugs, totalCount }
