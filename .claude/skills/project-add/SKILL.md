@@ -17,6 +17,7 @@ pre-existing projects. Additive only: renaming and removing targets are out of s
 /project-add target --type test --name MyLibTests
 /project-add target --type macro --name MyNewMacro
 /project-add target --type playground --name Examples
+/project-add package --name MyCore [--archetype library]
 /project-add dependency --url https://github.com/owner/repo --from 1.0.0
 /project-add dependency --local ../MyOtherPackage
 /project-add playground --name Examples
@@ -26,7 +27,9 @@ Arguments:
 
 - `target --type <type>` — one of: `library`, `executable`, `test`, `macro`, `playground`
 - `target --name <Name>` — PascalCase name for the new target
-- `dependency --url <url> --from <version>` — remote SPM dependency
+- `package --name <Name>` — **App/Tuist track only.** Scaffold a new colocated SPM package
+  under `Packages/<Name>/` and wire it into the app. `--archetype` defaults to `library`.
+- `dependency --url <url> --from <version>` — remote SPM dependency (pinned version)
 - `dependency --local <path>` — local path dependency (relative)
 - `playground --name <Name>` — shorthand for `target --type playground`
 
@@ -110,15 +113,32 @@ as no-product) directly in `Package.swift`.
 
 ### App / Tuist track
 
-No `swift package` subcommands exist for the Tuist manifest:
+No `swift package` subcommands exist for the Tuist manifest — edit the manifests directly.
+The dependency kind decides which manifest and which reference form (verified Tuist 4.203 —
+see `../project-create/references/tuist-project-swift-dsl.md` → "Dependency mechanisms"):
 
-- **New app target or source group:** edit `Project.swift` directly, following the DSL
-  already in use. See `../project-create/references/tuist-project-swift-dsl.md`.
-- **External SPM dependency:** edit `Tuist/Package.swift`, following the pattern already
-  present in `Tuist/Package.swift`.
-- **Local package dependency:** add the relative path reference in `Project.swift` under
-  the target's `dependencies:` array; ensure the package is under `Packages/` (not in
-  `Tuist/Package.swift`, which is for external repos only).
+| Intent | Edit | Target reference |
+|---|---|---|
+| New app target or source group | `Project.swift` (follow the DSL already in use) | — |
+| **Colocated package** (`Packages/<N>/`) | `Project.swift` → add `.local(path: "Packages/<N>")` to top-level `packages:` | `.package(product: "<N>")` |
+| **Local sibling-repo package** (`../<Repo>/`) | `Project.swift` → add `.local(path: "../<Repo>")` to top-level `packages:` | `.package(product: "<Name>")` |
+| **Remote / pinned dependency** | `Tuist/Package.swift` → `.package(url:, from:)` | `.external(name: "<Name>")` |
+
+Rules:
+
+- Local packages (colocated **and** sibling) are declared in `Project.swift`'s top-level
+  `packages:` array via `.local(path:)` — paths relative to `Project.swift`. They are **not**
+  added to `Tuist/Package.swift` and do **not** require `tuist install`.
+- Remote deps go in `Tuist/Package.swift` and require `tuist install` before `tuist generate`.
+- **Never** use `.project(target:path:)` for an SPM package, and **never** add a
+  `Packages/<N>` to `Tuist/Package.swift` as `.package(path:)` — both fail `tuist generate` /
+  `tuist install` on Tuist 4.203.
+
+After editing, prove the wiring: `tuist generate` (preceded by `tuist install` if you added a
+remote dep) must succeed and produce `<Name>.xcworkspace`.
+
+To scaffold a *new* colocated package (not just reference an existing one), use
+`/project-add package --name <N>` — see Step 6.
 
 ## Step 4 — `playground` type special handling
 
@@ -186,11 +206,92 @@ swift package add-target-dependency MyOtherPackage <TargetName>
 
 **App / Tuist track:**
 
-Edit `Project.swift` to reference the local package under the target's `dependencies:`
-array using the Tuist `targetDependency` syntax. The local package must live under
-`Packages/` for colocated packages, or as a sibling path reference for external local
-packages. Do **not** add local packages to `Tuist/Package.swift` — `Tuist/Package.swift` is for
-external (remote) dependencies only.
+Add the package to `Project.swift`'s **top-level `packages:` array** as `.local(path:)`, then
+reference its product from the target's `dependencies:` with `.package(product:)`:
+
+```swift
+let project = Project(
+    name: "MyApp",
+    packages: [
+        .local(path: "../MyOtherPackage"),   // path relative to Project.swift
+    ],
+    targets: [
+        .target(
+            name: "MyApp", /* ... */
+            dependencies: [.package(product: "MyOtherPackage")]
+        ),
+    ]
+)
+```
+
+`.package(product:)` names the library product from the package's `Package.swift`
+(`products: [.library(name: ...)]`), which need not equal the directory name. There is no
+`targetDependency` API — do not invent one. Do **not** add local packages to
+`Tuist/Package.swift` (external/remote deps only), and do **not** use `.project(target:path:)`
+(that is for Tuist sub-projects, not SPM packages).
+
+No `tuist install` is needed for local packages; prove with `tuist generate`.
+
+### Cross-repo linking — choosing a topology
+
+For a package that lives in a **separate repository**, pick per how you work with it:
+
+| Topology | When | `Project.swift` | Target ref | `tuist install`? |
+|---|---|---|---|---|
+| **Local sibling path** | Active co-development; the other repo is checked out beside this one (`../<Repo>`) | `packages: [.local(path: "../<Repo>")]` | `.package(product: "<Name>")` | No |
+| **Pinned version (remote)** | Consuming a released, tagged version; reproducible CI builds | `Tuist/Package.swift`: `.package(url: "https://…/<Repo>", from: "<x.y.z>")` | `.external(name: "<Name>")` | Yes |
+
+**Recommended default: support both, with a documented switch.** Keep the pinned-version entry
+in `Tuist/Package.swift` as the committed default (reproducible releases), and let a developer
+temporarily swap to the local-path form in `Project.swift` for live co-development — e.g. gated
+behind an env var read in the manifest, or an explained pair of commented blocks. Document which
+form is active so `tuist generate` behaviour is never a surprise. Never commit a machine-specific
+absolute path; local paths must be repo-relative (`../<Repo>`).
+
+## Step 6 — `package` op (scaffold a colocated package, App/Tuist track only)
+
+`/project-add package --name <N> [--archetype library]` is the primary workflow for growing a
+`swiftui-app-with-packages` project. It scaffolds a new colocated SPM package **and** wires it
+into the app in one step. Reject it on Package-track projects (there is no `Project.swift` to
+wire into — add a target instead).
+
+1. **Gate.** Confirm `Project.swift` exists. Confirm `Packages/<N>/` does not already exist.
+2. **Scaffold** `Packages/<N>/` using the `--archetype` layout (default `library`) from
+   `../project-create/references/canonical-layouts.md`, including `Tests/<N>Tests/`:
+
+   ```text
+   Packages/<N>/
+   ├── Package.swift          # platforms + one library product named <N>
+   ├── Sources/<N>/
+   └── Tests/<N>Tests/
+   ```
+
+   Minimal `Packages/<N>/Package.swift`:
+
+   ```swift
+   // swift-tools-version: 6.0
+   import PackageDescription
+
+   let package = Package(
+       name: "<N>",
+       platforms: [.macOS(.v14)],
+       products: [.library(name: "<N>", targets: ["<N>"])],
+       targets: [
+           .target(name: "<N>"),
+           .testTarget(name: "<N>Tests", dependencies: ["<N>"]),
+       ]
+   )
+   ```
+
+3. **Declare** the package in `Project.swift`'s top-level `packages:` array:
+   `.local(path: "Packages/<N>")`.
+4. **Wire** it into the chosen target's `dependencies:` with `.package(product: "<N>")`
+   (default target: the app target).
+5. **Prove** it: `tuist generate` must succeed and produce `<AppName>.xcworkspace`. (No
+   `tuist install` — local packages resolve without it.) Then run `/project-review` and confirm
+   zero App-track wiring errors.
+
+Do **not** add the package to `Tuist/Package.swift`, and do **not** use `.project(target:path:)`.
 
 ## Scope boundary
 

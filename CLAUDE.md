@@ -66,6 +66,26 @@ Run `/coding-standards` for rules and the exception process.
 > **ZERO WARNINGS IS MANDATORY** — `Package.swift` treats warnings as errors.
 > **Package.swift dependency changes require explicit user approval** before any edit.
 
+## Tuist package wiring (App-track) — VERIFIED Tuist 4.203 / Swift 6.4 / Xcode 27
+
+> **HARD.** Three dependency kinds, one correct wiring each — reproduced on the live rig
+> (`.claude/skills/project-create/scripts/integration-test.sh` is the regression guard).
+
+| Kind | Declare in | Target reference | `tuist install`? |
+|---|---|---|---|
+| Colocated local pkg (`Packages/<N>/`) | `Project.swift` `packages:` → `.local(path: "Packages/<N>")` | `.package(product: "<N>")` | No |
+| Local sibling-repo pkg (`../<Repo>/`) | `Project.swift` `packages:` → `.local(path: "../<Repo>")` | `.package(product: "<Name>")` | No |
+| Remote / pinned-version pkg | `Tuist/Package.swift` → `.package(url: …, from: …)` | `.external(name: "<Name>")` | Yes |
+
+- Local packages (colocated **and** sibling) go in `Project.swift`'s top-level `packages:` via
+  `.local(path:)` (path relative to `Project.swift`); **not** in `Tuist/Package.swift`; no
+  `tuist install`. Only remote deps use `Tuist/Package.swift` + `.external(name:)`.
+- **Never** `.project(target:path:)` for an SPM package (fails `tuist generate`:
+  `Project.swift not found at path …`); **never** a `Packages/<N>` `.package(path:)` in
+  `Tuist/Package.swift` (fails `tuist install`: `no Package.swift in <repo-root>`).
+- `Tuist/Config.swift` deprecated → `Tuist.swift` at repo root. Do **not** run `tuist init`
+  (interactive wizard; hangs headless) — write manifests by hand.
+
 ## Plan and phase numbering
 
 Plan labels are date-slugs (`plans/YYYY-MM-DD-kebab-title.md`); phases are Dewey-decimal from 1. Checklist: `[ ]` / `[x]` / `[~]` / `[!]`. A label is not a version — plans declare `> **Release:**` kind; semver is computed at land. Legacy Dewey labels still resolve. Plan state lives in **git-bug**; `plans/*.md` and `plans/INDEX.md` are projections. Full model: [[Development/Plan-Numbering]].
