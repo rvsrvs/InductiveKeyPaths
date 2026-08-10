@@ -80,7 +80,7 @@ let path = #inductive(\GrandParent.parent1.base1.i)
 **Tier 2 — Specific paths as types.** A zero-stored-property struct can be made to
 *be* a specific path by conforming to `DependentTypes<D>`, where `D` is the concrete
 GADT type. The `@Lens(keyPath:)` macro generates a single `DependentTypes` conformance
-whose `static let value` holds the nested `InductiveKeyPath.Branch`/`InductiveKeyPath.Leaf`
+whose `static let value` holds the nested `InductiveWritableKeyPath.Branch`/`InductiveWritableKeyPath.Leaf`
 value:
 
 ```swift
@@ -89,15 +89,15 @@ public struct CompanyToHub {}
 
 // Generated single extension:
 // extension CompanyToHub: DependentTypes {
-//     public static let value = InductiveKeyPath.Branch(
-//         step: \Company.division, hopID: PathHopID(Company.DivisionHop.self),
-//         tail: InductiveKeyPath.Branch(
-//             step: \Division.region, hopID: PathHopID(Division.RegionHop.self),
-//             tail: InductiveKeyPath.Leaf(step: \Region.hub, hopID: PathHopID(Region.HubHop.self))
+//     public static let value = InductiveWritableKeyPath.Branch(
+//         step: \Company.division, hopID: PathHopID(DivisionHop.self),
+//         tail: InductiveWritableKeyPath.Branch(
+//             step: \.region, hopID: PathHopID(RegionHop.self),
+//             tail: InductiveWritableKeyPath.Leaf(step: \.hub, hopID: PathHopID(HubHop.self))
 //         )
 //     )
 // }
-// CompanyToHub.D == InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Branch<...>>
+// CompanyToHub.D == InductiveWritableKeyPath.Branch<Company, Division, InductiveWritableKeyPath.Branch<...>>
 // CompanyToHub.value.keyPath == \Company.division.region.hub
 ```
 
@@ -347,21 +347,21 @@ Both expand identically:
 
 ```swift
 extension CompanyDivisionRegionHub: DependentTypes {
-    public static let value = InductiveKeyPath.Branch(
-        step: \Company.division, hopID: PathHopID(Company.DivisionHop.self),
-        tail: InductiveKeyPath.Branch(
-            step: \Division.region, hopID: PathHopID(Division.RegionHop.self),
-            tail: InductiveKeyPath.Leaf(step: \Region.hub, hopID: PathHopID(Region.HubHop.self))
+    public static let value = InductiveWritableKeyPath.Branch(
+        step: \Company.division, hopID: PathHopID(DivisionHop.self),
+        tail: InductiveWritableKeyPath.Branch(
+            step: \.region, hopID: PathHopID(RegionHop.self),
+            tail: InductiveWritableKeyPath.Leaf(step: \.hub, hopID: PathHopID(HubHop.self))
         )
     )
 }
 // D is inferred:
-// InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Branch<Division, Region, InductiveKeyPath.Leaf<Region, Hub>>>
+// InductiveWritableKeyPath.Branch<Company, Division, InductiveWritableKeyPath.Branch<Division, Region, InductiveWritableKeyPath.Leaf<Region, Hub>>>
 // CompanyDivisionRegionHub.value.keyPath == \Company.division.region.hub
 // CompanyDivisionRegionHub.value.components ==
-//   StructuralProduct(PathHopID(Company.DivisionHop.self),
-//     StructuralProduct(PathHopID(Division.RegionHop.self),
-//       StructuralProduct(PathHopID(Region.HubHop.self), StructuralNil())))
+//   StructuralProduct(PathHopID(DivisionHop.self),
+//     StructuralProduct(PathHopID(RegionHop.self),
+//       StructuralProduct(PathHopID(HubHop.self), StructuralNil())))
 ```
 
 No nested structs are generated; the GADT value itself encodes all intermediate types in
@@ -1007,7 +1007,7 @@ new step type and its per-hop semantics:
 | `InductiveKeyPath` (read-only lens / getter) | `KeyPath<Root, Next>` | **Swft** (total) | shipped |
 | `InductiveCasePath` (prism) | `CasePath<Root, Next>` | **Kleisli(Maybe)** (partial) | shipped |
 | `InductiveWritableKeyPath` (lens) | `WritableKeyPath<Root, Next>` | **Swft** + Store | shipped |
-| `InductiveTraversal` | collection step | fan-out | Plan 4 |
+| `InductiveTraversal` | collection step | fan-out | shipped (`2026-08-09-inductivetraversal`) |
 | `InductiveAffineTraversal` | mixed steps | **Kleisli(Maybe)** | Plan 5 |
 
 Each of the three shipped optics also has a **non-copyable sibling** —

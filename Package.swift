@@ -39,6 +39,10 @@ let package = Package(
             name: "OpticsAlgebra",
             targets: ["OpticsAlgebra"]
         ),
+        .library(
+            name: "InductiveTraversal",
+            targets: ["InductiveTraversal"]
+        ),
         .executable(
             name: "InductiveKeyPathExamples",
             targets: ["InductiveKeyPathExamples"]
@@ -132,6 +136,19 @@ let package = Package(
                 "KeyPathAlgebra",
                 "CasePathAlgebra",
             ],
+            swiftSettings: strict
+        ),
+
+        // Fan-out optic family: InductiveTraversal.Leaf/Branch, forEach/setAll/over,
+        // @Traversal macro, and #inductiveTraversal term-former.
+        // Dependency chain: InductiveTraversal → KeyPathAlgebra → InductiveKeyPath.
+        // OpticsMacros added in Phase 4 to enable @Traversal and #inductiveTraversal macro
+        // declarations in this module (same pattern as InductiveKeyPath and InductiveCasePath).
+        // (Plan 2026-08-09-inductivetraversal, Phase 1; user approval obtained per D2.)
+        .target(
+            name: "InductiveTraversal",
+            dependencies: ["TypeFamilies", "KeyPathAlgebra", "OpticsMacros"],
+            path: "Sources/InductiveTraversal",
             swiftSettings: strict
         ),
 
@@ -328,10 +345,12 @@ let package = Package(
 
         // White-box expansion tests for the #inductive macro (separate target so
         // the macro plugin can be loaded and InductiveMacro.self can be referenced).
+        // InductiveTraversal added in Phase 4 for @Traversal / #inductiveTraversal snapshot tests.
         .testTarget(
             name: "InductiveMacroTests",
             dependencies: [
                 "OpticsMacros",
+                "InductiveTraversal", // @Traversal / #inductiveTraversal type-check tests (Phase 4)
                 "InductiveCasePathSyntax", // white-box unit tests on the @GADT spec-parsing helpers
                 "MacroTestUtils",
                 .product(name: "MacroTesting", package: "swift-macro-testing"),
@@ -354,6 +373,16 @@ let package = Package(
                 .product(name: "SwiftParser", package: "swift-syntax"),
             ],
             path: "Tests/GADTMacroPassesTests",
+            swiftSettings: strict
+        ),
+
+        // forEach / setAll / over conformance tests for InductiveTraversal.Leaf/Branch.
+        // (Plan 2026-08-09-inductivetraversal, Phase 2; test target added alongside Phase 2
+        // conformances — no external dependency introduced, only the internal InductiveTraversal target.)
+        .testTarget(
+            name: "InductiveTraversalTests",
+            dependencies: ["InductiveTraversal"],
+            path: "Tests/InductiveTraversalTests",
             swiftSettings: strict
         ),
     ]

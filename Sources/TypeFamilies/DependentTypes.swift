@@ -22,15 +22,15 @@
 /// ### Usage with `@Lens`
 ///
 /// The `@Lens` macro synthesises a `DependentTypes` conformance where `D` is the
-/// concrete GADT type — `InductiveKeyPath.Leaf` for single-hop paths, or
-/// `InductiveKeyPath.Branch<Root, Next, Tail>` for multi-hop paths:
+/// concrete GADT type — `InductiveWritableKeyPath.Leaf` for single-hop paths, or
+/// `InductiveWritableKeyPath.Branch<Root, Next, Tail>` for multi-hop paths:
 ///
 /// ```swift
 /// @Lens(keyPath: \Company.division.region)
 /// public struct CompanyToRegion {}
-/// // CompanyToRegion.D == InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Leaf<Division, Region>>
+/// // CompanyToRegion.D == InductiveWritableKeyPath.Branch<…>
 /// // CompanyToRegion.value.keyPath == \Company.division.region
-/// // CompanyToRegion.value.componentKeyPaths == ["division", "region"]
+/// // CompanyToRegion.value.components — StructuralProduct of DivisionHop, RegionHop
 /// ```
 ///
 /// Two structs synthesised from different key paths produce different `D`

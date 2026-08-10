@@ -12,6 +12,10 @@
 ///   stack-only invariant. Plan 4 provides the zero-heap CPS alternative via
 ///   `InductiveTraversal.Match` and `forEach`.
 /// - `match` and the `InductiveTraversal.Match` discriminated union are Plan 4 additions.
+/// - `setAll(_:_:)` and `over(_:_:)` take `inout Root` and therefore cannot appear in a
+///   ``BorrowedWitness`` vtable (a borrowed witness holds an immutable `UnsafeRawPointer`); they are
+///   declared in ``MutableTraversalOperations`` and supplied as concrete methods on the generated
+///   `Leaf`/`Branch` only (same pattern as `WritableKeyPathOperations`).
 @BorrowedWitness
 public protocol TraversalOperations<Root, Value>: Sendable, Hashable, Equatable {
     associatedtype Root
@@ -22,4 +26,25 @@ public protocol TraversalOperations<Root, Value>: Sendable, Hashable, Equatable 
     var components: Components { get }
     /// Visits every `Value` reachable from `root` in definition order.
     func forEach(_ root: Root, _ body: (Value) -> Void)
+}
+
+// MARK: - MutableTraversalOperations
+
+/// The mutation-side operations of the inductive traversal family.
+///
+/// `setAll(_:_:)` and `over(_:_:)` take `inout Root` and so cannot appear in a ``BorrowedWitness``
+/// vtable. They are declared here (no `@BorrowedWitness`) and satisfied by concrete extensions on the
+/// generated `Leaf`/`Branch`. A `Branch` extension is conditioned on `Tail: MutableTraversalOperations`
+/// so that recursive delegation compiles without requiring the requirement to live on the
+/// ``TraversalOperations`` family-bound protocol.
+public protocol MutableTraversalOperations<Root, Value>: TraversalOperations {
+    /// Replaces every `Value` focus in `root` with the corresponding element of `values`.
+    ///
+    /// `InductiveTraversal` conformers perform a wholesale array assignment and accept
+    /// any count. (Contrast with lens-family types, which have a statically-known focus count
+    /// of 1 and enforce cardinality via an unconditional `precondition` in their own
+    /// `Traversal` conformance — not through this protocol.)
+    func setAll(_ root: inout Root, _ values: [Value])
+    /// Applies `f` to every `Value` focus in `root` in place.
+    func over(_ root: inout Root, _ f: (inout Value) -> Void)
 }
