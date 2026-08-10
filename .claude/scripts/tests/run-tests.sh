@@ -31,6 +31,7 @@ exec bats "$@" \
     "$TESTS_DIR/plan-bug-enumerate.bats" \
     "$TESTS_DIR/plan-project.bats" \
     "$TESTS_DIR/plan-import.bats" \
+    "$TESTS_DIR/plan-reimport.bats" \
     "$TESTS_DIR/plan-cutover.bats" \
     "$TESTS_DIR/plan-migrate.bats" \
     "$TESTS_DIR/plan-resolve.bats" \
