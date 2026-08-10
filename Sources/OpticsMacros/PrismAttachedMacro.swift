@@ -52,8 +52,8 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
             return []
         }
 
-        // P2 — case collection (never throws in practice; the typed-throws signature is
-        // a protocol requirement; errors are fatal/unexpected, so re-throw is acceptable here)
+        // P2 — case collection (the typed-throws signature is a protocol requirement;
+        // errors are unexpected, so diagnose-and-return is acceptable here)
         let casePass = PrismCaseCollectionPass()
         let caseOutput: PrismCaseCollectionOutput
         do {
