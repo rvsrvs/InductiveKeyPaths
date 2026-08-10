@@ -1,115 +1,86 @@
 export const meta = {
   name: 'issue-fix-sweep',
-  description: 'Enumerate open kind:bug entries, sort by priority P0→P3, and return a priority-sorted list. The calling skill drives the per-bug loop via sequential Workflow calls — one issue-fix per bug — reporting each result as a conversation text message so progress is visible in all contexts (CLI and Xcode). Optional args.priority (e.g. "P2") limits to one tier. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report.',
-  whenToUse: 'Called by the issue-fix-sweep skill to enumerate and sort open kind:bug entries. Returns { bugs, totalCount } — the skill then loops, calling Workflow({ name: "issue-fix", args: { bugId } }) for each bug one at a time and posting a text message for each result.',
+  description: 'Enumerate open kind:bug entries, sort P0→P3, apply optional priority filter, and return the sorted list. The calling skill drives the per-bug loop — posting a text message before and after each issue-fix Workflow call — so results are visible in the conversation window. Optional args.priority limits to one tier.',
+  whenToUse: 'When the issue-fix-sweep skill needs a priority-sorted bug list to iterate over. Returns { bugs: [{id, priority}], totalCount, untaggedCount }. The skill then loops, calling Workflow({ name: "issue-fix", args: { bugId } }) one at a time and posting each result as a text message.',
   phases: [
-    { title: 'Prepare', detail: 'enumerate open bugs; split by priority:P* label; warn on untagged; apply optional priority filter; sort P0→P3; return list' },
+    { title: 'Enumerate', detail: 'run plan-bug-enumerate.sh; extract id+priority via awk; sort P0→P3; apply optional priority filter; return list to skill' },
   ],
 }
 
-// ─── Priority ordering ────────────────────────────────────────────────────────
+// ─── Enumerate open bugs and return a sorted list to the calling skill ────────
+//
+// The skill drives the per-bug loop (text messages → conversation window).
+// This workflow only does the enumeration so the LLM never has to copy
+// raw script output around or figure out what format to pass.
 
-const pOrd = { P0: 0, P1: 1, P2: 2, P3: 3 }
+phase('Enumerate')
 
-// Labels column is comma-separated (e.g. "deferred,design,kind:bug,priority:P2").
-function parsePriority(labelsStr) {
-  if (!labelsStr) return null
-  var parts = labelsStr.split(/[\s,]+/)
-  for (var i = 0; i < parts.length; i++) {
-    var m = parts[i].match(/^priority:(P[0-3])$/i)
-    if (m) return m[1].toUpperCase()
-  }
-  return null
+const ENUM_SCHEMA = {
+  type: 'object',
+  properties: {
+    bugs: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id:       { type: 'string' },
+          priority: { type: 'string', enum: ['P0', 'P1', 'P2', 'P3'] },
+        },
+        required: ['id', 'priority'],
+      },
+    },
+    totalOpen:     { type: 'number' },
+    untaggedCount: { type: 'number' },
+  },
+  required: ['bugs', 'totalOpen'],
 }
 
-// ─── Phase 1: Prepare ─────────────────────────────────────────────────────────
+const priorityFilter = (args && args.priority) ? args.priority.toUpperCase() : null
 
-phase('Prepare')
-
-const enumerated = await agent(
-  'Run this command and parse its tab-separated output:\n\n' +
-  '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug\n\n' +
-  'Each output line is: id\\tstatus\\tlabels\\ttitle\n' +
-  'Return all bugs in the "bugs" array. If the command produces no output, return bugs: [].',
-  {
-    label: 'enumerate',
-    phase: 'Prepare',
-    schema: {
-      type: 'object',
-      properties: {
-        bugs: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              id:     { type: 'string' },
-              status: { type: 'string' },
-              labels: { type: 'string' },
-              title:  { type: 'string' },
-            },
-            required: ['id', 'status', 'title'],
-          },
-        },
-      },
-      required: ['bugs'],
-    },
-  }
+const enumResult = await agent(
+  'Run this pipeline and return the result:\n\n' +
+  '# 1. Capture total open bug count\n' +
+  'TOTAL=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug | wc -l | tr -d \' \')\n\n' +
+  '# 2. Extract id+priority for tagged bugs (awk stops at first priority:P* label per line)\n' +
+  '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug \\\n' +
+  "  | awk -F'\\t' 'match($3, /priority:(P[0-3])/) { print $1 \"\\t\" substr($3, RSTART+9, 2) }'" +
+  (priorityFilter ? " | grep '\\t" + priorityFilter + "$'" : '') + '\n\n' +
+  'Return:\n' +
+  '  bugs          — array of { id, priority } for every output line from the awk pipeline\n' +
+  '  totalOpen     — integer from $TOTAL (total open bugs including untagged)\n' +
+  '  untaggedCount — totalOpen minus bugs.length\n\n' +
+  'If the script produces no output, return { bugs: [], totalOpen: 0, untaggedCount: 0 }.',
+  { label: 'enumerate', phase: 'Enumerate', schema: ENUM_SCHEMA }
 )
 
-if (!enumerated || enumerated.bugs.length === 0) {
-  log('No open bugs found — nothing to sweep.')
-  return { bugs: [], totalCount: 0 }
+if (!enumResult || enumResult.bugs.length === 0) {
+  log('No open tagged bugs found — nothing to sweep.')
+  // totalCount is totalOpen (all open bugs, tagged + untagged) — the skill uses it
+  // for the "(of TOTAL total open)" display even when no tagged bugs remain.
+  return { bugs: [], totalCount: enumResult ? enumResult.totalOpen : 0, untaggedCount: 0 }
 }
 
-const totalCount = enumerated.bugs.length
-log(totalCount + ' open bugs found — splitting by priority:P* label…')
-
-var taggedBugs = []
-var untaggedIds = []
-
-for (var i = 0; i < enumerated.bugs.length; i++) {
-  var bug = enumerated.bugs[i]
-  var priority = parsePriority(bug.labels || '')
-  if (priority) {
-    taggedBugs.push({ id: bug.id, title: bug.title, priority: priority })
-  } else {
-    untaggedIds.push(bug.id)
-  }
-}
-
-if (untaggedIds.length > 0) {
-  log(
-    'Warning: ' + untaggedIds.length + ' bugs have no priority label and will be skipped.\n' +
-    'Run: /issue-triage with these IDs: ' + untaggedIds.join(' ')
-  )
-}
-
-taggedBugs.sort(function(a, b) {
+const pOrd = { P0: 0, P1: 1, P2: 2, P3: 3 }
+const sorted = enumResult.bugs.slice().sort(function(a, b) {
   return (pOrd[a.priority] !== undefined ? pOrd[a.priority] : 4) -
          (pOrd[b.priority] !== undefined ? pOrd[b.priority] : 4)
 })
 
-var priorityFilter = (args && args.priority) ? args.priority.toUpperCase() : null
+const untaggedCount = (enumResult.untaggedCount !== undefined)
+  ? enumResult.untaggedCount
+  : (enumResult.totalOpen - enumResult.bugs.length)
+
+if (untaggedCount > 0) {
+  log('Warning: ' + untaggedCount + ' bug(s) have no priority:P* label and were skipped. Run /issue-triage.')
+}
 if (priorityFilter) {
-  taggedBugs = taggedBugs.filter(function(b) { return b.priority === priorityFilter })
-  log('Priority filter active: ' + priorityFilter + ' only — ' + taggedBugs.length + ' matching bug(s).')
+  log('Priority filter: ' + priorityFilter + ' — ' + sorted.length + ' bug(s).')
 }
 
-if (taggedBugs.length === 0) {
-  var noTagMsg = priorityFilter
-    ? 'No ' + priorityFilter + ' bugs to sweep.'
-    : 'No tagged bugs to sweep — all ' + totalCount + ' open bugs lack a priority:P* label.'
-  log(noTagMsg)
-  return {
-    bugs: [],
-    totalCount,
-    warning: noTagMsg + (!priorityFilter && untaggedIds.length > 0 ? ' Run `/issue-triage` for: ' + untaggedIds.join(' ') : ''),
-  }
+log('Enumerate complete: ' + sorted.length + ' tagged bugs sorted P0→P3 (of ' + enumResult.totalOpen + ' total open). Returning list to skill.')
+
+return {
+  bugs:          sorted,
+  totalCount:    enumResult.totalOpen,
+  untaggedCount,
 }
-
-var sweepLabel = priorityFilter
-  ? (taggedBugs.length + ' ' + priorityFilter + ' bug(s)')
-  : (taggedBugs.length + ' tagged bugs sorted P0→P3')
-log('Prepare complete: ' + sweepLabel + '. Returning list to skill for per-bug Workflow calls.')
-
-return { bugs: taggedBugs, totalCount }

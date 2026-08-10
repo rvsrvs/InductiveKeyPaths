@@ -3,11 +3,9 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "issue-fix-sweep",
-    description: "Prepare all open bugs (reading persisted priority:P* labels) then fix or close them serially — highest priority first. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report without attempting fixes.",
+    description: 'Enumerate open kind:bug entries, sort P0→P3, apply optional priority filter, and return the sorted list. The calling skill drives the per-bug loop — posting a text message before and after each issue-fix Workflow call — so results are visible in the conversation window. Optional args.priority limits to one tier.',
     phases: [
-        #{ title: "Prepare", detail: "enumerate open bugs; split by priority:P* label; warn on untagged; sort P0→P3" },
-        #{ title: "Sweep",   detail: "serial loop: issue-fix workflow per bug, P0 first" },
-        #{ title: "Report",  detail: "summarize outcomes: fixed, closed, failed" },
+        #{ title: "Enumerate", detail: "run plan-bug-enumerate.sh; extract id+priority via awk; sort P0→P3; apply optional priority filter; return list to skill" },
     ],
 };
 

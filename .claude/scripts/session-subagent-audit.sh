@@ -294,6 +294,9 @@ echo "=== TOP SCRIPT-VERDICT CALLS (score ≥ 8, deduplicated by label) ==="
 echo ""
 
 verdict_count=0
+# bash 5.3 raises "unbound variable" on ${#all_verdict_labels[@]} under set -u when
+# the associative array is empty (bug 980e25931b2a).  Disable nounset for this block.
+set +u
 if [[ ${#all_verdict_labels[@]} -eq 0 ]]; then
 	echo "  (no SCRIPT-verdict calls found across all sessions)"
 else
@@ -305,6 +308,7 @@ else
 		verdict_count=$((verdict_count + 1))
 	done
 fi
+set -u
 
 echo "=== SUMMARY ==="
 echo "Main session peak context : ${MAIN_PEAK}k tokens"

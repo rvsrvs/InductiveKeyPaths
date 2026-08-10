@@ -145,7 +145,7 @@ _enumerate_fast() {
       map({
         bug:     .bug,
         title:   (.ops | map(select(.type==1)) | last | .title // ""),
-        status:  (.ops | map(select(.type==3))
+        status:  (.ops | map(select(.type==4))
                   | if length > 0
                     then (.[0].status | if . == 2 then "closed" else "open" end)
                     else "open" end),

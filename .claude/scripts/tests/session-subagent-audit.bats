@@ -148,3 +148,66 @@ _derive_window() {
 @test "script contains '(explicit)' annotation for the --since-minutes path" {
     grep -q "(explicit)" "$SCRIPT"
 }
+
+# ---------------------------------------------------------------------------
+# 4. Empty-associative-array unbound-variable guard (bug 980e25931b2a)
+#
+# bash 5.3 raises "unbound variable" when ${#assoc[@]} is evaluated under
+# set -u on an empty associative array.  The fix wraps the verdict-labels
+# block with set +u … set -u.
+# ---------------------------------------------------------------------------
+
+@test "bug-980e25931b2a FIX: script contains set +u guard before all_verdict_labels check" {
+    # The fix must disable nounset immediately before the empty-array check.
+    grep -q "set +u" "$SCRIPT"
+}
+
+@test "bug-980e25931b2a FIX: script re-enables set -u after the verdict-labels block" {
+    # set -u must be restored after the fi that closes the verdict-labels block.
+    grep -q "set -u" "$SCRIPT"
+}
+
+@test "bug-980e25931b2a FIX: empty all_verdict_labels exits 0 and emits no-calls message" {
+    # Run the inline logic that mirrors the guarded block, with an empty
+    # associative array under set -u, to verify no unbound-variable error.
+    run /opt/homebrew/bin/bash -euo pipefail -c '
+        declare -A all_verdict_labels
+        verdict_count=0
+        set +u
+        if [[ ${#all_verdict_labels[@]} -eq 0 ]]; then
+            echo "  (no SCRIPT-verdict calls found across all sessions)"
+        else
+            for key in "${!all_verdict_labels[@]}"; do
+                verdict_count=$((verdict_count + 1))
+            done
+        fi
+        set -u
+        echo "count=$verdict_count"
+    '
+    [[ "$status" -eq 0 ]]
+    [[ "$output" == *"no SCRIPT-verdict calls found"* ]]
+    [[ "$output" == *"count=0"* ]]
+}
+
+@test "bug-980e25931b2a FIX: populated all_verdict_labels iterates without error under set -u" {
+    # Verify the populated-array path also works correctly under the guard.
+    run /opt/homebrew/bin/bash -euo pipefail -c '
+        declare -A all_verdict_labels
+        all_verdict_labels["label-A"]="PASS [seen in: main]"
+        all_verdict_labels["label-B"]="FAIL [seen in: sub-1]"
+        verdict_count=0
+        set +u
+        if [[ ${#all_verdict_labels[@]} -eq 0 ]]; then
+            echo "EMPTY"
+        else
+            for key in "${!all_verdict_labels[@]}"; do
+                verdict_count=$((verdict_count + 1))
+            done
+        fi
+        set -u
+        echo "count=$verdict_count"
+    '
+    [[ "$status" -eq 0 ]]
+    [[ "$output" != *"EMPTY"* ]]
+    [[ "$output" == *"count=2"* ]]
+}
