@@ -26,49 +26,45 @@ function parsePriority(labelsStr) {
 
 phase('Prepare')
 
-const enumerated = await agent(
-  'Run this command and parse its tab-separated output:\n\n' +
+// Return raw TSV verbatim — the LLM copies stdout without reformatting 174 objects,
+// which is the main reason Prepare was slow. JS parses the TSV below.
+const enumResult = await agent(
+  'Run this command and return its exact stdout as the `raw` field. ' +
+  'Do NOT parse or reformat the output — copy it verbatim:\n\n' +
   '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug\n\n' +
-  'Each output line is: id\\tstatus\\tlabels\\ttitle\n' +
-  'Return all bugs in the "bugs" array. If the command produces no output, return bugs: [].',
+  'Each output line is tab-separated: id\\tstatus\\tlabels\\ttitle\n' +
+  'If the command produces no output or fails, return { raw: "" }.',
   {
     label: 'enumerate',
     phase: 'Prepare',
     schema: {
       type: 'object',
-      properties: {
-        bugs: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              id:     { type: 'string' },
-              status: { type: 'string' },
-              labels: { type: 'string' },
-              title:  { type: 'string' },
-            },
-            required: ['id', 'status', 'title'],
-          },
-        },
-      },
-      required: ['bugs'],
+      properties: { raw: { type: 'string' } },
+      required: ['raw'],
     },
   }
 )
 
-if (!enumerated || enumerated.bugs.length === 0) {
+// Parse TSV in JS — avoids asking the LLM to structure ~170 objects.
+var rawLines = (enumResult && enumResult.raw ? enumResult.raw.trim().split('\n') : []).filter(Boolean)
+var allBugs = rawLines.map(function(line) {
+  var parts = line.split('\t')
+  return { id: parts[0] || '', status: parts[1] || '', labels: parts[2] || '', title: parts.slice(3).join('\t') || '' }
+}).filter(function(b) { return b.id.length > 0 })
+
+if (allBugs.length === 0) {
   log('No open bugs found — nothing to sweep.')
   return { bugs: [], totalCount: 0 }
 }
 
-const totalCount = enumerated.bugs.length
+const totalCount = allBugs.length
 log(totalCount + ' open bugs found — splitting by priority:P* label…')
 
 var taggedBugs = []
 var untaggedIds = []
 
-for (var i = 0; i < enumerated.bugs.length; i++) {
-  var bug = enumerated.bugs[i]
+for (var i = 0; i < allBugs.length; i++) {
+  var bug = allBugs[i]
   var priority = parsePriority(bug.labels || '')
   if (priority) {
     taggedBugs.push({ id: bug.id, title: bug.title, priority: priority })
