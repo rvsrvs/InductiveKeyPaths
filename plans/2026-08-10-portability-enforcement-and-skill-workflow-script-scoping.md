@@ -10,10 +10,11 @@
 
 This plan makes skill/workflow/script **portability a first-class, enforced property** of the
 `.claude/` tooling, then fixes the artifacts that currently violate it. The root defect is a
-resolution anti-pattern: 18+ files locate their _own_ bundled resources via
-`$(git rev-parse --show-toplevel)/.claude/…`, which resolves to the _consuming_ project when an
-artifact runs anywhere but its home repo — silently misfiring at user scope. Workflows
-(`.claude/workflows/*.js`) and shared scripts (`.claude/scripts/*.sh`) share the same bug.
+resolution anti-pattern: roughly 40+ lines across skills, workflows, and shared scripts locate
+their _own_ bundled resources via `$(git rev-parse --show-toplevel)/.claude/…`, which resolves to
+the _consuming_ project when an artifact runs anywhere but its home repo — silently misfiring at
+user scope. (The exact count is established by the Phase 0 baseline step; "40+" is approximate.)
+Workflows (`.claude/workflows/*.js`) and shared scripts (`.claude/scripts/*.sh`) share the same bug.
 
 The fix has two halves, in this order. First an **enforcement scaffold** — a canonical
 resolution rulebook, a deterministic classifier (`check-portability.sh`) that derives each
@@ -26,9 +27,9 @@ port's worklist, and the authoring/review tooling porting itself is the rule's f
 
 ### Delivered vs. deferred
 
-| Artifact | Prior state | This plan end state |
+| Artifact | Prior plan end state | This plan end state |
 |---|---|---|
-| Skills | own resources via `git rev-parse` toplevel; scope implicit | own resources via `${CLAUDE_SKILL_DIR}`; intended-portable set declares `portable: true` (verified) |
+| Skills | own resources via `git rev-parse` toplevel; scope implicit (baseline count: Phase 0 commit) | own resources via `${CLAUDE_SKILL_DIR}`; intended-portable set declares `portable: true` (verified) |
 | Workflows | `.js` reconstructs paths via toplevel; user-scope loadability unknown | receive `${CLAUDE_SKILL_DIR}`/`${CLAUDE_PROJECT_DIR}` via `args`; loadability spike resolved |
 | Shared scripts | 47 `.claude/scripts/*`, scope unclassified | derived + reported; the few portable ones declare `# portability: any`; transitive closure checked |
 | Enforcement | none — a one-time manual audit | `check-portability.sh` + `PORTABILITY_*` signals + `portability` rule family + gate rules + bats fixtures |
@@ -99,6 +100,13 @@ One line each — invariants every phase must respect:
 > `/script-review` + its `bats` suite; **skills/markdown** → `/markdown-review` + `/skill-review`
 > (+ `/context-review` when `description:`/CLAUDE.md changed); **workflows** → `/workflow-review`.
 > Every implementation phase additionally ends with `check-portability.sh` at its expected state.
+>
+> **Judge-exempt phases (closed list):** Phase 0 (Housekeeping), Phase N-1 (Exports/Docs/CHANGELOG),
+> and Phase N (Commit & Tag) are unconditionally exempt. Any other phase may declare
+> `> Judge: exempt — …` _only_ when its correctness predicates are mechanically verified by
+> another **named** phase's tests — name that phase in the exemption note. Declaring exemption on
+> the grounds of "documentation phase" alone, without naming the mechanical verification phase,
+> is not valid.
 
 ---
 
@@ -106,13 +114,14 @@ One line each — invariants every phase must respect:
 
 | # | Title | Delivers |
 |---|---|---|
+| 0 | Housekeeping | Branch gate green; prior plan all `[x]`; deferred items noted |
 | 1 | Resolution rulebook + spec | Canonical `resource-resolution.md`, design doc, the derived-scope + declared-contract model |
 | 2 | Deterministic classifier + signals | `check-portability.sh` (skill \| workflow \| script), `PORTABILITY_*` signals, bats fixtures |
 | 3 | Gate integration | `portability` rule family (4 sources synced); coding-standards / script-review / workflow-review rules; skill-creator citation |
 | 4 | Port skills | Sweep skill-creator, skill-graph, skill-review (det. tier), skill-optimize; declare `portable:`; dogfood |
 | 5 | Port workflows | Loadability spike; `args`-passed dirs; workflow closure green |
 | 6 | Port shared scripts | Classify the 47; declare the portable few; transitive closure green |
-| 7 | Docs, CHANGELOG | CLAUDE.md map update, context-review, CHANGELOG, stale-ref sweep |
+| 7 | Exports, Docs, CHANGELOG | CLAUDE.md map update, context-review, CHANGELOG, stale-ref sweep |
 | 8 | Commit & Tag | Plan-final commit; release kind recorded; version tag at land |
 
 ---
@@ -165,7 +174,7 @@ _edge_: a `portable` skill may depend only on portable workflows and portable sh
 Bundled scripts inherit their owning skill's contract (no separate declaration); only _shared_
 scripts — which have no owning skill — are classified independently.
 
-```bash
+```text
 check-portability.sh <skill-dir | workflow.js | shared-script.sh>   # → SCOPE=portable|project + findings
 ```
 
@@ -177,7 +186,7 @@ the mechanism that resolves at runtime.
 
 ```text
 skill SKILL.md / allowed-tools : ${CLAUDE_SKILL_DIR}/scripts/foo.sh   (also removes the perm prompt)
-bundled script (own sibling)   : HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundled script (own sibling)   : SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 workflow .js                   : args.skillDir / args.projectDir, passed by the invoking skill
 subject repo (git/gh skills)   : ${CLAUDE_PROJECT_DIR}  (or git rev-parse — never flagged)
 ```
@@ -208,13 +217,43 @@ classifier, closure-based portability — are the constraints every phase must p
 
 | Goal / requirement | Phase(s) | Key tasks | Verification |
 |---|---|---|---|
+| Authoritative anti-pattern count established before porting | 0 | baseline grep recorded in commit message | commit message present; Phase 4–6 worklist derived from it |
 | Canonical rulebook exists and is cited, not duplicated | 1, 3 | author `resource-resolution.md`; cite from skill-creator/rule file/coding-standards | `/markdown-review`; grep shows single source |
 | Anti-pattern is mechanically detectable | 2 | `check-portability.sh` + `PORTABILITY_*` signals | bats: negative fixtures fail, positive pass |
 | Subject-repo resolution is never flagged | 2 | git/gh fixture | bats: git/gh fixture reports `portable`/no-flag |
 | Rule stays enforced across mutations | 3 | `portability` family synced; auto-gate on `.claude/` PRs | `check-rule-families-sync.sh`; `/skill-review` |
+| Judge-exempt classification is closed, not open-ended | 3 | add closed-list rule to `coding-standards` (or plan-gate docs); codify "exempt only when named mechanical verification exists" | `/markdown-review`; `check-rule-families-sync.sh` if added as a gate rule |
 | Skills resolve own resources correctly | 4 | `${CLAUDE_SKILL_DIR}`/`BASH_SOURCE` sweep; declare `portable:` | `check-portability.sh` green; skill-review self-clean |
 | Workflows resolve via passed args | 5 | spike; `args.skillDir` rewrite | `/workflow-review`; closure green |
 | Shared scripts classified + closure holds | 6 | classify 47; declare portable few | `check-portability.sh` closure green; `/script-review` |
+
+---
+
+## Phase 0 — Housekeeping
+
+### Goal
+
+Confirm the starting state is clean before implementation begins.
+
+### Prerequisites
+
+Fresh session on `wt/claude`.
+
+> Judge: exempt — housekeeping phase has no testable unit beyond the gate itself.
+
+### Steps
+
+1. Run the branch gate: `bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase`
+2. Confirm prior plan `2026-08-09-session-audit-interrupt-detection` is all `[x]` in `plans/INDEX.md` and the working tree is clean.
+3. Run `grep -rE '\$\(git rev-parse --show-toplevel\)/\.claude/(skills|scripts)' .claude/skills .claude/scripts .claude/workflows 2>/dev/null | wc -l` and record the line count in the phase commit message — this is the authoritative baseline the rest of the plan works from. (Supersedes the approximate "18+" count in the Overview; the Overview prose is intentionally approximate; the commit message is the ground truth.)
+4. Note any open P1/P2 bugs that may affect this plan's scope; record in the phase commit message.
+
+### Checklist
+
+- [ ] Branch gate green; working tree clean
+- [ ] Prior plan `2026-08-09-session-audit-interrupt-detection` all `[x]` in `plans/INDEX.md`
+- [ ] Authoritative anti-pattern line count recorded in the commit message
+- [ ] Open P1/P2 blockers reviewed; none block this plan's scope
 
 ---
 
@@ -257,6 +296,7 @@ Fresh session on `wt/claude`; session-start branch gate green.
 - [ ] Derived-scope algorithm + declared-contract semantics stated implementably
 - [ ] `docs/specs/2026-08-10-portability-resolution-design.md` records D1–D5 and the closure rule
 - [ ] `/markdown-review` clean on both new files
+- [ ] `/skill-review` run on `skill-creator` (new reference file affects its reviewable surface)
 - [ ] `/context-review` run if any `description:` or CLAUDE.md text changed
 
 ---
@@ -350,13 +390,19 @@ Phase 2 checklist all `[x]`.
 4. Add the workflow-`args` resolution rule to the workflow/JS coding-standards and
    `workflow-review`.
 5. Cite `resource-resolution.md` from `skill-creator` Steps 3–4 and Additional Resources.
+6. Codify the **closed Judge-exempt list** in `coding-standards` (or `write-plan-checklist.md`):
+   Phase 0, Phase N-1, and Phase N are unconditionally exempt; any other phase must name the
+   specific phase whose tests mechanically verify its predicates. This closes the open-ended
+   self-declaration precedent introduced in Phase 1 of this plan.
 
 ### Checklist
 
 - [ ] `portability` rule family present and thin (cites the rulebook, no restatement)
 - [ ] `check-rule-families-sync.sh` green across `criteria.md` / `rules/` / `.js` / `.rhai`
+- [ ] `node --check` passes on `skill-review.js` (via `.claude/scripts/js-syntax-gate.sh`)
 - [ ] script + workflow gate rules added; `/script-review` and `/workflow-review` recognize them
 - [ ] `skill-creator` cites the rulebook (prevent layer)
+- [ ] Closed Judge-exempt list codified in `coding-standards` or `write-plan-checklist.md` (Step 6)
 - [ ] `/markdown-review` clean on all changed docs
 - [ ] `/context-review` run; Must-fix items resolved
 
@@ -450,6 +496,7 @@ Phase 4 checklist all `[x]`.
 - [ ] Loadability spike result recorded in the design doc; D5 branch selected
 - [ ] Workflow(s) resolve via `args`, not in-workflow toplevel reconstruction
 - [ ] Invoking skill passes `skillDir` / `projectDir`
+- [ ] `node --check` passes on every changed `.js` workflow file (via `.claude/scripts/js-syntax-gate.sh`)
 - [ ] `/workflow-review` clean on changed workflows
 - [ ] `check-portability.sh` closure green for skills that invoke the workflow(s)
 
@@ -494,11 +541,12 @@ Phase 5 checklist all `[x]`.
 - [ ] Every `.claude/scripts/*.sh` has a derived-scope report
 - [ ] Portable shared scripts declare `# portability: any` (verified, no contradiction)
 - [ ] Portable consumers resolve shared scripts portably; closure green (Judge)
+- [ ] Phase 2 bats suite re-run green (validates closure after shared-script changes)
 - [ ] `shellcheck`/`shfmt` clean; `/script-review` on changed scripts
 
 ---
 
-## Phase 7 — Docs, CHANGELOG
+## Phase 7 — Exports, Docs, CHANGELOG
 
 ### Goal
 
@@ -518,14 +566,16 @@ Phase 6 checklist all `[x]`.
 2. Run `/context-review`; resolve all Must-fix items (CLAUDE.md ≤ map size; descriptions
    WHEN-only, third person, ≤ 500 chars).
 3. Remove any stale skill references from CLAUDE.md.
-4. Add a CHANGELOG entry covering the enforcement scaffold and the three ports.
+4. Add CHANGELOG entries for all phases, covering the enforcement scaffold and the three ports (one entry per phase).
 
 ### Checklist
 
 - [ ] CLAUDE.md points to the rulebook/classifier as a map, not a manual
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] Stale skill references removed from CLAUDE.md
-- [ ] CHANGELOG entry added for this plan
+- [ ] `/skill-review` run on all modified skills (skill-creator, skill-graph, skill-review, skill-optimize)
+- [ ] CHANGELOG entries added for all phases (one entry per phase, not one for the plan)
+- [ ] CHANGELOG entries verified for all prior phases; missing entries backfilled; overall-progress tables updated
 - [ ] `/markdown-review` clean on all changed docs
 
 ---
