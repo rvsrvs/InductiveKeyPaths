@@ -1,5 +1,156 @@
 # Changelog
 
+## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 7] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-phase-review-deterministic-gates (Phase Review Deterministic Gates).
+**Phase goal:** Create the plan-final commit on the feature branch with the canonical commit message naming the plan label and release kind.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 7 entry added, completing the changelog coverage for all phases of this plan: `phase-commit-gate.sh` and `phase-checklist-gate.sh` (deterministic completeness gates), `plan-implement.js` wiring, `phase-review/SKILL.md` update, `stop-review-sweep.js` recovery workflow and execution (2 bugs closed, 15 labelled `needs-review`).
+
+### Build
+
+- Clean build ✓ — `.claude/`-only plan; no Swift, script, or workflow source changes in Phase 7. Release kind: patch (version assigned at land).
+
+---
+
+## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 6] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-phase-review-deterministic-gates (Phase Review Deterministic Gates).
+**Phase goal:** Record what this plan delivered in CHANGELOG.md and run a context-review pass.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 6 entry added, summarising all deliverables across Phases 0–5: `phase-commit-gate.sh` and `phase-checklist-gate.sh` (deterministic gate scripts replacing LLM completeness checks), `plan-implement.js` wiring (both gates run before `phase-review`), `phase-review/SKILL.md` update (version 1.1, pre-gating note), `stop-review-sweep.js` recovery workflow and its execution results (2 bugs closed, 15 labelled `needs-review`).
+- `plans/2026-08-09-phase-review-deterministic-gates.md` — Phase 6 checklist marked `[x]`; generated projection whitespace normalised (blank lines added after `> **Depends on:**` blocks by a prior regeneration run).
+
+### Notes
+
+- `phase-review/SKILL.md` description field verified: WHEN-only, third-person, 117 chars (≤ 500). No stale CLAUDE.md references were introduced by this plan. CLAUDE.md remains at 79 lines (≤ 100-line map ceiling).
+
+### Build
+
+- Clean build ✓ — documentation and export phase; no Swift, script, or workflow source changes.
+
+---
+
+## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 5] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-phase-review-deterministic-gates (Phase Review Deterministic Gates).
+**Phase goal:** Run stop-review-sweep.js against the 17 P1 false-positive STOP bugs from Phase 0, verify closures, and report the final count.
+
+### Changed
+
+- git-bug store — ran `stop-review-sweep.js` against all 17 target bugs: 2 confirmed false-positives closed with SHA comment (`6881fd90` = zero-heap-string-layer-removal Phase 7 landed via PR #183; `bd69a4d7` = gadt-macro-decomposition Phase 6 landed via PR #198); 15 labelled `needs-review` (COMMIT=MISSING on wt/slot2 — commits live on other worktree branches and are genuine open work)
+
+### Build
+
+- Clean build ✓ — `.claude/`-only phase; no Swift, script, or workflow source changes; git-bug store mutations only; 2 bugs closed (SHAs `6881fd90`, `bd69a4d7`), 15 labelled `needs-review`.
+
+---
+
+## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 4] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-phase-review-deterministic-gates (Phase Review Deterministic Gates).
+**Phase goal:** Write a recovery workflow (`stop-review-sweep.js`) that enumerates false-positive STOP bugs, runs `phase-commit-gate.sh` against each, and closes confirmed false-positives.
+
+### Added
+
+- `.claude/workflows/stop-review-sweep.js` — three-phase recovery workflow: Enumerate (collect completeness STOP bugs from `args.bugIds` or open-bug default; parse `plan-label` + `phase-id`); Gate (`pipeline` fan-out running `phase-commit-gate.sh` per bug via agent, returning `{ bug, commit, passed }`); Close (close PASS bugs with SHA comment; label FAIL bugs `needs-review`); includes `meta.whenToUse` for discoverable INDEX surfacing
+- `.grok/workflows/stop-review-sweep.rhai` — Rhai mirror stub with matching `meta.phases` and README entry
+
+### Build
+
+- Clean build ✓ — `.claude/`-only phase; no Swift source changes; `node --check` exits 0; `/workflow-review` PASS (no violations).
+
+---
+
+## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 3] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-phase-review-deterministic-gates (Phase Review Deterministic Gates).
+**Phase goal:** Wire both gate scripts into `plan-implement.js` as pre-checks before the `phase-review` agent call, and update `phase-review/SKILL.md` to document that completeness is pre-gated.
+
+### Changed
+
+- `.claude/workflows/plan-implement.js` — added `GATE_SCHEMA` and two sequential deterministic gate calls immediately before the `phase-review` agent dispatch: `phase-commit-gate.sh` (commit existence) and `phase-checklist-gate.sh` (checklist completeness); both FAIL paths route through `stopWithTriage` with `class: "completeness"`; eliminates LLM-as-checker anti-pattern for the completeness dimension
+- `.claude/skills/phase-review/SKILL.md` — added `version: 1.1` and `date: 2026-08-09` frontmatter fields; added pre-gating note directing the skill not to produce `severity: blocking` findings for commit absence or unchecked checklist items (those are now pre-gated deterministically)
+
+### Build
+
+- Clean build ✓ — `.claude/`-only phase; no Swift source changes; `node --check` exits 0; `markdownlint-cli2` zero violations; `vale` zero errors; `/workflow-review` PASS; `/markdown-review` PASS.
+
+---
+
+## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 2] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-phase-review-deterministic-gates (Phase Review Deterministic Gates).
+**Phase goal:** Write a deterministic bash script (`phase-checklist-gate.sh`) that exits 0 when all checklist items in a plan phase are marked complete (`[x]`, `[~]`, `[!]`), and 1 when any bare `[ ]` items remain.
+
+### Added
+
+- `.claude/scripts/phase-checklist-gate.sh` — deterministic gate: awk-based extraction of the target phase's checklist block; counts bare `- [ ]` items; emits `COMPLETE=yes|no` and `INCOMPLETE_ITEM=...` lines; `[~]` and `[!]` treated as complete; replaces the LLM-as-checker anti-pattern for phase-review checklist state
+- `.claude/scripts/tests/phase-checklist-gate.bats` — 7 bats tests covering: all-[x]→exit 0, one-incomplete→exit 1, tilde-only→exit 0, [!]-mixed→exit 0, file-not-found→exit 1, phase-not-found→exit 1, backtick-quoted phase-id→exit 0
+- `.claude/scripts/INDEX.md` — regenerated via `build-executable-index.sh` to include the new script
+
+### Build
+
+- Clean build ✓ — bash/bats only phase; no Swift source changes; `shellcheck --severity=style` zero violations; `shfmt -w -i 4 -ci` clean; all 7 bats tests pass; `/script-review` PASS.
+
+---
+
+## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 1] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-phase-review-deterministic-gates (Phase Review Deterministic Gates).
+**Phase goal:** Write a deterministic bash script (`phase-commit-gate.sh`) that exits 0 when a phase's commit exists on the current branch and 1 when it does not, with bats tests covering the three principal cases.
+
+### Added
+
+- `.claude/scripts/phase-commit-gate.sh` — deterministic gate: `git log --grep` for the canonical commit subject pattern `Plan <label> · Phase <id>`; emits `COMMIT=<sha>|MISSING` and `CLEAN=yes|no`; replaces the LLM completeness-check anti-pattern in phase-review
+- `.claude/scripts/tests/phase-commit-gate.bats` — 4 bats tests covering: commit-exists→exit 0, no-commit→exit 1, missing-args×2→exit 1
+- `.claude/scripts/INDEX.md` — regenerated via `build-executable-index.sh` to include the new script
+
+### Build
+
+- Clean build ✓ — bash/bats only phase; no Swift source changes; `shellcheck` zero violations; `shfmt -i 4 -ci` clean; all 4 bats tests pass.
+
+---
+
+## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 0] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-phase-review-deterministic-gates (Phase Review Deterministic Gates).
+**Phase goal:** Confirm a clean working tree and record the 17 P1 false-positive STOP bug IDs as the recovery target set for Phase 5.
+
+### Added
+
+- `plans/2026-08-09-phase-review-deterministic-gates.md` — plan file on branch; Phase 0 checklist marked `[x]` (via phase-ledger)
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 0 entry added; Evolution-series overall-progress table gains a row for this plan
+
+### Build
+
+- Clean build ✓ — housekeeping-only phase; no Swift, script, or workflow changes; working tree clean before and after.
+
+---
+
 ## [Plan 2026-08-09-judge-first-process-design — Phase 5] — 2026-08-09
 
 ### Context
@@ -102,6 +253,7 @@
 ### Build
 
 - Clean build ✓ — housekeeping phase; no Swift or skill-file changes; working tree clean after commit; no annotated tag created on `wt/slot1`.
+
 ## [Plan 2026-08-09-issue-triage-persistence-design — Phase 5] — 2026-08-09
 
 ### Context
@@ -9234,6 +9386,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-08-gadt-macro-decomposition` | assigned at land (patch) | GADT Macro Decomposition | In progress (Phases 0–5 complete; Phase 6 final commit pending) |
 | Plan `2026-08-08-zero-heap-prism-redesign` | assigned at land (patch, 4b on 0.4.2 baseline) | Zero-heap prism redesign | In progress (Phases 0–6 complete; Phase 7 final commit pending) |
 | Plan `2026-08-09-judge-first-process-design` | assigned at land (patch) | Judge-First Process Design | In progress (Phases 0–4 complete; Phase 5 final commit pending) |
+| Plan `2026-08-09-phase-review-deterministic-gates` | assigned at land (patch) | Phase Review Deterministic Gates | In progress (Phases 0–5 complete; Phase 6 pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -1,5 +1,7 @@
 ---
 name: phase-review
+version: 1.1
+date: 2026-08-09
 description: This skill should be used when a committed phase needs to be verified against the plan before it is recorded as done.
 allowed-tools: [Agent, Read, Bash, mcp__xcode-tools__RunAllTests]
 ---
@@ -7,6 +9,8 @@ allowed-tools: [Agent, Read, Bash, mcp__xcode-tools__RunAllTests]
 # Phase Review
 
 Verifies that a single committed phase delivered exactly what was planned.
+
+**Pre-gating note:** Completeness (commit existence and checklist state) is verified deterministically by `plan-implement.js` before this skill is invoked. Do not produce `severity: blocking` findings for commit absence or unchecked checklist items.
 
 ## Invocation
 
@@ -53,7 +57,7 @@ First verify the commit under review is for this phase:
 git log --oneline -1   # message must reference "Phase N" for this plan
 ```
 
-- **blocking** — commit message does not reference Phase N (the wrong commit is being reviewed; the phase was likely never committed)
+- **blocking** — commit message does not reference Phase N (the wrong commit is HEAD — `plan-implement.js` confirmed the commit exists before invoking this skill, so this indicates a branch or HEAD state error, not an absent commit)
 
 Read the phase's Checklist from the plan's projected view. Post-cutover (Plan
 `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, D6) that view is generated from the

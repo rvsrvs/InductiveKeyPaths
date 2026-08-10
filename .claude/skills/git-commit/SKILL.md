@@ -136,6 +136,8 @@ not block.
 zero **Must fix** findings before proceeding. **Should fix** findings are surfaced but
 do not block.
 
+**After script-review returns with no Must-fix findings, proceed immediately to the Staging and commit section.** A PASS here is a gate clearance, not task completion — do not return or stop.
+
 ### 7. Scripting-language policy gate (always)
 
 The scripting-language policy (bash-5 shebang on every shell script; JavaScript
@@ -175,6 +177,8 @@ first-time setup).
 Then invoke `/workflow-review` on each staged `.claude/workflows/*.js` file. Require zero
 **Must fix** findings before proceeding. **Should fix** findings are surfaced but do not block.
 
+**After workflow-review returns with no Must-fix findings, proceed immediately to the Staging and commit section.** "Ready" from workflow-review means the pre-flight cleared — it does NOT mean the commit is done. Returning "Ready" as your final output without having run `git commit` is always wrong.
+
 ### 9. Skill signals check (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
 
 Trigger this step when the staged set includes any of:
@@ -210,6 +214,8 @@ A non-zero exit or any blocking signal aborts the commit. This is a deterministi
 structural gate — deep rule-family review (threshold violations, interface quality,
 complexity) runs at PR time via the `/skill-review` workflow.
 
+**After skill signals check passes, proceed immediately to the Staging and commit section.**
+
 ### 10. Markdown gate — structure + prose (when markdown files are in the staged set)
 
 Trigger this gate when the staged set includes any `.md` file. It runs on both the Swift
@@ -242,7 +248,9 @@ advisory and does not block. For a deeper link/prose pass, invoke `/markdown-rev
 
 ---
 
-## Staging and commit
+## Staging and commit — MANDATORY FINAL STEP
+
+**This section is not optional.** Pre-flight gates (Steps 1–10) clear the way for this commit — they do not perform it. Reaching this section after all gates pass means you MUST run `git add` and `git commit`. Do not return, do not ask for confirmation, do not summarize the pre-flight results. Commit.
 
 Before staging, run `git status` to see both staged and unstaged changes:
 
