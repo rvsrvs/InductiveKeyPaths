@@ -3,7 +3,7 @@
 Detail for the skill-layer completion path after the `plan-review` workflow returns
 `status: COMPLETE` with `verdict`, `findings`, and `designConcerns`. The multi-agent review
 stays in `plan-review.js`; the agent-dispatch completion steps (design-bug filing, fix
-application, sync, commit) stay in `plan-review-complete.js`. This file covers the
+application, sync, commit) stay in `plan-review-complete.js`. `post-review-actions.md` covers the
 **skill-layer steps**: report → consent gate → workflow dispatch.
 
 ## 1. Report
@@ -66,6 +66,27 @@ Then dispatch `plan-review-complete.js`:
 | No (or no Should-fix) | `Workflow({name: 'plan-review-complete', args: {planFile: PLAN_ABS, plan: PLAN, findings: [], designConcerns, apply: false}})` |
 
 `plan-review-complete.js` files design bugs (parallel) and — if `apply:true` — applies findings, runs `plan-reimport.sh`, and commits.
+
+### Design concern bug filing template
+
+For each `designConcern` entry (those with all three actionability fields populated), invoke:
+
+```text
+/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+  --kind bug \
+  --title "<concern.item>" \
+  --body "<concern.rationale>" \
+  --label design \
+  --owner "<concern.owner>" \
+  --resolution-path "<concern.resolutionPath>" \
+  --defer-horizon "<concern.deferHorizon>" \
+  --force-create
+```
+
+Note: by Phase 2 of `2026-08-10-actionable-bug-filing`, concerns with empty `owner`,
+`resolutionPath`, or `deferHorizon` have been promoted to Must-fix findings in the workflow
+layer — they do not reach this step. Only fully-populated concerns appear in `designConcerns`
+here. `--force-create` is appropriate (caller context is novel; no dedup needed).
 
 ## 4. Sync edits to git-bug (mandatory)
 

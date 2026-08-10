@@ -365,6 +365,96 @@ if [[ "$close_count" -ne 2 ]]; then
 fi
 echo "ok: '--close' appears exactly 2 times — only on success paths, never on failed paths"
 
+# Contract 8 (plan-review.js actionability gate — Phase 2 of
+# 2026-08-10-actionable-bug-filing):
+#
+# plan_review_promotes_empty_owner_to_must_fix — the JS post-processing block
+# must exist and must check for empty owner/resolutionPath/deferHorizon,
+# injecting a Must-fix finding with the phrase "cannot be actionably filed".
+#
+# plan_review_concern_with_full_actionability_passes_through — the promotion block
+# must be conditional (only fires when a field is empty); the schema must carry
+# all three actionability fields; fully-populated concerns are not promoted.
+echo "== plan-review.js actionability gate contracts (2026-08-10-actionable-bug-filing Phase 2) =="
+
+# judge: plan_review_promotes_empty_owner_to_must_fix
+# Assert the post-processing block that promotes empty-field concerns to Must-fix exists.
+if ! grep -qaF "cannot be actionably filed" "$PR"; then
+	echo "FAIL: plan_review_promotes_empty_owner_to_must_fix — plan-review.js has no Must-fix injection with 'cannot be actionably filed'" >&2
+	exit 1
+fi
+# The promotion must check for empty owner (owner === '').
+if ! grep -qaF "owner === ''" "$PR"; then
+	echo "FAIL: plan_review_promotes_empty_owner_to_must_fix — promotion block does not check owner === ''" >&2
+	exit 1
+fi
+echo "ok: plan_review_promotes_empty_owner_to_must_fix — Must-fix injection present; empty-owner check present"
+
+# judge: plan_review_concern_with_full_actionability_passes_through
+# Assert the SYNTH_SCHEMA carries all three actionability fields in designConcerns items.
+if ! grep -qaF "resolutionPath" "$PR"; then
+	echo "FAIL: plan_review_concern_with_full_actionability_passes_through — SYNTH_SCHEMA.designConcerns items lack resolutionPath field" >&2
+	exit 1
+fi
+if ! grep -qaF "deferHorizon" "$PR"; then
+	echo "FAIL: plan_review_concern_with_full_actionability_passes_through — SYNTH_SCHEMA.designConcerns items lack deferHorizon field" >&2
+	exit 1
+fi
+# Assert the promotion is conditional — it fires only when a field is empty (uses || not &&
+# across the three checks), so a fully-populated concern is not promoted.
+if ! grep -qaF "resolutionPath === ''" "$PR"; then
+	echo "FAIL: plan_review_concern_with_full_actionability_passes_through — promotion block does not check resolutionPath === '' (would promote ALL concerns, not just under-specified ones)" >&2
+	exit 1
+fi
+echo "ok: plan_review_concern_with_full_actionability_passes_through — schema fields present; promotion is conditional on empty fields"
+
+IT="$REPO/.claude/workflows/issue-triage.js"
+
+echo "== issue-triage.js compliance sweep contracts (2026-08-10-actionable-bug-filing Phase 7) =="
+
+# judge: issue_triage_compliance_flags_missing_owner
+# The compliance sweep must check that a bug body contains a line matching /^Owner:/m.
+# Assert the source contains an Owner: pattern check so non-compliant bugs (missing Owner:)
+# are detected and flagged with needs-actionability.
+if ! grep -qF "/^Owner:/m" "$IT"; then
+	echo "FAIL: issue_triage_compliance_flags_missing_owner — issue-triage.js compliance sweep does not check for /^Owner:/m — bugs lacking Owner: will not be flagged needs-actionability" >&2
+	exit 1
+fi
+echo "ok: issue_triage_compliance_flags_missing_owner — /^Owner:/m check present"
+
+# judge: issue_triage_compliance_flags_missing_horizon
+# The compliance sweep must check that a bug carries at least one horizon:* label.
+# Assert the source contains a horizon: label check.
+if ! grep -qF "'horizon:'" "$IT" || ! grep -qF "horizon:" "$IT"; then
+	echo "FAIL: issue_triage_compliance_flags_missing_horizon — issue-triage.js compliance sweep does not check for horizon:* labels — bugs lacking horizon will not be flagged needs-actionability" >&2
+	exit 1
+fi
+# Also assert needs-actionability label is written for non-compliant bugs.
+if ! grep -qF "needs-actionability" "$IT"; then
+	echo "FAIL: issue_triage_compliance_flags_missing_horizon — issue-triage.js does not write needs-actionability label" >&2
+	exit 1
+fi
+echo "ok: issue_triage_compliance_flags_missing_horizon — horizon: check and needs-actionability label write present"
+
+# judge: issue_triage_compliance_skips_compliant_bug
+# The compliance sweep must be conditional — only non-compliant bugs get flagged.
+# Assert that the label write is guarded by a condition (the negation of compliance)
+# so compliant bugs are not touched. We check the structure: the needs-actionability
+# label write must appear inside a conditional block (not unconditionally).
+# The JS pattern must include both the compliance check function/block AND a condition
+# that skips already-labeled bugs (needs-actionability idempotency guard).
+if ! grep -qF "needs-actionability" "$IT"; then
+	echo "FAIL: issue_triage_compliance_skips_compliant_bug — needs-actionability label write absent" >&2
+	exit 1
+fi
+# Assert the sweep skips bugs that already carry the label (idempotency — compliant bugs not re-flagged).
+# Use -E for alternation (not -F which treats | as a literal character).
+if ! grep -qE "hasNeedsActionability|alreadyFlagged|isCompliant|non-compliant|noncompliant|nonCompliant" "$IT"; then
+	echo "FAIL: issue_triage_compliance_skips_compliant_bug — compliance sweep must be conditional (guard against writing needs-actionability on compliant bugs or double-flagging)" >&2
+	exit 1
+fi
+echo "ok: issue_triage_compliance_skips_compliant_bug — conditional compliance check present"
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path

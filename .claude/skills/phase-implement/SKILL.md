@@ -252,11 +252,24 @@ acknowledgement.
 Any out-of-scope findings from the code-review report must be filed as bugs before continuing. For each:
 
 ```bash
-git bug bug new --title "SHORT TITLE" --message "Noticed during Plan M Phase N.\n\nFile: <file:line>\nIssue: <description>"
-git bug bug label new <ID_PREFIX> out-of-scope kind:bug
+/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+  --kind bug \
+  --title "<SHORT TITLE>" \
+  --body "Noticed during Plan $PLAN Phase $PHASE.\n\nFile: <file:line>\nIssue: <description>" \
+  --label out-of-scope \
+  --owner "<PLAN_SLUG>" \
+  --resolution-path "Scope-out of $PLAN Phase $PHASE; address in a follow-on phase or plan" \
+  --defer-horizon next-plan \
+  --force-create
 ```
 
-Also, if any deliberate scope decisions were made during implementation — consciously choosing not to fix something to stay in scope — file each as a `deferred` bug now. Do not carry these forward silently.
+Suggested defaults:
+
+- `--owner`: the current plan slug (e.g. `2026-08-10-actionable-bug-filing`)
+- `--resolution-path`: `"Scope-out of [plan] Phase [N]; address in follow-on phase or plan"`
+- `--defer-horizon`: `next-plan` (for out-of-scope) or `next-session` (for quick fixes)
+
+Also, if any deliberate scope decisions were made during implementation — consciously choosing not to fix something to stay in scope — file each as a `deferred` bug now using the same template, substituting `--label deferred` and `--defer-horizon next-session`. Do not carry these forward silently.
 
 If a correction recurred during this phase — a mistake you also hit in an earlier phase, or a repeat of user feedback — capture the underlying rule with `/learning-capture "<lesson>" [tag]` so the next phase starts sharper. Capture the rule, not one-off facts or historical state.
 

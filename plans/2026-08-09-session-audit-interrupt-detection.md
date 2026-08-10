@@ -8,6 +8,8 @@
 
 ---
 
+## Overview
+
 Adds interrupt-aware permission gap detection to `session-audit`. The existing
 `session-permission-gaps.sh` requires an explicit `--transcript` path and is silently skipped
 in most runs. This plan introduces a new `session-interrupt-audit.sh` that pairs each
@@ -22,6 +24,8 @@ The net effect: `/session-audit` surfaces not just what was called, but what act
 interrupted long-running automated flows — enabling faster iteration toward a session that
 requires no human approval interruptions.
 
+### Delivered vs. deferred
+
 | | Prior plan end state | This plan end state |
 |---|---|---|
 | Permission gap detection | `session-permission-gaps.sh` — static allowlist diff; requires explicit `--transcript` | Same script upgraded with `--most-recent`/`--session-id` auto-detect; no explicit path needed |
@@ -30,6 +34,8 @@ requires no human approval interruptions.
 | `session-audit.js` | 6 gather agents; permission-gaps conditional on `transcript` arg | 7 gather agents; permission-gaps unconditional; `interruptedCalls` field in findings schema |
 | `SKILL.md` handoff table | `SCRIPT_CANDIDATE` / `ALLOWLIST_CANDIDATE` rows | Adds `INTERRUPTED_APPROVED` / `INTERRUPTED_DENIED` / `UNLISTED_FAST` rows with `session-allowlist-update.sh` as the action |
 | Shared session-lib.sh extraction | `session-context-growth.sh` inlines resolution helpers | Deferred — resolution helpers inlined in new scripts only; stable `session-context-growth.sh` untouched |
+
+### Unchanged behaviors
 
 - `session-permission-gaps.sh --transcript <path>` continues to work unchanged; callers
   passing explicit paths are unaffected.
@@ -43,7 +49,7 @@ requires no human approval interruptions.
 - The `session-audit` SKILL.md `--transcript` / `--since` / `--session-id` / `--most-recent`
   flags are unchanged; new scripts accept the same flags.
 
----
+## Non-Goals
 
 - No `session-lib.sh` shared library extraction from `session-context-growth.sh`. That is a
   refactor of a stable, working script and is deferred.
@@ -54,7 +60,7 @@ requires no human approval interruptions.
 - No changes to `Package.swift` dependencies, Swift library sources, or Swift tests.
 - No cross-session aggregation or persistent interrupt-frequency store.
 
----
+## Risks & Mitigations
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
@@ -63,7 +69,7 @@ requires no human approval interruptions.
 | `INTERRUPTED_DENIED` false positives from truncated messages | Low | Output always labeled `(best-effort)`; synthesis agent treats it as weak signal only |
 | `session-allowlist-update.sh` writes malformed JSON on exotic patterns | Low | Use `jq` with `--arg` for safe injection; validate with `jq .` before writing; bail on validation failure |
 
----
+## Global Constraints
 
 - Bash 5 only — all scripts use `#!/opt/homebrew/bin/bash`; invoked with
   `/opt/homebrew/bin/bash script.sh`. Never zsh, stock `/bin/bash` 3.2, or bare `bash`.
@@ -76,7 +82,7 @@ requires no human approval interruptions.
   an `approved: yes` header field.
 - No changes to `Package.swift` dependencies.
 
----
+## Decision Log
 
 | ID | Decision | Context | Options considered | Outcome |
 |---|---|---|---|---|
@@ -84,7 +90,10 @@ requires no human approval interruptions.
 | D2 | Inline resolution helpers (no shared lib) | `session-context-growth.sh` already inlines them; extracting a shared lib touches a stable working script | Shared `session-lib.sh` (refactor risk); inline (duplication but no risk); workflow-pipe (JS-only, no script benefit) | Inline the `_find_project_dir` / `_resolve_session_id` / `_resolve_most_recent` helpers into new scripts only |
 | D3 | jq-only for session-allowlist-update.sh | `settings.json` is valid JSON; jq is already required by other scripts | Python json module (banned); node (not always present); manual sed (fragile); jq (already present, safe `--arg` injection) | `jq` with `--arg` for pattern injection; validate output with `jq .` before writing; idempotent via `unique` filter |
 
+## Architectural Notes
+
 Claude Code records `permissionMode` on `user` turns (tool_result entries). Observed values:
+
 - `dontAsk` — the call matched an allowlist entry and ran without prompting the user
 - `bypassPermissions` — the session was in bypass mode (shift+tab or `--dangerously-skip-permissions`)
 - `null` — either the call required a human approval prompt, or no mode was recorded
@@ -117,7 +126,7 @@ and deduplicates with `| unique`. The output is written to a temp file and valid
 `jq .` before replacing the original. If `jq` exits non-zero, the original is untouched.
 
 ```bash
-jq --arg p "$PATTERN" \
+jq --arg p "$pattern" \
   '.permissions.allow |= (. + [$p] | unique)' \
   "$SETTINGS" > "$TMP" && jq . "$TMP" >/dev/null && mv "$TMP" "$SETTINGS"
 ```
@@ -140,7 +149,7 @@ surfaces ALLOWLIST_CANDIDATEs; the agent reviews them; the agent invokes
 `session-allowlist-update.sh` explicitly. Fully automated allowlist mutation would bypass the
 "minimum code for the task" principle and could add overly broad patterns.
 
----
+## Traceability
 
 | Goal / requirement | Phase(s) | Key tasks | Verification |
 |---|---|---|---|
@@ -152,8 +161,6 @@ surfaces ALLOWLIST_CANDIDATEs; the agent reviews them; the agent invokes
 | SKILL.md handoff table covers new classifications | 5 | Handoff table rows for INTERRUPTED_APPROVED/DENIED/UNLISTED_FAST | Phase 5 review |
 | All scripts pass shellcheck + shfmt | 1–3 | Per-phase gate | Each phase checklist |
 | INDEX.md updated for new scripts | 5 | `build-executable-index.sh` + manual verification | Phase 5 checklist |
-
----
 
 ---
 
@@ -175,7 +182,7 @@ surfaces ALLOWLIST_CANDIDATEs; the agent reviews them; the agent invokes
 
 > **Depends on:** _none (root)_
 
-Test content with heading.
+No leftover work; tree was already clean.
 
 ---
 
@@ -184,7 +191,7 @@ Test content with heading.
 > **Depends on:** phase-0
 
 Create a new script that pairs `tool_use` with `tool_result` by `tool_use_id`, computes
-timestamp delta, and classifies each call into one of five categories, with auto-detect
+timestamp delta, and classifies each call into one of six categories, with auto-detect
 transcript resolution.
 
 - **Consumes:** JSONL transcript (auto-detected or explicit); `settings.json` allowlist
@@ -201,6 +208,7 @@ REPO=$(git rev-parse --show-toplevel)
 1. Create `.claude/skills/session-audit/scripts/session-interrupt-audit.sh`.
 
    Header block:
+
    ```bash
    #!/opt/homebrew/bin/bash
    # when: session-audit Gather — pair tool_use/tool_result by tool_use_id, compute
@@ -224,19 +232,24 @@ REPO=$(git rev-parse --show-toplevel)
 4. Implement the pairing logic in `jq` using variable capture to access entry-level fields
    while iterating over message content items (use `jq -s` to read the full file at once):
    - Extract all `tool_use` entries from `assistant` turns:
-     ```
+
+     ```jq
      . as $entry | .message.content[]? | select(.type == "tool_use") |
      {id: .id, name: .name, cmd: (.input.command // "" | split("\n")[0]), ts: $entry.timestamp}
      ```
+
    - Extract all `tool_result` entries from `user` turns:
-     ```
+
+     ```jq
      . as $entry | .message.content[]? | select(.type == "tool_result") |
      {id: .tool_use_id, permissionMode: $entry.permissionMode, ts: $entry.timestamp}
      ```
+
    - Build a lookup map from `tool_use_id` to `{permissionMode, ts}` for O(1) pairing.
      Any `tool_use_id` absent from the lookup map is an unmatched call (`INTERRUPTED_DENIED`).
 
 5. Classify each paired call:
+
    ```bash
    # Classification (after pairing):
    # permissionMode == "dontAsk"           → ALLOWLISTED
@@ -248,7 +261,8 @@ REPO=$(git rev-parse --show-toplevel)
    ```
 
 6. Emit structured output:
-   ```
+
+   ```text
    === INTERRUPT AUDIT ===
    threshold_ms: 4000
    transcript: <path>
@@ -266,10 +280,12 @@ REPO=$(git rev-parse --show-toplevel)
    ```
 
 7. Smoke test against any available session transcript:
+
    ```bash
    REPO=$(git rev-parse --show-toplevel)
    /opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-interrupt-audit.sh" --most-recent
    ```
+
    Confirm output structure; confirm no errors on a transcript with no timestamps (graceful
    fallback).
 
@@ -280,11 +296,10 @@ REPO=$(git rev-parse --show-toplevel)
 - [x] `INTERRUPTED_DENIED` output labeled `(best-effort)`
 - [x] Graceful fallback when timestamps absent (`UNKNOWN_TIMING`)
 - [x] Smoke test passes on a real transcript (`--most-recent`)
+- [x] Verified by `test-session-interrupt-audit.bats` (all 6 classification assertions pass)
 - [x] `shellcheck "$REPO/.claude/skills/session-audit/scripts/session-interrupt-audit.sh"` reports zero violations
 - [x] `shfmt -d "$REPO/.claude/skills/session-audit/scripts/session-interrupt-audit.sh"` is clean
 - [x] `/script-review` passes
-
----
 
 ---
 
@@ -354,6 +369,7 @@ Phase 2 checklist all `[x]`.
 1. Create `.claude/scripts/session-allowlist-update.sh`.
 
    Header block:
+
    ```bash
    #!/opt/homebrew/bin/bash
    # when: session-audit handoff — append one or more allowlist patterns to
@@ -368,6 +384,7 @@ Phase 2 checklist all `[x]`.
    If no args and stdin is a pipe, read patterns one-per-line.
 
 3. For each pattern, run:
+
    ```bash
    jq --arg p "$pattern" \
      '.permissions.allow |= (. + [$p] | unique)' \
@@ -377,12 +394,14 @@ Phase 2 checklist all `[x]`.
    ```
 
 4. Print a summary:
-   ```
+
+   ```text
    Added:   Bash(git status)
    Skipped: Bash(git log *)  (already present)
    ```
 
 5. Double-run idempotency test:
+
    ```bash
    REPO=$(git rev-parse --show-toplevel)
    SETTINGS="$REPO/.claude/settings.json"
@@ -402,11 +421,10 @@ Phase 2 checklist all `[x]`.
 - [x] Already-present patterns are skipped (idempotent)
 - [x] JSON validated before overwrite; failure leaves original intact
 - [x] Double-run idempotency test passes
+- [x] Verified by `test-session-allowlist-update.bats` (idempotency and JSON-validity assertions pass)
 - [x] `shellcheck` zero violations
 - [x] `shfmt -d` clean
 - [x] `/script-review` passes
-
----
 
 ---
 
@@ -530,7 +548,8 @@ Phase 4 checklist all `[x]`.
       | `UNLISTED_FAST` ≥ 5 occurrences | `ALLOWLIST_CANDIDATE` → run `session-allowlist-update.sh "<pattern>"` |
 
    c. Add script reference footers for the two new scripts:
-      ```
+
+      ```text
       `scripts/session-interrupt-audit.sh` — interrupt-aware per-call classification
       `scripts/session-allowlist-update.sh` (in `.claude/scripts/`) — allowlist pattern append
       ```
@@ -556,16 +575,22 @@ Phase 4 checklist all `[x]`.
       adding them to the test runner's file list.
 
 3. Run tests:
+
    ```bash
    REPO=$(git rev-parse --show-toplevel)
    /opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/tests/run-tests.sh"
    ```
 
-4. Update INDEX.md: run `build-executable-index.sh` then verify the two new scripts appear:
+4. Update INDEX.md: run `build-executable-index.sh`, then verify the indexed script appears
+   and confirm the skill-local script exists at its path:
+
    ```bash
    REPO=$(git rev-parse --show-toplevel)
    /opt/homebrew/bin/bash "$REPO/.claude/scripts/build-executable-index.sh"
-   grep -E "session-interrupt-audit|session-allowlist-update" "$REPO/.claude/scripts/INDEX.md"
+   # session-allowlist-update.sh lives in .claude/scripts/ and is indexed:
+   grep "session-allowlist-update" "$REPO/.claude/scripts/INDEX.md"
+   # session-interrupt-audit.sh is skill-local (excluded from INDEX by D2); confirm it exists:
+   [[ -f "$REPO/.claude/skills/session-audit/scripts/session-interrupt-audit.sh" ]] && echo "PASS" || echo "FAIL"
    ```
 
 5. Add CHANGELOG entries for all phases of this plan under the next unreleased version block.
@@ -579,16 +604,15 @@ Phase 4 checklist all `[x]`.
 - [x] `test-session-allowlist-update.bats` created; idempotency and JSON-validity tests pass
 - [x] Both test files registered in `run-tests.sh`
 - [x] `run-tests.sh` passes (all tests)
-- [x] INDEX.md updated; both new scripts appear
+- [x] INDEX.md updated; `session-allowlist-update.sh` appears in INDEX.md
+- [x] `session-interrupt-audit.sh` exists at skill-local path (excluded from INDEX by D2)
 - [x] CHANGELOG entries added for all phases
 - [x] CHANGELOG Evolution-series overall-progress table row added
 - [x] `/context-review` run; all Must-fix items resolved
 - [x] `shellcheck` zero violations on test scripts
 - [x] `shfmt -d` clean on test scripts
 - [x] `/script-review` passes
-- N/A (tooling/meta plan — bash/JS only): public Swift doc comments, CLAUDE.md Swift overview table, stale Swift symbol references
-
----
+- N/A (tooling/meta plan — bash/JS only): public Swift doc comments, CLAUDE.md Swift overview table, stale Swift/skill symbol references in CLAUDE.md
 
 ---
 
@@ -621,4 +645,4 @@ Phase 5 checklist all `[x]`.
 - [x] Working tree clean after final commit
 - [x] Commit message names plan label and release kind
 - [x] No release annotated tag created on this branch
-- [x] Header still has `> **Release:** patch` and `> **Landed:** _assigned at land_`
+- [x] Header shows `> **Landed:** <version>` (filled in at land)

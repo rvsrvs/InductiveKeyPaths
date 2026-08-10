@@ -98,7 +98,24 @@ For each confirmed top-recommendation gap:
 | `INTERRUPTED_DENIED` | Investigate what was denied; consider `/script-extract` if pattern is safe to automate |
 | `UNLISTED_FAST` ≥ 5 occurrences | `ALLOWLIST_CANDIDATE` → run `session-allowlist-update.sh "<pattern>"` |
 
-Before closing the audit, run a deferred-work sweep: check whether any regression, out-of-scope issue, or non-obvious lesson surfaced without a corresponding `/issue-create` or `/learning-capture`. File them now if so.
+Before closing the audit, run a deferred-work sweep: check whether any regression,
+out-of-scope issue, or non-obvious lesson surfaced without a corresponding `/issue-create`
+or `/learning-capture`. File them now if so, using the required actionability fields:
+
+```bash
+/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+  --kind bug \
+  --title "<SHORT TITLE>" \
+  --body "<what was noticed, where, why deferred>" \
+  --owner "maintainer" \
+  --resolution-path "<specific action: run /issue-fix, create plan for X, etc.>" \
+  --defer-horizon next-session \
+  --force-create
+```
+
+Suggested defaults: `--owner maintainer`, `--defer-horizon next-session`. Override when the
+resolution path belongs to a future plan (use `next-plan`) or is explicitly
+open-ended (use `open`).
 
 **`AGENT_ERROR`** — report which agent failed (`status.failedAgent`). The inventory agent failing is fatal; offer Retry. Other agent failures degrade gracefully (that signal is marked unavailable in the analysis).
 

@@ -2,7 +2,7 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "plan-review",
-    description: "Deep plan review — fan five evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict",
+    description: "Deep plan review — fan six evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict",
     phases: [
         #{ title: "Review", detail: "one agent per evaluation dimension" },
         #{ title: "Verify", detail: "adversarially refute each Must-fix" },
@@ -46,10 +46,13 @@ let synth_schema = #{
             },
         }},
         "designConcerns": #{ "type": "array", "items": #{
-            "type": "object", "required": ["item", "rationale"],
+            "type": "object", "required": ["item", "rationale", "owner", "resolutionPath", "deferHorizon"],
             "properties": #{
                 "item": #{ "type": "string" },
                 "rationale": #{ "type": "string" },
+                "owner": #{ "type": "string" },
+                "resolutionPath": #{ "type": "string" },
+                "deferHorizon": #{ "type": "string" },
             },
         }},
     },
@@ -149,7 +152,8 @@ if must_fix.len() == 0 {
 }
 
 phase("Synthesize");
-let synth_prompt = "Synthesize a plan review from adjusted findings (JSON below). Deduplicate. Assign verdict: Ready to implement (no Must/Should), Needs fixes before implementation, or Needs revision. Extract designConcerns that cannot be fixed by editing this plan.\n\n";
+let synth_prompt = "Synthesize a plan review from adjusted findings (JSON below). Deduplicate. Assign verdict: Ready to implement (no Must/Should), Needs fixes before implementation, or Needs revision. Extract designConcerns that cannot be fixed by editing this plan as {item, rationale, owner, resolutionPath, deferHorizon}.\n\n";
+synth_prompt += "For each design concern supply: owner (person/role/plan-slug; empty string if unknown), resolutionPath (how to fix; empty string if unknown), deferHorizon (next-session|next-plan|next-minor|next-major|open|''; empty if unknown). The workflow will promote empty-field concerns to Must-fix findings.\n\n";
 synth_prompt += "Findings JSON (summary — use judgment):\n";
 // Cap size: list count only + first few
 synth_prompt += "Count=" + all_findings.len().to_string() + " adjusted=" + adjusted.len().to_string() + "\n";
@@ -183,11 +187,33 @@ if synth == () || !synth.success || synth.output == () {
     });
 }
 
+// Actionability gate: promote design concerns with empty fields to Must-fix.
+let resolved_concerns = [];
+let promoted_findings = synth.output.findings;
+let promoted = false;
+for concern in synth.output.designConcerns {
+    if concern.owner == "" || concern.resolutionPath == "" || concern.deferHorizon == "" {
+        promoted_findings.push(#{
+            priority: "Must fix",
+            item: "Design concern \"" + concern.item + "\" cannot be actionably filed — supply owner, resolution path, and defer horizon before this plan can proceed.",
+            location: "plan-review: actionability gate",
+        });
+        promoted = true;
+    } else {
+        resolved_concerns.push(concern);
+    }
+}
+let final_verdict = if promoted && synth.output.verdict == "Ready to implement" {
+    "Needs fixes before implementation"
+} else {
+    synth.output.verdict
+};
+
 complete(#{
     status: "COMPLETE",
-    verdict: synth.output.verdict,
-    findings: synth.output.findings,
-    designConcerns: synth.output.designConcerns,
+    verdict: final_verdict,
+    findings: promoted_findings,
+    designConcerns: resolved_concerns,
     plan: plan,
     planFile: plan_file,
 });

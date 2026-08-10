@@ -42,5 +42,19 @@ Every `RULE:` line must begin with a bracketed file+section citation in the form
 If no violations: "No violations found."
 
 For findings in files NOT in the changed-file list, include them in an `OUT-OF-SCOPE:` section at the end.
+Each out-of-scope entry must include all five fields:
+
+```text
+OUT-OF-SCOPE:
+FILE: Sources/Foo.swift:42
+ISSUE: <description>
+REASON: <why it should eventually be fixed>
+OWNER: <person | role | plan slug>
+RESOLUTION: <how to fix — prose>
+HORIZON: next-session|next-plan|next-minor|next-major|open|unknown
+```
+
+If OWNER, RESOLUTION, or HORIZON is `unknown`, the orchestrating agent includes the finding in the
+report as an informational note only — it does NOT file it as a bug.
 
 Do not propose architectural changes.

@@ -9,6 +9,7 @@ let meta = #{
         #{ title: "Mode 1 — Filter", detail: "pure-JS: skip bugs already carrying a priority:P* label; return immediately if all bugs are labeled" },
         #{ title: "Mode 1 — Classify", detail: "pipeline: classify each untagged group then immediately format its table (no barrier)" },
         #{ title: "Mode 1 — Write Labels", detail: "call plan-bug-set-priority.sh for each classified bug; log and skip individual errors" },
+        #{ title: "Mode 1 — Compliance Sweep", detail: "pure JS: check every enumerated bug for Owner:/Resolution: body lines and horizon:* label; flag non-compliant bugs with needs-actionability label via git bug label new (no LLM)" },
         #{ title: "Mode 1 — Synthesize", detail: "JS-only assembly: sort groups by priority, concatenate tables, add totals" },
         #{ title: "Mode 2 — Enumerate + Filter to requested IDs", detail: "enumerate all open bugs, filter to args.bugIds; warn on IDs not found in the store" },
         #{ title: "Mode 2 — Classify", detail: "pass the filtered bug set (no grouping) through LLM classify using P0P3_SIGNALS + CLASSIFIED_SCHEMA" },

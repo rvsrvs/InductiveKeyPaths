@@ -24,17 +24,42 @@ For the enumerate/update/close lifecycle after creation, use the companion skill
 
 ```text
 /opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
-  --kind bug --title TEXT [--body TEXT] [--label LABEL]... [--priority LEVEL]
+  --kind bug --title TEXT \
+  --owner OWNER --resolution-path PATH --defer-horizon HORIZON \
+  [--body TEXT] [--label LABEL]... [--priority LEVEL]
 ```
 
 | Flag | Required | Description |
 |---|---|---|
 | `--title TEXT` | Yes | Bug title, ≤72 characters |
+| `--owner TEXT` | **Yes (kind:bug)** | Who is responsible for resolution |
+| `--resolution-path TEXT` | **Yes (kind:bug)** | How this gets fixed (e.g. "Fix via PR in next plan") |
+| `--defer-horizon VALUE` | **Yes (kind:bug)** | When: `next-session\|next-plan\|next-minor\|next-major\|open` |
 | `--body TEXT` | No | What was noticed, where (file:line), why deferred; defaults to title |
 | `--label LABEL` | No, repeatable | Arbitrary label; see labels table below for deferred-finding vocabulary |
 | `--priority P0\|P1\|P2\|P3` | No | Appended as `priority:<value>` label; `high\|med\|low` rejected with migration hint |
 
 Delegates to `scripts/file-bug.sh` — the locked create + `kind:bug` stamp path.
+
+### Actionability fields
+
+All three fields are required for `kind:bug` filings. Missing any one causes `issue-create.sh`
+to exit non-zero with a message naming the missing flag. `--force-create` skips the duplicate
+check but **does not** bypass the actionability gate.
+
+**`--defer-horizon` valid values:**
+
+| Value | Meaning |
+|---|---|
+| `next-session` | Address in the immediately following session |
+| `next-plan` | Address in the next plan cycle |
+| `next-minor` | Address before the next minor release |
+| `next-major` | Address before the next major release |
+| `open` | No committed horizon; revisit on demand |
+
+The horizon is stored as both a `horizon:<value>` label (for filterability) and as a
+`Resolution:` line in the bug body (for human readability). The `Owner:` line is prepended
+to the body, followed by the `Resolution:` path, and then the original body text.
 
 ### Deferred-finding labels
 

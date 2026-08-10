@@ -74,12 +74,21 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
 ### `COMPLETE` — report, gate, dispatch
 
 Follow `references/post-review-actions.md` §1–§4 in order:
+
 - **§1** — report verdict and findings table (print immediately)
 - **§3** — consent gate (AskUserQuestion) + dispatch `plan-review-complete.js`
 
 Design-bug filing, Should-fix application, git-bug sync, and commit are all handled inside
-`plan-review-complete.js`. Invoke **`/learning-capture`** if the review reveals a
-project-wide rule gap not yet in CLAUDE.md or learnings.md.
+`plan-review-complete.js`. When filing design-concern bugs, use the explicit invocation
+template in `references/post-review-actions.md` §3 "Design concern bug filing template" —
+it passes `--owner`, `--resolution-path`, and `--defer-horizon` from the concern object.
+
+**Note:** Concerns with empty `owner`, `resolutionPath`, or `deferHorizon` are promoted to
+Must-fix findings by the workflow (Phase 2 of `2026-08-10-actionable-bug-filing`) — they
+never reach the bug-filing step. Only fully-populated concerns are filed as design bugs.
+
+Invoke **`/learning-capture`** if the review reveals a project-wide rule gap not yet in
+CLAUDE.md or learnings.md.
 
 ---
 

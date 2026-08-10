@@ -64,8 +64,11 @@ const SYNTH_SCHEMA = {
         properties: {
           item: { type: 'string' },
           rationale: { type: 'string' },
+          owner: { type: 'string' },
+          resolutionPath: { type: 'string' },
+          deferHorizon: { type: 'string', enum: ['next-session', 'next-plan', 'next-minor', 'next-major', 'open', ''] },
         },
-        required: ['item', 'rationale'],
+        required: ['item', 'rationale', 'owner', 'resolutionPath', 'deferHorizon'],
       },
     },
   },
@@ -293,7 +296,13 @@ const synth = await agent(
     `- "Ready to implement" — NO Must-fix AND NO Should-fix findings remain (Informational findings do not block; a plan is ready only when every actionable finding is resolved).\n` +
     `Separately, extract any finding that is a structural concern which CANNOT be fixed by editing the current plan ` +
     `(a gap in the overall plan sequence, a design decision that will complicate future plans) into designConcerns ` +
-    `as {item, rationale} — these are observations for future planning, not Must-fix items for this plan; remove them from findings.\n` +
+    `as {item, rationale, owner, resolutionPath, deferHorizon} — these are observations for future planning, not Must-fix items for this plan; remove them from findings.\n` +
+    `For each design concern, also supply:\n` +
+    `- owner: who is responsible (person, role, or plan slug); empty string if genuinely unknown\n` +
+    `- resolutionPath: how this gets fixed (prose, e.g. "file a follow-on plan for X"); empty string if unknown\n` +
+    `- deferHorizon: one of next-session|next-plan|next-minor|next-major|open|'' (empty if unknown)\n` +
+    `If any of these cannot be determined from the plan context, leave them as empty strings — the ` +
+    `workflow will promote that concern to a Must-fix finding requiring author clarification.\n` +
     `Return {verdict, findings, designConcerns}, where findings is the consolidated recommendation table as {priority, item, location} objects.`,
   { schema: SYNTH_SCHEMA, label: 'synthesize' }
 )
@@ -311,11 +320,34 @@ if (!synth) {
   }
 }
 
+// Actionability gate: promote any design concern with an empty owner, resolutionPath,
+// or deferHorizon to a Must-fix finding. The synthesis agent sets these to empty strings
+// when the plan context does not supply them, and the plan cannot proceed until the
+// author resolves them.
+const resolvedConcerns = []
+const promotedFindings = [...synth.findings]
+let promoted = false
+for (const concern of synth.designConcerns) {
+  if (concern.owner === '' || concern.resolutionPath === '' || concern.deferHorizon === '') {
+    promotedFindings.push({
+      priority: 'Must fix',
+      item: `Design concern "${concern.item}" cannot be actionably filed — supply owner, resolution path, and defer horizon before this plan can proceed.`,
+      location: 'plan-review: actionability gate',
+    })
+    promoted = true
+  } else {
+    resolvedConcerns.push(concern)
+  }
+}
+const finalVerdict = promoted && synth.verdict === 'Ready to implement'
+  ? 'Needs fixes before implementation'
+  : synth.verdict
+
 return {
   status: 'COMPLETE',
-  verdict: synth.verdict,
-  findings: synth.findings,
-  designConcerns: synth.designConcerns,
+  verdict: finalVerdict,
+  findings: promotedFindings,
+  designConcerns: resolvedConcerns,
   plan,
   planFile,
 }

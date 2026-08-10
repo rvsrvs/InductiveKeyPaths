@@ -2,9 +2,15 @@
 # when: you need to create a new kind:bug or kind:plan entry in the git-bug store — always
 #   use this script instead of calling file-bug.sh or plan-bug.sh directly for creation.
 # usage: issue-create.sh --kind bug  --title <title> [--body <body>] [--label <k>]...
+#                        --owner <owner> --resolution-path <path> --defer-horizon <horizon>
 #                        [--priority <P0|P1|P2|P3>] [--force-create] [--most-recent <N>]
 #        issue-create.sh --kind plan --slug <slug> --phases-file <path>
 #                        --release <kind> --type <type>
+#
+# kind:bug required actionability flags:
+#   --owner TEXT            who is responsible for resolution
+#   --resolution-path TEXT  how this gets fixed
+#   --defer-horizon VALUE   when: next-session|next-plan|next-minor|next-major|open
 # approved: yes
 #
 # Canonical create path for both kind:bug and kind:plan (Decision D1, Phase 2).
@@ -48,6 +54,10 @@ LABELS_EXTRA=()
 PRIORITY=""
 FORCE_CREATE=0
 MOST_RECENT=50
+# kind:bug actionability fields (required for kind:bug)
+OWNER=""
+RESOLUTION_PATH=""
+DEFER_HORIZON=""
 # kind:plan args
 SLUG=""
 PLAN_TITLE=""
@@ -84,6 +94,18 @@ while [[ $# -gt 0 ]]; do
             ;;
         --most-recent)
             MOST_RECENT="${2:?}"
+            shift 2
+            ;;
+        --owner)
+            OWNER="${2:?}"
+            shift 2
+            ;;
+        --resolution-path)
+            RESOLUTION_PATH="${2:?}"
+            shift 2
+            ;;
+        --defer-horizon)
+            DEFER_HORIZON="${2:?}"
             shift 2
             ;;
         --slug)
@@ -143,8 +165,26 @@ case "$KIND" in
             esac
         fi
 
+        # Validate actionability fields (required for kind:bug).
+        [[ -n "$OWNER" ]] || die "kind:bug requires --owner (who is responsible for resolution)"
+        [[ -n "$RESOLUTION_PATH" ]] || die "kind:bug requires --resolution-path (how this gets fixed)"
+        [[ -n "$DEFER_HORIZON" ]] || die "kind:bug requires --defer-horizon (next-session|next-plan|next-minor|next-major|open)"
+        case "$DEFER_HORIZON" in
+            next-session | next-plan | next-minor | next-major | open) ;;
+            *) die "--defer-horizon '$DEFER_HORIZON' is not valid. Must be one of: next-session next-plan next-minor next-major open" ;;
+        esac
+
+        # Prepend actionability lines to the bug body.
+        BODY="Owner: ${OWNER}
+Resolution: ${RESOLUTION_PATH}
+
+${BODY:-$TITLE}"
+
+        # Add horizon label for filterability (D3 hybrid: label + body lines).
+        LABELS_EXTRA+=("horizon:${DEFER_HORIZON}")
+
         # Build the file-bug.sh argument list.
-        file_bug_args=(--title "$TITLE" --body "${BODY:-$TITLE}")
+        file_bug_args=(--title "$TITLE" --body "$BODY")
         for lab in "${LABELS_EXTRA[@]+"${LABELS_EXTRA[@]}"}"; do
             [[ -n "$lab" ]] && file_bug_args+=(--label "$lab")
         done

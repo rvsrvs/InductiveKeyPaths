@@ -115,16 +115,28 @@ OUT-OF-SCOPE:
 FILE: Sources/Foo.swift:42
 ISSUE: <description>
 REASON: <why it should eventually be fixed>
+OWNER: <person | role | plan slug>
+RESOLUTION: <how to fix — prose>
+HORIZON: next-session|next-plan|next-minor|next-major|open|unknown
 ```
 
-After receiving all agent reports, the orchestrating agent must file each out-of-scope finding as a bug before concluding the review:
+After receiving all agent reports, file each out-of-scope finding that has full actionability via
+`/issue-create`. For findings where OWNER, RESOLUTION, or HORIZON is `unknown`, include them in the
+review report's OUT-OF-SCOPE section as informational notes only — do not file.
 
 ```bash
-git bug bug new --title "SHORT TITLE" --message "Noticed during code review.\n\nFile: Sources/Foo.swift:42\nIssue: <description>"
-git bug bug label new <ID_PREFIX> out-of-scope
+/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+  --kind bug \
+  --title "<SHORT TITLE>" \
+  --body "Noticed during code review.\n\nFile: <file:line>\nIssue: <description>" \
+  --label out-of-scope \
+  --owner "<OWNER>" \
+  --resolution-path "<HOW TO FIX>" \
+  --defer-horizon "<HORIZON>" \
+  --force-create
 ```
 
-Or invoke `/issue-create` for each finding. Do not silently drop them.
+Do not silently drop findings — either file them or include them as informational notes.
 
 ## Capture recurring corrections
 
