@@ -24,10 +24,9 @@ into the PR's squash commit on the branch, so there is nothing to push to `maste
 merge except the tag, which is not a branch push. See the design spec
 `docs/specs/2026-07-29-scripted-master-safe-pr-landing-design.md`.
 
-**INDEX fill is off by default** after merge: version truth is plan `Landed:` + annotated tag
-
-+ git-bug `landed:`. Pass `--index-fill` to `plan-tag-on-merge.sh` only when a human catalog
-row in `plans/INDEX.md` is explicitly wanted.
+**INDEX fill is on by default** after merge: every landed plan automatically gets a row in
+`plans/INDEX.md` via an `index-fill/*` correction PR (bug 4215a6ee). Pass `--no-index-fill`
+only when you explicitly want to skip it (tests, no-network scenarios).
 
 ---
 
@@ -68,8 +67,8 @@ This is where Claude's landing responsibility ends. Report:
 > Review clean → **ready for your merge.** PR: <url>.
 > Claude does not merge and does not push to `master` — merging is the maintainer's action.
 > After you squash-merge, tell me "merged" and I will run `plan-tag-on-merge.sh` (Step 4) to
-> push only the annotated tag ref on the merge commit (INDEX fill is skipped by default;
-> opt-in with `--index-fill` if a catalog PR is wanted).
+> push only the annotated tag ref on the merge commit and open an `index-fill/*` PR for the
+> `plans/INDEX.md` row (INDEX fill is on by default; pass `--no-index-fill` to skip it).
 
 Then **stop**. Do not merge. Do not push. Wait to be told the merge is done.
 
@@ -97,21 +96,21 @@ bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
 + on a match: pushes the annotated tag ref via `tag-release.sh` (collision retry + `plan:`
   trailer) onto the merge commit, **asserts the tag points at `MERGE_COMMIT` and is an
   ancestor of `origin/master`** (else deletes the tag and HALTs — `14a41a0`), then runs
-  `plan-cutover.sh` (store ignition). INDEX fill is **skipped** unless `--index-fill` is
-  passed (then `plan-index-fill-on-land.sh` may open `index-fill/*` — never a `master` push).
-  It emits a machine-readable `KEY=value` block on stdout:
+  `plan-cutover.sh` (store ignition). INDEX fill runs **by default** via
+  `plan-index-fill-on-land.sh` (may open `index-fill/*` — never a `master` push); pass
+  `--no-index-fill` to skip. It emits a machine-readable `KEY=value` block on stdout:
   `PLAN_LABEL=<label>`, `MERGE_COMMIT=<sha>`, `PROSPECTIVE_VERSION=<X.Y.Z>`,
   `ACTUAL_VERSION=<X.Y.Z>`, `DRIFT=true|false`, `TAGGED=<X.Y.Z>` (on success — the tag
   pushed), `CORRECTION_BRANCH=<name>` (only on DRIFT — the prepared correction branch),
-  `INDEX_FILL=skipped|…` (skipped unless `--index-fill`; else fill script lines),
+  `INDEX_FILL=skipped|…` (skipped when `--no-index-fill`; else fill script lines),
   `PLAN_BUG_CLOSED=<id>` (finish-land succeeded), `PLAN_BUG_CLOSE_SKIPPED=…` (no git-bug /
   no plan-bug; hermetic or pre-import), `PLAN_BUG_CLOSE_FAILED=<id>` (finish-land failed;
   tag still live), `NO_PLAN=true` (only when `--no-plan`; plan-bug binding skipped), and
   `STATUS=tagged|drift-correction`;
 + on **drift** (`STATUS=drift-correction`, `DRIFT=true` — a parallel plan-final landed between
   prep and tag): it does **not** push `master`. It still tags the actual version and prepares a
-  `correction/<plan>-<version>` branch for the corrected `Landed:` header. INDEX fill still
-  requires `--index-fill`. Push correction branches as PRs — see the reconcile note below.
+  `correction/<plan>-<version>` branch for the corrected `Landed:` header. INDEX fill also
+  runs by default on the drift path. Push correction branches as PRs — see the reconcile note below.
 
 A tag ref targets `refs/tags/*`, never `refs/heads/master`, so the `master` ruleset permits it
 without any `master` write (invariant I6). Confirm the tag on origin:

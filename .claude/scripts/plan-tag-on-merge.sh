@@ -52,11 +52,10 @@ set -euo pipefail
 #   --current <X.Y.Z>      Override the detected max tag (deterministic for tests).
 #                          Forwarded to next-version.sh.
 #   --no-cutover           Skip the single-plan store import check (tests).
-#   --index-fill           Opt-in: run post-merge plans/INDEX.md fill + index-fill/*
-#                          correction PR. Default is OFF — version truth is plan
-#                          `Landed:` + annotated tag + git-bug `landed:`; INDEX is
-#                          a optional human catalog, not load-bearing.
-#   --no-index-fill        Explicit skip (default; kept for back-compat with tests).
+#   --index-fill           Run post-merge plans/INDEX.md fill + index-fill/* correction
+#                          PR. Default is ON — ensures every landed plan has a catalog
+#                          row so plans/INDEX.md stays in sync without manual recovery.
+#   --no-index-fill        Opt-out: skip the INDEX fill (tests or no-network scenarios).
 #
 # Output (machine-readable, on stdout):
 #   PLAN_LABEL=<label>
@@ -66,7 +65,7 @@ set -euo pipefail
 #   DRIFT=true|false
 #   TAGGED=<X.Y.Z>                 (on success — the tag pushed)
 #   CORRECTION_BRANCH=<name>       (only on DRIFT — the prepared correction branch)
-#   INDEX_FILL=skipped|…          (skipped unless --index-fill; else fill script lines)
+#   INDEX_FILL=skipped|…          (skipped when --no-index-fill; else fill script lines)
 #   PLAN_BUG_CLOSED=<id>          (finish-land succeeded; bug 60ad96f)
 #   PLAN_BUG_CLOSE_SKIPPED=…      (no git-bug / no plan-bug; hermetic or pre-import)
 #   PLAN_BUG_CLOSE_FAILED=<id>    (finish-land failed; tag still live)
@@ -122,8 +121,9 @@ RELEASE_OVERRIDE=""
 PR_REF=""
 CURRENT=""
 DO_CUTOVER=true
-# Default OFF: INDEX is optional catalog; Landed: + tag + git-bug bind the release.
-DO_INDEX_FILL=false
+# Default ON: every landed plan must have a row in plans/INDEX.md so the catalog
+# stays in sync without manual recovery steps (bug 4215a6ee).
+DO_INDEX_FILL=true
 NO_PLAN=false
 
 while [[ $# -gt 0 ]]; do
@@ -492,9 +492,9 @@ wiki_archive_plan() {
     return 0
 }
 
-# run_index_fill <version> — optional post-merge INDEX fill + correction PR.
-# Best-effort: never fails the land path (tag is already pushed). Default skips
-# (INDEX_FILL=skipped). Pass --index-fill to run plan-index-fill-on-land.sh.
+# run_index_fill <version> — post-merge INDEX fill + correction PR (default ON).
+# Best-effort: never fails the land path (tag is already pushed). Pass --no-index-fill
+# to skip (tests, no-network). Default runs plan-index-fill-on-land.sh (bug 4215a6ee).
 run_index_fill() {
     local ver="$1"
     # --index-fill is not supported in --no-plan mode: the fill script requires
