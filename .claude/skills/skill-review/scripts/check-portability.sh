@@ -103,8 +103,9 @@ for src in "${SOURCE_FILES[@]}"; do
 	var_names=()
 	while IFS= read -r line; do
 		# Match: VAR=$(git rev-parse --show-toplevel) or VAR=`git rev-parse --show-toplevel`
+		# The pattern omits the literal '(' so it matches both $() and backtick forms.
 		# shellcheck disable=SC2001
-		varname=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*(git rev-parse --show-toplevel).*/\1/p' | head -1)
+		varname=$(printf '%s' "$line" | sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*git rev-parse --show-toplevel.*/\1/p' | head -1)
 		[[ -n "$varname" ]] && var_names+=("$varname")
 	done < <(grep -vE '^[[:space:]]*#' "$src" 2>/dev/null || true)
 	for vn in "${var_names[@]}"; do

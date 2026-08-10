@@ -200,7 +200,7 @@ classifier, closure-based portability — are the constraints every phase must p
 | phase-2 | [x] complete |
 | phase-3 | [x] complete |
 | phase-4 | [x] complete |
-| phase-5 | [ ] not-started |
+| phase-5 | [x] complete |
 | phase-6 | [x] complete |
 | phase-7 | [x] complete |
 | phase-8 | [x] complete |
@@ -390,7 +390,7 @@ Phase 3 checklist all `[x]`.
 
 ---
 
-## Phase `phase-5` — [ ]
+## Phase `phase-5` — [x]
 
 > **Depends on:** phase-4
 
@@ -417,12 +417,12 @@ Phase 4 checklist all `[x]`.
    fan-out as project-only (deterministic tier remains the user-scope gate) and note the absolute-
    `scriptPath` fallback.
 
-- [ ] Loadability spike result recorded in the design doc; D5 branch selected
-- [ ] Workflow(s) resolve via `args`, not in-workflow toplevel reconstruction
-- [ ] Invoking skill passes `skillDir` / `projectDir`
-- [ ] `node --check` passes on every changed `.js` workflow file (via `.claude/scripts/js-syntax-gate.sh`)
-- [ ] `/workflow-review` clean on changed workflows
-- [ ] `check-portability.sh` closure green for skills that invoke the workflow(s)
+- [x] Loadability spike result recorded in the design doc; D5 branch selected
+- [x] Workflow(s) resolve via `args`, not in-workflow toplevel reconstruction
+- [x] Invoking skill passes `skillDir` / `projectDir`
+- [x] `node --check` passes on every changed `.js` workflow file (via `.claude/scripts/js-syntax-gate.sh`)
+- [x] `/workflow-review` clean on changed workflows
+- [x] `check-portability.sh` closure green for skills that invoke the workflow(s)
 
 ---
 

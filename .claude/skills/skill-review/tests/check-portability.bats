@@ -185,3 +185,22 @@ EOF
     [ "$status" -ne 0 ]
     printf '%s\n' "$output" | grep -q 'SKILLDIR_IN_SCRIPT\|SCOPE=project'
 }
+
+# ---------------------------------------------------------------------------
+# Regression: backtick-form git rev-parse must be detected (not only $() form)
+# ---------------------------------------------------------------------------
+
+@test "variable-indirected detection: backtick form REPO=\`git rev-parse --show-toplevel\` detected" {
+    cat >"$FIXTURE_ROOT/.claude/scripts/backtick-form.sh" <<'SCRIPTEOF'
+#!/opt/homebrew/bin/bash
+# portability: any
+REPO=`git rev-parse --show-toplevel`
+bash "${REPO}/.claude/scripts/helper.sh"
+SCRIPTEOF
+    run "$BREW_BASH" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/backtick-form.sh"
+    # Should detect OWN_RESOURCE_TOPLEVEL_REF and report SCOPE=project
+    [ "$status" -ne 0 ]
+    printf '%s\n' "$output" | grep -q 'OWN_RESOURCE_TOPLEVEL_REF\|SCOPE=project'
+}
