@@ -3,9 +3,9 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "issue-fix-sweep",
-    description: 'Enumerate open kind:bug entries, sort by priority P0→P3, and return a priority-sorted list. The calling skill drives the per-bug loop via sequential Workflow calls — one issue-fix per bug — reporting each result as a conversation text message so progress is visible in all contexts (CLI and Xcode). Optional args.priority (e.g. "P2") limits to one tier. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report.',
+    description: 'Parse and sort a pre-fetched bug list from args.bugsRaw (raw stdout of plan-bug-enumerate.sh --kind bug). Returns { bugs, totalCount } sorted P0→P3. The calling skill runs the enumeration script via Bash tool and passes stdout here so no agent is needed just to copy script output. Optional args.priority limits to one tier.',
     phases: [
-        #{ title: "Prepare", detail: "enumerate open bugs; split by priority:P* label; warn on untagged; apply optional priority filter; sort P0→P3; return list" },
+        #{ title: "Parse", detail: "parse pre-fetched TSV from args.bugsRaw; split by priority; sort P0→P3; apply optional priority filter; return list" },
     ],
 };
 

@@ -1,8 +1,8 @@
 ---
 name: issue-fix-sweep
 description: This skill should be used when asked to run a bug-fix sweep, start a nightly fix run, or process all open bugs automatically in priority order.
-version: 2.1.0
-date: 2026-08-09
+version: 2.2.0
+date: 2026-08-10
 ---
 
 # Issue Fix Sweep
@@ -50,14 +50,20 @@ Workflow({ name: 'issue-fix-sweep' })
 
 ### Step 1 — Prepare
 
-Call the `issue-fix-sweep` workflow to get a priority-sorted bug list:
+Run the enumeration script directly via Bash tool (no agent needed to copy script output):
+
+```bash
+/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug
+```
+
+Capture the full stdout. Pass it to the workflow for pure-JS sorting and filtering:
 
 ```text
 # All tiers (default)
-Workflow({ name: 'issue-fix-sweep' })
+Workflow({ name: 'issue-fix-sweep', args: { bugsRaw: '<full stdout from above>' } })
 
 # Single tier (e.g. P2 only)
-Workflow({ name: 'issue-fix-sweep', args: { priority: 'P2' } })
+Workflow({ name: 'issue-fix-sweep', args: { bugsRaw: '<full stdout>', priority: 'P2' } })
 ```
 
 Wait for the completion notification. When it arrives, post a triage summary:
