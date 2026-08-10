@@ -1,7 +1,8 @@
 import SwiftSyntax
 
-struct NoZeroParamFuncRule: LintRule {
-    func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
+public struct NoZeroParamFuncRule: LintRule {
+    public init() {}
+    public func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
         let visitor = NoZeroParamFuncVisitor(file: file, converter: converter)
         visitor.walk(tree)
         return visitor.violations

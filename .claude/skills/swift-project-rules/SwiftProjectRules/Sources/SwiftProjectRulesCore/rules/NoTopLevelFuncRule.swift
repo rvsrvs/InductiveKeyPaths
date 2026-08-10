@@ -1,7 +1,8 @@
 import SwiftSyntax
 
-struct NoTopLevelFuncRule: LintRule {
-    func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
+public struct NoTopLevelFuncRule: LintRule {
+    public init() {}
+    public func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
         let visitor = NoTopLevelFuncVisitor(file: file, converter: converter)
         visitor.walk(tree)
         return visitor.violations
@@ -29,9 +30,7 @@ private final class NoTopLevelFuncVisitor: BaseVisitor {
             {
                 return false
             }
-            if c.is(FunctionDeclSyntax.self) || c.is(InitializerDeclSyntax.self) ||
-                c.is(ClosureExprSyntax.self)
-            {
+            if c.is(FunctionDeclSyntax.self) || c.is(InitializerDeclSyntax.self) {
                 return false
             }
             current = c.parent

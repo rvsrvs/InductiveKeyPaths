@@ -1,7 +1,8 @@
 import SwiftSyntax
 
-struct NoEscapingRule: LintRule {
-    func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
+public struct NoEscapingRule: LintRule {
+    public init() {}
+    public func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
         let visitor = NoEscapingVisitor(file: file, converter: converter)
         visitor.walk(tree)
         return visitor.violations

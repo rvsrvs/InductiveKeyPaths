@@ -1,7 +1,8 @@
 import SwiftSyntax
 
-struct NoBareAnyRule: LintRule {
-    func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
+public struct NoBareAnyRule: LintRule {
+    public init() {}
+    public func violations(in tree: SourceFileSyntax, file: String, converter: SourceLocationConverter) -> [Violation] {
         let visitor = NoBareAnyVisitor(file: file, converter: converter)
         visitor.walk(tree)
         return visitor.violations

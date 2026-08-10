@@ -1,4 +1,5 @@
 import Foundation
+import SwiftProjectRulesCore
 
 let args = Array(CommandLine.arguments.dropFirst())
 if args.isEmpty || args.first == "--help" {
