@@ -28,9 +28,9 @@
 /// ```swift
 /// @Lens(keyPath: \Company.division.region)
 /// public struct CompanyToRegion {}
-/// // CompanyToRegion.D == InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Leaf<Division, Region>>
+/// // CompanyToRegion.D == InductiveWritableKeyPath.Branch<Company, Division, InductiveWritableKeyPath.Leaf<Division,
+/// Region>>
 /// // CompanyToRegion.value.keyPath == \Company.division.region
-/// // CompanyToRegion.value.componentKeyPaths == ["division", "region"]
 /// ```
 ///
 /// Two structs synthesised from different key paths produce different `D`

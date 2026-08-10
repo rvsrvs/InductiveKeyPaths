@@ -39,6 +39,29 @@ enum TraversalAttachedDiagnostic: DiagnosticMessage {
     }
 }
 
+enum InductiveTraversalMacroDiagnostic: DiagnosticMessage {
+    case requiresSingleHop
+
+    var message: String {
+        switch self {
+            case .requiresSingleHop:
+                "#inductiveTraversal requires a single-hop key path (\\Root.property); " +
+                    "multi-hop traversals must be composed manually using InductiveTraversal.Branch"
+        }
+    }
+
+    var diagnosticID: MessageID {
+        switch self {
+            case .requiresSingleHop:
+                MessageID(domain: "InductiveTraversalMacro", id: "requiresSingleHop")
+        }
+    }
+
+    var severity: DiagnosticSeverity {
+        .error
+    }
+}
+
 // MARK: - TraversalMacro
 
 /// Backs the `@Traversal` property annotation — the fan-out optic peer generator.
@@ -64,7 +87,9 @@ public struct TraversalMacro: PeerMacro {
             return []
         }
 
-        // T2 — extract the single binding with its property name
+        // T2 — extract the single binding with its property name.
+        // Exotic binding patterns (tuple patterns, wildcards) are unreachable for a stored
+        // @Traversal var property; requiresStructAttachment is an acceptable fallback message.
         guard
             let binding = varDecl.bindings.first,
             let pattern = binding.pattern.as(IdentifierPatternSyntax.self) else
@@ -201,11 +226,8 @@ public struct InductiveTraversalMacro: ExpressionMacro {
         // The key path \Root.property is emitted directly as the `step:` argument.
         let components = parseOutput.components
         guard components.count == 1 else {
-            // Only single-hop traversal paths are supported in Phase 4.
-            // Multi-hop traversals require InductiveTraversal.Branch which is constructed
-            // manually or deferred to a later phase.
             context.diagnose(
-                Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral)
+                Diagnostic(node: node, message: InductiveTraversalMacroDiagnostic.requiresSingleHop)
             )
             return placeholder
         }

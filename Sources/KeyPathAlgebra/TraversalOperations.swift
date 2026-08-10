@@ -40,8 +40,10 @@ public protocol TraversalOperations<Root, Value>: Sendable, Hashable, Equatable 
 public protocol MutableTraversalOperations<Root, Value>: TraversalOperations {
     /// Replaces every `Value` focus in `root` with the corresponding element of `values`.
     ///
-    /// The caller must supply exactly as many values as there are foci; in `DEBUG` builds a
-    /// `precondition` enforces this contract (D5).
+    /// The cardinality contract is conformer-specific: traversal conformers
+    /// (`InductiveTraversal.Leaf`/`Branch`) perform a wholesale array assignment and accept
+    /// any count; lens conformers (`InductiveWritableKeyPath.Leaf`/`Branch`) have exactly one
+    /// focus and trigger an unconditional `precondition` on count mismatch.
     func setAll(_ root: inout Root, _ values: [Value])
     /// Applies `f` to every `Value` focus in `root` in place.
     func over(_ root: inout Root, _ f: (inout Value) -> Void)

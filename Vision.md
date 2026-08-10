@@ -347,21 +347,21 @@ Both expand identically:
 
 ```swift
 extension CompanyDivisionRegionHub: DependentTypes {
-    public static let value = InductiveKeyPath.Branch(
-        step: \Company.division, hopID: PathHopID(Company.DivisionHop.self),
-        tail: InductiveKeyPath.Branch(
-            step: \Division.region, hopID: PathHopID(Division.RegionHop.self),
-            tail: InductiveKeyPath.Leaf(step: \Region.hub, hopID: PathHopID(Region.HubHop.self))
+    public static let value = InductiveWritableKeyPath.Branch(
+        step: \Company.division, hopID: PathHopID(DivisionHop.self),
+        tail: InductiveWritableKeyPath.Branch(
+            step: \.region, hopID: PathHopID(RegionHop.self),
+            tail: InductiveWritableKeyPath.Leaf(step: \.hub, hopID: PathHopID(HubHop.self))
         )
     )
 }
 // D is inferred:
-// InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Branch<Division, Region, InductiveKeyPath.Leaf<Region, Hub>>>
+// InductiveWritableKeyPath.Branch<Company, Division, InductiveWritableKeyPath.Branch<Division, Region, InductiveWritableKeyPath.Leaf<Region, Hub>>>
 // CompanyDivisionRegionHub.value.keyPath == \Company.division.region.hub
 // CompanyDivisionRegionHub.value.components ==
-//   StructuralProduct(PathHopID(Company.DivisionHop.self),
-//     StructuralProduct(PathHopID(Division.RegionHop.self),
-//       StructuralProduct(PathHopID(Region.HubHop.self), StructuralNil())))
+//   StructuralProduct(PathHopID(DivisionHop.self),
+//     StructuralProduct(PathHopID(RegionHop.self),
+//       StructuralProduct(PathHopID(HubHop.self), StructuralNil())))
 ```
 
 No nested structs are generated; the GADT value itself encodes all intermediate types in
