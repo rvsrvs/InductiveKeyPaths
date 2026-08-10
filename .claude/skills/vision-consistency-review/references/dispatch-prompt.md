@@ -35,7 +35,7 @@ Read `Sources/InductiveKeyPath/` and `Sources/InductiveCasePath/` and confirm:
 - `@GADT(namespace: InductiveKeyPath.self, operations: KeyPathOperations.self)` sits on a bare `Signature` enum in `Sources/InductiveKeyPath/InductiveKeyPath.swift`, and the parallel `@GADT(namespace: InductiveCasePath.self, operations: CasePathOperations.self)` in `Sources/InductiveCasePath/InductiveCasePath.swift`. The `Leaf`/`Branch` case structs are generated peers, not hand-written.
 - `InductiveKeyPathElement` / `InductiveCasePathElement` are `public typealias`es to `<NS>.Induction`; `InductiveKeyPathVisitor` / `InductiveCasePathVisitor` are typealiases to `<NS>.Visitor`.
 - The generated `Induction` protocol declares `match`, `fold`, and `accept`, and refines the `operations:` protocol plus `TypeFamilies.InductiveElement`. `fold`/`accept` are requirements reachable on the element protocol (via `Induction`), not merely default extensions.
-- `KeyPathOperations` / `CasePathOperations` operations protocols exist, carry the observable requirements (`keyPath`, `componentKeyPaths`, `match`; plus `preview`/`review`/`isEqual` for case paths), and are decorated `@BorrowedWitness`.
+- `KeyPathOperations` / `CasePathOperations` operations protocols exist, carry the observable requirements (`keyPath`, `components: Components` where `Components: HopSequence`, `match`; plus `preview`/`review`/`isEqual` for case paths), and are decorated `@BorrowedWitness`.
 - `enum InductiveKeyPath.Match { case leaf; case branch }` and `enum InductiveCasePath.Match { case leaf; case branch }` — parameter-free, no associated values.
 - Borrowed witnesses: `@BorrowedWitness` on each operations protocol generates `Borrowed<ProtocolName>` and `MutableBorrowed<ProtocolName>` structs — i.e. `BorrowedKeyPathOperations` / `MutableBorrowedKeyPathOperations` and `BorrowedCasePathOperations` / `MutableBorrowedCasePathOperations` — all `: ~Copyable, ~Escapable`, plus `withBorrowedWitness` / `withMutableBorrowedWitness` entry points that the family inherits. (There is no type named `BorrowedInductiveKeyPathElement`; the borrowed struct is named after the operations protocol.)
 - `@GADT` declared as `GADT<Namespace>(namespace:operations:witness:)` (with `witness: GADTWitness = .none` default) in both `Sources/InductiveKeyPath/Macros.swift` and `Sources/InductiveCasePath/Macros.swift`.
@@ -69,13 +69,14 @@ zero-value Void) produce correct output.
 For `@Prism(casePath:)` on a struct: confirm a single `extension S: DependentTypes` with
 `static let value = InductiveCasePath.Leaf(...)`.
 
-## 3. `componentKeyPaths` Alignment with P1–P8 / Q1–Q8
+## 3. `components` / `HopSequence` Alignment with P1–P8 / Q1–Q8
 
 InductiveKeyPath: P1 (composition — `branch.keyPath == step.appending(path: tail.keyPath)`),
 P3 (component count: leaf → 1, N-hop branch → N), P4 (extensional `~=`: same component
 sequence → equal hashValue). InductiveCasePath: Q2 (leaf → 1, two-hop branch → 2), Q3
-(decomposition: leaf → `[name]`, branch → `[name] + tail.componentKeyPaths`), Q4 (same
-component sequence ↔ `~=`-equal).
+(decomposition: `tail.components` via `HopSequence` and `isPrefixOf` — `componentKeyPaths: [String]`
+was removed in InductiveTraversal Phase 3 and replaced by `var components: Components` on both
+`KeyPathOperations` and `CasePathOperations`), Q4 (same component sequence ↔ `~=`-equal).
 
 ## 4. Operator and Classification Surface
 
