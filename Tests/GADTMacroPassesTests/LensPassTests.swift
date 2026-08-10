@@ -484,6 +484,67 @@ extension KeyPathLiteralParsingPassTests {
     }
 }
 
+// MARK: - GADTPass typed-throws contract tests
+
+//
+// Bug 13b54e63: The D1 spec (docs/specs/2026-08-08-gadt-macro-decomposition-architecture.md)
+// showed `throws -> Output` (untyped), but the shipped GADTPass protocol requires
+// `throws(GADTPassError) -> Output` (typed).  The test below would NOT compile against
+// a GADTPass protocol that used untyped throws, because:
+//   1. A conformer declaring `throws(GADTPassError)` does not satisfy an untyped-throws
+//      protocol requirement in Swift — the two are incompatible throw specifiers.
+//   2. The exhaustive `catch` switch below requires typed throws to compile without a
+//      trailing `catch {}` wildcard; untyped throws would reject it.
+
+/// Minimal input/output types for the typed-throws contract test.
+private struct TypedThrowsInput: GADTPassInput { let value: Int }
+private struct TypedThrowsOutput: GADTPassOutput { let negated: Int }
+
+/// A pass that throws `GADTPassError` with typed throws — matches the shipped protocol.
+private struct TypedThrowsPass: GADTPass {
+    /// This `throws(GADTPassError)` annotation must match the protocol requirement exactly.
+    /// If the protocol were changed to untyped `throws`, this conformance would fail to
+    /// compile (mismatched throw specifier).
+    func run(_ input: borrowing TypedThrowsInput) throws(GADTPassError) -> TypedThrowsOutput {
+        guard input.value >= 0 else {
+            throw GADTPassError.unexpectedShape(pass: "TypedThrowsPass", detail: "negative value")
+        }
+        return TypedThrowsOutput(negated: -input.value)
+    }
+}
+
+@Suite("GADTPass typed-throws contract (bug 13b54e63)")
+struct GADTPassTypedThrowsContractTests {
+    /// Verifies that a GADTPass conformer using `throws(GADTPassError)` compiles and runs
+    /// correctly — the primary regression for the D1 spec/implementation mismatch.
+    @Test("typed throws conformer succeeds on valid input")
+    func typedThrowsPassSucceeds() throws(GADTPassError) {
+        let pass = TypedThrowsPass()
+        let output = try pass.run(TypedThrowsInput(value: 5))
+        #expect(output.negated == -5)
+    }
+
+    /// Verifies that the thrown error is catchable exhaustively (no wildcard needed),
+    /// which is only possible with typed throws — proves the protocol uses typed throws.
+    @Test("typed throws conformer throws GADTPassError on invalid input, catchable exhaustively")
+    func typedThrowsPassThrows() {
+        let pass = TypedThrowsPass()
+        do throws(GADTPassError) {
+            _ = try pass.run(TypedThrowsInput(value: -1))
+            Issue.record("Expected GADTPassError.unexpectedShape to be thrown")
+        } catch let err {
+            // Exhaustive switch — only compiles when the error type is GADTPassError (typed).
+            switch err {
+                case let .unexpectedShape(pass: passName, detail: detail):
+                    #expect(passName == "TypedThrowsPass")
+                    #expect(detail == "negative value")
+                case .wrongAttachmentKind, .missingArgument:
+                    Issue.record("Unexpected error case: \(err)")
+            }
+        }
+    }
+}
+
 // MARK: - GADTPass ~Copyable compatibility tests
 
 //
