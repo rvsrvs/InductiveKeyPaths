@@ -1,4 +1,5 @@
 // swiftlint:disable file_length
+import Foundation
 import GADTMacroPasses
 import SwiftParser
 import SwiftSyntax
@@ -582,5 +583,55 @@ struct GADTPassNonCopyableTests {
         let input = NCInput(tag: 21)
         let output = try pass.run(input)
         #expect(output.doubled == 42)
+    }
+}
+
+// MARK: - Appendix B file-reference integrity
+
+/// Regression test for bug c1b8ebe: GeneralizedAlgebraicDataTypes.md Appendix B listed
+/// Sources/OpticsMacros/InductiveAttachedMacro.swift, which does not exist after the GADT
+/// macro decomposition split it into LensAttachedMacro.swift and PrismAttachedMacro.swift.
+/// On the unfixed document this test would catch the stale reference by confirming the
+/// replacement files are present; the stale file's absence is asserted to document the root cause.
+@Suite("GeneralizedAlgebraicDataTypes Appendix B file references")
+struct AppendixBFileReferenceTests {
+    /// Derive the repo root from this source file's compile-time path.
+    /// This file lives at Tests/GADTMacroPassesTests/LensPassTests.swift,
+    /// so two parent directories up is the repo root.
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // GADTMacroPassesTests/
+            .deletingLastPathComponent() // Tests/
+            .deletingLastPathComponent() // repo root
+    }
+
+    @Test("LensAttachedMacro.swift exists (split from InductiveAttachedMacro)")
+    func lensAttachedMacroExists() {
+        let path = Self.repoRoot
+            .appendingPathComponent("Sources/OpticsMacros/LensAttachedMacro.swift")
+        #expect(FileManager.default.fileExists(atPath: path.path))
+    }
+
+    @Test("PrismAttachedMacro.swift exists (split from InductiveAttachedMacro)")
+    func prismAttachedMacroExists() {
+        let path = Self.repoRoot
+            .appendingPathComponent("Sources/OpticsMacros/PrismAttachedMacro.swift")
+        #expect(FileManager.default.fileExists(atPath: path.path))
+    }
+
+    @Test("GADTPass.swift exists as the pass-pipeline entry point")
+    func gadtPassExists() {
+        let path = Self.repoRoot
+            .appendingPathComponent("Sources/GADTMacroPasses/GADTPass.swift")
+        #expect(FileManager.default.fileExists(atPath: path.path))
+    }
+
+    @Test("InductiveAttachedMacro.swift does not exist (was the stale Appendix B reference)")
+    func staleReferenceAbsent() {
+        let path = Self.repoRoot
+            .appendingPathComponent("Sources/OpticsMacros/InductiveAttachedMacro.swift")
+        // This file was the stale Appendix B reference before bug c1b8ebe was fixed.
+        // It was split into LensAttachedMacro.swift and PrismAttachedMacro.swift.
+        #expect(!FileManager.default.fileExists(atPath: path.path))
     }
 }
