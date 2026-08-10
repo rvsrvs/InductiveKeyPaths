@@ -13,6 +13,7 @@
 set -euo pipefail
 
 SINCE_MINUTES=90
+SINCE_MINUTES_EXPLICIT=false
 SHOW_SIDECHAINS=false
 TOP_N=10
 VERBOSE=false
@@ -22,6 +23,7 @@ while [[ $# -gt 0 ]]; do
 	case "$1" in
 	--since-minutes)
 		SINCE_MINUTES="$2"
+		SINCE_MINUTES_EXPLICIT=true
 		shift 2
 		;;
 	--sidechains)
@@ -92,7 +94,6 @@ _extract_verdict_pairs() {
 
 # ── Run main session analysis ────────────────────────────────────────────────
 echo "=== SESSION SUBAGENT AUDIT ==="
-echo "Since-minutes : $SINCE_MINUTES"
 echo "Show sidechains: $SHOW_SIDECHAINS"
 echo "Top N         : $TOP_N"
 echo ""
@@ -142,6 +143,33 @@ MAIN_TRANSCRIPT_FULL=$(_find_full_path "$MAIN_TRANSCRIPT_REL")
 if [[ -n "$MAIN_TRANSCRIPT_FULL" && -f "$MAIN_TRANSCRIPT_FULL" ]]; then
 	PROJECT_DIR=$(dirname "$MAIN_TRANSCRIPT_FULL")
 fi
+
+# ── Derive window from session start timestamp if not explicitly supplied ─────
+# Bug 7225775c: the 90-minute default is a guess; long plan-implement runs may
+# exceed it and silently miss subagent sessions. When --since-minutes was not
+# provided, extract the first .timestamp from the main transcript, compute
+# elapsed minutes to now (rounding up), and override SINCE_MINUTES.
+if [[ "$SINCE_MINUTES_EXPLICIT" == "false" && -n "$MAIN_TRANSCRIPT_FULL" && -f "$MAIN_TRANSCRIPT_FULL" ]]; then
+	first_ts=$(jq -r 'select(.timestamp != null) | .timestamp' "$MAIN_TRANSCRIPT_FULL" 2>/dev/null | head -1)
+	if [[ -n "$first_ts" ]]; then
+		# Convert ISO-8601 timestamp to epoch seconds (macOS date -j -f)
+		first_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%S" "${first_ts%%.*}" "+%s" 2>/dev/null || echo "")
+		if [[ -n "$first_epoch" ]]; then
+			NOW_EPOCH=$(date +%s)
+			elapsed_secs=$(( NOW_EPOCH - first_epoch ))
+			# Round up to nearest minute, add 1-minute buffer
+			derived_minutes=$(( (elapsed_secs + 59) / 60 + 1 ))
+			SINCE_MINUTES=$derived_minutes
+		fi
+	fi
+fi
+
+if [[ "$SINCE_MINUTES_EXPLICIT" == "true" ]]; then
+	echo "Since-minutes : $SINCE_MINUTES (explicit)"
+else
+	echo "Since-minutes : $SINCE_MINUTES (derived from session start)"
+fi
+echo ""
 
 if [[ "$VERBOSE" == "true" ]]; then
 	echo ""
