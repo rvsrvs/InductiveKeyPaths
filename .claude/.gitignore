@@ -2,6 +2,3 @@
 # Canonical store is git-bug priority:P* labels; this file is advisory only.
 triage-cache.jsonl
 triage-cache.lock
-
-# flock advisory lock for serialising git-bug store mutations.
-git-bug.lock
