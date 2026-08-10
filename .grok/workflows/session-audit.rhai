@@ -52,7 +52,7 @@ let context_growth_flag =
 phase("Gather");
 
 let ctx_result = agent(
-    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/scripts/session-context-growth.sh\"",
+    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/scripts/session-context-growth.sh\" " + context_growth_flag,
     #{ label: "context-growth", output_schema: gather_schema }
 );
 
