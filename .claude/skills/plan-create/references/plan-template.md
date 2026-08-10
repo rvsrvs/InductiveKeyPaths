@@ -55,14 +55,15 @@
 
 ## Phases at a Glance
 
-| # | Title | Delivers |
-|---|---|---|
-| 0 | Housekeeping | <!-- if needed; omit row if no Phase 0 --> |
-| 1 | <!-- title --> | <!-- one-line --> |
-| 2 | <!-- title --> | <!-- one-line --> |
-| … | | |
-| N-1 | Exports, Docs, CHANGELOG | Public API, DocC, Vision.md corrections, skills, CHANGELOG |
-| N | Commit & Tag | Plan commit; release kind recorded; **version tag at land** |
+<!-- Generator-managed: plan-project.sh regenerates this table from the git-bug store. -->
+
+| Phase | Status |
+|---|---|
+| housekeeping | [ ] not-started |
+| phase-1 | [ ] not-started |
+| phase-2 | [ ] not-started |
+| exports-docs-changelog | [ ] not-started |
+| commit-and-tag | [ ] not-started |
 
 ---
 

@@ -309,6 +309,20 @@ build_fixture_dag() {
     [[ "$out" != *"Hybrid INDEX ledger"* ]]
 }
 
+# =========================================================================
+# Phases-at-a-Glance header schema — two-column, not three-column (ac7ad88e)
+# =========================================================================
+
+@test "plan projection uses two-column glance header '| Phase | Status |'" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    md="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    [[ "$md" == *"| Phase | Status |"* ]]
+    [[ "$md" != *"| # | Title | Delivers |"* ]]
+}
+
 @test "index_sort_key: date primary, landed semver secondary, pending last" {
     # plan-project.sh is sourceable (main only runs when executed).
     # shellcheck disable=SC1091
