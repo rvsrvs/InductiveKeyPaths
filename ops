@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786375604,"nonce":"F61V82CjOTONyzuVbUj4RH41opE=","status":2}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":5,"timestamp":1786377929,"nonce":"DDvuk4+3A4lOdFkWXQCQ+ORLu+M=","added":["27e18543a46a1ca66786e32e0157840a8e98ac863df9a1a6a58d68e783f6b387verified: 2026-08-10-actionable-bug-filing present in plan store","landed:0.4.19"],"removed":null}]}
