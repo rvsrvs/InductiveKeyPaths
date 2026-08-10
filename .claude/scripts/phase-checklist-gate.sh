@@ -20,7 +20,7 @@ set -euo pipefail
 # "[~]" and "[!]" are treated as complete and never trigger a FAIL.
 #
 # Args:
-#   $1 — plan-file-path  (e.g. plans/2026-08-09-example.md)
+#   $1 — plan-file-path  (e.g. /path/to/repo/plans/2026-08-09-example.md; absolute path required)
 #   $2 — phase-id        (e.g. 1  or  phase-2  or  1.2)
 #
 # Exit codes:
