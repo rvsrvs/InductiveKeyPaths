@@ -62,10 +62,15 @@ State the identified archetype before proceeding.
 
 ## Step 2 — Archive per platform/SDK
 
-For each requested platform, invoke the `BuildProject` MCP tool with the `xcodebuild archive`
-action. Do **not** invoke raw `xcodebuild` directly — it is blocked by `block-raw-build.sh`.
+**Build-tool selection (degrade gracefully).** If a `BuildProject` MCP tool is available in the
+current session, use it for every archive/create step below — some repos gate raw `xcodebuild`
+behind a `block-raw-build.sh` hook, and `BuildProject` is the sanctioned path there. If
+`BuildProject` is **not** available (the portable default — this pack assumes no project-local
+infra), run the equivalent **`xcodebuild`** commands directly. The parameters are identical; only
+the invocation differs.
 
-Archive command parameters passed to `BuildProject`:
+For each requested platform, run the `xcodebuild archive` action (via `BuildProject` if present,
+else `xcodebuild` directly) with:
 
 ```text
 action: xcodebuild archive
@@ -92,7 +97,8 @@ requested platforms. The compiler plugin is host-only; see the Known Gap section
 
 ## Step 3 — Assemble XCFramework
 
-After all per-platform archives complete, invoke `BuildProject` MCP with:
+After all per-platform archives complete, run the `-create-xcframework` action (via
+`BuildProject` MCP if present, else `xcodebuild` directly — see Step 2's build-tool note):
 
 ```text
 action: xcodebuild -create-xcframework

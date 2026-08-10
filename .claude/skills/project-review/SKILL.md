@@ -134,20 +134,39 @@ a known archetype (detectable by naming convention).
 
 Run these four checks when the track is App / Tuist (or the `App/` layer in Hybrid):
 
-### A1 — Packages/ members not all referenced in Project.swift
+> **Colocated-package wiring — the mechanism these checks enforce (verified Tuist 4.203).**
+> A colocated package (`Packages/<N>/`) is wired in **`Project.swift`**, two places:
+> (1) top-level `packages:` array → `.local(path: "Packages/<N>")`, and (2) a target's
+> `dependencies:` → `.package(product: "<N>")`. Local packages are **not** listed in
+> `Tuist/Package.swift`, and `.project(target:path:)` is **never** used for an SPM package.
+> Only *remote* deps live in `Tuist/Package.swift` (`.package(url:, from:)` + `.external(name:)`).
+> See `../project-create/references/tuist-project-swift-dsl.md` → "Dependency mechanisms".
 
-Check that every immediate subdirectory under `Packages/` that contains a `Package.swift`
-is referenced as a local dependency in `Project.swift`.
+### A1 — Packages/ member not wired into Project.swift
 
-- **Missing reference:** error — the colocated package is present but silently unused.
+For every immediate subdirectory under `Packages/` that contains a `Package.swift`, check that
+`Project.swift`:
 
-### A2 — Colocated package declared as external
+- declares it in the top-level `packages:` array as `.local(path: "Packages/<N>")`, **and**
+- references its product from some target via `.package(product: "<N>")`.
 
-Check that `Tuist/Package.swift` does not list a `.package(path:)` entry pointing to a
-`Packages/` subdirectory. Colocated packages must be referenced from `Project.swift` as
-local dependencies, not declared as external packages.
+- **Missing `.local(path:)` declaration, or declared but never referenced by any target:**
+  error — the colocated package is present but silently unbuilt/unused, or (if only half-wired)
+  `tuist generate` will fail.
 
-- **Violation:** error — creates a duplicate resolution path and can cause build conflicts.
+### A2 — Colocated package wired with a broken mechanism
+
+Flag either of these (both fail on Tuist 4.203):
+
+- A `Packages/<N>` referenced via `.project(target: "<N>", path: "Packages/<N>")` in
+  `Project.swift` — fails `tuist generate` with `Project.swift not found at path .../Packages/<N>`
+  (that API is for Tuist sub-projects, not SPM packages).
+- A `Packages/<N>` declared in `Tuist/Package.swift` as `.package(path:)` — fails `tuist install`
+  with `failed to load the manifest for the local package …: no Package.swift in <repo-root>`.
+  Colocated packages belong in `Project.swift`'s `packages:` via `.local(path:)`, never in
+  `Tuist/Package.swift`.
+
+- **Either violation:** error — the project will not generate/install as wired.
 
 ### A3 — Test scheme absent
 
@@ -158,15 +177,22 @@ Check that `Project.swift` declares at least one scheme that includes the app's 
 
 ### A4 — Generated files committed
 
-Check the working tree (and `.gitignore`) for committed generated artifacts:
+Check the working tree (and `.gitignore`) for committed generated artifacts (paths verified
+against Tuist 4.203 output):
 
 - `*.xcodeproj` directories
 - `*.xcworkspace` directories
-- `.tuist-build/` directory
+- `Derived/` directory (emitted by `tuist generate`)
+- `Tuist/.build/` directory (emitted by `tuist install`)
 - `.build/` directory (if not in `.gitignore`)
 
-Run `git ls-files | grep -E '\.xcodeproj|\.xcworkspace'` to detect committed generated
-files.
+Run `git ls-files | grep -E '\.xcodeproj|\.xcworkspace|(^|/)Derived/'` to detect committed
+generated files (only meaningful inside a git repo — skip if `git rev-parse` fails).
+
+Also flag a deprecated **`Tuist/Config.swift`** (B2): on Tuist 4.203 it still generates but
+emits a rename warning; recommend migrating to `Tuist.swift` at the repo root.
+
+- **Deprecated `Tuist/Config.swift` present:** warning (default) / error (`--strict`).
 
 - **Committed generated file:** error — generated artifacts must never be committed; the
   `.xcworkspace` is the ephemeral product of `tuist generate`.
@@ -194,23 +220,31 @@ Collect all findings into a structured report:
 If `--strict` was passed, report the flag and state that folder-structure deviations (P5,
 P6, P7, A3) have been promoted to errors.
 
-## Step 6 — Optional delegation
+## Step 6 — Optional delegation (degrade gracefully)
 
-At explicit user request only (not by default):
+At explicit user request only (not by default). These delegations target **project-local**
+infrastructure that may be absent — this pack is portable and must not assume it exists. Probe
+first; if the target is missing, **skip silently** (or note it) rather than erroring:
 
-- **`package-standards-review`** — deeper code quality audit beyond manifest hygiene.
-  Invoke as `/package-standards-review --low` for a quick sweep or `--full` for a
-  comprehensive review.
-- **`swift-project-rules` AST lint** — static analysis of Swift source files.
-  Run under `--strict` when requested:
+- **`package-standards-review`** — deeper code quality audit beyond manifest hygiene. Only if a
+  skill by that name is available in the current session. Invoke as
+  `/package-standards-review --low` (quick) or `--full` (comprehensive).
+- **`swift-project-rules` AST lint** — static analysis of Swift source files. Only if the tool
+  exists in the current repo. Guard before running:
 
 ```bash
-swift run --package-path "$(git rev-parse --show-toplevel)/.claude/skills/swift-project-rules/SwiftProjectRules" \
-  SwiftProjectRules <path/to/source/file.swift>
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || root=""
+rules="$root/.claude/skills/swift-project-rules/SwiftProjectRules"
+if [[ -n "$root" && -d "$rules" ]]; then
+  swift run --package-path "$rules" SwiftProjectRules <path/to/source/file.swift>
+else
+  echo "swift-project-rules not present in this repo — skipping AST lint."
+fi
 ```
 
-Do **not** invoke these automatically. Suggest them in the findings report when
-manifest or folder-structure issues indicate potential code quality concerns.
+Do **not** invoke these automatically. Suggest them in the findings report when manifest or
+folder-structure issues indicate potential code quality concerns, and note when a delegation
+was skipped because its infrastructure was unavailable.
 
 ## Scope boundary
 
