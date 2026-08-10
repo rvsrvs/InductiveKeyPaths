@@ -3,9 +3,10 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "issue-fix-sweep",
-    description: 'Parse and sort a pre-fetched bug list from args.bugsRaw (raw stdout of plan-bug-enumerate.sh --kind bug). Returns { bugs, totalCount } sorted P0→P3. The calling skill runs the enumeration script via Bash tool and passes stdout here so no agent is needed just to copy script output. Optional args.priority limits to one tier.',
+    description: 'Enumerate open kind:bug entries, sort P0→P3, and process each via the issue-fix sub-workflow — logging each result immediately. Already-closed bugs disappear from enumeration, so re-invoking naturally resumes from the first still-open bug. Optional args.priority limits to one tier.',
     phases: [
-        #{ title: "Parse", detail: "parse pre-fetched TSV from args.bugsRaw; split by priority; sort P0→P3; apply optional priority filter; return list" },
+        #{ title: "Enumerate", detail: "run plan-bug-enumerate.sh; extract id+priority via awk; sort P0→P3; apply optional priority filter" },
+        #{ title: "Fix",       detail: "for each bug call workflow(issue-fix); log result immediately; accumulate counts" },
     ],
 };
 
