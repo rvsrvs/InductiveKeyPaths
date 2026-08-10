@@ -86,6 +86,41 @@ labels_of() {
     [ "$status" -eq 1 ]
 }
 
+# Regression for bug abddea4b: the plan's "Unchanged behaviors" section listed
+# cmd_close, cmd_phase_update, and cmd_comment as public subcommands — they are
+# internal helpers and must NOT be accepted by the dispatch table.
+@test "internal helper names are not valid public subcommands" {
+    # Before the fix these would have exited 1 with "unknown subcommand" already,
+    # but the bug was that plan documentation claimed otherwise; this test locks
+    # the dispatch contract so a future refactor cannot accidentally expose them.
+    run "$BREW_BASH" "$SCRIPT" cmd_close
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"unknown subcommand"* ]]
+
+    run "$BREW_BASH" "$SCRIPT" cmd_phase_update
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"unknown subcommand"* ]]
+
+    run "$BREW_BASH" "$SCRIPT" cmd_comment
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"unknown subcommand"* ]]
+}
+
+@test "all documented public subcommands are present in the dispatch table" {
+    # Verify that each public subcommand listed in the API comment block actually
+    # appears in the dispatch (exits with usage/arg error, not "unknown subcommand").
+    for sub in new phase-add phase-status land finish-land import; do
+        run "$BREW_BASH" "$SCRIPT" "$sub"
+        # A missing subcommand would say "unknown subcommand"; a present one that
+        # receives no args exits 1 with an argument error — both exit 1, so
+        # distinguish by the absence of "unknown subcommand" in the output.
+        [[ "$output" != *"unknown subcommand"* ]] || {
+            echo "subcommand '$sub' missing from dispatch table" >&2
+            return 1
+        }
+    done
+}
+
 @test "new requires --slug/--title/--release" {
     run "$BREW_BASH" "$SCRIPT" new --title t --release patch
     [ "$status" -eq 1 ]
