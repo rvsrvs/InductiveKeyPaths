@@ -265,6 +265,106 @@ if ! grep -qF 'traceability, pre-landed' "$PR"; then
 fi
 echo "ok: 'prelanded' dimension present in DIMENSIONS; meta counts updated to six (38b2179d)"
 
+IS="$REPO/.claude/workflows/issue-fix-sweep.js"
+
+echo "== issue-fix-sweep.js structural contracts =="
+
+# Contract A: parsePriority must split on /[\s,]+/ (comma-aware).
+# Before PR #210 the split used /\s+/ — silently found zero tagged bugs on every
+# real run because git-bug label columns are comma-separated ("kind:bug,priority:P2").
+if ! grep -qF "split(/[\\s,]+/)" "$IS"; then
+	echo "FAIL: issue-fix-sweep.js parsePriority() does not split on /[\\s,]+/ — comma-separated labels will not be parsed and all bugs will appear untagged (PR #210 regression)" >&2
+	exit 1
+fi
+echo "ok: parsePriority() splits on /[\\s,]+/ — comma-separated labels handled correctly"
+
+# Contract B: every return path must carry a 'bugs' key (not the old 'report'/'results' shape).
+# The calling skill reads result.bugs to drive its loop; if any return regresses to the
+# old shape the skill silently gets undefined and the sweep appears to complete with 0 fixes.
+total_returns="$(grep -c "return {" "$IS" || true)"
+bugs_returns="$(grep -c "bugs:" "$IS" || true)"
+if [[ "$bugs_returns" -lt "$total_returns" ]]; then
+	echo "FAIL: issue-fix-sweep.js has $total_returns return object(s) but only $bugs_returns 'bugs:' field(s) — all return paths must carry a 'bugs' array for the skill to consume" >&2
+	exit 1
+fi
+if grep -qE "^[[:space:]]+report:" "$IS"; then
+	echo "FAIL: issue-fix-sweep.js still has a 'report:' key in a return — this is the pre-PR#210 shape; the skill reads 'bugs:' not 'report:'" >&2
+	exit 1
+fi
+echo "ok: all return paths carry 'bugs:' key; legacy 'report:' key absent"
+
+# Contract C: priority filter must read args.priority (not a hard-coded tier).
+# The filter enables parallel sweeps across worktrees; if it regresses to absent or
+# reads a different field, worktrees will process each other's bugs.
+if ! grep -qF "args.priority" "$IS"; then
+	echo "FAIL: issue-fix-sweep.js does not read args.priority — the priority-filter path that enables per-worktree parallel sweeps is absent" >&2
+	exit 1
+fi
+echo "ok: args.priority filter path present"
+
+# Contract D: enumerate agent must invoke plan-bug-enumerate.sh with --kind bug.
+# Without '--kind bug' the script returns all git-bug entries including kind:plan
+# records, polluting the sweep with non-actionable entries.
+if ! grep -qF "plan-bug-enumerate.sh" "$IS"; then
+	echo "FAIL: issue-fix-sweep.js enumerate agent does not invoke plan-bug-enumerate.sh — enumeration will break" >&2
+	exit 1
+fi
+if ! grep -qF -- "--kind bug" "$IS"; then
+	echo "FAIL: issue-fix-sweep.js does not pass '--kind bug' to plan-bug-enumerate.sh — kind:plan entries will pollute the sweep" >&2
+	exit 1
+fi
+echo "ok: enumerate agent invokes plan-bug-enumerate.sh --kind bug"
+
+IF="$REPO/.claude/workflows/issue-fix.js"
+
+echo "== issue-fix.js structural contracts =="
+
+# Contract A: args.bugId entry guard must be present.
+# Without this guard the workflow continues with bugId=undefined, filing commits
+# and git-bug mutations under a broken ID. The guard must log an error and return
+# a structured { action: 'error', success: false } so the sweep can distinguish it
+# from a real fix outcome.
+if ! grep -qF "args && args.bugId" "$IF"; then
+	echo "FAIL: issue-fix.js does not guard on 'args && args.bugId' — workflow will run with undefined bugId if caller omits it" >&2
+	exit 1
+fi
+if ! grep -qF "action: 'error'" "$IF"; then
+	echo "FAIL: issue-fix.js has no 'action: error' return — missing-bugId path must return a structured error the sweep can detect" >&2
+	exit 1
+fi
+echo "ok: args.bugId entry guard present with action:'error' return"
+
+# Contract B: every return path carries bugId.
+# issue-fix-sweep reads result.bugId to correlate results and result.success to
+# decide whether to proceed. A return missing these fields silently breaks sweep
+# reporting.
+total_returns="$(grep -cE "^\s*return \{" "$IF" || true)"
+bugid_returns="$(grep -cE "^\s*return \{ bugId" "$IF" || true)"
+if [[ "$bugid_returns" -ne "$total_returns" ]]; then
+	echo "FAIL: issue-fix.js has $total_returns return(s) but only $bugid_returns carry 'bugId' — all return paths must include bugId" >&2
+	exit 1
+fi
+echo "ok: all $total_returns return paths carry bugId"
+
+# Contract C: fixSucceeded requires buildPassed AND testsPassed AND committed.
+# Requiring all three prevents a partial success (build passes but tests fail,
+# or tests pass but commit failed) from being recorded as a closed bug.
+if ! grep -qF "verify.buildPassed && verify.testsPassed && verify.committed" "$IF"; then
+	echo "FAIL: issue-fix.js fixSucceeded does not require all three of buildPassed && testsPassed && committed — a partial success could close a bug prematurely" >&2
+	exit 1
+fi
+echo "ok: fixSucceeded gates on buildPassed && testsPassed && committed"
+
+# Contract D: '--close' appears exactly twice — once for the close-stale/notapplicable
+# path and once for the fix-succeeded path. Failed-impl and failed-verify paths must
+# only comment, never close. A third '--close' would mean a failed path is closing bugs.
+close_count="$(grep -c -- "'  --close" "$IF" || true)"
+if [[ "$close_count" -ne 2 ]]; then
+	echo "FAIL: issue-fix.js contains $close_count '--close' call(s); expected exactly 2 (close-stale/notapplicable + fix-succeeded). Failed paths must not close bugs." >&2
+	exit 1
+fi
+echo "ok: '--close' appears exactly 2 times — only on success paths, never on failed paths"
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path
