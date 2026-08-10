@@ -1,7 +1,7 @@
 # InductiveTraversal
 
 > **Release:** patch
-> **Landed:** 0.4.16
+> **Landed:** 0.4.17
 >
 > Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
 > Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
