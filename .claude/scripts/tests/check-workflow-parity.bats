@@ -130,3 +130,32 @@ write_rhai() {
 
     [ "$status" -eq 0 ]
 }
+
+# Regression test for bug b7b1482905: session-audit Rhai description leaked the
+# whenToUse text instead of the short summary, causing parity exit 1.
+# Before fix: Rhai description was "When a session is winding down..." (the
+# whenToUse sentence). After fix: Rhai description matches the JS summary.
+@test "description must be the summary not the whenToUse sentence (b7b1482905)" {
+    local WHEN_TO_USE="When a session is winding down and you want to surface missed skill invocations."
+    local SUMMARY="Parallel session-signal gather, then synthesis into prioritized gap findings."
+
+    # Both JS and Rhai use the short SUMMARY — this is the fixed state; must exit 0.
+    write_js   "session-audit" "$SUMMARY"   "Gather" "Analyze"
+    write_rhai "session-audit" "$SUMMARY"   "Gather" "Analyze"
+
+    run env CHECK_WF_JS_DIR="$JS_DIR" CHECK_WF_RHAI_DIR="$RHAI_DIR" \
+        "$BREW_BASH" "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+
+    # Verify the bug scenario (Rhai used WHEN_TO_USE instead of SUMMARY) exits 1.
+    rm -f "$JS_DIR/session-audit.js" "$RHAI_DIR/session-audit.rhai"
+    write_js   "session-audit" "$SUMMARY"   "Gather" "Analyze"
+    write_rhai "session-audit" "$WHEN_TO_USE" "Gather" "Analyze"
+
+    run env CHECK_WF_JS_DIR="$JS_DIR" CHECK_WF_RHAI_DIR="$RHAI_DIR" \
+        "$BREW_BASH" "$SCRIPT"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"meta.description mismatch"* ]]
+}
