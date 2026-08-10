@@ -100,6 +100,38 @@ Workflow({
 
 ---
 
+## Actionability Compliance
+
+After priority labeling, the workflow runs a **compliance sweep** over all enumerated open bugs.
+A bug is compliant when all three fields are present:
+
+| Field | Check |
+|---|---|
+| `Owner:` | Bug body contains a line matching `/^Owner:/m` |
+| `Resolution:` | Bug body contains a line matching `/^Resolution:/m` |
+| `horizon:*` | Bug carries at least one `horizon:<value>` label |
+
+Non-compliant bugs that do not already carry `needs-actionability` are flagged by adding the
+`needs-actionability` label (via `git bug bug label new`, under the store lock). The sweep is
+idempotent — bugs already carrying `needs-actionability` are skipped.
+
+When one or more bugs are flagged, the triage report includes an **Actionability Compliance**
+section:
+
+```text
+Actionability Compliance: N bugs flagged `needs-actionability` (missing Owner/Resolution/Horizon).
+These are NOT auto-closed. Run /issue-review on each to add fields or close manually.
+```
+
+If zero bugs are flagged, this section is omitted from the report.
+
+> **Note:** `needs-actionability` flagging is retroactive — it applies to all open bugs,
+> including those filed before the actionability gate was introduced. Flagged bugs are never
+> auto-closed; a human must run `/issue-review` to supply the missing fields or close
+> the bug manually.
+
+---
+
 ## Related Skills
 
 - `/issue-create` — create a new `kind:bug` or `kind:plan` entry

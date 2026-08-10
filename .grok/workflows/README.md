@@ -50,7 +50,7 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 ### plan-review
 
 `status`: `COMPLETE` | `DISCOVER_ERROR`  
-On complete: `verdict`, `findings[]` (`priority`, `item`, `location`), `designConcerns[]` (`item`, `rationale`), `plan`, `planFile`
+On complete: `verdict`, `findings[]` (`priority`, `item`, `location`), `designConcerns[]` (`item`, `rationale`, `owner`, `resolutionPath`, `deferHorizon`), `plan`, `planFile`
 
 ### plan-implement
 

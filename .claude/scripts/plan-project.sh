@@ -214,22 +214,26 @@ state_marker() {
     esac
 }
 
-# plan_preamble_body <<<json — the plan-bug's create-message (first comment that
-# is NOT a phase-node header). Import stores the authoring preamble here
-# (Overview, Decision Log, …). Empty when absent (legacy bugs with only a
-# provenance one-liner still project that one-liner).
+# plan_preamble_body <<<json — the plan-bug's preamble content (the LAST comment
+# that is NOT a phase-node header). Import stores the authoring preamble in the
+# create-message; a later non-phase comment (appended via `git bug bug comment new`)
+# supersedes it, enabling preamble corrections without deleting and reimporting the
+# bug (git-bug's CreateOperation body is append-only in practice).
+# Empty when absent (legacy bugs with only a provenance one-liner still project it).
 plan_preamble_body() {
-    local json body
+    local json body last_preamble
     json="$(cat)"
+    last_preamble=""
     while IFS= read -r -d '' body; do
         [[ -n "$body" ]] || continue
         # A valid node header means this comment is a phase — skip.
         if /opt/homebrew/bin/bash "$LABELS" parse-header --node "$body" >/dev/null 2>&1; then
             continue
         fi
-        printf '%s' "$body"
-        return 0
+        # Track the last non-phase comment; a later append supersedes the create-message.
+        last_preamble="$body"
     done < <(printf '%s' "$json" | emit_bodies)
+    printf '%s' "$last_preamble"
 }
 
 # sync_checklist_markers <body> <state> — rewrite every checklist bullet in

@@ -1,5 +1,182 @@
 # Changelog
 
+## [Plan 2026-08-10-actionable-bug-filing — Phase 8] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Finalise documentation, verify Vision.md for stale references, run context-review, and record CHANGELOG entries for all phases.
+
+### Changed
+
+- `plans/2026-08-10-actionable-bug-filing.md` — Phase 8 checklist marked `[x]`.
+- `CHANGELOG.md` — this Phase 8 entry added.
+
+### Build
+
+- Clean build ✓ — documentation-only phase; no Swift or `Package.swift` changes; Vision.md has no stale references (process-only plan; no Swift API additions or removals); context-review verdict: minor drift only (learnings.md 51 lines, 11 over 40-line target — no Must-fix items); swiftformat zero reformats; swiftlint zero violations; code-review no violations.
+
+---
+
+## [Plan 2026-08-10-actionable-bug-filing — Phase 7] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Add a compliance sweep to `issue-triage.js` that flags existing `kind:bug` entries lacking actionability fields with a `needs-actionability` label, and reports them separately.
+
+### Added
+
+- `.claude/workflows/issue-triage.js` — Phase 4.5 "Compliance Sweep": pure JS sweep over all enumerated bugs checking for `Owner:`/`Resolution:` body lines and `horizon:*` label; non-compliant bugs flagged with `needs-actionability` label via `git bug bug label new` under the store lock; idempotent (skips already-flagged bugs).
+- `.claude/workflows/issue-triage.js` — "Actionability Compliance" section appended to the triage report when non-compliant bugs are found; omitted when count is zero.
+- `.claude/workflows/tests/run-tests.sh` — Three static contract checks for the compliance sweep: `issue_triage_compliance_flags_missing_owner`, `issue_triage_compliance_flags_missing_horizon`, `issue_triage_compliance_skips_compliant_bug`.
+
+### Changed
+
+- `.claude/workflows/issue-triage.js` — `meta.phases` updated to include the new `Mode 1 — Compliance Sweep` phase; `Mode 1 — Synthesize` detail updated to mention the compliance section.
+- `.claude/skills/issue-triage/SKILL.md` — "Actionability Compliance" section added documenting `needs-actionability` label, the three-field check, idempotency behaviour, and the compliance report section.
+
+### Build
+
+- Clean build ✓ — pure process plan (no Swift source changes); `BuildProject` zero errors/warnings.
+
+---
+
+## [Plan 2026-08-10-actionable-bug-filing — Phase 6] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Update `session-audit/SKILL.md` and `session-refine/SKILL.md` deferred-work filing sections to require actionability fields.
+
+### Changed
+
+- `.claude/skills/session-audit/SKILL.md` — "Before closing the audit" paragraph expanded into a full block: added `issue-create.sh` invocation template with `--owner`, `--resolution-path`, `--defer-horizon`, `--force-create`; added "Suggested defaults" sentence documenting `owner=maintainer`, `horizon=next-session`.
+- `.claude/skills/session-refine/SKILL.md` — `LANG_GATE` handler row updated to pass `--owner maintainer`, `--resolution-path "Extend language-gate hook: <description>"`, `--defer-horizon next-session` to `/issue-create`.
+
+### Build
+
+- Clean build ✓ — pure process plan (no Swift source changes); `BuildProject` zero errors/warnings.
+
+---
+
+## [Plan 2026-08-10-actionable-bug-filing — Phase 5] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Replace Step 9's raw `git bug bug new` calls in `phase-implement/SKILL.md` with `/issue-create`, and document suggested defaults for the three required fields.
+
+### Changed
+
+- `.claude/skills/phase-implement/SKILL.md` — Step 9 "File deferred findings" rewritten: removed raw `git bug bug new` + `git bug bug label new` blocks; added `issue-create.sh` template with `--owner`, `--resolution-path`, `--defer-horizon`, `--force-create`; added "Suggested defaults" paragraph; updated deferred-bug filing paragraph to use the same template with `--label deferred`.
+
+### Build
+
+- Clean build ✓ — pure process plan (no Swift source changes); `BuildProject` zero errors/warnings.
+
+---
+
+## [Plan 2026-08-10-actionable-bug-filing — Phase 4] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Replace raw `git bug bug new` calls in `code-review`'s out-of-scope filing path with `/issue-create`, require the review agent to supply actionability fields per finding, and apply the same update to `markdown-review`.
+
+### Changed
+
+- `.claude/skills/code-review/SKILL.md` — "Out-of-scope findings" section rewritten: removed raw `git bug bug new` block; added `/issue-create` template with `--owner`, `--resolution-path`, `--defer-horizon`, `--force-create`; added rule that findings with `unknown` actionability are reported inline only, not filed.
+- `.claude/skills/code-review/references/agent-brief.md` — OUT-OF-SCOPE section updated to require five fields per finding (FILE, ISSUE, REASON, OWNER, RESOLUTION, HORIZON); added note that `unknown` OWNER/RESOLUTION/HORIZON entries are informational only, not filed as bugs.
+- `.claude/skills/markdown-review/SKILL.md` — "Out-of-scope findings" section updated to require actionability fields (OWNER, RESOLUTION, HORIZON) per finding before filing via `/issue-create`; same "unknown → report only, don't file" rule applied.
+
+### Build
+
+- Clean build ✓ — pure process plan (no Swift source changes); `markdownlint-cli2` zero issues; `BuildProject` zero errors/warnings.
+
+---
+
+## [Plan 2026-08-10-actionable-bug-filing — Phase 3] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Update `post-review-actions.md` so that every `/issue-create` call for a `designConcern` passes the three required actionability fields from the concern object returned by the workflow.
+
+### Changed
+
+- `.claude/skills/plan-review/references/post-review-actions.md` — added "Design concern bug filing template" subsection to §3 with an explicit `issue-create.sh` invocation template using `--owner`, `--resolution-path`, `--defer-horizon`, and `--force-create`; notes that unresolvable concerns are already promoted to Must-fix by the workflow and never reach this step.
+- `.claude/skills/plan-review/SKILL.md` — updated §On workflow completion `COMPLETE` block to reference the new filing template in `post-review-actions.md` §3 and document that concerns with empty actionability fields are promoted to Must-fix findings (not filed as bugs).
+
+### Build
+
+- Clean build ✓ — pure process plan (no Swift source changes); `markdownlint-cli2` zero issues; `BuildProject` zero errors/warnings.
+
+---
+
+## [Plan 2026-08-10-actionable-bug-filing — Phase 2] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Extend `designConcerns` schema to carry actionability fields and deterministically promote unresolvable concerns to Must-fix findings in the JS workflow layer.
+
+### Added
+
+- `.claude/workflows/tests/run-tests.sh` — two structural contracts: `plan_review_promotes_empty_owner_to_must_fix` and `plan_review_concern_with_full_actionability_passes_through` (Judge — RED commit `0d7123f7`).
+
+### Changed
+
+- `.claude/workflows/plan-review.js` — `SYNTH_SCHEMA.designConcerns` items now require `owner`, `resolutionPath`, `deferHorizon` fields; synthesis agent prompt updated to request actionability fields with empty-string fallback; post-processing gate added that promotes any concern with empty `owner`/`resolutionPath`/`deferHorizon` to a Must-fix finding and overrides a clean verdict to `Needs fixes before implementation`.
+- `.grok/workflows/plan-review.rhai` — Rhai mirror updated: description "five" → "six" dimensions; `designConcerns` schema extended with the three new required fields; synth prompt updated; actionability gate post-processing added.
+- `.grok/workflows/README.md` — `designConcerns[]` output contract updated to document the three new fields.
+
+### Build
+
+- Clean build ✓ — pure process plan (no Swift source changes); `node --check` PASS on all 12 workflows; workflow-review: Ready; judge tests GREEN; `BuildProject` zero errors/warnings.
+
+---
+
+## [Plan 2026-08-10-actionable-bug-filing — Phase 1] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Make `issue-create.sh` reject any `kind:bug` filing that does not supply `--owner`, `--resolution-path`, and `--defer-horizon`.
+
+### Added
+
+- `.claude/skills/issue-create/tests/issue-create-actionability.bats` — 6 bats judge tests covering all judge criteria (Judge — RED commit `860c49de`).
+
+### Changed
+
+- `.claude/skills/issue-create/scripts/issue-create.sh` — added `--owner`, `--resolution-path`, `--defer-horizon` arg-parse cases; added actionability validation block in `bug)` case with enum guard for `defer-horizon`; prepend `Owner:` and `Resolution:` lines to bug body; append `horizon:<value>` to `LABELS_EXTRA`; updated `# usage:` comment.
+- `.claude/skills/issue-create/SKILL.md` — added `--owner`, `--resolution-path`, `--defer-horizon` to flag table; added "Actionability fields" section documenting all three fields and `defer-horizon` enum values; updated `usage:` example.
+
+### Build
+
+- Clean build ✓ — pure process plan (no Swift source changes); shell: shellcheck PASS, shfmt PASS; all 6 bats judge tests GREEN.
+
+---
+
+## [Plan 2026-08-10-actionable-bug-filing — Phase 0] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-actionable-bug-filing (Actionable Bug Filing).
+**Phase goal:** Leave a clean working tree before Phase 1 begins.
+
+### Changed
+
+- `plans/2026-08-10-actionable-bug-filing.md` — Phase 0 checklist marked `[x]`.
+- `CHANGELOG.md` — this Phase 0 entry added.
+
+### Build
+
+- Clean build ✓ — housekeeping phase; no Swift, script, or workflow source changes. Branch gate green; working tree clean after phase.
+
+---
+
 ## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 0] — 2026-08-10
 
 ### Context

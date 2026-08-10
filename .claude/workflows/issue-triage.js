@@ -7,7 +7,8 @@ export const meta = {
     { title: 'Mode 1 — Filter', detail: 'read JSONL cache via triage-cache-read.sh; pure-JS skip for bugs already carrying a priority:P* label or cached decision; return immediately if all bugs are labeled' },
     { title: 'Mode 1 — Classify', detail: 'pipeline: classify each untagged group then immediately format its table (no barrier)' },
     { title: 'Mode 1 — Write Labels', detail: 'call plan-bug-set-priority.sh + triage-cache-write.sh for each classified bug; log and skip individual errors' },
-    { title: 'Mode 1 — Synthesize', detail: 'JS-only assembly: sort groups by priority, concatenate tables, add totals' },
+    { title: 'Mode 1 — Compliance Sweep', detail: 'pure JS: check every enumerated bug for Owner:/Resolution: body lines and horizon:* label; flag non-compliant bugs with needs-actionability label via git bug label new (no LLM)' },
+    { title: 'Mode 1 — Synthesize', detail: 'JS-only assembly: sort groups by priority, concatenate tables, add totals; include Actionability Compliance section when non-compliant bugs were found' },
     { title: 'Mode 2 — Enumerate + Filter to requested IDs', detail: 'enumerate all open bugs, filter to args.bugIds; warn on IDs not found in the store' },
     { title: 'Mode 2 — Classify', detail: 'pass the filtered bug set (no grouping) through LLM classify using P0P3_SIGNALS + CLASSIFIED_SCHEMA' },
     { title: 'Mode 2 — Write Labels', detail: 'call plan-bug-set-priority.sh per bug; individual errors logged and skipped' },
@@ -225,9 +226,9 @@ Return the component name as "Targeted" and each bug with id, title, priority (P
 
   const mode2RepoRoot = await agent(
     'Run the command: git rev-parse --show-toplevel\nReturn the single line of output as a plain string.',
-    { label: 'get-repo-root-mode2', phase: 'Write Labels' }
+    { label: 'get-repo-root-mode2', phase: 'Write Labels', schema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } }
   )
-  const mode2Root = mode2RepoRoot ? String(mode2RepoRoot).trim() : ''
+  const mode2Root = mode2RepoRoot ? mode2RepoRoot.path.trim() : ''
 
   let mode2WriteCount = 0
   let mode2WriteErrors = 0
@@ -375,6 +376,9 @@ Return groups with "component" name and "bugIds" array (IDs only). Total groups 
   { label: 'group', phase: 'Classify', schema: GROUP_SCHEMA }
 )
 
+if (grouped && grouped.groups.length === MAX_GROUPS) {
+  log(`MAX_GROUPS cap reached (${MAX_GROUPS}): some components may be merged; increase MAX_GROUPS if fidelity suffers`)
+}
 if (!grouped || grouped.groups.length === 0) {
   log('Grouping failed — grouper returned no groups; skipping classification')
   return { report: '## Bug Triage\n\nGrouping failed.', totalCount }
@@ -437,9 +441,9 @@ const formatted = pipelineResults.filter(Boolean)
 // Collect all classified bugs across all groups for label writing.
 const repoRoot = await agent(
   'Run the command: git rev-parse --show-toplevel\nReturn the single line of output as a plain string.',
-  { label: 'get-repo-root', phase: 'Write Labels' }
+  { label: 'get-repo-root', phase: 'Write Labels', schema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } }
 )
-const root = repoRoot ? String(repoRoot).trim() : ''
+const root = repoRoot ? repoRoot.path.trim() : ''
 
 if (root) {
   let writeCount = 0
@@ -466,6 +470,88 @@ If both exit with code 0, report: "ok". If either fails, report the error messag
   log(`Write Labels: ${writeCount} label${writeCount === 1 ? '' : 's'} written, ${writeErrors} error${writeErrors === 1 ? '' : 's'} skipped.`)
 } else {
   log('Write Labels: could not determine repo root — skipping label writes.')
+}
+
+// Phase 4.5: Compliance Sweep — pure JS logic, one agent call per non-cached bug body.
+// Checks every enumerated bug (not just newly-classified ones) for actionability fields:
+//   - Body contains line matching /^Owner:/m
+//   - Body contains line matching /^Resolution:/m
+//   - Bug carries at least one horizon:* label
+// Non-compliant bugs that do not already carry needs-actionability → add the label.
+// Runs after priority labeling so the store is in a consistent state.
+phase('Mode 1 — Compliance Sweep')
+
+// Helper: check labels string for a horizon:* label (space- or comma-separated).
+function hasHorizonLabel(labelsStr) {
+  if (!labelsStr) return false
+  return labelsStr.split(/[\s,]+/).some((l) => l.startsWith('horizon:') && l.length > 'horizon:'.length)
+}
+
+// Helper: check labels string for the needs-actionability label.
+function hasNeedsActionability(labelsStr) {
+  if (!labelsStr) return false
+  return labelsStr.split(/[\s,]+/).some((l) => l === 'needs-actionability')
+}
+
+// isCompliant: all three required fields present.
+function isCompliant(bodyStr, labelsStr) {
+  if (!bodyStr) return false
+  const hasOwner = /^Owner:/m.test(bodyStr)
+  const hasResolution = /^Resolution:/m.test(bodyStr)
+  const hasHorizon = hasHorizonLabel(labelsStr)
+  return hasOwner && hasResolution && hasHorizon
+}
+
+let complianceFlagged = 0
+let complianceSkipped = 0
+let complianceErrors = 0
+
+// Compliance sweep root (re-use root from Write Labels phase above).
+const complianceRoot = root
+
+if (complianceRoot) {
+  for (const bug of enumerated.bugs) {
+    // Skip if already flagged — idempotent.
+    if (hasNeedsActionability(bug.labels || '')) {
+      complianceSkipped++
+      continue
+    }
+    // Fast-path: horizon missing from enumerated labels → non-compliant without reading body.
+    const horizonPresent = hasHorizonLabel(bug.labels || '')
+    if (horizonPresent) {
+      // Need to read the body to check Owner:/Resolution: lines.
+      const bugBody = await agent(
+        `Run this command and return its output as a plain string:
+/opt/homebrew/bin/bash -c 'source "${complianceRoot}/.claude/scripts/lib/gitbug-store-lock.sh" && with_store_lock git bug bug show --field body "${bug.id}"'
+
+If the command fails, return the empty string "".`,
+        { label: `compliance-read-body:${bug.id}`, phase: 'Compliance Sweep' }
+      )
+      const body = bugBody ? String(bugBody).trim() : ''
+      if (isCompliant(body, bug.labels || '')) {
+        complianceSkipped++
+        continue
+      }
+    }
+    // Bug is non-compliant → add needs-actionability label under the store lock.
+    const labelResult = await agent(
+      `Run this command and report the outcome:
+/opt/homebrew/bin/bash -c 'source "${complianceRoot}/.claude/scripts/lib/gitbug-store-lock.sh" && with_gitbug_lock git bug bug label new "${bug.id}" needs-actionability'
+
+If it exits with code 0, report: "ok". If it fails, report the error message. Do not retry.`,
+      { label: `compliance-flag:${bug.id}`, phase: 'Compliance Sweep' }
+    )
+    const labelOutcome = labelResult ? String(labelResult).trim().toLowerCase() : ''
+    if (labelOutcome === 'ok' || labelOutcome.startsWith('ok')) {
+      complianceFlagged++
+    } else {
+      log(`compliance-flag:${bug.id} — error (skipping): ${labelResult}`)
+      complianceErrors++
+    }
+  }
+  log(`Compliance Sweep: ${complianceFlagged} flagged, ${complianceSkipped} skipped (already compliant or already flagged), ${complianceErrors} error(s).`)
+} else {
+  log('Compliance Sweep: could not determine repo root — skipping compliance check.')
 }
 
 // Phase 5: Synthesize — JS-only assembly, no LLM.
@@ -500,7 +586,13 @@ const dateStr = (args && args.date)
 const today = dateStr?.date ?? '(date unknown)'
 
 const reportBody = formatted.map((g) => g.table).join('\n')
-const report = `## Bug Triage — ${today}\n\n${reportBody}\n---\n\n${summaryLine}\n`
+
+// Append compliance section only when non-compliant bugs were found.
+const complianceSection = complianceFlagged > 0
+  ? `\n## Actionability Compliance\n\nActionability Compliance: ${complianceFlagged} bug${complianceFlagged === 1 ? '' : 's'} flagged \`needs-actionability\` (missing Owner/Resolution/Horizon).\nThese are NOT auto-closed. Run /issue-review on each to add fields or close manually.\n`
+  : ''
+
+const report = `## Bug Triage — ${today}\n\n${reportBody}\n---\n\n${summaryLine}\n${complianceSection}`
 
 // Post-completion audit (optional): /opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains
 return {
@@ -508,4 +600,5 @@ return {
   totalCount,
   newlyLabeled: untagged.length,
   totals,
+  complianceFlagged,
 }

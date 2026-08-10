@@ -138,8 +138,21 @@ If no findings: "No findings."
 ## Out-of-scope findings
 
 If the review notices issues in files **not** in the reviewed set, list them in a
-separate `OUT-OF-SCOPE` section and file each with `/issue-create` before concluding —
-do not silently drop them.
+separate `OUT-OF-SCOPE` section. Each entry must include:
+
+```text
+OUT-OF-SCOPE:
+FILE: <path:line>
+ISSUE: <description>
+REASON: <why it should eventually be fixed>
+OWNER: <person | role | plan slug>
+RESOLUTION: <how to fix — prose>
+HORIZON: next-session|next-plan|next-minor|next-major|open|unknown
+```
+
+File each finding that has full actionability via `/issue-create` with `--owner`, `--resolution-path`,
+and `--defer-horizon`. If OWNER, RESOLUTION, or HORIZON is `unknown`, include the finding in the
+report as an informational note only — do not file it as a bug. Do not silently drop findings.
 
 ## Capture recurring corrections
 
