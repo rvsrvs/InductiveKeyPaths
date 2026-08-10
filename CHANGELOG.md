@@ -1,5 +1,61 @@
 # Changelog
 
+## [Plan 2026-08-09-session-audit-interrupt-detection — Phase 6] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-session-audit-interrupt-detection (Session Audit Interrupt Detection).
+**Phase goal:** Create the plan-final commit on `wt/slot4`, staging any remaining files and committing with the prescribed message, without creating a release tag on the branch.
+
+### Changed
+
+- `plans/2026-08-09-session-audit-interrupt-detection.md` — Phase 6 checklist marked `[x]`; phase-6 header and table row status updated to `complete`.
+- `CHANGELOG.md` — this Phase 6 entry added; Evolution-series overall-progress table row added for this plan.
+
+### Build
+
+- Clean build ✓ — commit-and-tag phase; no Swift, script, or workflow source changes. Working tree clean after commit.
+
+---
+
+## [Plan 2026-08-09-session-audit-interrupt-detection — Phase 5] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-session-audit-interrupt-detection (Session Audit Interrupt Detection).
+**Phase goal:** Update `session-audit` SKILL.md handoff table with new interrupt-classification rows, add bats fixture tests for new scripts, regenerate INDEX.md to include both new scripts, and record CHANGELOG entries for all phases.
+
+### Changed
+
+- `.claude/skills/session-audit/SKILL.md` — added step 3.5 (`interruptedCalls` table, omit if empty) to the On Workflow Completion section; added three handoff table rows (`INTERRUPTED_APPROVED` ≥ 2, `INTERRUPTED_DENIED`, `UNLISTED_FAST` ≥ 5); added script reference footers for `session-interrupt-audit.sh` and `session-allowlist-update.sh`.
+- `.claude/skills/session-audit/tests/test-session-interrupt-audit.bats` — new fixture-based bats test covering all six classification categories: `ALLOWLISTED`, `BYPASS`, `INTERRUPTED_APPROVED`, `UNLISTED_FAST`, `INTERRUPTED_DENIED (best-effort)`, and threshold reconfiguration via `--threshold-ms`.
+- `.claude/skills/session-audit/tests/test-session-allowlist-update.bats` — new bats test covering idempotent add, duplicate-skip, JSON validity, and original-pattern preservation.
+- `.claude/skills/session-audit/tests/run-tests.sh` — registered both new test files; all 43 tests pass.
+- `.claude/scripts/INDEX.md` — regenerated; `session-allowlist-update.sh` entry confirmed present.
+
+### Build
+
+- Clean build ✓ — documentation and verification phase; no Swift or workflow source changes. `shellcheck` zero violations, `shfmt -d` clean, all 43 bats tests pass.
+
+---
+
+## [Plan 2026-08-09-session-audit-interrupt-detection — Phase 4] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-session-audit-interrupt-detection (Session Audit Interrupt Detection).
+**Phase goal:** Add the 7th gather agent (session-interrupt-audit.sh), add interruptedCalls to FINDINGS_SCHEMA, remove the permission-gaps conditional gate, and update the synthesis prompt to reason about the new classification output.
+
+### Changed
+
+- `.claude/workflows/session-audit.js` — added `interruptedCalls` schema field to `FINDINGS_SCHEMA` (6 properties + required); added 7th parallel gather agent invoking `session-interrupt-audit.sh` with `contextGrowthFlag`; removed the transcript-conditional gate from permission-gaps (now runs unconditionally); updated destructuring to 7 items; added `interruptAudit` variable and `INTERRUPT AUDIT:` section to synthesis prompt; updated Category 4 to "Interrupt exposure gaps" reasoning over interrupt classifications; added `interruptAudit` to return value.
+
+### Build
+
+- Clean build ✓ — `.claude/`-only JS workflow change; `node --check` exits 0; no Swift, script, or shell source changes.
+
+---
+
 ## [Plan 2026-08-09-phase-review-deterministic-gates — Phase 7] — 2026-08-09
 
 ### Context
@@ -148,6 +204,7 @@
 ### Build
 
 - Clean build ✓ — housekeeping-only phase; no Swift, script, or workflow changes; working tree clean before and after.
+
 ## [Plan 2026-08-09-inductivetraversal — Phase 7] — 2026-08-09
 
 ### Context
@@ -315,6 +372,7 @@
 ### Build
 
 - Clean build ✓ — housekeeping phase; no Swift changes; working tree confirmed clean; no annotated release tag created.
+
 ## [project-* skill pack — Tuist colocated-package wiring hardening] — 2026-08-09
 
 ### Context
@@ -349,6 +407,70 @@ unverified. This change makes them verify-driven, reproduced end-to-end on the l
 - Group D harness (`integration-test.sh`) green on the live rig: **7 passed, 0 failed, 0 skipped**
   (library, macro, plugin, embedded, swiftui-app, swiftui-app-with-packages, linking).
   markdownlint + vale clean; shellcheck clean; release kind: patch (version assigned at land).
+
+## [Plan 2026-08-09-session-audit-interrupt-detection — Phase 3] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-session-audit-interrupt-detection (Session Audit — Interrupt Detection).
+**Phase goal:** Create `session-allowlist-update.sh` — an idempotent `jq`-based script that appends one or more permission-allow patterns to `settings.json`, skipping patterns already present and validating JSON before overwrite.
+
+### Added
+
+- `.claude/scripts/session-allowlist-update.sh` — new script; accepts patterns as positional args or stdin; `--settings <path>` override; skips already-present entries (idempotent); validates JSON before replacing original; `shellcheck` and `shfmt` clean.
+
+### Build
+
+- Clean build ✓ — bash-only phase; no Swift changes.
+
+## [Plan 2026-08-09-session-audit-interrupt-detection — Phase 2] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-session-audit-interrupt-detection (Session Audit — Interrupt Detection).
+**Phase goal:** Upgrade `session-permission-gaps.sh` with `--most-recent`, `--session-id`, and auto-detect flags so it resolves transcripts automatically, matching the behaviour of `session-interrupt-audit.sh`.
+
+### Changed
+
+- `.claude/skills/session-audit/scripts/session-permission-gaps.sh` — upgraded with `--most-recent`, `--session-id <uuid>`, and auto-detect (no-flag) transcript resolution; inlines the four resolution helpers (`_find_project_dir`, `_resolve_session_id`, `_resolve_most_recent`, `_newest_jsonl`) from `session-interrupt-audit.sh`; mutual exclusivity enforced; `--transcript <path>` callers unaffected (backward compat).
+
+### Build
+
+- Clean build ✓ — bash-script-only phase; no Swift changes; `shellcheck --severity=style` zero violations; plain `shfmt -d` clean; smoke test with `--most-recent` and `--transcript` both pass.
+
+---
+
+## [Plan 2026-08-09-session-audit-interrupt-detection — Phase 1] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-session-audit-interrupt-detection (Session Audit — Interrupt Detection).
+**Phase goal:** Create `session-interrupt-audit.sh` — a new bash script that pairs `tool_use` with `tool_result` by `tool_use_id`, computes timestamp delta, classifies each call into one of six categories, and auto-detects the session transcript.
+
+### Added
+
+- `.claude/skills/session-audit/scripts/session-interrupt-audit.sh` — new script; pairs tool_use/tool_result by tool_use_id, computes timestamp delta, classifies calls as ALLOWLISTED/BYPASS/INTERRUPTED_APPROVED/UNLISTED_FAST/INTERRUPTED_DENIED/UNKNOWN_TIMING; auto-detects transcript via --most-recent, --session-id, or --transcript flags; configurable threshold via --threshold-ms (default 4000ms).
+
+### Build
+
+- Clean build ✓ — bash-script-only phase; no Swift changes; `shellcheck --severity=style` zero violations; plain `shfmt -d` clean; smoke test against real transcript passes with structured six-section output.
+
+---
+
+## [Plan 2026-08-09-session-audit-interrupt-detection — Phase 0] — 2026-08-09
+
+### Context
+
+**Plan series:** Plan 2026-08-09-session-audit-interrupt-detection (Session Audit — Interrupt Detection).
+**Phase goal:** Confirm a clean tree and that no leftover work from prior plans blocks Phase 1.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 0 housekeeping entry added
+
+### Build
+
+- Clean build ✓ — housekeeping phase; no code changes; worktree on `wt/slot4`, up-to-date with `origin/master`; working tree clean; no annotated release tag created.
 
 ---
 
@@ -9588,6 +9710,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-08-zero-heap-prism-redesign` | assigned at land (patch, 4b on 0.4.2 baseline) | Zero-heap prism redesign | In progress (Phases 0–6 complete; Phase 7 final commit pending) |
 | Plan `2026-08-09-judge-first-process-design` | assigned at land (patch) | Judge-First Process Design | In progress (Phases 0–4 complete; Phase 5 final commit pending) |
 | Plan `2026-08-09-phase-review-deterministic-gates` | assigned at land (patch) | Phase Review Deterministic Gates | In progress (Phases 0–5 complete; Phase 6 pending) |
+| Plan `2026-08-09-session-audit-interrupt-detection` | assigned at land (patch) | Session Audit — Interrupt Detection | Complete (Phases 0–6 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

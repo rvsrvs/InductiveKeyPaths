@@ -80,6 +80,7 @@ The workflow returns a status object. Branch on `status`:
 1. **Skill gaps** table (from `findings.skillGaps`)
 2. **Script gaps** table (from `findings.scriptGaps`)
 3. **Permission gaps** table (from `findings.permissionGaps`) — omit if empty
+3.5. **Interrupted calls** table (from `findings.interruptedCalls`) — omit if empty
 4. **Language violations** table (from `findings.languageViolations`) — omit if empty
 5. **Slow scripts** table (from `findings.slowScripts`) — omit if empty
 6. **Closed this session** list (from `findings.closedThisSession`) — gaps already resolved
@@ -93,6 +94,9 @@ For each confirmed top-recommendation gap:
 | New skill warranted | Invoke `/skill-creator` with the use-case description |
 | Existing skill description too narrow | Edit the `description:` field in the skill's `SKILL.md` |
 | Language violation | File an issue if no gate covers the violation type |
+| `INTERRUPTED_APPROVED` ≥ 2 occurrences | Run `session-allowlist-update.sh "<pattern>"` for `ALLOWLIST_CANDIDATE`; `/script-extract` for `SCRIPT_CANDIDATE` |
+| `INTERRUPTED_DENIED` | Investigate what was denied; consider `/script-extract` if pattern is safe to automate |
+| `UNLISTED_FAST` ≥ 5 occurrences | `ALLOWLIST_CANDIDATE` → run `session-allowlist-update.sh "<pattern>"` |
 
 Before closing the audit, run a deferred-work sweep: check whether any regression, out-of-scope issue, or non-obvious lesson surfaced without a corresponding `/issue-create` or `/learning-capture`. File them now if so.
 
@@ -104,5 +108,7 @@ Before closing the audit, run a deferred-work sweep: check whether any regressio
 `scripts/session-language-compliance.sh` — language policy scan (Gather: language-compliance agent)
 `scripts/session-work-surface.sh` — changed `.claude/` files surface (Gather: inventory agent)
 `scripts/session-timing-audit.sh` — per-script elapsed times (Gather: inventory agent)
+`scripts/session-interrupt-audit.sh` — interrupt-aware per-call classification
+`scripts/session-allowlist-update.sh` (in `.claude/scripts/`) — allowlist pattern append
 `tests/run-tests.sh` — detection-script verification (Gather: llm-detection agent)
 `assets/graph.mmd` · `assets/graph.png` — invocation graph; regenerate with `.claude/skills/skill-review/scripts/refresh-graph.sh session-audit`
