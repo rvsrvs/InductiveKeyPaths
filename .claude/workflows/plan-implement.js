@@ -1,11 +1,11 @@
 export const meta = {
   name: 'plan-implement',
   description: 'Run all remaining phases of a plan unattended with per-phase review gate',
-  whenToUse: 'When a PlanN.md plan has remaining phases to implement end-to-end and unattended serial execution with per-phase commit-verify + review gates is required. Invoke via /plan-implement; do not call directly.',
+  whenToUse: 'When a PlanN.md plan has remaining phases to implement end-to-end and unattended serial execution with per-phase review gates is required. Invoke via /plan-implement; do not call directly.',
   phases: [
     { title: 'Discover', detail: 'read plan-file checklist + phase list to find remaining phases' },
     { title: 'Implement', detail: 'phase-implement subagent for each phase' },
-    { title: 'Review', detail: 'commit-verify + file-type review gates (script-review/workflow-review) + phase-review subagent' },
+    { title: 'Review', detail: 'file-type review gates (script-review/workflow-review) + phase-review subagent' },
   ],
 }
 
@@ -60,17 +60,6 @@ const GATE_SCHEMA = {
     output: { type: 'string' },
   },
   required: ['passed', 'output'],
-}
-
-const COMMIT_VERIFY_SCHEMA = {
-  type: 'object',
-  properties: {
-    committed: { type: 'boolean' },
-    sha: { type: 'string' },
-    commitMessage: { type: 'string' },
-    reason: { type: 'string' },
-  },
-  required: ['committed', 'sha'],
 }
 
 const REVIEW_SCHEMA = {
@@ -295,53 +284,7 @@ for (const p of remaining) {
   // Phase 4 self-triage consumes this same field.
   const handoff = String(impl)
 
-  // Verify commit actually landed before handing off to review.
-  // If the implement agent reported success but forgot to commit, review
-  // would examine the previous phase's diff and block on every check.
   phase('Review')
-  // Completion trace is the phase commit + the plan-file checklist (phase-ledger
-  // skill, file fallback), NOT the retired `.claude/progress/<slug>.md` ledger.
-  const verify = await agent(
-    `Run these commands and report the raw output:\n` +
-    `1. git log --oneline -5\n` +
-    `2. git status --porcelain\n` +
-    `Return committed=true only when BOTH hold:\n` +
-    `- One of the 5 log lines is the most-recent commit AND includes "Phase ${p.id}" (the phase commit landed)\n` +
-    `- git status --porcelain shows a clean tree (no untracked or modified files)\n` +
-    `Return the 7-character short SHA from git log --oneline in sha. Return the commit message in commitMessage. If committed=false, explain why in reason — ` +
-    `include the full text of all 5 log lines so the caller can see what was and was not committed. ` +
-    `If a commit exists for a different phase ID (e.g. "Phase phase-1" when checking for "Phase ${p.id}"), ` +
-    `say so explicitly in reason. If git status shows unexpected untracked or modified files, include their paths in reason.`,
-    { schema: COMMIT_VERIFY_SCHEMA, label: `commit-verify:${p.id}`, phase: 'Review' }
-  )
-  if (!verify || !verify.committed) {
-    log(`Phase ${p.id}: commit-verify FAILED — ${verify?.reason ?? 'committed=false'}`)
-    // The impl agent left the working tree dirty. Stash it (including untracked
-    // files) so a retry or the next phase does not fail the clean-tree pre-flight
-    // check, WITHOUT destroying the partial work — the user can inspect or recover
-    // it via `git stash`. Never `git clean -fd` here: it deletes untracked files
-    // unrecoverably, discarding an entire phase's worth of agent output.
-    const stashMsg = `plan-implement WIP: Phase ${p.id} (${args.plan})`
-    const cleanup = await agent(
-      `Run the following and report the output verbatim:\n` +
-      `1. git status --porcelain\n` +
-      `2. git stash push -u -m '${stashMsg}'\n` +
-      `3. git stash list | head -1\n` +
-      `4. git status --porcelain\n` +
-      `The stash preserves all uncommitted work (tracked + untracked) and leaves the tree clean. ` +
-      `If step 2 reports "No local changes to save", there was nothing to preserve — report that. ` +
-      `Do not commit anything and do not run git clean.`,
-      { label: `stash:${p.id}`, phase: 'Review' }
-    )
-    log(`Phase ${p.id}: stash result — ${cleanup ?? '(no output)'}`)
-    return await stopWithTriage(p.id, [{
-      category: 'completeness',
-      severity: 'blocking',
-      description: `phase-implement agent completed but no "Phase ${p.id}" commit landed on a clean tree. The partial work has been STASHED (not deleted) — inspect it with \`git stash show -p stash@{0}\` and recover with \`git stash apply\`. Reason: ${verify?.reason ?? 'commit check failed'}.`,
-      file: `plans/${planFile}`,
-      evidence: `${verify?.reason ?? 'commit-verify returned committed=false'}\n\nStash: ${stashMsg}\n${cleanup ?? '(cleanup agent returned no output)'}`,
-    }], handoff)
-  }
 
   // ── File-type review gates (c504053) ──────────────────────────────────
   // Mirror git-commit Steps 6 and 8: if the phase commit touched
@@ -425,8 +368,7 @@ for (const p of remaining) {
     return await stopWithTriage(p.id, review?.findings ?? [], handoff)
   }
 
-  const sha = verify.sha ? ` (${verify.sha})` : ''
-  log(`Phase ${p.id} delivered${sha} — ${p.title}`)
+  log(`Phase ${p.id} delivered — ${p.title}`)
 }
 
 const lastPhase = remaining[remaining.length - 1]

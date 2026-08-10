@@ -36,6 +36,14 @@ make_git_repo() {
     TMPDIR="$(mktemp -d)"
     make_git_repo "$TMPDIR"
 
+    # The script now resolves WORKTREE from $0 (not cwd), so install a copy at
+    # the expected depth inside the fixture repo: <repo>/.claude/scripts/<name>.sh
+    # Commit it first so it doesn't show as untracked when CLEAN=yes is checked.
+    mkdir -p "$TMPDIR/.claude/scripts"
+    cp "$SCRIPT" "$TMPDIR/.claude/scripts/phase-commit-gate.sh"
+    git -C "$TMPDIR" add .claude
+    git -C "$TMPDIR" commit -q -m "chore: install gate script"
+
     # Add a commit whose subject matches the expected pattern.
     echo "phase1" >"$TMPDIR/phase1.txt"
     git -C "$TMPDIR" add phase1.txt
@@ -44,8 +52,7 @@ make_git_repo() {
     # Capture the short SHA git log --oneline would show.
     EXPECTED_SHA="$(git -C "$TMPDIR" log --oneline | head -1 | awk '{print $1}')"
 
-    # Run the gate from within the fixture repo so git rev-parse resolves there.
-    run env -C "$TMPDIR" "$BREW_BASH" "$SCRIPT" \
+    run "$BREW_BASH" "$TMPDIR/.claude/scripts/phase-commit-gate.sh" \
         "2026-08-09-example" "1"
 
     rm -rf "$TMPDIR"
@@ -68,7 +75,11 @@ make_git_repo() {
     git -C "$TMPDIR" add other.txt
     git -C "$TMPDIR" commit -q -m "chore: unrelated commit"
 
-    run env -C "$TMPDIR" "$BREW_BASH" "$SCRIPT" \
+    # Install a copy at the expected depth so $0-derived WORKTREE resolves to the fixture.
+    mkdir -p "$TMPDIR/.claude/scripts"
+    cp "$SCRIPT" "$TMPDIR/.claude/scripts/phase-commit-gate.sh"
+
+    run "$BREW_BASH" "$TMPDIR/.claude/scripts/phase-commit-gate.sh" \
         "2026-08-09-example" "1"
 
     rm -rf "$TMPDIR"
