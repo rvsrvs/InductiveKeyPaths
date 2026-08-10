@@ -154,6 +154,34 @@ if (assessment.action === 'close-stale' || assessment.action === 'close-notappli
     { label: 'close:' + bugId, phase: 'Record' }
   )
 
+  // Verify the close took effect. issue-review.sh requires plan-bug-enumerate.sh
+  // (refs path) for post-close checks — git bug ls is stale on git-bug 0.10.1.
+  const closeVerify1 = await agent(
+    'Verify that bug ' + bugId + ' is now closed. Run:\n\n' +
+    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" \\\n' +
+    '  --kind bug --status closed 2>/dev/null | grep -c "^' + bugId + '" || echo "0"\n\n' +
+    'Return { closed: true } if the output is "1", { closed: false } otherwise.',
+    {
+      label: 'verify-close:' + bugId,
+      phase: 'Record',
+      schema: {
+        type: 'object',
+        properties: { closed: { type: 'boolean' } },
+        required: ['closed'],
+      },
+    }
+  )
+  if (!closeVerify1 || !closeVerify1.closed) {
+    log('WARNING: --close did not take effect for ' + bugId + ' — retrying once')
+    await agent(
+      'The previous --close command did not take effect. Run it again:\n\n' +
+      '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+      '  --id ' + bugId + ' --close\n\n' +
+      'Report any error output.',
+      { label: 'retry-close:' + bugId, phase: 'Record' }
+    )
+  }
+
   const action = assessment.action === 'close-stale' ? 'closed-stale' : 'closed-notapplicable'
   log('Closed ' + bugId + ' as ' + action)
   return { bugId, action, success: true, summary: assessment.reason }
@@ -263,6 +291,33 @@ if (fixSucceeded) {
     'Wait for each to succeed.',
     { label: 'close-fixed:' + bugId, phase: 'Record' }
   )
+
+  // Verify the close took effect (same refs-path check as the close-stale path above).
+  const closeVerify2 = await agent(
+    'Verify that bug ' + bugId + ' is now closed. Run:\n\n' +
+    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" \\\n' +
+    '  --kind bug --status closed 2>/dev/null | grep -c "^' + bugId + '" || echo "0"\n\n' +
+    'Return { closed: true } if the output is "1", { closed: false } otherwise.',
+    {
+      label: 'verify-close:' + bugId,
+      phase: 'Record',
+      schema: {
+        type: 'object',
+        properties: { closed: { type: 'boolean' } },
+        required: ['closed'],
+      },
+    }
+  )
+  if (!closeVerify2 || !closeVerify2.closed) {
+    log('WARNING: --close did not take effect for ' + bugId + ' — retrying once')
+    await agent(
+      'The previous --close command did not take effect. Run it again:\n\n' +
+      '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+      '  --id ' + bugId + ' --close\n\n' +
+      'Report any error output.',
+      { label: 'retry-close:' + bugId, phase: 'Record' }
+    )
+  }
 
   log('Fixed and closed ' + bugId)
   return { bugId, action: 'fixed', success: true, summary: impl.fixDescription }
