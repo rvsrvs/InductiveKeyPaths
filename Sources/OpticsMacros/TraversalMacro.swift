@@ -214,6 +214,8 @@ public struct InductiveTraversalMacro: ExpressionMacro {
                         Diagnostic(node: node, message: InductiveDiagnostic.unsupportedComponent(raw))
                     )
                 case .wrongAttachmentKind:
+                    // KeyPathLiteralParsingPass never throws wrongAttachmentKind for
+                    // freestanding macros — this arm is unreachable but required for exhaustiveness.
                     context.diagnose(
                         Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral)
                     )

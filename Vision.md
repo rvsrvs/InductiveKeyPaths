@@ -80,7 +80,7 @@ let path = #inductive(\GrandParent.parent1.base1.i)
 **Tier 2 — Specific paths as types.** A zero-stored-property struct can be made to
 *be* a specific path by conforming to `DependentTypes<D>`, where `D` is the concrete
 GADT type. The `@Lens(keyPath:)` macro generates a single `DependentTypes` conformance
-whose `static let value` holds the nested `InductiveKeyPath.Branch`/`InductiveKeyPath.Leaf`
+whose `static let value` holds the nested `InductiveWritableKeyPath.Branch`/`InductiveWritableKeyPath.Leaf`
 value:
 
 ```swift
@@ -89,15 +89,15 @@ public struct CompanyToHub {}
 
 // Generated single extension:
 // extension CompanyToHub: DependentTypes {
-//     public static let value = InductiveKeyPath.Branch(
-//         step: \Company.division, hopID: PathHopID(Company.DivisionHop.self),
-//         tail: InductiveKeyPath.Branch(
-//             step: \Division.region, hopID: PathHopID(Division.RegionHop.self),
-//             tail: InductiveKeyPath.Leaf(step: \Region.hub, hopID: PathHopID(Region.HubHop.self))
+//     public static let value = InductiveWritableKeyPath.Branch(
+//         step: \Company.division, hopID: PathHopID(DivisionHop.self),
+//         tail: InductiveWritableKeyPath.Branch(
+//             step: \.region, hopID: PathHopID(RegionHop.self),
+//             tail: InductiveWritableKeyPath.Leaf(step: \.hub, hopID: PathHopID(HubHop.self))
 //         )
 //     )
 // }
-// CompanyToHub.D == InductiveKeyPath.Branch<Company, Division, InductiveKeyPath.Branch<...>>
+// CompanyToHub.D == InductiveWritableKeyPath.Branch<Company, Division, InductiveWritableKeyPath.Branch<...>>
 // CompanyToHub.value.keyPath == \Company.division.region.hub
 ```
 
