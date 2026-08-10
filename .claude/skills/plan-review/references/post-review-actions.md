@@ -2,7 +2,7 @@
 
 Detail for the skill-layer completion path after the `plan-review` workflow returns
 `status: COMPLETE` with `verdict`, `findings`, and `designConcerns`. The multi-agent review
-itself stays in the workflow; `post-review-actions.md` covers **report → fix → commit → import**.
+itself stays in the workflow; `post-review-actions.md` covers **report → fix → commit → sync-to-git-bug**.
 
 ## 1. Report
 
@@ -46,9 +46,31 @@ or draft-only plan cannot be implemented):
 | Title | `Plan <PLAN> — register reviewed plan (plan-review passed)` |
 | Body | One line noting the verdict and the `Should fix` items applied (or "no actionable findings" if already clean) |
 
-## 3. DAG import
+## 3. Sync edits to git-bug (mandatory)
 
-`plan-create` imports the plan into git-bug at authoring time (Step 5). `plan-review` does
-**not** re-import — doing so with the global `plan-import.sh import` creates duplicate
-plan-bug entries (bug `1110ef3`). The import in `plan-create` is idempotent per slug; no
-action is needed here.
+After committing, sync the plan file back into the git-bug store. This is **mandatory without
+exception**: plan-project.sh regeneration reads from git-bug, so any review prose, Phase 0
+sections, or traceability tables not synced here are silently overwritten on the next
+regeneration.
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-reimport.sh" \
+    --file "<PLAN_ABS>"
+```
+
+`plan-reimport.sh` updates the preamble comment and each phase comment in the plan-bug in
+place, then writes the canonical projection back to `plans/<slug>.md`. It handles both the
+plan-create template format and plan-project.sh projection format.
+
+If the canonical projection differs from the committed file (format normalisation), commit
+the updated file immediately:
+
+| Field | Value |
+|---|---|
+| Files | `plans/<PLAN_FILE>` |
+| Title | `Plan <PLAN> — canonicalize projection after plan-review reimport` |
+| Body | `Canonical plan-project.sh projection after plan-reimport.sh sync.` |
+
+**Do not use `plan-import.sh import`** — that command creates new plan-bug entries and will
+fail or produce a duplicate when the slug already exists (bug `1110ef3`). `plan-reimport.sh`
+updates existing comments in place.

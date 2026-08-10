@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: This skill should be used when asked to review or evaluate a plan file before implementation begins; embeds a context-review gate on every COMPLETE result.
+description: This skill should be used when asked to review or evaluate a plan file before implementation begins.
 ---
 
 # Review Plan
@@ -75,7 +75,7 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
 
 → Full detail: `references/post-review-actions.md`.
 
-1. Report **Verdict** and findings to the user (reference §1).
+1. Report **Verdict** and findings — see `references/post-review-actions.md` §1.
 2. For each `designConcerns` entry, file a design bug via **`/issue-create`**. Invoke
    **`/learning-capture`** if the review reveals a project-wide rule gap not yet in CLAUDE.md
    or learnings.md.
@@ -88,8 +88,7 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
    - Options:
      - `"Yes — apply Should-fix items"` — description: "Claude applies every Should-fix finding to the plan file and commits; Must-fix items require manual judgment"
      - `"No — show findings only"` — description: "Report findings only; you decide what to fix manually"
-5. **If user says Yes** — apply fixes, commit via **`/git-commit`**. See
-   `references/post-review-actions.md` §2 for the commit field table and exception handling.
+5. **If user says Yes** — apply fixes and sync; see `references/post-review-actions.md` §2–§3.
 6. **If user says No** — print the full findings table. Stop.
 
 ---
