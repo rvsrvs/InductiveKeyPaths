@@ -1,11 +1,9 @@
 export const meta = {
   name: 'issue-fix-sweep',
-  description: 'Prepare all open bugs (reading persisted priority:P* labels) then fix or close them serially — highest priority first. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report without attempting fixes.',
-  whenToUse: 'For unattended nightly sweeps. Reads persisted priority:P* labels from all open kind:bug entries, warns about untagged bugs, sorts tagged bugs P0→P3, then attempts to fix or close each one serially in priority order.',
+  description: 'Enumerate open kind:bug entries, sort by priority P0→P3, and return a priority-sorted list. The calling skill drives the per-bug loop via sequential Workflow calls — one issue-fix per bug — reporting each result as a conversation text message so progress is visible in all contexts (CLI and Xcode). Optional args.priority (e.g. "P2") limits to one tier. When NOT to use: use /issue-fix for a single known bug ID, or /issue-triage when you only need a priority report.',
+  whenToUse: 'Called by the issue-fix-sweep skill to enumerate and sort open kind:bug entries. Returns { bugs, totalCount } — the skill then loops, calling Workflow({ name: "issue-fix", args: { bugId } }) for each bug one at a time and posting a text message for each result.',
   phases: [
-    { title: 'Prepare', detail: 'enumerate open bugs; split by priority:P* label; warn on untagged; sort P0→P3' },
-    { title: 'Sweep',   detail: 'serial loop: issue-fix workflow per bug, P0 first' },
-    { title: 'Report',  detail: 'summarize outcomes: fixed, closed, failed' },
+    { title: 'Prepare', detail: 'enumerate open bugs; split by priority:P* label; warn on untagged; apply optional priority filter; sort P0→P3; return list' },
   ],
 }
 
@@ -13,11 +11,10 @@ export const meta = {
 
 const pOrd = { P0: 0, P1: 1, P2: 2, P3: 3 }
 
-// Parse a labels string (tab-separated TSV field) and return the first matching
-// priority:P* value, or null if none found.
+// Labels column is comma-separated (e.g. "deferred,design,kind:bug,priority:P2").
 function parsePriority(labelsStr) {
   if (!labelsStr) return null
-  var parts = labelsStr.split(/\s+/)
+  var parts = labelsStr.split(/[\s,]+/)
   for (var i = 0; i < parts.length; i++) {
     var m = parts[i].match(/^priority:(P[0-3])$/i)
     if (m) return m[1].toUpperCase()
@@ -26,9 +23,6 @@ function parsePriority(labelsStr) {
 }
 
 // ─── Phase 1: Prepare ─────────────────────────────────────────────────────────
-//
-// Pure JS — no LLM agents. Reads persisted priority:P* labels and splits bugs
-// into tagged (has priority:P*) and untagged (no priority label at all).
 
 phase('Prepare')
 
@@ -64,13 +58,12 @@ const enumerated = await agent(
 
 if (!enumerated || enumerated.bugs.length === 0) {
   log('No open bugs found — nothing to sweep.')
-  return { report: '## Issue Fix Sweep\n\nNo open `kind:bug` entries found.', totalCount: 0, results: [] }
+  return { bugs: [], totalCount: 0 }
 }
 
 const totalCount = enumerated.bugs.length
 log(totalCount + ' open bugs found — splitting by priority:P* label…')
 
-// Pure-JS split: tagged vs untagged based on persisted priority:P* labels.
 var taggedBugs = []
 var untaggedIds = []
 
@@ -91,86 +84,32 @@ if (untaggedIds.length > 0) {
   )
 }
 
-// Sort tagged bugs P0→P3.
 taggedBugs.sort(function(a, b) {
   return (pOrd[a.priority] !== undefined ? pOrd[a.priority] : 4) -
          (pOrd[b.priority] !== undefined ? pOrd[b.priority] : 4)
 })
 
+var priorityFilter = (args && args.priority) ? args.priority.toUpperCase() : null
+if (priorityFilter) {
+  taggedBugs = taggedBugs.filter(function(b) { return b.priority === priorityFilter })
+  log('Priority filter active: ' + priorityFilter + ' only — ' + taggedBugs.length + ' matching bug(s).')
+}
+
 if (taggedBugs.length === 0) {
-  log('No tagged bugs to sweep — all ' + totalCount + ' open bugs lack a priority:P* label.')
+  var noTagMsg = priorityFilter
+    ? 'No ' + priorityFilter + ' bugs to sweep.'
+    : 'No tagged bugs to sweep — all ' + totalCount + ' open bugs lack a priority:P* label.'
+  log(noTagMsg)
   return {
-    report: '## Issue Fix Sweep\n\nNo tagged `kind:bug` entries found.\n\n' +
-      (untaggedIds.length > 0
-        ? 'Run `/issue-triage` for these untagged bugs: ' + untaggedIds.join(' ')
-        : ''),
+    bugs: [],
     totalCount,
-    results: [],
+    warning: noTagMsg + (!priorityFilter && untaggedIds.length > 0 ? ' Run `/issue-triage` for: ' + untaggedIds.join(' ') : ''),
   }
 }
 
-log('Prepare complete: ' + taggedBugs.length + ' tagged bugs sorted P0→P3. Starting serial sweep…')
+var sweepLabel = priorityFilter
+  ? (taggedBugs.length + ' ' + priorityFilter + ' bug(s)')
+  : (taggedBugs.length + ' tagged bugs sorted P0→P3')
+log('Prepare complete: ' + sweepLabel + '. Returning list to skill for per-bug Workflow calls.')
 
-// ─── Phase 2: Sweep ───────────────────────────────────────────────────────────
-//
-// Serial loop — one bug at a time, highest priority first.
-// workflow() is valid here because issue-fix-sweep is the top-level workflow
-// and issue-fix.js uses only agent() calls (nesting is one level only).
-
-phase('Sweep')
-
-var results = []
-for (var n = 0; n < taggedBugs.length; n++) {
-  var bug = taggedBugs[n]
-
-  // Honour the token budget if the caller set one (e.g. "+500k" directive).
-  // Each bug costs roughly 4-8 agent calls in the fix path (~40-80k tokens).
-  if (budget.total && budget.remaining() < 50000) {
-    log('Budget low (' + Math.round(budget.remaining() / 1000) + 'k remaining) — stopping sweep after ' + n + '/' + taggedBugs.length + ' bugs.')
-    break
-  }
-
-  log('[' + (n + 1) + '/' + taggedBugs.length + '] ' + bug.priority + ' — ' + bug.id + ': ' + bug.title)
-
-  var fixResult = await workflow('issue-fix', { bugId: bug.id })
-
-  var outcome = fixResult
-    ? fixResult
-    : { bugId: bug.id, action: 'error', success: false, summary: 'issue-fix workflow returned null' }
-
-  results.push({ priority: bug.priority, title: bug.title, result: outcome })
-  log('Done: ' + bug.id + ' → ' + outcome.action)
-}
-
-// ─── Phase 3: Report ─────────────────────────────────────────────────────────
-
-phase('Report')
-
-var counts = { fixed: 0, 'closed-stale': 0, 'closed-notapplicable': 0, failed: 0, error: 0 }
-for (var r = 0; r < results.length; r++) {
-  var action = results[r].result.action
-  if (counts[action] !== undefined) counts[action]++
-  else counts.error++
-}
-
-var tableRows = results.map(function(item) {
-  var r2 = item.result
-  var summary = (r2.summary || '').replace(/\|/g, '\\|').slice(0, 80)
-  return '| ' + r2.bugId.slice(0, 7) + ' | ' + item.title.replace(/\|/g, '\\|') + ' | ' + item.priority + ' | ' + r2.action + ' | ' + summary + ' |'
-}).join('\n')
-
-var tableHeader = '| ID | Title | Priority | Outcome | Summary |\n|---|---|---|---|---|'
-var table = tableRows.length > 0 ? tableHeader + '\n' + tableRows : tableHeader + '\n*(no bugs processed)*'
-
-var summaryLine =
-  '**Processed:** ' + results.length + '/' + totalCount +
-  '  |  Fixed: ' + counts.fixed +
-  '  |  Closed-stale: ' + counts['closed-stale'] +
-  '  |  Closed-N/A: ' + counts['closed-notapplicable'] +
-  '  |  Failed: ' + counts.failed +
-  '  |  Errors: ' + counts.error
-
-var report = '## Issue Fix Sweep\n\n' + table + '\n\n---\n\n' + summaryLine + '\n'
-
-log(summaryLine)
-return { report, totalCount, results, counts }
+return { bugs: taggedBugs, totalCount }

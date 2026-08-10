@@ -1,9 +1,9 @@
 export const meta = {
   name: 'plan-review',
-  description: 'Deep plan review — fan five evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict',
+  description: 'Deep plan review — fan six evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict',
   whenToUse: 'When a plan file needs a go/no-go verdict before implementation begins — invoked by /plan-review and by plan-implement at the start of Phase 1.',
   phases: [
-    { title: 'Review', detail: 'one agent per evaluation dimension (structure, gates, code, interfaces, traceability), in parallel' },
+    { title: 'Review', detail: 'one agent per evaluation dimension (structure, gates, code, interfaces, traceability, pre-landed), in parallel' },
     { title: 'Verify', detail: 'adversarially refute each Must-fix finding against actual repo state' },
     { title: 'Synthesize', detail: 'dedupe findings, drop refuted Must-fixes, assign a verdict' },
   ],
@@ -102,7 +102,7 @@ const DIMENSIONS = [
       `3. <ROOT>/README.md — the versioning scheme (PROJECT.md was absorbed into README.md)\n` +
       `4. ${planFile}\n\n` +
       `Check every required section below against the target plan. Mark each Present | Missing | Deviation (with note):\n` +
-      `Version target + depends-on header; Overview paragraph; Delivered vs. deferred table (domain-specific rows); ` +
+      `Version target (Release: header); Overview paragraph; Delivered vs. deferred table (domain-specific rows); ` +
       `Phases at a Glance table; Global Constraints; Architectural Notes (>=1 section); Phase 0 Housekeeping (conditional — only if the prior plan left trailing changes); ` +
       `each phase has Goal / Interfaces / Prerequisites / Steps / Checklist; second-to-last phase titled "Exports, Docs, CHANGELOG"; ` +
       `last phase titled "Commit & Tag"; annotated tag version matches the versioning scheme in README.md.\n` +
@@ -167,6 +167,19 @@ const DIMENSIONS = [
       `If the section is absent, empty, or contains only placeholder rows (e.g. "..." or "<!-- ... -->"): ` +
       `return ONE Informational finding: {priority: "Informational", item: "Traceability section absent or not yet populated — add a ## Traceability table mapping each goal to phase(s), key tasks, and verification method", location: "Plan overview"}.\n` +
       `This dimension NEVER produces Must fix or Should fix findings. It is informational only.`,
+  },
+  {
+    key: 'prelanded',
+    title: 'Pre-landed deliverables',
+    prompt:
+      `You are an independent plan reviewer checking for pre-landed deliverables. Do not edit any files.\n\n` +
+      `Run \`git rev-parse --show-toplevel\` for ROOT. Read:\n` +
+      `1. ${planFile} — extract the proposed deliverables from the "Delivered vs. deferred" table and the Phases at a Glance table.\n` +
+      `2. <ROOT>/plans/INDEX.md — read the full index of plans.\n\n` +
+      `Cross-check each proposed deliverable against plans/INDEX.md. For every row whose status column is "complete" (a landed plan), read that plan file and check whether an equivalent deliverable was already shipped.\n` +
+      `If an equivalent deliverable was landed in a prior complete plan: flag it as pre-landed (Must fix) and recommend removing it from scope or explicitly noting it as a targeted extension of the prior deliverable.\n` +
+      `If no pre-landed deliverables are found: return an empty findings array (PASS).\n` +
+      `Return findings as objects of {priority, item, location}. Pre-landed deliverables are Must fix; do not flag any other issues in this dimension.`,
   },
 ]
 

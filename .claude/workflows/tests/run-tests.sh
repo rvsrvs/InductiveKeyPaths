@@ -240,6 +240,31 @@ if [[ -z "$pi_log_b" || -z "$pi_err_b" || "$pi_log_b" -ge "$pi_err_b" ]]; then
 fi
 echo "ok: plan-implement.js ledger DISCOVER_ERROR path calls log() before returning (site b)"
 
+# Contract 7 (38b2179d): plan-review.js must include a 'prelanded' dimension in
+# DIMENSIONS so the reviewer can detect deliverables that were already shipped
+# by a prior landed plan. The fix was first applied in commit 9985b510 but
+# regressed when PR #188 (commit f29acfd9) overwrote plan-review.js with a
+# version that predated the fix. This contract ensures the dimension is never
+# silently dropped again.
+# BUG: without this check, the pre-landed regression (present at HEAD before the
+# fix) would go undetected — the DIMENSIONS array lacked the 'prelanded' key.
+echo "== plan-review.js prelanded dimension contract (38b2179d) =="
+if ! grep -qF "key: 'prelanded'" "$PR"; then
+	echo "FAIL: plan-review.js DIMENSIONS is missing the 'prelanded' evaluation dimension (38b2179d) — pre-landed deliverables cannot be detected during plan review" >&2
+	exit 1
+fi
+# Also assert the meta description and Review phase detail reflect six dimensions,
+# not five — these are the canary strings that changed when the dimension was added.
+if ! grep -qF 'fan six evaluation dimensions' "$PR"; then
+	echo "FAIL: plan-review.js meta.description still says 'five' dimensions — update to 'six' when the prelanded dimension is present (38b2179d)" >&2
+	exit 1
+fi
+if ! grep -qF 'traceability, pre-landed' "$PR"; then
+	echo "FAIL: plan-review.js Review phase detail does not list 'pre-landed' as the sixth dimension (38b2179d)" >&2
+	exit 1
+fi
+echo "ok: 'prelanded' dimension present in DIMENSIONS; meta counts updated to six (38b2179d)"
+
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
 # f38d50b. Until then this runner is the parse gate plus the static STOP-path
