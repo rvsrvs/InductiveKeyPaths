@@ -3,6 +3,7 @@
 #   assert-bot-identity — prefer with-bot-identity.sh for land ops that must restore the previous
 #   account (gh-pr-create / gh-pr-merge / tag-after-merge).
 # usage: ensure-bot-gh.sh [--assert-only]
+# portability: any
 # approved: yes
 #
 # Sticky bot preflight (does NOT restore the previous gh account):

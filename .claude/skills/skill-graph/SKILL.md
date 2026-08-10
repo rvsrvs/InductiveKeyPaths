@@ -3,6 +3,7 @@ name: skill-graph
 description: This skill should be used when the user wants to visualize skill dependencies, see how skills invoke each other, or understand which skills call which.
 argument-hint: "[--focus SKILL] [--output PATH]"
 allowed-tools: [Bash, Read, Write, Edit]
+portable: true
 ---
 
 # Skill Graph
@@ -29,8 +30,7 @@ Does **not** score skill quality. Vocabulary for skill quality (owned elsewhere)
 Steps 2–6 in ad-hoc bash — run the script:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/generate-focus-graph.sh" <SKILL>
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/generate-focus-graph.sh" <SKILL>
 # writes .claude/skills/<SKILL>/assets/graph.{mmd,png}; prints FOCUS/NODES/EDGES/CURRENT
 ```
 
@@ -47,11 +47,10 @@ Extract from `$ARGUMENTS`:
 
 ---
 
-## Step 0: Locate the repo root
+## Step 0: Locate the skills directory
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-SKILLS_DIR="$REPO/.claude/skills"
+SKILLS_DIR="${CLAUDE_SKILL_DIR}/.."
 ```
 
 ---
@@ -71,7 +70,7 @@ Save the list as `ALL_SKILLS`.
 Run the discovery script. It prints one edge per line in the form `SOURCE --> TARGET`:
 
 ```bash
-bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh"
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/find-edges.sh"
 ```
 
 The script greps each skill's `SKILL.md` for references to every other skill name.

@@ -3,6 +3,7 @@
 #   comment's write-once node/deps header — the single grammar source every other plan-tracking
 #   script reuses, so touch the vocabulary here rather than re-deriving it.
 # usage: plan-labels.sh {emit|validate-label|header|parse-header|validate-comment} [args…]
+# portability: any
 # approved: yes
 # plan-labels.sh — the single source for the git-bug plan-tracking grammar
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 1).

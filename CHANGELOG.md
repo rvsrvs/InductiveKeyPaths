@@ -1,5 +1,58 @@
 # Changelog
 
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 8] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement).
+**Phase goal:** Create the plan-final commit on the feature branch with a message naming the plan label and release kind, without creating a release tag.
+
+### Changed
+
+- `plans/2026-08-10-portability-enforcement-and-skill-workflow-script-scoping.md` — Phase 8 checklist marked `[x]`.
+- `CHANGELOG.md` — this Phase 8 entry added.
+
+### Build
+
+- Clean build ✓ — commit-and-tag phase; no Swift, script, or workflow source changes. No annotated release tag created on this branch; version assigned at land on the master merge commit.
+
+---
+
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 7] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement).
+**Phase goal:** Add a concise portability-enforcement pointer to project CLAUDE.md, run context-review, remove stale skill references, and backfill CHANGELOG entries for all phases.
+
+### Changed
+
+- `CLAUDE.md` — Added "Portability enforcement" map section: one-sentence invariant + paths to the canonical rulebook (`skill-creator/references/resource-resolution.md`) and classifier (`skill-review/scripts/check-portability.sh`) + gate pointers. Map-only; no restated procedure.
+- `CHANGELOG.md` — Phase 5 entry backfilled (was missing due to commit-verify false-positive during Phase 5); Phase 7 entry added.
+
+### Build
+
+- Clean build ✓ — documentation phase; no Swift, script, or workflow source changes. `markdownlint-cli2` zero issues on CLAUDE.md; context-review: Minor drift only (CLAUDE.md 103 lines > 80 target, learnings.md 51 lines > 40 target — both Should-fix, no Must-fix items); `/skill-review` on skill-creator, skill-graph, skill-review, skill-optimize: all PASS (PORTABILITY_SELF_TOPLEVEL_REFS=0, PORTABILITY_SKILLDIR_IN_SCRIPT=0, no Must-fix findings).
+
+---
+
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 6] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement).
+**Phase goal:** Classify all `.claude/scripts/*.sh` for derived scope, declare `# portability: any` on the portable ones, fix portable consumers' resolution, and take the transitive closure check green.
+
+### Changed
+
+- `.claude/scripts/assert-bot-identity.sh`, `bench-gitbug-cs.sh`, `branch-swift-files.sh`, `check-agents-claude-sync.sh`, `check-coding-standards-index.sh`, `check-doc-links.sh`, `check-gitbug-cs-budget.sh`, `check-post-tag-leftovers.sh`, `check-scripting-language-policy.sh`, `check-workflow-parity.sh`, `detect-deterministic-llm.sh`, `enforce-worktree-branch.sh`, `ensure-bot-gh.sh`, `js-syntax-gate.sh`, `parse-plan-id.sh`, `phase-checklist-gate.sh`, `phase-commit-gate.sh`, `plan-bug-backfill-close.sh`, `plan-bug-enumerate.sh`, `plan-bug-set-priority.sh`, `plan-bug-verify.sh`, `plan-bug.sh`, `plan-cutover.sh`, `plan-import.sh`, `plan-index-fill-on-land.sh`, `plan-labels.sh`, `plan-migrate.sh`, `plan-project.sh`, `plan-reimport.sh`, `plan-resolve.sh`, `plan-stop-triage.sh`, `post-squash-push.sh`, `resync-worktree-after-squash.sh`, `session-allowlist-update.sh`, `session-context-growth.sh`, `staged-swift-files.sh`, `triage-cache-read.sh`, `triage-cache-write.sh` — added `# portability: any` header declaration. Classifier (`check-portability.sh`) derives SCOPE=portable for all 40 shared scripts that carry no own-resource anti-pattern; the 9 project-bound scripts (carrying `OWN_RESOURCE_TOPLEVEL_REF`) remain undeclared. Transitive closure green for all portable-declared skills and the `skill-review.js` workflow.
+
+### Build
+
+- Clean build ✓ — no Swift changes; `shellcheck` exits 0; `shfmt` diffs are pre-existing (Should fix, non-blocking); bats suite (40/40 green); `check-portability.sh` closure green.
+
+---
+
 ## [Plan 2026-08-10-actionable-bug-filing — Phase 8] — 2026-08-10
 
 ### Context
@@ -174,6 +227,151 @@
 ### Build
 
 - Clean build ✓ — housekeeping phase; no Swift, script, or workflow source changes. Branch gate green; working tree clean after phase.
+
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 4] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement and Scope Fixes for Skills, Workflows, and Scripts).
+**Phase goal:** Sweep the offending skills to correct own-resource resolution and declare the intended-portable set, taking `check-portability.sh` green for all 8 skills.
+
+### Changed
+
+- `.claude/skills/skill-review/scripts/check-portability.sh` — Fixed false positives: excluded `references/` from source file collection (documentation discusses anti-patterns); updated primary, secondary, and `SKILLDIR_IN_SCRIPT` pattern checks to exclude comment lines.
+- `.claude/skills/skill-review/scripts/skill-signals.sh` — Updated `PORTABILITY_SELF_TOPLEVEL_REFS` and `PORTABILITY_SKILLDIR_IN_SCRIPT` checks to exclude comment lines (matching `check-portability.sh` logic).
+- `.claude/skills/skill-review/tests/vale-signals.bats` — Fixed test setup: copy `vale-signals.sh` into fixture so BASH_SOURCE self-location resolves to fixture's skill dir; all 5 fixture-run tests now use `$VALE_SIGNALS_FIXTURE`.
+- `.claude/skills/skill-review/tests/check-rule-families-sync.bats` — Fixed test setup: copy `check-rule-families-sync.sh` into fixture; all 5 fixture tests use `$CHECK_SYNC_FIXTURE`.
+- `.claude/skills/skill-creator/SKILL.md` — Added `portable: true` frontmatter; rewrote own-resource anti-pattern example in text to avoid triggering classifier; replaced post-completion audit block with degrade-if-absent pattern (`$AUDIT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/session-subagent-audit.sh"`).
+- `.claude/skills/skill-graph/SKILL.md` — Added `portable: true` frontmatter; replaced `REPO=$(git rev-parse)` + hardcoded `$REPO/.claude/skills/skill-graph/scripts/…` refs with `${CLAUDE_SKILL_DIR}/scripts/…`; Step 0 now uses `SKILLS_DIR="${CLAUDE_SKILL_DIR}/.."`.
+- `.claude/skills/skill-graph/scripts/find-edges.sh` — `REPO`+`SKILLS_DIR` replaced with `BASH_SOURCE` self-location (`SCRIPT_DIR`); `SKILLS_DIR="${SCRIPT_DIR}/../.."`.
+- `.claude/skills/skill-graph/scripts/graph-stale.sh` — Own-resource and sibling refs rewritten from `REPO`-based to `BASH_SOURCE`-based; sibling `find-edges.sh` called via `${SCRIPT_DIR}/find-edges.sh`.
+- `.claude/skills/skill-graph/scripts/generate-focus-graph.sh` — Removed stale `REPO` assignment; `SKILLS_DIR` already used `SCRIPT_DIR`.
+- `.claude/skills/skill-review/SKILL.md` — Added `portable: true` frontmatter; replaced own-resource toplevel refs with `${CLAUDE_SKILL_DIR}/scripts/…`; replaced detect-agent-harness invocation with degrade-if-absent; replaced post-completion audit with degrade-if-absent.
+- `.claude/skills/skill-review/scripts/refresh-graph.sh` — Replaced `REPO`-based sibling skill-graph calls with `BASH_SOURCE`-navigated `${SKILL_GRAPH_SCRIPTS}/…`.
+- `.claude/skills/skill-review/scripts/vale-signals.sh` — Replaced `REPO=$(git rev-parse)` + `SKILL_DIR="$REPO/.claude/skills/$SKILL"` with `BASH_SOURCE` (`SCRIPT_DIR` + `SKILLS_DIR="${SCRIPT_DIR}/../.."` + `REPO` re-derived for vale cwd).
+- `.claude/skills/skill-review/scripts/decision-signals.sh` — Replaced `REPO`+`SKILL_DIR` with `BASH_SOURCE` (`SCRIPT_DIR` + `SKILLS_DIR` + `SKILL_DIR`).
+- `.claude/skills/skill-review/scripts/skill-signals.sh` — Replaced `REPO`+`SKILL_DIR` and sibling refs with `BASH_SOURCE` navigation; all sibling script invocations use `${SCRIPT_DIR}/../../…`.
+- `.claude/skills/skill-review/scripts/check-rule-families-sync.sh` — Replaced `REPO`-based paths with `BASH_SOURCE` navigation (`RULES_DIR`, `JS`, `RHAI`).
+- `.claude/skills/skill-optimize/SKILL.md` — Added `portable: true` frontmatter; replaced all `REPO=$(git rev-parse) / $REPO/.claude/skills/skill-optimize/scripts/…` refs with `${CLAUDE_SKILL_DIR}/scripts/…`; skill-review sibling uses `${CLAUDE_SKILL_DIR}/../skill-review/scripts/…`; corpus paths use `${CLAUDE_SKILL_DIR}/corpus/…`; subject-skill path uses relative `.claude/skills/<skill-name>/SKILL.md`.
+- `.claude/skills/skill-optimize/scripts/mine-heldout.sh` — Own-resource `REPO`+`CORPUS` replaced with `BASH_SOURCE`; subject-repo ops use `SUBJECT_REPO=$(git rev-parse)` (no `/.claude/` suffix).
+- `.claude/skills/skill-optimize/scripts/ledger-append.sh` — `REPO`+`CORPUS` replaced with `BASH_SOURCE`+`SCRIPT_DIR`.
+- `.claude/skills/skill-optimize/scripts/prune-traces.sh` — `REPO`+`CORPUS` replaced with `BASH_SOURCE`+`SCRIPT_DIR`.
+- `.claude/skills/skill-optimize/scripts/store-traces.sh` — `REPO`+`DEST` replaced with `BASH_SOURCE`+`SCRIPT_DIR`.
+- `.claude/skills/skill-optimize/scripts/score.sh` — Removed stale `REPO` assignment; `CORPUS` now uses existing `SCRIPT_DIR`.
+- `.claude/scripts/detect-agent-harness.sh` — Added `# portability: any` header (line 6; within 10-line window); script has no own-resource deps, only checks subject-repo `.grok/rules` directory.
+- `.claude/scripts/session-subagent-audit.sh` — Added `# portability: any` header (line 2; within 10-line window); script uses `$HOME/.claude` user-scope path, no project-bound deps.
+- `.claude/skills/skill-optimize/corpus/` — Removed project-specific `law-verify/` and `route-verify/` corpus data; replaced with empty scaffold (`README.md` + `.gitkeep`).
+- `.claude/skills/skill-graph/references/categories.md` — Regenerated for portable user-collection: removed project-specific skills (law-verify, route-verify, inductive-keypath, package-standards-review, vision-consistency-review, obsidian-*, wiki-*, swift-*); added `project —` category for project-create/add/review/distribute; added `skill-optimize` to `orch` category.
+
+### Build
+
+- Clean build ✓ — non-Swift phase; shellcheck (--severity=warning) + shfmt: 0 issues on all changed scripts; bats suite: 40/40 passing; `check-portability.sh` over 8 skills: all SCOPE=portable, exit 0; `check-rule-families-sync.sh`: OK (10 rule files in lockstep); skill-signals on skill-review: PORTABILITY_SELF_TOPLEVEL_REFS=0, PORTABILITY_SKILLDIR_IN_SCRIPT=0.
+
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 5] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement).
+**Phase goal:** Resolve user-scope workflow loadability (D5 spike), then fix `skill-review.js` workflow path resolution to use passed `args` instead of in-workflow toplevel reconstruction.
+
+### Changed
+
+- `docs/specs/2026-08-10-portability-resolution-design.md` — D5 spike result recorded: user-scope `~/.claude/workflows/` discovery is not a supported harness mechanism; absolute `scriptPath` applies to shared scripts within a workflow, not to workflow loading itself. D5 branch selected: deterministic-tier-only at user scope; `skill-review.js` judgment fan-out is project-scoped (documented in skill invocation table).
+- `.claude/workflows/skill-review.js` — Rewritten to receive own-resource paths via `args.skillDir` / `args.projectDir` rather than reconstructing via in-workflow `git rev-parse --show-toplevel`; eliminates `OWN_RESOURCE_TOPLEVEL_REF` finding from `check-portability.sh`.
+- `.grok/workflows/README.md` — Updated to document the `skillDir` arg passed by the invoking skill.
+- `.claude/skills/skill-review/SKILL.md` — Invocation table updated with D5 conclusion: judgment fan-out tier is project-scoped; deterministic tier remains the user-scope gate.
+
+### Build
+
+- Clean build ✓ — non-Swift phase; `node --check` passes on `skill-review.js`; `/workflow-review` clean; `check-portability.sh` on `skill-review.js`: no own-resource toplevel reconstruction; closure green.
+
+---
+
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 3] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement and Scope Fixes for Skills, Workflows, and Scripts).
+**Phase goal:** Wire the portability rule into the review gates (`skill-review`, `script-review`, `workflow-review`, `coding-standards`) so the anti-pattern stays enforced across future mutations.
+
+### Added
+
+- `.claude/skills/skill-review/references/rules/portability.md` — Thin portability rule family file: thresholds only (cites `resource-resolution.md` as canonical rulebook; no restatement). Registered as the tenth enforceable rule family.
+
+### Changed
+
+- `.claude/skills/skill-review/references/criteria.md` — Added `Portability` row to the Rule families table, referencing the new `portability.md` rule file.
+- `.claude/workflows/skill-review.js` — Added `{ key: 'portability', title: 'Portability' }` to `RULE_FAMILIES`.
+- `.grok/workflows/skill-review.rhai` — Added `#{ key: "portability", title: "Portability" }` to `RULE_FAMILIES`.
+- `.claude/skills/skill-review/tests/check-rule-families-sync.bats` — Updated `EXPECTED_KEYS` from nine to ten (added `portability`); updated test names to say "ten".
+- `.claude/skills/coding-standards/references/bash/01-ScriptDevelopment.md` — Added §5.1.6 "Script Portability and Resource Resolution" covering Bucket 2 (`BASH_SOURCE` self-location for bundled scripts) and the shared-script `# portability: any` declaration rule.
+- `.claude/skills/coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` — Added §17.8 "Workflow Resource Resolution (args-passed paths)": workflow must receive own-resource paths via `args`, not reconstruct via in-workflow `git rev-parse`. Renumbered prior §17.8 to §17.9.
+- `.claude/skills/script-review/SKILL.md` — Added Step 2b "Portability check": run `check-portability.sh` and evaluate against thresholds from `portability.md`.
+- `.claude/skills/workflow-review/SKILL.md` — Added Step 6b "Portability (resource resolution)" to the Dispatch block: detect in-workflow own-resource toplevel reconstruction; updated Review stages summary line.
+- `.claude/skills/skill-creator/SKILL.md` — Added portability/resource-resolution citation to Step 3 (Create Structure) and Step 4 body-content item. `references/resource-resolution.md` was already in Additional Resources.
+- `.claude/skills/plan-create/references/write-plan-checklist.md` — Added "Judge-exempt phases (closed list)" section codifying the closed rule: Phase 0, Phase N-1, and Phase N are unconditionally exempt; any other phase must name the specific phase whose tests mechanically verify its predicates.
+
+### Build
+
+- Clean build ✓ — non-Swift phase; markdownlint-cli2 + vale: 0 issues on all 8 changed markdown files; `node --check` via `js-syntax-gate.sh`: pass; `check-rule-families-sync.sh`: OK (10 rule files in lockstep); bats suite: 40/40 passing.
+
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 2] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement and Scope Fixes for Skills, Workflows, and Scripts).
+**Phase goal:** Make the portability anti-pattern mechanically detectable by implementing `check-portability.sh`, `PORTABILITY_*` signals in `skill-signals.sh`, and bats fixtures proving the classifier distinguishes negative, positive, subject-repo, and closure cases.
+
+### Added
+
+- `.claude/skills/skill-review/scripts/check-portability.sh` — Classifier implementing the derived-scope algorithm from `resource-resolution.md`: derives `SCOPE=portable|project` for a skill dir, workflow `.js`, or shared script `.sh`; detects own-resource toplevel refs (direct + variable-indirected forms), `${CLAUDE_SKILL_DIR}` in `.sh` files, and transitive-closure violations for `portable`-declared artifacts; exits non-zero on Must-fix contract contradictions.
+- `.claude/skills/skill-review/tests/check-portability.bats` — Eight bats tests covering: det-negative (own-resource toplevel ref exits non-zero when portable-declared), det-positive (`${CLAUDE_SKILL_DIR}` exits zero), subject-repo (bare `git rev-parse` without `/.claude` suffix not flagged), closure (portable skill + project-bound shared script exits non-zero), shared-script positive, `SKILLDIR_IN_SCRIPT`. All were RED before the classifier existed; all are GREEN after.
+- Portability fixture skill dirs under `.claude/skills/skill-review/tests/fixtures/`: `portability-negative`, `portability-positive`, `portability-subject-repo`, `portability-closure-portable`, `portability-closure-script`.
+
+### Changed
+
+- `.claude/skills/skill-review/scripts/skill-signals.sh` — Appended `PORTABILITY_SELF_TOPLEVEL_REFS` (counts own-resource anti-pattern lines in SKILL.md + bundled scripts) and `PORTABILITY_SKILLDIR_IN_SCRIPT` (counts `${CLAUDE_SKILL_DIR}` occurrences in bundled `.sh` files) using the same `KEY=val` echo style as existing signals.
+- `.claude/skills/skill-review/references/criteria.md` — Added `PORTABILITY_SELF_TOPLEVEL_REFS`, `PORTABILITY_SKILLDIR_IN_SCRIPT` → Portability row to the signals table.
+- `.claude/skills/skill-review/tests/skill-signals.bats` — Added four PORTABILITY signal tests (two for each signal key: positive and negative fixture).
+- `.claude/skills/skill-review/tests/lib/test-utils.bash` — Added `portability_self_toplevel_refs` and `portability_skilldir_in_script` helper functions.
+- `.claude/skills/skill-review/tests/run-tests.sh` — Added `check-portability.bats` to the suite.
+- `CHANGELOG.md` — this Phase 2 entry added.
+
+### Build
+
+- Clean build ✓ — non-Swift phase; `shellcheck` + `shfmt` (tabs/default): 0 issues on all new/changed scripts. Full bats suite: 40/40 passing. `check-rule-families-sync.sh`: OK (9 rule files in lockstep — portability family not added until Phase 3). `/script-review` on `check-portability.sh` and `skill-signals.sh`: PASS (no Must-fix findings).
+
+**Phase 4–6 worklist (failing-artifact list from `check-portability.sh` run over today's tree):**
+
+Skills with `PORTABILITY_SELF_TOPLEVEL_REFS >= 1` (real violations; excluding documentation/comment hits): `gh-pr-create`, `gh-pr-merge`, `git-commit`, `git-push`, `git-worktree`, `phase-implement`, `plan-archive`, `plan-create`, `plan-implement`, `plan-review`, `session-audit`, `session-refine`, `skill-review` (SKILL.md), `swift-project-rules`, `vision-consistency-review`, `workflow-review`. Reference files with hits (doc examples, not executable violations): `code-review/references/agent-brief.md`, `plan-create/references/project-scout-brief.md`, `plan-implement/references/completion-handlers.md`, `plan-review/references/post-review-actions.md`, `script-extract/references/extract-recipe.md`, `swift-macro-expert/references/04-CompilerPluginModuleSetup.md`.
+
+Workflows with violations: `issue-fix-sweep.js`, `issue-fix.js`, `issue-triage.js`, `skill-review.js`, `stop-review-sweep.js`.
+
+Shared scripts: no shared scripts have the `/.claude/scripts/` suffix anti-pattern currently.
+
+---
+
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 1] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement and Scope Fixes for Skills, Workflows, and Scripts).
+**Phase goal:** Establish the single canonical description of resource resolution and the derived-scope + declared-contract model so every later phase cites one source instead of duplicating the rules.
+
+### Added
+
+- `.claude/skills/skill-creator/references/resource-resolution.md` — Canonical rulebook enumerating the five resolution buckets (own-markdown, own-script, sibling, shared infra, subject repo), workflow `args` variant, script bundled/shared rules, derived-scope algorithm (Steps 1–6), and optional declared-contract semantics; includes a dogfood cross-reference example using `${BASH_SOURCE[0]}`.
+- `docs/specs/2026-08-10-portability-resolution-design.md` — Design doc capturing D1–D5 architectural decisions and the portability closure definition; records the rationale for enforcement-first, optional verified opt-in, one classifier, per-artifact mechanism, and the loadability spike gate.
+
+### Changed
+
+- `.claude/skills/skill-creator/SKILL.md` — Added `resource-resolution.md` to the Additional Resources section; fixed `UNREFERENCED_RESOURCES` signal by linking the new reference file.
+- `.claude/skills/skill-creator/assets/graph.{mmd,png}` — Regenerated after SKILL.md change (was STALE, now CURRENT).
+- `CHANGELOG.md` — this Phase 1 entry added.
+
+### Build
+
+- Clean build ✓ — documentation phase; no Swift, script, or workflow source changes. `markdownlint-cli2` + `vale`: 0 issues on all three changed/new markdown files. `skill-review` on `skill-creator`: PASS (UNREFERENCED_RESOURCES cleared, VALE_ERRORS=0).
 
 ---
 

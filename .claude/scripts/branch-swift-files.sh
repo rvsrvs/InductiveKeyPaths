@@ -4,6 +4,7 @@
 #   a PR review where no files are staged (post-push context).
 # usage: branch-swift-files.sh [--base <ref>]  (default base: origin/master)
 #   prints one absolute path per line; exits 0 with no output if no Swift files changed.
+# portability: any
 # approved: yes
 set -euo pipefail
 

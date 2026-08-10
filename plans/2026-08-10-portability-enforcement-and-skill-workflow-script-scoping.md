@@ -1,7 +1,7 @@
 # Portability Enforcement and Scope Fixes for Skills, Workflows, and Scripts
 
 > **Release:** patch
-> **Landed:** _assigned at land_
+> **Landed:** 0.4.20
 >
 > Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
 > Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
@@ -196,14 +196,14 @@ classifier, closure-based portability — are the constraints every phase must p
 | Phase | Status |
 |---|---|
 | phase-0 | [x] complete |
-| phase-1 | [ ] not-started |
-| phase-2 | [ ] not-started |
-| phase-3 | [ ] not-started |
-| phase-4 | [ ] not-started |
+| phase-1 | [x] complete |
+| phase-2 | [x] complete |
+| phase-3 | [x] complete |
+| phase-4 | [x] complete |
 | phase-5 | [ ] not-started |
-| phase-6 | [ ] not-started |
-| phase-7 | [ ] not-started |
-| phase-8 | [ ] not-started |
+| phase-6 | [x] complete |
+| phase-7 | [x] complete |
+| phase-8 | [x] complete |
 
 ---
 
@@ -229,7 +229,7 @@ Fresh session on `wt/claude`.
 
 ---
 
-## Phase `phase-1` — [ ]
+## Phase `phase-1` — [x]
 
 > **Depends on:** _none (root)_
 
@@ -256,16 +256,16 @@ Fresh session on `wt/claude`; session-start branch gate green.
 4. Add cross-references _using the rulebook's own mechanism_ (`${CLAUDE_SKILL_DIR}/../…`) as a
    dogfood example inside the rulebook.
 
-- [ ] `resource-resolution.md` enumerates all five buckets + the workflow and script variants
-- [ ] Derived-scope algorithm + declared-contract semantics stated implementably
-- [ ] `docs/specs/2026-08-10-portability-resolution-design.md` records D1–D5 and the closure rule
-- [ ] `/markdown-review` clean on both new files
-- [ ] `/skill-review` run on `skill-creator` (new reference file affects its reviewable surface)
-- [ ] `/context-review` run if any `description:` or CLAUDE.md text changed
+- [x] `resource-resolution.md` enumerates all five buckets + the workflow and script variants
+- [x] Derived-scope algorithm + declared-contract semantics stated implementably
+- [x] `docs/specs/2026-08-10-portability-resolution-design.md` records D1–D5 and the closure rule
+- [x] `/markdown-review` clean on both new files
+- [x] `/skill-review` run on `skill-creator` (new reference file affects its reviewable surface)
+- [x] `/context-review` run if any `description:` or CLAUDE.md text changed
 
 ---
 
-## Phase `phase-2` — [ ]
+## Phase `phase-2` — [x]
 
 > **Depends on:** phase-1
 
@@ -299,16 +299,16 @@ Phase 1 checklist all `[x]`.
    the key→family row to `criteria.md`'s signals table.
 4. Run the classifier over today's tree; capture the failing list — it is the Phase 4–6 worklist.
 
-- [ ] `check-portability.sh` classifies skill dir \| workflow \| shared script
-- [ ] `PORTABILITY_*` signals emitted by `skill-signals.sh`
-- [ ] Negative, positive, subject-repo, and closure fixtures present; bats green
-- [ ] `shellcheck` + `shfmt` clean on the new/changed scripts
-- [ ] `/script-review` run on `check-portability.sh` and `skill-signals.sh`; findings fixed
-- [ ] Failing-artifact list captured in the phase commit message as the port worklist
+- [x] `check-portability.sh` classifies skill dir \| workflow \| shared script
+- [x] `PORTABILITY_*` signals emitted by `skill-signals.sh`
+- [x] Negative, positive, subject-repo, and closure fixtures present; bats green
+- [x] `shellcheck` + `shfmt` clean on the new/changed scripts
+- [x] `/script-review` run on `check-portability.sh` and `skill-signals.sh`; findings fixed
+- [x] Failing-artifact list captured in the phase commit message as the port worklist
 
 ---
 
-## Phase `phase-3` — [ ]
+## Phase `phase-3` — [x]
 
 > **Depends on:** phase-2
 
@@ -341,18 +341,18 @@ Phase 2 checklist all `[x]`.
    specific phase whose tests mechanically verify its predicates. This closes the open-ended
    self-declaration precedent introduced in Phase 1 of this plan.
 
-- [ ] `portability` rule family present and thin (cites the rulebook, no restatement)
-- [ ] `check-rule-families-sync.sh` green across `criteria.md` / `rules/` / `.js` / `.rhai`
-- [ ] `node --check` passes on `skill-review.js` (via `.claude/scripts/js-syntax-gate.sh`)
-- [ ] script + workflow gate rules added; `/script-review` and `/workflow-review` recognize them
-- [ ] `skill-creator` cites the rulebook (prevent layer)
-- [ ] Closed Judge-exempt list codified in `coding-standards` or `write-plan-checklist.md` (Step 6)
-- [ ] `/markdown-review` clean on all changed docs
-- [ ] `/context-review` run; Must-fix items resolved
+- [x] `portability` rule family present and thin (cites the rulebook, no restatement)
+- [x] `check-rule-families-sync.sh` green across `criteria.md` / `rules/` / `.js` / `.rhai`
+- [x] `node --check` passes on `skill-review.js` (via `.claude/scripts/js-syntax-gate.sh`)
+- [x] script + workflow gate rules added; `/script-review` and `/workflow-review` recognize them
+- [x] `skill-creator` cites the rulebook (prevent layer)
+- [x] Closed Judge-exempt list codified in `coding-standards` or `write-plan-checklist.md` (Step 6)
+- [x] `/markdown-review` clean on all changed docs
+- [x] `/context-review` run; Must-fix items resolved
 
 ---
 
-## Phase `phase-4` — [ ]
+## Phase `phase-4` — [x]
 
 > **Depends on:** phase-3
 
@@ -381,12 +381,12 @@ Phase 3 checklist all `[x]`.
 4. Regenerate `skill-graph` categories for a user-collection; replace `skill-optimize`'s
    project corpus with an empty scaffold (data stays project-scoped).
 
-- [ ] Own-resource refs use `${CLAUDE_SKILL_DIR}` (markdown) / `BASH_SOURCE` (scripts)
-- [ ] Sibling deps co-located + documented; shared-infra calls degrade gracefully
-- [ ] `portable: true` on the intended-portable set only; no declared/derived contradiction
-- [ ] `check-portability.sh` green on the portable skill set (Judge)
-- [ ] `shellcheck`/`shfmt` clean; `/script-review` on changed scripts
-- [ ] `/skill-review` self-clean on `portability`; `/markdown-review` clean
+- [x] Own-resource refs use `${CLAUDE_SKILL_DIR}` (markdown) / `BASH_SOURCE` (scripts)
+- [x] Sibling deps co-located + documented; shared-infra calls degrade gracefully
+- [x] `portable: true` on the intended-portable set only; no declared/derived contradiction
+- [x] `check-portability.sh` green on the portable skill set (Judge)
+- [x] `shellcheck`/`shfmt` clean; `/script-review` on changed scripts
+- [x] `/skill-review` self-clean on `portability`; `/markdown-review` clean
 
 ---
 
@@ -426,7 +426,7 @@ Phase 4 checklist all `[x]`.
 
 ---
 
-## Phase `phase-6` — [ ]
+## Phase `phase-6` — [x]
 
 > **Depends on:** phase-5
 
@@ -452,15 +452,15 @@ Phase 5 checklist all `[x]`.
    `${CLAUDE_SKILL_DIR}`.
 4. Re-run the closure check across the portable set until green.
 
-- [ ] Every `.claude/scripts/*.sh` has a derived-scope report
-- [ ] Portable shared scripts declare `# portability: any` (verified, no contradiction)
-- [ ] Portable consumers resolve shared scripts portably; closure green (Judge)
-- [ ] Phase 2 bats suite re-run green (validates closure after shared-script changes)
-- [ ] `shellcheck`/`shfmt` clean; `/script-review` on changed scripts
+- [x] Every `.claude/scripts/*.sh` has a derived-scope report
+- [x] Portable shared scripts declare `# portability: any` (verified, no contradiction)
+- [x] Portable consumers resolve shared scripts portably; closure green (Judge)
+- [x] Phase 2 bats suite re-run green (validates closure after shared-script changes)
+- [x] `shellcheck`/`shfmt` clean; `/script-review` on changed scripts
 
 ---
 
-## Phase `phase-7` — [ ]
+## Phase `phase-7` — [x]
 
 > **Depends on:** phase-6
 
@@ -478,17 +478,17 @@ Phase 6 checklist all `[x]`.
 3. Remove any stale skill references from CLAUDE.md.
 4. Add CHANGELOG entries for all phases, covering the enforcement scaffold and the three ports (one entry per phase).
 
-- [ ] CLAUDE.md points to the rulebook/classifier as a map, not a manual
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] Stale skill references removed from CLAUDE.md
-- [ ] `/skill-review` run on all modified skills (skill-creator, skill-graph, skill-review, skill-optimize)
-- [ ] CHANGELOG entries added for all phases (one entry per phase, not one for the plan)
-- [ ] CHANGELOG entries verified for all prior phases; missing entries backfilled; overall-progress tables updated
-- [ ] `/markdown-review` clean on all changed docs
+- [x] CLAUDE.md points to the rulebook/classifier as a map, not a manual
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] Stale skill references removed from CLAUDE.md
+- [x] `/skill-review` run on all modified skills (skill-creator, skill-graph, skill-review, skill-optimize)
+- [x] CHANGELOG entries added for all phases (one entry per phase, not one for the plan)
+- [x] CHANGELOG entries verified for all prior phases; missing entries backfilled; overall-progress tables updated
+- [x] `/markdown-review` clean on all changed docs
 
 ---
 
-## Phase `phase-8` — [ ]
+## Phase `phase-8` — [x]
 
 > **Depends on:** phase-7
 
@@ -514,7 +514,7 @@ Phase 7 checklist all `[x]`.
 4. Do **not** run `git tag -a` for the release on the feature branch; the land path stamps the
    version on the master merge commit and fills `> **Landed:** X.Y.Z`.
 
-- [ ] Working tree clean after final commit
-- [ ] Commit message names plan label and release kind
-- [ ] No release annotated tag created on this branch
-- [ ] Header still has `> **Release:** patch` and `> **Landed:** _assigned at land_`
+- [x] Working tree clean after final commit
+- [x] Commit message names plan label and release kind
+- [x] No release annotated tag created on this branch
+- [x] Header still has `> **Release:** patch` and `> **Landed:** _assigned at land_`

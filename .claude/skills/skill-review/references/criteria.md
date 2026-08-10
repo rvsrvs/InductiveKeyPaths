@@ -40,6 +40,7 @@ bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill
 | `AGENT_DISPATCH_HITS`, `LOOP_LANGUAGE_HITS`, `FANOUT_HELPER_REFS`, `AGENT_DETERMINISM_HINTS` | Workflow shape |
 | `VALE_IMPERATIVE`, `VALE_FILLER`, `VALE_LEADINS`, `VALE_AMBIGUOUSREFS`, `VALE_TERMINOLOGY`, `VALE_ERRORS`, `VALE_WARNINGS` | Prose (body style + correctness) |
 | `SECTION_COUNT`, `MAX_HEADING_DEPTH`, `PROSE_BRANCH_COUNT`, `RESOURCE_COUNT`, `INVOCATION_FANOUT` | Complexity (decomposition + promotion) |
+| `PORTABILITY_SELF_TOPLEVEL_REFS`, `PORTABILITY_SKILLDIR_IN_SCRIPT` | Portability |
 
 Signals are heuristic — a hit is a candidate, not a verdict. Absent or zero signals still
 require reading the rule family they map to.
@@ -57,6 +58,7 @@ require reading the rule family they map to.
 | Workflow shape (graphy-ness) | `references/rules/graphy-ness.md` |
 | Complexity | `references/rules/complexity.md` |
 | Verification-trigger reliability | `references/rules/verification-trigger.md` |
+| Portability | `references/rules/portability.md` |
 
 To change any rule threshold, edit the target rule file under `references/rules/`.
 Keep `RULE_FAMILIES` in `skill-review.js` and `skill-review.rhai` in lockstep with the

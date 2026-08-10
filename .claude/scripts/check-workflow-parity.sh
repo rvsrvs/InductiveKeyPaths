@@ -4,6 +4,7 @@
 #   stay in sync between runtimes; also run as a pre-commit check and as the Step 8
 #   parity-gate delegate invoked by the workflow-review skill.
 # usage: check-workflow-parity.sh  [CHECK_WF_JS_DIR=<path>] [CHECK_WF_RHAI_DIR=<path>]
+# portability: any
 # approved: yes
 set -euo pipefail
 

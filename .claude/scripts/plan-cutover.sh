@@ -3,6 +3,7 @@
 #   into plan-bugs and prove the round-trip so resolvers return SOURCE=gitbug; the single
 #   command the land path runs and a developer runs by hand to populate the store.
 # usage: plan-cutover.sh [--dry-run] | chunked [--timeout <secs>|--status] | migrate | verify
+# portability: any
 # approved: yes
 # plan-cutover.sh — the store-IGNITION step for the plan-tracking CRDT DAG
 # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 2, Decision D2).

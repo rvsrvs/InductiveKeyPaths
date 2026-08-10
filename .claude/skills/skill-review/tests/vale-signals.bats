@@ -18,6 +18,13 @@ setup() {
     git -C "$FIXTURE_ROOT" config user.email "test@test.local"
     git -C "$FIXTURE_ROOT" config user.name "Test Suite"
 
+    # Copy the script into the fixture so BASH_SOURCE self-location resolves
+    # to the fixture's .claude/skills/skill-review/scripts/, matching where
+    # test-skill is installed.
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
+    cp "$VALE_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/vale-signals.sh"
+    VALE_SIGNALS_FIXTURE="$FIXTURE_ROOT/.claude/skills/skill-review/scripts/vale-signals.sh"
+
     mkdir -p "$FIXTURE_ROOT/.claude/skills/test-skill"
     cat >"$FIXTURE_ROOT/.claude/skills/test-skill/SKILL.md" <<'EOF'
 ---
@@ -42,12 +49,12 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "exits 0 on valid skill in fixture" {
-    run "$BREW_BASH" "$VALE_SIGNALS" test-skill
+    run "$BREW_BASH" "$VALE_SIGNALS_FIXTURE" test-skill
     [ "$status" -eq 0 ]
 }
 
 @test "exits 1 on nonexistent skill" {
-    run "$BREW_BASH" "$VALE_SIGNALS" no-such-skill
+    run "$BREW_BASH" "$VALE_SIGNALS_FIXTURE" no-such-skill
     [ "$status" -eq 1 ]
 }
 
@@ -56,19 +63,19 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "emits VALE_AVAILABLE key" {
-    run "$BREW_BASH" "$VALE_SIGNALS" test-skill
+    run "$BREW_BASH" "$VALE_SIGNALS_FIXTURE" test-skill
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^VALE_AVAILABLE='
 }
 
 @test "VALE_AVAILABLE=yes when vale is installed" {
-    run "$BREW_BASH" "$VALE_SIGNALS" test-skill
+    run "$BREW_BASH" "$VALE_SIGNALS_FIXTURE" test-skill
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^VALE_AVAILABLE=yes$'
 }
 
 @test "emits all required VALE_* signal keys when vale is available" {
-    run "$BREW_BASH" "$VALE_SIGNALS" test-skill
+    run "$BREW_BASH" "$VALE_SIGNALS_FIXTURE" test-skill
     [ "$status" -eq 0 ]
     for key in VALE_ERRORS VALE_WARNINGS VALE_SUGGESTIONS \
         VALE_IMPERATIVE VALE_FILLER VALE_LEADINS VALE_AMBIGUOUSREFS VALE_TERMINOLOGY; do
@@ -81,7 +88,7 @@ teardown() {
 # ---------------------------------------------------------------------------
 
 @test "VALE_ERRORS value is a non-negative integer" {
-    run "$BREW_BASH" "$VALE_SIGNALS" test-skill
+    run "$BREW_BASH" "$VALE_SIGNALS_FIXTURE" test-skill
     [ "$status" -eq 0 ]
     count=$(printf '%s\n' "$output" | sed -n 's/^VALE_ERRORS=//p')
     [[ "$count" =~ ^[0-9]+$ ]]

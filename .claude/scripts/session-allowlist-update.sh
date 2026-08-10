@@ -3,6 +3,7 @@
 #   settings.json .permissions.allow[]. Skips patterns already present.
 #   Accepts patterns as positional arguments or one-per-line on stdin.
 # usage: session-allowlist-update.sh [<pattern> ...] [--settings <path>]
+# portability: any
 # approved: yes
 set -euo pipefail
 

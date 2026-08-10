@@ -7,7 +7,7 @@
 load 'lib/test-utils.bash'
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
-# The nine expected rule family keys (must match RULE_FAMILIES in skill-review.js)
+# The ten expected rule family keys (must match RULE_FAMILIES in skill-review.js)
 EXPECTED_KEYS=(
     structure
     sdo
@@ -18,6 +18,7 @@ EXPECTED_KEYS=(
     graphy-ness
     complexity
     verification-trigger
+    portability
 )
 
 # ---------------------------------------------------------------------------
@@ -31,8 +32,14 @@ setup() {
     git -C "$FIXTURE_ROOT" config user.email "test@test.local"
     git -C "$FIXTURE_ROOT" config user.name "Test Suite"
     mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/references/rules"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
     mkdir -p "$FIXTURE_ROOT/.claude/workflows"
     mkdir -p "$FIXTURE_ROOT/.grok/workflows"
+    # Copy the script into the fixture so BASH_SOURCE self-location resolves
+    # to the fixture's .claude/skills/skill-review/scripts/, so relative paths
+    # (references/rules, ../../../workflows, etc.) navigate into the fixture.
+    cp "$CHECK_SYNC" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-rule-families-sync.sh"
+    CHECK_SYNC_FIXTURE="$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-rule-families-sync.sh"
     cd "$FIXTURE_ROOT" || return 1
 }
 
@@ -80,7 +87,7 @@ EOF
 
 @test "in-sync fixture exits 0 and reports the rule-family count" {
     install_sync_fixture
-    run "$BREW_BASH" "$CHECK_SYNC"
+    run "$BREW_BASH" "$CHECK_SYNC_FIXTURE"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^OK: 3 rule files in lockstep'
 }
@@ -92,14 +99,14 @@ EOF
 @test "exits 1 when skill-review.js is missing" {
     install_sync_fixture
     rm "$FIXTURE_ROOT/.claude/workflows/skill-review.js"
-    run "$BREW_BASH" "$CHECK_SYNC"
+    run "$BREW_BASH" "$CHECK_SYNC_FIXTURE"
     [ "$status" -eq 1 ]
 }
 
 @test "exits 1 when skill-review.rhai is missing" {
     install_sync_fixture
     rm "$FIXTURE_ROOT/.grok/workflows/skill-review.rhai"
-    run "$BREW_BASH" "$CHECK_SYNC"
+    run "$BREW_BASH" "$CHECK_SYNC_FIXTURE"
     [ "$status" -eq 1 ]
 }
 
@@ -111,7 +118,7 @@ EOF
     install_sync_fixture
     # Remove one of the three rule files — JS still declares it
     rm "$FIXTURE_ROOT/.claude/skills/skill-review/references/rules/sdo.md"
-    run "$BREW_BASH" "$CHECK_SYNC"
+    run "$BREW_BASH" "$CHECK_SYNC_FIXTURE"
     [ "$status" -eq 1 ]
 }
 
@@ -124,7 +131,7 @@ EOF
     # Add an extra rule file not listed in RULE_FAMILIES
     printf '# extra\n\nExtra rule content.\n' \
         >"$FIXTURE_ROOT/.claude/skills/skill-review/references/rules/extra.md"
-    run "$BREW_BASH" "$CHECK_SYNC"
+    run "$BREW_BASH" "$CHECK_SYNC_FIXTURE"
     [ "$status" -eq 1 ]
 }
 
@@ -140,10 +147,10 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
-# Real repo: all nine expected rule files exist
+# Real repo: all ten expected rule files exist
 # ---------------------------------------------------------------------------
 
-@test "real repo has all nine expected rule files" {
+@test "real repo has all ten expected rule files" {
     REAL_REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
     RULES_DIR="$REAL_REPO/.claude/skills/skill-review/references/rules"
     for key in "${EXPECTED_KEYS[@]}"; do
@@ -151,7 +158,7 @@ EOF
     done
 }
 
-@test "real repo has no extra rule files beyond the expected nine" {
+@test "real repo has no extra rule files beyond the expected ten" {
     REAL_REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
     RULES_DIR="$REAL_REPO/.claude/skills/skill-review/references/rules"
     count=0

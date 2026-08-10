@@ -2,6 +2,7 @@
 # when: you need to set the priority label (P0–P3) on a kind:bug entry in the git-bug store —
 #   removes all existing priority:* labels and writes the single authoritative priority:P<n> label.
 # usage: plan-bug-set-priority.sh <bugId> <P0|P1|P2|P3>
+# portability: any
 # approved: yes
 set -euo pipefail
 # plan-bug-set-priority.sh — idempotent priority-label writer for kind:bug entries

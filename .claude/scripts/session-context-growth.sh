@@ -27,6 +27,7 @@
 #   --sidechains        also analyse each contiguous sidechain block found in the transcript
 #   --since-minutes <N> discover and analyse all .jsonl files in the same project dir
 #                       whose mtime is within the last N minutes (excludes the main file)
+# portability: any
 # approved: yes
 set -euo pipefail
 

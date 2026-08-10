@@ -14,30 +14,31 @@ arg=${1:?Usage: graph-stale.sh SKILL_NAME|PATH}
 arg=${arg%/}                          # drop any trailing slash
 [[ "$arg" == *.md ]] && arg=${arg%/*} # drop a trailing /SKILL.md filename
 SKILL=${arg##*/}                      # remaining basename is the skill name
-REPO=$(git rev-parse --show-toplevel)
-GRAPH_FILE="$REPO/.claude/skills/$SKILL/assets/graph.mmd"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILLS_DIR="${SCRIPT_DIR}/../.."
+GRAPH_FILE="${SKILLS_DIR}/$SKILL/assets/graph.mmd"
 
 if [[ ! -f "$GRAPH_FILE" ]]; then
-    echo "MISSING"
-    exit 0
+	echo "MISSING"
+	exit 0
 fi
 
 # Skill's own SKILL.md newer than graph?
-skill_md="$REPO/.claude/skills/$SKILL/SKILL.md"
+skill_md="${SKILLS_DIR}/$SKILL/SKILL.md"
 if [[ -f "$skill_md" ]] && [[ "$skill_md" -nt "$GRAPH_FILE" ]]; then
-    echo "STALE:$SKILL (own SKILL.md)"
-    exit 0
+	echo "STALE:$SKILL (own SKILL.md)"
+	exit 0
 fi
 
 # Any directly invoked skill newer than graph?
 while IFS= read -r line; do
-    target=$(awk '{print $3}' <<<"$line")
-    target_md="$REPO/.claude/skills/$target/SKILL.md"
-    if [[ -f "$target_md" ]] && [[ "$target_md" -nt "$GRAPH_FILE" ]]; then
-        echo "STALE:$target"
-        exit 0
-    fi
-done < <(/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh" 2>/dev/null |
-    grep "^${SKILL} --> " || true)
+	target=$(awk '{print $3}' <<<"$line")
+	target_md="${SKILLS_DIR}/$target/SKILL.md"
+	if [[ -f "$target_md" ]] && [[ "$target_md" -nt "$GRAPH_FILE" ]]; then
+		echo "STALE:$target"
+		exit 0
+	fi
+done < <(/opt/homebrew/bin/bash "${SCRIPT_DIR}/find-edges.sh" 2>/dev/null |
+	grep "^${SKILL} --> " || true)
 
 echo "CURRENT"

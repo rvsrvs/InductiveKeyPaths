@@ -3,6 +3,7 @@
 #   phase node, flip a phase's status label, batch-import a plan, or run the land op — rather
 #   than reading it (plan-project.sh is the read path).
 # usage: plan-bug.sh {new|phase-add|phase-status|land|finish-land|import} [args…]
+# portability: any
 # approved: yes
 # plan-bug.sh — the WRITE path over git-bug for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 2).

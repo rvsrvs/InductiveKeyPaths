@@ -2,6 +2,7 @@
 # when: verifying git-bug store health — asserts that every landed kind:plan bug is closed
 #   (the `landed ⇒ closed` invariant established by plan-bug-backfill-close.sh).
 # usage: plan-bug-verify.sh landed-implies-closed
+# portability: any
 # approved: yes
 # plan-bug-verify.sh — assert plan-tracking store-health invariants over the
 # git-bug store (Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-

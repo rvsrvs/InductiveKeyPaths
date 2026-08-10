@@ -86,6 +86,10 @@ Run `/coding-standards` for rules and the exception process.
 - `Tuist/Config.swift` deprecated → `Tuist.swift` at repo root. Do **not** run `tuist init`
   (interactive wizard; hangs headless) — write manifests by hand.
 
+## Portability enforcement
+
+`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: `.claude/skills/skill-creator/references/resource-resolution.md`. Classifier: `.claude/skills/skill-review/scripts/check-portability.sh`. Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
+
 ## Plan and phase numbering
 
 Plan labels are date-slugs (`plans/YYYY-MM-DD-kebab-title.md`); phases are Dewey-decimal from 1. Checklist: `[ ]` / `[x]` / `[~]` / `[!]`. A label is not a version — plans declare `> **Release:**` kind; semver is computed at land. Legacy Dewey labels still resolve. Plan state lives in **git-bug**; `plans/*.md` and `plans/INDEX.md` are projections. Full model: [[Development/Plan-Numbering]].

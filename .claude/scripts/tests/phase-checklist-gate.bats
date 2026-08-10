@@ -210,3 +210,46 @@ PLAN
     [ "$status" -eq 0 ]
     [[ "$output" == *"COMPLETE=yes"* ]]
 }
+
+# Regression: bare ordinal "1" must match ## Phase `phase-1` (plan-project.sh format).
+# plan-implement.js normalizes "phase-1" → "1" before passing to the gate.
+@test "bare ordinal '1' matches backtick-slug '## Phase \`phase-1\`' — COMPLETE=yes" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    cat >"$TMPFILE" <<'PLAN'
+## Phase `phase-1` — All complete
+
+- [x] Item A
+- [x] Item B
+
+## Phase `phase-2` — Incomplete
+
+- [ ] Item C
+PLAN
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "1"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"COMPLETE=yes"* ]]
+}
+
+@test "bare ordinal '2' detects incomplete items in '## Phase \`phase-2\`'" {
+    TMPFILE="$(mktemp /tmp/test-plan-XXXX.md)"
+    cat >"$TMPFILE" <<'PLAN'
+## Phase `phase-1` — Complete
+
+- [x] Item A
+
+## Phase `phase-2` — Incomplete
+
+- [x] Item B
+- [ ] Item C — still pending
+PLAN
+
+    run "$BREW_BASH" "$SCRIPT" "$TMPFILE" "2"
+    rm -f "$TMPFILE"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"COMPLETE=no"* ]]
+    [[ "$output" == *"Item C"* ]]
+}

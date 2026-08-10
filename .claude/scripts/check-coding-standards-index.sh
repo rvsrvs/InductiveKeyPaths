@@ -2,6 +2,7 @@
 # when: verifying that every NN-*.md leaf under coding-standards/references/ hierarchy roots
 #   is linked from its parent README.md — typically during a commit gate or CI check.
 # usage: check-coding-standards-index.sh [--root DIR]  (default = coding-standards/references/)
+# portability: any
 # approved: yes
 # check-coding-standards-index.sh — hierarchy README completeness for coding-standards.
 #

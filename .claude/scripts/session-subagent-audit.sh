@@ -1,4 +1,5 @@
 #!/opt/homebrew/bin/bash
+# portability: any
 # when: after a plan-implement, skill-review, wiki-audit, or other workflow-driven skill completes —
 #   aggregates context growth and scriptability findings across all spawned subagent sessions
 # usage: session-subagent-audit.sh [--since-minutes N] [--sidechains] [--top N] [--verbose]
@@ -156,9 +157,9 @@ if [[ "$SINCE_MINUTES_EXPLICIT" == "false" && -n "$MAIN_TRANSCRIPT_FULL" && -f "
 		first_epoch=$(date -j -f "%Y-%m-%dT%H:%M:%S" "${first_ts%%.*}" "+%s" 2>/dev/null || echo "")
 		if [[ -n "$first_epoch" ]]; then
 			NOW_EPOCH=$(date +%s)
-			elapsed_secs=$(( NOW_EPOCH - first_epoch ))
+			elapsed_secs=$((NOW_EPOCH - first_epoch))
 			# Round up to nearest minute, add 1-minute buffer
-			derived_minutes=$(( (elapsed_secs + 59) / 60 + 1 ))
+			derived_minutes=$(((elapsed_secs + 59) / 60 + 1))
 			SINCE_MINUTES=$derived_minutes
 		fi
 	fi

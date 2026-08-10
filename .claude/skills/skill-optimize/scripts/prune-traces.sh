@@ -14,70 +14,70 @@ set -euo pipefail
 # score.json and candidate.md in each round directory are NEVER deleted.
 
 if [[ $# -ne 1 ]]; then
-    printf 'Usage: prune-traces.sh <skill>\n' >&2
-    exit 1
+	printf 'Usage: prune-traces.sh <skill>\n' >&2
+	exit 1
 fi
 
 SKILL=$1
 
 if [[ -z "$SKILL" ]]; then
-    printf 'prune-traces.sh: skill must not be empty\n' >&2
-    exit 1
+	printf 'prune-traces.sh: skill must not be empty\n' >&2
+	exit 1
 fi
 
-REPO=$(git rev-parse --show-toplevel)
-CORPUS="$REPO/.claude/skills/skill-optimize/corpus/$SKILL"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CORPUS="${SCRIPT_DIR}/../corpus/$SKILL"
 
 if [[ ! -d "$CORPUS" ]]; then
-    printf 'prune-traces.sh: corpus directory not found: %s\n' "$CORPUS" >&2
-    exit 1
+	printf 'prune-traces.sh: corpus directory not found: %s\n' "$CORPUS" >&2
+	exit 1
 fi
 
 # Read K from retain.cfg (default 5)
 K=5
 if [[ -f "$CORPUS/retain.cfg" ]]; then
-    cfg_k=$(grep '^K=' "$CORPUS/retain.cfg" | cut -d= -f2 || true)
-    if [[ -n "$cfg_k" ]]; then
-        K=$cfg_k
-    fi
+	cfg_k=$(grep '^K=' "$CORPUS/retain.cfg" | cut -d= -f2 || true)
+	if [[ -n "$cfg_k" ]]; then
+		K=$cfg_k
+	fi
 fi
 
 CANDIDATES_DIR="$CORPUS/candidates"
 if [[ ! -d "$CANDIDATES_DIR" ]]; then
-    # Nothing to prune
-    exit 0
+	# Nothing to prune
+	exit 0
 fi
 
 # Enumerate round dirs sorted numerically (round-1, round-2, ..., round-N)
 rounds=()
 while IFS= read -r d; do
-    rounds+=("$d")
+	rounds+=("$d")
 done < <(find "$CANDIDATES_DIR" -maxdepth 1 -name 'round-*' -type d | while IFS= read -r p; do
-    n="${p##*round-}"
-    printf '%d\t%s\n' "$n" "$p"
+	n="${p##*round-}"
+	printf '%d\t%s\n' "$n" "$p"
 done | sort -k1 -n | cut -f2)
 
 total=${#rounds[@]}
 
 # Nothing to prune when we have <= K rounds
 if [[ $total -le $K ]]; then
-    exit 0
+	exit 0
 fi
 
 prune_count=$((total - K))
 
 for ((i = 0; i < prune_count; i++)); do
-    round_dir="${rounds[$i]}"
-    # Non-empty guard: only proceed when round_dir is set and is a directory
-    if [[ -z "$round_dir" ]]; then
-        continue
-    fi
-    if [[ ! -d "$round_dir" ]]; then
-        continue
-    fi
-    traces_dir="$round_dir/traces"
-    # Non-empty guard before rm -rf: traces_dir must be non-empty string and exist as a directory
-    if [[ -n "$traces_dir" && -d "$traces_dir" ]]; then
-        rm -rf "$traces_dir"
-    fi
+	round_dir="${rounds[$i]}"
+	# Non-empty guard: only proceed when round_dir is set and is a directory
+	if [[ -z "$round_dir" ]]; then
+		continue
+	fi
+	if [[ ! -d "$round_dir" ]]; then
+		continue
+	fi
+	traces_dir="$round_dir/traces"
+	# Non-empty guard before rm -rf: traces_dir must be non-empty string and exist as a directory
+	if [[ -n "$traces_dir" && -d "$traces_dir" ]]; then
+		rm -rf "$traces_dir"
+	fi
 done

@@ -2,6 +2,7 @@
 # when: you added, moved, or edited a Markdown file and must confirm no relative *.md link dangles
 #   (target resolves against neither the file's dir nor the repo root) before committing docs.
 # usage: check-doc-links.sh [path ...]   (no args → scan every tracked *.md)
+# portability: any
 # approved: yes
 # Dangling relative-Markdown-link checker (Plan 3.6) + fragment / bare-mention integrity
 # (Plan 2026-07-31-p0-p1-bug-backlog Phase 5 / D2).

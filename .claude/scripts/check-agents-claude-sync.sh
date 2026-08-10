@@ -3,6 +3,7 @@
 #   blocks that MUST match (the worktree→branch table and the hard-constraint markers) before
 #   committing.
 # usage: check-agents-claude-sync.sh [CLAUDE.md AGENTS.md]   (defaults to the repo-root pair)
+# portability: any
 # approved: yes
 # AGENTS.md ↔ CLAUDE.md drift guard (Plan 3.6, Phase 3 / D2).
 #

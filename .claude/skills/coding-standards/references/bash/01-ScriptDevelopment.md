@@ -100,6 +100,54 @@ rather than working around the guard.
 
 ---
 
+## 5.1.6 Script Portability and Resource Resolution (Bucket 2 + Shared Script Rules)
+
+**Hard rule — see canonical rulebook:** `skill-creator/references/resource-resolution.md`.
+This section names the two script-specific rules; all bucket definitions live in the rulebook.
+
+### Bundled scripts (Bucket 2) — BASH_SOURCE self-location
+
+Every `.sh` file bundled inside `<skill>/scripts/` must locate its own directory with
+`BASH_SOURCE`, never with `git rev-parse --show-toplevel`:
+
+```bash
+#!/opt/homebrew/bin/bash
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# reach a sibling script:
+source "${SCRIPT_DIR}/util.sh"
+# reach the skill's own references/:
+SKILL_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+```
+
+**Prohibited pattern:**
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+source "${REPO}/.claude/skills/<name>/scripts/util.sh"   # ← anti-pattern: own resource via toplevel
+```
+
+`${BASH_SOURCE[0]}` resolves to the script's own path regardless of working directory or
+repository location. It is portable across every project that bundles the skill; the `git
+rev-parse` form resolves to the _consuming_ project's root and silently misfires at user scope.
+
+**Note:** `${CLAUDE_SKILL_DIR}` is a harness-side substitution in skill markdown (`SKILL.md`
+body and `allowed-tools`); it is **not** exported into the shell environment when a `.sh` runs.
+Its presence inside a `.sh` file is always a bug — use `BASH_SOURCE` instead.
+
+### Shared scripts (Bucket 4) — portability declaration
+
+A script in `.claude/scripts/` (the shared directory) is classified independently by
+`check-portability.sh`. If it is intended to be portable:
+
+1. Declare `# portability: any` as the first comment line after the shebang.
+2. Locate _its own_ peer scripts with `BASH_SOURCE` (Bucket 2 rule above).
+3. Do **not** use `git rev-parse --show-toplevel` to locate `.claude/scripts/` resources.
+
+A shared script that declares `# portability: any` but uses the anti-pattern is a
+**Must-fix contradiction** — the classifier (`check-portability.sh`) will exit non-zero.
+
+---
+
 ## 5.2. Script Categorization
 
 ### 5.2.1 Classification Requirements
