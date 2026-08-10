@@ -1,11 +1,7 @@
 flowchart LR
     plan-review["Plan Review"]:::plan
-    context-review["Context Review"]:::util
-    issue-create["Issue Create"]:::util
     learning-capture["Learning Capture"]:::util
-    issue-review["Issue Review"]:::util
-    issue-triage["Issue Triage"]:::util
-    issue-fix-sweep["Issue Fix Sweep"]:::util
+    context-review["Context Review"]:::util
     script-extract["Script Extract"]:::orch
     script-review["Script Review"]:::review
     skill-review["Skill Review"]:::orch
@@ -14,6 +10,10 @@ flowchart LR
     route-verify["Route Verify"]:::review
     workflow-create["Workflow Create"]:::orch
     workflow-review["Workflow Review"]:::orch
+    issue-create["Issue Create"]:::util
+    issue-review["Issue Review"]:::util
+    issue-triage["Issue Triage"]:::util
+    issue-fix-sweep["Issue Fix Sweep"]:::util
     issue-fix["Issue Fix"]:::util
 
     code-review --> issue-create
@@ -32,8 +32,6 @@ flowchart LR
     issue-triage --> issue-review
     learning-capture --> context-review
     learning-capture --> script-extract
-    plan-review --> context-review
-    plan-review --> issue-create
     plan-review --> learning-capture
     script-extract --> script-review
     script-extract --> skill-review

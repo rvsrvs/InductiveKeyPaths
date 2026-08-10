@@ -41,6 +41,7 @@ exec bats "$@" \
     "$TESTS_DIR/gitbug-store-access-regression.bats" \
     "$TESTS_DIR/bench-gitbug-cs.bats" \
     "$TESTS_DIR/plan-stop-triage.bats" \
+    "$TESTS_DIR/plan-review-complete.bats" \
     "$TESTS_DIR/js-syntax-gate.bats" \
     "$TESTS_DIR/check-scripting-language-policy.bats" \
     "$TESTS_DIR/block-scripting-language-policy.bats" \

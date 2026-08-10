@@ -2,7 +2,9 @@
 
 Detail for the skill-layer completion path after the `plan-review` workflow returns
 `status: COMPLETE` with `verdict`, `findings`, and `designConcerns`. The multi-agent review
-itself stays in the workflow; `post-review-actions.md` covers **report → fix → commit → sync-to-git-bug**.
+stays in `plan-review.js`; the agent-dispatch completion steps (design-bug filing, fix
+application, sync, commit) stay in `plan-review-complete.js`. This file covers the
+**skill-layer steps**: report → consent gate → workflow dispatch.
 
 ## 1. Report
 
@@ -17,9 +19,9 @@ itself stays in the workflow; `post-review-actions.md` covers **report → fix �
 
    Omit any priority level with no rows. If `findings` is empty, write
    "No findings — plan conforms to all requirements."
-3. For each entry in `designConcerns`, invoke `/issue-create` to file it as a `design` bug —
-   structural observations for future planning, not Must-fix items for the current plan.
-   The workflow only computes them; this skill files them.
+
+Design-concern bug filing is handled by `plan-review-complete.js` (§3 dispatch) — not
+directly by this skill.
 
 ## 2. Drive to Ready, then commit
 
@@ -46,12 +48,34 @@ or draft-only plan cannot be implemented):
 | Title | `Plan <PLAN> — register reviewed plan (plan-review passed)` |
 | Body | One line noting the verdict and the `Should fix` items applied (or "no actionable findings" if already clean) |
 
-## 3. Sync edits to git-bug (mandatory)
+## 3. Consent gate — AskUserQuestion
 
-After committing, sync the plan file back into the git-bug store. This is **mandatory without
-exception**: plan-project.sh regeneration reads from git-bug, so any review prose, Phase 0
-sections, or traceability tables not synced here are silently overwritten on the next
-regeneration.
+Ask the user only when verdict has Should-fix items and **no** Must-fix:
+
+- **Question:** "Apply all Should-fix items to the plan file automatically?"
+- **Header:** `"Auto-fix"`
+- **Options:**
+  - `"Yes — apply Should-fix items"` — description: "Claude applies every Should-fix finding, syncs to git-bug, and commits; Must-fix items require manual judgment"
+  - `"No — show findings only"` — description: "Report findings only; you decide what to fix manually"
+
+Then dispatch `plan-review-complete.js`:
+
+| Answer | Workflow invocation |
+|---|---|
+| Yes | `Workflow({name: 'plan-review-complete', args: {planFile: PLAN_ABS, plan: PLAN, findings: shouldFixItems, designConcerns, apply: true}})` |
+| No (or no Should-fix) | `Workflow({name: 'plan-review-complete', args: {planFile: PLAN_ABS, plan: PLAN, findings: [], designConcerns, apply: false}})` |
+
+`plan-review-complete.js` files design bugs (parallel) and — if `apply:true` — applies findings, runs `plan-reimport.sh`, and commits.
+
+## 4. Sync edits to git-bug (mandatory)
+
+`plan-review-complete.js` runs `plan-reimport.sh` automatically when `apply:true`. This
+section documents what it does, and provides the manual invocation for recovery runs.
+
+After applying and committing, sync the plan file back into the git-bug store. This is
+**mandatory without exception**: plan-project.sh regeneration reads from git-bug, so any
+review prose, Phase 0 sections, or traceability tables not synced here are silently
+overwritten on the next regeneration.
 
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-reimport.sh" \
