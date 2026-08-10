@@ -88,6 +88,18 @@ Note: by Phase 2 of `2026-08-10-actionable-bug-filing`, concerns with empty `own
 layer — they do not reach this step. Only fully-populated concerns appear in `designConcerns`
 here. `--force-create` is appropriate (caller context is novel; no dedup needed).
 
+> **HARD: closing a design-concern bug after addressing it in-plan MUST route through
+> `/issue-review` or `with_store_lock`.** Never use raw `flock` on an ad-hoc path such as
+> `.claude/git-bug.lock` — `.claude/git-bug.lock` is not the canonical lock and does not serialize against
+> other git-bug callers. Source the lock helper and use the canonical lock file:
+>
+> ```bash
+> REPO="$(git rev-parse --show-toplevel)"
+> LOCK_FILE="$(git rev-parse --git-common-dir)/plan-bug-store.lock"
+> source "$REPO/.claude/scripts/lib/gitbug-store-lock.sh"
+> with_store_lock git bug bug status <id> resolved
+> ```
+
 ## 4. Sync edits to git-bug (mandatory)
 
 `plan-review-complete.js` runs `plan-reimport.sh` automatically when `apply:true`. This
