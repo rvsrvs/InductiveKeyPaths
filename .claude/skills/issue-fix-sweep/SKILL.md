@@ -1,20 +1,17 @@
 ---
 name: issue-fix-sweep
 description: This skill should be used when asked to run a bug-fix sweep, start a nightly fix run, or process all open bugs automatically in priority order.
-version: 2.4.0
+version: 2.6.0
 date: 2026-08-10
 ---
 
 # Issue Fix Sweep
 
-Enumerate all open `kind:bug` entries, read persisted `priority:P*` labels, then attempt to
-fix or close each tagged bug serially — highest priority first. Each bug result is reported
-as a conversation text message so progress is visible in all contexts (Xcode and CLI).
+Process all open `kind:bug` entries in priority order — one bug at a time, one turn at a
+time. Each bug's result appears in the conversation window as soon as its notification
+arrives. Interrupted sweeps resume automatically: re-running re-enumerates from whatever
+bugs are still open.
 
-> **The bug store is the checkpoint.** Each bug is closed the moment it is resolved. If
-> interrupted, re-running the sweep re-enumerates open bugs — already-processed bugs have
-> been closed and simply won't appear. No separate checkpoint file is needed.
->
 > **Preconditions:**
 >
 > - Xcode must be running (build and test steps require the Xcode MCP).
@@ -28,84 +25,96 @@ as a conversation text message so progress is visible in all contexts (Xcode and
 
 | Argument | Values | Default | Description |
 |---|---|---|---|
-| `--priority` | `P0` `P1` `P2` `P3` | (all tiers) | Limit the sweep to one priority tier. Use when running parallel sweeps on separate worktrees (e.g. P1 on slot2, P2 on slot3). |
+| `--priority` | `P0` `P1` `P2` `P3` | (all tiers) | Limit to one priority tier. |
 
 ---
 
-## Invocation
+## How it works — one bug per turn
 
-### Step 1 — Prepare
+This skill runs as a **state machine driven by `<task-notification>` arrivals**. Each
+response (whether the initial invocation or a notification-triggered continuation) does
+exactly one unit of work:
 
-Call the `issue-fix-sweep` workflow to get a priority-sorted bug list:
+1. Post the previous result (if a notification just arrived).
+2. Re-enumerate open bugs.
+3. If none remain → post final summary → **done**.
+4. Take the **first** bug from the fresh enumeration.
+5. Post its announcement.
+6. Call `Workflow({ name: 'issue-fix', args: { bugId } })`.
+7. **STOP.**
 
-```text
-# All tiers (default)
-Workflow({ name: 'issue-fix-sweep' })
-
-# Single tier (e.g. P2 only)
-Workflow({ name: 'issue-fix-sweep', args: { priority: 'P2' } })
-```
-
-Wait for the completion notification. When it arrives, post a triage summary:
-
-```text
-Prepare complete: N bugs — X P0, Y P1, Z P2, W P3 (M untagged, skipped). Starting fix loop…
-```
-
-### Step 2 — Fix loop (sequential Workflow calls)
-
-Iterate through `result.bugs` one bug at a time. For **each** bug:
-
-1. **Post a text message** announcing the bug before calling anything:
-
-   ```text
-   **[n/total] P2 — bugId: title**
-   ```
-
-2. **Call** the `issue-fix` workflow and wait for its notification:
-
-   ```text
-   Workflow({ name: 'issue-fix', args: { bugId: bug.id } })
-   ```
-
-   > **CRITICAL — one at a time:** Never call `Workflow({ name: 'issue-fix' })` for multiple
-   > bugs in the same message. Dispatch one call, receive its notification, post the result,
-   > then dispatch the next. This is what makes each result visible in the conversation window.
-
-3. **Post a text message** with the result immediately after the notification arrives:
-
-   ```text
-   → action (fixed / closed-stale / closed-notapplicable / failed): one-line summary
-   ```
-
-4. Move to the next bug.
-
-### Step 3 — Final summary
-
-After the loop, post a Markdown table:
-
-```text
-| ID | Title | Priority | Outcome | Summary |
-|---|---|---|---|---|
-| abc1234 | ... | P2 | fixed | ... |
-```
-
-Followed by counts: `Fixed: N | Closed-stale: N | Closed-N/A: N | Failed: N | Errors: N`
+Because you re-enumerate on every turn, already-closed bugs vanish automatically.
+No position index. No state file. Resume by re-invoking the skill — closed bugs won't appear.
 
 ---
 
-## Resuming after interruption
+## Invocation — follow this EXACTLY on every turn
 
-**No manual resume step is needed.** Each bug is closed by `issue-fix` the moment it is
-resolved. If the sweep is interrupted, just re-run from Step 1 — the re-enumeration will
-return only still-open bugs, so the loop automatically continues from where it left off.
+### A. Enumerate (do this first, every time)
+
+Run both Bash commands:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+
+# 1. Total open bugs (all, including untagged)
+TOTAL=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-bug-enumerate.sh" --kind bug \
+  | wc -l | tr -d ' ')
+
+# 2. Tagged bugs sorted P0→P3 (one line per bug: id<TAB>priority)
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-bug-enumerate.sh" --kind bug \
+  | awk -F'\t' 'match($3, /priority:(P[0-3])/) { print $1 "\t" substr($3, RSTART+9, 2) }' \
+  | sort -t$'\t' -k2,2
+```
+
+If `--priority P2` (or similar) was requested, append `| grep $'\t'P2$` after the sort.
+
+### B. If a `<task-notification>` just arrived
+
+Post the result **before** processing the next bug:
+
+```text
+→ action (fixed / closed-stale / closed-notapplicable / failed): one-line summary
+```
+
+### C. Check enumeration output
+
+**If the tagged list is empty:** post the final summary (counts of each action) and stop.
+
+### D. Process the next bug
+
+Take the **first line** of the tagged enumeration output (highest priority open bug).
+
+Post:
+
+```text
+**[Px — bugId] N tagged bugs remaining (of TOTAL total open)**
+```
+
+Then call:
+
+```text
+Workflow({ name: 'issue-fix', args: { bugId: '<id>' } })
+```
+
+### E. STOP IMMEDIATELY
+
+**Do not write any more text. Do not call any more tools. End your response here.**
+
+The `<task-notification>` will arrive when `issue-fix` completes. That notification will
+trigger your next response — at that point, go back to step A.
+
+> **Why you must stop:** `Workflow()` returns a task ID immediately — the result is NOT
+> yet available. If you write anything after the Workflow call, you will be fabricating
+> results. The real result arrives later in a `<task-notification>`. Only post results
+> from actual notifications.
 
 ---
 
 ## Per-Bug Handling
 
-Each bug is processed by `/issue-fix`. See that skill for the full assessment, fix, and
-recording protocol.
+Each bug is assessed, fixed or closed, and recorded by `/issue-fix`. See that skill for
+the full protocol.
 
 ---
 
