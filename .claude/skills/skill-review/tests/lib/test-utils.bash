@@ -98,6 +98,30 @@ numbered_list_maxrun() {
 }
 
 # ---------------------------------------------------------------------------
+# portability_self_toplevel_refs <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# PORTABILITY_SELF_TOPLEVEL_REFS integer.
+# ---------------------------------------------------------------------------
+portability_self_toplevel_refs() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^PORTABILITY_SELF_TOPLEVEL_REFS=//p'
+}
+
+# ---------------------------------------------------------------------------
+# portability_skilldir_in_script <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# PORTABILITY_SKILLDIR_IN_SCRIPT integer.
+# ---------------------------------------------------------------------------
+portability_skilldir_in_script() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^PORTABILITY_SKILLDIR_IN_SCRIPT=//p'
+}
+
+# ---------------------------------------------------------------------------
 # decision_field <fixture-name> <KEY>
 #
 # Runs decision-signals.sh against an installed fixture and prints just the

@@ -3,6 +3,7 @@
 #   the deterministic gate phase-review uses to distinguish a committed phase from a missing one,
 #   replacing the LLM-as-checker anti-pattern with a git-grep truth test.
 # usage: phase-commit-gate.sh <plan-label> <phase-id>
+# portability: any
 # approved: yes
 set -euo pipefail
 # phase-commit-gate.sh — exit 0 when a phase commit exists on HEAD; exit 1 when it does not.

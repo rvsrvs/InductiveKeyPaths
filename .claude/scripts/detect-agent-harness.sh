@@ -3,6 +3,7 @@
 #   (plan-review, plan-implement, skill-review, wiki-audit) without guessing the host.
 # usage: detect-agent-harness.sh [--print claude|grok]
 #   Exit 0 and print HARNESS=claude|grok. With --print, print only the token.
+# portability: any
 # approved: yes
 #
 # Deterministic rule (plan 2026-07-31-claude-workflow-uplift-to-grok-workflows D2):
@@ -18,57 +19,60 @@ set -euo pipefail
 
 print_only=0
 if [[ "${1:-}" == "--print" ]]; then
-    print_only=1
+	print_only=1
 fi
 
 REPO="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 
 detect() {
-    local override="${AGENT_HARNESS:-}"
-    if [[ -n "$override" ]]; then
-        case "$override" in
-            claude | grok) echo "$override"; return 0 ;;
-            *)
-                echo "Error: AGENT_HARNESS must be claude or grok (got '$override')" >&2
-                return 2
-                ;;
-        esac
-    fi
+	local override="${AGENT_HARNESS:-}"
+	if [[ -n "$override" ]]; then
+		case "$override" in
+		claude | grok)
+			echo "$override"
+			return 0
+			;;
+		*)
+			echo "Error: AGENT_HARNESS must be claude or grok (got '$override')" >&2
+			return 2
+			;;
+		esac
+	fi
 
-    # Explicit Grok markers
-    if [[ "${GROK_WORKFLOW_HOST:-}" == "1" || -n "${GROK_SESSION:-}" || -n "${XAI_GROK_TUI:-}" ]]; then
-        echo "grok"
-        return 0
-    fi
+	# Explicit Grok markers
+	if [[ "${GROK_WORKFLOW_HOST:-}" == "1" || -n "${GROK_SESSION:-}" || -n "${XAI_GROK_TUI:-}" ]]; then
+		echo "grok"
+		return 0
+	fi
 
-    # Claude Code markers (common in Claude sessions)
-    if [[ -n "${CLAUDECODE:-}" || -n "${CLAUDE_CODE:-}" || -n "${CLAUDE_CODE_ENTRYPOINT:-}" ]]; then
-        echo "claude"
-        return 0
-    fi
+	# Claude Code markers (common in Claude sessions)
+	if [[ -n "${CLAUDECODE:-}" || -n "${CLAUDE_CODE:-}" || -n "${CLAUDE_CODE_ENTRYPOINT:-}" ]]; then
+		echo "claude"
+		return 0
+	fi
 
-    # Heuristic: Grok Build often has no CLAUDE_* env; prefer grok when only
-    # project .grok/rules is present and user is in a grok session shell with
-    # GROK in TERM_PROGRAM or similar.
-    if [[ -n "${TERM_PROGRAM:-}" && "${TERM_PROGRAM}" == *Grok* ]]; then
-        echo "grok"
-        return 0
-    fi
+	# Heuristic: Grok Build often has no CLAUDE_* env; prefer grok when only
+	# project .grok/rules is present and user is in a grok session shell with
+	# GROK in TERM_PROGRAM or similar.
+	if [[ -n "${TERM_PROGRAM:-}" && "${TERM_PROGRAM}" == *Grok* ]]; then
+		echo "grok"
+		return 0
+	fi
 
-    # Project with .grok/rules and no Claude markers → assume Grok Build session.
-    if [[ -n "$REPO" && -d "$REPO/.grok/rules" ]]; then
-        echo "grok"
-        return 0
-    fi
+	# Project with .grok/rules and no Claude markers → assume Grok Build session.
+	if [[ -n "$REPO" && -d "$REPO/.grok/rules" ]]; then
+		echo "grok"
+		return 0
+	fi
 
-    echo "Error: cannot detect agent harness. Set AGENT_HARNESS=claude|grok explicitly." >&2
-    return 2
+	echo "Error: cannot detect agent harness. Set AGENT_HARNESS=claude|grok explicitly." >&2
+	return 2
 }
 
 h="$(detect)" || exit $?
 if [[ "$print_only" -eq 1 ]]; then
-    printf '%s\n' "$h"
+	printf '%s\n' "$h"
 else
-    printf 'HARNESS=%s\n' "$h"
+	printf 'HARNESS=%s\n' "$h"
 fi
 exit 0

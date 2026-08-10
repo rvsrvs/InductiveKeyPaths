@@ -35,7 +35,7 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 |---|---|---|---|
 | `plan-review` | `plan-review.js` | `plan-review.rhai` | `plan`, `planFile` |
 | `plan-implement` | `plan-implement.js` | `plan-implement.rhai` | `plan`, `endPhase`, `pauseBeforePR`, `pauseBeforeMerge` (inert), resume via host journal if any |
-| `skill-review` | `skill-review.js` | `skill-review.rhai` | `target` (skill name or SKILL.md path) |
+| `skill-review` | `skill-review.js` | `skill-review.rhai` | `target` (skill name or SKILL.md path), `skillDir` (absolute path to skill-review skill dir; passed by invoking skill via `${CLAUDE_SKILL_DIR}`) |
 | `session-audit` | `session-audit.js` | `session-audit.rhai` | `since` (optional date/ref), `transcript` (optional JSONL path), `sessionId` (optional string), `mostRecent` (optional bool) |
 | `session-refine` | `session-refine.js` | `session-refine.rhai` | `sessionBrief` (optional free text) |
 | `wiki-audit` | `wiki-audit.js` | `wiki-audit.rhai` | `vault` (default `"."`) |

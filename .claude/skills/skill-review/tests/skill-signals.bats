@@ -98,3 +98,46 @@ teardown() { teardown_fixture; }
     [ "$status" -eq 0 ]
     [ "${output:-0}" -eq 0 ]
 }
+
+# ---------------------------------------------------------------------------
+# PORTABILITY_SELF_TOPLEVEL_REFS
+# ---------------------------------------------------------------------------
+
+@test "PORTABILITY_SELF_TOPLEVEL_REFS positive: own-resource toplevel ref counts >= 1" {
+    install_fixture "portability-negative"
+    # portability-negative fixture has the anti-pattern in its SKILL.md body
+    run portability_self_toplevel_refs "portability-negative"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -ge 1 ]
+}
+
+@test "PORTABILITY_SELF_TOPLEVEL_REFS negative: CLAUDE_SKILL_DIR fixture counts 0" {
+    install_fixture "portability-positive"
+    run portability_self_toplevel_refs "portability-positive"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -eq 0 ]
+}
+
+# ---------------------------------------------------------------------------
+# PORTABILITY_SKILLDIR_IN_SCRIPT
+# ---------------------------------------------------------------------------
+
+@test "PORTABILITY_SKILLDIR_IN_SCRIPT positive: fixture with CLAUDE_SKILL_DIR in .sh counts >= 1" {
+    install_fixture "portability-negative"
+    # Install a bundled script containing ${CLAUDE_SKILL_DIR}
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/portability-negative/scripts"
+    cat >"$FIXTURE_ROOT/.claude/skills/portability-negative/scripts/bad.sh" <<'EOF'
+#!/opt/homebrew/bin/bash
+bash "${CLAUDE_SKILL_DIR}/scripts/helper.sh"
+EOF
+    run portability_skilldir_in_script "portability-negative"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -ge 1 ]
+}
+
+@test "PORTABILITY_SKILLDIR_IN_SCRIPT negative: fixture using BASH_SOURCE counts 0" {
+    install_fixture "portability-positive"
+    run portability_skilldir_in_script "portability-positive"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -eq 0 ]
+}

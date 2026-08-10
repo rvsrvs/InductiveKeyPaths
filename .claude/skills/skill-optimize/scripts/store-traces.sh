@@ -16,8 +16,8 @@ set -euo pipefail
 #   content-file — path to the file whose content is to be stored (verbatim, D3)
 
 if [[ $# -ne 5 ]]; then
-    printf 'Usage: store-traces.sh <skill> <round> <item-id> <artifact-kind> <content-file>\n' >&2
-    exit 1
+	printf 'Usage: store-traces.sh <skill> <round> <item-id> <artifact-kind> <content-file>\n' >&2
+	exit 1
 fi
 
 SKILL=$1
@@ -27,31 +27,31 @@ KIND=$4
 CONTENT=$5
 
 if [[ -z "$SKILL" ]]; then
-    printf 'store-traces.sh: skill must not be empty\n' >&2
-    exit 1
+	printf 'store-traces.sh: skill must not be empty\n' >&2
+	exit 1
 fi
 
 if [[ -z "$ROUND" ]]; then
-    printf 'store-traces.sh: round must not be empty\n' >&2
-    exit 1
+	printf 'store-traces.sh: round must not be empty\n' >&2
+	exit 1
 fi
 
 if [[ -z "$ITEM" ]]; then
-    printf 'store-traces.sh: item-id must not be empty\n' >&2
-    exit 1
+	printf 'store-traces.sh: item-id must not be empty\n' >&2
+	exit 1
 fi
 
 if [[ -z "$KIND" ]]; then
-    printf 'store-traces.sh: artifact-kind must not be empty\n' >&2
-    exit 1
+	printf 'store-traces.sh: artifact-kind must not be empty\n' >&2
+	exit 1
 fi
 
 if [[ ! -f "$CONTENT" ]]; then
-    printf 'store-traces.sh: content-file not found: %s\n' "$CONTENT" >&2
-    exit 1
+	printf 'store-traces.sh: content-file not found: %s\n' "$CONTENT" >&2
+	exit 1
 fi
 
-REPO=$(git rev-parse --show-toplevel)
-DEST="$REPO/.claude/skills/skill-optimize/corpus/$SKILL/candidates/round-$ROUND/traces/$ITEM"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEST="${SCRIPT_DIR}/../corpus/$SKILL/candidates/round-$ROUND/traces/$ITEM"
 mkdir -p "$DEST"
 cp "$CONTENT" "$DEST/$KIND.txt"

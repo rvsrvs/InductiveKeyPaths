@@ -20,8 +20,8 @@ set -euo pipefail
 #   summary        — short human-readable description of the accepted edit
 
 if [[ $# -ne 3 ]]; then
-    printf 'Usage: ledger-append.sh <skill> <score-json-path> <summary>\n' >&2
-    exit 1
+	printf 'Usage: ledger-append.sh <skill> <score-json-path> <summary>\n' >&2
+	exit 1
 fi
 
 SKILL=$1
@@ -29,42 +29,42 @@ SCORE_JSON=$2
 SUMMARY=$3
 
 if [[ -z "$SKILL" ]]; then
-    printf 'ledger-append.sh: skill must not be empty\n' >&2
-    exit 1
+	printf 'ledger-append.sh: skill must not be empty\n' >&2
+	exit 1
 fi
 
 if [[ -z "$SCORE_JSON" ]]; then
-    printf 'ledger-append.sh: score-json-path must not be empty\n' >&2
-    exit 1
+	printf 'ledger-append.sh: score-json-path must not be empty\n' >&2
+	exit 1
 fi
 
 if [[ -z "$SUMMARY" ]]; then
-    printf 'ledger-append.sh: summary must not be empty\n' >&2
-    exit 1
+	printf 'ledger-append.sh: summary must not be empty\n' >&2
+	exit 1
 fi
 
 if [[ ! -f "$SCORE_JSON" ]]; then
-    printf 'ledger-append.sh: score.json not found: %s\n' "$SCORE_JSON" >&2
-    exit 1
+	printf 'ledger-append.sh: score.json not found: %s\n' "$SCORE_JSON" >&2
+	exit 1
 fi
 
 # Validate non-empty
 if [[ ! -s "$SCORE_JSON" ]]; then
-    printf 'ledger-append.sh: score.json is empty: %s\n' "$SCORE_JSON" >&2
-    exit 1
+	printf 'ledger-append.sh: score.json is empty: %s\n' "$SCORE_JSON" >&2
+	exit 1
 fi
 
 # Extract required fields using grep+sed (no jq dependency)
 extract_field() {
-    local field="$1"
-    local json_file="$2"
-    # Match "field": value or "field": "value"
-    grep -o "\"${field}\":[[:space:]]*[^,}]*" "$json_file" |
-        head -1 |
-        sed 's/^"[^"]*":[[:space:]]*//' |
-        tr -d '"' |
-        tr -d '[:space:]' ||
-        true
+	local field="$1"
+	local json_file="$2"
+	# Match "field": value or "field": "value"
+	grep -o "\"${field}\":[[:space:]]*[^,}]*" "$json_file" |
+		head -1 |
+		sed 's/^"[^"]*":[[:space:]]*//' |
+		tr -d '"' |
+		tr -d '[:space:]' ||
+		true
 }
 
 round_val=$(extract_field "round" "$SCORE_JSON")
@@ -72,45 +72,45 @@ pass_rate_val=$(extract_field "pass_rate" "$SCORE_JSON")
 skill_val=$(extract_field "skill" "$SCORE_JSON")
 
 if [[ -z "$round_val" ]]; then
-    printf 'ledger-append.sh: score.json missing required field "round": %s\n' "$SCORE_JSON" >&2
-    exit 1
+	printf 'ledger-append.sh: score.json missing required field "round": %s\n' "$SCORE_JSON" >&2
+	exit 1
 fi
 
 if [[ -z "$pass_rate_val" ]]; then
-    printf 'ledger-append.sh: score.json missing required field "pass_rate": %s\n' "$SCORE_JSON" >&2
-    exit 1
+	printf 'ledger-append.sh: score.json missing required field "pass_rate": %s\n' "$SCORE_JSON" >&2
+	exit 1
 fi
 
 if [[ -z "$skill_val" ]]; then
-    printf 'ledger-append.sh: score.json missing required field "skill": %s\n' "$SCORE_JSON" >&2
-    exit 1
+	printf 'ledger-append.sh: score.json missing required field "skill": %s\n' "$SCORE_JSON" >&2
+	exit 1
 fi
 
-REPO=$(git rev-parse --show-toplevel)
-CORPUS="$REPO/.claude/skills/skill-optimize/corpus/$SKILL"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CORPUS="${SCRIPT_DIR}/../corpus/$SKILL"
 
 if [[ ! -d "$CORPUS" ]]; then
-    printf 'ledger-append.sh: corpus directory not found: %s\n' "$CORPUS" >&2
-    exit 1
+	printf 'ledger-append.sh: corpus directory not found: %s\n' "$CORPUS" >&2
+	exit 1
 fi
 
 LEDGER="$CORPUS/ledger.md"
 if [[ ! -f "$LEDGER" ]]; then
-    printf 'ledger-append.sh: ledger.md not found: %s\n' "$LEDGER" >&2
-    exit 1
+	printf 'ledger-append.sh: ledger.md not found: %s\n' "$LEDGER" >&2
+	exit 1
 fi
 
 # Extract most recent mining-revision from ledger.md (the last <!-- mining-revision: SHA --> comment)
 mining_rev="—"
 while IFS= read -r line; do
-    if [[ "$line" == *'<!-- mining-revision:'* ]]; then
-        candidate_rev="${line#*<!-- mining-revision: }"
-        candidate_rev="${candidate_rev%% *}"
-        candidate_rev="${candidate_rev%-->}"
-        candidate_rev="${candidate_rev%' -->'}"
-        # Take the first 8 chars as a short SHA
-        mining_rev="${candidate_rev:0:8}"
-    fi
+	if [[ "$line" == *'<!-- mining-revision:'* ]]; then
+		candidate_rev="${line#*<!-- mining-revision: }"
+		candidate_rev="${candidate_rev%% *}"
+		candidate_rev="${candidate_rev%-->}"
+		candidate_rev="${candidate_rev%' -->'}"
+		# Take the first 8 chars as a short SHA
+		mining_rev="${candidate_rev:0:8}"
+	fi
 done <"$LEDGER"
 
 DATE=$(date '+%Y-%m-%d')

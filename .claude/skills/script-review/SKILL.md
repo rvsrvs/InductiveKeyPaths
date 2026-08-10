@@ -56,9 +56,9 @@ continue.
 
 ---
 
-## Step 2 — Structural checks
+## Step 2 — Structural checks and portability
 
-For each script, verify:
+For each script, verify structural requirements:
 
 | Check | Requirement | Blocking? |
 |---|---|---|
@@ -68,6 +68,25 @@ For each script, verify:
 | `REPO=$(git rev-parse --show-toplevel)` | Scripts that use `$REPO` must derive it this way, not from a hardcoded path | Must fix |
 | No bare `cd` without restore | Any `cd` must be inside a subshell `(cd ... && ...)`, use `git -C`, or save/restore `$PWD` | Should fix |
 | No embedded interpreters | Scripts must not embed Python, Ruby, Perl, or other runtimes via heredocs — use awk for column text work instead | Must fix |
+
+Then run the portability classifier:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/check-portability.sh" <script.sh>
+```
+
+Evaluate output against `skill-review/references/rules/portability.md` thresholds (the
+canonical rulebook is `skill-creator/references/resource-resolution.md`):
+
+| Finding | Severity |
+|---|---|
+| Own-resource `$(git rev-parse --show-toplevel)/.claude/skills` or `.claude/scripts` reference in a `# portability: any`-declared shared script | **Must fix** — declared portable but derived project-bound |
+| `${CLAUDE_SKILL_DIR}` inside a `.sh` file (not an env var at shell runtime) | **Must fix** |
+| Own-resource toplevel ref in an undeclared shared script (no `# portability: any`) | **Should fix** |
+| Closure violation — portable-declared script depends on a project-bound script | **Must fix** |
+
+Subject-repo resolution (`git rev-parse --show-toplevel` without a `/.claude/skills` or
+`/.claude/scripts` suffix) is never flagged — Bucket 5 by design.
 
 ---
 
@@ -90,10 +109,6 @@ bash .claude/skills/<skill>/tests/run-tests.sh
 **If no test file exists:** report as a **Should fix** gap. New scripts should ship with
 tests in the same commit (per `git-commit` pre-flight Step 6).
 
----
-
-## Step 3b — Route-contract check
-
 If a changed script contains a **decision function** — a small pure route function of state
 that emits a branch label (a `route_after_*`-shaped function; see
 `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.1) — its
@@ -109,7 +124,7 @@ bash .claude/skills/route-verify/scripts/assert-route.sh <script.sh> <fixture-fi
 - A failing contract is a **Must fix** — the routing decision does not match its documented
   fixture.
 
-Scripts with no decision function skip this step.
+Scripts with no decision function skip the route-contract check.
 
 ---
 

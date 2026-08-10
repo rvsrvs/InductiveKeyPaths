@@ -3,6 +3,7 @@
 let meta = #{
     name: "skill-review",
     description: "Deep skill review — compute signals, fan each enforceable rule family out to its own agent, then synthesize a verdict",
+    whenToUse: "When asked to review, audit, or check a skill against enforced rules; invoked by /skill-review after capturing signals.",
     phases: [
         #{ title: "Signals", detail: "run skill-signals once; read criteria.md preamble once" },
         #{ title: "Review", detail: "one agent per enforceable rule family" },
@@ -96,6 +97,7 @@ let RULE_FAMILIES = [
     #{ key: "graphy-ness",           title: "Workflow shape (graphy-ness)" },
     #{ key: "complexity",            title: "Complexity (scriptability + decomposition)" },
     #{ key: "verification-trigger",  title: "Verification-trigger reliability" },
+    #{ key: "portability",           title: "Portability" },
 ];
 let jobs = [];
 for d in RULE_FAMILIES {

@@ -45,6 +45,33 @@ than restating the property (Plan 3.4 D4; `coding-standards` →
 2. Last: always **Commit & Tag** — records release kind; **tag is computed at land**, not
    from the plan label or phase number
 
+## Judge-exempt phases (closed list)
+
+Phases may declare `> Judge: exempt — …` only under these conditions (closed list).
+Open-ended self-declaration ("documentation phase") is **not valid** on its own.
+
+| Phase position | Exemption status | Required note |
+|---|---|---|
+| Phase 0 (housekeeping / pre-flight) | Unconditionally exempt | Any note or none |
+| Phase N-1 (Exports, Docs, CHANGELOG) | Unconditionally exempt | Any note or none |
+| Phase N (Commit & Tag) | Unconditionally exempt | Any note or none |
+| Any other phase | Exempt only if correctness predicates are mechanically verified by another named phase | Must name that phase: `> Judge: exempt — predicates tested by Phase <N>'s bats/tests` |
+
+**Invalid exemption claim:**
+
+```text
+> Judge: exempt — documentation phase.
+```
+
+**Valid exemption claim for a non-structural phase:**
+
+```text
+> Judge: exempt — predicates are tested by Phase 2's bats fixtures (check-portability.bats).
+```
+
+A phase that declares exemption without naming a mechanical verification phase in the note
+fails the plan-review gate. The named phase must already exist in the plan (not "TBD").
+
 ## Open questions
 
 Unresolved items from Step 3 go in an **Open Questions** section at the end — never dropped.

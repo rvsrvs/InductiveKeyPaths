@@ -3,6 +3,9 @@
 Canonical groupings for the skill-graph diagram. Each skill belongs to exactly one category.
 When a new skill is added, assign it to the closest existing category — do not add new categories.
 
+Project-specific skills (those not in the portable user-collection) are intentionally omitted.
+Add them in the consuming project's own skill catalogue.
+
 ## Local skill graphs
 
 `skill-review` saves a focused graph for each reviewed skill at
@@ -55,13 +58,9 @@ Skills that analyse code, documentation, or design for correctness.
 |---|---|
 | code-review | Dispatch multi-dimension code review to a fresh agent |
 | verify | Fan-out verification diamond: code-review, vision-consistency-review, phase-review |
-| law-verify | Verify optic laws (lens, prism, algebra) |
-| route-verify | Verify route/state-transition contracts against fixtures |
-| vision-consistency-review | Check implementation against Vision.md |
-| package-standards-review | Audit Package.swift for project standards |
 | script-review | Review shell scripts for correctness |
 | markdown-review | Review markdown docs for structure and prose |
-| coding-standards | Surface Swift coding style rules and exceptions |
+| coding-standards | Surface coding style rules and exceptions |
 
 ## orch — Orchestration
 
@@ -75,10 +74,22 @@ Skills that coordinate multi-agent or multi-step workflows.
 | skill-creator | Create/improve skills; owns the four quality dimensions (trade-offs) |
 | skill-review | Gate enforceable skill rules (not the four trade-off dimensions) |
 | skill-graph | Generate and render the skill invocation graph |
+| skill-optimize | Validation-gated SKILL.md optimizer using held-out corpus items |
 | workflow-create | Author a new .claude/workflows/*.js script |
 | workflow-review | Audit a workflow script for conformance |
 | workflow-promote | Promote a graphy skill into a workflow (wrap model) |
 | script-extract | Extract a deterministic step-flow out of a skill into a script (dual of workflow-promote) |
+
+## project — Project Scaffolding
+
+Skills that scaffold and manage project structure.
+
+| Skill | Notes |
+|---|---|
+| project-create | Scaffold a new project from an archetype |
+| project-add | Add a target, dependency, colocated package, or playground |
+| project-review | Audit folder and manifest hygiene |
+| project-distribute | Build an XCFramework for binary distribution |
 
 ## util — Utilities
 
@@ -87,17 +98,5 @@ Stand-alone helper skills not tied to the plan/phase lifecycle.
 | Skill | Notes |
 |---|---|
 | mermaid-diagram | Generate and render Mermaid diagrams |
-| inductive-keypath | Project-specific optics reference |
 | context-review | Audit CLAUDE.md, skills, and hooks for staleness |
-| obsidian-cli | Query the Obsidian vault via CLI |
-| obsidian-defuddle | Extract clean content from Obsidian markdown |
-| obsidian-markdown | Convert content to Obsidian-flavoured markdown |
-| wiki-standards | Wiki page schema and format substrate |
-| wiki-ingest | Ingest a URL/file/note into the wiki; batch import |
-| wiki-query | Answer a question from wiki knowledge via hub-index routing |
-| wiki-lint | Lint, prune, or health-check the wiki |
-| wiki-maintenance | Publish/push the wiki to GitHub; sync root slugs |
-| swift-testing-pro | Swift Testing framework patterns and best practices |
-| swift-ownership-expert | Swift ownership, lifetimes, and region-scoped APIs |
 | learning-capture | Record a correction or lesson for later sessions |
-| x-reader | Fetch and return the content of an X post or article |

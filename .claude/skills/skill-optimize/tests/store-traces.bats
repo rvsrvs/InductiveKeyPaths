@@ -7,19 +7,18 @@
 #   - missing content file exits non-zero
 #   - empty argument validation
 
-REPO="$(git rev-parse --show-toplevel)"
-STORE_SCRIPT="$REPO/.claude/skills/skill-optimize/scripts/store-traces.sh"
+REAL_REPO="$(git rev-parse --show-toplevel)"
+REAL_STORE_SCRIPT="$REAL_REPO/.claude/skills/skill-optimize/scripts/store-traces.sh"
 
 setup() {
   TEST_CORPUS="$(mktemp -d "${TMPDIR:-/tmp}/store-test-XXXXXX")"
   FAKE_REPO="$TEST_CORPUS/fake_repo"
+  mkdir -p "$FAKE_REPO/.claude/skills/skill-optimize/scripts"
   mkdir -p "$FAKE_REPO/.claude/skills/skill-optimize/corpus"
-  # Create git wrapper that returns FAKE_REPO for git rev-parse --show-toplevel
-  local git_wrapper="$TEST_CORPUS/git"
-  printf '#!/opt/homebrew/bin/bash\nif [[ "$*" == "rev-parse --show-toplevel" ]]; then printf "%s" "%s"; else exec /usr/bin/git "$@"; fi\n' "$FAKE_REPO" > "$git_wrapper"
-  chmod +x "$git_wrapper"
-  # Prepend TEST_CORPUS to PATH so our git wrapper intercepts git calls
-  export PATH="$TEST_CORPUS:$PATH"
+  # Copy the script into the fixture so BASH_SOURCE self-location resolves
+  # to the fixture's scripts/ dir and corpus paths navigate into the fixture.
+  cp "$REAL_STORE_SCRIPT" "$FAKE_REPO/.claude/skills/skill-optimize/scripts/store-traces.sh"
+  STORE_SCRIPT="$FAKE_REPO/.claude/skills/skill-optimize/scripts/store-traces.sh"
 }
 
 teardown() {

@@ -4,6 +4,7 @@
 #   with_store_lock to one short CLI; or run --parallel workers to stress serialization.
 # usage: bench-gitbug-cs.sh [--iters N] [--multi M] [--timeout SECS] [--trace-file PATH]
 #   | bench-gitbug-cs.sh --parallel [--workers N] [--ops K] [--timeout SECS] [--trace-file PATH]
+# portability: any
 # approved: yes
 #
 # Benchmarks the with_store_lock + git-bug CLI critical section on the live store:

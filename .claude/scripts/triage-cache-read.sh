@@ -2,6 +2,7 @@
 # when: you need to read a persisted triage priority for a kind:bug entry —
 #   JSONL-cache-first with fallback to git-bug priority:P* labels.
 # usage: triage-cache-read.sh <bug-id>
+# portability: any
 # approved: yes
 set -euo pipefail
 # triage-cache-read.sh — hybrid read path for persisted triage decisions

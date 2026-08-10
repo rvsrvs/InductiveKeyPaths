@@ -57,9 +57,15 @@ prose.
 2. **Apply the CLI-first decision order** — reuse an existing brew-installable CLI if one
    covers the whole run; otherwise write `scripts/<name>.sh` (skill-local) or
    `.claude/scripts/<name>.sh` (when two or more skills consume it).
-3. **Author the script** — `set -euo pipefail`, derive `REPO` via `git rev-parse`, errors to
-   stderr, preserve the exact exit-code semantics the prose had. A script wrapping a
-   consent/judgment gate is report-only (emits a verdict; the skill acts on it).
+3. **Author the script** — `set -euo pipefail`, errors to stderr, preserve the exact exit-code
+   semantics the prose had. A script wrapping a consent/judgment gate is report-only (emits a
+   verdict; the skill acts on it). **Resolve paths by role (portability, Bucket 2):** locate the
+   script's *own* peer scripts/resources with `BASH_SOURCE`
+   (`SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"`), **never** by rebuilding
+   `$(git rev-parse --show-toplevel)/.claude/skills…`. Use `git rev-parse --show-toplevel` **only**
+   when the repo itself is the script's *subject* (Bucket 5). `${CLAUDE_SKILL_DIR}` is a
+   markdown-only substitution — never write it inside a `.sh`. See `coding-standards` →
+   `references/bash/01-ScriptDevelopment.md` (Bucket 2) and `skill-creator/references/resource-resolution.md`.
 4. **Trim the skill body** to a single invocation of the script plus a one-line description of
    what the gate does. Keep the frontmatter `description` and every `references/` file unchanged.
 5. **Add a test** under the skill's `tests/` exercising the script on a representative fixture.

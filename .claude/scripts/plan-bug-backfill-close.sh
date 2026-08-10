@@ -2,6 +2,7 @@
 # when: you discover landed-but-open plan bugs in the git-bug store and need a one-shot
 #   backfill to close every kind:plan bug carrying a landed: label.
 # usage: plan-bug-backfill-close.sh [--dry-run] [--timeout <secs>] | --one <id>
+# portability: any
 # approved: yes
 # plan-bug-backfill-close.sh — close every landed-but-open plan-bug so the store
 # stops reporting finished plans as open (Plan

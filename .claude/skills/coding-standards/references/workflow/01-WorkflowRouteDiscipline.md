@@ -24,7 +24,8 @@ paper's concepts transfer even though its Python framework does not.
 - 17.5. [Orchestration vs. Domain Logic](#175-orchestration-vs-domain-logic)
 - 17.6. [When Not To Use](#176-when-not-to-use)
 - 17.7. [JavaScript Is Harness-Only](#177-javascript-is-harness-only)
-- 17.8. [Related Documents](#178-related-documents)
+- 17.8. [Workflow Resource Resolution (args-passed paths)](#178-workflow-resource-resolution-args-passed-paths)
+- 17.9. [Related Documents](#179-related-documents)
 
 ---
 
@@ -160,7 +161,45 @@ a non-harness `.js` write (or a `python`/`perl` invocation) is blocked at author
 again at commit. This section is the human-readable rule the guard mechanizes; a genuinely
 required exception goes through the `governance/` path.
 
-## 17.8. Related Documents
+## 17.8. Workflow Resource Resolution (args-passed paths)
+
+**Hard rule — see canonical rulebook:** `skill-creator/references/resource-resolution.md`
+(Workflow `args` Variant section). This section names the rule; all bucket definitions live
+in the rulebook.
+
+A `.claude/workflows/*.js` file that needs its own skill directory or the subject project
+directory must receive those paths through `args` — it must **not** reconstruct them
+internally via `git rev-parse`:
+
+**Correct — paths received through args:**
+
+```javascript
+// Invoking skill (SKILL.md body):
+// Run the workflow at ${CLAUDE_SKILL_DIR}/../../workflows/my-workflow.js
+// with args: { "skillDir": "${CLAUDE_SKILL_DIR}", "projectDir": "${CLAUDE_PROJECT_DIR}" }
+
+// Workflow (.js body):
+const skillDir   = args.skillDir;      // own skill directory
+const projectDir = args.projectDir;    // subject project root
+const scriptPath = `${skillDir}/scripts/helper.sh`;
+```
+
+**Prohibited pattern:**
+
+```javascript
+const { execSync } = require('child_process');
+const repo = execSync('git rev-parse --show-toplevel').toString().trim();
+const scriptPath = `${repo}/.claude/skills/<name>/scripts/helper.sh`;
+```
+
+The anti-pattern resolves to the *consuming* project's root, silently misfiring at user
+scope. The `check-portability.sh` classifier (Phase 2 of Plan
+`2026-08-10-portability-enforcement-and-skill-workflow-script-scoping`) detects this pattern
+and `workflow-review` flags it.
+
+---
+
+## 17.9. Related Documents
 
 - `references/context/01-ContextEngineering.md` — the sibling rightsizing/discipline reference: where
   `17` governs *where* deterministic branching lives (route functions vs. agents), `18` governs
@@ -171,5 +210,7 @@ required exception goes through the `governance/` path.
   routing a recurring check to a script (`/script-extract`) or a verification skill.
 - `references/bash/01-ScriptDevelopment.md` — script organization, function precedence, and the
   bash-only mechanism-scripting mandate.
+- `skill-creator/references/resource-resolution.md` — the five resolution buckets and the
+  workflow-`args` variant (§17.8 above is a summary; the rulebook is the authoritative source).
 - `CLAUDE.md` → Repeatable-process principle — the one-line rule `17-WorkflowRouteDiscipline.md`
   expands.

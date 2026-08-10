@@ -4,12 +4,13 @@
 set -euo pipefail
 
 arg=${1:?Usage: refresh-graph.sh SKILL_NAME|PATH}
-REPO=$(git rev-parse --show-toplevel)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL_GRAPH_SCRIPTS="${SCRIPT_DIR}/../../skill-graph/scripts"
 
-STALE=$(/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/graph-stale.sh" "$arg")
+STALE=$(/opt/homebrew/bin/bash "${SKILL_GRAPH_SCRIPTS}/graph-stale.sh" "$arg")
 if [[ "$STALE" == "CURRENT" ]]; then
-    echo "✅ Local graph is current — no refresh needed."
+	echo "Local graph is current — no refresh needed."
 else
-    /opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/generate-focus-graph.sh" "$arg"
-    echo "🔄 Local graph regenerated (was: $STALE)"
+	/opt/homebrew/bin/bash "${SKILL_GRAPH_SCRIPTS}/generate-focus-graph.sh" "$arg"
+	echo "Local graph regenerated (was: $STALE)"
 fi

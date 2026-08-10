@@ -2,6 +2,7 @@
 name: skill-review
 description: This skill should be used when asked to review, audit, or check a skill for quality, SDO compliance, or conformance to skill-creator standards.
 allowed-tools: [Agent, Bash, Skill]
+portable: true
 ---
 
 # skill-review
@@ -27,21 +28,27 @@ Run the signals script, then invoke the `skill-review` workflow:
 1. Capture signals:
 
    ```bash
-   SIGNALS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" <name-or-path>)
+   SIGNALS=$(/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/skill-signals.sh" <name-or-path>)
    ```
 
 2. Detect the active harness and dispatch the workflow:
 
    ```bash
-   HARNESS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/detect-agent-harness.sh" --print)
+   HARNESS_SCRIPT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/detect-agent-harness.sh"
+   HARNESS=$( [[ -f "$HARNESS_SCRIPT" ]] && /opt/homebrew/bin/bash "$HARNESS_SCRIPT" --print || echo "claude" )
    ```
 
    | Host | Require | Invoke |
    |---|---|---|
-   | `claude` | `.claude/workflows/skill-review.js` | Claude `Workflow` tool |
+   | `claude` | `.claude/workflows/skill-review.js` (project-scoped; see D5 spike in design doc) | Claude `Workflow` tool |
    | `grok` | `.grok/workflows/skill-review.rhai` | Grok `workflow` tool |
 
-   Args: `{ target: '<skill name or SKILL.md path>' }`.
+   Args: `{ target: '<skill name or SKILL.md path>', skillDir: '${CLAUDE_SKILL_DIR}' }`.
+
+   Pass `skillDir: '${CLAUDE_SKILL_DIR}'` so the workflow resolves its own bundled scripts and
+   references via `args.skillDir` rather than reconstructing the path via `git rev-parse`.
+   This satisfies the workflow-args resolution rule (§17.8 of `coding-standards/references/workflow/
+   01-WorkflowRouteDiscipline.md`).
 
 The workflow fans each rule family out to its own agent (reading only its `references/rules/<key>.md`
 file), then synthesizes. It returns `{verdict, findings}`. Report the verdict and render
@@ -53,8 +60,7 @@ After reporting the verdict, refresh the skill's local invocation graph. Do **no
 BFS / Mermaid / `mmdc` — use the scripts:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-review/scripts/refresh-graph.sh" <name-or-path>
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/refresh-graph.sh" <name-or-path>
 ```
 
 `generate-focus-graph.sh` writes `.claude/skills/<SKILL>/graph.{mmd,md,png}` and re-checks
@@ -95,6 +101,11 @@ To change any rule threshold, edit the target file under `references/rules/`. Ke
 `RULE_FAMILIES` / `rules` lists in lockstep with the filenames in `references/rules/`
 (verified by `scripts/check-rule-families-sync.sh`).
 
+The **portability** rule (`references/portability.md`) enforces that portable skills
+resolve own resources via `${CLAUDE_SKILL_DIR}` (markdown) or `BASH_SOURCE` (scripts)
+rather than reconstructing a repo-root path. The classifier `scripts/check-portability.sh`
+derives `SCOPE=portable|project` for any skill directory, workflow `.js`, or shared script.
+
 The four **quality dimensions** (discoverability, usability, token efficiency, improvability)
 remain in `skill-creator` as design trade-offs — not restated as gates here.
 
@@ -114,9 +125,11 @@ review workflow above; it is advisory only and never blocks.
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
-  --since-minutes 90 --sidechains
+AUDIT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/session-subagent-audit.sh"
+if [[ -f "$AUDIT" ]]; then
+  /opt/homebrew/bin/bash "$AUDIT" --since-minutes 90 --sidechains
+fi
 ```
 
 to audit spawned subagent contexts and surface scriptability candidates.
+The `session-subagent-audit.sh` call degrades gracefully if the shared script is absent.

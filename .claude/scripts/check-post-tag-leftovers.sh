@@ -6,6 +6,7 @@
 # usage: check-post-tag-leftovers.sh --tag <X.Y.Z> [--branch <ref>]
 #   --tag <X.Y.Z>    required; the release tag just pushed
 #   --branch <ref>   branch to check (default: current branch)
+# portability: any
 # approved: yes
 # Exit: 0 if no leftovers; 1 if commits exist after the tag on the branch.
 set -euo pipefail

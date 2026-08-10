@@ -1,6 +1,7 @@
 ---
 name: skill-optimize
 description: This skill should be used when the user asks to optimize a skill, improve a skill's SKILL.md using held-out corpus items, run the validation-gated skill optimizer, or when the user says "run skill-optimize on <skill-name>".
+portable: true
 ---
 
 # skill-optimize
@@ -30,9 +31,8 @@ Baseline  →  Reflect  →  Score  →  [Admissibility]  →  Select  →  Repe
 Score the current `SKILL.md` against the held-out corpus items. Run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-optimize/scripts/score.sh" \
-  <skill-name> "$REPO/.claude/skills/<skill-name>/SKILL.md" 0
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/score.sh" \
+  <skill-name> .claude/skills/<skill-name>/SKILL.md 0
 ```
 
 Record the baseline `passes_correct` pass-rate and `fails_broken` count from the resulting
@@ -42,7 +42,7 @@ exceed it.
 If the held-out set is empty, run `mine-heldout.sh` first:
 
 ```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-optimize/scripts/mine-heldout.sh" <skill-name>
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/mine-heldout.sh" <skill-name>
 ```
 
 ---
@@ -76,8 +76,8 @@ The agent produces a `candidate.md` — a proposed revised `SKILL.md` — and wr
 Apply the candidate to a scratch path and run `score.sh`:
 
 ```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-optimize/scripts/score.sh" \
-  <skill-name> "$REPO/.claude/skills/skill-optimize/corpus/<skill-name>/candidates/round-<N>/candidate.md" <N>
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/score.sh" \
+  <skill-name> "${CLAUDE_SKILL_DIR}/corpus/<skill-name>/candidates/round-<N>/candidate.md" <N>
 ```
 
 `score.sh` calls `store-traces.sh` inline after each rollout for each artifact kind
@@ -94,7 +94,7 @@ corpus/<skill-name>/candidates/round-<N>/traces/<item-id>/oracle.txt
 After scoring, run `prune-traces.sh` to keep disk bounded:
 
 ```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-optimize/scripts/prune-traces.sh" <skill-name>
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/prune-traces.sh" <skill-name>
 ```
 
 ---
@@ -104,7 +104,7 @@ After scoring, run `prune-traces.sh` to keep disk bounded:
 Before selection, run `skill-review` on the candidate `SKILL.md`:
 
 ```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-review/scripts/skill-signals.sh" <skill-name>
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/../skill-review/scripts/skill-signals.sh" <skill-name>
 ```
 
 Point `skill-signals.sh` at the scratch candidate path when checking an in-progress candidate.
@@ -128,8 +128,8 @@ Apply the reward precedence — deterministic, most-decisive first:
    Run:
 
    ```bash
-   /opt/homebrew/bin/bash "$REPO/.claude/skills/skill-optimize/scripts/token-count.sh" \
-     "$REPO/.claude/skills/skill-optimize/corpus/<skill-name>/candidates/round-<N>/candidate.md"
+   /opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/token-count.sh" \
+     "${CLAUDE_SKILL_DIR}/corpus/<skill-name>/candidates/round-<N>/candidate.md"
    ```
 
 Accept the candidate only when all three checks pass (no `fails_broken` regression,
@@ -155,8 +155,8 @@ After all `R` rounds, present to the human:
 **Nothing is committed without human approval.** After approval, call `ledger-append.sh`:
 
 ```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-optimize/scripts/ledger-append.sh" \
-  <skill-name> "$REPO/.claude/skills/skill-optimize/corpus/<skill-name>/candidates/round-<N>/score.json" "<summary>"
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/ledger-append.sh" \
+  <skill-name> "${CLAUDE_SKILL_DIR}/corpus/<skill-name>/candidates/round-<N>/score.json" "<summary>"
 ```
 
 Then write the approved candidate content into `SKILL.md` in the actual skill directory.

@@ -4,6 +4,7 @@
 #   that still has bare `- [ ]` items, replacing the LLM-as-checker anti-pattern with an
 #   awk-based truth test.
 # usage: phase-checklist-gate.sh <plan-file-path> <phase-id>
+# portability: any
 # approved: yes
 set -euo pipefail
 # phase-checklist-gate.sh — exit 0 when all checklist items are complete; exit 1 when any remain.
@@ -52,11 +53,12 @@ fi
 #   3. Print only "- [ ]" lines (bare incomplete items).
 #
 # The phase-id match is flexible:
-#   - Bare number:   "## Phase 2"
-#   - Backtick slug: "## Phase `phase-2`"
-#   - Hyphen slug:   "## Phase phase-2"
-# We match the heading if the line contains "## Phase" followed (anywhere after) by
-# the literal phase-id value.
+#   - Bare number:   "## Phase 2"       → phase_id="2"
+#   - Backtick slug: "## Phase `phase-2`" → phase_id="2" or "phase-2"
+#   - Hyphen slug:   "## Phase phase-2" → phase_id="2" or "phase-2"
+# After stripping backticks, we match the heading if it contains either
+# "## Phase <phase_id>" or "## Phase phase-<phase_id>" (for numeric ids),
+# so callers can pass the bare ordinal "1" even when the file uses `phase-1`.
 
 INCOMPLETE_ITEMS="$(awk -v phase_id="${PHASE_ID}" '
     BEGIN { in_section = 0 }
@@ -69,7 +71,8 @@ INCOMPLETE_ITEMS="$(awk -v phase_id="${PHASE_ID}" '
         # Strip backticks from the heading for a clean comparison.
         heading = $0
         gsub(/`/, "", heading)
-        if (heading ~ ("## Phase " phase_id "([^0-9]|$)")) {
+        if (heading ~ ("## Phase " phase_id "([^0-9]|$)") ||
+            heading ~ ("## Phase phase-" phase_id "([^0-9]|$)")) {
             in_section = 1
         }
         next
@@ -82,7 +85,8 @@ SECTION_FOUND="$(awk -v phase_id="${PHASE_ID}" '
     /^## Phase / {
         heading = $0
         gsub(/`/, "", heading)
-        if (heading ~ ("## Phase " phase_id "([^0-9]|$)")) {
+        if (heading ~ ("## Phase " phase_id "([^0-9]|$)") ||
+            heading ~ ("## Phase phase-" phase_id "([^0-9]|$)")) {
             print "yes"
             exit
         }

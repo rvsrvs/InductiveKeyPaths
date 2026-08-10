@@ -3,6 +3,7 @@
 #   on the intermediate commits — use this to safely realign the branch onto the squashed base
 #   (force-with-lease only when fully contained), instead of hand-resolving the replay conflicts.
 # usage: resync-worktree-after-squash.sh [--remote origin] [--base master]
+# portability: any
 # approved: yes
 set -euo pipefail
 # resync-worktree-after-squash.sh — realign a worktree branch onto origin/master

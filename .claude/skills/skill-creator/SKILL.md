@@ -1,6 +1,7 @@
 ---
 name: skill-creator
 description: This skill should be used when the user asks to "create a skill", "write a new skill", "update a skill", "improve a skill description", "audit skills for SDO compliance", or "check skill trigger conditions".
+portable: true
 sources:
   - anthropics/skills (Apache-2.0)
   - obra/superpowers/writing-skills (SDO and failure-matching sections)
@@ -120,6 +121,14 @@ touch .claude/skills/skill-name/SKILL.md
 
 Skills belong in the **project-local** `.claude/skills/` directory, not in `~/.claude/skills/`. Project-local skills are under version control, auditable, and evolvable with the codebase.
 
+**Resource resolution (portability).** Every reference to a bundled file must use the correct
+mechanism for its artifact kind — see `${CLAUDE_SKILL_DIR}/../references/resource-resolution.md`
+for the five resolution buckets, the derived-scope algorithm, and the declared-contract semantics.
+The short form: own resources in `SKILL.md` / `allowed-tools` → `${CLAUDE_SKILL_DIR}/…`;
+own resources in bundled `.sh` → `BASH_SOURCE` self-location (Bucket 2). Never use
+the `git rev-parse --show-toplevel` toplevel form with a `/.claude/skills/<name>/…` suffix
+to locate own resources — it resolves to the _consuming_ project, not the skill's own directory.
+
 ### Step 4 — Write SKILL.md
 
 **Workflow-shape pre-check (before writing any body steps):**
@@ -140,7 +149,7 @@ A sequential gate chain of ≥ 3 steps costs N × (full skill load) in agent con
 
 **Body writing style:** Imperative/infinitive form — verb-first instructions, not second person.
 
-**Body content:** Core concepts, essential workflow steps, quick-reference tables, and pointers to `references/`. Keep the body under 2,000 words. Move detailed content to `references/`.
+**Body content:** Core concepts, essential workflow steps, quick-reference tables, and pointers to `references/`. Keep the body under 2,000 words. Move detailed content to `references/`. When referencing bundled resources in the body, use `${CLAUDE_SKILL_DIR}/…` (see `references/resource-resolution.md`).
 
 **Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `coding-standards` → `references/context/01-ContextEngineering.md` §18.6.
 
@@ -217,6 +226,7 @@ See `references/failure-type-matching.md` for the failure-type matching table, w
 
 - **`references/sdo.md`** — Full SDO examples and character budget guidance
 - **`references/failure-type-matching.md`** — The failure-type/guidance-form matching table
+- **`references/resource-resolution.md`** — Canonical rulebook for the five resolution buckets, derived-scope algorithm, and declared-contract semantics; cite here instead of restating
 - **`skill-review`** → `references/criteria.md` — Enforceable rule families and thresholds (not the four quality dimensions)
 
 ---
@@ -228,9 +238,11 @@ See `references/failure-type-matching.md` for the failure-type matching table, w
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
-  --since-minutes 90 --sidechains
+AUDIT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/session-subagent-audit.sh"
+if [[ -f "$AUDIT" ]]; then
+  /opt/homebrew/bin/bash "$AUDIT" --since-minutes 90 --sidechains
+fi
 ```
 
 to audit spawned subagent contexts and surface scriptability candidates.
+The `session-subagent-audit.sh` call degrades gracefully if the shared script is absent.

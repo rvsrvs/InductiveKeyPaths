@@ -1,6 +1,7 @@
 export const meta = {
   name: 'skill-review',
   description: 'Deep skill review — compute signals, fan each enforceable rule family out to its own agent, then synthesize a verdict',
+  whenToUse: 'When asked to review, audit, or check a skill against enforced rules; invoked by /skill-review after capturing signals.',
   phases: [
     { title: 'Signals', detail: 'run skill-signals.sh once; read criteria.md preamble once' },
     { title: 'Review', detail: 'one agent per enforceable rule family, in parallel' },
@@ -59,9 +60,14 @@ const RULE_FAMILIES = [
   { key: 'graphy-ness', title: 'Workflow shape (graphy-ness)' },
   { key: 'complexity', title: 'Complexity (scriptability + decomposition)' },
   { key: 'verification-trigger', title: 'Verification-trigger reliability' },
+  { key: 'portability', title: 'Portability' },
 ]
 
 const target = args.target
+// skillDir is the absolute path of the skill-review skill directory, passed by the invoking
+// skill via ${CLAUDE_SKILL_DIR} in its args block (resource-resolution.md Workflow args Variant).
+// This avoids in-workflow git rev-parse own-resource reconstruction (workflow-review §17.8).
+const skillDir = args.skillDir
 
 // Signals + preamble: run the deterministic gate and read the vocabulary preamble in parallel.
 // The preamble (criteria.md) is injected at the top of every per-family agent prompt so agents
@@ -71,18 +77,18 @@ const [signals, preamble] = await parallel([
   () =>
     agent(
       `Run this command and return its stdout verbatim, nothing else:\n` +
-        `bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" "${target}"`,
+        `/opt/homebrew/bin/bash "${skillDir}/scripts/skill-signals.sh" "${target}"`,
       { label: 'signals', phase: 'Signals' }
-    ),
+    ).then((r) => { log(`signals: ${r ? 'ok' : 'FAILED'}`); return r }),
   () =>
     agent(
-      `Run \`git rev-parse --show-toplevel\` for ROOT.\n` +
-        `Read the file at <ROOT>/.claude/skills/skill-review/references/criteria.md verbatim.\n` +
-        `Return its entire content as a plain string — no truncation, no paraphrase.`,
+      `Read this file and return its entire content as a plain string — no truncation, no paraphrase:\n` +
+        `${skillDir}/references/criteria.md`,
       { label: 'preamble', phase: 'Signals' }
-    ),
+    ).then((r) => { log(`preamble: ${r ? 'loaded' : 'empty'}`); return r }),
 ])
 if (!signals) {
+  log('skill-review: signals script failed — returning early with Needs fixes')
   return { verdict: 'Needs fixes', findings: [], target, error: 'signals script failed' }
 }
 const preambleText = preamble ? String(preamble) : ''
@@ -93,13 +99,14 @@ const reviews = await parallel(
   RULE_FAMILIES.map((d) => () =>
     agent(
       `You are an independent skill reviewer evaluating ONE enforceable rule family of a skill.\n` +
-        `Run \`git rev-parse --show-toplevel\` for ROOT.\n\n` +
         `Vocabulary guard and signals key reference:\n${preambleText}\n\n` +
-        `Standard references, load only if your rule family needs them: <ROOT>/.claude/skills/skill-creator/SKILL.md, ` +
-        `<ROOT>/.claude/skills/skill-creator/references/sdo.md, <ROOT>/.claude/skills/skill-creator/references/failure-type-matching.md.\n` +
+        `Standard references, load only if your rule family needs them:\n` +
+        `  ${skillDir}/../skill-creator/SKILL.md\n` +
+        `  ${skillDir}/../skill-creator/references/sdo.md\n` +
+        `  ${skillDir}/../skill-creator/references/failure-type-matching.md\n` +
         `Target skill: ${target}. Read its SKILL.md; for the resource rule also read every file under its references/, scripts/, assets/.\n\n` +
         `Deterministic signals already computed for this skill — use as your objective basis:\n${signals}\n\n` +
-        `Read <ROOT>/.claude/skills/skill-review/references/rules/${d.key}.md — the rule for "${d.title}".\n` +
+        `Read ${skillDir}/references/rules/${d.key}.md — the rule for "${d.title}".\n` +
         `Evaluate ONLY the "${d.title}" rule family. Apply that family's thresholds to the signals and the skill text, and confirm each candidate against the text before flagging it. ` +
         `Do not score the four quality dimensions (discoverability, usability, token efficiency, improvability) — those are authoring trade-offs in skill-creator, not gates. ` +
         `Return findings as objects of {priority, item, location}; return an empty array if the rule family is clean.`,
@@ -137,6 +144,7 @@ const synth = await agent(
 )
 
 if (!synth) {
+  log('skill-review: synthesize agent returned null — falling back to raw findings')
   const hasMust = allFindings.some((f) => f.priority === 'Must fix')
   return { verdict: hasMust ? 'Needs fixes' : 'Ready', findings: allFindings, target }
 }

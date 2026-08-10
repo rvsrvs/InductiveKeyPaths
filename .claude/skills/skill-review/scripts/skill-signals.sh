@@ -1,4 +1,10 @@
 #!/opt/homebrew/bin/bash
+# when: before running /skill-review to supply objective, deterministic signals to the
+#   review workflow; also run directly to inspect a skill's signal values.
+# usage: skill-signals.sh <skill-name-or-path>
+#   skill-name-or-path — bare skill name (e.g. plan-review), a path to the skill dir,
+#                        or a path to the SKILL.md file
+# approved: yes
 # Emit deterministic skill-review signals for one skill as KEY=VALUE lines.
 # The enforceable rule families in references/criteria.md consume these objective facts;
 # an agent applies the thresholds and judges only the ambiguous residue. This is the
@@ -10,18 +16,19 @@
 set -euo pipefail
 
 arg=${1:?Usage: skill-signals.sh SKILL_NAME|PATH}
-REPO=$(git rev-parse --show-toplevel)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILLS_DIR="${SCRIPT_DIR}/../.."
 
 # Derive the skill directory from a name or a path.
 arg=${arg%/}                          # drop any trailing slash
 [[ "$arg" == *.md ]] && arg=${arg%/*} # drop a trailing /SKILL.md filename
 SKILL=${arg##*/}                      # remaining basename is the skill name
-SKILL_DIR="$REPO/.claude/skills/$SKILL"
+SKILL_DIR="${SKILLS_DIR}/$SKILL"
 SKILL_MD="$SKILL_DIR/SKILL.md"
 
 if [[ ! -f "$SKILL_MD" ]]; then
-    echo "ERROR=SKILL.md not found for '$SKILL' at $SKILL_MD" >&2
-    exit 1
+	echo "ERROR=SKILL.md not found for '$SKILL' at $SKILL_MD" >&2
+	exit 1
 fi
 
 echo "SKILL=$SKILL"
@@ -30,13 +37,13 @@ echo "SKILL=$SKILL"
 # Frontmatter is the block between the first two lines that are exactly '---'.
 fm_end=$(awk 'NR>1 && /^---[[:space:]]*$/ {print NR; exit}' "$SKILL_MD")
 if [[ -n "${fm_end:-}" ]]; then
-    frontmatter=$(sed -n "1,${fm_end}p" "$SKILL_MD")
-    body=$(sed -n "$((fm_end + 1)),\$p" "$SKILL_MD")
-    echo "FRONTMATTER_PRESENT=yes"
+	frontmatter=$(sed -n "1,${fm_end}p" "$SKILL_MD")
+	body=$(sed -n "$((fm_end + 1)),\$p" "$SKILL_MD")
+	echo "FRONTMATTER_PRESENT=yes"
 else
-    frontmatter=""
-    body=$(cat "$SKILL_MD")
-    echo "FRONTMATTER_PRESENT=no"
+	frontmatter=""
+	body=$(cat "$SKILL_MD")
+	echo "FRONTMATTER_PRESENT=no"
 fi
 
 # Body with fenced code blocks removed, to cut false positives in prose checks.
@@ -46,9 +53,9 @@ body_nocode=$(printf '%s\n' "$body" | awk '/^```/{f=!f; next} !f')
 name_field=$(printf '%s\n' "$frontmatter" | sed -n 's/^name:[[:space:]]*//p' | head -1)
 echo "NAME_FIELD=${name_field:-}"
 if [[ "$name_field" == "$SKILL" ]]; then
-    echo "NAME_MATCHES_DIR=yes"
+	echo "NAME_MATCHES_DIR=yes"
 else
-    echo "NAME_MATCHES_DIR=no"
+	echo "NAME_MATCHES_DIR=no"
 fi
 
 # Capture the full description value, joining folded (indented) continuation lines.
@@ -58,31 +65,31 @@ desc=$(printf '%s\n' "$frontmatter" | awk '
     grab==1 { grab=2 }
     END { print val }')
 if [[ -n "$desc" ]]; then
-    echo "DESCRIPTION_PRESENT=yes"
+	echo "DESCRIPTION_PRESENT=yes"
 else
-    echo "DESCRIPTION_PRESENT=no"
+	echo "DESCRIPTION_PRESENT=no"
 fi
 
 # Bundled resources present but not mentioned by basename anywhere in SKILL.md.
 unref=""
 for d in references scripts assets; do
-    [[ -d "$SKILL_DIR/$d" ]] || continue
-    while IFS= read -r f; do
-        base=$(basename "$f")
-        base_re=${base//./\\.} # dots are literal, not any-char
-        if ! grep -qE "(^|[^[:alnum:]_-])$base_re" "$SKILL_MD"; then
-            unref="$unref $d/$base"
-        fi
-    done < <(find "$SKILL_DIR/$d" -type f)
+	[[ -d "$SKILL_DIR/$d" ]] || continue
+	while IFS= read -r f; do
+		base=$(basename "$f")
+		base_re=${base//./\\.} # dots are literal, not any-char
+		if ! grep -qE "(^|[^[:alnum:]_-])$base_re" "$SKILL_MD"; then
+			unref="$unref $d/$base"
+		fi
+	done < <(find "$SKILL_DIR/$d" -type f)
 done
 echo "UNREFERENCED_RESOURCES=${unref# }"
 
 # --- Description (SDO) -----------------------------------------------------
 echo "DESC_CHARS=${#desc}"
 if [[ "$desc" == "This skill should be used when"* ]]; then
-    echo "DESC_THIRD_PERSON=yes"
+	echo "DESC_THIRD_PERSON=yes"
 else
-    echo "DESC_THIRD_PERSON=no"
+	echo "DESC_THIRD_PERSON=no"
 fi
 nuance=$(printf '%s' "$desc" | grep -ciE "do not|don't|unless|except when" || true)
 echo "DESC_NUANCE_HITS=$nuance"
@@ -98,9 +105,9 @@ echo "BODY_WORDS=$body_words"
 step_labels=$(printf '%s\n' "$body" | grep -oiE 'step [0-9]+[a-z.]*' | grep -oiE '[0-9]+[a-z.]*' | paste -sd, - || true)
 echo "STEP_LABELS=${step_labels:-}"
 if printf '%s\n' "$body" | grep -qiE 'step [0-9]+([a-z]|\.[0-9])'; then
-    echo "STEP_SEQUENCE_OK=no"
+	echo "STEP_SEQUENCE_OK=no"
 else
-    echo "STEP_SEQUENCE_OK=yes"
+	echo "STEP_SEQUENCE_OK=yes"
 fi
 
 max_table=$(printf '%s\n' "$body" | awk '
@@ -201,12 +208,12 @@ _nlist_awk='
 _nlist_body=$(printf '%s\n' "$body" | awk "$_nlist_awk")
 _nlist_refs=0
 if [[ -d "$SKILL_DIR/references" ]]; then
-    while IFS= read -r ref_file; do
-        n=$(awk "$_nlist_awk" "$ref_file")
-        [[ "$n" -gt "$_nlist_refs" ]] && _nlist_refs=$n
-    done < <(find "$SKILL_DIR/references" -maxdepth 1 -type f -name '*.md')
+	while IFS= read -r ref_file; do
+		n=$(awk "$_nlist_awk" "$ref_file")
+		[[ "$n" -gt "$_nlist_refs" ]] && _nlist_refs=$n
+	done < <(find "$SKILL_DIR/references" -maxdepth 1 -type f -name '*.md')
 fi
-numbered_list_maxrun=$(( _nlist_body > _nlist_refs ? _nlist_body : _nlist_refs ))
+numbered_list_maxrun=$((_nlist_body > _nlist_refs ? _nlist_body : _nlist_refs))
 echo "NUMBERED_LIST_MAXRUN=$numbered_list_maxrun"
 
 # --- Workflow shape (graphy-ness) ------------------------------------------
@@ -222,7 +229,7 @@ _det_pat='check if|count the|count how|list all|list the|verify that|verify whet
 _judge_pat='weigh|assess|decide whether|interpret|evaluate|review for quality|determine which|choose between'
 _n_det=$(printf '%s\n' "$body_nocode" | grep -ciE "$_det_pat" || true)
 _n_both=$(printf '%s\n' "$body_nocode" | grep -iE "$_det_pat" | grep -ciE "$_judge_pat" || true)
-echo "AGENT_DETERMINISM_HINTS=$(( _n_det - _n_both ))"
+echo "AGENT_DETERMINISM_HINTS=$((_n_det - _n_both))"
 
 # --- Complexity (decomposition and promotion cues) -------------------------
 # High section/branch/resource counts flag a skill doing too much (a decomposition
@@ -235,16 +242,61 @@ branch_count=$(printf '%s\n' "$body_nocode" | grep -ciE '\b(if|when|unless|other
 echo "PROSE_BRANCH_COUNT=$branch_count"
 resource_count=0
 for d in references scripts assets; do
-    [[ -d "$SKILL_DIR/$d" ]] || continue
-    n=$(find "$SKILL_DIR/$d" -type f | wc -l | tr -d ' ')
-    resource_count=$((resource_count + n))
+	[[ -d "$SKILL_DIR/$d" ]] || continue
+	n=$(find "$SKILL_DIR/$d" -type f | wc -l | tr -d ' ')
+	resource_count=$((resource_count + n))
 done
 echo "RESOURCE_COUNT=$resource_count"
 # Capture edges first so the trailing `|| true` guards only the grep-no-match,
 # not a find-edges.sh failure.
-edges=$(/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-graph/scripts/find-edges.sh" 2>/dev/null) || edges=""
+edges=$(/opt/homebrew/bin/bash "${SCRIPT_DIR}/../../skill-graph/scripts/find-edges.sh" 2>/dev/null) || edges=""
 fanout=$(printf '%s\n' "$edges" | grep "^${SKILL} --> " | sort -u | wc -l | tr -d ' ' || true)
 echo "INVOCATION_FANOUT=$fanout"
 
+# --- Portability signals ---------------------------------------------------
+# PORTABILITY_SELF_TOPLEVEL_REFS: count of lines in skill sources that use
+# $(git rev-parse --show-toplevel)/.claude/skills or /.claude/scripts
+# (own-resource anti-pattern — Bucket 1/2 violation).
+# Counts both direct-substitution and variable-indirected forms.
+portability_toplevel=0
+_scan_sources=("$SKILL_MD")
+if [[ -d "$SKILL_DIR/scripts" ]]; then
+	while IFS= read -r -d '' _f; do
+		_scan_sources+=("$_f")
+	done < <(find "$SKILL_DIR/scripts" -type f -name '*.sh' -print0 2>/dev/null || true)
+fi
+for _src in "${_scan_sources[@]}"; do
+	[[ -f "$_src" ]] || continue
+	# Direct substitution form — exclude comment lines (# prefix).
+	_n=$(grep -E '\$\(git rev-parse --show-toplevel\)/\.claude/(skills|scripts)' "$_src" 2>/dev/null |
+		grep -vcE '^[[:space:]]*#' || true)
+	portability_toplevel=$((portability_toplevel + _n))
+	# Variable-indirected form: detect var=git rev-parse on non-comment lines, then
+	# $VAR/.claude/(skills|scripts) on non-comment lines.
+	while IFS= read -r _vn; do
+		[[ -z "$_vn" ]] && continue
+		_n=$(grep -E '(\$\{'"$_vn"'\}|\$'"$_vn"')/\.claude/(skills|scripts)' "$_src" 2>/dev/null |
+			grep -vcE '^[[:space:]]*#' || true)
+		portability_toplevel=$((portability_toplevel + _n))
+	done < <(grep -vE '^[[:space:]]*#' "$_src" 2>/dev/null |
+		sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*(git rev-parse --show-toplevel).*/\1/p' || true)
+done
+echo "PORTABILITY_SELF_TOPLEVEL_REFS=$portability_toplevel"
+
+# PORTABILITY_SKILLDIR_IN_SCRIPT: count of non-comment lines in bundled .sh files that
+# reference ${CLAUDE_SKILL_DIR} (a harness-side substitution not in the script env).
+# Comment lines (starting with #) are excluded: they may document the anti-pattern
+# without using it as an actual variable expansion.
+portability_skilldir=0
+if [[ -d "$SKILL_DIR/scripts" ]]; then
+	while IFS= read -r -d '' _f; do
+		[[ -f "$_f" ]] || continue
+		_n=$(grep -E '\$\{CLAUDE_SKILL_DIR\}' "$_f" 2>/dev/null |
+			grep -vcE '^[[:space:]]*#' || true)
+		portability_skilldir=$((portability_skilldir + _n))
+	done < <(find "$SKILL_DIR/scripts" -type f -name '*.sh' -print0 2>/dev/null || true)
+fi
+echo "PORTABILITY_SKILLDIR_IN_SCRIPT=$portability_skilldir"
+
 # --- Prose (vale) ----------------------------------------------------------
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-review/scripts/vale-signals.sh" "$1"
+/opt/homebrew/bin/bash "${SCRIPT_DIR}/vale-signals.sh" "$1"

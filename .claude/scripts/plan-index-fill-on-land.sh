@@ -3,6 +3,7 @@
 #   not the default land path) — fill exactly that plan's row (never whole-file regen) and open
 #   an index-fill/* correction PR. Default land skips this; version truth is Landed: + tag + git-bug.
 # usage: plan-index-fill-on-land.sh --plan <label> --version <X.Y.Z> [--repo-url <url>] [--title <t>] [--no-network] [--base <ref>]
+# portability: any
 # approved: yes
 set -euo pipefail
 # plan-index-fill-on-land.sh — post-merge INDEX fill + correction PR (D6/D7).

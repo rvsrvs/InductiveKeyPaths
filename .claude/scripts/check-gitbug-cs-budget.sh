@@ -2,6 +2,7 @@
 # when: you need to gate git-bug critical-section wait/hold p95 budgets (on-demand,
 #   PR checklist, or after CS changes) against CS JSONL or a short bench run.
 # usage: check-gitbug-cs-budget.sh [--jsonl PATH] [--iters N] [--skip-bench]
+# portability: any
 # approved: yes
 #
 # Enforces hold/wait p95 ceilings for with_store_lock critical sections

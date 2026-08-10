@@ -3,6 +3,7 @@
 #   cache after plan-bug-set-priority.sh writes the canonical git-bug label — called
 #   by issue-triage.js after each successful label write.
 # usage: triage-cache-write.sh <bug-id> <priority> [<title>]
+# portability: any
 # approved: yes
 set -euo pipefail
 # triage-cache-write.sh — write one JSONL line to the triage write-through cache.

@@ -19,18 +19,19 @@
 set -euo pipefail
 
 arg=${1:?Usage: decision-signals.sh SKILL_NAME|PATH}
-REPO=$(git rev-parse --show-toplevel)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILLS_DIR="${SCRIPT_DIR}/../.."
 
 # Derive the skill directory from a name or a path.
 arg=${arg%/}                          # drop any trailing slash
 [[ "$arg" == *.md ]] && arg=${arg%/*} # drop a trailing /SKILL.md filename
 SKILL=${arg##*/}                      # remaining basename is the skill name
-SKILL_DIR="$REPO/.claude/skills/$SKILL"
+SKILL_DIR="${SKILLS_DIR}/$SKILL"
 SKILL_MD="$SKILL_DIR/SKILL.md"
 
 if [[ ! -f "$SKILL_MD" ]]; then
-    echo "ERROR=SKILL.md not found for '$SKILL' at $SKILL_MD" >&2
-    exit 1
+	echo "ERROR=SKILL.md not found for '$SKILL' at $SKILL_MD" >&2
+	exit 1
 fi
 
 echo "SKILL=$SKILL"
@@ -38,52 +39,52 @@ echo "SKILL=$SKILL"
 # --- Body with fenced code blocks removed, to cut false positives in prose checks ---
 fm_end=$(awk 'NR>1 && /^---[[:space:]]*$/ {print NR; exit}' "$SKILL_MD")
 if [[ -n "${fm_end:-}" ]]; then
-    body=$(sed -n "$((fm_end + 1)),\$p" "$SKILL_MD")
+	body=$(sed -n "$((fm_end + 1)),\$p" "$SKILL_MD")
 else
-    body=$(cat "$SKILL_MD")
+	body=$(cat "$SKILL_MD")
 fi
 body_nocode=$(printf '%s\n' "$body" | awk '/^```/{f=!f; next} !f')
 
 # A prose signal fires when its phrase set matches the code-stripped body.
 signal_hit() {
-    printf '%s\n' "$body_nocode" | grep -qiE "$1"
+	printf '%s\n' "$body_nocode" | grep -qiE "$1"
 }
 
 signals=()
 
 # 1. Durable state across steps — values carried from one step into a later one.
 if signal_hit 'carr(y|ies|ied)|persist|durable state|across (steps|phases)|from (an? )?earlier (step|result)|resume(d|s)? (run|without)|reconstruct'; then
-    signals+=("durable-state-across-steps")
+	signals+=("durable-state-across-steps")
 fi
 
 # 2. Explicit-branch dependence — a later step runs or is skipped on an earlier result.
 if signal_hit 'skip(ped|s)? (this |the )?(step|phase)|based on (an? )?earlier|depending on the (result|outcome)|if .* (then|else)|route(s)? (to|the)|branch(es)? (on|to)'; then
-    signals+=("explicit-branch-dependence")
+	signals+=("explicit-branch-dependence")
 fi
 
 # 3. Repair-route-on-failure — a failed step routes to retry/repair, not a halt.
 if signal_hit 'retr(y|ies|ied)|repair|on failure|fix .* then (re-?run|continue)|re-?run once|loop back|until (it )?(passes|succeeds|clean)'; then
-    signals+=("repair-route-on-failure")
+	signals+=("repair-route-on-failure")
 fi
 
 # 4. Human-review gate — the flow pauses for a human verdict at a fixed point.
 if signal_hit 'human(-| )review|await instructions|pause (for|before)|ask the user|user consent|consent gate|wait for (the )?(next )?instruction|HITL'; then
-    signals+=("human-review-gate")
+	signals+=("human-review-gate")
 fi
 
 # 5. Audit-trail need — the flow records what happened for resume/inspection.
 if signal_hit 'audit trail|ledger|record (the|each|a) (phase|entry|completion)|durable (trace|record)|for later (resume|inspection)|log (the|each)'; then
-    signals+=("audit-trail-need")
+	signals+=("audit-trail-need")
 fi
 
 echo "SIGNAL_COUNT=${#signals[@]}"
 if [[ ${#signals[@]} -gt 0 ]]; then
-    echo "SIGNALS=$(
-        IFS=,
-        echo "${signals[*]}"
-    )"
+	echo "SIGNALS=$(
+		IFS=,
+		echo "${signals[*]}"
+	)"
 else
-    echo "SIGNALS="
+	echo "SIGNALS="
 fi
 
 # --- Graphy-ness: does the body dispatch agents / fan out? -------------------
@@ -96,12 +97,12 @@ echo "AGENT_DISPATCH_HITS=$agent_hits"
 # work fans out over agents, extract when it is single-threaded mechanism). One or
 # zero signals: keep — the simpler form is better (see §17.6 When Not To Use).
 if [[ ${#signals[@]} -ge 2 ]]; then
-    if [[ "$agent_hits" -gt 0 ]]; then
-        rec="promote"
-    else
-        rec="extract"
-    fi
+	if [[ "$agent_hits" -gt 0 ]]; then
+		rec="promote"
+	else
+		rec="extract"
+	fi
 else
-    rec="keep"
+	rec="keep"
 fi
 echo "RECOMMENDATION=$rec"

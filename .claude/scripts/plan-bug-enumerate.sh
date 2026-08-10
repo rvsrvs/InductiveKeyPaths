@@ -2,6 +2,7 @@
 # when: you need a complete, kind-scoped list of git-bug store entries — use instead of
 #   `git bug ls` which has a stale bleve index on git-bug 0.10.1.
 # usage: plan-bug-enumerate.sh [--kind plan|bug] [--status open|closed|all] [--label <k>] [--strict]
+# portability: any
 # approved: yes
 # plan-bug-enumerate.sh — the RELIABLE, kind-scoped enumeration of the git-bug
 # store (Plan 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening,

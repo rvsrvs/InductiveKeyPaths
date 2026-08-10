@@ -3,6 +3,7 @@
 #   file fallback — `eval` this to get SOURCE (gitbug|file), PLAN_BUG_ID, and PLAN_FILE from one
 #   place, so every consumer branches identically instead of re-implementing the routing.
 # usage: eval "$(plan-resolve.sh <plan-id>)"
+# portability: any
 # approved: yes
 # plan-resolve.sh — the CUTOVER routing point for the plan-tracking CRDT DAG
 # (Plan 2026-07-28-plans-as-a-git-bug-backed-crdt-dag, Phase 5).
