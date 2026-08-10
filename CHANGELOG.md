@@ -1,5 +1,23 @@
 # Changelog
 
+## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 0] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping (Portability Enforcement and Scope Fixes for Skills, Workflows, and Scripts).
+**Phase goal:** Confirm the starting state is clean before implementation begins. Establish the authoritative anti-pattern baseline count.
+
+### Changed
+
+- `plans/2026-08-10-portability-enforcement-and-skill-workflow-script-scoping.md` — Phase 0 checklist marked `[x]`.
+- `CHANGELOG.md` — this Phase 0 entry added.
+
+### Build
+
+- Clean build ✓ — housekeeping phase; no Swift, script, or workflow source changes. Branch gate green; working tree clean after phase.
+
+---
+
 ## [Plan 2026-08-09-session-audit-interrupt-detection — Phase 6] — 2026-08-09
 
 ### Context

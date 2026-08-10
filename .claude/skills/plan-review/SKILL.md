@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: This skill should be used when asked to review or evaluate a plan file before implementation begins; embeds a context-review gate on every COMPLETE result.
+description: This skill should be used when asked to review or evaluate a plan file before implementation begins.
 ---
 
 # Review Plan
@@ -71,26 +71,15 @@ The workflow returns a status object with `status`, `verdict`, `findings`, and
 Plan path empty or unreadable. Confirm the plan identifier / that the file exists under
 `plans/`. Do not proceed.
 
-### `COMPLETE` — report, ask, then act
+### `COMPLETE` — report, gate, dispatch
 
-→ Full detail: `references/post-review-actions.md`.
+Follow `references/post-review-actions.md` §1–§4 in order:
+- **§1** — report verdict and findings table (print immediately)
+- **§3** — consent gate (AskUserQuestion) + dispatch `plan-review-complete.js`
 
-1. Report **Verdict** and findings to the user (reference §1).
-2. For each `designConcerns` entry, file a design bug via **`/issue-create`**. Invoke
-   **`/learning-capture`** if the review reveals a project-wide rule gap not yet in CLAUDE.md
-   or learnings.md.
-3. **Context-review gate** — check whether any CLAUDE.md, skill body, or hook file has
-   pending changes in this session. If yes: invoke **`/context-review`** and fix any Must-fix
-   issues before proceeding.
-4. **Ask the user** (AskUserQuestion tool — only when verdict has Should-fix items and no Must-fix):
-   - Question: "Apply all Should-fix items to the plan file automatically?"
-   - Header: `"Auto-fix"`
-   - Options:
-     - `"Yes — apply Should-fix items"` — description: "Claude applies every Should-fix finding to the plan file and commits; Must-fix items require manual judgment"
-     - `"No — show findings only"` — description: "Report findings only; you decide what to fix manually"
-5. **If user says Yes** — apply fixes, commit via **`/git-commit`**. See
-   `references/post-review-actions.md` §2 for the commit field table and exception handling.
-6. **If user says No** — print the full findings table. Stop.
+Design-bug filing, Should-fix application, git-bug sync, and commit are all handled inside
+`plan-review-complete.js`. Invoke **`/learning-capture`** if the review reveals a
+project-wide rule gap not yet in CLAUDE.md or learnings.md.
 
 ---
 

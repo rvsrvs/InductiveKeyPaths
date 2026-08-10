@@ -1,0 +1,469 @@
+#!/usr/bin/env bats
+BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
+# Tests for .claude/scripts/plan-reimport.sh — the WRITE path that updates
+# git-bug from an edited plans/*.md projection (inverse of plan-project.sh).
+#
+# Four headline properties expressed as executable fixtures:
+#
+#   IDEMPOTENCY  — reimport(md) → project() → md'; reimport(md') → md' (stable).
+#                  The trailing-"---" accumulation bug is exercised explicitly:
+#                  a preamble ending with "---" must not grow on repeated runs.
+#   PREAMBLE     — editing the preamble section in .md propagates to the
+#                  first (preamble) comment in the git-bug store.
+#   PHASE SYNC   — editing a phase body in .md propagates to the matching
+#                  phase comment in the git-bug store.
+#   PHASE ADD    — a phase section absent from the original import is created
+#                  as a new git-bug comment via plan-bug.sh phase-add.
+#
+# Plus: argument guards, --dry-run writes nothing, --no-project skips the
+# projection write, and the canonical projection contains the expected headers.
+#
+# The whole suite skips cleanly on a host without git-bug.
+
+setup() {
+    ROOT="$(git rev-parse --show-toplevel)"
+    REIMPORT="$ROOT/.claude/scripts/plan-reimport.sh"
+    IMPORT="$ROOT/.claude/scripts/plan-import.sh"
+    SLUG="2026-07-28-a-fixture-plan"
+}
+
+gitbug_available() {
+    command -v git-bug >/dev/null 2>&1 ||
+        { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
+}
+
+# A hermetic repo with a configured git-bug user (mirrors the other plan suites).
+setup_repo() {
+    TMP="$(mktemp -d)"
+    OLD_PWD="$PWD"
+    REAL_GIT="$(command -v git)"
+    (
+        cd "$TMP" || exit 1
+        "$REAL_GIT" init -q
+        "$REAL_GIT" config user.email t@t.local
+        "$REAL_GIT" config user.name "Test Suite"
+        "$REAL_GIT" config commit.gpgsign false
+        "$REAL_GIT" commit -q --allow-empty -m init
+        git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
+    )
+    mkdir -p "$TMP/plans"
+    cd "$TMP" || return 1
+}
+
+teardown_repo() {
+    cd "$OLD_PWD" || return 1
+    rm -rf "$TMP"
+    unset TMP OLD_PWD REAL_GIT
+}
+
+# write_fixture_plan — preamble + phase-1 (not-started) + phase-2 (not-started).
+# No Phase 0 section: git-bug will have no phase-0 comment after import, letting
+# the PHASE ADD test exercise plan-reimport.sh's new-comment path.
+write_fixture_plan() {
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+An overview section.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+}
+
+# write_plan_with_trailing_sep — preamble whose prose ends with a bare "---"
+# separator immediately before what plan-project.sh would inject as "## Phases
+# at a Glance". Exercises the pending-separator idempotency fix: without the
+# fix, each reimport absorbs the trailing "---" into the stored preamble and
+# plan-project.sh adds another one, causing the file to grow by 2 lines per run.
+write_plan_with_trailing_sep() {
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+An overview section.
+
+## Constraints
+
+> Every phase must pass a gate.
+
+---
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+}
+
+# =========================================================================
+# Argument / dispatch guards (no git-bug needed)
+# =========================================================================
+
+@test "missing --file → exit 1" {
+    run "$BREW_BASH" "$REIMPORT"
+    [ "$status" -eq 1 ]
+}
+
+@test "--file on a missing path → exit 1" {
+    run "$BREW_BASH" "$REIMPORT" --file /nonexistent/plan.md
+    [ "$status" -eq 1 ]
+}
+
+# =========================================================================
+# Guard: no plan-bug for the slug → exit 1
+# =========================================================================
+
+@test "file whose slug has no matching plan-bug → exit 1" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    run "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no plan-bug found"* ]]
+}
+
+# =========================================================================
+# Idempotency — byte-stable output across repeated runs (D6)
+# =========================================================================
+
+@test "reimport is byte-idempotent across two consecutive runs" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    v1="$(cat "plans/$SLUG.md")"
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    v2="$(cat "plans/$SLUG.md")"
+    teardown_repo
+    [ -n "$v1" ]
+    [ "$v1" = "$v2" ]
+}
+
+@test "preamble ending with '---' does not accumulate separators across three reimports" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_plan_with_trailing_sep
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    v1="$(cat "plans/$SLUG.md")"
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    v2="$(cat "plans/$SLUG.md")"
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    v3="$(cat "plans/$SLUG.md")"
+    teardown_repo
+    [ -n "$v1" ]
+    [ "$v1" = "$v2" ]
+    [ "$v2" = "$v3" ]
+}
+
+# =========================================================================
+# Preamble sync — edits to the preamble section propagate to git-bug
+# =========================================================================
+
+@test "reimport updates the preamble comment in git-bug with new prose" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" | head -n1)"
+    cat >"$TMP/plans/$SLUG.md" <<MD
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+UPDATED PREAMBLE CONTENT
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    preamble="$(git bug bug show "$id" --format json | jq -r '.comments[0].message')"
+    teardown_repo
+    [[ "$preamble" == *"UPDATED PREAMBLE CONTENT"* ]]
+}
+
+@test "original preamble content is removed when the .md section changes" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" | head -n1)"
+    cat >"$TMP/plans/$SLUG.md" <<MD
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+UPDATED PREAMBLE CONTENT
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    preamble="$(git bug bug show "$id" --format json | jq -r '.comments[0].message')"
+    teardown_repo
+    # Old phrase replaced — should not appear in the updated comment.
+    [[ "$preamble" != *"An overview section"* ]]
+}
+
+# =========================================================================
+# Phase body sync — edits to a phase section propagate to git-bug
+# =========================================================================
+
+@test "reimport updates the phase-1 comment body in git-bug with new content" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" | head -n1)"
+    cat >"$TMP/plans/$SLUG.md" <<MD
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+An overview section.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+- [ ] UPDATED PHASE BODY TASK
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    phase_body="$(git bug bug show "$id" --format json \
+        | jq -r '.comments[] | select(.message | startswith("<!-- node: phase-1 -->")) | .message')"
+    teardown_repo
+    [[ "$phase_body" == *"UPDATED PHASE BODY TASK"* ]]
+}
+
+# =========================================================================
+# Phase add — new phase section in .md → new comment created in git-bug
+# =========================================================================
+
+@test "reimport creates a git-bug comment for a phase-0 absent from the original import" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    # Initial plan: no Phase 0 section → git-bug has no phase-0 comment after import.
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" | head -n1)"
+    # Prepend a Phase 0 section to the .md.
+    cat >"$TMP/plans/$SLUG.md" <<MD
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+An overview section.
+
+## Phase 0 — Housekeeping
+
+Housekeeping step.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    phase0="$(git bug bug show "$id" --format json \
+        | jq -r '.comments[] | select(.message | startswith("<!-- node: phase-0 -->")) | .message')"
+    teardown_repo
+    [ -n "$phase0" ]
+    [[ "$phase0" == *"<!-- node: phase-0 -->"* ]]
+    [[ "$phase0" == *"Housekeeping step"* ]]
+}
+
+# =========================================================================
+# --dry-run — reports planned changes but writes nothing to git-bug
+# =========================================================================
+
+@test "--dry-run exits 0 and prints planned-changes lines" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    run "$BREW_BASH" "$REIMPORT" --dry-run --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"dry-run"* ]]
+}
+
+@test "--dry-run does not modify the git-bug preamble comment" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" | head -n1)"
+    original="$(git bug bug show "$id" --format json | jq -r '.comments[0].message')"
+    # Modify the plan with a sentinel, then dry-run.
+    cat >"$TMP/plans/$SLUG.md" <<MD
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+DRY RUN SENTINEL
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$REIMPORT" --dry-run --file "plans/$SLUG.md" >/dev/null 2>&1
+    after="$(git bug bug show "$id" --format json | jq -r '.comments[0].message')"
+    teardown_repo
+    [ "$original" = "$after" ]
+}
+
+# =========================================================================
+# --no-project — git-bug updated but projection file not rewritten
+# =========================================================================
+
+@test "--no-project updates git-bug but leaves plans/<slug>.md in its current state" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" | head -n1)"
+    cat >"$TMP/plans/$SLUG.md" <<MD
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+NO PROJECT SENTINEL
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$REIMPORT" --no-project --file "plans/$SLUG.md" >/dev/null 2>&1
+    preamble="$(git bug bug show "$id" --format json | jq -r '.comments[0].message')"
+    # The file on disk was NOT overwritten by plan-project.sh: it still carries the
+    # old-format Phase headers, not the canonical backtick-header format.
+    md_on_disk="$(cat "plans/$SLUG.md")"
+    teardown_repo
+    # git-bug WAS updated.
+    [[ "$preamble" == *"NO PROJECT SENTINEL"* ]]
+    # Projection was NOT written: file retains the old-format header.
+    [[ "$md_on_disk" == *"## Phase 1 — Grammar"* ]]
+}
+
+# =========================================================================
+# Projection — canonical plan file written to plans/<slug>.md
+# =========================================================================
+
+@test "reimport writes a projection containing canonical backtick phase headers" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    md="$(cat "plans/$SLUG.md")"
+    teardown_repo
+    # plan-project.sh projection format uses backtick phase headers.
+    # shellcheck disable=SC2016
+    [[ "$md" == *'## Phase `phase-1`'* ]]
+    # shellcheck disable=SC2016
+    [[ "$md" == *'## Phase `phase-2`'* ]]
+    [[ "$md" == *"## Phases at a Glance"* ]]
+}
