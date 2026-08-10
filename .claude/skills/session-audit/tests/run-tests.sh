@@ -18,8 +18,4 @@ if ! command -v bats >/dev/null 2>&1; then
     exit 1
 fi
 
-exec bats "$@" \
-    "$TESTS_DIR/detect-deterministic-llm.bats" \
-    "$TESTS_DIR/session-timing-audit.bats" \
-    "$TESTS_DIR/test-session-interrupt-audit.bats" \
-    "$TESTS_DIR/test-session-allowlist-update.bats"
+exec bats "$@" "$TESTS_DIR"/*.bats
