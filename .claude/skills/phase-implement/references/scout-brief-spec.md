@@ -9,6 +9,7 @@ Read in order:
 3. `Plan[PLAN].md` — extract Phase [PHASE]: title, goal, steps section verbatim, and checklist verbatim. Also extract Phase [PHASE−1]'s checklist to verify prerequisites. (If Phase [PHASE] is Phase 1 with no prior phase, mark PREREQUISITES_MET: yes.)
 4. `CHANGELOG.md` — last 60 lines — note which phases are already recorded as complete
 5. `.claude/learnings.md` — note any captured lesson relevant to the types, macros, or constructs appearing in Phase [PHASE]'s steps
+6. `docs/specs/` — check for a design document whose name substring-matches a kebab segment from [PLAN]. If found, read it fully and include a `DESIGN_SPEC` field in the brief summarising its key decisions and file inventory.
 
 Return this structured brief and nothing else:
 
@@ -46,6 +47,9 @@ RELEVANT_CONSTRAINTS:
 
 RELEVANT_LESSONS:
 <bullet list — captured lessons from .claude/learnings.md that apply to Phase N's types, macros, or constructs. Treat these as constraints on the implementation, not just background. Write "none" if none apply.>
+
+DESIGN_SPEC:
+<if a matching docs/specs/ file was found: bullet list of key decisions and the file inventory from that spec. If no matching spec: "none">
 
 STEPS:
 <verbatim copy of Phase N's Steps section>

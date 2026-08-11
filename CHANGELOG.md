@@ -1,5 +1,133 @@
 # Changelog
 
+## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 5] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
+**Phase goal:** Finalise the public API surface, add `#inductive`-based examples to `BasicExamples.swift`, update documentation, and record the CHANGELOG entry.
+
+### Added
+
+- `Sources/InductiveKeyPathExamples/BasicExamples.swift` — IIFE-expansion style examples for 2-hop (`\Blog.owner.displayName`) and 3-hop (`\Blog.owner.profile.bio`) paths; shows `_H0`/`_H1`/`_H2` `DependentHop`-conforming structs alongside equivalent manual `Branch`/`Leaf` constructions; demonstrates D1–D3 properties (closure locality, `_` wildcard inference, hop ID equality via associated-type chain); avoids existential `.components` access per plan constraint.
+
+### Changed
+
+- `docs/specs/2026-08-10-inductive-macro-dependent-hop-design.md` — annotated as implemented: added `> **Status:** Implemented — plan 2026-08-11-inductive-macro-dependent-hop-rewrite (Phases 0–5, 2026-08-11)` header.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings. `XcodeRefreshCodeIssuesInFile` clean on `BasicExamples.swift`; `swiftformat` no changes; `swiftlint` zero violations on in-scope files (example target excluded per D7).
+
+---
+
+## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 4] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
+**Phase goal:** Re-record all `assertMacroExpansion` expectations in `MacroExpansionTests.swift` to match the IIFE closure form emitted by Phases 2 and 3.
+
+### Changed
+
+- `Tests/InductiveMacroTests/MacroExpansionTests.swift` — `leaf()`, `twoComponents()`, and `threeComponents()` in `InductiveWritableMacroExpansionTests` updated from the old flat non-IIFE expansion strings to the new IIFE form using `DependentWritableHop` and `WritableKeyPath<Root, _>`; judge tests `judge_leaf_iife_form` and `judge_threeComponents_iife_form` removed (subsumed by the canonical tests now that Phase 3 is complete).
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings. All 12 `KeyPathExpansionTests` pass; all 4 `InductiveWritableMacroExpansionTests` pass; all 6 `HopSequenceLawTests` pass (regression gate).
+
+---
+
+## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 3] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
+**Phase goal:** Apply the IIFE pattern to the `#inductiveWritable` expansion path using `DependentWritableHop` and `WritableKeyPath<Root, _>`, preserving cross-family hop ID equality with the read-only path.
+
+### Added
+
+- `ExprSyntax+InductiveKeyPath.swift` — new `init(inductiveWritableKeyPathIIFE:components:namespace:)` public entry point for freestanding `#inductiveWritable` macro expansion; delegates to a private shared `init(inductiveIIFEClosure:components:namespace:writable:)` that substitutes `DependentWritableHop` / `WritableKeyPath` when `writable: true`.
+- `Tests/InductiveMacroTests/MacroExpansionTests.swift` — two judge tests (`judge_threeComponents_iife_form`, `judge_leaf_iife_form`) asserting the expected IIFE form with `DependentWritableHop` and `WritableKeyPath<Root, _>`; committed RED before implementation, GREEN after.
+
+### Changed
+
+- `ExprSyntax+InductiveKeyPath.swift` — `init(dependentHopStruct:rootTypeExpr:prop:)` gains `writable: Bool = false` parameter: substitutes `DependentWritableHop` / `WritableKeyPath` when `true`; default `false` preserves all existing read-only call sites unchanged.
+- `ExprSyntax+InductiveKeyPath.swift` — `init(inductiveKeyPathIIFE:components:namespace:)` refactored to delegate to the new private shared builder (zero behavior change for `#inductive`).
+- `ExprSyntax+InductiveKeyPath.swift` — `// swiftlint:disable file_length` added with plan-justification comment; file grew past 500-line threshold due to writable-path additions.
+- `Sources/OpticsMacros/InductiveWritableMacro.swift` — I2 step now calls `ExprSyntax(inductiveWritableKeyPathIIFE:components:namespace:)` instead of `InductiveKeyPathExprBuildPass`; old snapshot tests (`leaf`, `twoComponents`, `threeComponents`) fail as planned — Phase 4 re-records them.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings. Judge tests GREEN. Old `#inductiveWritable` snapshot tests fail as plan-approved (Phase 4 re-records). Cross-family `isSuperpath` tests remain green. All 428 non-writable-snapshot tests pass.
+
+---
+
+## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 2] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
+**Phase goal:** Rewrite `ExprSyntax(inductiveKeyPath:components:namespace:)` to emit an IIFE closure containing `DependentHop` struct declarations, making `#inductive` produce qualified hop IDs without macro-time type information, and rename `hopTypeNames()` to `attachedMacroHopTypeNames()`.
+
+### Added
+
+- `ExprSyntax+InductiveKeyPath.swift` — new `init(inductiveKeyPathIIFE:components:namespace:)` entry point for freestanding `#inductive` macro expansion; emits an IIFE closure containing `_H{i}: DependentHop, @unchecked Sendable` structs with `nonisolated(unsafe) static let value: KeyPath<Root, _>` bindings, resolving hop IDs via `DependentHop` associated-type chaining without macro-time knowledge of intermediate types.
+- `ExprSyntax+InductiveKeyPath.swift` — extension initializers per §4.4.7: `DeclSyntax.init(dependentHopStruct:rootTypeExpr:prop:)`, `ExprSyntax.init(firstHopID:prop:)`, `ExprSyntax.init(chainedHopID:prop:)`, `ExprSyntax.init(hopStep:)`, `ExprSyntax.init(inductiveIIFESpine:components:namespace:index:)`.
+
+### Changed
+
+- `ExprSyntax+InductiveKeyPath.swift` — `hopTypeNames(root:components:)` renamed to `attachedMacroHopTypeNames(root:components:)` with updated doc-comment clarifying it is for the attached-macro path only; `init(inductiveKeyPath:components:namespace:)` annotated as attached-macro-path-only.
+- `GADTMacroPasses/HopTypeDeclarationPass.swift` — updated call site to `attachedMacroHopTypeNames(root:components:)`.
+- `OpticsMacros/InductiveMacro.swift` — I2 step now calls `ExprSyntax(inductiveKeyPathIIFE:components:namespace:)` instead of `InductiveKeyPathExprBuildPass`.
+- `plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` — phase-2 checklist marked `[x]` complete.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings. IIFE expansion verified: single-hop and 3-hop `#inductive` produce correct `_H{i}` struct declarations with qualified hop IDs; `@Lens` attached-macro tests unaffected.
+
+---
+
+## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 1] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
+**Phase goal:** Add `DependentHop` and `DependentWritableHop` public protocols to `TypeFamilies` so macro expansion sites have the protocol infrastructure needed for `_H{i}.Value` associated-type chaining.
+
+### Added
+
+- `Sources/TypeFamilies/DependentHop.swift` — new file; `public protocol DependentHop<Root, Value>` with `static var value: KeyPath<Root, Value>` and `public protocol DependentWritableHop<Root, Value>` with `static var value: WritableKeyPath<Root, Value>`; plan-justification comment block explains `nonisolated(unsafe)` / `@unchecked Sendable` safety for IIFE struct bodies (D2 + D3). Protocols are `public` because `#inductive` / `#inductiveWritable` expand into the caller's module; they are macro-internal and not intended as user-facing APIs. Note: file was pulled forward into the Phase 0 commit to maintain build integrity after removing the file-scope protocol from `DependentTypeExperiment.swift`; this commit formally records Phase 1 as complete.
+
+### Changed
+
+- `plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` — phase-1 checklist marked `[x]` complete.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings. `verifyLocalIIFEClosurePattern()` and `verifySharedHopIDViaAssociatedTypeChain()` compile and pass (judge conditions satisfied). `swiftlint` zero violations on `DependentHop.swift`; `SwiftProjectRules` zero violations.
+
+---
+
+## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 0] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
+**Phase goal:** Housekeeping — remove dead scaffolding from `DependentTypeExperiment.swift`, rename experiment functions to documentary names, correct the tautological assert, and add rationale comments for `nonisolated(unsafe)` / `@unchecked Sendable`.
+
+### Changed
+
+- `Sources/InductiveKeyPathExamples/DependentTypeExperiment.swift` — removed file-scope `DependentHop` protocol, three module-scope structs (`Blog_OwnerHop`, `Blog_ProfileHop`, `Blog_BioHop`), and `runDependentTypeExperiment()` (first-iteration scaffolding before IIFE design was confirmed); renamed three functions to `verifyLocalIIFEClosurePattern()`, `verifyObjectIDOnKeyPathInstance()`, `verifySharedHopIDViaAssociatedTypeChain()`; corrected tautological assert to genuine cross-type comparison `PathHopID(_H0.Value.ProfileHop.self) == PathHopID(Author.ProfileHop.self)`; added top-of-file D1–D3 rationale comment block.
+- `Sources/TypeFamilies/DependentHop.swift` — new file; adds `public protocol DependentHop<Root, Value>` and `public protocol DependentWritableHop<Root, Value>` to `TypeFamilies`; pulled forward from Phase 1 to maintain build integrity after removing the file-scope protocol from the experiment file.
+- `plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` — Phase 0 checklist marked `[x]` complete.
+
+### Build
+
+- Clean build ✓ — zero errors, zero warnings. `swiftlint` zero new violations (6 pre-existing `no-top-level-func`/`no-zero-param-func` violations in `InductiveKeyPathExamples` reduced from 8; all pre-date this phase). `swiftformat` applied.
+
+---
+
 ## [Plan 2026-08-10-commit-verify-remove-llm-checker — Phase 3] — 2026-08-10
 
 ### Context
