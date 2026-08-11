@@ -1,6 +1,6 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 99 bug(s) vs 69 schedulable plan file(s)).
+> Hybrid INDEX ledger (partial or empty `kind:plan` store: 99 bug(s) vs 70 schedulable plan file(s)).
 > Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
 > Do not whole-file-regenerate from an incomplete store.
 
@@ -73,4 +73,5 @@
 | [2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer](2026-08-06-skill-optimize-validation-gated-skill-optimizer-with-trace-aware-proposer.md) | skill-optimize: Validation-Gated Skill Optimizer with Trace-Aware Proposer | — (pending) | in-progress | — |
 | [2026-08-07-subagent-session-audit](2026-08-07-subagent-session-audit.md) | Subagent Session Audit | — (pending) | in-progress | — |
 | [2026-08-09-issue-triage-persistence-design](2026-08-09-issue-triage-persistence-design.md) | Issue Triage Persistence + Dedup Design | — (pending) | in-progress | — |
+| [2026-08-10-commit-verify-remove-llm-checker](2026-08-10-commit-verify-remove-llm-checker.md) | Commit-Verify: Remove LLM-Checker, Harden `phase-commit-gate.sh` | 0.4.21 | complete | [0.4.21](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.21) |
 | [2026-08-10-portability-enforcement-and-skill-workflow-script-scoping](2026-08-10-portability-enforcement-and-skill-workflow-script-scoping.md) | Portability Enforcement and Scope Fixes for Skills, Workflows, and Scripts | 0.4.20 | complete | [0.4.20](https://github.com/rvsrvs/InductiveKeyPaths/0.4.20) |
