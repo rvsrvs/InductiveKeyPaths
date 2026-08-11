@@ -156,11 +156,13 @@ private func runBasicExamples_macro(blog: Blog) {
 
     // The ~= operator compares hop-ID sequences regardless of mutability. A read-only
     // #inductive path and a writable InductiveWritableKeyPath.Branch encoding the same
-    // hops are extensionally equal.
+    // hops are extensionally equal. Hop IDs use key-path interning: PathHopID(\Blog.owner)
+    // and PathHopID(\Author.displayName) are the same per-property singletons that the
+    // DependentHop default derives for the macro-expanded form.
     let displayNamePath_writable = InductiveWritableKeyPath.Branch(
-        step: \Blog.owner, hopID: PathHopID(Blog.OwnerHop.self),
+        step: \Blog.owner, hopID: PathHopID(\Blog.owner),
         tail: InductiveWritableKeyPath.Leaf(
-            step: \.displayName, hopID: PathHopID(Author.DisplayNameHop.self)
+            step: \Author.displayName, hopID: PathHopID(\Author.displayName)
         )
     )
     print("Extensional equality — read-only macro vs writable manual (same hop-ID sequence):")

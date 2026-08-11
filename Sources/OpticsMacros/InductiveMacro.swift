@@ -84,7 +84,8 @@ public struct InductiveMacro: ExpressionMacro {
         let exprInput = InductiveKeyPathExprBuildInput(
             rootType: parseOutput.rootType,
             components: parseOutput.components,
-            namespace: "InductiveKeyPath"
+            namespace: "InductiveKeyPath",
+            isFreestanding: true
         )
         do {
             let exprOutput = try exprPass.run(exprInput)
