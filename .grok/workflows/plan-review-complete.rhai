@@ -2,7 +2,7 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "plan-review-complete",
-    description: "Post-review completion: file design-concern bugs in parallel then (optionally) apply Should-fix findings, sync to git-bug, and commit",
+    description: "Post-review completion: file design-concern bugs in parallel then (optionally) apply findings, sync to git-bug, import/reimport, and commit",
     phases: [
         #{ title: "File", detail: "file a design bug per designConcern (parallel fan-out)" },
         #{ title: "Apply", detail: "apply Should-fix findings to the plan file, run plan-reimport.sh, and commit" },

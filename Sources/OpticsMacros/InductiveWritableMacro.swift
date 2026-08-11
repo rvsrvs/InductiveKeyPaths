@@ -48,19 +48,17 @@ public struct InductiveWritableMacro: ExpressionMacro {
             return placeholder
         }
 
-        // I2 — GADT spine expression build with the writable namespace
-        let exprPass = InductiveKeyPathExprBuildPass()
-        let exprInput = InductiveKeyPathExprBuildInput(
-            rootType: parseOutput.rootType,
+        // I2 — GADT spine expression build (IIFE form for freestanding writable macro)
+        // `#inductiveWritable` is the read-write analogue of `#inductive`; it emits the same
+        // IIFE closure pattern using `DependentWritableHop` and `WritableKeyPath<Root, _>` so
+        // the Swift type-checker threads intermediate types through associated types without
+        // the macro knowing them at expansion time. Cross-family hop ID equality is preserved:
+        // both families emit `PathHopID({Root}.{Cap}Hop.self)` for the same property path.
+        // The parse pass guarantees `rootType` is present (throws requiresExplicitRootType otherwise).
+        return ExprSyntax(
+            inductiveWritableKeyPathIIFE: parseOutput.rootType,
             components: parseOutput.components,
             namespace: "InductiveWritableKeyPath"
         )
-        do {
-            let exprOutput = try exprPass.run(exprInput)
-            return exprOutput.expr
-        } catch {
-            // The parse pass already validated non-empty components; this branch is unreachable.
-            return placeholder
-        }
     }
 }
