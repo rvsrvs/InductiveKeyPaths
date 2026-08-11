@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":5,"timestamp":1786451620,"nonce":"WgbejT/BWRX8T8ya5+hkq9D1Os0=","added":["kind:plan","slug:2026-08-11-skill-test-coverage","type:swift-macro","release:patch"],"removed":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786451620,"nonce":"08wGxwxxr4liG2dkinMm8OJbiGQ=","message":"\u003c!-- node: phase-0 --\u003e\u003c!-- deps:  --\u003e","files":null}]}
