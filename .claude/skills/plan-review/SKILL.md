@@ -26,6 +26,15 @@ five evaluation dimensions in parallel, an adversarial verify pass over every
 Must-fix, then a synthesized verdict — lives in `.claude/workflows/plan-review.js`
 (Grok: `.grok/workflows/plan-review.rhai`). This skill launches the workflow, then asks the user whether to apply fixes.
 
+## Arguments
+
+| Argument | Meaning |
+|---|---|
+| `<plan-slug>` | Plan to review. Omit to use the most-recent in-progress plan. |
+| `--approve` | After review: auto-apply all Must-fix + Should-fix findings, commit the plan file, and import/reimport into git-bug + INDEX.md. Skips the consent gate. Must-fix items that cannot be auto-resolved halt and report rather than guess. |
+
+Resolve `APPROVE=true` when `--approve` appears anywhere in the argument string; `APPROVE=false` otherwise.
+
 ## Target resolve
 
 Resolve `PLAN`, `PLAN_FILE`, `PLAN_ABS`, `HARNESS`, and `WORKFLOW_PATH` by reading
@@ -76,7 +85,9 @@ Plan path empty or unreadable. Confirm the plan identifier / that the file exist
 Follow `references/post-review-actions.md` §1–§4 in order:
 
 - **§1** — report verdict and findings table (print immediately)
-- **§3** — consent gate (AskUserQuestion) + dispatch `plan-review-complete.js`
+- **§2** — if `APPROVE=true`: skip the consent gate; dispatch `plan-review-complete.js` with
+  `apply: true` immediately, then run the commit + import/reimport step from §4.
+- **§3** — if `APPROVE=false`: consent gate (AskUserQuestion) + dispatch `plan-review-complete.js`
 
 Design-bug filing, Should-fix application, git-bug sync, and commit are all handled inside
 `plan-review-complete.js`. When filing design-concern bugs, use the explicit invocation

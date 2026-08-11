@@ -37,6 +37,20 @@ A plan is never committed with a known actionable gap. **`Ready to implement`** 
 **Exception:** A `Should fix` needing a decision that cannot be made from the plan and review
 alone — surface it, skip the commit, leave the rest applied; do not guess.
 
+### `--approve` fast path
+
+When the skill was invoked with `--approve`, skip the §3 consent gate entirely. After the
+workflow returns `COMPLETE`:
+
+1. Apply all Must-fix + Should-fix findings automatically (same rules as the consent-gate
+   "Yes" path — halt and report any finding that requires judgment rather than guessing).
+2. Commit via `/git-commit` (see below).
+3. Run the git-bug sync from §4 — including the new-plan detection (import vs reimport) and
+   additive INDEX.md update.
+
+This lets a single invocation — `/plan-review <slug> --approve` — take a plan from
+unreviewed draft to committed + registered in one step.
+
 ### Commit via `/git-commit`
 
 Unblocks `plan-implement`, which treats the committed plan as ground truth (an uncommitted
@@ -44,7 +58,7 @@ or draft-only plan cannot be implemented):
 
 | Field | Value |
 |---|---|
-| Files | `plans/<PLAN_FILE>` (feature branches never stage `plans/INDEX.md` — see `plan-create` Step 5) |
+| Files | `plans/<PLAN_FILE>` plus `plans/INDEX.md` if a new INDEX row was added (see §4) |
 | Title | `Plan <PLAN> — register reviewed plan (plan-review passed)` |
 | Body | One line noting the verdict and the `Should fix` items applied (or "no actionable findings" if already clean) |
 
@@ -102,32 +116,60 @@ here. `--force-create` is appropriate (caller context is novel; no dedup needed)
 
 ## 4. Sync edits to git-bug (mandatory)
 
-`plan-review-complete.js` runs `plan-reimport.sh` automatically when `apply:true`. This
-section documents what it does, and provides the manual invocation for recovery runs.
+`plan-review-complete.js` runs the sync automatically when `apply:true`. This section
+documents what it does, and provides the manual invocation for recovery runs.
 
 After applying and committing, sync the plan file back into the git-bug store. This is
 **mandatory without exception**: plan-project.sh regeneration reads from git-bug, so any
 review prose, Phase 0 sections, or traceability tables not synced here are silently
 overwritten on the next regeneration.
 
+### New-plan vs existing-plan detection (HARD)
+
+The sync command differs depending on whether the plan is already registered in git-bug.
+Use `plan-resolve.sh` to detect:
+
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-reimport.sh" \
-    --file "<PLAN_ABS>"
+REPO=$(git rev-parse --show-toplevel)
+eval "$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "<PLAN>")"
+# Sets: SOURCE (gitbug|file), PLAN_BUG_ID, PLAN_FILE
 ```
 
-`plan-reimport.sh` updates the preamble comment and each phase comment in the plan-bug in
-place, then writes the canonical projection back to `plans/<slug>.md`. It handles both the
-plan-create template format and plan-project.sh projection format.
+| `SOURCE` | Command | INDEX.md |
+|---|---|---|
+| `gitbug` | `/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-reimport.sh" --file "<PLAN_ABS>"` | No change (already registered) |
+| `file` | `/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-import.sh" import --file "<PLAN_ABS>"` | Append one row additively (see below) |
 
-If the canonical projection differs from the committed file (format normalisation), commit
-the updated file immediately:
+**`plan-reimport.sh`** updates the preamble comment and each phase comment in the plan-bug
+in place, then writes the canonical projection back to `plans/<slug>.md`.
+
+**`plan-import.sh import --file`** creates a new plan-bug for a plan that was never
+previously registered. It is idempotent per slug (re-run on an already-imported slug is a
+no-op), but use `plan-reimport.sh` for updates to avoid the no-op silently skipping edits.
+
+### Additive INDEX.md update (new plans only)
+
+When `SOURCE=file` (plan not yet in INDEX.md), append exactly one row and verify the diff
+is `1 insertion`:
+
+```bash
+if ! grep -qF "<PLAN>" "$REPO/plans/INDEX.md"; then
+  TITLE=$(grep -m1 '^# ' "<PLAN_ABS>" | sed 's/^# //')
+  printf '| [%s](%s.md) | %s | — (pending) | in-progress | — |\n' \
+    "<PLAN>" "<PLAN>" "$TITLE" >> "$REPO/plans/INDEX.md"
+  git diff --stat "$REPO/plans/INDEX.md"  # must show exactly 1 insertion
+fi
+```
+
+**Never use `plan-index.sh add` or `plan-index.sh regen`** — both regenerate the full
+INDEX from the partial git-bug store, silently dropping rows and producing phantoms (bug
+`8b0f94a`). The only safe write is the additive `echo`/`printf` append above.
+
+If the canonical projection from `plan-reimport.sh` differs from the committed file (format
+normalisation), commit the updated file immediately:
 
 | Field | Value |
 |---|---|
 | Files | `plans/<PLAN_FILE>` |
 | Title | `Plan <PLAN> — canonicalize projection after plan-review reimport` |
 | Body | `Canonical plan-project.sh projection after plan-reimport.sh sync.` |
-
-**Do not use `plan-import.sh import`** — that command creates new plan-bug entries and will
-fail or produce a duplicate when the slug already exists (bug `1110ef3`). `plan-reimport.sh`
-updates existing comments in place.
