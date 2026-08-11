@@ -2,8 +2,6 @@ import InductiveKeyPath
 import KeyPathAlgebra
 import TypeFamilies
 
-// MARK: - BasicExamples
-
 /// Demonstrates the core InductiveKeyPath GADT construction and what it preserves over plain KeyPath.
 ///
 /// The key insight: `KeyPath<Root, Value>` records only Root and Value — every
@@ -11,16 +9,6 @@ import TypeFamilies
 /// Direct GADT construction returns a concrete struct (`InductiveKeyPath.Leaf` or
 /// `InductiveKeyPath.Branch`) that preserves every hop's type and the full
 /// component identity for deeper inspection.
-///
-/// This file shows two equivalent construction styles:
-///
-/// **Manual construction** — explicit `Branch`/`Leaf` calls with fully-qualified hop tokens.
-///
-/// **IIFE-expansion style** — the form that `#inductive(\Blog.owner.profile.bio)` expands to:
-/// an immediately-invoked closure containing `DependentHop`-conforming helper structs
-/// (`_H0`, `_H1`, …) whose `Value` associated types let the Swift type-checker thread
-/// intermediate types through without the macro (or the programmer) naming them.
-/// See `DependentTypeExperiment.swift` for the underlying verified properties (D1–D3).
 ///
 /// Phase 3: `componentKeyPaths` ([String]) removed. Use `components.isPrefixOf`
 /// for structural checks and `keyPath` for value navigation. `#inductive` macro
@@ -134,80 +122,10 @@ private func runBasicExamples_deepAndIdentity(blog: Blog) {
     print()
 }
 
-// MARK: - #inductive IIFE-expansion style
-
-/// Demonstrates D1–D3 for a 2-hop path: #inductive(\Blog.owner.displayName).
-/// See DependentTypeExperiment.swift for the verified properties behind this pattern.
-private func runBasicExamples_iife(blog: Blog) {
-    // IIFE-expansion style (what #inductive would emit):
-    let displayNamePath_iife = {
-        struct _H0: DependentHop, @unchecked Sendable {
-            nonisolated(unsafe) static let value: KeyPath<Blog, _> = \Blog.owner
-        }
-        struct _H1: DependentHop, @unchecked Sendable {
-            nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \_H0.Value.displayName
-        }
-        return InductiveKeyPath.Branch(
-            step: _H0.value,
-            hopID: PathHopID(Blog.OwnerHop.self),
-            tail: InductiveKeyPath.Leaf(
-                step: _H1.value,
-                hopID: PathHopID(_H0.Value.DisplayNameHop.self)
-            )
-        )
-    }()
-    // Equivalent manual construction for side-by-side comparison:
-    let displayNamePath_manual = InductiveKeyPath.Branch(
-        step: \Blog.owner, hopID: PathHopID(Blog.OwnerHop.self),
-        tail: InductiveKeyPath.Leaf(
-            step: \.displayName, hopID: PathHopID(Author.DisplayNameHop.self)
-        )
-    )
-    print("#inductive IIFE-expansion style — \\Blog.owner.displayName")
-    print("  IIFE value:   \(blog[keyPath: displayNamePath_iife.keyPath])")
-    print("  Manual value: \(blog[keyPath: displayNamePath_manual.keyPath])")
-    let iifePrefixSelf: Bool = displayNamePath_iife.components.isPrefixOf(displayNamePath_iife.components)
-    let manualPrefixSelf: Bool = displayNamePath_manual.components.isPrefixOf(displayNamePath_manual.components)
-    print("  IIFE path isPrefixOf(self):   \(iifePrefixSelf)")
-    print("  Manual path isPrefixOf(self): \(manualPrefixSelf)")
-    print()
-
-    // 3-hop: #inductive(\Blog.owner.profile.bio) — IIFE-expansion style
-    let bioPath_iife = {
-        struct _H0: DependentHop, @unchecked Sendable {
-            nonisolated(unsafe) static let value: KeyPath<Blog, _> = \Blog.owner
-        }
-        struct _H1: DependentHop, @unchecked Sendable {
-            nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \_H0.Value.profile
-        }
-        struct _H2: DependentHop, @unchecked Sendable {
-            nonisolated(unsafe) static let value: KeyPath<_H1.Value, _> = \_H1.Value.bio
-        }
-        return InductiveKeyPath.Branch(
-            step: _H0.value,
-            hopID: PathHopID(Blog.OwnerHop.self),
-            tail: InductiveKeyPath.Branch(
-                step: _H1.value,
-                hopID: PathHopID(_H0.Value.ProfileHop.self),
-                tail: InductiveKeyPath.Leaf(
-                    step: _H2.value,
-                    hopID: PathHopID(_H1.Value.BioHop.self)
-                )
-            )
-        )
-    }()
-    print("#inductive IIFE-expansion style — \\Blog.owner.profile.bio")
-    print("  IIFE value: \(blog[keyPath: bioPath_iife.keyPath])")
-    print("  _H0, _H1, _H2 are closure-scoped — no module-scope collision (D1).")
-    print("  _H0.Value inferred as Author; _H0.Value.ProfileHop == Author.ProfileHop (D3).")
-    print()
-}
-
 public func runBasicExamples() {
     print("=== Basic InductiveKeyPath Examples ===")
     print()
     let blog = makeExampleBlog()
     runBasicExamples_leafAndBranch(blog: blog)
     runBasicExamples_deepAndIdentity(blog: blog)
-    runBasicExamples_iife(blog: blog)
 }

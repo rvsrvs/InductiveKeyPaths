@@ -44,7 +44,7 @@ public struct HopTypeDeclarationOutput: GADTPassOutput {
 /// L3 — generates `public enum XxxHop {}` declarations for each key-path hop.
 ///
 /// The pass computes hop names via the same rule as
-/// `ExprSyntax.attachedMacroHopTypeNames(root:components:)` and emits a corresponding empty
+/// `ExprSyntax.hopTypeNames(root:components:)` and emits a corresponding empty
 /// enum for each name. A `"SelfHop"` entry is inserted when an uppercase-prefix
 /// drain introduces an identity hop.
 public struct HopTypeDeclarationPass: GADTPass {
@@ -60,7 +60,7 @@ public struct HopTypeDeclarationPass: GADTPass {
                 detail: "components must be non-empty"
             )
         }
-        let names = ExprSyntax.attachedMacroHopTypeNames(root: input.rootType, components: input.components)
+        let names = ExprSyntax.hopTypeNames(root: input.rootType, components: input.components)
         let decls = names.map { name in
             EnumDeclSyntax(
                 modifiers: DeclModifierListSyntax([

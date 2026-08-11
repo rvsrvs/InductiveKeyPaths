@@ -20,10 +20,6 @@ their reading order. Then read in order: `VisionSupplement.md`, `Vision.md`,
 `plans/` (prefer date-slug files; fall back to the highest Dewey `PlanN.md` only if that is
 all that exists).
 
-Check `docs/specs/` for a design document whose date matches today or whose name
-substring-matches a kebab segment from the plan label. If found, read it fully — it contains
-the pre-approved design decisions and file inventory the plan must follow.
-
 Run:
 
 ```bash

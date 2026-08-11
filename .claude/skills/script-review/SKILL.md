@@ -13,8 +13,12 @@ formatting) first, then a focused LLM pass.
 ## Invocation
 
 ```text
-/script-review [<path> ...]
+/script-review [--no-index-check] [<path> ...]
 ```
+
+`--no-index-check` — skip the `build-executable-index.sh --check` validation in Step 5.
+Use this flag when script-review is invoked as a per-phase gate (e.g. from `plan-implement`)
+where global index freshness is a pre-commit responsibility, not a per-phase one.
 
 If no paths are provided, review all staged `.sh` files:
 
@@ -181,6 +185,10 @@ is what makes it discoverable via `.claude/scripts/INDEX.md`. The header convent
 A shared `.claude/scripts/*.sh` with no `# when:` header also **fails the generator** (D4), so
 a missing header there is doubly blocking. Skill-local scripts follow the convention but are not
 indexed (D2).
+
+**`--no-index-check`:** when this flag is present, skip the `build-executable-index.sh --check`
+validation. Per-file header presence checks (the table above) still run. Only the global
+index-freshness check is suppressed.
 
 ---
 

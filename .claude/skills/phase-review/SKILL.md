@@ -75,31 +75,7 @@ Spot-check three checklist items that ARE marked `[x]`: for each, open the file(
 
 ## Check 3 — Test validity
 
-Run `RunAllTests` (all targets). Collect all failing test identifiers (format `TargetName/TestName()`).
-
-If any tests fail, **before blocking**, run the expected-failures gate:
-
-```bash
-REPO=$(git rev-parse --show-toplevel)
-printf '%s\n' "${FAILING_TEST_IDS[@]}" \
-    | /opt/homebrew/bin/bash "$REPO/.claude/scripts/check-expected-test-failures.sh" \
-        "$PLAN_FILE" "$PHASE_NUM"
-```
-
-- Exit 0 → all failures are plan-sanctioned via `<!-- expected-test-failures: -->` annotation.
-  Emit a **warning** (not blocking) for each expected failure, with `category: "expected-test-failure"`.
-- Exit non-zero → at least one unexpected failure. Emit **blocking** with `category: "test-failure"`
-  for each unexpected failure only.
-- Script absent or exit 2 (bad args) → treat all failures as unexpected (**blocking**).
-
-**Annotation format** — add to the plan's phase section to sanction known failures:
-
-```
-<!-- expected-test-failures: TargetName/TestName() TargetName/TestName2() -->
-```
-
-Multi-line form also accepted (close with `-->`). Only tests listed here are
-exempt from blocking; any additional failure remains blocking regardless.
+Run `RunAllTests` (all targets). Any test failure is immediately **blocking** with `category: "test-failure"`.
 
 For each test file in the diff, read it and classify:
 

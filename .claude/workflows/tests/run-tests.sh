@@ -1,7 +1,4 @@
 #!/opt/homebrew/bin/bash
-# when: pre-commit gate and CI check for workflow JS parse integrity and STOP-path route-contract verification
-# usage: bash .claude/workflows/tests/run-tests.sh
-# approved: yes
 set -euo pipefail
 # run-tests.sh — test entrypoint for the .claude/workflows/ subtree.
 #
@@ -272,15 +269,15 @@ IS="$REPO/.claude/workflows/issue-fix-sweep.js"
 
 echo "== issue-fix-sweep.js structural contracts =="
 
-# Contract A: priority extraction must handle comma-separated label columns.
-# Before PR #210 a JS split(/\s+/) silently found zero tagged bugs because
-# git-bug label columns are comma-separated ("kind:bug,priority:P2"). PR #210
-# redesigned to awk match($3, /priority:(P[0-3])/) — verify the awk approach is present.
-if ! grep -qE 'match.*priority.*P\[0-3\]' "$IS"; then
-	echo "FAIL: issue-fix-sweep.js does not use awk match(/priority:(P[0-3])/) — comma-separated labels will not be parsed and all bugs will appear untagged (PR #210 regression)" >&2
+# Contract A: the enumerate agent must use awk match() for comma-safe priority extraction.
+# Before PR #210 the approach split on whitespace only, silently finding zero tagged bugs
+# because git-bug label columns are comma-separated ("kind:bug,priority:P2").
+# The current implementation uses awk match($3, /priority:(P[0-3])/) which is comma-safe.
+if ! grep -qF 'match($3, /priority:(P[0-3])/)' "$IS"; then
+	echo "FAIL: issue-fix-sweep.js enumerate agent does not use awk match() for priority extraction — comma-separated labels will not be parsed and all bugs will appear untagged (PR #210 regression)" >&2
 	exit 1
 fi
-echo "ok: priority extraction uses awk match(/priority:(P[0-3])/) — comma-separated labels handled correctly"
+echo "ok: enumerate agent uses awk match() for comma-safe priority:P* extraction — comma-separated labels handled correctly"
 
 # Contract B: every return path must carry a 'bugs' key (not the old 'report'/'results' shape).
 # The calling skill reads result.bugs to drive its loop; if any return regresses to the

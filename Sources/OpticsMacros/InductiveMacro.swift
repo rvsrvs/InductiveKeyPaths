@@ -77,17 +77,21 @@ public struct InductiveMacro: ExpressionMacro {
             return placeholder
         }
 
-        // I2 — GADT spine expression build (IIFE form for freestanding macro)
+        // I2 — GADT spine expression build
         // Bare `#inductive(_:)` is read-only across the algebra (D2); the writable opt-in is the
         // separate `#inductiveWritable` term-former backed by ``InductiveWritableMacro``.
-        // The IIFE builder wraps the spine in a closure so `_H0`/`_H1`/… struct names are
-        // scoped to the call site and do not collide across multiple `#inductive` usages in
-        // the same file. Hop IDs are derived via `DependentHop` associated-type chaining,
-        // which requires no macro-time knowledge of intermediate types.
-        return ExprSyntax(
-            inductiveKeyPathIIFE: parseOutput.rootType,
+        let exprPass = InductiveKeyPathExprBuildPass()
+        let exprInput = InductiveKeyPathExprBuildInput(
+            rootType: parseOutput.rootType,
             components: parseOutput.components,
             namespace: "InductiveKeyPath"
         )
+        do {
+            let exprOutput = try exprPass.run(exprInput)
+            return exprOutput.expr
+        } catch {
+            // The parse pass already validated non-empty components; this branch is unreachable.
+            return placeholder
+        }
     }
 }

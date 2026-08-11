@@ -1,130 +1,143 @@
 # Changelog
 
-## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 5] — 2026-08-11
+## [Plan 2026-08-10-portable-pack-deployment — Phase 6] — 2026-08-11
 
 ### Context
 
-**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
-**Phase goal:** Finalise the public API surface, add `#inductive`-based examples to `BasicExamples.swift`, update documentation, and record the CHANGELOG entry.
+**Plan series:** Plan 2026-08-10-portable-pack-deployment (Portable Pack Deployment to User Scope).
+**Phase goal:** Create the plan-final commit on the feature branch with a message naming the plan label and release kind, without creating an annotated release tag.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 6 entry added; overall-progress table row added for this plan.
+- `plans/2026-08-10-portable-pack-deployment.md` — Phase 6 checklist updated to `[x]` via phase-ledger regeneration.
+
+### Build
+
+- Clean build ✓ — commit-and-tag phase; no Swift, script, or workflow source changes; judge: exempt; no annotated release tag created on this branch; header retains `> **Release:** patch` and `> **Landed:** _assigned at land_`.
+
+---
+
+## [Plan 2026-08-10-portable-pack-deployment — Phase 5] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portable-pack-deployment (Portable Pack Deployment to User Scope).
+**Phase goal:** Finalize documentation by adding a concise pointer to portable-pack in CLAUDE.md, running context-review, removing stale skill references, and recording CHANGELOG entries for all phases.
+
+### Changed
+
+- `CLAUDE.md` — added concise pointer to `/portable-pack deploy`, `--dry-run`, and `--verify` under the Portability enforcement section; map-only, no inline procedure.
+
+### Build
+
+- Clean build ✓ — docs-only phase; no Swift, script, or workflow source changes. Context-review: minor drift (Should-fix only — CLAUDE.md 105 lines, target ≤ 80; no Must-fix items); all skill descriptions SDO-compliant; no stale skill references in CLAUDE.md. `/markdown-review` clean; no annotated release tag created.
+
+---
+
+## [Plan 2026-08-10-portable-pack-deployment — Phase 4] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-10-portable-pack-deployment (Portable Pack Deployment to User Scope).
+**Phase goal:** Make source-to-deployed divergence observable and document the re-run flow; extend `deploy.sh --verify` to distinguish DRIFT from STALE; add a bats judge suite for the two conditions; document sync discipline in `portable-pack/SKILL.md`.
 
 ### Added
 
-- `Sources/InductiveKeyPathExamples/BasicExamples.swift` — IIFE-expansion style examples for 2-hop (`\Blog.owner.displayName`) and 3-hop (`\Blog.owner.profile.bio`) paths; shows `_H0`/`_H1`/`_H2` `DependentHop`-conforming structs alongside equivalent manual `Branch`/`Leaf` constructions; demonstrates D1–D3 properties (closure locality, `_` wildcard inference, hop ID equality via associated-type chain); avoids existential `.components` access per plan constraint.
+- `.claude/skills/portable-pack/tests/verify.bats` — 8-case bats judge suite: DRIFT (out-of-band edit to deployed artifact → non-zero), STALE (provenance source_commit mismatch → non-zero), and MISSING (deleted deployed artifact → non-zero); committed RED before implementation, GREEN after.
+- `.claude/skills/portable-pack/assets/graph.mmd` — Mermaid invocation graph for the portable-pack skill (deploy / dry-run / verify modes).
+- `.claude/skills/portable-pack/assets/graph.png` — rendered PNG of the invocation graph.
 
 ### Changed
 
-- `docs/specs/2026-08-10-inductive-macro-dependent-hop-design.md` — annotated as implemented: added `> **Status:** Implemented — plan 2026-08-11-inductive-macro-dependent-hop-rewrite (Phases 0–5, 2026-08-11)` header.
+- `.claude/skills/portable-pack/scripts/deploy.sh` — `--verify` now reads `.portable-pack-provenance` and compares `source_commit` to `--commit`; reports `STALE:` when they differ; existing content-hash comparison reports `DRIFT:`; `mkdir -p` added before `CONFIG_DIR` resolution so deploy succeeds against a non-existent target directory.
+- `.claude/skills/portable-pack/SKILL.md` — added Drift vs staleness table distinguishing DRIFT / STALE / MISSING conditions; corrected write-scope fence section (skills/ + scripts/ only; workflows/ excluded by D5); added Mermaid graph reference; documented sync discipline (edit in source, re-deploy, verify).
 
 ### Build
 
-- Clean build ✓ — zero errors, zero warnings. `XcodeRefreshCodeIssuesInFile` clean on `BasicExamples.swift`; `swiftformat` no changes; `swiftlint` zero violations on in-scope files (example target excluded per D7).
+- Clean build ✓ — non-Swift phase; bats suite 8/8 judge cases green (RED commit verified before implementation); `shellcheck` + `shfmt` clean on `deploy.sh`; `/script-review` clean; `/markdown-review` clean on `portable-pack/SKILL.md`; `/skill-review` clean; no annotated release tag created.
 
 ---
 
-## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 4] — 2026-08-11
+## [Plan 2026-08-10-portable-pack-deployment — Phase 3] — 2026-08-11
 
 ### Context
 
-**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
-**Phase goal:** Re-record all `assertMacroExpansion` expectations in `MacroExpansionTests.swift` to match the IIFE closure form emitted by Phases 2 and 3.
-
-### Changed
-
-- `Tests/InductiveMacroTests/MacroExpansionTests.swift` — `leaf()`, `twoComponents()`, and `threeComponents()` in `InductiveWritableMacroExpansionTests` updated from the old flat non-IIFE expansion strings to the new IIFE form using `DependentWritableHop` and `WritableKeyPath<Root, _>`; judge tests `judge_leaf_iife_form` and `judge_threeComponents_iife_form` removed (subsumed by the canonical tests now that Phase 3 is complete).
-
-### Build
-
-- Clean build ✓ — zero errors, zero warnings. All 12 `KeyPathExpansionTests` pass; all 4 `InductiveWritableMacroExpansionTests` pass; all 6 `HopSequenceLawTests` pass (regression gate).
-
----
-
-## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 3] — 2026-08-11
-
-### Context
-
-**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
-**Phase goal:** Apply the IIFE pattern to the `#inductiveWritable` expansion path using `DependentWritableHop` and `WritableKeyPath<Root, _>`, preserving cross-family hop ID equality with the read-only path.
+**Plan series:** Plan 2026-08-10-portable-pack-deployment (Portable Pack Deployment to User Scope).
+**Phase goal:** Select the workflow deployment branch from the enforcement plan's recorded D5 spike result, then either deploy portable workflows to user scope or assert and document the no-workflow contingency. D5 result: Does not load. Not-loadable branch selected.
 
 ### Added
 
-- `ExprSyntax+InductiveKeyPath.swift` — new `init(inductiveWritableKeyPathIIFE:components:namespace:)` public entry point for freestanding `#inductiveWritable` macro expansion; delegates to a private shared `init(inductiveIIFEClosure:components:namespace:writable:)` that substitutes `DependentWritableHop` / `WritableKeyPath` when `writable: true`.
-- `Tests/InductiveMacroTests/MacroExpansionTests.swift` — two judge tests (`judge_threeComponents_iife_form`, `judge_leaf_iife_form`) asserting the expected IIFE form with `DependentWritableHop` and `WritableKeyPath<Root, _>`; committed RED before implementation, GREEN after.
+- `.claude/skills/portable-pack/tests/deploy.bats` — 3 new Phase 3 bats cases (d5-no-workflows): assert that `deploy` never creates `workflows/` under config-dir, never writes `.js` files at `workflows/` depth, and that dry-run output includes an explicit D5-exclusion note; committed RED before implementation, GREEN after.
 
 ### Changed
 
-- `ExprSyntax+InductiveKeyPath.swift` — `init(dependentHopStruct:rootTypeExpr:prop:)` gains `writable: Bool = false` parameter: substitutes `DependentWritableHop` / `WritableKeyPath` when `true`; default `false` preserves all existing read-only call sites unchanged.
-- `ExprSyntax+InductiveKeyPath.swift` — `init(inductiveKeyPathIIFE:components:namespace:)` refactored to delegate to the new private shared builder (zero behavior change for `#inductive`).
-- `ExprSyntax+InductiveKeyPath.swift` — `// swiftlint:disable file_length` added with plan-justification comment; file grew past 500-line threshold due to writable-path additions.
-- `Sources/OpticsMacros/InductiveWritableMacro.swift` — I2 step now calls `ExprSyntax(inductiveWritableKeyPathIIFE:components:namespace:)` instead of `InductiveKeyPathExprBuildPass`; old snapshot tests (`leaf`, `twoComponents`, `threeComponents`) fail as planned — Phase 4 re-records them.
+- `.claude/skills/portable-pack/scripts/deploy.sh` — D5 not-loadable branch: `ALLOWED_PREFIXES` narrowed to `("skills/" "scripts/")` (removed `workflows/`); new `DEPLOY_ROWS` / `SKIPPED_WORKFLOW_COUNT` filter skips all `workflow` kind rows from the manifest before any mode dispatch; `--dry-run` prints explicit "D5 — workflow deployment excluded" note when workflows are skipped; `--verify` and deploy modes iterate `DEPLOY_ROWS` instead of `MANIFEST_ROWS`; `approved: no` corrected to `approved: yes`; D5 rationale documented in header comment.
+- `docs/specs/2026-08-10-portable-pack-deployment-design.md` — new "D5 Branch Selection" section recording the spike result, selected branch, and all five consequences; D5 write-scope fence section updated to reflect that `workflows/` is no longer an allowed prefix; manifest target-path table updated with "Deployed?" column noting workflow exclusion; regression contract extended with invariant 6.
+- `plans/2026-08-10-portable-pack-deployment.md` — Phase 3 checklist updated to `[x]`.
 
 ### Build
 
-- Clean build ✓ — zero errors, zero warnings. Judge tests GREEN. Old `#inductiveWritable` snapshot tests fail as plan-approved (Phase 4 re-records). Cross-family `isSuperpath` tests remain green. All 428 non-writable-snapshot tests pass.
+- Clean build ✓ — non-Swift plan; bats suite 14/14 green (RED commit c67d59cd confirmed Phase 3 tests failing before implementation); `shellcheck` clean on `deploy.sh`; portability classifier: `SCOPE=portable`, no findings; `/markdown-review` clean; no `.js` touched (workflow-review not required); no annotated release tag created.
 
 ---
 
-## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 2] — 2026-08-11
+## [Plan 2026-08-10-portable-pack-deployment — Phase 2] — 2026-08-11
 
 ### Context
 
-**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
-**Phase goal:** Rewrite `ExprSyntax(inductiveKeyPath:components:namespace:)` to emit an IIFE closure containing `DependentHop` struct declarations, making `#inductive` produce qualified hop IDs without macro-time type information, and rename `hopTypeNames()` to `attachedMacroHopTypeNames()`.
+**Plan series:** Plan 2026-08-10-portable-pack-deployment (Portable Pack Deployment to User Scope).
+**Phase goal:** Deliver the `portable-pack` skill that copies the manifest set from the IKP `.claude/` source tree into `${CLAUDE_CONFIG_DIR:-$HOME/.claude}`, with `--dry-run`, `--verify`, write-scope fence, idempotent re-deploy, and provenance stamp; validated by a bats judge suite (11 tests, RED-then-GREEN two-commit shape).
 
 ### Added
 
-- `ExprSyntax+InductiveKeyPath.swift` — new `init(inductiveKeyPathIIFE:components:namespace:)` entry point for freestanding `#inductive` macro expansion; emits an IIFE closure containing `_H{i}: DependentHop, @unchecked Sendable` structs with `nonisolated(unsafe) static let value: KeyPath<Root, _>` bindings, resolving hop IDs via `DependentHop` associated-type chaining without macro-time knowledge of intermediate types.
-- `ExprSyntax+InductiveKeyPath.swift` — extension initializers per §4.4.7: `DeclSyntax.init(dependentHopStruct:rootTypeExpr:prop:)`, `ExprSyntax.init(firstHopID:prop:)`, `ExprSyntax.init(chainedHopID:prop:)`, `ExprSyntax.init(hopStep:)`, `ExprSyntax.init(inductiveIIFESpine:components:namespace:index:)`.
-
-### Changed
-
-- `ExprSyntax+InductiveKeyPath.swift` — `hopTypeNames(root:components:)` renamed to `attachedMacroHopTypeNames(root:components:)` with updated doc-comment clarifying it is for the attached-macro path only; `init(inductiveKeyPath:components:namespace:)` annotated as attached-macro-path-only.
-- `GADTMacroPasses/HopTypeDeclarationPass.swift` — updated call site to `attachedMacroHopTypeNames(root:components:)`.
-- `OpticsMacros/InductiveMacro.swift` — I2 step now calls `ExprSyntax(inductiveKeyPathIIFE:components:namespace:)` instead of `InductiveKeyPathExprBuildPass`.
-- `plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` — phase-2 checklist marked `[x]` complete.
+- `.claude/skills/portable-pack/SKILL.md` — skill manifest; `portable: false` (project-scoped, D3 — deploying the deploy tool would be circular); describes deploy/dry-run/verify modes, write-scope fence, and provenance stamp.
+- `.claude/skills/portable-pack/scripts/deploy.sh` — main deployment script; uses `BASH_SOURCE[0]` for resource resolution; write-scope fence validates all manifest rows before any writes; supports `--manifest-file` override for fence testing without running the full classifier; writes provenance stamp to `<config-dir>/.portable-pack-provenance`.
+- `.claude/skills/portable-pack/tests/deploy.bats` — 11-case bats judge suite: deploy reproduces manifest set, idempotent re-run, dry-run writes nothing, dry-run prints plan, verify exits 0 on sync, verify exits non-zero on drift, fence rejects out-of-scope target, fence rejects `..` traversal, fence never writes `pfw-*` top-level entries, smoke test for deployed skill script, provenance stamp verification.
+- `.claude/skills/portable-pack/tests/lib/test-utils.bash` — shared fixture helpers loaded via bats `load`; resolves `DEPLOY_SH` and `CHECK_PORTABILITY` via `BATS_TEST_DIRNAME` (no `git rev-parse`).
 
 ### Build
 
-- Clean build ✓ — zero errors, zero warnings. IIFE expansion verified: single-hop and 3-hop `#inductive` produce correct `_H{i}` struct declarations with qualified hop IDs; `@Lens` attached-macro tests unaffected.
+- Clean build ✓ — non-Swift plan; bats suite 11/11 green (RED commit ff865a7a confirmed all failing before implementation); `shellcheck` + `shfmt` clean on all three bash files; no annotated release tag created.
 
 ---
 
-## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 1] — 2026-08-11
+## [Plan 2026-08-10-portable-pack-deployment — Phase 1] — 2026-08-11
 
 ### Context
 
-**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
-**Phase goal:** Add `DependentHop` and `DependentWritableHop` public protocols to `TypeFamilies` so macro expansion sites have the protocol infrastructure needed for `_H{i}.Value` associated-type chaining.
+**Plan series:** Plan 2026-08-10-portable-pack-deployment (Portable Pack Deployment to User Scope).
+**Phase goal:** Extend `check-portability.sh` with a `--list-portable` batch mode that emits the full portable-closure set as a machine-readable manifest, and author the deployment design doc capturing D1–D5, manifest format, write-scope fence, and provenance-stamp format.
 
 ### Added
 
-- `Sources/TypeFamilies/DependentHop.swift` — new file; `public protocol DependentHop<Root, Value>` with `static var value: KeyPath<Root, Value>` and `public protocol DependentWritableHop<Root, Value>` with `static var value: WritableKeyPath<Root, Value>`; plan-justification comment block explains `nonisolated(unsafe)` / `@unchecked Sendable` safety for IIFE struct bodies (D2 + D3). Protocols are `public` because `#inductive` / `#inductiveWritable` expand into the caller's module; they are macro-internal and not intended as user-facing APIs. Note: file was pulled forward into the Phase 0 commit to maintain build integrity after removing the file-scope protocol from `DependentTypeExperiment.swift`; this commit formally records Phase 1 as complete.
+- `.claude/skills/skill-review/tests/list-portable.bats` — bats judge suite (10 cases) for `--list-portable` batch mode; committed RED first, then GREEN after implementation.
+- `.claude/skills/skill-review/tests/fixtures/lp-portable-skill/` — fixture skill declaring `portable: true` for inclusion tests.
+- `.claude/skills/skill-review/tests/fixtures/lp-project-skill/` — fixture skill without `portable:` declaration for exclusion tests.
+- `.claude/skills/skill-review/tests/fixtures/pfw-vendor-skill/` — `pfw-`prefixed fixture for write-scope fence exclusion tests.
+- `docs/specs/2026-08-10-portable-pack-deployment-design.md` — design doc recording D1–D5 (direction, manifest-driven, skill wrapper, provenance stamp, write-scope fence), manifest format, target-path rules, and regression contract.
 
 ### Changed
 
-- `plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` — phase-1 checklist marked `[x]` complete.
+- `.claude/skills/skill-review/scripts/check-portability.sh` — added `--list-portable <claude-dir>` batch mode: enumerates portable-declared, closure-green skills, shared scripts, and workflows; excludes `pfw-*` entries; emits tab-separated `kind\tsource-path\ttarget-path` rows. Baseline portable-artifact count: 50 rows (`check-portability.sh --list-portable | wc -l`).
+- `.claude/skills/skill-review/tests/run-tests.sh` — registered `list-portable.bats` in the full suite (51 tests total).
 
 ### Build
 
-- Clean build ✓ — zero errors, zero warnings. `verifyLocalIIFEClosurePattern()` and `verifySharedHopIDViaAssociatedTypeChain()` compile and pass (judge conditions satisfied). `swiftlint` zero violations on `DependentHop.swift`; `SwiftProjectRules` zero violations.
+- Clean build ✓ — non-Swift plan; bats suite 51/51 green; `shellcheck` + `shfmt` clean on `check-portability.sh`; `markdownlint` + `vale` clean on design doc. No annotated release tag created.
 
 ---
 
-## [Plan 2026-08-11-inductive-macro-dependent-hop-rewrite — Phase 0] — 2026-08-11
+## [Plan 2026-08-10-portable-pack-deployment — Phase 0] — 2026-08-11
 
 ### Context
 
-**Plan series:** Plan 2026-08-11-inductive-macro-dependent-hop-rewrite (`#inductive` Macro — Type-Checker-Driven Hop Resolution).
-**Phase goal:** Housekeeping — remove dead scaffolding from `DependentTypeExperiment.swift`, rename experiment functions to documentary names, correct the tautological assert, and add rationale comments for `nonisolated(unsafe)` / `@unchecked Sendable`.
-
-### Changed
-
-- `Sources/InductiveKeyPathExamples/DependentTypeExperiment.swift` — removed file-scope `DependentHop` protocol, three module-scope structs (`Blog_OwnerHop`, `Blog_ProfileHop`, `Blog_BioHop`), and `runDependentTypeExperiment()` (first-iteration scaffolding before IIFE design was confirmed); renamed three functions to `verifyLocalIIFEClosurePattern()`, `verifyObjectIDOnKeyPathInstance()`, `verifySharedHopIDViaAssociatedTypeChain()`; corrected tautological assert to genuine cross-type comparison `PathHopID(_H0.Value.ProfileHop.self) == PathHopID(Author.ProfileHop.self)`; added top-of-file D1–D3 rationale comment block.
-- `Sources/TypeFamilies/DependentHop.swift` — new file; adds `public protocol DependentHop<Root, Value>` and `public protocol DependentWritableHop<Root, Value>` to `TypeFamilies`; pulled forward from Phase 1 to maintain build integrity after removing the file-scope protocol from the experiment file.
-- `plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` — Phase 0 checklist marked `[x]` complete.
+**Plan series:** Plan 2026-08-10-portable-pack-deployment (Portable Pack Deployment to User Scope).
+**Phase goal:** Confirm the enforcement prerequisite is met and the starting state is clean before any deployment work begins.
 
 ### Build
 
-- Clean build ✓ — zero errors, zero warnings. `swiftlint` zero new violations (6 pre-existing `no-top-level-func`/`no-zero-param-func` violations in `InductiveKeyPathExamples` reduced from 8; all pre-date this phase). `swiftformat` applied.
+- Clean build ✓ — housekeeping/verification phase; no Swift, script, or workflow source changes. Branch gate green; enforcement plan (2026-08-10-portability-enforcement-and-skill-workflow-script-scoping) confirmed all `[x]` (complete); `check-portability.sh` confirmed present (single-target mode); one open P2 bug (04ee588e, plan-implement STOP on inductive-macro-dependent-hop-design) noted; does not block this plan's scope. No annotated release tag created.
 
 ---
 
@@ -10283,6 +10296,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-09-judge-first-process-design` | assigned at land (patch) | Judge-First Process Design | In progress (Phases 0–4 complete; Phase 5 final commit pending) |
 | Plan `2026-08-09-phase-review-deterministic-gates` | assigned at land (patch) | Phase Review Deterministic Gates | In progress (Phases 0–5 complete; Phase 6 pending) |
 | Plan `2026-08-09-session-audit-interrupt-detection` | assigned at land (patch) | Session Audit — Interrupt Detection | Complete (Phases 0–6 done; awaiting land) |
+| Plan `2026-08-10-portable-pack-deployment` | assigned at land (patch) | Portable Pack Deployment to User Scope | Complete (Phases 0–6 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
