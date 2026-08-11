@@ -10,9 +10,17 @@ import TypeFamilies
 /// `InductiveKeyPath.Branch`) that preserves every hop's type and the full
 /// component identity for deeper inspection.
 ///
-/// Phase 3: `componentKeyPaths` ([String]) removed. Use `components.isPrefixOf`
-/// for structural checks and `keyPath` for value navigation. `#inductive` macro
-/// calls replaced by direct construction using hop tokens from Models+HopTokens.swift.
+/// This file shows two equivalent construction styles:
+///
+/// **Manual construction** — explicit `Branch`/`Leaf` calls with fully-qualified hop tokens.
+/// Useful when you need a concrete GADT type visible to the type-checker (e.g. for storage
+/// in typed structs or as `some InductiveKeyPathElement` requirements).
+///
+/// **`#inductive` macro form** — the idiomatic call-site API. One expression per path;
+/// the macro expands to an IIFE closure emitting local `_H{n}: DependentHop` structs that
+/// let the Swift type-checker thread intermediate types through without the macro — or the
+/// programmer — naming them. The concrete GADT type is still inferred at the call site.
+/// See `DependentTypeExperiment.swift` for the design properties (D1–D3).
 // MARK: - BasicExamples helpers
 
 private func makeExampleBlog() -> Blog {
@@ -93,7 +101,9 @@ private func runBasicExamples_deepAndIdentity(blog: Blog) {
     print("Plain KeyPath<Blog, String> produces the same value (\(blog[keyPath: plainEmail]))")
     print("but its type records no trace of Author, AuthorProfile, or ContactInfo.")
     print()
+}
 
+private func runBasicExamples_handleAndIdentity(blog: Blog) {
     let handlePath = InductiveKeyPath.Branch(
         step: \Blog.owner, hopID: PathHopID(Blog.OwnerHop.self),
         tail: InductiveKeyPath.Branch(
@@ -122,10 +132,48 @@ private func runBasicExamples_deepAndIdentity(blog: Blog) {
     print()
 }
 
+// MARK: - #inductive macro form
+
+/// Demonstrates actual `#inductive` macro calls — the idiomatic API for constructing
+/// read-only inductive key paths.
+///
+/// Compare with the manual `Branch`/`Leaf` forms in `runBasicExamples_leafAndBranch`:
+/// both produce paths with identical hop-ID sequences. The macro expands to an IIFE
+/// closure emitting local `_H{n}: DependentHop` structs (see `DependentTypeExperiment.swift`
+/// for properties D1–D3), but the call site just writes the key path literal.
+private func runBasicExamples_macro(blog: Blog) {
+    let ownerPath = #inductive(\Blog.owner)
+    let displayNamePath = #inductive(\Blog.owner.displayName)
+    let bioPath = #inductive(\Blog.owner.profile.bio)
+    let emailPath = #inductive(\Blog.owner.profile.contact.email)
+
+    print("#inductive — read-only paths:")
+    print("  1-hop \\Blog.owner                       → \(blog[keyPath: ownerPath.keyPath].displayName)")
+    print("  2-hop \\Blog.owner.displayName           → \(blog[keyPath: displayNamePath.keyPath])")
+    print("  3-hop \\Blog.owner.profile.bio           → \(blog[keyPath: bioPath.keyPath])")
+    print("  4-hop \\Blog.owner.profile.contact.email → \(blog[keyPath: emailPath.keyPath])")
+    print()
+
+    // The ~= operator compares hop-ID sequences regardless of mutability. A read-only
+    // #inductive path and a writable InductiveWritableKeyPath.Branch encoding the same
+    // hops are extensionally equal.
+    let displayNamePath_writable = InductiveWritableKeyPath.Branch(
+        step: \Blog.owner, hopID: PathHopID(Blog.OwnerHop.self),
+        tail: InductiveWritableKeyPath.Leaf(
+            step: \.displayName, hopID: PathHopID(Author.DisplayNameHop.self)
+        )
+    )
+    print("Extensional equality — read-only macro vs writable manual (same hop-ID sequence):")
+    print("  displayNamePath ~= displayNamePath_writable: \(displayNamePath ~= displayNamePath_writable)")
+    print()
+}
+
 public func runBasicExamples() {
     print("=== Basic InductiveKeyPath Examples ===")
     print()
     let blog = makeExampleBlog()
     runBasicExamples_leafAndBranch(blog: blog)
     runBasicExamples_deepAndIdentity(blog: blog)
+    runBasicExamples_handleAndIdentity(blog: blog)
+    runBasicExamples_macro(blog: blog)
 }
