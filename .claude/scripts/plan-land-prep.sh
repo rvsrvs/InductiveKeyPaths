@@ -174,6 +174,12 @@ PROSPECTIVE="$(/opt/homebrew/bin/bash "$NEXT_VERSION" "${nv_args[@]}" | sed -n '
     exit 1
 }
 
+# --- Step 5b: close any open plan-stop-triage bugs for this landing plan --------
+# Now that this plan is landing, any auto-filed STOP bugs are stale. Best-effort:
+# a close failure never aborts land-prep (the plan is landing regardless).
+/opt/homebrew/bin/bash "$SCRIPTS/plan-close-stop-bugs.sh" --plan "$PLAN" || \
+    echo "Warning: plan-close-stop-bugs.sh exited non-zero (STOP bugs may remain open)" >&2
+
 # --- Emit the machine-readable summary ------------------------------------------
 echo "PLAN_LABEL=${PLAN}"
 echo "FINAL_PHASE=${FINAL_PHASE}"

@@ -269,14 +269,15 @@ IS="$REPO/.claude/workflows/issue-fix-sweep.js"
 
 echo "== issue-fix-sweep.js structural contracts =="
 
-# Contract A: parsePriority must split on /[\s,]+/ (comma-aware).
-# Before PR #210 the split used /\s+/ — silently found zero tagged bugs on every
-# real run because git-bug label columns are comma-separated ("kind:bug,priority:P2").
-if ! grep -qF "split(/[\\s,]+/)" "$IS"; then
-	echo "FAIL: issue-fix-sweep.js parsePriority() does not split on /[\\s,]+/ — comma-separated labels will not be parsed and all bugs will appear untagged (PR #210 regression)" >&2
+# Contract A: the enumerate agent must use awk match() for comma-safe priority extraction.
+# Before PR #210 the approach split on whitespace only, silently finding zero tagged bugs
+# because git-bug label columns are comma-separated ("kind:bug,priority:P2").
+# The current implementation uses awk match($3, /priority:(P[0-3])/) which is comma-safe.
+if ! grep -qF 'match($3, /priority:(P[0-3])/)' "$IS"; then
+	echo "FAIL: issue-fix-sweep.js enumerate agent does not use awk match() for priority extraction — comma-separated labels will not be parsed and all bugs will appear untagged (PR #210 regression)" >&2
 	exit 1
 fi
-echo "ok: parsePriority() splits on /[\\s,]+/ — comma-separated labels handled correctly"
+echo "ok: enumerate agent uses awk match() for comma-safe priority:P* extraction — comma-separated labels handled correctly"
 
 # Contract B: every return path must carry a 'bugs' key (not the old 'report'/'results' shape).
 # The calling skill reads result.bugs to drive its loop; if any return regresses to the
@@ -410,50 +411,70 @@ echo "ok: plan_review_concern_with_full_actionability_passes_through — schema 
 
 IT="$REPO/.claude/workflows/issue-triage.js"
 
-echo "== issue-triage.js compliance sweep contracts (2026-08-10-actionable-bug-filing Phase 7) =="
+echo "== issue-triage.js enumeration anti-hallucination contract =="
+
+# Contract: enumeration must use RAW_OUTPUT_SCHEMA + parseBugTsv, not BUGS_SCHEMA.
+# Root cause: when the agent was asked to both run plan-bug-enumerate.sh AND parse
+# its TSV output into a structured bugs array, it could hallucinate the count (e.g.
+# 183 instead of 11). Fix: agent returns raw stdout only; parseBugTsv parses in JS.
+if grep -qF "BUGS_SCHEMA" "$IT"; then
+	echo "FAIL: issue-triage.js still references BUGS_SCHEMA — enumeration agent can hallucinate bug counts; use RAW_OUTPUT_SCHEMA + parseBugTsv" >&2
+	exit 1
+fi
+if ! grep -qF "RAW_OUTPUT_SCHEMA" "$IT"; then
+	echo "FAIL: issue-triage.js does not define RAW_OUTPUT_SCHEMA — enumeration agent lacks the raw-stdout schema" >&2
+	exit 1
+fi
+if ! grep -qF "parseBugTsv" "$IT"; then
+	echo "FAIL: issue-triage.js does not call parseBugTsv — TSV parsing is not deterministic" >&2
+	exit 1
+fi
+# RAW_OUTPUT_SCHEMA must appear at least 3 times: 1 definition + 2 enumeration call sites (Mode 1 + Mode 2).
+raw_schema_count="$(grep -c "RAW_OUTPUT_SCHEMA" "$IT" || true)"
+if [[ "$raw_schema_count" -lt 3 ]]; then
+	echo "FAIL: RAW_OUTPUT_SCHEMA appears $raw_schema_count time(s); expected ≥3 (definition + Mode 1 + Mode 2 enumeration calls)" >&2
+	exit 1
+fi
+echo "ok: enumeration uses RAW_OUTPUT_SCHEMA ($raw_schema_count sites) + parseBugTsv — LLM cannot hallucinate bug counts"
+
+IC="$REPO/.claude/workflows/issue-compliance-check.js"
+
+echo "== issue-compliance-check.js compliance sweep contracts (2026-08-10-actionable-bug-filing Phase 7) =="
 
 # judge: issue_triage_compliance_flags_missing_owner
-# The compliance sweep must check that a bug body contains a line matching /^Owner:/m.
-# Assert the source contains an Owner: pattern check so non-compliant bugs (missing Owner:)
-# are detected and flagged with needs-actionability.
-if ! grep -qF "/^Owner:/m" "$IT"; then
-	echo "FAIL: issue_triage_compliance_flags_missing_owner — issue-triage.js compliance sweep does not check for /^Owner:/m — bugs lacking Owner: will not be flagged needs-actionability" >&2
+# The compliance check must evaluate a bug body for a line matching /^Owner:/m.
+# Logic lives in issue-compliance-check.js (called per-bug by the issue-triage skill).
+if ! grep -qF "/^Owner:/m" "$IC"; then
+	echo "FAIL: issue_triage_compliance_flags_missing_owner — issue-compliance-check.js does not check for /^Owner:/m — bugs lacking Owner: will not be flagged needs-actionability" >&2
 	exit 1
 fi
 echo "ok: issue_triage_compliance_flags_missing_owner — /^Owner:/m check present"
 
 # judge: issue_triage_compliance_flags_missing_horizon
-# The compliance sweep must check that a bug carries at least one horizon:* label.
-# Assert the source contains a horizon: label check.
-if ! grep -qF "'horizon:'" "$IT" || ! grep -qF "horizon:" "$IT"; then
-	echo "FAIL: issue_triage_compliance_flags_missing_horizon — issue-triage.js compliance sweep does not check for horizon:* labels — bugs lacking horizon will not be flagged needs-actionability" >&2
+# The compliance check must test that a bug carries at least one horizon:* label.
+if ! grep -qF "horizon:" "$IC"; then
+	echo "FAIL: issue_triage_compliance_flags_missing_horizon — issue-compliance-check.js does not check for horizon:* labels — bugs lacking horizon will not be flagged needs-actionability" >&2
 	exit 1
 fi
 # Also assert needs-actionability label is written for non-compliant bugs.
-if ! grep -qF "needs-actionability" "$IT"; then
-	echo "FAIL: issue_triage_compliance_flags_missing_horizon — issue-triage.js does not write needs-actionability label" >&2
+if ! grep -qF "needs-actionability" "$IC"; then
+	echo "FAIL: issue_triage_compliance_flags_missing_horizon — issue-compliance-check.js does not write needs-actionability label" >&2
 	exit 1
 fi
 echo "ok: issue_triage_compliance_flags_missing_horizon — horizon: check and needs-actionability label write present"
 
 # judge: issue_triage_compliance_skips_compliant_bug
-# The compliance sweep must be conditional — only non-compliant bugs get flagged.
-# Assert that the label write is guarded by a condition (the negation of compliance)
-# so compliant bugs are not touched. We check the structure: the needs-actionability
-# label write must appear inside a conditional block (not unconditionally).
-# The JS pattern must include both the compliance check function/block AND a condition
-# that skips already-labeled bugs (needs-actionability idempotency guard).
-if ! grep -qF "needs-actionability" "$IT"; then
-	echo "FAIL: issue_triage_compliance_skips_compliant_bug — needs-actionability label write absent" >&2
+# The compliance check must be idempotent — bugs already carrying needs-actionability
+# or compliance-ok are skipped without re-writing. Assert both skip guards are present.
+if ! grep -qF "already-flagged" "$IC"; then
+	echo "FAIL: issue_triage_compliance_skips_compliant_bug — issue-compliance-check.js lacks already-flagged skip guard — needs-actionability will be re-written on repeat runs" >&2
 	exit 1
 fi
-# Assert the sweep skips bugs that already carry the label (idempotency — compliant bugs not re-flagged).
-# Use -E for alternation (not -F which treats | as a literal character).
-if ! grep -qE "hasNeedsActionability|alreadyFlagged|isCompliant|non-compliant|noncompliant|nonCompliant" "$IT"; then
-	echo "FAIL: issue_triage_compliance_skips_compliant_bug — compliance sweep must be conditional (guard against writing needs-actionability on compliant bugs or double-flagging)" >&2
+if ! grep -qF "already-ok" "$IC"; then
+	echo "FAIL: issue_triage_compliance_skips_compliant_bug — issue-compliance-check.js lacks already-ok skip guard — compliance-ok bugs will be re-evaluated unnecessarily" >&2
 	exit 1
 fi
-echo "ok: issue_triage_compliance_skips_compliant_bug — conditional compliance check present"
+echo "ok: issue_triage_compliance_skips_compliant_bug — already-flagged and already-ok idempotency guards present"
 
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug

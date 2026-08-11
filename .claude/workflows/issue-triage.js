@@ -1,14 +1,13 @@
 export const meta = {
   name: 'issue-triage',
-  description: 'Two-mode bug triage workflow. Mode 1 (default): enumerate all open kind:bug entries, filter pre-labeled bugs, classify untagged bugs, write priority labels, synthesize a priority report. Mode 2 (args.bugIds): targeted re-triage — enumerate, filter to the requested bug IDs, classify via LLM, overwrite priority labels, return old→new report.',
-  whenToUse: 'Mode 1: when you need a prioritized, severity-classified report of all open kind:bug entries — e.g. before starting a bug-fix sweep, after a plan lands, or when the user asks what bugs are open. Pre-labeled bugs (already carrying a priority:P* label) are skipped for near-instant second runs. Mode 2: pass args.bugIds (string[]) to re-triage specific bugs by ID — useful after a bug description changes, or to upgrade a P3 that has become P1. Example: { bugIds: ["abc1234", "def5678"] }.',
+  description: 'Two-mode bug triage workflow. Mode 1 (default): classify untagged bugs (args.all=true re-evaluates all open bugs), write priority labels, synthesize a report. Compliance sweep is handled separately by the issue-triage skill after this workflow completes. Mode 2 (args.bugIds): targeted re-triage — filter to requested IDs, classify via LLM, overwrite labels, return old→new report.',
+  whenToUse: 'Mode 1: classify and label open kind:bug entries — e.g. before a bug-fix sweep, after a plan lands, or when the user asks what bugs are open. Pre-labeled bugs are skipped by default (near-instant second runs); pass args.all=true to re-evaluate all open bugs. Mode 2: pass args.bugIds (string[]) to re-triage specific bugs. Example: { bugIds: ["abc1234", "def5678"] }.',
   phases: [
     { title: 'Mode 1 — Enumerate', detail: 'run plan-bug-enumerate.sh --kind bug to list all open bugs' },
-    { title: 'Mode 1 — Filter', detail: 'read JSONL cache via triage-cache-read.sh; pure-JS skip for bugs already carrying a priority:P* label or cached decision; return immediately if all bugs are labeled' },
+    { title: 'Mode 1 — Filter', detail: 'read JSONL cache; pure-JS skip for pre-labeled bugs (default) or re-evaluate all when args.all=true; return immediately if nothing to classify' },
     { title: 'Mode 1 — Classify', detail: 'pipeline: classify each untagged group then immediately format its table (no barrier)' },
     { title: 'Mode 1 — Write Labels', detail: 'call plan-bug-set-priority.sh + triage-cache-write.sh for each classified bug; log and skip individual errors' },
-    { title: 'Mode 1 — Compliance Sweep', detail: 'pure JS: check every enumerated bug for Owner:/Resolution: body lines and horizon:* label; flag non-compliant bugs with needs-actionability label via git bug label new (no LLM)' },
-    { title: 'Mode 1 — Synthesize', detail: 'JS-only assembly: sort groups by priority, concatenate tables, add totals; include Actionability Compliance section when non-compliant bugs were found' },
+    { title: 'Mode 1 — Synthesize', detail: 'JS-only assembly: sort groups by priority, concatenate tables, add totals' },
     { title: 'Mode 2 — Enumerate + Filter to requested IDs', detail: 'enumerate all open bugs, filter to args.bugIds; warn on IDs not found in the store' },
     { title: 'Mode 2 — Classify', detail: 'pass the filtered bug set (no grouping) through LLM classify using P0P3_SIGNALS + CLASSIFIED_SCHEMA' },
     { title: 'Mode 2 — Write Labels', detail: 'call plan-bug-set-priority.sh per bug; individual errors logged and skipped' },
@@ -16,24 +15,26 @@ export const meta = {
   ],
 }
 
-const BUGS_SCHEMA = {
+// Enumeration returns raw stdout; JS parses TSV deterministically to prevent hallucination.
+const RAW_OUTPUT_SCHEMA = {
   type: 'object',
-  properties: {
-    bugs: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          status: { type: 'string' },
-          labels: { type: 'string' },
-          title: { type: 'string' },
-        },
-        required: ['id', 'status', 'title'],
-      },
-    },
-  },
-  required: ['bugs'],
+  properties: { stdout: { type: 'string' } },
+  required: ['stdout'],
+}
+
+// Parse the tab-separated output of plan-bug-enumerate.sh.
+// Format per line: id\tstatus\tlabels\ttitle (title may itself contain tabs — join remaining fields).
+function parseBugTsv(raw) {
+  if (!raw || !raw.trim()) return []
+  return raw.split('\n').filter(l => l.trim()).map(line => {
+    const parts = line.split('\t')
+    return {
+      id: (parts[0] || '').trim(),
+      status: (parts[1] || '').trim(),
+      labels: (parts[2] || '').trim(),
+      title: parts.slice(3).join('\t').trim(),
+    }
+  }).filter(b => b.id)
 }
 
 const GROUP_SCHEMA = {
@@ -113,20 +114,22 @@ function extractPriority(labelsStr) {
 // ─── MODE DISPATCH ───────────────────────────────────────────────────────────
 // Mode 2: targeted re-triage when args.bugIds is present (non-empty string[]).
 const isMode2 = args && Array.isArray(args.bugIds) && args.bugIds.length > 0
+// args.all=true → re-evaluate all open bugs (including pre-labeled); default = untagged only.
+const isAll = !isMode2 && args && args.all === true
 
 if (isMode2) {
   // ── Mode 2 ── Enumerate + Filter to requested IDs ──────────────────────────
   phase('Mode 2 — Enumerate + Filter to requested IDs')
 
-  const enumResult = await agent(
-    `Run this command and parse its tab-separated output:
+  const enumRaw2 = await agent(
+    `Run this exact command and return its complete stdout as a string. Do not parse, transform, or summarize the output — return it verbatim, preserving tabs and newlines:
 
 /opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug
 
-Each output line is: id\\tstatus\\tlabels\\ttitle
-Return all bugs in the "bugs" array. If the command produces no output, return bugs: [].`,
-    { label: 'enumerate-mode2', phase: 'Enumerate', schema: BUGS_SCHEMA }
+If the command produces no output, return stdout: "".`,
+    { label: 'enumerate-mode2', phase: 'Enumerate', schema: RAW_OUTPUT_SCHEMA }
   )
+  const enumResult = { bugs: parseBugTsv(enumRaw2 ? enumRaw2.stdout : '') }
 
   if (!enumResult || enumResult.bugs.length === 0) {
     log('Mode 2: No open bugs found in the store.')
@@ -304,15 +307,15 @@ If it exits with code 0, report: "ok". If it fails, report the error message fro
 
 // Phase 1: Enumerate
 phase('Mode 1 — Enumerate')
-const enumerated = await agent(
-  `Run this command and parse its tab-separated output:
+const enumRaw = await agent(
+  `Run this exact command and return its complete stdout as a string. Do not parse, transform, or summarize the output — return it verbatim, preserving tabs and newlines:
 
 /opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug
 
-Each output line is: id\\tstatus\\tlabels\\ttitle
-Return all bugs in the "bugs" array. If the command produces no output, return bugs: [].`,
-  { label: 'enumerate', phase: 'Enumerate', schema: BUGS_SCHEMA }
+If the command produces no output, return stdout: "".`,
+  { label: 'enumerate', phase: 'Enumerate', schema: RAW_OUTPUT_SCHEMA }
 )
+const enumerated = { bugs: parseBugTsv(enumRaw ? enumRaw.stdout : '') }
 
 if (!enumerated || enumerated.bugs.length === 0) {
   log('No open bugs found.')
@@ -322,8 +325,8 @@ if (!enumerated || enumerated.bugs.length === 0) {
 const totalCount = enumerated.bugs.length
 
 // Phase 2: Filter — cache read + pure JS.
-// Read the JSONL write-through cache, then skip bugs that already carry either a
-// priority:P* label (canonical git-bug store) or a cached decision (prior session).
+// args.all=true skips the filter and re-evaluates all open bugs.
+// Default: skip bugs that already carry a priority:P* label or a cached decision.
 phase('Mode 1 — Filter')
 
 // Batch-read JSONL cache — one agent call for the full file; per-bug lookup is pure JS.
@@ -336,11 +339,13 @@ Then, if the file <root>/.claude/triage-cache.jsonl exists, read it and return a
 )
 const cacheMap = cacheContent || {}
 
-const untagged = enumerated.bugs.filter((b) => {
-  if (hasPriorityLabel(b.labels || '')) return false  // priority:P* label in git-bug store
-  if (cacheMap[b.id]) return false                    // cached decision from a prior session
-  return true
-})
+const untagged = isAll
+  ? enumerated.bugs
+  : enumerated.bugs.filter((b) => {
+      if (hasPriorityLabel(b.labels || '')) return false  // priority:P* label in git-bug store
+      if (cacheMap[b.id]) return false                    // cached decision from a prior session
+      return true
+    })
 const alreadyLabeled = totalCount - untagged.length
 
 if (alreadyLabeled > 0) {
@@ -348,18 +353,21 @@ if (alreadyLabeled > 0) {
 }
 
 if (untagged.length === 0) {
-  log('All bugs already have priority labels — returning immediately (no LLM calls).')
+  const msg = isAll
+    ? 'No open bugs found to classify.'
+    : `All ${totalCount} bug${totalCount === 1 ? '' : 's'} already have priority labels.`
+  log(`${msg} — returning immediately (no LLM calls).`)
   return {
-    report: `## Bug Triage\n\nAll ${totalCount} bug${totalCount === 1 ? '' : 's'} already have priority labels.`,
+    report: `## Bug Triage\n\n${msg}`,
     totalCount,
     newlyLabeled: 0,
   }
 }
 
-log(`${untagged.length} untagged bug${untagged.length === 1 ? '' : 's'} to classify (${alreadyLabeled} already labeled).`)
+log(`${untagged.length} bug${untagged.length === 1 ? '' : 's'} to classify (${alreadyLabeled} already labeled, ${isAll ? 're-evaluating all' : 'untagged only'}).`)
 
 if (untagged.length > 50) {
-  log(`WARNING: ${untagged.length} untagged bugs found — classification will consume substantial tokens. Proceeding.`)
+  log(`WARNING: ${untagged.length} bugs found — classification will consume substantial tokens. Proceeding.`)
 }
 
 // Phase 3: Classify (group then pipeline: classify + immediate JS format) — untagged bugs only.
@@ -472,88 +480,6 @@ If both exit with code 0, report: "ok". If either fails, report the error messag
   log('Write Labels: could not determine repo root — skipping label writes.')
 }
 
-// Phase 4.5: Compliance Sweep — pure JS logic, one agent call per non-cached bug body.
-// Checks every enumerated bug (not just newly-classified ones) for actionability fields:
-//   - Body contains line matching /^Owner:/m
-//   - Body contains line matching /^Resolution:/m
-//   - Bug carries at least one horizon:* label
-// Non-compliant bugs that do not already carry needs-actionability → add the label.
-// Runs after priority labeling so the store is in a consistent state.
-phase('Mode 1 — Compliance Sweep')
-
-// Helper: check labels string for a horizon:* label (space- or comma-separated).
-function hasHorizonLabel(labelsStr) {
-  if (!labelsStr) return false
-  return labelsStr.split(/[\s,]+/).some((l) => l.startsWith('horizon:') && l.length > 'horizon:'.length)
-}
-
-// Helper: check labels string for the needs-actionability label.
-function hasNeedsActionability(labelsStr) {
-  if (!labelsStr) return false
-  return labelsStr.split(/[\s,]+/).some((l) => l === 'needs-actionability')
-}
-
-// isCompliant: all three required fields present.
-function isCompliant(bodyStr, labelsStr) {
-  if (!bodyStr) return false
-  const hasOwner = /^Owner:/m.test(bodyStr)
-  const hasResolution = /^Resolution:/m.test(bodyStr)
-  const hasHorizon = hasHorizonLabel(labelsStr)
-  return hasOwner && hasResolution && hasHorizon
-}
-
-let complianceFlagged = 0
-let complianceSkipped = 0
-let complianceErrors = 0
-
-// Compliance sweep root (re-use root from Write Labels phase above).
-const complianceRoot = root
-
-if (complianceRoot) {
-  for (const bug of enumerated.bugs) {
-    // Skip if already flagged — idempotent.
-    if (hasNeedsActionability(bug.labels || '')) {
-      complianceSkipped++
-      continue
-    }
-    // Fast-path: horizon missing from enumerated labels → non-compliant without reading body.
-    const horizonPresent = hasHorizonLabel(bug.labels || '')
-    if (horizonPresent) {
-      // Need to read the body to check Owner:/Resolution: lines.
-      const bugBody = await agent(
-        `Run this command and return its output as a plain string:
-/opt/homebrew/bin/bash -c 'source "${complianceRoot}/.claude/scripts/lib/gitbug-store-lock.sh" && with_store_lock git bug bug show --field body "${bug.id}"'
-
-If the command fails, return the empty string "".`,
-        { label: `compliance-read-body:${bug.id}`, phase: 'Compliance Sweep' }
-      )
-      const body = bugBody ? String(bugBody).trim() : ''
-      if (isCompliant(body, bug.labels || '')) {
-        complianceSkipped++
-        continue
-      }
-    }
-    // Bug is non-compliant → add needs-actionability label under the store lock.
-    const labelResult = await agent(
-      `Run this command and report the outcome:
-/opt/homebrew/bin/bash -c 'source "${complianceRoot}/.claude/scripts/lib/gitbug-store-lock.sh" && with_gitbug_lock git bug bug label new "${bug.id}" needs-actionability'
-
-If it exits with code 0, report: "ok". If it fails, report the error message. Do not retry.`,
-      { label: `compliance-flag:${bug.id}`, phase: 'Compliance Sweep' }
-    )
-    const labelOutcome = labelResult ? String(labelResult).trim().toLowerCase() : ''
-    if (labelOutcome === 'ok' || labelOutcome.startsWith('ok')) {
-      complianceFlagged++
-    } else {
-      log(`compliance-flag:${bug.id} — error (skipping): ${labelResult}`)
-      complianceErrors++
-    }
-  }
-  log(`Compliance Sweep: ${complianceFlagged} flagged, ${complianceSkipped} skipped (already compliant or already flagged), ${complianceErrors} error(s).`)
-} else {
-  log('Compliance Sweep: could not determine repo root — skipping compliance check.')
-}
-
 // Phase 5: Synthesize — JS-only assembly, no LLM.
 // Groups arrive pre-formatted from the pipeline; we only sort and concatenate.
 phase('Mode 1 — Synthesize')
@@ -571,9 +497,7 @@ for (const g of formatted) {
   }
 }
 
-// Report covers newly-labeled bugs only.
-// Summary line preserves the existing **Total open:** anchor for format compatibility;
-// adds Newly labeled count as secondary context.
+// Summary line preserves the **Total open:** anchor for format compatibility.
 const summaryLine = `**Total open:** ${totalCount}  |  **Newly labeled:** ${untagged.length}  |  P0: ${totals.P0}  |  P1: ${totals.P1}  |  P2: ${totals.P2}  |  P3: ${totals.P3}`
 
 // Get today's date. Use args.date if the caller passed it; otherwise a single tiny agent.
@@ -586,19 +510,11 @@ const dateStr = (args && args.date)
 const today = dateStr?.date ?? '(date unknown)'
 
 const reportBody = formatted.map((g) => g.table).join('\n')
+const report = `## Bug Triage — ${today}\n\n${reportBody}\n---\n\n${summaryLine}`
 
-// Append compliance section only when non-compliant bugs were found.
-const complianceSection = complianceFlagged > 0
-  ? `\n## Actionability Compliance\n\nActionability Compliance: ${complianceFlagged} bug${complianceFlagged === 1 ? '' : 's'} flagged \`needs-actionability\` (missing Owner/Resolution/Horizon).\nThese are NOT auto-closed. Run /issue-review on each to add fields or close manually.\n`
-  : ''
-
-const report = `## Bug Triage — ${today}\n\n${reportBody}\n---\n\n${summaryLine}\n${complianceSection}`
-
-// Post-completion audit (optional): /opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains
 return {
   report,
   totalCount,
   newlyLabeled: untagged.length,
   totals,
-  complianceFlagged,
 }
