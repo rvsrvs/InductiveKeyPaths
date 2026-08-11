@@ -191,6 +191,40 @@ conforming to `DependentHop` — no waiting for `@Lens` to generate tokens.
 
 ---
 
+## §6 — Implementation Notes
+
+### Freestanding vs. attached routing in `InductiveKeyPathExprBuildPass`
+
+`InductiveKeyPathExprBuildPass` is shared between the freestanding macros (`#inductive`,
+`#inductiveWritable`) and the attached macro (`@Lens`). The two paths require different
+spine builders:
+
+- **Freestanding** → `ExprSyntax(inductiveKeyPathIIFE:)` / `ExprSyntax(inductiveWritableKeyPathIIFE:)`:
+  emits the IIFE closure with `DependentHop` structs and `leaf`/`branch` factory overloads.
+  No `XxxHop` token types needed at the call site.
+- **Attached** → `ExprSyntax(inductiveKeyPath:)`: emits a flat `Leaf`/`Branch` expression
+  using `PathHopID(XxxHop.self)`. Requires hop token types in scope inside the `@Lens`-
+  generated extension — these are emitted by `HopTypeDeclarationPass` alongside the spine.
+
+`InductiveKeyPathExprBuildInput` carries `isFreestanding: Bool` (default `false`) to select
+the path. `InductiveMacro` and `InductiveWritableMacro` both pass `isFreestanding: true`.
+`LensAttachedMacro` uses the default (`false`), retaining the token-type path.
+
+### Bug 1a36a0a — deep-hop `assertMacro` crash resolved as side effect
+
+The old freestanding spine placed `PathHopID(_H4.Value.XxxHop.self)` directly inside the
+`Branch` constructor arguments. The Swift type-checker had to resolve the full
+`_H0.Value → _H1.Value → … → _H4.Value` associated-type chain at macro-expansion time
+inside the `assertMacro` test harness, crashing at 6+ hops.
+
+The `_H{n}.self` factory form eliminates this: the spine passes only metatypes; `H.value`
+and `H.hopID` are resolved by generic specialisation at the call site, not as subexpressions
+of a single deeply-nested expression. The 6-hop and 7-hop `assertMacro` snapshot tests
+(`sixComponents_triggersRecursiveTail`, `sevenComponents_deepLeaf`) both pass with the new
+form. Bug 1a36a0a is closed.
+
+---
+
 ## Out of Scope
 
 - `InductiveCasePath` token-free identity (blocked on a non-key-path interning mechanism)
