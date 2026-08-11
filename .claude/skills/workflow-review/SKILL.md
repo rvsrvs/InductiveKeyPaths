@@ -129,7 +129,8 @@ Use the Agent tool with this prompt:
 > bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-workflow-parity.sh"
 > ```
 >
-> A divergence is a **Must fix**.
+> A divergence is a **Must fix**. Skip this command and mark Step 8 as N/A if the caller
+> passed `--no-parity-check`.
 >
 > **Step 9 — Verdict and recommendation table**
 >
@@ -149,6 +150,11 @@ Report the agent's verdict to the user.
 
 Pass a workflow name or path: e.g. `plan-implement` or `.claude/workflows/plan-implement.js`.
 If omitted, ask which workflow to review.
+
+Pass `--no-parity-check` to skip the `check-workflow-parity.sh` global scan in Step 8.
+Use this flag when workflow-review is invoked as a per-phase gate (e.g. from `plan-implement`)
+where parity is a pre-commit responsibility, not a per-phase one. Per-file structural and
+control-flow checks (Steps 1–7) still run.
 
 ## Review stages
 

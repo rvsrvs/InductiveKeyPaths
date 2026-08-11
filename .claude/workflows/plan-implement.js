@@ -297,8 +297,11 @@ for (const p of remaining) {
     `  b) .claude/workflows/*.js\n` +
     `Run: git show --name-only HEAD --format=''\n` +
     `For each category present:\n` +
-    `  a) Invoke /script-review on the .sh files\n` +
-    `  b) Invoke /workflow-review on the .js files\n` +
+    `  a) Invoke /script-review --no-index-check on the .sh files\n` +
+    `  b) Invoke /workflow-review --no-parity-check on the .js files\n` +
+    `The --no-index-check and --no-parity-check flags suppress global ecosystem checks\n` +
+    `(build-executable-index.sh --check and check-workflow-parity.sh) — these are\n` +
+    `pre-commit responsibilities, not per-phase ones. Per-file checks still run.\n` +
     `If no files match either category, return verdict=PASS, reason="no script or workflow files in commit".\n` +
     `Return verdict=PASS if all reviews pass (or no relevant files). Return verdict=FAIL with reason listing each blocking finding if any review has Must-fix findings.`,
     { schema: FILE_TYPE_REVIEW_SCHEMA, label: `file-type-review:${p.id}`, phase: 'Review' }
