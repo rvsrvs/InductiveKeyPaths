@@ -45,8 +45,10 @@ Explicit regression contract — these must remain true after this plan:
   modified.
 - `~/.claude`'s already-tracked artifacts (`project-*`, `skill-creator`) keep working; a deploy
   overwrites them with byte-identical source (idempotent), never a divergent copy.
+  _(Verified by: Phase 2 `tests/deploy.bats` — re-run byte-identical no-op assertion)_
 - Point-Free `pfw-*` symlinks and every ephemeral/secret path in `~/.claude` (`settings.json`,
   `projects/`, caches) are never touched — deploy writes only manifest artifacts.
+  _(Verified by: Phase 2 `tests/deploy.bats` — write-scope fence assertion)_
 - Claude Code's native location-based scope resolution is unchanged.
 
 ---
@@ -106,15 +108,16 @@ One line each — invariants every phase must respect:
 
 ## Phases at a Glance
 
-| # | Title | Delivers |
-|---|---|---|
-| 0 | Housekeeping | Branch gate; prior enforcement plan landed; baseline portable-set count recorded |
-| 1 | Manifest + deploy design | `check-portability.sh --list-portable`; `docs/specs/…-deployment-design.md`; the deploy model |
-| 2 | Deploy mechanism (skills + shared scripts) | `portable-pack` skill: `deploy` / `--dry-run` / `--verify`; provenance stamp; smoke test |
-| 3 | Workflow deployment (spike-contingent) | workflows deployed iff loadable; else deterministic-tier-only, recorded |
-| 4 | Drift guard + sync discipline | `--verify` drift report; documented re-run flow; provenance reconciliation |
-| 5 | Exports, Docs, CHANGELOG | CLAUDE.md map pointer, context-review, CHANGELOG (one entry per phase) |
-| 6 | Commit & Tag | Plan-final commit; release kind recorded; version tag at land |
+<!-- Generator-managed: plan-project.sh regenerates this table from the git-bug store. -->
+| Phase | Status |
+|---|---|
+| 0 Housekeeping | [ ] |
+| 1 Manifest + deploy design | [ ] |
+| 2 Deploy mechanism (skills + shared scripts) | [ ] |
+| 3 Workflow deployment (spike-contingent) | [ ] |
+| 4 Drift guard + sync discipline | [ ] |
+| 5 Exports, Docs, CHANGELOG | [ ] |
+| 6 Commit & Tag | [ ] |
 
 ---
 
@@ -206,25 +209,23 @@ Confirm the enforcement prerequisite is met and the starting state is clean.
 
 ### Prerequisites
 
-Fresh session on `wt/claude`; Plan `2026-08-10-portability-enforcement-and-skill-workflow-script-scoping` **landed**.
+Dedicate one worktree slot for this plan and run all phases in that slot; Plan `2026-08-10-portability-enforcement-and-skill-workflow-script-scoping` **landed**.
 
 > Judge: exempt — housekeeping phase has no testable unit beyond the gate itself.
 
 ### Steps
 
-1. Run the branch gate: `bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase`
+1. Run the branch gate: `/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase`
 2. **Hard prerequisite:** confirm the enforcement plan is all `[x]` in `plans/INDEX.md` and that
-   `.claude/skills/skill-review/scripts/check-portability.sh` exists and supports `--list-portable`.
+   `.claude/skills/skill-review/scripts/check-portability.sh` exists (single-target mode; the
+   `--list-portable` batch mode is Phase 1's deliverable and will not be present yet).
    If either is missing → **HALT**; this plan cannot proceed without it.
-3. Record the baseline: run `check-portability.sh --list-portable | wc -l` and note the portable
-   artifact count in the phase commit message — the set this plan will deploy.
-4. Note any open P1/P2 bugs affecting scope; record in the phase commit message.
+3. Note any open P1/P2 bugs affecting scope; record in the phase commit message.
 
 ### Checklist
 
 - [ ] Branch gate green; working tree clean
-- [ ] Enforcement plan all `[x]`; `check-portability.sh --list-portable` present and runnable
-- [ ] Baseline portable-artifact count recorded in the commit message
+- [ ] Enforcement plan all `[x]`; `check-portability.sh` present (single-target mode; `--list-portable` is Phase 1's deliverable)
 - [ ] Open P1/P2 blockers reviewed; none block this plan's scope
 
 ---
@@ -262,7 +263,10 @@ Phase 0 checklist all `[x]`.
 1. Write the failing bats fixtures/cases first (RED); commit them.
 2. Implement `--list-portable`: reuse the derivation logic; emit one row per portable artifact
    with kind, source path, and computed target path; refuse to list anything project-bound.
-3. Author the design doc: manifest schema, target-path rules (bundled scripts travel with the
+3. Verify `--list-portable` runs clean; record the baseline portable-artifact count
+   (`check-portability.sh --list-portable | wc -l`) in the commit message — this is the set
+   Phase 2 will deploy.
+4. Author the design doc: manifest schema, target-path rules (bundled scripts travel with the
    skill; shared scripts → `scripts/`; workflows → `workflows/`), write-scope fence, provenance
    file format.
 
@@ -270,6 +274,7 @@ Phase 0 checklist all `[x]`.
 
 - [ ] `--list-portable` emits the full portable-closure manifest; excludes project-bound + `pfw-*`
 - [ ] Manifest maps each source to its correct user-scope target path
+- [ ] Baseline portable-artifact count recorded in the Phase 1 commit message
 - [ ] `docs/specs/2026-08-10-portable-pack-deployment-design.md` records D1–D5 + formats
 - [ ] `bats` green; `shellcheck` + `shfmt` clean; `/script-review` on `check-portability.sh`
 - [ ] `/markdown-review` clean on the design doc
@@ -340,7 +345,9 @@ Deploy portable workflows to user scope iff the enforcement plan proved they loa
 - **Consumes:** the recorded Phase 5 loadability result from the enforcement plan's design doc;
   the deploy mechanism.
 - **Produces:** workflow rows honored by `deploy.sh` (target `~/.claude/workflows/`) when loadable;
-  otherwise a recorded contingency that deploys only `skill-review`'s deterministic tier.
+  otherwise extended `tests/deploy.bats` asserting no `workflows/` target is written and a recorded
+  contingency (in `docs/specs/2026-08-10-portable-pack-deployment-design.md`) that deploys only
+  `skill-review`'s deterministic tier.
 
 ### Prerequisites
 
@@ -358,14 +365,19 @@ Phase 2 checklist all `[x]`.
 1. Read the enforcement plan's recorded loadability result; select the branch.
 2. If loadable: include workflow rows in the manifest→target mapping; smoke-test discovery under a
    temp `CLAUDE_CONFIG_DIR`.
-3. If not loadable: exclude workflow rows; document that `skill-review`'s fan-out stays
-   project-only and its deterministic tier is the user-scope gate (prior plan D5).
+3. If not loadable: write the failing bats assertions in `tests/deploy.bats` asserting no
+   `workflows/` target is written (RED); commit them. Then exclude workflow rows from the
+   manifest; document in `docs/specs/2026-08-10-portable-pack-deployment-design.md` that
+   `skill-review`'s fan-out stays project-only and its deterministic tier is the user-scope gate
+   (prior plan D5).
 
 ### Checklist
 
 - [ ] Branch selected from the recorded spike result; recorded in this plan's design doc
 - [ ] Loadable → workflows deployed + smoke-discovered; not loadable → excluded, deterministic tier deployed
+- [ ] Not-loadable branch: `tests/deploy.bats` RED cases committed before exclusion; GREEN after
 - [ ] `node --check` passes on any `.js` touched (via `.claude/scripts/js-syntax-gate.sh`)
+- [ ] `shellcheck` + `shfmt` clean on changed `deploy.sh`; `/script-review` on `deploy.sh`
 - [ ] `bats` green; `/workflow-review` clean if any workflow file changed
 
 ---
@@ -379,8 +391,9 @@ Make source↔deployed divergence observable and document the re-run flow.
 ### Interfaces
 
 - **Consumes:** `deploy --verify`, the provenance stamp.
-- **Produces:** a documented sync discipline (edit-in-source, re-deploy); a `verify` summary that
-  reconciles the provenance stamp against the current source commit.
+- **Produces:** a documented sync discipline (edit-in-source, re-deploy); `tests/verify.bats`
+  (drift-detection and stale-vs-drifted assertions); extended `deploy.sh` (`--verify` reporting
+  stale-vs-drifted distinctly).
 
 ### Prerequisites
 
@@ -395,17 +408,22 @@ Phase 3 checklist all `[x]`.
 
 ### Steps
 
-1. Extend `--verify` to reconcile the provenance stamp against the current source commit and
+1. Write the failing bats cases in `tests/verify.bats` first (RED): one asserting non-zero exit
+   after an out-of-band edit to a deployed artifact; one asserting non-zero when the provenance
+   source commit differs from current (stale); commit them.
+2. Extend `--verify` to reconcile the provenance stamp against the current source commit and
    report stale-vs-drifted distinctly.
-2. Document the discipline in `portable-pack/SKILL.md`: source is IKP; re-deploy after source
+3. Document the discipline in `portable-pack/SKILL.md`: source is IKP; re-deploy after source
    changes; `~/.claude` edits are drift, not canonical.
-3. Record the CI-`--verify` idea in Open Questions (not built here).
+4. Record the CI-`--verify` idea in Open Questions (not built here).
 
 ### Checklist
 
+- [ ] `tests/verify.bats` RED cases committed before implementation; GREEN after (Judge)
 - [ ] `--verify` distinguishes drift (edited target) from staleness (older provenance) (Judge)
 - [ ] Sync discipline documented in `portable-pack/SKILL.md`
 - [ ] `bats` green; `shellcheck`/`shfmt` clean; `/script-review` on changed scripts
+- [ ] `/markdown-review` clean on changed `portable-pack/SKILL.md`
 
 ---
 
@@ -419,7 +437,7 @@ Finalize documentation, keep CLAUDE.md a map, and record the CHANGELOG entries.
 
 Phase 4 checklist all `[x]`.
 
-> Judge: exempt — documentation phase.
+> Judge: exempt — Exports/Docs/CHANGELOG structural phase (unconditionally exempt per write-plan-checklist).
 
 ### Steps
 
@@ -435,6 +453,7 @@ Phase 4 checklist all `[x]`.
 - [ ] CLAUDE.md points to `portable-pack` as a map, not a manual
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] Stale skill references removed from CLAUDE.md
+- [ ] `portable-pack/SKILL.md` scaffolded via `/skill-creator` or reviewed against the skill-creator template
 - [ ] `/skill-review` run on `portable-pack`
 - [ ] CHANGELOG entries added for all phases (one per phase); overall-progress tables updated
 - [ ] `/markdown-review` clean on all changed docs

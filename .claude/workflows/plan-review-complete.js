@@ -1,10 +1,10 @@
 export const meta = {
   name: 'plan-review-complete',
-  description: 'Post-review completion: file design-concern bugs in parallel then (optionally) apply Should-fix findings, sync to git-bug, and commit',
-  whenToUse: 'Invoked by /plan-review after the user answers the consent gate. Runs regardless of Yes/No: always files design bugs; applies findings only when apply:true.',
+  description: 'Post-review completion: file design-concern bugs in parallel then (optionally) apply findings, sync to git-bug, import/reimport, and commit',
+  whenToUse: 'Invoked by /plan-review after the user answers the consent gate (or automatically when --approve is set). Runs regardless of Yes/No: always files design bugs; applies findings only when apply:true.',
   phases: [
     { title: 'File', detail: 'file a design bug per designConcern (parallel fan-out)' },
-    { title: 'Apply', detail: 'apply Should-fix findings to the plan file, run plan-reimport.sh, and commit' },
+    { title: 'Apply', detail: 'apply findings to the plan file, import/reimport into git-bug, update INDEX.md if new, and commit' },
   ],
 }
 
@@ -84,20 +84,32 @@ if (!applyFindings || findings.length === 0) {
   return { status: 'COMPLETE', applied: [], skipped: [], committed: false }
 }
 
-log(`Applying ${findings.length} Should-fix finding(s) to ${planFile}`)
+log(`Applying ${findings.length} finding(s) to ${planFile}`)
 const applyResult = await agent(
-  `Apply the following Should-fix findings to the plan file "${planFile}".\n\n` +
+  `Apply the following findings to the plan file "${planFile}".\n\n` +
   `Findings:\n` +
-  findings.map((f, i) => `${i + 1}. ${f.item}\n   Location: ${f.location}`).join('\n\n') +
-  `\n\nAfter applying ALL findings that can be resolved automatically:\n` +
-  `1. Sync to git-bug:\n` +
+  findings.map((f, i) => `${i + 1}. [${f.priority}] ${f.item}\n   Location: ${f.location}`).join('\n\n') +
+  `\n\nAfter applying ALL findings that can be resolved automatically:\n\n` +
+  `1. Detect whether the plan is already registered in git-bug:\n` +
   `   REPO=$(git rev-parse --show-toplevel)\n` +
-  `   bash "$REPO/.claude/scripts/plan-reimport.sh" --file "${planFile}"\n` +
-  `2. If the plan file changed, commit via /git-commit:\n` +
-  `   Title: "Plan ${plan} — apply plan-review Should-fix findings"\n\n` +
-  `Return the structured result listing which findings you applied and which ` +
-  `you skipped (because they require judgment or are already satisfied), ` +
-  `and whether a commit was made.`,
+  `   eval "$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "${plan}")"\n` +
+  `   # Sets SOURCE (gitbug|file), PLAN_BUG_ID, PLAN_FILE\n\n` +
+  `2a. If SOURCE=gitbug (plan already in git-bug): reimport to sync comments:\n` +
+  `   /opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-reimport.sh" --file "${planFile}"\n\n` +
+  `2b. If SOURCE=file (plan not yet in git-bug): initial import + additive INDEX row:\n` +
+  `   /opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-import.sh" import --file "${planFile}"\n` +
+  `   # Then append one row if not already present:\n` +
+  `   if ! grep -qF "${plan}" "$REPO/plans/INDEX.md"; then\n` +
+  `     TITLE=$(grep -m1 '^# ' "${planFile}" | sed 's/^# //')\n` +
+  `     printf '| [${plan}](${plan}.md) | %s | — (pending) | in-progress | — |\\n' "$TITLE" >> "$REPO/plans/INDEX.md"\n` +
+  `     git diff --stat "$REPO/plans/INDEX.md"  # must show exactly 1 insertion\n` +
+  `   fi\n\n` +
+  `3. Commit via /git-commit:\n` +
+  `   Files: ${planFile} (plus plans/INDEX.md if a new row was added)\n` +
+  `   Title: "Plan ${plan} — register reviewed plan (plan-review passed)"\n` +
+  `   Body: list the findings applied and whether the plan was newly imported or reimported\n\n` +
+  `Skip any finding that requires judgment the plan text alone cannot resolve — list it in ` +
+  `"skipped" rather than guessing. Return the structured result.`,
   { label: 'apply-sync-commit', phase: 'Apply', schema: APPLY_SCHEMA }
 )
 
