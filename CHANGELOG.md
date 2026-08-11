@@ -1,5 +1,56 @@
 # Changelog
 
+## [Plan 2026-08-10-commit-verify-remove-llm-checker — Phase 3] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-commit-verify-remove-llm-checker (Commit-Verify: Remove LLM-Checker).
+**Phase goal:** Close bug 21b57a0 in the git-bug store and confirm plan deliverables are complete via traceability checks and phase-ledger update.
+
+### Changed
+
+- `plans/2026-08-10-commit-verify-remove-llm-checker.md` — regenerated projection; phase-3 now marked `[x]` complete.
+
+### Build
+
+- Clean build ✓ — administrative close phase; no Swift, script, or workflow source changes. All traceability checks pass; bug 21b57a0 closed; no annotated release tag created.
+
+---
+
+## [Plan 2026-08-10-commit-verify-remove-llm-checker — Phase 2] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-commit-verify-remove-llm-checker (Commit-Verify: Remove LLM-Checker).
+**Phase goal:** Delete the LLM-checker `commit-verify` agent and its stash-cleanup agent from `plan-implement.js`; remove the now-unused `COMMIT_VERIFY_SCHEMA`; fix the dangling `verify.sha` reference; update `meta` strings.
+
+### Removed
+
+- `.claude/workflows/plan-implement.js` — deleted `COMMIT_VERIFY_SCHEMA` constant (was only used by the removed agent); deleted `commit-verify` agent block and its stash-cleanup sibling; removed dangling `verify.sha` template-literal expression that would have caused a `ReferenceError` at runtime (DC1: `node --check` does not catch undeclared-variable references in template literals).
+
+### Changed
+
+- `.claude/workflows/plan-implement.js` — updated `meta.whenToUse` (removed `commit-verify +` phrase); updated `meta.phases` Review `detail` string (removed `commit-verify +` text); the `phase('Review')` call now appears immediately before the file-type review gate, with no LLM-checker agent in between.
+
+### Build
+
+- Clean build ✓ — JS-only phase; no Swift, script, or Swift source changes. `node --check` exits 0; `check-workflow-parity.sh` exits 0 (all 12 pairs agree); workflow-review: Ready, no findings.
+
+---
+
+## [Plan 2026-08-10-commit-verify-remove-llm-checker — Phase 0] — 2026-08-10
+
+### Context
+
+**Plan series:** Plan 2026-08-10-commit-verify-remove-llm-checker (Commit-Verify: Remove LLM-Checker).
+**Phase goal:** Confirm working tree is clean and branch pinned before implementation.
+
+### Build
+
+- Clean build ✓ — housekeeping phase; no Swift, script, or workflow source changes. Branch preflight passed (exit 0); working tree clean; no annotated release tag created.
+
+---
+
 ## [Plan 2026-08-10-portability-enforcement-and-skill-workflow-script-scoping — Phase 8] — 2026-08-10
 
 ### Context

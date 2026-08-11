@@ -41,8 +41,13 @@ PHASE_ID="$2"
 
 PATTERN="Plan ${PLAN_LABEL} · Phase ${PHASE_ID}"
 
+# Resolve the subject-repo root so git calls work from any cwd.
+# $0 lives at <repo>/.claude/scripts/phase-commit-gate.sh; two dirname calls reach <repo>.
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+WORKTREE="$(cd "$SCRIPT_DIR/../.." && pwd)"
+
 # Search the log; || true prevents pipefail from aborting on a grep no-match.
-MATCHED_LINE="$(git log --oneline --grep="$PATTERN" HEAD 2>/dev/null | head -1 || true)"
+MATCHED_LINE="$(git -C "$WORKTREE" log --oneline --grep="$PATTERN" HEAD 2>/dev/null | head -1 || true)"
 
 if [[ -z "$MATCHED_LINE" ]]; then
     echo "COMMIT=MISSING"
@@ -54,7 +59,7 @@ SHA="${MATCHED_LINE%% *}"
 echo "COMMIT=${SHA}"
 
 # Report whether the working tree is clean.
-if [[ -z "$(git status --porcelain)" ]]; then
+if [[ -z "$(git -C "$WORKTREE" status --porcelain)" ]]; then
     echo "CLEAN=yes"
 else
     echo "CLEAN=no"
