@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786491320,"nonce":"nQER4KMWlbufrzyyuPhGuLDUOPo=","status":2}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786491320,"nonce":"10d2xFIotjx7mx5OYABkUSA8wXs=","message":"Closed automatically: plan `2026-08-11-skill-test-coverage` has landed successfully. This STOP condition was resolved before or during plan completion and no longer requires action.","files":null}]}
