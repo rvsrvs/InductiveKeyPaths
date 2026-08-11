@@ -51,6 +51,10 @@ ${CLAUDE_CONFIG_DIR}/{skills,scripts}/
 Any manifest row resolving outside those two subdirectories causes an immediate
 non-zero exit. This fence is enforced at runtime, not just in tests.
 
+**Exception:** the provenance stamp (`.portable-pack-provenance`) is written at the
+`${CLAUDE_CONFIG_DIR}` root, not inside `skills/` or `scripts/`. It is hard-coded in
+`deploy.sh` and exempt from the fence — the fence validates manifest rows only.
+
 Workflows are excluded from the fence (and from deployment) because the harness
 does not discover workflows from user scope (D5 spike result: Does not load).
 The `workflows/` prefix is therefore never written by `deploy.sh`.
