@@ -67,26 +67,73 @@ struct InductiveMacroExpansionTests {
         }
     }
 
-    /// 6 components: IIFE crash under investigation (bug 1a36a0a).
-    /// The Swift type-checker may crash when resolving the 6-level _Hn.Value associated-type
-    /// chain; blocked on bug resolution before this snapshot can be re-recorded.
-    @Test(.disabled("6-hop IIFE expansion crashes assertMacro — bug 1a36a0a"))
+    /// 6 components: previously crashed assertMacro on the old hop-token IIFE form (bug 1a36a0a).
+    /// Re-enabled after switching to the _H{n}.self metatype factory form, which eliminates the
+    /// deep _Hn.Value associated-type chain in the spine that caused the type-checker crash.
+    @Test
     func sixComponents_triggersRecursiveTail() {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i)"
         } expansion: {
-            "InductiveKeyPath.Branch(step: \\PrimalAncestor.ancestor, hopID: PathHopID(AncestorHop.self), tail: InductiveKeyPath.Branch(step: \\.greatGrandParent, hopID: PathHopID(GreatGrandParentHop.self), tail: InductiveKeyPath.Branch(step: \\.grandParent, hopID: PathHopID(GrandParentHop.self), tail: InductiveKeyPath.Branch(step: \\.parent1, hopID: PathHopID(Parent1Hop.self), tail: InductiveKeyPath.Branch(step: \\.base1, hopID: PathHopID(Base1Hop.self), tail: InductiveKeyPath.Leaf(step: \\.i, hopID: PathHopID(IHop.self)))))))"
+            """
+            {
+                struct _H0 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<PrimalAncestor, _> = \\PrimalAncestor.ancestor
+                }
+                struct _H1 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \\_H0.Value.greatGrandParent
+                }
+                struct _H2 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H1.Value, _> = \\_H1.Value.grandParent
+                }
+                struct _H3 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H2.Value, _> = \\_H2.Value.parent1
+                }
+                struct _H4 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H3.Value, _> = \\_H3.Value.base1
+                }
+                struct _H5 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H4.Value, _> = \\_H4.Value.i
+                }
+                return InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.branch(_H1.self, tail: InductiveKeyPath.branch(_H2.self, tail: InductiveKeyPath.branch(_H3.self, tail: InductiveKeyPath.branch(_H4.self, tail: InductiveKeyPath.leaf(_H5.self))))))
+            }()
+            """
         }
     }
 
     /// 7 components: six nested levels, the deepest terminating in a leaf.
-    /// Disabled pending bug 1a36a0a — same crash as sixComponents.
-    @Test(.disabled("7-hop IIFE expansion crashes assertMacro — bug 1a36a0a"))
+    /// Re-enabled after switching to the _H{n}.self metatype factory form (bug 1a36a0a fixed).
+    @Test
     func sevenComponents_deepLeaf() {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.s.dummy)"
         } expansion: {
-            "InductiveKeyPath.Branch(step: \\PrimalAncestor.ancestor, hopID: PathHopID(AncestorHop.self), tail: InductiveKeyPath.Branch(step: \\.greatGrandParent, hopID: PathHopID(GreatGrandParentHop.self), tail: InductiveKeyPath.Branch(step: \\.grandParent, hopID: PathHopID(GrandParentHop.self), tail: InductiveKeyPath.Branch(step: \\.parent1, hopID: PathHopID(Parent1Hop.self), tail: InductiveKeyPath.Branch(step: \\.base1, hopID: PathHopID(Base1Hop.self), tail: InductiveKeyPath.Branch(step: \\.s, hopID: PathHopID(SHop.self), tail: InductiveKeyPath.Leaf(step: \\.dummy, hopID: PathHopID(DummyHop.self))))))))"
+            """
+            {
+                struct _H0 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<PrimalAncestor, _> = \\PrimalAncestor.ancestor
+                }
+                struct _H1 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \\_H0.Value.greatGrandParent
+                }
+                struct _H2 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H1.Value, _> = \\_H1.Value.grandParent
+                }
+                struct _H3 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H2.Value, _> = \\_H2.Value.parent1
+                }
+                struct _H4 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H3.Value, _> = \\_H3.Value.base1
+                }
+                struct _H5 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H4.Value, _> = \\_H4.Value.s
+                }
+                struct _H6 : DependentHop, @unchecked Sendable {
+                    nonisolated(unsafe) static let value: KeyPath<_H5.Value, _> = \\_H5.Value.dummy
+                }
+                return InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.branch(_H1.self, tail: InductiveKeyPath.branch(_H2.self, tail: InductiveKeyPath.branch(_H3.self, tail: InductiveKeyPath.branch(_H4.self, tail: InductiveKeyPath.branch(_H5.self, tail: InductiveKeyPath.leaf(_H6.self)))))))
+            }()
+            """
         }
     }
 
