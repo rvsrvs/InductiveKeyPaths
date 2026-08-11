@@ -621,8 +621,15 @@ Phase 5 checklist all `[x]`.
   `law-verify` case guarding against a future Swift toolchain regression in key-path interning
   semantics, or is a one-off `Tests/InductiveMacroTests` assertion sufficient? Deferred to
   `law-verify` skill owner discretion at Phase 3 implementation time.
-- The predecessor plan's file (`plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md`) is
-  absent from this worktree despite its landing commit (`c3e109f9`, 0.4.22) being an ancestor of
-  `HEAD` — a known class of issue (`plan-index.sh add regen footgun`). Not this plan's problem
-  to fix, but flagged here since it limited this plan's ability to read prior-plan continuity
-  detail directly from a plan file.
+- ~~The predecessor plan's file is absent from this worktree — flagged as a possible instance
+  of the `plan-index.sh add regen footgun` data-loss class.~~ Resolved: it is not data loss.
+  `plan-tag-on-merge.sh`'s `wiki_archive_plan` step copied
+  `plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` byte-identically to the wiki
+  worktree at `Reference/Plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` (commit
+  `3732e297` on `wt/wiki`, pushed to `wiki-github`) as part of landing 0.4.22. The main-repo copy
+  was then deleted by a separate, manual maintainer commit (`e752bef8`, git author
+  `angus.matron0q@icloud.com`, bundled into the next land's squash-merge) — the script's own
+  comment calls source deletion "a future Phase B," i.e. not yet automated, so this was a
+  deliberate manual step, not a bug. The file is intact at `.worktrees/wiki/Reference/Plans/
+  2026-08-11-inductive-macro-dependent-hop-rewrite.md` and was read directly from there to
+  confirm continuity for this plan.
