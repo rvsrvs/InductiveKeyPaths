@@ -17,6 +17,21 @@ gitbug_available() {
     command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
 }
 
+# case_arm_calls_invalidate <file> <case-label> — true if the `case` arm whose
+# pattern is exactly "<case-label>)" (anchored at line start, so "land)" does not
+# also match a "finish-land)" arm) calls gitbug_snapshot_invalidate before the
+# arm's closing ";;". The call lives on its own line after the case pattern, so a
+# single-line `grep -E 'X\).*gitbug_snapshot_invalidate'` never matches it.
+case_arm_calls_invalidate() {
+    local file="$1" label="$2"
+    awk -v pat="^[[:space:]]*${label}\\)" '
+        $0 ~ pat { in_arm = 1 }
+        in_arm && /gitbug_snapshot_invalidate/ { found = 1 }
+        in_arm && /;;/ { exit }
+        END { exit !found }
+    ' "$file"
+}
+
 # setup_file runs ONCE for the whole file (bats-core), in a separate process from
 # every setup()/@test/teardown() — builds the hermetic repo + git-bug identity +
 # push/fetch-no-op git shim exactly once into $BATS_FILE_TMPDIR (a bats-managed
@@ -157,32 +172,32 @@ new_bug() {
 }
 
 @test "plan-bug.sh main new calls gitbug_snapshot_invalidate" {
-    run grep -nE 'new\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" new
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main phase-add calls gitbug_snapshot_invalidate" {
-    run grep -nE 'phase-add\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" phase-add
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main phase-status calls gitbug_snapshot_invalidate" {
-    run grep -nE 'phase-status\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" phase-status
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main land calls gitbug_snapshot_invalidate" {
-    run grep -nE 'land\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" land
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main finish-land calls gitbug_snapshot_invalidate" {
-    run grep -nE 'finish-land\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" finish-land
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main import calls gitbug_snapshot_invalidate" {
-    run grep -nE 'import\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" import
     [ "$status" -eq 0 ]
 }
 

@@ -255,12 +255,12 @@ labels_of() {
     # body via -m, not -F, or a '### Checklist' sub-heading (used in 46+ real
     # plan files) is silently destroyed.
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector \
         --body "## Goal"$'\n\n'"### Checklist"$'\n\n'"- [ ] a task"
     body="$(git bug bug show "$id" --format json | jq -r '.comments[] | .message' | grep -A5 'node: projector')"
-    teardown_repo
+    leave_fixture
     [[ "$body" == *"## Goal"* ]]
     [[ "$body" == *"### Checklist"* ]]
 }

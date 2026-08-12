@@ -65,13 +65,13 @@ if plan_file == () || plan_file == "" {
     complete(#{ status: "DISCOVER_ERROR", verdict: "Needs revision", findings: [], designConcerns: [], plan: plan });
 }
 
-let verify_preamble = "If any finding depends on repository state, confirm it with the actual tool (Read, Grep) before flagging. Do not assume; verify.\nNEVER bare-invoke `git bug` — concurrent unserialized git-bug reads deadlock the shared store (this hangs the whole review). If you need to check a bug/plan's existence or state, run it through the shared store lock:\n  source \"$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh\" && with_store_lock git bug <subcommand> …\n\n";
+let verify_preamble = "If any finding depends on repository state, confirm it with the actual tool (Read, Grep) before flagging. Do not assume; verify.\nNEVER bare-invoke `git bug` — concurrent unserialized git-bug reads deadlock the shared store (this hangs the whole review). If you need to run a bare `git bug <subcommand>` yourself, wrap ONLY that command in the shared store lock:\n  source \"$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh\" && with_store_lock git bug <subcommand> …\nTo resolve a plan's git-bug identity/state, call .claude/scripts/plan-resolve.sh DIRECTLY and UNWRAPPED — e.g. `/opt/homebrew/bin/bash .claude/scripts/plan-resolve.sh <plan-id>`. This script and its siblings (plan-bug-enumerate.sh, plan-project.sh) already acquire the store lock internally. NEVER wrap one of these helper scripts in `with_store_lock` yourself — nesting a second with_store_lock around a script that already takes the lock is a self-deadlock (the outer lock never releases because it is waiting on the inner call, which is waiting on the outer lock) and does not resolve on its own; it will stall this dimension for the rest of its turn budget. with_store_lock is for a bare `git bug` subcommand ONLY, never for a script.\n\n";
 
 phase("Review");
 let dim_jobs = [];
 let dims = [
     #{ key: "structure", title: "Structure + Rule consistency",
-       extra: "Read plan-create SKILL, plan-template, README.md, and the plan. Check required sections. Return findings {priority,item,location}." },
+       extra: "Read plan-create SKILL, plan-template, README.md, and the plan. Check required sections. Judge presence by CONTENT, not literal headings — plan files are plan-project.sh-generated projections. Do not open plan-project.sh or read sibling plans to infer heading conventions; that is out of scope. Return findings {priority,item,location}." },
     #{ key: "gates", title: "Phase gates + Exports phase",
        extra: "Read phase-gate.md and the plan. Verify code-writing phases have gates; docs may N/A Swift cats. Return findings." },
     #{ key: "code", title: "Code examples",
