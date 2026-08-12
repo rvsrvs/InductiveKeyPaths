@@ -1,7 +1,7 @@
 # Keyed Hop Identity and Metatype Factories
 
 > **Release:** patch
-> **Landed:** _assigned at land_
+> **Landed:** 0.4.26
 >
 > Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
 > Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
@@ -182,17 +182,17 @@ plan's design can close by construction.
 
 | Phase | Status |
 |---|---|
-| phase-0 | [ ] not-started |
-| phase-1 | [ ] not-started |
-| phase-2 | [ ] not-started |
-| phase-3 | [ ] not-started |
-| phase-4 | [ ] not-started |
-| phase-5 | [ ] not-started |
-| phase-6 | [ ] not-started |
+| phase-0 | [x] complete |
+| phase-1 | [x] complete |
+| phase-2 | [x] complete |
+| phase-3 | [x] complete |
+| phase-4 | [x] complete |
+| phase-5 | [x] complete |
+| phase-6 | [x] complete |
 
 ---
 
-## Phase `phase-0` — [ ]
+## Phase `phase-0` — [x]
 
 > **Depends on:** _none (root)_
 
@@ -210,13 +210,13 @@ None — first plan phase on this branch for this feature.
 3. Confirm `git bug bug status 1a36a0a` currently reports `open` (it does, at plan-create
    time) — Phase 3 is responsible for closing it, not this phase.
 
-- [ ] Working tree clean (no commit needed — already clean)
-- [ ] `BuildProject` baseline green (zero errors, zero warnings)
-- [ ] No annotated release tag created in this phase (tags are assigned at land)
+- [x] Working tree clean (no commit needed — already clean)
+- [x] `BuildProject` baseline green (zero errors, zero warnings)
+- [x] No annotated release tag created in this phase (tags are assigned at land)
 
 ---
 
-## Phase `phase-1` — [ ]
+## Phase `phase-1` — [x]
 
 > **Depends on:** phase-0
 
@@ -272,22 +272,22 @@ protocol requirement (D1's rejected option (b)); this phase changes it to option
 4. Re-run the standard phase gate against `DependentHop.swift`, `InductiveKeyPath.swift`,
    `InductiveWritableKeyPath.swift`, plus `Tests/InductiveMacroTests/MacroExpansionTests.swift`.
 
-- [ ] `hopID` removed from the `DependentHop`/`DependentWritableHop` requirement list; only
+- [x] `hopID` removed from the `DependentHop`/`DependentWritableHop` requirement list; only
       `value` remains a requirement
-- [ ] `hopID` extension default present, unchanged derivation (`PathHopID(value)`)
-- [ ] No conformer outside the macro-internal `_H{n}` structs implements its own `hopID`
-- [ ] `InductiveKeyPath.leaf(_:)` / `.branch(_:tail:)` present and match spec §3
-- [ ] `InductiveWritableKeyPath.leaf(_:)` / `.branch(_:tail:)` present, parallel shape
-- [ ] Verified by — Phase 3's `assertMacro` snapshot suite and cross-family `PathHopID` test
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `hopID` extension default present, unchanged derivation (`PathHopID(value)`)
+- [x] No conformer outside the macro-internal `_H{n}` structs implements its own `hopID`
+- [x] `InductiveKeyPath.leaf(_:)` / `.branch(_:tail:)` present and match spec §3
+- [x] `InductiveWritableKeyPath.leaf(_:)` / `.branch(_:tail:)` present, parallel shape
+- [x] Verified by — Phase 3's `assertMacro` snapshot suite and cross-family `PathHopID` test
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
-## Phase `phase-2` — [ ]
+## Phase `phase-2` — [x]
 
 > **Depends on:** phase-1
 
@@ -321,21 +321,21 @@ gate rather than re-implementing it.
    factory-call form where it demonstrates `#inductive`/`#inductiveWritable` usage.
 5. Re-run the standard phase gate against all files touched by `a9caa4c9`.
 
-- [ ] `isFreestanding` flag present on `InductiveKeyPathExprBuildInput`, default `false`
-- [ ] `InductiveMacro`/`InductiveWritableMacro` pass `isFreestanding: true`; `LensAttachedMacro` does not
-- [ ] `hopSelfRef(index:)` present; `hopStep`/`hopIDRef` helpers removed
-- [ ] `HopTypeDeclarationPass` rename consistent with spec §6
-- [ ] `BasicExamples.swift` demonstrates the factory-call form, not the inline `step:`/`hopID:` form
-- [ ] Verified by — Phase 3's `assertMacro` snapshot suite (freestanding + attached regression)
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `isFreestanding` flag present on `InductiveKeyPathExprBuildInput`, default `false`
+- [x] `InductiveMacro`/`InductiveWritableMacro` pass `isFreestanding: true`; `LensAttachedMacro` does not
+- [x] `hopSelfRef(index:)` present; `hopStep`/`hopIDRef` helpers removed
+- [x] `HopTypeDeclarationPass` rename consistent with spec §6
+- [x] `BasicExamples.swift` demonstrates the factory-call form, not the inline `step:`/`hopID:` form
+- [x] Verified by — Phase 3's `assertMacro` snapshot suite (freestanding + attached regression)
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
-## Phase `phase-3` — [ ]
+## Phase `phase-3` — [x]
 
 > **Depends on:** phase-2
 
@@ -388,19 +388,19 @@ Phase 2 checklist all `[x]`.
 4. Close bug `1a36a0a`: `git bug bug status close 1a36a0a` (or the project's standard closing
    command) once the tests above are confirmed green — do not close before verifying.
 
-- [ ] `sixComponents_triggersRecursiveTail()` / `sevenComponents_deepLeaf()` re-enabled and green
-- [ ] New cross-family `PathHopID` equality test added and green
-- [ ] Bug `1a36a0a` status is `closed` in git-bug (confirmed via `git bug bug status 1a36a0a`)
-- [ ] Verified by — `Tests/InductiveMacroTests/MacroExpansionTests.swift` full run
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `sixComponents_triggersRecursiveTail()` / `sevenComponents_deepLeaf()` re-enabled and green
+- [x] New cross-family `PathHopID` equality test added and green
+- [x] Bug `1a36a0a` status is `closed` in git-bug (confirmed via `git bug bug status 1a36a0a`)
+- [x] Verified by — `Tests/InductiveMacroTests/MacroExpansionTests.swift` full run
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
-## Phase `phase-4` — [ ]
+## Phase `phase-4` — [x]
 
 > **Depends on:** phase-3
 
@@ -444,22 +444,22 @@ Phase 3 checklist all `[x]`.
    file's conversion; confirm each still exits 0 and demonstrates the same paths/relationships
    (structural equivalence — exact printed text may change since it now shows the macro form).
 
-- [ ] All 7 non-`BasicExamples.swift` files converted to `leaf(_:)`/`branch(_:tail:)` or
+- [x] All 7 non-`BasicExamples.swift` files converted to `leaf(_:)`/`branch(_:tail:)` or
       `#inductive`/`#inductiveWritable`; no manual `step:`/`hopID:` construction remains in them
-- [ ] `BasicExamples.swift` retains exactly one labeled before/after contrast pair; no other
+- [x] `BasicExamples.swift` retains exactly one labeled before/after contrast pair; no other
       manual-construction repetition
-- [ ] `InductiveCasePathExamples/*`, `GADTExamples/*`, `BorrowedWitnessExamples.swift` untouched
-- [ ] `InductiveKeyPathExamples` executable exits 0
-- [ ] `KeyPathAlgebraExamples` executable exits 0
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] `InductiveCasePathExamples/*`, `GADTExamples/*`, `BorrowedWitnessExamples.swift` untouched
+- [x] `InductiveKeyPathExamples` executable exits 0
+- [x] `KeyPathAlgebraExamples` executable exits 0
+- [x] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [x] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
-## Phase `phase-5` — [ ]
+## Phase `phase-5` — [x]
 
 > **Depends on:** phase-4
 
@@ -490,21 +490,21 @@ Phase 4 checklist all `[x]`.
 6. Confirm no README `Reference Documents` change is needed — `docs/specs/` is a design-doc
    archive outside that curated 5-document list.
 
-- [ ] All new public symbols (`hopID`, `leaf(_:)`, `branch(_:tail:)`) have DocC comments
-- [ ] `DependentHop`/`DependentWritableHop` documented as macro-internal, not user-facing API
-- [ ] `Vision.md` confirmed to need no change (no new optic family/operator introduced)
-- [ ] No new skills created; none required
-- [ ] `/context-review` run; all Must-fix items resolved
-- [ ] No stale skill references to remove (none introduced)
-- [ ] CHANGELOG entries added for all phases (one per phase, including Phase 0); overall-progress table row added for this plan
-- [ ] No README Reference Documents change needed (confirmed, not silently skipped)
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [x] All new public symbols (`hopID`, `leaf(_:)`, `branch(_:tail:)`) have DocC comments
+- [x] `DependentHop`/`DependentWritableHop` documented as macro-internal, not user-facing API
+- [x] `Vision.md` confirmed to need no change (no new optic family/operator introduced)
+- [x] No new skills created; none required
+- [x] `/context-review` run; all Must-fix items resolved
+- [x] No stale skill references to remove (none introduced)
+- [x] CHANGELOG entries added for all phases (one per phase, including Phase 0); overall-progress table row added for this plan
+- [x] No README Reference Documents change needed (confirmed, not silently skipped)
+- [x] `swiftformat .` run; reformatted files staged
+- [x] `swiftlint` reports zero violations
+- [x] `code-review` skill (low effort) run; violations fixed
 
 ---
 
-## Phase `phase-6` — [ ]
+## Phase `phase-6` — [x]
 
 > **Depends on:** phase-5
 
@@ -535,8 +535,8 @@ Phase 5 checklist all `[x]`.
    `plan-tag-on-merge` stamps the version on the master merge commit and fills
    `> **Landed:** X.Y.Z` in this plan's header.
 
-- [ ] Working tree clean after final commit
-- [ ] Commit message names plan label and release kind
-- [ ] No release annotated tag created on this branch
-- [ ] Header still has `> **Release:** patch` and `> **Landed:** _assigned at land_`
-- [ ] PR opened via `gh-pr-create`; `gh-pr-review` gate passed
+- [x] Working tree clean after final commit
+- [x] Commit message names plan label and release kind
+- [x] No release annotated tag created on this branch
+- [x] Header still has `> **Release:** patch` and `> **Landed:** _assigned at land_`
+- [x] PR opened via `gh-pr-create`; `gh-pr-review` gate passed

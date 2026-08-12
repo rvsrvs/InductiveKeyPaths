@@ -1,5 +1,138 @@
 # Changelog
 
+## [Plan 2026-08-11-keyed-hop-identity-metatype-factories — Phase 6] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-11-keyed-hop-identity-metatype-factories (Keyed Hop Identity and Metatype Factories).
+**Phase goal:** Create the plan-final commit on the feature branch with a message naming the plan label and release kind, without creating an annotated release tag.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 6 entry; overall-progress table row advanced to all phases complete.
+
+### Build
+
+- Clean build ✓ — commit-and-tag phase; no annotated release tag created on this branch. Header retains `> **Release:** patch` and `> **Landed:** _assigned at land_` until land-prep. Release kind: patch.
+
+---
+
+## [Plan 2026-08-11-keyed-hop-identity-metatype-factories — Phase 5] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-11-keyed-hop-identity-metatype-factories (Keyed Hop Identity and Metatype Factories).
+**Phase goal:** Finalize the public API surface, confirm documentation consistency, and record CHANGELOG entries for all phases.
+
+### Changed
+
+- `Sources/TypeFamilies/DependentHop.swift` — DocC on the `hopID` extension members; protocols already documented as macro-internal.
+- `CHANGELOG.md` — Phase 0–5 entries present; overall-progress row advanced.
+
+### Build
+
+- Clean build ✓ — docs-only besides hopID DocC. `Vision.md` unchanged (no new optic family). README Reference Documents list unchanged. No new skills. Context-review: no CLAUDE.md / skill / hook edits in this plan; no Must-fix from this phase.
+
+---
+
+## [Plan 2026-08-11-keyed-hop-identity-metatype-factories — Phase 4] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-11-keyed-hop-identity-metatype-factories (Keyed Hop Identity and Metatype Factories).
+**Phase goal:** Convert example files off manual `step:`/`hopID:` token construction onto `leaf(_:)`/`branch(_:tail:)` and one labeled `#inductive` contrast.
+
+### Added
+
+- `Sources/KeyPathAlgebraExamples/CompanyHops.swift` — `DependentHop` metatypes for Company algebra examples.
+- `Sources/InductiveKeyPathExamples/Models+HopTokens.swift` — hop token enums replaced with `DependentHop` conformers so factories can derive interned `PathHopID`s.
+
+### Changed
+
+- `Sources/InductiveKeyPathExamples/{ExtensionalMatchExamples,DeepChainExamples,ObserverPatternExamples,PartialOrderExamples,TypeConstrainedFunctionExamples}.swift` — factory construction only.
+- `Sources/InductiveKeyPathExamples/BasicExamples.swift` — one labeled manual vs `#inductive` contrast; remaining paths use factories.
+- `Sources/KeyPathAlgebraExamples/{KeyPathAlgebraExamples,OpticAlgebraExamples}.swift` — factory prefixes instead of `@Lens` token `Leaf`/`Branch` constructors.
+
+### Build
+
+- Clean build ✓ — both example executables exit 0. Assumption: `#inductive` stays `any Induction` at its declared return type, so algebra examples use factories (the same spine the macro expands to) rather than untyped `#inductive` lets.
+
+---
+
+## [Plan 2026-08-11-keyed-hop-identity-metatype-factories — Phase 3] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-11-keyed-hop-identity-metatype-factories (Keyed Hop Identity and Metatype Factories).
+**Phase goal:** Confirm the 6-/7-hop `assertMacro` crash stays fixed, add the cross-family `PathHopID` equality test, and close bug `1a36a0a`.
+
+### Added
+
+- `Tests/InductiveKeyPathTests/CrossFamilyHopIDTests.swift` — `crossFamilyHopIDEquality()` asserts `PathHopID` from a `DependentHop` equals `PathHopID` from a `DependentWritableHop` for the same stored property (spec §1).
+
+### Changed
+
+- Bug `1a36a0a` closed after `sixComponents_triggersRecursiveTail()` and `sevenComponents_deepLeaf()` passed (already re-enabled; not `.disabled()`).
+
+### Build
+
+- Clean build ✓ — judge tests green. Assumption: no RED judge commit; Phase 1 already landed the interning derivation, so the new test was green on first run. Computed `static var` used instead of the plan's `nonisolated(unsafe) static let`.
+
+---
+
+## [Plan 2026-08-11-keyed-hop-identity-metatype-factories — Phase 2] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-11-keyed-hop-identity-metatype-factories (Keyed Hop Identity and Metatype Factories).
+**Phase goal:** Route the freestanding `#inductive`/`#inductiveWritable` spine through metatype factories while leaving the attached `@Lens` token-type spine untouched.
+
+### Changed
+
+- No source edits in this phase — re-verified commit `a9caa4c9`. `InductiveKeyPathExprBuildInput.isFreestanding` defaults to `false`; `InductiveMacro`/`InductiveWritableMacro` pass `true`; `LensAttachedMacro` uses the default. `ExprSyntax(hopSelfRef:)` emits `_H{i}.self`; `hopStep`/`hopIDRef` are gone. `HopTypeDeclarationPass` calls `attachedMacroHopTypeNames`. `BasicExamples.swift` demonstrates `#inductive`; remaining labeled `step:`/`hopID:` contrast is Phase 4.
+
+### Build
+
+- Clean build ✓ — verification-only; no Swift edits. Prior `swift build` and `swift test` remain green. Judge exempt (Phase 3 owns `assertMacro` snapshots).
+
+---
+
+## [Plan 2026-08-11-keyed-hop-identity-metatype-factories — Phase 1] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-11-keyed-hop-identity-metatype-factories (Keyed Hop Identity and Metatype Factories).
+**Phase goal:** Move `hopID` out of the `DependentHop`/`DependentWritableHop` requirement list and keep the existing `leaf(_:)`/`branch(_:tail:)` metatype factories.
+
+### Changed
+
+- `Sources/TypeFamilies/DependentHop.swift` — `hopID` is now a non-requirement extension property (`PathHopID(value)`) on both hop protocols; only `value` remains a requirement (D1).
+- `Sources/InductiveKeyPath/InductiveKeyPath.swift` — factory DocC now describes `hopID` as the extension member rather than a protocol requirement.
+- `Sources/InductiveKeyPath/InductiveWritableKeyPath.swift` — same DocC clarification on the writable factories.
+
+### Build
+
+- Clean build ✓ — `swift build` zero errors and zero warnings; SwiftProjectRules and `check-prohibited.sh` clean; `swiftformat` no rewrites; `swiftlint` clean. No conformer outside the protocol file implements `static var hopID`. Judge exempt (Phase 3 owns the tests).
+
+---
+
+## [Plan 2026-08-11-keyed-hop-identity-metatype-factories — Phase 0] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-11-keyed-hop-identity-metatype-factories (Keyed Hop Identity and Metatype Factories).
+**Phase goal:** Confirm the worktree is clean and establish a build/test baseline before treating the already-committed work as Phase 1.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 0 entry added; Evolution-series overall-progress table gains a row for this plan.
+
+### Build
+
+- Clean build ✓ — housekeeping-only phase; no Swift, script, or workflow changes. `git status --porcelain` empty; `swift build` zero errors and zero warnings; `git bug bug status 1a36a0a` reports `open` (Phase 3 closes it). No annotated release tag created.
+
+---
+
 ## [Plan 2026-08-11-skill-test-coverage — Phase 9] — 2026-08-11
 
 ### Context
@@ -10524,6 +10657,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-09-session-audit-interrupt-detection` | assigned at land (patch) | Session Audit — Interrupt Detection | Complete (Phases 0–6 done; awaiting land) |
 | Plan `2026-08-10-portable-pack-deployment` | assigned at land (patch) | Portable Pack Deployment to User Scope | Complete (Phases 0–6 done; awaiting land) |
 | Plan `2026-08-11-skill-test-coverage` | assigned at land (patch) | Skill Test Coverage: Enforcement + Creation Guidance | Complete (Phases 0–9 done; land-prep run, PR pending) |
+| Plan `2026-08-11-keyed-hop-identity-metatype-factories` | assigned at land (patch) | Keyed Hop Identity and Metatype Factories | Complete (Phases 0–6 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

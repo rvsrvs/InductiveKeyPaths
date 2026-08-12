@@ -1,65 +1,150 @@
-// MARK: - Hop token enums for InductiveKeyPathExamples model types
+import TypeFamilies
+
+// MARK: - DependentHop conformers for InductiveKeyPathExamples
 
 //
-// Phase 3: `@Lens`/`@Prism` would generate these as extension members on the annotated
-// struct. Because Blog/Post/Author/Engagement etc. are plain internal structs without
-// macro annotations, we declare the tokens module-internally here.
-//
-// These tokens are internal to `InductiveKeyPathExamples` — accessible from all example
-// files in this module. Files that previously used bare `XxxHop` names via `#inductive`
-// (which fails because the hop enums are not in unqualified scope) instead reference
-// these qualified names (`Blog.FeaturedHop`, `Post.EngagementHop`, etc.) or use the
-// hop tokens defined on the per-module `@Lens`-annotated structs.
+// `#inductive` expands to `any Induction` at its declared return type, so algebra
+// operators (`~=`, `>=~`) and `Branch<Root, Next, …>` parameters need the
+// `leaf(_:)`/`branch(_:tail:)` factories over these metatypes.
 
 // MARK: - Blog hops
 
 extension Blog {
-    enum NameHop {}
-    enum OwnerHop {}
-    enum FeaturedHop {}
+    struct IdentityHop: DependentHop {
+        static var value: KeyPath<Blog, Blog> {
+            \Blog.self
+        }
+    }
+
+    struct NameHop: DependentHop {
+        static var value: KeyPath<Blog, String> {
+            \Blog.name
+        }
+    }
+
+    struct OwnerHop: DependentHop {
+        static var value: KeyPath<Blog, Author> {
+            \Blog.owner
+        }
+    }
+
+    struct FeaturedHop: DependentHop {
+        static var value: KeyPath<Blog, Post> {
+            \Blog.featured
+        }
+    }
 }
 
 // MARK: - Author hops
 
 extension Author {
-    enum DisplayNameHop {}
-    enum ProfileHop {}
-    enum StatsHop {}
+    struct DisplayNameHop: DependentHop {
+        static var value: KeyPath<Author, String> {
+            \Author.displayName
+        }
+    }
+
+    struct ProfileHop: DependentHop {
+        static var value: KeyPath<Author, AuthorProfile> {
+            \Author.profile
+        }
+    }
+
+    struct StatsHop: DependentHop {
+        static var value: KeyPath<Author, AuthorStats> {
+            \Author.stats
+        }
+    }
 }
 
 // MARK: - AuthorProfile hops
 
 extension AuthorProfile {
-    enum BioHop {}
-    enum ContactHop {}
+    struct IdentityHop: DependentHop {
+        static var value: KeyPath<AuthorProfile, AuthorProfile> {
+            \AuthorProfile.self
+        }
+    }
+
+    struct BioHop: DependentHop {
+        static var value: KeyPath<AuthorProfile, String> {
+            \AuthorProfile.bio
+        }
+    }
+
+    struct ContactHop: DependentHop {
+        static var value: KeyPath<AuthorProfile, ContactInfo> {
+            \AuthorProfile.contact
+        }
+    }
 }
 
 // MARK: - ContactInfo hops
 
 extension ContactInfo {
-    enum EmailHop {}
-    enum HandleHop {}
+    struct EmailHop: DependentHop {
+        static var value: KeyPath<ContactInfo, String> {
+            \ContactInfo.email
+        }
+    }
+
+    struct HandleHop: DependentHop {
+        static var value: KeyPath<ContactInfo, String> {
+            \ContactInfo.handle
+        }
+    }
 }
 
 // MARK: - AuthorStats hops
 
 extension AuthorStats {
-    enum FollowersHop {}
-    enum TotalViewsHop {}
+    struct FollowersHop: DependentHop {
+        static var value: KeyPath<AuthorStats, Int> {
+            \AuthorStats.followers
+        }
+    }
+
+    struct TotalViewsHop: DependentHop {
+        static var value: KeyPath<AuthorStats, Int> {
+            \AuthorStats.totalViews
+        }
+    }
 }
 
 // MARK: - Post hops
 
 extension Post {
-    enum TitleHop {}
-    enum EngagementHop {}
-    enum WordCountHop {}
+    struct TitleHop: DependentHop {
+        static var value: KeyPath<Post, String> {
+            \Post.title
+        }
+    }
+
+    struct EngagementHop: DependentHop {
+        static var value: KeyPath<Post, Engagement> {
+            \Post.engagement
+        }
+    }
+
+    struct WordCountHop: DependentHop {
+        static var value: KeyPath<Post, Int> {
+            \Post.wordCount
+        }
+    }
 }
 
 // MARK: - Engagement hops
 
 extension Engagement {
-    enum ViewsHop {}
-    enum LikesHop {}
-    enum SharesHop {}
+    struct ViewsHop: DependentHop {
+        static var value: KeyPath<Engagement, Int> {
+            \Engagement.views
+        }
+    }
+
+    struct LikesHop: DependentHop {
+        static var value: KeyPath<Engagement, Int> {
+            \Engagement.likes
+        }
+    }
 }
