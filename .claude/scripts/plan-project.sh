@@ -38,13 +38,16 @@
 #
 # Usage
 # -----
-#   plan-project.sh plan <id> [--stdout]
+#   plan-project.sh plan <id> [--stdout] [--force]
 #       → render the plan's phase-list markdown. Writes plans/<slug>.md by
 #         default; --stdout prints it instead (so a diff/idempotency check needs
-#         no file). The <slug> is the bug's slug: label.
+#         no file). The <slug> is the bug's slug: label. Refuses to overwrite a
+#         plans/<slug>.md that was modified since this script's own last write
+#         to it (the projection-guard staleness check) unless --force is given.
 #
-#   plan-project.sh index [--stdout]
-#       → render plans/INDEX.md from every kind:plan bug. --stdout prints instead.
+#   plan-project.sh index [--stdout] [--force]
+#       → render plans/INDEX.md from every kind:plan bug. --stdout prints
+#         instead. Same staleness guard as `plan` applies to plans/INDEX.md.
 #
 #   plan-project.sh ready <id>
 #       → print the ready/blocked partition to stdout, one node per line:
@@ -89,6 +92,13 @@ source "$DIR/lib/gitbug-snapshot.sh"
 # shellcheck source-path=SCRIPTDIR source=plan-bug-enumerate.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$ENUMERATE"
+
+# Staleness guard for the two file-overwrite points below (cmd_plan, cmd_index):
+# refuses to clobber a projected file that was hand-edited since this script's
+# own last write to it, closing the read-modify-(no sync)-reproject race.
+# shellcheck source-path=SCRIPTDIR source=lib/plan-projection-guard.sh
+# shellcheck disable=SC1091
+source "$DIR/lib/plan-projection-guard.sh"
 
 # --- git-bug reads ----------------------------------------------------------
 
@@ -424,10 +434,11 @@ render_plan() {
 }
 
 cmd_plan() {
-    local id="" to_stdout=false
+    local id="" to_stdout=false force=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --stdout) to_stdout=true && shift ;;
+            --force) force=true && shift ;;
             -*) die "plan: unknown flag '$1'" ;;
             *) id="$1" && shift ;;
         esac
@@ -448,8 +459,10 @@ cmd_plan() {
         local repo dest
         repo="$(git rev-parse --show-toplevel)"
         dest="$repo/plans/$slug.md"
+        $force || projection_guard_check "$dest" || die "plan: refusing to overwrite $dest (see above)"
         printf '%s' "$out" >"$dest"
         printf '\n' >>"$dest"
+        projection_guard_commit "$dest"
         echo "Wrote $dest" >&2
     fi
 }
@@ -542,10 +555,11 @@ render_index() {
 }
 
 cmd_index() {
-    local to_stdout=false
+    local to_stdout=false force=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --stdout) to_stdout=true && shift ;;
+            --force) force=true && shift ;;
             *) die "index: unknown argument '$1'" ;;
         esac
     done
@@ -557,7 +571,9 @@ cmd_index() {
         local repo dest
         repo="$(git rev-parse --show-toplevel)"
         dest="$repo/plans/INDEX.md"
+        $force || projection_guard_check "$dest" || die "index: refusing to overwrite $dest (see above)"
         printf '%s\n' "$out" >"$dest"
+        projection_guard_commit "$dest"
         echo "Wrote $dest" >&2
     fi
 }

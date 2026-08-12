@@ -165,6 +165,89 @@ build_fixture_dag() {
 }
 
 # =========================================================================
+# Projection staleness guard — closes the read-modify-(no sync)-reproject race
+# (the whole shared plan-project.sh overwrite point, not one caller at a time)
+# =========================================================================
+
+@test "plan refuses to overwrite plans/<slug>.md hand-edited since the last projection" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    "$BREW_BASH" "$PROJECT" plan "$id" >/dev/null # establishes the sentinel
+    printf 'HAND-EDITED, NOT YET PUSHED TO GIT-BUG\n' >>"$TMP/plans/$SLUG.md"
+    edited="$(cat "$TMP/plans/$SLUG.md")"
+    run "$BREW_BASH" "$PROJECT" plan "$id"
+    after="$(cat "$TMP/plans/$SLUG.md")"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"was modified since the last projection"* ]]
+    [ "$after" = "$edited" ] # the hand-edit must survive untouched
+}
+
+@test "plan --force overwrites a hand-edited plans/<slug>.md despite the guard" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    "$BREW_BASH" "$PROJECT" plan "$id" >/dev/null
+    printf 'HAND-EDITED, NOT YET PUSHED TO GIT-BUG\n' >>"$TMP/plans/$SLUG.md"
+    run "$BREW_BASH" "$PROJECT" plan "$id" --force
+    after="$(cat "$TMP/plans/$SLUG.md")"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$after" != *"HAND-EDITED"* ]]
+}
+
+@test "plan does not block a pre-existing plans/<slug>.md that predates the guard" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    # A file that exists on disk but was never written BY this script (no
+    # sentinel recorded yet) must not be treated as drift.
+    printf 'pre-existing content, never projected by this guard\n' >"$TMP/plans/$SLUG.md"
+    run "$BREW_BASH" "$PROJECT" plan "$id"
+    teardown_repo
+    [ "$status" -eq 0 ]
+}
+
+@test "plan re-run after a clean projection (no hand-edit) is not blocked" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    "$BREW_BASH" "$PROJECT" plan "$id" >/dev/null
+    run "$BREW_BASH" "$PROJECT" plan "$id"
+    teardown_repo
+    [ "$status" -eq 0 ]
+}
+
+@test "index refuses to overwrite plans/INDEX.md hand-edited since the last projection" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    build_fixture_dag >/dev/null
+    "$BREW_BASH" "$PROJECT" index >/dev/null
+    printf 'HAND-EDITED, NOT YET PUSHED TO GIT-BUG\n' >>"$TMP/plans/INDEX.md"
+    edited="$(cat "$TMP/plans/INDEX.md")"
+    run "$BREW_BASH" "$PROJECT" index
+    after="$(cat "$TMP/plans/INDEX.md")"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"was modified since the last projection"* ]]
+    [ "$after" = "$edited" ]
+}
+
+@test "index --force overwrites a hand-edited plans/INDEX.md despite the guard" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    build_fixture_dag >/dev/null
+    "$BREW_BASH" "$PROJECT" index >/dev/null
+    printf 'HAND-EDITED, NOT YET PUSHED TO GIT-BUG\n' >>"$TMP/plans/INDEX.md"
+    run "$BREW_BASH" "$PROJECT" index --force
+    after="$(cat "$TMP/plans/INDEX.md")"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$after" != *"HAND-EDITED"* ]]
+}
+
+# =========================================================================
 # Ready-set partition — route-verify-style fixture assertion
 # =========================================================================
 
