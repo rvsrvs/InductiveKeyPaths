@@ -87,6 +87,15 @@
             "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-scripting-language-policy.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-plan-file-edit.sh\""
+          }
+        ]
       }
     ],
     "SessionStart": [
