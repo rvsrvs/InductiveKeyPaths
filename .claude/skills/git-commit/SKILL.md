@@ -51,6 +51,7 @@ Run these steps in order. Abort and report on any failure — do not stage or co
 | `.claude/workflows/*.js` staged | 8 (workflow parse gate) |
 | `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` staged | 9 (skill review) |
 | Any `.md` staged | 10 (markdown gate) |
+| `plans/*.md` or `plans/INDEX.md` staged | 11 (plan-projection staleness gate) |
 
 ### 1. Worktree branch gate
 
@@ -246,11 +247,35 @@ A non-zero exit aborts the commit: a relative `.md` link or `#fragment` in a sta
 points at a nonexistent target. Missing `check-doc-links.sh` degrades to a **Should fix**
 advisory and does not block. For a deeper link/prose pass, invoke `/markdown-review`.
 
+### 11. Plan-projection staleness gate (when a plans/*.md or plans/INDEX.md is staged)
+
+Trigger this step when the staged set includes any file matching `plans/*.md` or
+`plans/INDEX.md`. Those files are generated projections of the `kind:plan` git-bug graph
+(Decision D6) — the store is the source of truth, and `plan-project.sh`'s render is
+byte-stable, so a staged copy that does not byte-match a fresh render is either a hand-edit
+that bypassed git-bug or a file left stale after a git-bug write that was never re-projected
+(bug 0e2d247's whole "plan-projection race hardening" class). This is the last line of
+defense the `block-plan-file-edit.sh` PreToolUse hook doesn't cover — that hook only stops a
+*direct* Edit/Write/MultiEdit; this gate also catches a staged file that arrived via `git add`
+after some other route (e.g. a merge, a stash pop, or an editor outside Claude Code):
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-projection-staleness-gate.sh"
+```
+
+With no arguments the script gates the staged `plans/*.md`/`plans/INDEX.md` set (via
+`git diff --cached --name-only`). A non-zero exit aborts the commit: re-run
+`plan-reimport.sh --file <path>` if the staged edit is intentional content (pushes it into
+git-bug, then re-stage), or `plan-project.sh plan <id> --force` (or `index --force`) if
+git-bug already has the right content and the file just needs regenerating. A slug with no
+plan-bug yet is skipped, not failed — that is plan-create authoring a brand-new plan for the
+first time, with nothing in git-bug yet to compare against.
+
 ---
 
 ## Staging and commit — MANDATORY FINAL STEP
 
-**This section is not optional.** Pre-flight gates (Steps 1–10) clear the way for this commit — they do not perform it. Reaching this section after all gates pass means you MUST run `git add` and `git commit`. Do not return, do not ask for confirmation, do not summarize the pre-flight results. Commit.
+**This section is not optional.** Pre-flight gates (Steps 1–11) clear the way for this commit — they do not perform it. Reaching this section after all gates pass means you MUST run `git add` and `git commit`. Do not return, do not ask for confirmation, do not summarize the pre-flight results. Commit.
 
 Before staging, run `git status` to see both staged and unstaged changes:
 
@@ -292,6 +317,7 @@ file is out-of-scope work that must be committed under its correct phase or dele
 For projects without `swiftformat` or `swiftlint`, the CLI pre-flight (Step 5) skips those steps automatically and notes the omission. For projects without Swift Package Manager example executables, it skips the examples step.
 For projects without `markdownlint-cli2` or `vale`, the markdown gate (Step 10) degrades to a Should-fix advisory automatically and does not block.
 The workflow parse gate (Step 8) only runs when `.claude/workflows/*.js` files are staged; unlike the other gates it does **not** degrade — `node` is required and its absence blocks the commit.
+The plan-projection staleness gate (Step 11) only runs when `plans/*.md`/`plans/INDEX.md` files are staged; it does not degrade — `git-bug` is a required project dependency.
 
 ---
 
