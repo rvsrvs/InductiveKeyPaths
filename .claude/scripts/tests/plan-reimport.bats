@@ -597,3 +597,208 @@ MD
     [[ "$phase_body" == *"### Checklist"* ]]
     [[ "$phase_body" == *"### Notes"* ]]
 }
+
+# =========================================================================
+# Postamble round-trip (bug 94c176b part a): trailing content after the last
+# phase's closing content (e.g. "## Open Questions", "## Implementation
+# History"), appended with no separating "---" — the plan-create authoring
+# shape, not plan-project.sh's own projection shape.
+# =========================================================================
+
+write_fixture_plan_with_postamble() {
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+An overview section.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+
+## Open Questions
+
+Should we handle case X?
+
+## Implementation History
+
+- 2026-07-28: started
+MD
+}
+
+@test "reimport captures trailing postamble content into its own comment, not the last phase" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan_with_postamble
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    id="$(plan_id_for "$SLUG")"
+    [ -n "$id" ]
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" --no-project >/dev/null 2>&1
+    phase2_body="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- node: phase-2 -->")) | .message')"
+    postamble="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- postamble -->")) | .message')"
+    teardown_repo
+    # Not leaked into phase-2's own comment.
+    [[ "$phase2_body" != *"Open Questions"* ]]
+    [[ "$phase2_body" != *"Implementation History"* ]]
+    # Captured in its own postamble comment instead.
+    [[ "$postamble" == *"## Open Questions"* ]]
+    [[ "$postamble" == *"Should we handle case X?"* ]]
+    [[ "$postamble" == *"## Implementation History"* ]]
+}
+
+@test "projected plan re-emits the postamble after the last phase, separated by '---'" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan_with_postamble
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    md="$(cat "plans/$SLUG.md")"
+    teardown_repo
+    [[ "$md" == *"## Open Questions"* ]]
+    [[ "$md" == *"Should we handle case X?"* ]]
+    [[ "$md" == *"## Implementation History"* ]]
+    # The postamble is its own section, separated by "---" from the last phase.
+    # shellcheck disable=SC2016  # backtick is a literal markdown code span, not shell
+    last_phase_line="$(grep -n '^## Phase `phase-2`' <<<"$md" | head -1 | cut -d: -f1)"
+    oq_line="$(grep -n '^## Open Questions$' <<<"$md" | head -1 | cut -d: -f1)"
+    sep_line="$(awk -v from="$last_phase_line" -v to="$oq_line" 'NR>from && NR<to && $0=="---"{print NR; exit}' <<<"$md")"
+    [ -n "$sep_line" ]
+}
+
+@test "reimport is idempotent across two runs when a postamble is present" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan_with_postamble
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    v1="$(cat "plans/$SLUG.md")"
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    v2="$(cat "plans/$SLUG.md")"
+    teardown_repo
+    [ -n "$v1" ]
+    [ "$v1" = "$v2" ]
+}
+
+@test "reimport creates no postamble comment for a plan with no trailing content" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    id="$(plan_id_for "$SLUG")"
+    [ -n "$id" ]
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" --no-project >/dev/null 2>&1
+    count="$(git bug bug show "$id" --format json | jq '.comments | length')"
+    has_postamble="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- postamble -->")) | .id')"
+    teardown_repo
+    # preamble + phase-1 + phase-2 only — no spurious empty postamble comment
+    # (the normalize step must not turn an empty section into a lone-newline
+    # "\n" file, which would flip every later -s non-empty check to true).
+    [ "$count" -eq 3 ]
+    [ -z "$has_postamble" ]
+}
+
+@test "reimport drops content interleaved BETWEEN two phase headings with a logged WARN, not silently" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+An overview section.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## [0.2.6] — some changelog blurb
+
+Stuff happened.
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    id="$(plan_id_for "$SLUG")"
+    [ -n "$id" ]
+    run "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" --no-project
+    phase1_body="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- node: phase-1 -->")) | .message')"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN"* ]]
+    [[ "$output" == *"changelog blurb"* ]]
+    [[ "$phase1_body" != *"changelog blurb"* ]]
+}
+
+# =========================================================================
+# Plan-level frontmatter beyond Release/Landed/Type (bug 94c176b part b) is
+# FILE-ONLY by design — the drop must be logged, never silent.
+# =========================================================================
+
+@test "reimport logs a WARN when dropping a plan-level Spec: frontmatter line" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+> **Spec:** docs/specs/fixture.md
+> **Depends on:** _none_
+
+---
+
+## Overview
+
+An overview section.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    run "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" --no-project
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN"* ]]
+    [[ "$output" == *"Spec:"* ]]
+    [[ "$output" == *"Depends on:"* ]]
+    [[ "$output" == *"file-only, never round-tripped"* ]]
+}

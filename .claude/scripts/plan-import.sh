@@ -90,12 +90,17 @@ source "$DIR/lib/gitbug-store-lock.sh"
 #     ### Checklist / - [x]|[ ]|[~]|[!] …       — the section's status markers
 # These readers extract each field with pure grep/sed so a plan file needs no
 # YAML front-matter.
-# Spec: is a recognized navigational field (pointer to a design doc); it is
-# intentionally not imported into the git-bug store.
+# Decision (bug 94c176b part b): any `> **Field:**` blockquote line other than
+# Release:/Landed:/Type: (Spec:, Depends-on:, or a future custom field) is a
+# recognized navigational field but is FILE-ONLY — intentionally never imported
+# into the git-bug store, never re-rendered by plan-project.sh. import_one()
+# logs each dropped line via plan_frontmatter_extra() so the drop is explicit,
+# not silent.
 # Verification (no plan-import.bats): a plan file containing a Spec: header
 # passes import_one and produces the correct release, title, and slug because
 # plan_release/plan_title/plan_preamble only match their own `> **Field:**`
-# patterns; the Spec: line matches none of them and is silently skipped by awk.
+# patterns; the Spec: line matches none of them and is silently skipped by awk
+# (but is now separately picked up and logged by plan_frontmatter_extra()).
 
 # plan_title <file> — the text of the first `# ` H1 line.
 plan_title() {
@@ -148,6 +153,22 @@ plan_type() {
 # Stored as the plan-bug's create-message body so `plan-project.sh plan` can
 # re-emit it. Without this, regenerating the projection after import DROPS all
 # non-phase authoring content (the projector only knew phase comments).
+# plan_frontmatter_extra <file> — every `> **Field:**` blockquote line in the
+# file's frontmatter block (before the first "---"/"## " boundary) whose field
+# is NOT Release/Landed/Type, one per line, verbatim. These lines (e.g. Spec:,
+# Depends-on:) are recognized navigational content but are FILE-ONLY by design
+# (bug 94c176b part b) — plan-project.sh's render_plan() only ever emits
+# Release/Landed. The caller logs each returned line so the drop is explicit,
+# never silent.
+plan_frontmatter_extra() {
+    awk '
+        /^---[[:space:]]*$/ { exit }
+        /^## / { exit }
+        /^> \*\*(Release|Landed|Type):\*\*/ { next }
+        /^> \*\*[A-Za-z][A-Za-z ]*:\*\*/ { print }
+    ' "$1"
+}
+
 plan_preamble() {
     awk '
         /^## Phase / { exit }
@@ -264,6 +285,14 @@ import_one() {
     [[ -n "$release" ]] || release="patch"
     type="$(plan_type "$file")"
     landed="$(plan_landed "$file")"
+
+    # Bug 94c176b part b: extra frontmatter (Spec:, Depends-on:, …) is
+    # file-only by design — log the drop so it is never silent.
+    local extra_line
+    while IFS= read -r extra_line; do
+        [[ -n "$extra_line" ]] || continue
+        echo "import: WARN: '$file': dropping plan-level frontmatter line (file-only, never round-tripped): $extra_line" >&2
+    done < <(plan_frontmatter_extra "$file")
 
     if [[ "$dry" == true ]]; then
         printf 'PLAN %s\n' "$slug"

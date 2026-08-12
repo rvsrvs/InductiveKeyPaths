@@ -603,3 +603,62 @@ MD
     [[ "$labels" == *"phase/phase-1:in-progress"* ]]
     [[ "$labels" == *"phase/phase-2:not-started"* ]]
 }
+
+# =========================================================================
+# Plan-level frontmatter beyond Release/Landed/Type (bug 94c176b part b) is
+# FILE-ONLY by design — import must log the drop, never lose it silently.
+# =========================================================================
+
+@test "plan_frontmatter_extra returns Spec: and Depends-on: but not Release/Landed/Type" {
+    # shellcheck source=/dev/null
+    source "$IMPORT"
+    f="$(mktemp)"
+    cat >"$f" <<'MD'
+# Title
+
+> **Release:** patch
+> **Landed:** 1.2.3
+> **Type:** tooling
+> **Spec:** docs/specs/x.md
+> **Depends on:** _none_
+
+---
+
+## Overview
+
+Keep me.
+MD
+    extra="$(plan_frontmatter_extra "$f")"
+    rm -f "$f"
+    [[ "$extra" == *"Spec:"* ]]
+    [[ "$extra" == *"Depends on:"* ]]
+    [[ "$extra" != *"Release:"* ]]
+    [[ "$extra" != *"Landed:"* ]]
+    [[ "$extra" != *"Type:"* ]]
+}
+
+@test "import logs a WARN when dropping a plan-level Spec: frontmatter line" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+> **Spec:** docs/specs/fixture.md
+
+---
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] go
+MD
+    run "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN"* ]]
+    [[ "$output" == *"Spec:"* ]]
+    [[ "$output" == *"file-only, never round-tripped"* ]]
+}

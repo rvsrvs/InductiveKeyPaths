@@ -226,10 +226,11 @@ state_marker() {
 }
 
 # plan_preamble_body <<<json — the plan-bug's preamble content (the LAST comment
-# that is NOT a phase-node header). Import stores the authoring preamble in the
-# create-message; a later non-phase comment (appended via `git bug bug comment new`)
-# supersedes it, enabling preamble corrections without deleting and reimporting the
-# bug (git-bug's CreateOperation body is append-only in practice).
+# that is NOT a phase-node header AND NOT a postamble comment). Import stores the
+# authoring preamble in the create-message; a later non-phase, non-postamble
+# comment (appended via `git bug bug comment new`) supersedes it, enabling
+# preamble corrections without deleting and reimporting the bug (git-bug's
+# CreateOperation body is append-only in practice).
 # Empty when absent (legacy bugs with only a provenance one-liner still project it).
 plan_preamble_body() {
     local json body last_preamble
@@ -241,10 +242,36 @@ plan_preamble_body() {
         if /opt/homebrew/bin/bash "$LABELS" parse-header --node "$body" >/dev/null 2>&1; then
             continue
         fi
-        # Track the last non-phase comment; a later append supersedes the create-message.
+        # A postamble comment (bug 94c176b) has its own reader; skip here so it
+        # never gets mistaken for a superseding preamble.
+        if /opt/homebrew/bin/bash "$LABELS" is-postamble "$body" >/dev/null 2>&1; then
+            continue
+        fi
+        # Track the last non-phase, non-postamble comment; a later append
+        # supersedes the create-message.
         last_preamble="$body"
     done < <(printf '%s' "$json" | emit_bodies)
     printf '%s' "$last_preamble"
+}
+
+# plan_postamble_body <<<json — the plan-bug's postamble content (bug 94c176b
+# part a): the LAST comment whose first line is the postamble marker, with the
+# marker line itself stripped. Trailing plan content after the last phase's
+# closing '---' (e.g. '## Open Questions', '## Implementation History' appended
+# post-land by plan-log.sh) that plan-reimport.sh captures into this comment so
+# it round-trips instead of being silently dropped by the BETWEEN state.
+# Empty when absent (no postamble comment exists for this plan yet).
+plan_postamble_body() {
+    local json body rest last_postamble=""
+    json="$(cat)"
+    while IFS= read -r -d '' body; do
+        [[ -n "$body" ]] || continue
+        /opt/homebrew/bin/bash "$LABELS" is-postamble "$body" >/dev/null 2>&1 || continue
+        rest="${body#*$'\n'}"
+        [[ "$rest" == "$body" ]] && rest=""
+        last_postamble="$rest"
+    done < <(printf '%s' "$json" | emit_bodies)
+    printf '%s' "$last_postamble"
 }
 
 # sync_checklist_markers <body> <state> — rewrite every checklist bullet in
@@ -431,6 +458,16 @@ render_plan() {
         # (D6) holds — a re-render of an already-normalized body is a no-op.
         printf '%s\n\n' "$(printf '%s' "${body}" | normalize_blanks)"
     done <<<"$order"
+
+    # Postamble (bug 94c176b) — trailing authoring content after the last phase
+    # (e.g. '## Open Questions', '## Implementation History'), stored in its own
+    # marker comment so it survives reprojection instead of being dropped.
+    local postamble
+    postamble="$(printf '%s' "$json" | plan_postamble_body)"
+    if [[ -n "${postamble//[[:space:]]/}" ]]; then
+        printf -- '---\n\n'
+        printf '%s\n\n' "$(printf '%s' "$postamble" | normalize_blanks)"
+    fi
 }
 
 cmd_plan() {
@@ -519,6 +556,10 @@ render_index() {
     local -a rows=()
     local id st labels title slug landed status version tagcell link skey
     # External enumerate: own process, per-bug store lock, kind:plan only.
+    # st (enumerate's open/closed status) is read for TSV column alignment but
+    # unused here — this loop derives its own `status` (complete/in-progress)
+    # from the landed: label, not the bug's open/closed state.
+    # shellcheck disable=SC2034
     while IFS=$'\t' read -r id st labels title; do
         [[ -n "$id" ]] || continue
         slug=""

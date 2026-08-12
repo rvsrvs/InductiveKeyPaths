@@ -13,6 +13,12 @@
 #
 # Handles both plan-create template format (## Phase N — Title) and
 # plan-project.sh projection format (## Phase `phase-N` — [marker]).
+#
+# Trailing content after the last phase's closing "---" (e.g. "## Open
+# Questions", "## Implementation History") round-trips too, via its own
+# postamble comment (bug 94c176b part a). Plan-level frontmatter lines beyond
+# Release:/Landed:/Type: (e.g. Spec:, Depends-on:) do NOT round-trip — they are
+# file-only by design (bug 94c176b part b); dropping one is logged, not silent.
 # portability: any
 
 set -euo pipefail
@@ -110,7 +116,10 @@ log "plan-bug: $bug_id"
 bug_json="$(with_store_lock git bug bug show "$bug_id" --format json 2>/dev/null)"
 [[ -n "$bug_json" ]] || die "could not read plan-bug $bug_id"
 
+postamble_header="$(/opt/homebrew/bin/bash "$LABELS" postamble-header)"
+
 preamble_cid=""
+postamble_cid=""
 declare -A phase_cid # phase_cid[phase-N]  = comment id
 declare -A phase_hdr # phase_hdr[phase-N]  = stored header line (e.g. <!-- node: phase-1 --><!-- deps: ... -->)
 
@@ -121,6 +130,11 @@ while IFS=$'\t' read -r cid first_line; do
             phase_cid["$node"]="$cid"
             phase_hdr["$node"]="$first_line"
         fi
+    elif [[ "$first_line" == "$postamble_header" ]]; then
+        # Last one wins (comments are read oldest-first; a repaired postamble
+        # may have been appended more than once) — matches the preamble's
+        # "last non-phase comment supersedes" model.
+        postamble_cid="$cid"
     elif [[ -z "$preamble_cid" ]]; then
         preamble_cid="$cid"
     fi
@@ -132,6 +146,7 @@ log "preamble comment: $preamble_cid"
 for n in "${!phase_cid[@]}"; do
     log "phase $n → comment ${phase_cid[$n]}"
 done
+[[ -n "$postamble_cid" ]] && log "postamble comment: $postamble_cid"
 
 # ---------------------------------------------------------------------------
 # 3. Parse .md → preamble body + per-phase bodies
@@ -146,11 +161,22 @@ trap 'rm -rf "$tmpdir"' EXIT
 #                 or the first "## Phase N" header
 #   GLANCE      → skip until next "---" (plan-project.sh regenerates this table)
 #   PHASE       → collect into phase-N.md; "---" ends the section
-#   BETWEEN     → skip separator content until next "## Phase" header
+#   BETWEEN     → collect into postamble.md until the next "## Phase" header
+#                 (which discards it — it was inter-phase separator noise, not
+#                 real postamble); whatever remains at EOF is the plan's real
+#                 postamble (bug 94c176b part a).
+#
+# Decision (bug 94c176b part b): plan-level frontmatter blockquote lines beyond
+# Release:/Landed:/Type: (e.g. Spec:, Depends-on:) are FILE-ONLY — never stored
+# in git-bug, never re-rendered by plan-project.sh. This matches the pre-existing
+# treatment of Spec: (plan-import.sh's plan_preamble() doc comment). The drop is
+# now LOGGED (not silent) below so a reimport surfaces exactly what content will
+# not round-trip.
 
 state="FRONTMATTER"
 current_phase=""
 : >"$tmpdir/preamble.md"
+: >"$tmpdir/postamble.md"
 # pending holds a trailing "---" (and any following blank lines) in PREAMBLE state.
 # Discarded at section boundaries; flushed when regular content follows.
 # Prevents plan-project.sh from seeing a preamble that ends with "---" (which would
@@ -160,7 +186,15 @@ pending=()
 while IFS= read -r line || [[ -n "$line" ]]; do
     case "$state" in
         FRONTMATTER)
-            [[ "$line" == "---" ]] && state="PREAMBLE"
+            if [[ "$line" == "---" ]]; then
+                state="PREAMBLE"
+            elif [[ "$line" =~ ^\>\ \*\*([A-Za-z][A-Za-z\ ]*):\*\* ]]; then
+                field="${BASH_REMATCH[1]}"
+                case "$field" in
+                    Release | Landed | Type) : ;; # projector-owned; handled elsewhere
+                    *) log "WARN: dropping plan-level frontmatter line (file-only, never round-tripped): $line" ;;
+                esac
+            fi
             ;;
         PREAMBLE)
             if [[ "$line" == "## Phases at a Glance" ]]; then
@@ -199,25 +233,67 @@ while IFS= read -r line || [[ -n "$line" ]]; do
                 state="BETWEEN"
             elif [[ "$line" == "> **Depends on:"* ]]; then
                 : # plan-project.sh annotation — not stored in git-bug, skip
+            elif node="$(phase_node_from_header "$line")" && [[ -n "$node" ]]; then
+                # plan-create's authoring template puts consecutive "## Phase N"
+                # headings back-to-back with no separating "---" (only
+                # plan-project.sh's own projection format inserts one). Without
+                # this branch, PHASE never leaves state until a "---" appears, so
+                # it silently swallows every following phase's body (and, once
+                # postamble capture existed, any trailing postamble too) into the
+                # FIRST phase's comment. Transition straight to the next phase.
+                state="PHASE"
+                current_phase="$node"
+                : >"$tmpdir/${current_phase}.md"
+            elif [[ "$line" == "## "* ]]; then
+                # Any other top-level "## " heading ends the phase body (bug
+                # 94c176b): real phase bodies only ever use "### " subheadings
+                # (Checklist, Notes, …); a bare "## " that is not a phase
+                # header is postamble content (e.g. "## Open Questions", "##
+                # Implementation History") appended by hand or by
+                # plan-log.sh with no separating "---". Route it to BETWEEN so
+                # it lands in postamble.md instead of the current phase.
+                state="BETWEEN"
+                printf '%s\n' "$line" >>"$tmpdir/postamble.md"
             else
                 printf '%s\n' "$line" >>"$tmpdir/${current_phase}.md"
             fi
             ;;
         BETWEEN)
             if node="$(phase_node_from_header "$line")" && [[ -n "$node" ]]; then
+                # Another phase follows. Usually the buffer is just inter-phase
+                # separator noise (blank lines) — discard it. The rare exception
+                # (a "## " section physically placed BETWEEN two phase headings,
+                # e.g. a changelog entry) is real content this parser does not
+                # attribute anywhere; log it so the drop is not silent instead of
+                # quietly losing it.
+                if [[ -n "$(tr -d '[:space:]' <"$tmpdir/postamble.md")" ]]; then
+                    log "WARN: dropping content found BETWEEN two phase headings (not trailing postamble, not stored in git-bug): $(head -n1 "$tmpdir/postamble.md")"
+                fi
+                : >"$tmpdir/postamble.md"
                 state="PHASE"
                 current_phase="$node"
                 : >"$tmpdir/${current_phase}.md"
+            else
+                printf '%s\n' "$line" >>"$tmpdir/postamble.md"
             fi
             ;;
     esac
 done <"$plan_file"
 
-# Normalize each extracted section (deterministic; matches plan-project.sh output)
+# Normalize each extracted section (deterministic; matches plan-project.sh output).
+# A genuinely empty section must STAY empty: `printf '%s\n' ""` writes a lone
+# newline byte, which flips every later `[[ -s "$f" ]]` non-empty check to true
+# for a section that never had any content (surfaced by bug 94c176b's postamble
+# file, which is legitimately empty on every plan with no trailing section, but
+# applies equally to an empty preamble).
 for f in "$tmpdir"/*.md; do
     [[ -f "$f" ]] || continue
     normalized="$(normalize_blanks <"$f")"
-    printf '%s\n' "$normalized" >"$f"
+    if [[ -n "$normalized" ]]; then
+        printf '%s\n' "$normalized" >"$f"
+    else
+        : >"$f"
+    fi
 done
 
 # ---------------------------------------------------------------------------
@@ -276,7 +352,40 @@ for phase_file in "$tmpdir"/phase-*.md; do
 done
 
 # ---------------------------------------------------------------------------
-# 6. Write canonical projection (verifies round-trip)
+# 6. Update or add the postamble comment (bug 94c176b part a)
+# ---------------------------------------------------------------------------
+if [[ -s "$tmpdir/postamble.md" ]]; then
+    combined="$tmpdir/combined-postamble.md"
+    {
+        printf '%s\n\n' "$postamble_header"
+        cat "$tmpdir/postamble.md"
+    } >"$combined"
+    if [[ -n "$postamble_cid" ]]; then
+        if $dry_run; then
+            log "[dry-run] update postamble comment $postamble_cid ($(wc -c <"$tmpdir/postamble.md") bytes body)"
+        else
+            log "updating postamble comment $postamble_cid"
+            with_store_lock git bug bug comment edit "$postamble_cid" \
+                --non-interactive -m "$(cat "$combined")"
+        fi
+    else
+        if $dry_run; then
+            log "[dry-run] add new postamble comment"
+        else
+            log "adding new postamble comment"
+            with_store_lock git bug bug comment new "$bug_id" -m "$(cat "$combined")"
+        fi
+    fi
+elif [[ -n "$postamble_cid" ]]; then
+    # Postamble section removed from the .md. git-bug comments are CRDT
+    # append-only (no delete) — leave the stale comment in place but say so
+    # loudly; a future reprojection will keep re-emitting it until it is
+    # edited by hand.
+    log "WARN: postamble section removed from $plan_file but comment $postamble_cid still exists in git-bug (comments cannot be deleted; edit it by hand if the removal was intentional)"
+fi
+
+# ---------------------------------------------------------------------------
+# 7. Write canonical projection (verifies round-trip)
 # ---------------------------------------------------------------------------
 if ! $no_project; then
     if $dry_run; then
