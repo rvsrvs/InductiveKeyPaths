@@ -203,20 +203,25 @@ public struct GADTMacro: PeerMacro {
         // this path (`emitDiagnostics: false`) so no `@BorrowedWitness`-domain message leaks; the
         // async/inout/mustBeProtocol coverage the bug tracks stays on the `@BorrowedWitness` macro
         // itself (see BorrowedWitnessExpansionTests, extended in this phase to close b9ca46b).
-        let genCtx = BorrowedWitnessMacro.GenerationContext(
-            from: inductionDecl, emitDiagnostics: false, context: nil, node: nil
-        )
+        return Self.borrowedPeers(generation: generation, inductionSource: inductionSource, inductionDecl: inductionDecl)
+    }
 
+    private static func borrowedPeers(
+        generation: GADTGeneration,
+        inductionSource: String,
+        inductionDecl: ProtocolDeclSyntax
+    ) -> [DeclSyntax] {
         let assembly = GADTWitnessAssembly(
             namespace: generation.namespace,
             access: generation.access,
             familyAssoc: generation.familyAssoc,
-            context: genCtx
+            context: BorrowedWitnessMacro.GenerationContext(
+                from: inductionDecl, emitDiagnostics: false, context: nil, node: nil
+            )
         )
         let inheritedClause = generation.domainProtocol.isEmpty
             ? "InductiveElement"
             : "\(generation.domainProtocol), InductiveElement"
-
         var decls: [String] = [
             assembly.augmentInduction(inductionSource, inheritedClause: inheritedClause),
             generation.matchEnum,

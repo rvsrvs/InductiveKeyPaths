@@ -6,6 +6,10 @@
 
 **CRITICAL:** Methods longer than 20 lines constitute a violation and MUST be refactored.
 
+A native SwiftLint backstop now exists at `function_body_length` warning 20 / error 25. Stock
+SwiftLint counts total body lines (not §2.2's executable-only definition), so the 25-line
+error is coarser than the written rule but catches the same class of violation in practice.
+
 ❌ **PROHIBITED:**
 
 ```swift

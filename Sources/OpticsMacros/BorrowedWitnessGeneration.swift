@@ -30,21 +30,7 @@ extension BorrowedWitnessMacro.GenerationContext {
     // MARK: BorrowedP
 
     func makeBorrowedDecl() -> String {
-        var lines: [String] = []
-        for p in requirements.properties {
-            lines.append("    \(access)var \(p.name): \(p.returnType) { _vtable.\(p.name)(_ptr) }")
-        }
-        for f in requirements.functions {
-            lines.append("    \(access)\(f.forwardingMethodDecl)")
-        }
-        for s in requirements.subscripts {
-            let paramDecls = s.params.map(\.forwardingParamDecl).joined(separator: ", ")
-            let extra = s.params.isEmpty ? "" : ", " + s.params.map(\.internalName).joined(separator: ", ")
-            lines.append(
-                "    \(access)subscript(\(paramDecls)) -> \(s.returnType) { _vtable.\(s.slotName)(_ptr\(extra)) }"
-            )
-        }
-        let members = lines.isEmpty ? "" : "\n" + lines.joined(separator: "\n") + "\n"
+        let members = borrowedMemberLines.isEmpty ? "" : "\n" + borrowedMemberLines.joined(separator: "\n") + "\n"
         return """
         \(access)struct Borrowed\(protoName)\(genericParamDecls): ~Copyable, ~Escapable\(structWhereSuffix) {
             private let _ptr: UnsafeRawPointer
@@ -59,20 +45,28 @@ extension BorrowedWitnessMacro.GenerationContext {
         """
     }
 
+    private var borrowedMemberLines: [String] {
+        var lines: [String] = []
+        for p in requirements.properties {
+            lines.append("    \(access)var \(p.name): \(p.returnType) { _vtable.\(p.name)(_ptr) }")
+        }
+        for f in requirements.functions {
+            lines.append("    \(access)\(f.forwardingMethodDecl)")
+        }
+        for s in requirements.subscripts {
+            let paramDecls = s.params.map(\.forwardingParamDecl).joined(separator: ", ")
+            let extra = s.params.isEmpty ? "" : ", " + s.params.map(\.internalName).joined(separator: ", ")
+            lines.append(
+                "    \(access)subscript(\(paramDecls)) -> \(s.returnType) { _vtable.\(s.slotName)(_ptr\(extra)) }"
+            )
+        }
+        return lines
+    }
+
     // MARK: withBorrowedWitness extension
 
     func makeWithBorrowedWitnessExtension() -> String {
-        var vtableEntries: [String] = []
-        for p in requirements.properties {
-            vtableEntries.append("            \(p.name): { UnsafePointer<Self>(OpaquePointer($0)).pointee.\(p.name) }")
-        }
-        for f in requirements.functions {
-            vtableEntries.append("            \(f.name): \(f.vtableClosureBody)")
-        }
-        for s in requirements.subscripts {
-            vtableEntries.append("            \(s.slotName): \(s.getterClosureBody)")
-        }
-        let vtableInit = vtableEntries.joined(separator: ",\n")
+        let vtableInit = immutableVTableEntries.joined(separator: ",\n")
         return """
         extension \(protoName) {
             \(access)func withBorrowedWitness<R>(_ body: (borrowing Borrowed\(protoName)\(genericParamUsage)) -> R) -> R {
@@ -89,6 +83,20 @@ extension BorrowedWitnessMacro.GenerationContext {
             }
         }
         """
+    }
+
+    private var immutableVTableEntries: [String] {
+        var vtableEntries: [String] = []
+        for p in requirements.properties {
+            vtableEntries.append("            \(p.name): { UnsafePointer<Self>(OpaquePointer($0)).pointee.\(p.name) }")
+        }
+        for f in requirements.functions {
+            vtableEntries.append("            \(f.name): \(f.vtableClosureBody)")
+        }
+        for s in requirements.subscripts {
+            vtableEntries.append("            \(s.slotName): \(s.getterClosureBody)")
+        }
+        return vtableEntries
     }
 
     // MARK: Mutable VTable
@@ -113,6 +121,24 @@ extension BorrowedWitnessMacro.GenerationContext {
     // MARK: MutableBorrowedP
 
     func makeMutableBorrowedDecl() -> String {
+        let members = mutableBorrowedMemberLines.isEmpty
+            ? ""
+            : "\n" + mutableBorrowedMemberLines.joined(separator: "\n") + "\n"
+        return """
+        \(access)struct MutableBorrowed\(protoName)\(genericParamDecls): ~Copyable, ~Escapable\(structWhereSuffix) {
+            private let _ptr: UnsafeMutableRawPointer
+            private let _vtable: \(protoName)MutableVTable\(genericParamUsage)
+
+            @_lifetime(borrow _ptr)
+            \(access)init(_ptr: UnsafeMutableRawPointer, _vtable: \(protoName)MutableVTable\(genericParamUsage)) {
+                self._ptr = _ptr
+                self._vtable = _vtable
+            }
+        \(members)}
+        """
+    }
+
+    private var mutableBorrowedMemberLines: [String] {
         var lines: [String] = []
         for p in requirements.mutableProperties {
             // `nonmutating set`: the setter mutates through the `let` `_ptr`, not the witness's own
@@ -135,38 +161,13 @@ extension BorrowedWitnessMacro.GenerationContext {
                 }
             """)
         }
-        let members = lines.isEmpty ? "" : "\n" + lines.joined(separator: "\n") + "\n"
-        return """
-        \(access)struct MutableBorrowed\(protoName)\(genericParamDecls): ~Copyable, ~Escapable\(structWhereSuffix) {
-            private let _ptr: UnsafeMutableRawPointer
-            private let _vtable: \(protoName)MutableVTable\(genericParamUsage)
-
-            @_lifetime(borrow _ptr)
-            \(access)init(_ptr: UnsafeMutableRawPointer, _vtable: \(protoName)MutableVTable\(genericParamUsage)) {
-                self._ptr = _ptr
-                self._vtable = _vtable
-            }
-        \(members)}
-        """
+        return lines
     }
 
     // MARK: withMutableBorrowedWitness extension
 
     func makeWithMutableBorrowedWitnessExtension() -> String {
-        var vtableEntries: [String] = []
-        for p in requirements.mutableProperties {
-            vtableEntries.append(
-                "            get\(cap(p.name)): { UnsafeMutablePointer<Self>(OpaquePointer($0)).pointee.\(p.name) }"
-            )
-            vtableEntries.append(
-                "            set\(cap(p.name)): { UnsafeMutablePointer<Self>(OpaquePointer($0)).pointee.\(p.name) = $1 }"
-            )
-        }
-        for s in requirements.mutableSubscripts {
-            vtableEntries.append("            \(s.slotName)_get: \(s.mutableGetterClosureBody)")
-            vtableEntries.append("            \(s.slotName)_set: \(s.mutableSetterClosureBody)")
-        }
-        let vtableInit = vtableEntries.joined(separator: ",\n")
+        let vtableInit = mutableVTableEntries.joined(separator: ",\n")
         return """
         extension \(protoName) {
             \(access)mutating func withMutableBorrowedWitness<R>(_ body: (borrowing MutableBorrowed\(protoName)\(
@@ -185,5 +186,22 @@ extension BorrowedWitnessMacro.GenerationContext {
             }
         }
         """
+    }
+
+    private var mutableVTableEntries: [String] {
+        var vtableEntries: [String] = []
+        for p in requirements.mutableProperties {
+            vtableEntries.append(
+                "            get\(cap(p.name)): { UnsafeMutablePointer<Self>(OpaquePointer($0)).pointee.\(p.name) }"
+            )
+            vtableEntries.append(
+                "            set\(cap(p.name)): { UnsafeMutablePointer<Self>(OpaquePointer($0)).pointee.\(p.name) = $1 }"
+            )
+        }
+        for s in requirements.mutableSubscripts {
+            vtableEntries.append("            \(s.slotName)_get: \(s.mutableGetterClosureBody)")
+            vtableEntries.append("            \(s.slotName)_set: \(s.mutableSetterClosureBody)")
+        }
+        return vtableEntries
     }
 }

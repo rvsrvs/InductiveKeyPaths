@@ -56,8 +56,10 @@ constructs are hard errors — flag and fix immediately.
 **Mechanical lint:** many Swift / Evolution prohibitions are also enforced by Homebrew
 SwiftLint via root `.swiftlint.yml` and `Tests/.swiftlint.yml` (P1 YAML subset — see
 `docs/specs/2026-07-30-swiftlint-enforcement-of-swift-coding-standards.md` § P1 enforcement
-table). Treat a clean `swiftlint` as necessary but not sufficient: structural standards remain
-review-only until native rules (design P2) land.
+table). Treat a clean `swiftlint` as necessary but not sufficient: §2.1 method length and the
+file-split heuristic now have a native coarse-net backstop (`function_body_length` 20/25,
+`file_length` 400/600). The precise executable-line count (§2.2) and §2.3/§2.4 remain
+review-only until native SwiftProjectRules land.
 
 ---
 

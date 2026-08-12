@@ -75,29 +75,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.i)"
         } expansion: {
-            """
-            {
-                struct _H0 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<PrimalAncestor, _> = \\PrimalAncestor.ancestor
-                }
-                struct _H1 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \\_H0.Value.greatGrandParent
-                }
-                struct _H2 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H1.Value, _> = \\_H1.Value.grandParent
-                }
-                struct _H3 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H2.Value, _> = \\_H2.Value.parent1
-                }
-                struct _H4 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H3.Value, _> = \\_H3.Value.base1
-                }
-                struct _H5 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H4.Value, _> = \\_H4.Value.i
-                }
-                return InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.branch(_H1.self, tail: InductiveKeyPath.branch(_H2.self, tail: InductiveKeyPath.branch(_H3.self, tail: InductiveKeyPath.branch(_H4.self, tail: InductiveKeyPath.leaf(_H5.self))))))
-            }()
-            """
+            MacroExpansionFixtures.sixComponentExpansion
         }
     }
 
@@ -108,32 +86,7 @@ struct InductiveMacroExpansionTests {
         assertMacro {
             "#inductive(\\PrimalAncestor.ancestor.greatGrandParent.grandParent.parent1.base1.s.dummy)"
         } expansion: {
-            """
-            {
-                struct _H0 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<PrimalAncestor, _> = \\PrimalAncestor.ancestor
-                }
-                struct _H1 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \\_H0.Value.greatGrandParent
-                }
-                struct _H2 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H1.Value, _> = \\_H1.Value.grandParent
-                }
-                struct _H3 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H2.Value, _> = \\_H2.Value.parent1
-                }
-                struct _H4 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H3.Value, _> = \\_H3.Value.base1
-                }
-                struct _H5 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H4.Value, _> = \\_H4.Value.s
-                }
-                struct _H6 : DependentHop, @unchecked Sendable {
-                    nonisolated(unsafe) static let value: KeyPath<_H5.Value, _> = \\_H5.Value.dummy
-                }
-                return InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.branch(_H1.self, tail: InductiveKeyPath.branch(_H2.self, tail: InductiveKeyPath.branch(_H3.self, tail: InductiveKeyPath.branch(_H4.self, tail: InductiveKeyPath.branch(_H5.self, tail: InductiveKeyPath.leaf(_H6.self)))))))
-            }()
-            """
+            MacroExpansionFixtures.sevenComponentExpansion
         }
     }
 
@@ -319,4 +272,57 @@ struct RecordingUtilitiesRecordModeTests {
             setenv(key, previous, 1)
         }
     }
+}
+
+private enum MacroExpansionFixtures {
+    static let sixComponentExpansion = """
+    {
+        struct _H0 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<PrimalAncestor, _> = \\PrimalAncestor.ancestor
+        }
+        struct _H1 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \\_H0.Value.greatGrandParent
+        }
+        struct _H2 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H1.Value, _> = \\_H1.Value.grandParent
+        }
+        struct _H3 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H2.Value, _> = \\_H2.Value.parent1
+        }
+        struct _H4 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H3.Value, _> = \\_H3.Value.base1
+        }
+        struct _H5 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H4.Value, _> = \\_H4.Value.i
+        }
+        return InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.branch(_H1.self, tail: InductiveKeyPath.branch(_H2.self, tail: InductiveKeyPath.branch(_H3.self, tail: InductiveKeyPath.branch(_H4.self, tail: InductiveKeyPath.leaf(_H5.self))))))
+    }()
+    """
+
+    static let sevenComponentExpansion = """
+    {
+        struct _H0 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<PrimalAncestor, _> = \\PrimalAncestor.ancestor
+        }
+        struct _H1 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \\_H0.Value.greatGrandParent
+        }
+        struct _H2 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H1.Value, _> = \\_H1.Value.grandParent
+        }
+        struct _H3 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H2.Value, _> = \\_H2.Value.parent1
+        }
+        struct _H4 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H3.Value, _> = \\_H3.Value.base1
+        }
+        struct _H5 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H4.Value, _> = \\_H4.Value.s
+        }
+        struct _H6 : DependentHop, @unchecked Sendable {
+            nonisolated(unsafe) static let value: KeyPath<_H5.Value, _> = \\_H5.Value.dummy
+        }
+        return InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.branch(_H1.self, tail: InductiveKeyPath.branch(_H2.self, tail: InductiveKeyPath.branch(_H3.self, tail: InductiveKeyPath.branch(_H4.self, tail: InductiveKeyPath.branch(_H5.self, tail: InductiveKeyPath.leaf(_H6.self)))))))
+    }()
+    """
 }

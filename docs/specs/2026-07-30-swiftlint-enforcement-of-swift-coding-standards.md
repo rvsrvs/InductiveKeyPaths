@@ -152,7 +152,7 @@ the underlying constructs:
 
 | Standard | Grade | Recommendation |
 |---|---|---|
-| **§2.1 Method length ≤ 20 executable lines** | **F3** (partial F1) | Stock `function_body_length` is **disabled** and counts **all** lines, not “executable only.” Re-enable with a low threshold only as a coarse net; a custom rule that skips blanks/comments/braces matches the written standard. Treat initializers and computed properties consistently. |
+| **§2.1 Method length ≤ 20 executable lines** | **F3** (partial F1) | Coarse net **landed** via plan `2026-08-12-bash-and-swift-size-limit-enforcement`: stock `function_body_length` warning 20 / error 25. Stock still counts all body lines, not executable-only; the precise F3 `SwiftProjectRules` executable-line rule remains future work. Treat initializers and computed properties consistently. |
 | **§2.3 No-parameter functions → computed properties** | **F3** | High value. Visitor: `FunctionDeclSyntax` with empty parameter clause, not an operator, not a protocol requirement that must stay a method, not `@main`, not `static func main`, careful with `async`/`throws` (properties can be `async throws` in modern Swift — policy must state allowed shapes). Correctable is possible but risky; start as error without autocorrect. |
 | **§2.4 Top-level functions prohibited** | **F3** | Detect `FunctionDeclSyntax` at file/code-item root. Exempt `@main`, test helpers if any live outside suites (prefer none), and operator declarations if top-level. Strong fit for native rule. |
 | Recursive decomposition guidance | **F5** | Pedagogical; length rule is the mechanical proxy. |
@@ -594,14 +594,15 @@ paths only — D7 excludes all Example / ExampleModels trees from SwiftLint.
 | `AnyHashable` / `AnySequence` / `AnyCollection` / `AnyIterator` | lint (error) | `no_type_erasers` | Phase 3 / embedded |
 | `.tab` in macro/syntax sources | lint (error) | `no_static_syntax_tab` | Phase 3; path-limited |
 | `import XCTest`, `XCTAssert*` | lint (error) | Tests: `no_xctest_import`, `no_xctassert` | Phase 4 |
-| Method body length | lint (warn 40 / err 60) | stock `function_body_length` | Phase 5 / **D4**: stock line count ≠ §2.1 executable lines; Tests inherit root (200/300 override removed) |
+| Method body length | lint (warn 20 / err 25) | stock `function_body_length` | Plan `2026-08-12-bash-and-swift-size-limit-enforcement`: coarse net landed; stock line count ≠ §2.1 executable lines |
 | Test file length | lint (warn 400 / err 500) | Tests `file_length` | Phase 6 |
 | Example / ExampleModels demos | **excluded** | D7 path excludes | Not production lint law |
 | `legacy_objc_type`, `private_swiftui_state` | off | — | D3 deferred |
 | Native SwiftSyntax rules / plugin / analyzer | review / deferred | — | Design P2–P4 |
 
-**Still review-only (not claimed by P1):** executable-line body length (§2.1), untyped
-throws, existential `any`, organization shape rules, and all F3 native-rule targets.
+**Still review-only (not claimed by the coarse net):** precise executable-line body
+length (§2.2), §2.3/§2.4, untyped throws, existential `any`, organization shape rules,
+and remaining F3 native-rule targets.
 
 ---
 

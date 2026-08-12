@@ -50,6 +50,18 @@ public struct FunctionParam {
             "_ \(internalName): \(type)"
         }
     }
+
+    init(syntax p: FunctionParameterSyntax) {
+        let first = p.firstName.text
+        self.externalLabel = first == "_" ? nil : first
+        self.internalName = p.secondName?.text ?? first
+        self.type = p.type.trimmedDescription
+    }
+
+    static func subscriptLabelSuffix(_ p: FunctionParameterSyntax) -> String {
+        let first = p.firstName.text
+        return first == "_" ? (p.secondName?.text ?? "index") : first
+    }
 }
 
 // MARK: - FunctionRequirement

@@ -50,35 +50,47 @@ public struct KeyPathLiteralParsingPass: GADTPass {
     public init() {}
 
     public func run(_ input: borrowing KeyPathLiteralParsingInput) throws(GADTPassError) -> KeyPathLiteralParsingOutput {
-        let pass = "KeyPathLiteralParsingPass"
+        let kpExpr = try Self.keyPathExpr(from: input)
+        return try KeyPathLiteralParsingOutput(
+            rootType: Self.rootType(in: kpExpr),
+            components: Self.components(in: kpExpr)
+        )
+    }
+
+    private static let passName = "KeyPathLiteralParsingPass"
+
+    private static func keyPathExpr(
+        from input: borrowing KeyPathLiteralParsingInput
+    ) throws(GADTPassError) -> KeyPathExprSyntax {
         guard input.node.arguments.count == 1,
               let kpExpr = input.node.arguments.first?.expression.as(KeyPathExprSyntax.self) else
         {
-            throw GADTPassError.missingArgument(pass: pass, argument: "key-path literal")
+            throw GADTPassError.missingArgument(pass: passName, argument: "key-path literal")
         }
+        return kpExpr
+    }
 
+    private static func rootType(in kpExpr: KeyPathExprSyntax) throws(GADTPassError) -> String {
         guard let rootSyntax = kpExpr.root else {
-            throw GADTPassError.unexpectedShape(
-                pass: pass,
-                detail: "explicit root type required"
-            )
+            throw GADTPassError.unexpectedShape(pass: passName, detail: "explicit root type required")
         }
-        let rootType = rootSyntax.trimmedDescription
+        return rootSyntax.trimmedDescription
+    }
 
-        var components: [String] = []
+    private static func components(in kpExpr: KeyPathExprSyntax) throws(GADTPassError) -> [String] {
+        var names: [String] = []
         for comp in kpExpr.components {
             guard let prop = comp.component.as(KeyPathPropertyComponentSyntax.self) else {
                 throw GADTPassError.unexpectedShape(
-                    pass: pass,
+                    pass: passName,
                     detail: "unsupported component '\(comp.component.trimmedDescription)'"
                 )
             }
-            components.append(prop.declName.baseName.text)
+            names.append(prop.declName.baseName.text)
         }
-        guard !components.isEmpty else {
-            throw GADTPassError.missingArgument(pass: pass, argument: "key-path literal")
+        guard !names.isEmpty else {
+            throw GADTPassError.missingArgument(pass: passName, argument: "key-path literal")
         }
-
-        return KeyPathLiteralParsingOutput(rootType: rootType, components: components)
+        return names
     }
 }

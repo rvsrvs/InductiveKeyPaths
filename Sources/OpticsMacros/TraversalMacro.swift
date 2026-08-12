@@ -82,42 +82,56 @@ public struct TraversalMacro: PeerMacro {
         in context: some MacroExpansionContext
     ) -> [DeclSyntax] {
         // T1 — validate attachment to a variable declaration
-        guard let varDecl = declaration.as(VariableDeclSyntax.self) else {
-            context.diagnose(Diagnostic(node: node, message: TraversalAttachedDiagnostic.requiresStructAttachment))
+        guard let parsed = TraversalPeerBinding(declaration: declaration, context: context) else {
+            diagnosePeerFailure(declaration: declaration, node: node, context: context)
             return []
         }
-
-        // T2 — extract the single binding with its property name.
-        // Exotic binding patterns (tuple patterns, wildcards) are unreachable for a stored
-        // @Traversal var property; requiresStructAttachment is an acceptable fallback message.
-        guard
-            let binding = varDecl.bindings.first,
-            let pattern = binding.pattern.as(IdentifierPatternSyntax.self) else
-        {
-            context.diagnose(Diagnostic(node: node, message: TraversalAttachedDiagnostic.requiresStructAttachment))
-            return []
-        }
-        let propertyName = pattern.identifier.text
-
-        // T3 — validate the property type is [Element] or Array<Element>
-        guard let typeAnnotation = binding.typeAnnotation,
-              typeAnnotation.type.arrayElementTypeName != nil else
-        {
-            context.diagnose(Diagnostic(node: node, message: TraversalAttachedDiagnostic.requiresArrayType))
-            return []
-        }
-
-        // T4 — resolve the enclosing struct name via lexical context
-        guard let enclosing = context.lexicalContext.compactMap({ $0.as(StructDeclSyntax.self) }).first else {
-            context.diagnose(Diagnostic(node: node, message: TraversalAttachedDiagnostic.missingEnclosingType))
-            return []
-        }
-        let rootTypeName = enclosing.name.text
+        let propertyName = parsed.propertyName
+        let rootTypeName = parsed.rootTypeName
 
         // T5 / T6 — emit hop token + DependentTypes path struct
         let hopDecl = EnumDeclSyntax(traversalHop: propertyName)
         let pathStruct = StructDeclSyntax(traversalPath: propertyName, rootTypeName: rootTypeName)
         return [DeclSyntax(hopDecl), DeclSyntax(pathStruct)]
+    }
+
+    private static func diagnosePeerFailure(
+        declaration: some DeclSyntaxProtocol,
+        node: AttributeSyntax,
+        context: some MacroExpansionContext
+    ) {
+        if let varDecl = declaration.as(VariableDeclSyntax.self),
+           let binding = varDecl.bindings.first,
+           binding.pattern.is(IdentifierPatternSyntax.self)
+        {
+            if binding.typeAnnotation?.type.arrayElementTypeName == nil {
+                context.diagnose(Diagnostic(node: node, message: TraversalAttachedDiagnostic.requiresArrayType))
+                return
+            }
+            if context.lexicalContext.compactMap({ $0.as(StructDeclSyntax.self) }).first == nil {
+                context.diagnose(Diagnostic(node: node, message: TraversalAttachedDiagnostic.missingEnclosingType))
+                return
+            }
+        }
+        context.diagnose(Diagnostic(node: node, message: TraversalAttachedDiagnostic.requiresStructAttachment))
+    }
+}
+
+private struct TraversalPeerBinding {
+    let propertyName: String
+    let rootTypeName: String
+
+    init?(declaration: some DeclSyntaxProtocol, context: some MacroExpansionContext) {
+        guard let varDecl = declaration.as(VariableDeclSyntax.self),
+              let binding = varDecl.bindings.first,
+              let pattern = binding.pattern.as(IdentifierPatternSyntax.self),
+              binding.typeAnnotation?.type.arrayElementTypeName != nil,
+              let enclosing = context.lexicalContext.compactMap({ $0.as(StructDeclSyntax.self) }).first else
+        {
+            return nil
+        }
+        self.propertyName = pattern.identifier.text
+        self.rootTypeName = enclosing.name.text
     }
 }
 
@@ -139,23 +153,8 @@ extension EnumDeclSyntax {
 extension StructDeclSyntax {
     /// `public struct {PropertyName}Path: DependentTypes { public static let value = … }`
     init(traversalPath propertyName: String, rootTypeName: String) {
-        let keyPathExpr = ExprSyntax(absoluteKeyPath: rootTypeName, component: propertyName)
-        let leafExpr = ExprSyntax(inductiveTraversalLeaf: keyPathExpr)
-        let valueDecl = VariableDeclSyntax(
-            modifiers: DeclModifierListSyntax([
-                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
-                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
-            ]),
-            bindingSpecifier: .keyword(.let, trailingTrivia: .space),
-            bindings: PatternBindingListSyntax([
-                PatternBindingSyntax(
-                    pattern: IdentifierPatternSyntax(identifier: .identifier("value")),
-                    initializer: InitializerClauseSyntax(
-                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                        value: leafExpr
-                    )
-                ),
-            ])
+        let leafExpr = ExprSyntax(
+            inductiveTraversalLeaf: ExprSyntax(absoluteKeyPath: rootTypeName, component: propertyName)
         )
         self = StructDeclSyntax(
             modifiers: DeclModifierListSyntax([DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space))]),
@@ -167,8 +166,29 @@ extension StructDeclSyntax {
                 ])
             ),
             memberBlock: MemberBlockSyntax(members: MemberBlockItemListSyntax([
-                MemberBlockItemSyntax(decl: DeclSyntax(valueDecl)),
+                MemberBlockItemSyntax(decl: DeclSyntax(VariableDeclSyntax(publicStaticValue: leafExpr))),
             ]))
+        )
+    }
+}
+
+private extension VariableDeclSyntax {
+    init(publicStaticValue value: ExprSyntax) {
+        self.init(
+            modifiers: DeclModifierListSyntax([
+                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
+                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
+            ]),
+            bindingSpecifier: .keyword(.let, trailingTrivia: .space),
+            bindings: PatternBindingListSyntax([
+                PatternBindingSyntax(
+                    pattern: IdentifierPatternSyntax(identifier: .identifier("value")),
+                    initializer: InitializerClauseSyntax(
+                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
+                        value: value
+                    )
+                ),
+            ])
         )
     }
 }
@@ -184,60 +204,16 @@ public struct InductiveTraversalMacro: ExpressionMacro {
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext
     ) -> ExprSyntax {
-        let placeholder = ExprSyntax.fatalErrorPlaceholder
-
-        // I1 — key-path literal parsing (shared with #inductive / #inductiveWritable)
-        let parsePass = KeyPathLiteralParsingPass()
-        let parseInput = KeyPathLiteralParsingInput(node: node)
-        let parseOutput: KeyPathLiteralParsingOutput
-        do {
-            parseOutput = try parsePass.run(parseInput)
-        } catch {
-            switch error {
-                case .missingArgument:
-                    context.diagnose(
-                        Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral)
-                    )
-                case let .unexpectedShape(_, detail) where detail.contains("explicit root type"):
-                    context.diagnose(
-                        Diagnostic(
-                            node: node,
-                            message: InductiveDiagnostic.requiresExplicitRootType,
-                            highlights: []
-                        )
-                    )
-                case let .unexpectedShape(_, detail):
-                    let raw = detail.hasPrefix("unsupported component '")
-                        ? String(detail.dropFirst("unsupported component '".count).dropLast())
-                        : detail
-                    context.diagnose(
-                        Diagnostic(node: node, message: InductiveDiagnostic.unsupportedComponent(raw))
-                    )
-                case .wrongAttachmentKind:
-                    // KeyPathLiteralParsingPass never throws wrongAttachmentKind for
-                    // freestanding macros — this arm is unreachable but required for exhaustiveness.
-                    context.diagnose(
-                        Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral)
-                    )
-            }
-            return placeholder
+        guard let parsed = InductiveMacro.parse(node: node, context: context) else {
+            return ExprSyntax.fatalErrorPlaceholder
         }
-
-        // I2 — InductiveTraversal.Leaf constructor (single-hop; root is the key-path root,
-        // value is the element type of the [Value] array — inferred by the compiler).
-        // The key path \Root.property is emitted directly as the `step:` argument.
-        let components = parseOutput.components
-        guard components.count == 1 else {
-            context.diagnose(
-                Diagnostic(node: node, message: InductiveTraversalMacroDiagnostic.requiresSingleHop)
-            )
-            return placeholder
+        guard parsed.components.count == 1 else {
+            context.diagnose(Diagnostic(node: node, message: InductiveTraversalMacroDiagnostic.requiresSingleHop))
+            return ExprSyntax.fatalErrorPlaceholder
         }
-
-        let rootType = parseOutput.rootType
-        let component = components[0]
-        let keyPathExpr = ExprSyntax(absoluteKeyPath: rootType, component: component)
-        return ExprSyntax(inductiveTraversalLeaf: keyPathExpr)
+        return ExprSyntax(
+            inductiveTraversalLeaf: ExprSyntax(absoluteKeyPath: parsed.rootType, component: parsed.components[0])
+        )
     }
 }
 

@@ -83,39 +83,30 @@ struct InductiveMacroRuntimeTests {
 
     @Test
     func sixComponents_directConstruction_sameKeyPath() {
-        let a = InductiveKeyPath.Branch(
-            step: \PrimalAncestor.ancestor, hopID: PathHopID(PrimalAncestor.AncestorHop.self),
-            tail: InductiveKeyPath.Branch(
-                step: \Ancestor.greatGrandParent, hopID: PathHopID(Ancestor.GreatGrandParentHop.self),
-                tail: InductiveKeyPath.Branch(
-                    step: \GreatGrandParent.grandParent, hopID: PathHopID(GreatGrandParent.GrandParentHop.self),
-                    tail: InductiveKeyPath.Branch(
-                        step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
-                        tail: InductiveKeyPath.Branch(
-                            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
-                            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
-                        )
-                    )
-                )
-            )
+        #expect(AlgebraDeepPath.make() == AlgebraDeepPath.make())
+    }
+}
+
+private enum AlgebraDeepPath {
+    static func make() -> KeyPath<PrimalAncestor, Int> {
+        let leaf = InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
+        let parent1 = InductiveKeyPath.Branch(
+            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self), tail: leaf
         )
-        let b = InductiveKeyPath.Branch(
-            step: \PrimalAncestor.ancestor, hopID: PathHopID(PrimalAncestor.AncestorHop.self),
-            tail: InductiveKeyPath.Branch(
-                step: \Ancestor.greatGrandParent, hopID: PathHopID(Ancestor.GreatGrandParentHop.self),
-                tail: InductiveKeyPath.Branch(
-                    step: \GreatGrandParent.grandParent, hopID: PathHopID(GreatGrandParent.GrandParentHop.self),
-                    tail: InductiveKeyPath.Branch(
-                        step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self),
-                        tail: InductiveKeyPath.Branch(
-                            step: \Parent1.base1, hopID: PathHopID(Parent1.Base1Hop.self),
-                            tail: InductiveKeyPath.Leaf(step: \Base1.i, hopID: PathHopID(Base1.IHop.self))
-                        )
-                    )
-                )
-            )
+        let grandParent = InductiveKeyPath.Branch(
+            step: \GrandParent.parent1, hopID: PathHopID(GrandParent.Parent1Hop.self), tail: parent1
         )
-        #expect(a.keyPath == b.keyPath)
+        let great = InductiveKeyPath.Branch(
+            step: \GreatGrandParent.grandParent,
+            hopID: PathHopID(GreatGrandParent.GrandParentHop.self),
+            tail: grandParent
+        )
+        let ancestor = InductiveKeyPath.Branch(
+            step: \Ancestor.greatGrandParent, hopID: PathHopID(Ancestor.GreatGrandParentHop.self), tail: great
+        )
+        return InductiveKeyPath.Branch(
+            step: \PrimalAncestor.ancestor, hopID: PathHopID(PrimalAncestor.AncestorHop.self), tail: ancestor
+        ).keyPath
     }
 }
 

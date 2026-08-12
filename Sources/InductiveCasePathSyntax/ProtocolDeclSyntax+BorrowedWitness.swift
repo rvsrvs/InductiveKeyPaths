@@ -91,26 +91,36 @@ public extension ProtocolDeclSyntax {
         guard let whereClause = genericWhereClause else {
             return WhereClauseInfo(structWhere: "", selfConstraints: [])
         }
+        return WhereClauseInfo(partitioning: whereClause.requirements)
+    }
+}
+
+private extension WhereClauseInfo {
+    init(partitioning requirements: GenericRequirementListSyntax) {
         var structParts: [String] = []
         var selfConstraints: [String] = []
-        for req in whereClause.requirements {
-            let isSelfBased: Bool = switch req.requirement {
-                case let .conformanceRequirement(c):
-                    c.leftType.trimmedDescription == "Self"
-                case let .sameTypeRequirement(s):
-                    s.leftType.trimmedDescription == "Self"
-                default:
-                    req.requirement.trimmedDescription.hasPrefix("Self")
-            }
-            let reqStr = req.requirement.trimmedDescription
-            if isSelfBased {
-                selfConstraints.append(reqStr)
+        for req in requirements {
+            if req.requirement.isSelfBased {
+                selfConstraints.append(req.requirement.trimmedDescription)
             } else {
-                structParts.append(reqStr)
+                structParts.append(req.requirement.trimmedDescription)
             }
         }
         let structWhere = structParts.isEmpty ? "" : "where \(structParts.joined(separator: ", "))"
-        return WhereClauseInfo(structWhere: structWhere, selfConstraints: selfConstraints)
+        self.init(structWhere: structWhere, selfConstraints: selfConstraints)
+    }
+}
+
+private extension GenericRequirementSyntax.Requirement {
+    var isSelfBased: Bool {
+        switch self {
+            case let .conformanceRequirement(c):
+                c.leftType.trimmedDescription == "Self"
+            case let .sameTypeRequirement(s):
+                s.leftType.trimmedDescription == "Self"
+            default:
+                trimmedDescription.hasPrefix("Self")
+        }
     }
 }
 
@@ -155,25 +165,15 @@ private func collectFunc(
         return
     }
     let rawParams = funcDecl.signature.parameterClause.parameters
-    let hasInout = rawParams.contains { $0.type.trimmedDescription.hasPrefix("inout ") }
-    if hasInout {
+    if rawParams.contains(where: { $0.type.trimmedDescription.hasPrefix("inout ") }) {
         inoutFunctions.append((name: funcDecl.name.text, node: funcDecl))
         return
     }
-    let funcParams = rawParams.map { p -> FunctionParam in
-        let first = p.firstName.text
-        let second = p.secondName?.text
-        let internalName = second ?? first
-        let externalLabel: String? = first == "_" ? nil : first
-        return FunctionParam(externalLabel: externalLabel, internalName: internalName, type: p.type.trimmedDescription)
-    }
-    let throwsText = funcDecl.signature.effectSpecifiers?.throwsClause?.trimmedDescription
-    let returnType = funcDecl.signature.returnClause?.type.trimmedDescription ?? "Void"
     functions.append(FunctionRequirement(
         name: funcDecl.name.text,
-        params: funcParams,
-        returnType: returnType,
-        throwsText: throwsText,
+        params: rawParams.map(FunctionParam.init(syntax:)),
+        returnType: funcDecl.signature.returnClause?.type.trimmedDescription ?? "Void",
+        throwsText: funcDecl.signature.effectSpecifiers?.throwsClause?.trimmedDescription,
         node: funcDecl
     ))
 }
@@ -183,32 +183,17 @@ private func collectSubscript(
     into subscripts: inout [SubscriptRequirement]
 ) {
     let rawParams = subDecl.parameterClause.parameters
-    let funcParams = rawParams.map { p -> FunctionParam in
-        let first = p.firstName.text
-        let second = p.secondName?.text
-        let internalName = second ?? first
-        let externalLabel: String? = first == "_" ? nil : first
-        return FunctionParam(externalLabel: externalLabel, internalName: internalName, type: p.type.trimmedDescription)
-    }
-    let returnType = subDecl.returnClause.type.trimmedDescription
     let isMutable: Bool = if case let .accessors(list) = subDecl.accessorBlock?.accessors {
         list.contains { $0.accessorSpecifier.text == "set" }
     } else {
         false
     }
-    let firstParam = rawParams.first
-    let labelSuffix: String
-    if let p = firstParam {
-        let first = p.firstName.text
-        labelSuffix = first == "_" ? (p.secondName?.text ?? "index") : first
-    } else {
-        labelSuffix = "subscript"
-    }
+    let labelSuffix = rawParams.first.map(FunctionParam.subscriptLabelSuffix) ?? "subscript"
     subscripts.append(SubscriptRequirement(
         slotName: "subscript_\(labelSuffix)",
         labelSuffix: labelSuffix,
-        params: funcParams,
-        returnType: returnType,
+        params: rawParams.map(FunctionParam.init(syntax:)),
+        returnType: subDecl.returnClause.type.trimmedDescription,
         isMutable: isMutable,
         node: subDecl
     ))

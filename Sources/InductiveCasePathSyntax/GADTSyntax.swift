@@ -69,6 +69,25 @@ public struct GADTParam: Sendable {
         self.opaqueTypeArgs = opaqueTypeArgs
         self.inductiveIndices = inductiveIndices
     }
+
+    func gadtPropertyName(unlabeledCount: Int, unlabeledCursor: inout Int) -> String {
+        if let label {
+            return label
+        }
+        if unlabeledCount == 1 {
+            return "value"
+        }
+        let name = "value\(unlabeledCursor)"
+        unlabeledCursor += 1
+        return name
+    }
+
+    func gadtPropertyType(tailNames: [String], slotCursor: inout Int) -> String {
+        guard inductiveIndices != nil else { return type }
+        let tail = tailNames[slotCursor]
+        slotCursor += 1
+        return tail
+    }
 }
 
 public extension GADTParam {

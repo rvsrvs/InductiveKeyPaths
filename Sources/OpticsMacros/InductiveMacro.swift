@@ -45,54 +45,52 @@ public struct InductiveMacro: ExpressionMacro {
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext
     ) throws -> ExprSyntax {
-        // fatalError() returns Never, satisfying any type requirement without causing
-        // recursive macro expansion (which returning the original macro call would).
-        let placeholder = ExprSyntax.fatalErrorPlaceholder
-
-        // I1 — key-path literal parsing
-        let parsePass = KeyPathLiteralParsingPass()
-        let parseInput = KeyPathLiteralParsingInput(node: node)
-        let parseOutput: KeyPathLiteralParsingOutput
-        do {
-            parseOutput = try parsePass.run(parseInput)
-        } catch {
-            // `parsePass` uses throws(GADTPassError); `error` is statically GADTPassError here.
-            switch error {
-                case .missingArgument:
-                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-                case let .unexpectedShape(_, detail) where detail.contains("explicit root type"):
-                    context.diagnose(
-                        Diagnostic(node: node, message: InductiveDiagnostic.requiresExplicitRootType, highlights: [])
-                    )
-                case let .unexpectedShape(_, detail):
-                    let raw = detail.hasPrefix("unsupported component '")
-                        ? String(detail.dropFirst("unsupported component '".count).dropLast())
-                        : detail
-                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.unsupportedComponent(raw)))
-                case .wrongAttachmentKind:
-                    // KeyPathLiteralParsingPass never throws wrongAttachmentKind;
-                    // present for exhaustiveness only.
-                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-            }
-            return placeholder
+        guard let parsed = parse(node: node, context: context) else {
+            return ExprSyntax.fatalErrorPlaceholder
         }
+        return Self.spine(parsed: parsed, namespace: "InductiveKeyPath")
+    }
 
-        // I2 — GADT spine expression build
-        // Bare `#inductive(_:)` is read-only across the algebra (D2); the writable opt-in is the
-        // separate `#inductiveWritable` term-former backed by ``InductiveWritableMacro``.
-        let exprPass = InductiveKeyPathExprBuildPass()
+    static func parse(
+        node: some FreestandingMacroExpansionSyntax,
+        context: some MacroExpansionContext
+    ) -> KeyPathLiteralParsingOutput? {
+        do {
+            return try KeyPathLiteralParsingPass().run(KeyPathLiteralParsingInput(node: node))
+        } catch {
+            context.diagnose(Diagnostic(inductiveParseError: error, node: node))
+            return nil
+        }
+    }
+
+    static func spine(parsed: KeyPathLiteralParsingOutput, namespace: String) -> ExprSyntax {
         let exprInput = InductiveKeyPathExprBuildInput(
-            rootType: parseOutput.rootType,
-            components: parseOutput.components,
-            namespace: "InductiveKeyPath",
+            rootType: parsed.rootType,
+            components: parsed.components,
+            namespace: namespace,
             isFreestanding: true
         )
         do {
-            let exprOutput = try exprPass.run(exprInput)
-            return exprOutput.expr
+            return try InductiveKeyPathExprBuildPass().run(exprInput).expr
         } catch {
-            // The parse pass already validated non-empty components; this branch is unreachable.
-            return placeholder
+            return ExprSyntax.fatalErrorPlaceholder
+        }
+    }
+}
+
+extension Diagnostic {
+    /// Maps a `KeyPathLiteralParsingPass` error onto the shared `#inductive*` diagnostics.
+    init(inductiveParseError error: GADTPassError, node: some SyntaxProtocol) {
+        switch error {
+            case .missingArgument, .wrongAttachmentKind:
+                self.init(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral)
+            case let .unexpectedShape(_, detail) where detail.contains("explicit root type"):
+                self.init(node: node, message: InductiveDiagnostic.requiresExplicitRootType, highlights: [])
+            case let .unexpectedShape(_, detail):
+                let raw = detail.hasPrefix("unsupported component '")
+                    ? String(detail.dropFirst("unsupported component '".count).dropLast())
+                    : detail
+                self.init(node: node, message: InductiveDiagnostic.unsupportedComponent(raw))
         }
     }
 }

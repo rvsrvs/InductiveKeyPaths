@@ -68,23 +68,26 @@ public struct InductiveKeyPathExprBuildPass: GADTPass {
                 detail: "components must be non-empty"
             )
         }
-        guard !input.isFreestanding else {
-            guard let root = input.rootType else {
-                throw GADTPassError.unexpectedShape(
-                    pass: "InductiveKeyPathExprBuildPass",
-                    detail: "freestanding IIFE form requires a non-nil root type"
-                )
-            }
-            let expr = input.namespace == "InductiveWritableKeyPath"
-                ? ExprSyntax(
-                    inductiveWritableKeyPathIIFE: root,
-                    components: input.components,
-                    namespace: input.namespace
-                )
-                : ExprSyntax(inductiveKeyPathIIFE: root, components: input.components, namespace: input.namespace)
-            return InductiveKeyPathExprBuildOutput(expr: expr)
+        if input.isFreestanding {
+            return try InductiveKeyPathExprBuildOutput(freestanding: input)
         }
-        let expr = ExprSyntax(inductiveKeyPath: input.rootType, components: input.components, namespace: input.namespace)
-        return InductiveKeyPathExprBuildOutput(expr: expr)
+        return InductiveKeyPathExprBuildOutput(
+            expr: ExprSyntax(inductiveKeyPath: input.rootType, components: input.components, namespace: input.namespace)
+        )
+    }
+}
+
+private extension InductiveKeyPathExprBuildOutput {
+    init(freestanding input: borrowing InductiveKeyPathExprBuildInput) throws(GADTPassError) {
+        guard let root = input.rootType else {
+            throw GADTPassError.unexpectedShape(
+                pass: "InductiveKeyPathExprBuildPass",
+                detail: "freestanding IIFE form requires a non-nil root type"
+            )
+        }
+        let expr = input.namespace == "InductiveWritableKeyPath"
+            ? ExprSyntax(inductiveWritableKeyPathIIFE: root, components: input.components, namespace: input.namespace)
+            : ExprSyntax(inductiveKeyPathIIFE: root, components: input.components, namespace: input.namespace)
+        self.init(expr: expr)
     }
 }

@@ -4,8 +4,7 @@
 # Inherit from parent configuration
 parent_config: ../.swiftlint.yml
 
-# Phase 5 — inherit root function_body_length (warning 40 / error 60).
-# Prior Tests override was 200/300; removed so tests share the coarse root net (D4).
+# Inherit root function_body_length (warning 20 / error 25). No override.
 
 # Override type body length for tests
 type_body_length:

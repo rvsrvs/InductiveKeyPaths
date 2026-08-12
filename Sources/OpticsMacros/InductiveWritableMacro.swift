@@ -18,50 +18,9 @@ public struct InductiveWritableMacro: ExpressionMacro {
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext
     ) throws -> ExprSyntax {
-        let placeholder = ExprSyntax.fatalErrorPlaceholder
-
-        // I1 — key-path literal parsing (shared with #inductive)
-        let parsePass = KeyPathLiteralParsingPass()
-        let parseInput = KeyPathLiteralParsingInput(node: node)
-        let parseOutput: KeyPathLiteralParsingOutput
-        do {
-            parseOutput = try parsePass.run(parseInput)
-        } catch {
-            // `parsePass` uses throws(GADTPassError); `error` is statically GADTPassError here.
-            switch error {
-                case .missingArgument:
-                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-                case let .unexpectedShape(_, detail) where detail.contains("explicit root type"):
-                    context.diagnose(
-                        Diagnostic(node: node, message: InductiveDiagnostic.requiresExplicitRootType, highlights: [])
-                    )
-                case let .unexpectedShape(_, detail):
-                    let raw = detail.hasPrefix("unsupported component '")
-                        ? String(detail.dropFirst("unsupported component '".count).dropLast())
-                        : detail
-                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.unsupportedComponent(raw)))
-                case .wrongAttachmentKind:
-                    // KeyPathLiteralParsingPass never throws wrongAttachmentKind;
-                    // present for exhaustiveness only.
-                    context.diagnose(Diagnostic(node: node, message: InductiveDiagnostic.requiresKeyPathLiteral))
-            }
-            return placeholder
+        guard let parsed = InductiveMacro.parse(node: node, context: context) else {
+            return ExprSyntax.fatalErrorPlaceholder
         }
-
-        // I2 — GADT spine expression build with the writable namespace
-        let exprPass = InductiveKeyPathExprBuildPass()
-        let exprInput = InductiveKeyPathExprBuildInput(
-            rootType: parseOutput.rootType,
-            components: parseOutput.components,
-            namespace: "InductiveWritableKeyPath",
-            isFreestanding: true
-        )
-        do {
-            let exprOutput = try exprPass.run(exprInput)
-            return exprOutput.expr
-        } catch {
-            // The parse pass already validated non-empty components; this branch is unreachable.
-            return placeholder
-        }
+        return InductiveMacro.spine(parsed: parsed, namespace: "InductiveWritableKeyPath")
     }
 }

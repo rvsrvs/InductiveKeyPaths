@@ -53,7 +53,33 @@ public struct LensExtensionEmissionPass: GADTPass {
     public init() {}
 
     public func run(_ input: borrowing LensExtensionEmissionInput) throws(GADTPassError) -> LensExtensionEmissionOutput {
-        let valueDecl = VariableDeclSyntax(
+        LensExtensionEmissionOutput(
+            extensionDecl: ExtensionDeclSyntax(lensDependentTypes: input)
+        )
+    }
+}
+
+private extension ExtensionDeclSyntax {
+    init(lensDependentTypes input: borrowing LensExtensionEmissionInput) {
+        let valueItem = MemberBlockItemSyntax(decl: DeclSyntax(VariableDeclSyntax(lensStaticValue: input.valueExpr)))
+        let hopItems = input.hopDecls.map { MemberBlockItemSyntax(decl: DeclSyntax($0)) }
+        self.init(
+            extensionKeyword: .keyword(.extension, trailingTrivia: .space),
+            extendedType: input.extendedType.trimmed,
+            inheritanceClause: InheritanceClauseSyntax(
+                colon: .colonToken(trailingTrivia: .space),
+                inheritedTypes: InheritedTypeListSyntax([
+                    InheritedTypeSyntax(type: TypeSyntax(IdentifierTypeSyntax(name: .identifier("DependentTypes")))),
+                ])
+            ),
+            memberBlock: MemberBlockSyntax(members: MemberBlockItemListSyntax(hopItems + [valueItem]))
+        )
+    }
+}
+
+private extension VariableDeclSyntax {
+    init(lensStaticValue valueExpr: ExprSyntax) {
+        self.init(
             modifiers: DeclModifierListSyntax([
                 DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
                 DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
@@ -64,34 +90,10 @@ public struct LensExtensionEmissionPass: GADTPass {
                     pattern: IdentifierPatternSyntax(identifier: .identifier("value")),
                     initializer: InitializerClauseSyntax(
                         equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                        value: input.valueExpr
+                        value: valueExpr
                     )
                 ),
             ])
         )
-
-        let hopItems: [MemberBlockItemSyntax] = input.hopDecls.map { hopDecl in
-            MemberBlockItemSyntax(decl: DeclSyntax(hopDecl))
-        }
-        let valueItem = MemberBlockItemSyntax(decl: DeclSyntax(valueDecl))
-        let allMembers = MemberBlockItemListSyntax(hopItems + [valueItem])
-
-        let inheritedTypes = InheritedTypeListSyntax([
-            InheritedTypeSyntax(
-                type: TypeSyntax(IdentifierTypeSyntax(name: .identifier("DependentTypes")))
-            ),
-        ])
-
-        let extensionDecl = ExtensionDeclSyntax(
-            extensionKeyword: .keyword(.extension, trailingTrivia: .space),
-            extendedType: input.extendedType.trimmed,
-            inheritanceClause: InheritanceClauseSyntax(
-                colon: .colonToken(trailingTrivia: .space),
-                inheritedTypes: inheritedTypes
-            ),
-            memberBlock: MemberBlockSyntax(members: allMembers)
-        )
-
-        return LensExtensionEmissionOutput(extensionDecl: extensionDecl)
     }
 }
