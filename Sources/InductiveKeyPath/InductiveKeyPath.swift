@@ -21,3 +21,25 @@ public enum InductiveKeyPath {
         case branch(step: KeyPath<Root, Next>, hopID: PathHopID, tail: Inductive<Next, Value>)
     }
 }
+
+// MARK: - DependentHop factory overloads
+
+public extension InductiveKeyPath {
+    /// Constructs a `Leaf` from a `DependentHop` metatype, extracting `step` and `hopID` from the
+    /// hop's type-level protocol requirements. Zero runtime overhead — Swift specializes the generic
+    /// at compile time, resolving `H.value` and `H.hopID` as direct static property accesses.
+    static func leaf<H: DependentHop>(_: H.Type) -> InductiveKeyPath.Leaf<H.Root, H.Value> {
+        Leaf(step: H.value, hopID: H.hopID)
+    }
+
+    /// Constructs a `Branch` from a `DependentHop` metatype and a pre-built tail, extracting
+    /// `step` and `hopID` from the hop's type-level protocol requirements.
+    static func branch<H: DependentHop, Tail: InductiveKeyPath.Induction>(
+        _: H.Type,
+        tail: Tail
+    ) -> InductiveKeyPath.Branch<H.Root, H.Value, Tail>
+        where Tail.Root == H.Value
+    {
+        Branch(step: H.value, hopID: H.hopID, tail: tail)
+    }
+}

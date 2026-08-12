@@ -76,6 +76,7 @@ If a standard must be violated, follow the exception process in
 |---|---|
 | `scripts/detect-project-capabilities.sh` | Step 1 Embedded / macro flags |
 | `scripts/sweep-references-citations.sh` | One-time migration helper (Plan coding-standards-split Phase 12); not part of normal review flow |
+| [`.claude/scripts/resolve-coding-standard.sh`](../../scripts/resolve-coding-standard.sh) | Given a keyword/topic, locates the file(s) that define the rule (heading vs. pointer vs. body mention) — use this before hand-walking the navigation map's hub → format `README.md` → numbered file → sub-file chain |
 
 ---
 

@@ -60,7 +60,7 @@ public struct HopTypeDeclarationPass: GADTPass {
                 detail: "components must be non-empty"
             )
         }
-        let names = ExprSyntax.hopTypeNames(root: input.rootType, components: input.components)
+        let names = ExprSyntax.attachedMacroHopTypeNames(root: input.rootType, components: input.components)
         let decls = names.map { name in
             EnumDeclSyntax(
                 modifiers: DeclModifierListSyntax([

@@ -25,3 +25,26 @@ public enum InductiveWritableKeyPath {
         case branch(step: WritableKeyPath<Root, Next>, hopID: PathHopID, tail: Inductive<Next, Value>)
     }
 }
+
+// MARK: - DependentWritableHop factory overloads
+
+public extension InductiveWritableKeyPath {
+    /// Constructs a `Leaf` from a `DependentWritableHop` metatype, extracting `step` and `hopID`
+    /// from the hop's type-level protocol requirements. Zero runtime overhead — Swift specializes
+    /// the generic at compile time, resolving `H.value` and `H.hopID` as direct static property
+    /// accesses.
+    static func leaf<H: DependentWritableHop>(_: H.Type) -> InductiveWritableKeyPath.Leaf<H.Root, H.Value> {
+        Leaf(step: H.value, hopID: H.hopID)
+    }
+
+    /// Constructs a `Branch` from a `DependentWritableHop` metatype and a pre-built tail,
+    /// extracting `step` and `hopID` from the hop's type-level protocol requirements.
+    static func branch<H: DependentWritableHop, Tail: InductiveWritableKeyPath.Induction>(
+        _: H.Type,
+        tail: Tail
+    ) -> InductiveWritableKeyPath.Branch<H.Root, H.Value, Tail>
+        where Tail.Root == H.Value
+    {
+        Branch(step: H.value, hopID: H.hopID, tail: tail)
+    }
+}

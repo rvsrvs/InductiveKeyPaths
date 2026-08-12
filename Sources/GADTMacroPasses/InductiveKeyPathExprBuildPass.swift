@@ -17,11 +17,17 @@ public struct InductiveKeyPathExprBuildInput: GADTPassInput {
     public let components: [String]
     /// `"InductiveKeyPath"` or `"InductiveWritableKeyPath"`.
     public let namespace: String
+    /// When `true`, emits the IIFE closure form used by freestanding `#inductive` /
+    /// `#inductiveWritable` macros (derives hop IDs via `DependentHop` protocol default).
+    /// When `false` (default), emits the flat `Leaf`/`Branch` form used by attached
+    /// macros (`@Lens`) where hop token types are in scope inside the emitted extension.
+    public let isFreestanding: Bool
 
-    public init(rootType: String?, components: [String], namespace: String) {
+    public init(rootType: String?, components: [String], namespace: String, isFreestanding: Bool = false) {
         self.rootType = rootType
         self.components = components
         self.namespace = namespace
+        self.isFreestanding = isFreestanding
     }
 }
 
@@ -45,9 +51,10 @@ public struct InductiveKeyPathExprBuildOutput: GADTPassOutput {
 /// L4 / I2 — builds the nested `InductiveKeyPath.Leaf`/`Branch` GADT spine expression.
 ///
 /// This pass is shared between the `@Lens` macro expansion (L4) and the
-/// `#inductive`/`#inductiveWritable` freestanding macro expansion (I2). It delegates
-/// to `ExprSyntax(inductiveKeyPath:components:namespace:)` from `InductiveKeyPathSyntax`,
-/// which owns the canonical spine-building logic.
+/// `#inductive`/`#inductiveWritable` freestanding macro expansion (I2). When
+/// `input.isFreestanding` is `true`, it emits the IIFE closure form (hop IDs
+/// derived from `DependentHop.hopID` protocol default); otherwise it emits the flat
+/// `Leaf`/`Branch` form where hop token types are in scope.
 public struct InductiveKeyPathExprBuildPass: GADTPass {
     public typealias Input = InductiveKeyPathExprBuildInput
     public typealias Output = InductiveKeyPathExprBuildOutput
@@ -60,6 +67,22 @@ public struct InductiveKeyPathExprBuildPass: GADTPass {
                 pass: "InductiveKeyPathExprBuildPass",
                 detail: "components must be non-empty"
             )
+        }
+        guard !input.isFreestanding else {
+            guard let root = input.rootType else {
+                throw GADTPassError.unexpectedShape(
+                    pass: "InductiveKeyPathExprBuildPass",
+                    detail: "freestanding IIFE form requires a non-nil root type"
+                )
+            }
+            let expr = input.namespace == "InductiveWritableKeyPath"
+                ? ExprSyntax(
+                    inductiveWritableKeyPathIIFE: root,
+                    components: input.components,
+                    namespace: input.namespace
+                )
+                : ExprSyntax(inductiveKeyPathIIFE: root, components: input.components, namespace: input.namespace)
+            return InductiveKeyPathExprBuildOutput(expr: expr)
         }
         let expr = ExprSyntax(inductiveKeyPath: input.rootType, components: input.components, namespace: input.namespace)
         return InductiveKeyPathExprBuildOutput(expr: expr)

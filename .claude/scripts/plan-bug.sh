@@ -318,7 +318,7 @@ cmd_import() {
             p_header="$(/opt/homebrew/bin/bash "$LABELS" header "$p_node" "$p_deps")" ||
                 die "import: bad node/deps grammar for node '$p_node'"
             if [[ -n "$p_blockfile" && -f "$p_blockfile" ]]; then
-                printf 'OP: git bug bug comment new <id> -m <phase-%s-body: header + phase markdown>\n' "$p_node"
+                printf 'OP: git bug bug comment new <id> -F <phase-%s-body: header + phase markdown>\n' "$p_node"
             else
                 printf 'OP: git bug bug comment new <id> -m "%s"\n' "$p_header"
             fi

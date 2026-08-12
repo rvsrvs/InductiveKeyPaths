@@ -17,28 +17,28 @@ BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 #
 # The whole suite skips cleanly on a host without git-bug.
 
-setup() {
-    ROOT="$(git rev-parse --show-toplevel)"
-    SCRIPT="$ROOT/.claude/scripts/plan-bug.sh"
-    LABELS="$ROOT/.claude/scripts/plan-labels.sh"
-    SLUG="2026-07-28-a-fixture-plan"
-}
-
 gitbug_available() {
     command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
 }
 
-# A hermetic repo with a configured git-bug user and a `git` shim on PATH whose
-# `push`/`fetch` are local no-ops (so land's tag-release.sh call never touches a
-# network). The shim forwards every other subcommand — including all `git bug`
-# calls — to the real git.
-setup_repo() {
-    TMP="$(mktemp -d)"
-    OLD_PWD="$PWD"
-    OLD_PATH="$PATH"
+# setup_file runs ONCE for the whole file (bats-core), in a separate process from
+# every setup()/@test/teardown() — so it builds the hermetic repo + git-bug identity
+# + push/fetch-no-op git shim exactly once into $BATS_FILE_TMPDIR (a bats-managed
+# path, not a plain shell variable, so it survives the process boundary) instead of
+# every one of this file's ~10 round-trip tests separately paying git-init + a cold
+# `git bug user new` (each independently ~300-500ms). Every test still creates its
+# OWN bug via `new`/`git bug bug new` and asserts only against its own captured
+# $id — never a global count or slug-based lookup — so sharing one store is safe
+# (verified before this refactor: no test in this file enumerates the store).
+#
+# Must never fail the whole file on a host without git-bug: individual tests still
+# gate on `gitbug_available || skip`, so a missing tool degrades to per-test skips,
+# not a hard setup_file error (bats treats a fatal setup_file as failing every test).
+setup_file() {
+    gitbug_available || return 0
     REAL_GIT="$(command -v git)"
     (
-        cd "$TMP" || exit 1
+        cd "$BATS_FILE_TMPDIR" || exit 1
         "$REAL_GIT" init -q
         "$REAL_GIT" config user.email t@t.local
         "$REAL_GIT" config user.name "Test Suite"
@@ -46,25 +46,40 @@ setup_repo() {
         "$REAL_GIT" commit -q --allow-empty -m init
         "$REAL_GIT" tag 0.3.8
         git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
-    )
-    mkdir "$TMP/bin"
-    cat >"$TMP/bin/git" <<SHIM
+    ) || true
+    mkdir -p "$BATS_FILE_TMPDIR/bin"
+    cat >"$BATS_FILE_TMPDIR/bin/git" <<SHIM
 #!/usr/bin/env bash
 # Forward to the real git except make 'push' and 'fetch' local no-ops so the
 # land test never reaches a network — the local annotated tag is what we assert.
 if [[ "\$1" == push || "\$1" == fetch ]]; then exit 0; fi
 exec "$REAL_GIT" "\$@"
 SHIM
-    chmod +x "$TMP/bin/git"
-    PATH="$TMP/bin:$OLD_PATH"
-    cd "$TMP" || return 1
+    chmod +x "$BATS_FILE_TMPDIR/bin/git"
+    return 0
 }
 
-teardown_repo() {
+setup() {
+    ROOT="$(git rev-parse --show-toplevel)"
+    SCRIPT="$ROOT/.claude/scripts/plan-bug.sh"
+    LABELS="$ROOT/.claude/scripts/plan-labels.sh"
+    SLUG="2026-07-28-a-fixture-plan"
+}
+
+# enter_fixture / leave_fixture — cd + PATH into the already-initialized file-level
+# fixture (built once by setup_file). No init work happens here; that is the whole
+# point of the collapse.
+enter_fixture() {
+    OLD_PWD="$PWD"
+    OLD_PATH="$PATH"
+    PATH="$BATS_FILE_TMPDIR/bin:$OLD_PATH"
+    cd "$BATS_FILE_TMPDIR" || return 1
+}
+
+leave_fixture() {
     cd "$OLD_PWD" || return 1
     PATH="$OLD_PATH"
-    rm -rf "$TMP"
-    unset TMP OLD_PWD OLD_PATH REAL_GIT
+    unset OLD_PWD OLD_PATH
 }
 
 # labels_of <id> — newline-joined label set of a bug.
@@ -193,11 +208,11 @@ labels_of() {
 
 @test "new creates a plan-bug with kind/slug/type/release labels" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title "A fixture plan" \
         --type tooling --release patch --body "overview body")"
     labels="$(labels_of "$id")"
-    teardown_repo
+    leave_fixture
     [ -n "$id" ]
     [[ "$labels" == *"kind:plan"* ]]
     [[ "$labels" == *"slug:$SLUG"* ]]
@@ -207,16 +222,16 @@ labels_of() {
 
 @test "new defaults --type to swift-macro" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release minor --body b)"
     labels="$(labels_of "$id")"
-    teardown_repo
+    leave_fixture
     [[ "$labels" == *"type:swift-macro"* ]]
 }
 
 @test "phase-add writes a node comment and a not-started status label" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node label-grammar --body "## Goal"$'\n'"Lock the grammar."
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node plan-crud --deps label-grammar \
@@ -226,7 +241,7 @@ labels_of() {
     body="$(git bug bug show "$id" --format json | jq -r '.comments[] | .message' | grep -F 'node: plan-crud')"
     node="$("$BREW_BASH" "$LABELS" parse-header --node "$body")"
     deps="$("$BREW_BASH" "$LABELS" parse-header --deps "$body")"
-    teardown_repo
+    leave_fixture
     [[ "$labels" == *"phase/label-grammar:not-started"* ]]
     [[ "$labels" == *"phase/plan-crud:not-started"* ]]
     [ "$node" = "plan-crud" ]
@@ -240,31 +255,31 @@ labels_of() {
     # body via -m, not -F, or a '### Checklist' sub-heading (used in 46+ real
     # plan files) is silently destroyed.
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector \
         --body "## Goal"$'\n\n'"### Checklist"$'\n\n'"- [ ] a task"
     body="$(git bug bug show "$id" --format json | jq -r '.comments[] | .message' | grep -A5 'node: projector')"
-    teardown_repo
+    leave_fixture
     [[ "$body" == *"## Goal"* ]]
     [[ "$body" == *"### Checklist"* ]]
 }
 
 @test "phase-add is idempotent per (plan,node)" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector --body "first"
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector --body "second"
     count="$(git bug bug show "$id" --format json |
         jq -r '[.comments[] | .message | select(contains("node: projector"))] | length')"
-    teardown_repo
+    leave_fixture
     [ "$count" -eq 1 ]
 }
 
 @test "phase-status flips the label, keeping exactly one phase/<node>:* label" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector --body "body"
     "$BREW_BASH" "$SCRIPT" phase-status --plan "$id" --node projector --state in-progress
@@ -272,7 +287,7 @@ labels_of() {
     mapcount="$(git bug bug show "$id" --format json |
         jq -r '[.labels[] | select(startswith("phase/projector:"))] | length')"
     labels="$(labels_of "$id")"
-    teardown_repo
+    leave_fixture
     [ "$mapcount" -eq 1 ]
     [[ "$labels" == *"phase/projector:complete"* ]]
     [[ "$labels" != *"phase/projector:in-progress"* ]]
@@ -281,20 +296,20 @@ labels_of() {
 
 @test "phase-status setting the current state is a no-op (idempotent)" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node projector --body "body"
     run "$BREW_BASH" "$SCRIPT" phase-status --plan "$id" --node projector --state not-started
     st="$status"
     labels="$(labels_of "$id")"
-    teardown_repo
+    leave_fixture
     [ "$st" -eq 0 ]
     [[ "$labels" == *"phase/projector:not-started"* ]]
 }
 
 @test "land computes the version, tags with a plan:<id> trailer, stamps landed:, closes the bug" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     "$BREW_BASH" "$SCRIPT" phase-add --plan "$id" --node only-phase --body "body"
     "$BREW_BASH" "$SCRIPT" phase-status --plan "$id" --node only-phase --state complete
@@ -302,7 +317,7 @@ labels_of() {
     labels="$(labels_of "$id")"
     tagmsg="$(git for-each-ref --format='%(contents)' "refs/tags/0.3.9")"
     st="$(git bug bug show "$id" --field status)"
-    teardown_repo
+    leave_fixture
     [ "$out" = "LANDED=0.3.9" ]
     [[ "$labels" == *"landed:0.3.9"* ]]
     [[ "$tagmsg" == *"plan: $id"* ]]
@@ -311,24 +326,24 @@ labels_of() {
 
 @test "land fails when the plan-bug has no release: label" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     # A bare bug with only kind:plan — no release: label.
     id="$(git bug bug new --non-interactive -t t -m b | head -n1 | awk '{print $1}')"
     git bug bug label new "$id" "kind:plan" >/dev/null
     run "$BREW_BASH" "$SCRIPT" land --plan "$id" --max-retries 1
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 1 ]
 }
 
 # finish-land — post-tag stamp+close (bug 60ad96f); no tag push
 @test "finish-land stamps landed: and closes an open plan-bug" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     out="$("$BREW_BASH" "$SCRIPT" finish-land --plan "$id" --version 0.3.20)"
     labels="$(labels_of "$id")"
     st="$(git bug bug show "$id" --field status)"
-    teardown_repo
+    leave_fixture
     [[ "$out" == *"PLAN_BUG_CLOSED=$id"* ]]
     [[ "$out" == *"LANDED=0.3.20"* ]]
     [[ "$labels" == *"landed:0.3.20"* ]]
@@ -337,12 +352,12 @@ labels_of() {
 
 @test "finish-land is idempotent when already landed and closed" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     "$BREW_BASH" "$SCRIPT" finish-land --plan "$id" --version 0.3.20 >/dev/null
     out="$("$BREW_BASH" "$SCRIPT" finish-land --plan "$id" --version 0.3.20)"
     st="$(git bug bug show "$id" --field status)"
-    teardown_repo
+    leave_fixture
     [[ "$out" == *"PLAN_BUG_CLOSED=$id"* ]]
     [[ "$out" == *"LANDED=0.3.20"* ]]
     [ "$st" = "closed" ]
@@ -350,9 +365,9 @@ labels_of() {
 
 @test "finish-land rejects a non-X.Y.Z version" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$("$BREW_BASH" "$SCRIPT" new --slug "$SLUG" --title t --release patch --body b)"
     run "$BREW_BASH" "$SCRIPT" finish-land --plan "$id" --version not-a-version
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 1 ]
 }

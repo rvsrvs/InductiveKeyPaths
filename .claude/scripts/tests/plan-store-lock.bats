@@ -103,9 +103,15 @@ teardown_repo() {
     done
 }
 
-@test "all four consumer scripts source the shared helper" {
+@test "all four consumer scripts have access to the shared helper (direct or transitive)" {
+    # plan-bug.sh and plan-import.sh source gitbug-store-lock.sh directly.
+    # plan-project.sh and plan-resolve.sh get with_store_lock TRANSITIVELY by
+    # sourcing lib/gitbug-snapshot.sh, which itself sources gitbug-store-lock.sh
+    # (verified separately in gitbug-snapshot.bats) — a deliberate architectural
+    # choice, not a gap, so accept either path.
     for f in plan-bug.sh plan-project.sh plan-resolve.sh plan-import.sh; do
-        grep -q 'source "\$DIR/lib/gitbug-store-lock.sh"' "$SCRIPTS/$f"
+        grep -q 'source "\$DIR/lib/gitbug-store-lock.sh"' "$SCRIPTS/$f" ||
+            grep -q 'gitbug-snapshot.sh' "$SCRIPTS/$f"
     done
 }
 

@@ -13,6 +13,59 @@ BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 #   unit      — gitbug_snapshot_file, _load, _all, _invalidate in isolation
 #   integ     — end-to-end with a hermetic git-bug store (skips if git-bug absent)
 
+gitbug_available() {
+    command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
+}
+
+# case_arm_calls_invalidate <file> <case-label> — true if the `case` arm whose
+# pattern is exactly "<case-label>)" (anchored at line start, so "land)" does not
+# also match a "finish-land)" arm) calls gitbug_snapshot_invalidate before the
+# arm's closing ";;". The call lives on its own line after the case pattern, so a
+# single-line `grep -E 'X\).*gitbug_snapshot_invalidate'` never matches it.
+case_arm_calls_invalidate() {
+    local file="$1" label="$2"
+    awk -v pat="^[[:space:]]*${label}\\)" '
+        $0 ~ pat { in_arm = 1 }
+        in_arm && /gitbug_snapshot_invalidate/ { found = 1 }
+        in_arm && /;;/ { exit }
+        END { exit !found }
+    ' "$file"
+}
+
+# setup_file runs ONCE for the whole file (bats-core), in a separate process from
+# every setup()/@test/teardown() — builds the hermetic repo + git-bug identity +
+# push/fetch-no-op git shim exactly once into $BATS_FILE_TMPDIR (a bats-managed
+# path, so it survives the process boundary) instead of every one of this file's
+# 8 repo-needing tests separately paying git-init + a cold `git bug user new`.
+# Every test creates its OWN uniquely-named/uniquely-IDed bug and asserts only
+# against that — no test enumerates a total count or assumes an empty store — so
+# sharing one store is safe (verified before this refactor).
+#
+# Must never fail the whole file on a host without git-bug: individual tests still
+# gate on `gitbug_available || skip`, so a missing tool degrades to per-test skips,
+# not a hard setup_file error (bats treats a fatal setup_file as failing every test).
+setup_file() {
+    gitbug_available || return 0
+    REAL_GIT="$(command -v git)"
+    (
+        cd "$BATS_FILE_TMPDIR" || exit 1
+        "$REAL_GIT" init -q
+        "$REAL_GIT" config user.email t@t.local
+        "$REAL_GIT" config user.name "Test Suite"
+        "$REAL_GIT" config commit.gpgsign false
+        "$REAL_GIT" commit -q --allow-empty -m init
+        git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
+    ) || true
+    mkdir -p "$BATS_FILE_TMPDIR/bin"
+    cat >"$BATS_FILE_TMPDIR/bin/git" <<SHIM
+#!/usr/bin/env bash
+if [[ "\$1" == push || "\$1" == fetch ]]; then exit 0; fi
+exec "$REAL_GIT" "\$@"
+SHIM
+    chmod +x "$BATS_FILE_TMPDIR/bin/git"
+    return 0
+}
+
 setup() {
     ROOT="$(git rev-parse --show-toplevel)"
     SCRIPTS="$ROOT/.claude/scripts"
@@ -24,41 +77,19 @@ setup() {
     VERIFY="$SCRIPTS/plan-bug-verify.sh"
 }
 
-gitbug_available() {
-    command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
-}
-
-# Hermetic git+git-bug repo with a `git` PATH shim whose push/fetch are no-ops.
-setup_repo() {
-    TMP="$(mktemp -d)"
+# enter_fixture / leave_fixture — cd + PATH into the already-initialized file-level
+# fixture (built once by setup_file). No init work happens here.
+enter_fixture() {
     OLD_PWD="$PWD"
     OLD_PATH="$PATH"
-    REAL_GIT="$(command -v git)"
-    (
-        cd "$TMP" || exit 1
-        "$REAL_GIT" init -q
-        "$REAL_GIT" config user.email t@t.local
-        "$REAL_GIT" config user.name "Test Suite"
-        "$REAL_GIT" config commit.gpgsign false
-        "$REAL_GIT" commit -q --allow-empty -m init
-        git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
-    )
-    mkdir "$TMP/bin"
-    cat >"$TMP/bin/git" <<SHIM
-#!/usr/bin/env bash
-if [[ "\$1" == push || "\$1" == fetch ]]; then exit 0; fi
-exec "$REAL_GIT" "\$@"
-SHIM
-    chmod +x "$TMP/bin/git"
-    PATH="$TMP/bin:$OLD_PATH"
-    cd "$TMP" || return 1
+    PATH="$BATS_FILE_TMPDIR/bin:$OLD_PATH"
+    cd "$BATS_FILE_TMPDIR" || return 1
 }
 
-teardown_repo() {
+leave_fixture() {
     cd "$OLD_PWD" || return 1
     PATH="$OLD_PATH"
-    rm -rf "$TMP"
-    unset TMP OLD_PWD OLD_PATH REAL_GIT
+    unset OLD_PWD OLD_PATH
 }
 
 new_bug() {
@@ -86,12 +117,18 @@ new_bug() {
     grep -q 'gitbug-store-lock.sh' "$SNAP_LIB"
 }
 
-@test "plan-bug-enumerate.sh sources lib/gitbug-snapshot.sh" {
-    grep -q 'gitbug-snapshot.sh' "$ENUM"
+@test "plan-bug-enumerate.sh does not depend on lib/gitbug-snapshot.sh (bug aaf8251)" {
+    # plan-bug-enumerate.sh's fast path reads git objects directly (git
+    # for-each-ref + cat-file, no git-bug process per entry) — a ~10x-faster
+    # rewrite (bug aaf8251) that supersedes the snapshot cache entirely for
+    # this script, rather than sourcing it. See the script's own header.
+    run grep -q 'gitbug-snapshot.sh' "$ENUM"
+    [ "$status" -eq 1 ]
 }
 
-@test "plan-bug-enumerate.sh cmd_enumerate uses gitbug_snapshot_all" {
-    grep -q 'gitbug_snapshot_all' "$ENUM"
+@test "plan-bug-enumerate.sh reads git objects directly, not via git-bug subprocess" {
+    grep -q 'for-each-ref' "$ENUM"
+    grep -q 'cat-file' "$ENUM"
 }
 
 @test "plan-project.sh sources lib/gitbug-snapshot.sh" {
@@ -135,32 +172,32 @@ new_bug() {
 }
 
 @test "plan-bug.sh main new calls gitbug_snapshot_invalidate" {
-    run grep -nE 'new\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" new
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main phase-add calls gitbug_snapshot_invalidate" {
-    run grep -nE 'phase-add\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" phase-add
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main phase-status calls gitbug_snapshot_invalidate" {
-    run grep -nE 'phase-status\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" phase-status
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main land calls gitbug_snapshot_invalidate" {
-    run grep -nE 'land\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" land
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main finish-land calls gitbug_snapshot_invalidate" {
-    run grep -nE 'finish-land\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" finish-land
     [ "$status" -eq 0 ]
 }
 
 @test "plan-bug.sh main import calls gitbug_snapshot_invalidate" {
-    run grep -nE 'import\).*gitbug_snapshot_invalidate' "$BUG"
+    run case_arm_calls_invalidate "$BUG" import
     [ "$status" -eq 0 ]
 }
 
@@ -259,29 +296,41 @@ new_bug() {
 }
 
 # =========================================================================
-# Integration — enumerate reads from pre-seeded snapshot (no hermetic repo)
+# Integration — enumerate ignores GITBUG_SNAPSHOT_FILE (direct-read, bug aaf8251)
 # =========================================================================
 
-@test "enumerate: pre-seeded GITBUG_SNAPSHOT_FILE drives output (snapshot is authoritative)" {
-    # Key architectural test: enum reads from the snapshot, not the live store.
-    # We seed GITBUG_SNAPSHOT_FILE with fake JSON and verify that output matches
-    # the fake data — not the real git-bug store contents.
+@test "enumerate: a pre-seeded GITBUG_SNAPSHOT_FILE is ignored — output reflects the live store" {
+    # Key architectural test (corrected for bug aaf8251's direct-read rewrite):
+    # plan-bug-enumerate.sh does not consult GITBUG_SNAPSHOT_FILE at all — it
+    # reads refs/bugs/* directly. Seed a snapshot with fabricated data that
+    # does NOT exist in the store, then verify a REAL bug (created after the
+    # fake snapshot was written) is what actually appears.
     gitbug_available || skip "git-bug not installed"
+    enter_fixture
+    real="$(new_bug "real bug" kind:bug)"
     SNAP="$(mktemp)"
     printf '[{"id":"cafebabe1234","status":"open","labels":["kind:bug"],"title":"seeded bug","comments":[]}]\n' >"$SNAP"
     run env GITBUG_SNAPSHOT_FILE="$SNAP" "$BREW_BASH" "$ENUM" --kind bug
     rm -f "$SNAP"
+    leave_fixture
     [ "$status" -eq 0 ]
-    [[ "$output" == *"cafebabe1234"* ]]
+    [[ "$output" == *"$real"* ]]
+    [[ "$output" != *"cafebabe1234"* ]]
 }
 
-@test "enumerate: pre-seeded kind:plan not returned by --kind bug (filter still applies)" {
+@test "enumerate: --kind bug filter applies to the live store regardless of a stale GITBUG_SNAPSHOT_FILE" {
     gitbug_available || skip "git-bug not installed"
+    enter_fixture
+    plan="$(new_bug "a plan" kind:plan)"
+    bug="$(new_bug "a bug" kind:bug)"
     SNAP="$(mktemp)"
     printf '[{"id":"planonly9999","status":"open","labels":["kind:plan"],"title":"plan entry","comments":[]}]\n' >"$SNAP"
     run env GITBUG_SNAPSHOT_FILE="$SNAP" "$BREW_BASH" "$ENUM" --kind bug
     rm -f "$SNAP"
+    leave_fixture
     [ "$status" -eq 0 ]
+    [[ "$output" == *"$bug"* ]]
+    [[ "$output" != *"$plan"* ]]
     [[ "$output" != *"planonly9999"* ]]
 }
 
@@ -291,7 +340,7 @@ new_bug() {
 
 @test "gitbug_snapshot_load populates the file from a real git-bug store" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     new_bug "a real bug" kind:bug >/dev/null
     SNAP="/tmp/gitbug-snap-test-load-$$.json"
     run "$BREW_BASH" -c "
@@ -300,14 +349,14 @@ new_bug() {
         [ -s \"$SNAP\" ] && echo populated
     "
     rm -f "$SNAP"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [ "$output" = "populated" ]
 }
 
 @test "gitbug_snapshot_all returns valid JSON array from a real store" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     new_bug "json-check bug" kind:bug >/dev/null
     SNAP="/tmp/gitbug-snap-test-json-$$.json"
     run "$BREW_BASH" -c "
@@ -316,14 +365,14 @@ new_bug() {
         printf '%s' \"\$all\" | jq -e 'type == \"array\"' >/dev/null && echo valid
     "
     rm -f "$SNAP"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [ "$output" = "valid" ]
 }
 
 @test "gitbug_snapshot_all: second call re-uses cached file (file content unchanged)" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     bid="$(new_bug "cache-test" kind:bug)"
     SNAP="/tmp/gitbug-snap-test-reuse-$$.json"
     run "$BREW_BASH" -c "
@@ -336,14 +385,14 @@ new_bug() {
         [ \"\$first_mtime\" = \"\$second_mtime\" ] && echo same
     "
     rm -f "$SNAP"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [ "$output" = "same" ]
 }
 
 @test "gitbug_snapshot_invalidate + re-fetch picks up a newly created bug" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     old="$(new_bug "old bug" kind:bug)"
     SNAP="/tmp/gitbug-snap-test-refetch-$$.json"
     # First load: only old bug present.
@@ -366,7 +415,7 @@ new_bug() {
         GITBUG_SNAPSHOT_FILE=\"$SNAP\" gitbug_snapshot_all
     "
     rm -f "$SNAP"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [[ "$output" == *"$new"* ]]
 }
@@ -377,7 +426,7 @@ new_bug() {
 
 @test "plan-bug.sh new: snapshot file is removed after successful write" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     SNAP="$(mktemp)"
     printf '[]\n' >"$SNAP"   # pre-seeded (non-empty, so load skips fetch)
     run env GITBUG_SNAPSHOT_FILE="$SNAP" \
@@ -389,14 +438,14 @@ new_bug() {
     snap_gone=false
     [ ! -f "$SNAP" ] && snap_gone=true
     rm -f "$SNAP"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [ "$snap_gone" = "true" ]
 }
 
 @test "plan-bug.sh phase-status: snapshot file is removed after successful write" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     id="$(new_bug "phase-status fixture" kind:plan)"
     LABELS="$SCRIPTS/plan-labels.sh"
     status_label="$("$BREW_BASH" "$LABELS" emit phase phase-0 not-started)"
@@ -408,14 +457,14 @@ new_bug() {
     snap_gone=false
     [ ! -f "$SNAP" ] && snap_gone=true
     rm -f "$SNAP"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [ "$snap_gone" = "true" ]
 }
 
 @test "plan-bug.sh import: snapshot file is removed after successful write" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     PF="$(mktemp)"
     printf 'phase-0 complete\n' >"$PF"
     SNAP="$(mktemp)"
@@ -429,7 +478,7 @@ new_bug() {
     snap_gone=false
     [ ! -f "$SNAP" ] && snap_gone=true
     rm -f "$SNAP" "$PF"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [ "$snap_gone" = "true" ]
 }
@@ -440,7 +489,7 @@ new_bug() {
 
 @test "plan-project cmd_plan: reads a kind:plan bug via live store (plan_json with internal lock)" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     mkdir -p plans    # plan subcommand writes the rendered file here
     PLANBUG="$SCRIPTS/plan-bug.sh"
     id="$("$BREW_BASH" "$PLANBUG" new \
@@ -451,7 +500,7 @@ new_bug() {
     SNAP="/tmp/gitbug-snap-test-proj-$$.json"
     run env GITBUG_SNAPSHOT_FILE="$SNAP" "$BREW_BASH" "$PROJECT" plan "$id"
     rm -f "$SNAP"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [[ "$output" == *"proj-snap-test"* ]]
 }

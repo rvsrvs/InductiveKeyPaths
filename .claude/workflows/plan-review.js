@@ -87,11 +87,28 @@ if (!planFile) {
 }
 
 // Every dimension agent is told to verify repository-state claims with real tools before
-// flagging — the single most common source of false Must-fix findings.
+// flagging — the single most common source of false Must-fix findings. Fanning out many
+// parallel dimension/verify agents that each bare-invoke `git bug` deadlocks the store: git-bug
+// 0.10.1's read path blocks forever under concurrent unserialized access (no bounded retry can
+// rescue a call that never returns), which is exactly why bare `git bug` from agents is
+// policy-forbidden (.claude/scripts/references/gitbug-store-access-inventory.md). Route every
+// git-bug lookup through the shared lock instead.
 const VERIFY_PREAMBLE =
   `If any finding depends on repository state — a bug exists, a file/symbol is defined, a ` +
-  `command succeeds — confirm it with the actual tool (e.g. \`git bug\` with the correct ` +
-  `subcommand, Read, Grep) before flagging it. Do not assume; verify.\n\n`
+  `command succeeds — confirm it with the actual tool (Read, Grep) before flagging it. Do not assume; verify.\n` +
+  `NEVER bare-invoke \`git bug\` — concurrent unserialized git-bug reads deadlock the shared store ` +
+  `(this hangs the whole review). If you need to run a bare \`git bug <subcommand>\` yourself, wrap ONLY that ` +
+  `command in the shared store lock:\n` +
+  '  source "$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh" && ' +
+  'with_store_lock git bug <subcommand> …\n' +
+  `To resolve a plan's git-bug identity/state, call .claude/scripts/plan-resolve.sh DIRECTLY and UNWRAPPED — ` +
+  `e.g. \`/opt/homebrew/bin/bash .claude/scripts/plan-resolve.sh <plan-id>\`. This script and its siblings ` +
+  `(plan-bug-enumerate.sh, plan-project.sh) already acquire the store lock internally. NEVER wrap one of ` +
+  `these helper scripts in \`with_store_lock\` yourself — nesting a second with_store_lock around a script ` +
+  `that already takes the lock is a self-deadlock (the outer lock never releases because it is waiting on ` +
+  `the inner call, which is waiting on the outer lock) and does not resolve on its own; it will stall this ` +
+  `dimension for the rest of its turn budget. with_store_lock is for a bare \`git bug\` subcommand ONLY, ` +
+  `never for a script.\n\n`
 
 const DIMENSIONS = [
   {
@@ -109,7 +126,15 @@ const DIMENSIONS = [
       `Phases at a Glance table; Global Constraints; Architectural Notes (>=1 section); Phase 0 Housekeeping (conditional — only if the prior plan left trailing changes); ` +
       `each phase has Goal / Interfaces / Prerequisites / Steps / Checklist; second-to-last phase titled "Exports, Docs, CHANGELOG"; ` +
       `last phase titled "Commit & Tag"; annotated tag version matches the versioning scheme in README.md.\n` +
-      `Also flag any naming or convention violations per the plan-create skill.`,
+      `Also flag any naming or convention violations per the plan-create skill.\n\n` +
+      `SCOPE BOUND: plan files under plans/ are generated projections rendered by plan-project.sh from the ` +
+      `git-bug store, not hand-authored markdown — judge "Present" by whether the required CONTENT appears ` +
+      `in reading order, not by whether a literal "## "-style heading precedes it. Do not open plan-project.sh, ` +
+      `do not read other sibling plan files to infer the renderer's header convention, and do not fetch the ` +
+      `plan's raw git-bug comment JSON to check for headers — none of that is necessary to judge content presence ` +
+      `and it is out of scope for this dimension. If a section's content is present but you are unsure whether a ` +
+      `missing heading is a genuine authoring gap or an artifact of the projection, rate it Should fix (never Must ` +
+      `fix) and say so in one sentence; do not spend further tool calls resolving the ambiguity.`,
   },
   {
     key: 'gates',
@@ -222,7 +247,7 @@ if (liveReviews.length === 0) {
 const allFindings = liveReviews.flatMap((r) => r.findings)
 
 // Dedupe Must-fix findings by (item + location) before the expensive verify pass.
-const keyOf = (f) => `${f.item} ${f.location}`.toLowerCase()
+const keyOf = (f) => `${f.item} ${f.location}`.toLowerCase()
 const mustFix = []
 const seenMust = new Set()
 for (const f of allFindings) {
