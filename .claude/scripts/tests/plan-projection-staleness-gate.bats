@@ -182,3 +182,44 @@ commit_path() {
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
+
+# =========================================================================
+# A plan-project.sh render failure is a tooling error, never mislabeled STALE
+# (the message would send the caller chasing a reimport/regenerate that
+# cannot fix a broken store). Reproduced by copying the whole scripts/ tree
+# (so every sibling script — enumerate, labels, lib/*.sh — still resolves its
+# own DIR-relative sources correctly) and overwriting the copy's
+# plan-project.sh with a script that deterministically fails.
+# =========================================================================
+
+# fake_project_scripts_dir — a copy of $ROOT/.claude/scripts with
+# plan-project.sh replaced by a script that always exits 3 with a
+# recognizable stderr message. Echoes the copy's directory path.
+fake_project_scripts_dir() {
+    local fake_dir
+    fake_dir="$(mktemp -d)/scripts"
+    cp -r "$ROOT/.claude/scripts" "$fake_dir"
+    cat >"$fake_dir/plan-project.sh" <<'FAKE'
+#!/opt/homebrew/bin/bash
+echo "SIMULATED-GIT-BUG-READ-FAILURE" >&2
+exit 3
+FAKE
+    printf '%s\n' "$fake_dir"
+}
+
+@test "a plan-project.sh render failure is reported as an ERROR, not STALE" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    commit_path "plans/$SLUG.md"
+    fake_dir="$(fake_project_scripts_dir)"
+    run "$BREW_BASH" "$fake_dir/plan-projection-staleness-gate.sh" "plans/$SLUG.md"
+    rm -rf "$(dirname "$fake_dir")"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"ERROR"* ]]
+    [[ "$output" == *"SIMULATED-GIT-BUG-READ-FAILURE"* ]]
+    [[ "$output" != *"STALE"* ]]
+}

@@ -662,3 +662,81 @@ MD
     [[ "$output" == *"Spec:"* ]]
     [[ "$output" == *"file-only, never round-tripped"* ]]
 }
+
+# =========================================================================
+# Regression: phase_block() includes its own "## Phase N — Title" heading
+# line; import_one must strip it before storing the block as comment content,
+# or the stored body duplicates the heading (and a later plan-reimport.sh
+# reparse of the projected duplicate can misread it as a phase-header
+# transition, truncating the phase's own content at that point). Found via
+# /verify on PR #233's own diff.
+# =========================================================================
+
+@test "imported phase comment body does not duplicate its own '## Phase N' heading" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
+    phase1_body="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- node: phase-1 -->")) | .message')"
+    teardown_repo
+    [[ "$phase1_body" != *"## Phase 1"* ]]
+    [[ "$phase1_body" == *"### Checklist"* ]]
+}
+
+@test "project(import(X)) does not show a duplicated phase heading in the projection" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
+    md="$("$BREW_BASH" "$ROOT/.claude/scripts/plan-project.sh" plan "$id" --stdout)"
+    teardown_repo
+    # shellcheck disable=SC2016  # backtick is a literal markdown code span, not shell
+    [[ "$md" == *'## Phase `phase-1`'* ]]
+    [[ "$md" != *$'## Phase `phase-1`'*$'\n\n## Phase 1'* ]]
+}
+
+# =========================================================================
+# Regression: the bulk-import path drops trailing postamble content with no
+# capture and, before this fix, no warning either — the exact silent-loss
+# class bug 94c176b fixed for plan-reimport.sh but left unaddressed here.
+# =========================================================================
+
+@test "import logs a WARN when dropping trailing postamble content" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] go
+
+## Open Questions
+
+Should we handle case X?
+MD
+    run "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN"* ]]
+    [[ "$output" == *"postamble"* ]]
+    [[ "$output" == *"plan-reimport.sh"* ]]
+}
+
+@test "import logs no postamble WARN for a plan with no trailing content" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    run "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"dropping trailing postamble"* ]]
+}

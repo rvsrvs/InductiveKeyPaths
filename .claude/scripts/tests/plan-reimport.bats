@@ -802,3 +802,28 @@ MD
     [[ "$output" == *"Depends on:"* ]]
     [[ "$output" == *"file-only, never round-tripped"* ]]
 }
+
+# =========================================================================
+# Regression: reimport's own final reproject must not be refused by
+# plan-project.sh's staleness guard. A plan reimported MORE than once already
+# has a guard sentinel from its first reproject; a hand-edit made before the
+# second reimport run legitimately differs from that sentinel (that
+# difference is exactly what this reimport is pushing into git-bug), so the
+# reproject step must pass --force. Found via /verify on PR #233's own diff —
+# reproduced end-to-end against the real repo before the fix landed.
+# =========================================================================
+
+@test "a second reimport of an already-projected, hand-edited plan succeeds (guard --force)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    # First reimport establishes the plan-project.sh guard sentinel for this file.
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
+    # Hand-edit the now-sentineled file, then reimport again.
+    printf '\nHAND-EDITED AFTER FIRST REIMPORT\n' >>"plans/$SLUG.md"
+    run "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"refusing to overwrite"* ]]
+}

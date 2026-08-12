@@ -52,24 +52,35 @@ staged_plan_paths() {
 
 # render_matches <path> — 0 if <path>'s staged content byte-matches its live
 # plan-project.sh render; 2 if the render could not be produced (no plan-bug yet for the
-# slug — skip, not a failure); 1 on a genuine mismatch.
+# slug — skip, not a failure); 3 if plan-project.sh itself errored (git-bug unavailable,
+# locked, a corrupt bug — a tooling failure, not a content mismatch: reported and treated
+# as blocking, but never mislabeled STALE); 1 on a genuine content mismatch.
 render_matches() {
-    local path="$1" staged rendered slug bug_id
+    local path="$1" staged rendered slug bug_id err_file rc=0
     staged="$(git -C "$REPO" show ":$path" 2>/dev/null || true)"
     [[ -n "$staged" ]] || return 2 # deleted/unreadable — nothing to compare
 
+    err_file="$(mktemp)"
     if [[ "$(basename "$path")" == "INDEX.md" ]]; then
-        rendered="$(/opt/homebrew/bin/bash "$PROJECT" index --stdout 2>/dev/null || true)"
+        rendered="$(/opt/homebrew/bin/bash "$PROJECT" index --stdout 2>"$err_file")" || rc=$?
     else
         slug="$(basename "$path" .md)"
         bug_id="$(/opt/homebrew/bin/bash "$ENUMERATE" --kind plan --status all \
             --label "slug:${slug}" 2>/dev/null | awk 'NR==1{print $1}')"
         if [[ -z "$bug_id" ]]; then
             log "SKIP $path (no plan-bug yet for slug:$slug — first-time authoring)"
+            rm -f "$err_file"
             return 2
         fi
-        rendered="$(/opt/homebrew/bin/bash "$PROJECT" plan "$bug_id" --stdout 2>/dev/null || true)"
+        rendered="$(/opt/homebrew/bin/bash "$PROJECT" plan "$bug_id" --stdout 2>"$err_file")" || rc=$?
     fi
+
+    if ((rc != 0)); then
+        log "ERROR rendering $path: plan-project.sh exited $rc: $(cat "$err_file")"
+        rm -f "$err_file"
+        return 3
+    fi
+    rm -f "$err_file"
 
     [[ "$rendered" == "$staged" ]] && return 0
     return 1
@@ -93,6 +104,13 @@ main() {
         case "$rc" in
             0) : ;;
             2) : ;; # skipped
+            3)
+                # A tooling failure (git-bug unavailable/locked, a corrupt bug), not a
+                # content mismatch — render_matches already logged the real error.
+                # Block the commit, but never call this "STALE": that would send the
+                # caller chasing a reimport/regenerate that cannot fix a broken store.
+                stale=1
+                ;;
             *)
                 stale=1
                 log "STALE $path — staged content does not match a fresh plan-project.sh render."
@@ -106,4 +124,8 @@ main() {
     exit 0
 }
 
-main "$@"
+# Run only when executed directly; a `source` (bats) leaves the functions
+# callable for direct unit testing (mirrors plan-bug.sh / plan-project.sh).
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi

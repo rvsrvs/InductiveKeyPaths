@@ -169,6 +169,24 @@ plan_frontmatter_extra() {
     ' "$1"
 }
 
+# plan_trailing_postamble <file> — content after the LAST `## Phase N` section's
+# own body (e.g. "## Open Questions", "## Implementation History"), verbatim.
+# import_one() does not store this anywhere (unlike plan-reimport.sh, which
+# captures it into a dedicated postamble comment, bug 94c176b part a) — the
+# bulk-import path only ever writes phase comments + the pre-phase preamble.
+# The caller logs the drop so it is explicit, not silent; the content is NOT
+# lost for good, because the plan's first plan-reimport.sh cycle (every actively
+# worked plan goes through one) captures it correctly.
+plan_trailing_postamble() {
+    awk '
+        /^## Phase [0-9]/ { in_phase = 1; in_post = 0; next }
+        in_phase && /^## / { in_phase = 0 }
+        in_phase { next }
+        /^## / && !in_phase { in_post = 1 }
+        in_post { print }
+    ' "$1"
+}
+
 plan_preamble() {
     awk '
         /^## Phase / { exit }
@@ -294,6 +312,16 @@ import_one() {
         echo "import: WARN: '$file': dropping plan-level frontmatter line (file-only, never round-tripped): $extra_line" >&2
     done < <(plan_frontmatter_extra "$file")
 
+    # Bug 94c176b part a: the bulk-import path does not capture trailing
+    # postamble content (unlike plan-reimport.sh, which stores it in a
+    # dedicated comment) — log the drop so it is never silent. The content is
+    # not lost for good: this plan's first plan-reimport.sh cycle captures it.
+    local postamble
+    postamble="$(plan_trailing_postamble "$file")"
+    if [[ -n "${postamble//[[:space:]]/}" ]]; then
+        echo "import: WARN: '$file': dropping trailing postamble content (not captured by bulk import; run plan-reimport.sh --file $file after import to capture it): $(printf '%s' "$postamble" | head -n1)" >&2
+    fi
+
     if [[ "$dry" == true ]]; then
         printf 'PLAN %s\n' "$slug"
         printf '  title:   %s\n' "$title"
@@ -339,7 +367,13 @@ import_one() {
         block="$(phase_block "$file" "$n")"
         state="$(checklist_state "$block")"
         block_file="${phases_tmp}.block.${n}"
-        printf '%s' "$block" >"$block_file"
+        # Strip phase_block()'s own leading "## Phase N — Title" heading before
+        # storing: cmd_import concatenates the write-once <!-- node: --> header
+        # with this content, and the heading would otherwise be duplicated in
+        # the stored comment (and re-matched as a phase header by
+        # plan-reimport.sh's old-format PHASE-state detection on a later
+        # reimport, truncating the phase's own content at that point).
+        printf '%s' "$block" | tail -n +2 >"$block_file"
         printf '%s %s %s %s\n' "$node" "$state" "${prev:--}" "$block_file" >>"$phases_tmp"
         prev="$node"
     done < <(phase_numbers "$file")

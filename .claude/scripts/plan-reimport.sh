@@ -387,12 +387,21 @@ fi
 # ---------------------------------------------------------------------------
 # 7. Write canonical projection (verifies round-trip)
 # ---------------------------------------------------------------------------
+# --force: this reimport has JUST made git-bug authoritative for $plan_file's
+# content (sections 4-6 above already pushed it), so the file being "modified
+# since the last projection" is exactly this reimport's own input, not
+# unrelated drift. Without --force, plan-project.sh's staleness guard
+# (lib/plan-projection-guard.sh) refuses to overwrite any plan that already
+# has a sentinel from a prior projection — i.e. every plan reimported more
+# than once — with a message that tells the caller to "push the edit into
+# git-bug first" even though that write just succeeded above (bug found
+# during /verify on PR #233's own diff).
 if ! $no_project; then
     if $dry_run; then
         log "[dry-run] would run plan-project.sh plan $bug_id"
     else
         log "writing canonical projection"
-        /opt/homebrew/bin/bash "$PLAN_PROJECT" plan "$bug_id"
+        /opt/homebrew/bin/bash "$PLAN_PROJECT" plan "$bug_id" --force
         log "projection written to plans/${slug}.md"
     fi
 fi
