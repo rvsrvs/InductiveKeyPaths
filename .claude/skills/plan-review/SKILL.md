@@ -21,10 +21,13 @@ Do not attempt to resolve it yourself.
 
 ## Overview
 
-Discoverable trigger for the `plan-review` workflow. The orchestration —
-five evaluation dimensions in parallel, an adversarial verify pass over every
-Must-fix, then a synthesized verdict — lives in `.claude/workflows/plan-review.js`
-(Grok: `.grok/workflows/plan-review.rhai`). This skill launches the workflow, then asks the user whether to apply fixes.
+Discoverable trigger for the `plan-review` orchestration — six evaluation dimensions in
+parallel, an adversarial verify pass over every Must-fix, then a synthesized verdict. The
+ground-truth prompts, schemas, and dedupe/verify/synthesize logic live in
+`.claude/workflows/plan-review.js` (Grok: `.grok/workflows/plan-review.rhai`). On the Claude
+host this skill executes that logic directly via foreground `Agent` tool calls (see
+"Invoke the review" below) — never via the `Workflow` tool. On the Grok host it launches the
+ported workflow. Either way, this skill then asks the user whether to apply fixes.
 
 ## Arguments
 
@@ -51,7 +54,7 @@ Resolve `PLAN`, `PLAN_FILE`, `PLAN_ABS`, `HARNESS`, and `WORKFLOW_PATH` by readi
 If the argument is omitted, use the most recent un-landed plan in `plans/INDEX.md` (its last
 `in-progress` row), regardless of naming scheme.
 
-## Invoke the workflow
+## Invoke the review
 
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
@@ -60,20 +63,58 @@ HARNESS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scrip
   || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 
-| Host | Require | Invoke |
-|---|---|---|
-| `claude` | `.claude/workflows/plan-review.js` | Claude `Workflow` tool: `Workflow({name: 'plan-review', args: {plan: PLAN, planFile: '…'}})` |
-| `grok` | `.grok/workflows/plan-review.rhai` | Grok `workflow` tool: `{name: 'plan-review', args: {plan: PLAN, planFile: '…'}}` |
+Missing `.claude/workflows/plan-review.js` (claude) or `.grok/workflows/plan-review.rhai`
+(grok) for the detected host → fail-closed (do not hand-roll prompts from memory when the
+ground-truth file exists but is unreadable for some other reason).
 
-Missing file for host → fail-closed (do not hand-roll subagents when a port exists).
+### Claude host — foreground dispatch (default, HARD)
 
-Print the workflow run ID after launch so the user can `--resume` if the session is
-interrupted.
+**Never invoke `.claude/workflows/plan-review.js` via the `Workflow` tool.** A
+background-dispatched workflow cannot surface a permission prompt to the user — an agent
+inside it that needs approval for a tool call stalls silently with no way to recover short of
+killing the run. Foreground dispatch keeps every prompt visible and answerable, and gives the
+user live progress instead of a single terminal report.
 
-## On workflow completion
+Read `.claude/workflows/plan-review.js` in full before every review — it is the single source
+of truth for `VERIFY_PREAMBLE`, the `DIMENSIONS` array (prompts + schemas), and the
+dedupe/verify/synthesize logic. Do not paraphrase or improvise around its prompts; substitute
+only the plan file path (`PLAN_ABS`). Execute its logic directly using the `Agent` tool:
 
-The workflow returns a status object with `status`, `verdict`, `findings`, and
-`designConcerns`.
+1. **Review** — dispatch one foreground `Agent` call per entry in `DIMENSIONS`, all in a
+   single message (true parallel fan-out). Each prompt is `d.prompt + VERIFY_PREAMBLE` plus an
+   instruction that the agent's final message must be ONLY `{"findings": [...]}` matching
+   `FINDINGS_SCHEMA`. Report each dimension's findings as it returns, not only once all have
+   returned.
+2. **Dedupe** — collapse `Must fix` findings across dimensions by `(item, location)`, exactly
+   as `keyOf` does in `plan-review.js`.
+3. **Verify** — dispatch one foreground `Agent` call per surviving Must-fix, in parallel,
+   mirroring the Verify-phase prompt/schema in `plan-review.js` verbatim (adversarially try to
+   REFUTE against actual repo state). Apply the returned verdict exactly as the workflow does:
+   refuted + `drop` removes the finding; refuted + a revised priority downgrades it; not
+   refuted keeps it Must fix.
+4. **Synthesize** — dedupe the adjusted findings across dimensions, assign a verdict
+   (`Ready to implement` / `Needs fixes before implementation` / `Needs revision`), and extract
+   design concerns. This can be one more foreground `Agent` call mirroring the synthesize
+   prompt in `plan-review.js`, or done inline once every input is in hand. Then apply the
+   actionability gate from `plan-review.js` verbatim: a design concern with an empty `owner`,
+   `resolutionPath`, or `deferHorizon` is promoted to a Must-fix finding instead of being filed.
+
+Narrate phase transitions as you go ("dispatching N dimension agents…", "review phase done, N
+Must-fix found, verifying…", "synthesizing…") so progress is visible throughout, not only at
+the end. The result you produce must have the same shape the workflow would have returned —
+`{status: 'COMPLETE', verdict, findings, designConcerns, plan, planFile}` — so the rest of this
+skill (report, dispatch, apply) proceeds identically regardless of dispatch mode.
+
+### Grok host — workflow tool
+
+Invoke the ported workflow: `{name: 'plan-review', args: {plan: PLAN, planFile: '…'}}`. Print
+the workflow run ID after launch so the user can `--resume` if the session is interrupted.
+
+## On completion
+
+Either dispatch mode ends with a status object shaped `{status, verdict, findings,
+designConcerns, plan, planFile}` — foreground dispatch on the Claude host produces it directly
+(see "Invoke the review" above); the Grok host gets it from the workflow's return value.
 
 ### `DISCOVER_ERROR`
 
@@ -105,7 +146,9 @@ CLAUDE.md or learnings.md.
 
 ## Evaluation dimensions
 
-The `plan-review.js` workflow runs five dimensions in parallel.
+`plan-review.js`'s `DIMENSIONS` array is ground truth for the exact prompts; this table is a
+summary, not a substitute — re-read the file before every review rather than relying on this
+list if the two ever disagree.
 
 | # | Dimension | Verdict if gap found |
 |---|---|---|
@@ -114,6 +157,7 @@ The `plan-review.js` workflow runs five dimensions in parallel.
 | 3 | Code examples | Must fix / Should fix |
 | 4 | Interface consistency + Placeholder scan + Rich references | Must fix / Should fix |
 | 5 | Traceability | Informational only (never Must fix / Should fix) |
+| 6 | Pre-landed deliverables | Must fix (or clean — no other findings from this dimension) |
 
 ### Dimension 2 — Judge section check
 

@@ -15,7 +15,7 @@ spelled out `step:`/`hopID:` inline at every node, and 6+ hop expansions crashed
 `assertMacro` test harness (bug `1a36a0a`) because the type-checker had to resolve the full
 `_H0.Value → … → _H{N-1}.Value` associated-type chain inside a single deeply-nested expression.
 This plan closes that gap: it formalizes and lands work already implemented and committed on
-`wt/slot1` (commits `79ea2924`, `67927b7b`, `32df6c90`, `e0ba7d28`) that derives `hopID`
+`wt/slot1` (commits `cc011def`, `a9caa4c9`, `9f5caea1`, `7d746c4d`) that derives `hopID`
 automatically from Swift's per-property key-path interning and replaces the inline `step:`/
 `hopID:` spine with metatype-only `leaf(_:)`/`branch(_:tail:)` factory calls, eliminating both
 the boilerplate and the crash as a side effect. It also makes one refinement beyond the
@@ -91,7 +91,7 @@ example files that still construct paths manually with `step:`/`hopID:` and toke
 
 | ID | Decision | Context | Options considered | Outcome |
 |---|---|---|---|---|
-| D1 | Derive `hopID` from key-path interning instead of a generated token type, and keep it out of the protocol requirement list | The predecessor plan left `hopID` unresolved for `_H{n}` structs; token types (`XxxHop` enums) were the only precedent. A protocol requirement with a default extension implementation can still be overridden per-conformer — every real conformer needs the identical `PathHopID(value)` derivation, so that override hook is an unused foot-gun, not a feature | (a) generate a per-property `XxxHop` enum like `@Lens`/`@Prism`; (b) add `hopID` as a protocol _requirement_ with an extension default computed from `PathHopID(value)` (the originally committed form, `79ea2924`); (c) declare only `value` as the requirement and expose `hopID` purely as a non-requirement extension property, never satisfiable/overridable by a conformer | (c) — zero generated code, works immediately for any `KeyPath`-backed hop, no `@Lens` dependency, and no conformer can supply a `hopID` that breaks the interning invariant |
+| D1 | Derive `hopID` from key-path interning instead of a generated token type, and keep it out of the protocol requirement list | The predecessor plan left `hopID` unresolved for `_H{n}` structs; token types (`XxxHop` enums) were the only precedent. A protocol requirement with a default extension implementation can still be overridden per-conformer — every real conformer needs the identical `PathHopID(value)` derivation, so that override hook is an unused foot-gun, not a feature | (a) generate a per-property `XxxHop` enum like `@Lens`/`@Prism`; (b) add `hopID` as a protocol _requirement_ with an extension default computed from `PathHopID(value)` (the originally committed form, `cc011def`); (c) declare only `value` as the requirement and expose `hopID` purely as a non-requirement extension property, never satisfiable/overridable by a conformer | (c) — zero generated code, works immediately for any `KeyPath`-backed hop, no `@Lens` dependency, and no conformer can supply a `hopID` that breaks the interning invariant |
 | D2 | Lowercase `leaf(_:)`/`branch(_:tail:)` factory names | `@GADT` generates nested `Leaf`/`Branch` structs inside the same namespace (`InductiveKeyPath`); a `static func` with the same name is an "invalid redeclaration" | (a) rename the generated nested types; (b) name the factories lowercase, following Swift's method-naming convention (methods camelCase, types PascalCase) | (b) — avoids touching `@GADT` codegen, matches existing convention |
 | D3 | Keep freestanding and attached macro spines on separate code paths (`isFreestanding: Bool`) | `InductiveKeyPathExprBuildPass` is shared between `#inductive`/`#inductiveWritable` (freestanding) and `@Lens` (attached); only the freestanding path can use metatype factories, since attached-macro call sites still need token types in scope for other reasons (spec §6) | (a) unify both paths on the factory form; (b) add an `isFreestanding` flag defaulting to `false`, opted into only by the freestanding macros | (b) — attached-macro token-type spine is unaffected, freestanding spine gets the simplification |
 | D4 | Exclude `InductiveCasePath` from this plan's identity simplification | `CasePath<Root, Value>` is not a `KeyPath` subtype — Swift's key-path interning table has no equivalent for case paths | (a) invent a parallel interning mechanism for case paths; (b) leave `InductiveCasePath` on the existing token-type path, out of scope | (b) — no such mechanism exists yet; revisit only if one is designed |
@@ -103,7 +103,7 @@ Because `WritableKeyPath<Root, Value>` is a subclass of `KeyPath<Root, Value>`, 
 interned object backs both families for the same property, giving cross-family `hopID`
 equality for free.
 
-The originally committed form (`79ea2924`) declared `hopID` as a protocol _requirement_ with
+The originally committed form (`cc011def`) declared `hopID` as a protocol _requirement_ with
 an extension default. That is strictly weaker than it needs to be: a requirement can be
 satisfied by a conformer's own implementation, which would silently break the interning
 invariant with no compiler signal, for a customization point nobody has a legitimate reason to
@@ -237,7 +237,7 @@ Phase 0 checklist all `[x]`.
 > Judge: exempt — predicates are tested by Phase 3's `MacroExpansionTests.swift` assertMacro
 > suite and the new cross-family `PathHopID` equality test.
 
-The `leaf(_:)`/`branch(_:tail:)` factories are already committed at `79ea2924` and need only
+The `leaf(_:)`/`branch(_:tail:)` factories are already committed at `cc011def` and need only
 re-verification. The `hopID` shape needs an actual edit: the committed form declared it as a
 protocol requirement (D1's rejected option (b)); this phase changes it to option (c).
 
@@ -305,7 +305,7 @@ Phase 1 checklist all `[x]`.
 > Judge: exempt — predicates are tested by Phase 3's `assertMacro` snapshot suite (both the
 > re-enabled 6-/7-hop tests and the existing `@Lens` regression snapshots).
 
-This work is already committed at `67927b7b`. This phase re-verifies it against the current
+This work is already committed at `a9caa4c9`. This phase re-verifies it against the current
 gate rather than re-implementing it.
 
 1. Confirm `InductiveKeyPathExprBuildInput` carries `isFreestanding: Bool` defaulting to
@@ -319,7 +319,7 @@ gate rather than re-implementing it.
    split.
 4. Confirm `Sources/InductiveKeyPathExamples/BasicExamples.swift` was updated to the new
    factory-call form where it demonstrates `#inductive`/`#inductiveWritable` usage.
-5. Re-run the standard phase gate against all files touched by `67927b7b`.
+5. Re-run the standard phase gate against all files touched by `a9caa4c9`.
 
 - [ ] `isFreestanding` flag present on `InductiveKeyPathExprBuildInput`, default `false`
 - [ ] `InductiveMacro`/`InductiveWritableMacro` pass `isFreestanding: true`; `LensAttachedMacro` does not
@@ -353,23 +353,21 @@ Phase 2 checklist all `[x]`.
 - `sixComponents_triggersRecursiveTail()` / `sevenComponents_deepLeaf()` in
   `Tests/InductiveMacroTests/MacroExpansionTests.swift` — assert the 6-/7-hop `#inductive`
   expansion snapshot-matches and does not crash `assertMacro`.
-- New test (name TBD at implementation, e.g. `crossFamilyHopIDEquality()`) — asserts
-  `PathHopID` built from a `DependentWritableHop`'s `.value` equals `PathHopID` built from the
-  corresponding `DependentHop`'s `.value` for the same property.
+- `crossFamilyHopIDEquality()` — a new test asserting `PathHopID` built from a
+  `DependentWritableHop`'s `.value` equals `PathHopID` built from a `DependentHop`
+  conformer's `.value` for the same property.
 
 > These must fail (RED) before the implementation steps begin and pass (GREEN) after. The
 > 6-/7-hop tests are RED in the sense of being `.disabled()` pre-fix; the cross-family test is
 > RED in the sense of not existing yet.
 
-1. Confirm `32df6c90` re-enabled `sixComponents_triggersRecursiveTail()` and
+1. Confirm `9f5caea1` re-enabled `sixComponents_triggersRecursiveTail()` and
    `sevenComponents_deepLeaf()` (removed their `.disabled()` modifiers) and that both pass
    against the Phase 1/2 code.
 2. Add a new test in `Tests/InductiveMacroTests/` (or `Tests/InductiveKeyPathTests/` if a more
    direct unit-test target fits better than a macro-expansion snapshot) asserting:
 
    ```swift
-   // Given the same stored property accessed via both KeyPath and WritableKeyPath forms,
-   // PathHopID must be equal — the interning argument from spec §1.
    struct Foo { var bar: Bar }
    struct Bar {}
    struct ReadonlyHop: DependentHop {
@@ -378,7 +376,12 @@ Phase 2 checklist all `[x]`.
    struct WritableHop: DependentWritableHop {
        nonisolated(unsafe) static let value: WritableKeyPath<Foo, Bar> = \Foo.bar
    }
-   #expect(ReadonlyHop.hopID == WritableHop.hopID)
+
+   @Test func crossFamilyHopIDEquality() {
+       // Given the same stored property accessed via both KeyPath and WritableKeyPath
+       // forms, PathHopID must be equal (the interning argument).
+       #expect(ReadonlyHop.hopID == WritableHop.hopID)
+   }
    ```
 
 3. Run the full `InductiveMacroTests` and any affected suite; confirm green.
@@ -416,9 +419,10 @@ boilerplate the macro exists to eliminate.
 
 Phase 3 checklist all `[x]`.
 
-> Judge: exempt — predicates are tested by the example executables themselves (README §
-> Example Executables: `InductiveKeyPathExamples`, `KeyPathAlgebraExamples`), which are part of
-> pre-commit validation and must exit 0.
+> Judge: predicates are mechanically verified by this phase's own checklist below — the
+> `InductiveKeyPathExamples` / `KeyPathAlgebraExamples` executables (README § Example
+> Executables) must exit 0 per steps 4 and the two "executable exits 0" checklist items; no
+> exemption is claimed since this phase carries its own testable predicates.
 
 1. In each of the 7 files other than `BasicExamples.swift` (`ExtensionalMatchExamples.swift`,
    `DeepChainExamples.swift`, `ObserverPatternExamples.swift`, `PartialOrderExamples.swift`,
@@ -429,7 +433,7 @@ Phase 3 checklist all `[x]`.
    factory form (when the example needs the intermediate `_H{n}`-style metatype explicitly).
    Delete the manual-construction code once the macro/factory form covers the same
    demonstration — do not leave both forms side by side in these 7 files.
-2. In `BasicExamples.swift`, keep exactly one clearly labeled manual-construction block as an
+2. In `BasicExamples.swift`, keep exactly one labeled manual-construction block as an
    explicit "the old way" contrast against the macro form immediately below it (per plan
    confirmation) — trim any additional manual-construction repetition beyond that one
    contrast pair.
