@@ -65,7 +65,7 @@ if plan_file == () || plan_file == "" {
     complete(#{ status: "DISCOVER_ERROR", verdict: "Needs revision", findings: [], designConcerns: [], plan: plan });
 }
 
-let verify_preamble = "If any finding depends on repository state, confirm it with the actual tool (git bug, Read, Grep) before flagging. Do not assume; verify.\n\n";
+let verify_preamble = "If any finding depends on repository state, confirm it with the actual tool (Read, Grep) before flagging. Do not assume; verify.\nNEVER bare-invoke `git bug` — concurrent unserialized git-bug reads deadlock the shared store (this hangs the whole review). If you need to check a bug/plan's existence or state, run it through the shared store lock:\n  source \"$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh\" && with_store_lock git bug <subcommand> …\n\n";
 
 phase("Review");
 let dim_jobs = [];

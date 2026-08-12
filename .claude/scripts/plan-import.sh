@@ -367,13 +367,7 @@ import_one() {
         block="$(phase_block "$file" "$n")"
         state="$(checklist_state "$block")"
         block_file="${phases_tmp}.block.${n}"
-        # Strip phase_block()'s own leading "## Phase N — Title" heading before
-        # storing: cmd_import concatenates the write-once <!-- node: --> header
-        # with this content, and the heading would otherwise be duplicated in
-        # the stored comment (and re-matched as a phase header by
-        # plan-reimport.sh's old-format PHASE-state detection on a later
-        # reimport, truncating the phase's own content at that point).
-        printf '%s' "$block" | tail -n +2 >"$block_file"
+        printf '%s' "$block" >"$block_file"
         printf '%s %s %s %s\n' "$node" "$state" "${prev:--}" "$block_file" >>"$phases_tmp"
         prev="$node"
     done < <(phase_numbers "$file")

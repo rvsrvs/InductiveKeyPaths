@@ -5,12 +5,18 @@ BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # 2026-07-30-plan-tracking-store-health-and-shell-safety-hardening, Phase 2;
 # bug aaf8251, Decision Log D3/D6).
 #
-# Two fixture approaches:
+# Three fixture approaches:
 #
-#   1. setup_repo / teardown_repo (git-bug fixtures) — the original hermetic
-#      suite.  Tests in this group are guarded by `gitbug_available || skip`.
+#   1. enter_fixture / leave_fixture (shared git-bug fixture, built once by
+#      setup_file) — most git-bug-fixture tests share this one hermetic store.
+#      Tests in this group are guarded by `gitbug_available || skip`.
 #
-#   2. setup_raw_repo / teardown_raw_repo (pure git fixtures) — no git-bug
+#   2. setup_isolated_repo / teardown_isolated_repo (dedicated fresh git-bug
+#      fixture) — for the one test that asserts a GLOBAL "the whole store has
+#      no delineation violations" property, which the shared fixture cannot
+#      satisfy once other tests have deliberately added malformed bugs to it.
+#
+#   3. setup_raw_repo / teardown_raw_repo (pure git fixtures) — no git-bug
 #      process at all; creates refs/bugs/* and ops blobs directly via
 #      git hash-object + git commit-tree + git update-ref.  Used for --status
 #      tests, UTF-8 regression, and deep-chain reconstruction.  These tests run
@@ -28,51 +34,91 @@ BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 #   Strict delineation violations (git-bug fixture + raw fixture)
 #   Performance gate: live store completes in < 8 s (real repo)
 
-setup() {
-    ROOT="$(git rev-parse --show-toplevel)"
-    ENUM="$ROOT/.claude/scripts/plan-bug-enumerate.sh"
-}
-
-# ---------------------------------------------------------------------------
-# git-bug fixture helpers (require git-bug to be installed)
-# ---------------------------------------------------------------------------
-
 gitbug_available() {
     command -v git-bug >/dev/null 2>&1 || { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; }
 }
 
-# Hermetic repo with a configured git-bug user and a PATH git shim whose
-# push/fetch are local no-ops.
-setup_repo() {
-    TMP="$(mktemp -d)"
-    OLD_PWD="$PWD"
-    OLD_PATH="$PATH"
-    REAL_GIT="$(command -v git)"
+# _build_gitbug_fixture <dir> — shared mechanism behind both the file-level
+# shared fixture (setup_file) and the one dedicated isolated fixture below.
+# Never fails the caller: swallows a missing-git-bug host so setup_file can
+# stay a no-op (individual tests still gate on gitbug_available || skip).
+_build_gitbug_fixture() {
+    local dir="$1"
     (
-        cd "$TMP" || exit 1
+        cd "$dir" || exit 1
         "$REAL_GIT" init -q
         "$REAL_GIT" config user.email t@t.local
         "$REAL_GIT" config user.name "Test Suite"
         "$REAL_GIT" config commit.gpgsign false
         "$REAL_GIT" commit -q --allow-empty -m init
         git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
-    )
-    mkdir "$TMP/bin"
-    cat >"$TMP/bin/git" <<SHIM
+    ) || true
+    mkdir -p "$dir/bin"
+    cat >"$dir/bin/git" <<SHIM
 #!/usr/bin/env bash
 if [[ "\$1" == push || "\$1" == fetch ]]; then exit 0; fi
 exec "$REAL_GIT" "\$@"
 SHIM
-    chmod +x "$TMP/bin/git"
-    PATH="$TMP/bin:$OLD_PATH"
-    cd "$TMP" || return 1
+    chmod +x "$dir/bin/git"
 }
 
-teardown_repo() {
+# setup_file runs ONCE for the whole file (bats-core), in a separate process from
+# every setup()/@test/teardown() — builds the hermetic repo once into
+# $BATS_FILE_TMPDIR instead of every git-bug-fixture test separately paying
+# git-init + a cold `git bug user new`. Most tests here only assert their own
+# uniquely-IDed bug is present/absent — safe to share. Two exceptions handled
+# below: the stable-TSV test greps its own bug's line out of a now-possibly-
+# multi-row store before checking columns; the "--strict still exits 0 when
+# every bug is well-delineated" test asserts a GLOBAL store property (no
+# violations anywhere) that two earlier tests deliberately violate by design
+# (they create a kindless bug and a dual-kind bug) — that one test keeps its
+# own dedicated, isolated fresh fixture instead of the shared one.
+setup_file() {
+    gitbug_available || return 0
+    REAL_GIT="$(command -v git)"
+    _build_gitbug_fixture "$BATS_FILE_TMPDIR"
+    return 0
+}
+
+setup() {
+    ROOT="$(git rev-parse --show-toplevel)"
+    ENUM="$ROOT/.claude/scripts/plan-bug-enumerate.sh"
+}
+
+# enter_fixture / leave_fixture — cd + PATH into the already-initialized
+# file-level fixture (built once by setup_file). No init work happens here.
+enter_fixture() {
+    OLD_PWD="$PWD"
+    OLD_PATH="$PATH"
+    PATH="$BATS_FILE_TMPDIR/bin:$OLD_PATH"
+    cd "$BATS_FILE_TMPDIR" || return 1
+}
+
+leave_fixture() {
     cd "$OLD_PWD" || return 1
     PATH="$OLD_PATH"
-    rm -rf "$TMP"
-    unset TMP OLD_PWD OLD_PATH REAL_GIT
+    unset OLD_PWD OLD_PATH
+}
+
+# setup_isolated_repo / teardown_isolated_repo — a dedicated, NOT-shared fresh
+# fixture for the one test that must assert a global "the whole store is
+# clean" property and therefore cannot use the shared, already-populated
+# file-level fixture.
+setup_isolated_repo() {
+    ISO_TMP="$(mktemp -d)"
+    ISO_OLD_PWD="$PWD"
+    ISO_OLD_PATH="$PATH"
+    REAL_GIT="$(command -v git)"
+    _build_gitbug_fixture "$ISO_TMP"
+    PATH="$ISO_TMP/bin:$ISO_OLD_PATH"
+    cd "$ISO_TMP" || return 1
+}
+
+teardown_isolated_repo() {
+    cd "$ISO_OLD_PWD" || return 1
+    PATH="$ISO_OLD_PATH"
+    rm -rf "$ISO_TMP"
+    unset ISO_TMP ISO_OLD_PWD ISO_OLD_PATH
 }
 
 # new_bug <title> [label...] — create a bug via git-bug, echo its short id.
@@ -167,11 +213,11 @@ close_bug_ref() {
     local current_head
     current_head=$(git rev-parse "refs/bugs/$bug_id")
 
-    # type 4 (SetStatusOp), verified against real git-bug 0.10.1's own on-disk ops
-    # blob for `git bug bug status close` — NOT 3 (a prior fixture author's wrong
-    # assumption, also baked into a now-corrected stale comment in
-    # plan-bug-enumerate.sh; the enumerate script's actual jq filter, .type==4,
-    # was already right).
+    # type:4 is SetStatusOp (verified against the real git-bug binary: creating
+    # a bug then `git bug bug status close` writes an ops blob with "type":4;
+    # type:3 is AddCommentOp, type:1 is CreateOp, type:5 is SetLabelOp — a
+    # prior version of this fixture used the wrong number (3), which silently
+    # made every "closed" fixture bug indistinguishable from an open one).
     local status_blob
     status_blob=$(printf '{"author":%s,"ops":[{"type":4,"timestamp":1700000002,"nonce":"cw==","status":2}]}' \
         "$_raw_author")
@@ -410,11 +456,11 @@ close_bug_ref() {
 
 @test "enumerate lists every seeded bug from refs" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     p="$(new_bug "a plan" kind:plan slug:2026-07-30-x)"
     b="$(new_bug "a bug" kind:bug)"
     run "$BREW_BASH" "$ENUM"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [[ "$output" == *"$p"* ]]
     [[ "$output" == *"$b"* ]]
@@ -422,11 +468,11 @@ close_bug_ref() {
 
 @test "enumerate --kind bug excludes a kind:plan bug" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     p="$(new_bug "a plan" kind:plan)"
     b="$(new_bug "a bug" kind:bug)"
     run "$BREW_BASH" "$ENUM" --kind bug
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [[ "$output" == *"$b"* ]]
     [[ "$output" != *"$p"* ]]
@@ -434,11 +480,11 @@ close_bug_ref() {
 
 @test "enumerate --kind plan excludes a kind:bug bug (delineation is symmetric)" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     p="$(new_bug "a plan" kind:plan)"
     b="$(new_bug "a bug" kind:bug)"
     run "$BREW_BASH" "$ENUM" --kind plan
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [[ "$output" == *"$p"* ]]
     [[ "$output" != *"$b"* ]]
@@ -450,11 +496,11 @@ close_bug_ref() {
 
 @test "enumerate --label restricts to bugs carrying the exact label" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     landed="$(new_bug "landed plan" kind:plan landed:0.1.0)"
     open="$(new_bug "open plan" kind:plan)"
     run "$BREW_BASH" "$ENUM" --kind plan --label landed:0.1.0
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [[ "$output" == *"$landed"* ]]
     [[ "$output" != *"$open"* ]]
@@ -482,12 +528,15 @@ close_bug_ref() {
 
 @test "enumerate emits a stable TSV: id, status, labels-csv, title" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     short="$(new_bug "plan title" kind:plan slug:2026-07-30-y)"
     run "$BREW_BASH" "$ENUM" --kind plan
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
-    line="$output"
+    # The shared fixture may carry other kind:plan bugs from earlier tests —
+    # scope down to this test's own bug's row before checking columns.
+    line="$(printf '%s\n' "$output" | grep -F "$short")"
+    [ -n "$line" ]
     col1="$(printf '%s' "$line" | cut -f1)"
     col2="$(printf '%s' "$line" | cut -f2)"
     col4="$(printf '%s' "$line" | cut -f4)"
@@ -504,10 +553,10 @@ close_bug_ref() {
 
 @test "enumerate --strict flags a kindless bug and exits 2" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     kindless="$(new_bug "no discriminator")"
     run "$BREW_BASH" "$ENUM" --strict
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 2 ]
     [[ "$output" == *"DELINEATION-VIOLATION=${kindless}"* ]]
     [[ "$output" == *"no kind: discriminator"* ]]
@@ -515,10 +564,10 @@ close_bug_ref() {
 
 @test "enumerate --strict flags a dual-kind bug and exits 2" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     dual="$(new_bug "both kinds" kind:plan kind:bug)"
     run "$BREW_BASH" "$ENUM" --strict
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 2 ]
     [[ "$output" == *"DELINEATION-VIOLATION=${dual}"* ]]
     [[ "$output" == *"both kind:plan and kind:bug"* ]]
@@ -526,22 +575,26 @@ close_bug_ref() {
 
 @test "enumerate WITHOUT --strict is silent on a kindless bug and exits 0" {
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    enter_fixture
     kindless="$(new_bug "no discriminator")"
     run "$BREW_BASH" "$ENUM"
-    teardown_repo
+    leave_fixture
     [ "$status" -eq 0 ]
     [[ "$output" != *"DELINEATION-VIOLATION"* ]]
     [[ "$output" == *"$kindless"* ]]
 }
 
 @test "enumerate --strict still exits 0 when every bug is well-delineated" {
+    # This asserts a GLOBAL store property (no violations anywhere) — the
+    # shared fixture already carries a kindless bug and a dual-kind bug from
+    # earlier tests by design, so this one test uses its own dedicated,
+    # genuinely-clean fixture instead.
     gitbug_available || skip "git-bug not installed"
-    setup_repo
+    setup_isolated_repo
     new_bug "a plan" kind:plan >/dev/null
     new_bug "a bug" kind:bug >/dev/null
     run "$BREW_BASH" "$ENUM" --strict
-    teardown_repo
+    teardown_isolated_repo
     [ "$status" -eq 0 ]
     [[ "$output" != *"DELINEATION-VIOLATION"* ]]
 }

@@ -59,17 +59,19 @@ teardown_fixture() {
 # ---------------------------------------------------------------------------
 # write_project_examples <target> [<target> …]
 #
-# Writes a .claude/PROJECT.md whose "Example executables" section lists the
-# given targets as bullets. With no arguments the section is empty.
+# Writes a README.md whose "## Example Executables" section lists the given
+# targets as bullets, matching cli-preflight.sh's actual read path/heading
+# (README.md § Example Executables — PROJECT.md was absorbed into README.md).
+# With no arguments the section is empty.
 # ---------------------------------------------------------------------------
 write_project_examples() {
     {
-        echo "## Example executables"
+        echo "## Example Executables"
         echo
         for t in "$@"; do
             echo "- \`$t\`"
         done
-    } >"$FIXTURE_ROOT/.claude/PROJECT.md"
+    } >"$FIXTURE_ROOT/README.md"
 }
 
 # ---------------------------------------------------------------------------

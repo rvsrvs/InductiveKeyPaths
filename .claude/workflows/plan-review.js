@@ -87,11 +87,20 @@ if (!planFile) {
 }
 
 // Every dimension agent is told to verify repository-state claims with real tools before
-// flagging — the single most common source of false Must-fix findings.
+// flagging — the single most common source of false Must-fix findings. Fanning out many
+// parallel dimension/verify agents that each bare-invoke `git bug` deadlocks the store: git-bug
+// 0.10.1's read path blocks forever under concurrent unserialized access (no bounded retry can
+// rescue a call that never returns), which is exactly why bare `git bug` from agents is
+// policy-forbidden (.claude/scripts/references/gitbug-store-access-inventory.md). Route every
+// git-bug lookup through the shared lock instead.
 const VERIFY_PREAMBLE =
   `If any finding depends on repository state — a bug exists, a file/symbol is defined, a ` +
-  `command succeeds — confirm it with the actual tool (e.g. \`git bug\` with the correct ` +
-  `subcommand, Read, Grep) before flagging it. Do not assume; verify.\n\n`
+  `command succeeds — confirm it with the actual tool (Read, Grep) before flagging it. Do not assume; verify.\n` +
+  `NEVER bare-invoke \`git bug\` — concurrent unserialized git-bug reads deadlock the shared store ` +
+  `(this hangs the whole review). If you need to check a bug/plan's existence or state, run it ` +
+  `through the shared store lock:\n` +
+  '  source "$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh" && ' +
+  'with_store_lock git bug <subcommand> …\n\n'
 
 const DIMENSIONS = [
   {
@@ -222,7 +231,7 @@ if (liveReviews.length === 0) {
 const allFindings = liveReviews.flatMap((r) => r.findings)
 
 // Dedupe Must-fix findings by (item + location) before the expensive verify pass.
-const keyOf = (f) => `${f.item} ${f.location}`.toLowerCase()
+const keyOf = (f) => `${f.item} ${f.location}`.toLowerCase()
 const mustFix = []
 const seenMust = new Set()
 for (const f of allFindings) {
