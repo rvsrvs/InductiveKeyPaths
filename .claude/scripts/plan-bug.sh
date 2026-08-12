@@ -87,6 +87,8 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly LABELS="$DIR/plan-labels.sh"
 # Land-time versioning lives with gh-pr-merge (reused, not re-implemented).
 readonly TAG_RELEASE="$DIR/../skills/gh-pr-merge/scripts/tag-release.sh"
+# Reliable slug-existence source for cmd_import (see _reliable_existing_plan_id).
+readonly ENUMERATE="$DIR/plan-bug-enumerate.sh"
 
 # Per-close timeout (seconds) for the land-path close (write-deadlock workaround,
 # git-bug 0.10.1, D1/R1). Overridable by env so a bats fixture can drive a fast,
@@ -206,10 +208,40 @@ node_present() {
     return 1
 }
 
+# _reliable_existing_plan_id <slug> — the id of an existing kind:plan bug
+# carrying slug:<slug>, or empty if none. Uses plan-bug-enumerate.sh's direct
+# ref/object scan rather than `git bug bug --format json` (the bulk listing):
+# on this store git-bug 0.10.1's bulk/bleve-backed enumeration is documented as
+# stale/incomplete (bug aaf8251 measured it surfacing only 3 of 135 bugs), and
+# cmd_import's prior use of that call for its slug-existence check was the
+# primary cause of duplicate plan-bugs for one slug (10 slugs affected in this
+# store — see the duplicate-plan-bugs bugs filed 2026-08-12). Safe to call while
+# already holding with_store_lock: enumerate.sh takes no lock of its own (pure
+# git object reads), so there is no nested-flock deadlock risk.
+_reliable_existing_plan_id() {
+    local slug="$1"
+    /opt/homebrew/bin/bash "$ENUMERATE" --kind plan --status all |
+        awk -F'\t' -v s="slug:$slug" '
+            {
+                n = split($3, labels, ",")
+                for (i = 1; i <= n; i++) if (labels[i] == s) { print $1; exit }
+            }
+        '
+}
+
 # --- import -----------------------------------------------------------------
 # cmd_import — batch all CRDT ops for one plan (bug new + labels + N × (comment
 # + label)) under ONE with_gitbug_lock acquisition, collapsing the prior ~11
 # separate lock acquisitions per plan into a single CS (Decision D2).
+#
+# Concurrency (fixed 2026-08-12): import now runs under the SAME outer
+# with_store_lock as new/phase-add/phase-status/finish-land (dispatch below) —
+# previously it deliberately skipped the outer lock ("manages its own single
+# with_gitbug_lock internally"), which is a retry-on-error wrapper, not a
+# mutex. Combined with the stale existence check above, two cmd_import calls
+# for the same not-yet-imported slug could both pass the check and both
+# create a plan-bug. The outer lock now makes the existence check and the
+# creation one atomic critical section, closing that window.
 #
 # Phases-file format: one line per phase, whitespace-separated fields:
 #   <node-slug> <state> [<deps>]
@@ -251,12 +283,12 @@ cmd_import() {
     type_label="$(/opt/homebrew/bin/bash "$LABELS" emit type "$type")" || die "import: bad --type"
     release_label="$(/opt/homebrew/bin/bash "$LABELS" emit release "$release")" || die "import: bad --release"
 
-    # Idempotency check OUTSIDE the lock: if a bug with slug:<slug> already
-    # exists, print its id and return 0 without acquiring the lock.
+    # Idempotency check: if a bug with slug:<slug> already exists, print its id
+    # and return 0. cmd_import now runs entirely under the dispatch's outer
+    # with_store_lock (see the "Concurrency (fixed 2026-08-12)" note above), so
+    # this check and the creation below are one atomic critical section.
     local existing_id
-    existing_id="$(git bug bug --format json 2>/dev/null |
-        jq -r --arg s "slug:$slug" 'map(select(any(.labels[]?; . == $s))) | .[].id' |
-        head -n1 || true)"
+    existing_id="$(_reliable_existing_plan_id "$slug")"
 
     # --dry-run: print all planned ops to stdout without executing.
     if [[ "$dry_run" == true ]]; then
@@ -612,17 +644,21 @@ main() {
     #   with_store_lock    (outer flock serializer, called by dispatch below)
     #   gitbug_snapshot_invalidate  (cache invalidation after any write)
     # ────────────────────────────────────────────────────────────────────────
-    # new / phase-add / phase-status / finish-land: multi-CLI RMW under one outer
-    # with_store_lock (atomic-multi, D5). land manages its own short locks so
-    # tag-release (network) never runs under the flock. import manages its own
-    # single with_gitbug_lock internally (all ops batched, no outer store lock).
+    # new / phase-add / phase-status / finish-land / import: multi-CLI RMW under
+    # one outer with_store_lock (atomic-multi, D5). land manages its own short
+    # locks so tag-release (network) never runs under the flock. import was
+    # previously exempted from the outer lock ("manages its own single
+    # with_gitbug_lock internally") — that gap let its slug-existence check and
+    # its creation run as two separate, unsynchronized steps, which produced
+    # duplicate plan-bugs under concurrent import calls for the same slug (fixed
+    # 2026-08-12; see _reliable_existing_plan_id above).
     case "$sub" in
         new)          with_store_lock cmd_new "$@"; gitbug_snapshot_invalidate ;;
         phase-add)    with_store_lock cmd_phase_add "$@"; gitbug_snapshot_invalidate ;;
         phase-status) with_store_lock cmd_phase_status "$@"; gitbug_snapshot_invalidate ;;
         land)         cmd_land "$@"; gitbug_snapshot_invalidate ;;
         finish-land)  with_store_lock cmd_finish_land "$@"; gitbug_snapshot_invalidate ;;
-        import)       cmd_import "$@"; gitbug_snapshot_invalidate ;;
+        import)       with_store_lock cmd_import "$@"; gitbug_snapshot_invalidate ;;
         "" | -h | --help)
             sed -n '2,70p' "$0" | sed 's/^# \{0,1\}//'
             exit 1

@@ -84,6 +84,10 @@ inject_stub_phase() {
     cat >"$TMP/plans/$SLUG.md" <<'EOF'
 # A fixture plan
 
+> **Release:** patch
+
+---
+
 A fixture preamble paragraph.
 
 ## Phase 1 — Stub Node
@@ -122,6 +126,10 @@ EOF
     cat >"$TMP/plans/$SLUG.md" <<'EOF'
 # A fixture plan
 
+> **Release:** patch
+
+---
+
 A fixture preamble paragraph.
 
 ## Phase 1 — Stub Node
@@ -144,6 +152,10 @@ EOF
     inject_stub_phase "$id" "phase-1"
     cat >"$TMP/plans/$SLUG.md" <<'EOF'
 # A fixture plan
+
+> **Release:** patch
+
+---
 
 A fixture preamble paragraph.
 
@@ -170,6 +182,10 @@ EOF
     inject_stub_phase "$id" "phase-1"
     cat >"$TMP/plans/$SLUG.md" <<'EOF'
 # A fixture plan
+
+> **Release:** patch
+
+---
 
 A fixture preamble paragraph.
 

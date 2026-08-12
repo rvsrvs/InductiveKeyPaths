@@ -280,3 +280,45 @@ labels_of() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"free"* ]]
 }
+
+# =========================================================================
+# Concurrency regression (fixed 2026-08-12): import previously ran outside the
+# outer with_store_lock and its slug-existence check read a stale bulk listing,
+# so two concurrent import calls for a never-before-seen slug could both create
+# a plan-bug — 10 slugs in the production store ended up with 2-5 duplicate
+# entries each from this exact defect (see duplicate-plan-bugs bugs filed
+# 2026-08-12). This proves the fix: launch two import calls for the SAME new
+# slug at once and assert exactly one plan-bug results.
+# =========================================================================
+
+@test "concurrent import of a never-before-seen slug creates exactly one plan-bug" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    pf1="$(mktemp)"
+    pf2="$(mktemp)"
+    write_phases_file "$pf1"
+    write_phases_file "$pf2"
+
+    "$BREW_BASH" "$SCRIPT" import --slug "$SLUG" --release "$RELEASE" --type "$TYPE" \
+        --phases-file "$pf1" >"$TMP/out1.txt" 2>"$TMP/err1.txt" &
+    pid1=$!
+    "$BREW_BASH" "$SCRIPT" import --slug "$SLUG" --release "$RELEASE" --type "$TYPE" \
+        --phases-file "$pf2" >"$TMP/out2.txt" 2>"$TMP/err2.txt" &
+    pid2=$!
+    wait "$pid1"
+    wait "$pid2"
+
+    id1="$(cat "$TMP/out1.txt")"
+    id2="$(cat "$TMP/out2.txt")"
+    ids="$(/opt/homebrew/bin/bash "$ROOT/.claude/scripts/plan-bug-enumerate.sh" --kind plan --status all |
+        awk -F'\t' -v s="slug:$SLUG" '{n=split($3,l,","); for(i=1;i<=n;i++) if(l[i]==s) print $1}')"
+    n_ids="$(printf '%s\n' "$ids" | grep -c .)"
+
+    rm -f "$pf1" "$pf2"
+    teardown_repo
+
+    [ -n "$id1" ]
+    [ -n "$id2" ]
+    [ "$id1" = "$id2" ]
+    [ "$n_ids" -eq 1 ]
+}
