@@ -2,11 +2,11 @@
 
 > **Release:** patch
 > **Landed:** _assigned at land_
-> **Spec:** docs/specs/2026-08-11-keyed-hop-identity-metatype-factories.md
+>
+> Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
+> Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
 
 ---
-
-## Overview
 
 The 2026-08-11 predecessor plan (`2026-08-11-inductive-macro-dependent-hop-rewrite`, landed
 0.4.22) introduced `DependentHop`/`DependentWritableHop` and the IIFE macro spine but left
@@ -27,16 +27,12 @@ this and the preceding several plans is to keep the example targets demonstratin
 `#inductive`/`#inductiveWritable` usage, this plan wires the simplified factory form into the
 example files that still construct paths manually with `step:`/`hopID:` and token types.
 
-### Delivered vs. deferred
-
 | | Prior plan end state | This plan end state |
 |---|---|---|
 | Lenses | `#inductive` IIFE spine spells `step:`/`hopID:` inline per hop; no `hopID` default; 8 example files still construct paths manually with token types | `leaf(_:)`/`branch(_:tail:)` metatype factories; `hopID` auto-derived from `PathHopID(value)` as a non-requirement extension property — no generated token types for `InductiveKeyPath`; example files wired to the factory/macro form |
 | Prisms | `InductiveCasePath` requires `@Lens`/`@Prism`-generated `XxxHop` token types for `hopID` | unchanged — `CasePath` is not a `KeyPath` subtype, so no interning mechanism exists; token generation remains required (out of scope for this plan) |
 | Traversals | deferred | deferred — `InductiveTraversal` `hopID` addition is a separate plan requiring `@GADT` regeneration |
 | Mixed algebra | no verified relationship between `DependentHop` and `DependentWritableHop` hop identity | cross-family equality formalized (§1 of the spec) and verified by an explicit test in Phase 3: for the same property, `PathHopID` from its `DependentWritableHop`'s `.value` equals `PathHopID` from its `DependentHop`'s `.value` |
-
-### Unchanged behaviors
 
 - `@Lens`-attached macro expansion continues to emit the flat `Leaf`/`Branch` spine using
   `PathHopID(XxxHop.self)` against generated token types — `InductiveKeyPathExprBuildInput`
@@ -49,8 +45,6 @@ example files that still construct paths manually with `step:`/`hopID:` and toke
   order operators, `isSuperpath(of:)`/`isSubpath(of:)`) is unchanged.
 
 ---
-
-## Non-Goals
 
 - `InductiveCasePath` token-free identity — blocked on a non-key-path interning mechanism; no
   such mechanism exists for `CasePath`.
@@ -66,8 +60,6 @@ example files that still construct paths manually with `step:`/`hopID:` and toke
 
 ---
 
-## Risks & Mitigations
-
 | Risk | Likelihood | Mitigation |
 |---|---|---|
 | CHANGELOG prose (Phase 4, not yet written) drifts from actual committed behavior since it is written after the fact from the spec rather than test-first | Med | Verify each phase's described behavior against the actual diff (`git show <sha>`) before writing CHANGELOG prose; do not transcribe the spec's prose uncritically |
@@ -78,8 +70,6 @@ example files that still construct paths manually with `step:`/`hopID:` and toke
 | Phase 4's mechanical conversion of 8 example files to the factory/macro form risks silent behavior drift (changed printed output, dropped edge-case coverage) since example executables are part of pre-commit validation but not otherwise asserted against | Med | Run `InductiveKeyPathExamples` and `KeyPathAlgebraExamples` before and after each file's conversion; diff printed output for structural equivalence (same paths, same relationships demonstrated), not byte-for-byte text |
 
 ---
-
-## Global Constraints
 
 - Swift 6 strict concurrency — all types `Sendable` or explicitly isolated.
 - `-warnings-as-errors` on all targets — warnings are build failures.
@@ -99,34 +89,12 @@ example files that still construct paths manually with `step:`/`hopID:` and toke
   keep it a non-overridable extension computed property so every conformer shares the identical
   `PathHopID(value)` derivation with no per-conformer customization hook.
 
----
-
-## Phases at a Glance
-
-<!-- Generator-managed: plan-project.sh regenerates this table from the git-bug store. -->
-
-| Phase | Status |
-|---|---|
-| housekeeping | [ ] not-started |
-| phase-1-hopid-default-and-factories | [ ] not-started |
-| phase-2-macro-spine-wiring | [ ] not-started |
-| phase-3-regression-and-cross-family-tests | [ ] not-started |
-| phase-4-wire-examples | [ ] not-started |
-| exports-docs-changelog | [ ] not-started |
-| commit-and-tag | [ ] not-started |
-
----
-
-## Decision Log
-
 | ID | Decision | Context | Options considered | Outcome |
 |---|---|---|---|---|
 | D1 | Derive `hopID` from key-path interning instead of a generated token type, and keep it out of the protocol requirement list | The predecessor plan left `hopID` unresolved for `_H{n}` structs; token types (`XxxHop` enums) were the only precedent. A protocol requirement with a default extension implementation can still be overridden per-conformer — every real conformer needs the identical `PathHopID(value)` derivation, so that override hook is an unused foot-gun, not a feature | (a) generate a per-property `XxxHop` enum like `@Lens`/`@Prism`; (b) add `hopID` as a protocol _requirement_ with an extension default computed from `PathHopID(value)` (the originally committed form, `79ea2924`); (c) declare only `value` as the requirement and expose `hopID` purely as a non-requirement extension property, never satisfiable/overridable by a conformer | (c) — zero generated code, works immediately for any `KeyPath`-backed hop, no `@Lens` dependency, and no conformer can supply a `hopID` that breaks the interning invariant |
 | D2 | Lowercase `leaf(_:)`/`branch(_:tail:)` factory names | `@GADT` generates nested `Leaf`/`Branch` structs inside the same namespace (`InductiveKeyPath`); a `static func` with the same name is an "invalid redeclaration" | (a) rename the generated nested types; (b) name the factories lowercase, following Swift's method-naming convention (methods camelCase, types PascalCase) | (b) — avoids touching `@GADT` codegen, matches existing convention |
 | D3 | Keep freestanding and attached macro spines on separate code paths (`isFreestanding: Bool`) | `InductiveKeyPathExprBuildPass` is shared between `#inductive`/`#inductiveWritable` (freestanding) and `@Lens` (attached); only the freestanding path can use metatype factories, since attached-macro call sites still need token types in scope for other reasons (spec §6) | (a) unify both paths on the factory form; (b) add an `isFreestanding` flag defaulting to `false`, opted into only by the freestanding macros | (b) — attached-macro token-type spine is unaffected, freestanding spine gets the simplification |
 | D4 | Exclude `InductiveCasePath` from this plan's identity simplification | `CasePath<Root, Value>` is not a `KeyPath` subtype — Swift's key-path interning table has no equivalent for case paths | (a) invent a parallel interning mechanism for case paths; (b) leave `InductiveCasePath` on the existing token-type path, out of scope | (b) — no such mechanism exists yet; revisit only if one is designed |
-
-### D1 — Key-path interning as hop identity, not a protocol requirement
 
 Swift interns key path literals globally per property: evaluating `\Company.division` at two
 independent call sites returns the same heap object, so `ObjectIdentifier` (and therefore
@@ -162,8 +130,6 @@ factories in D2) are unaffected — a non-requirement extension member on a prot
 resolvable through a generic constraint on that protocol; only the "can a conformer override
 this" property changes.
 
-### D2 — Lowercase `leaf`/`branch` factory names
-
 ```swift
 extension InductiveKeyPath {
     public static func leaf<H: DependentHop>(
@@ -174,8 +140,6 @@ extension InductiveKeyPath {
 }
 ```
 
-### D3 — Separate freestanding vs. attached macro routing
-
 ```swift
 // Freestanding (#inductive, #inductiveWritable): isFreestanding: true
 InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.leaf(_H1.self))
@@ -184,16 +148,12 @@ InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.leaf(_H1.self))
 InductiveKeyPath.Branch(step: _H0.value, hopID: PathHopID(_H0.Value.XxxHop.self), tail: ...)
 ```
 
-### D4 — `InductiveCasePath` stays on the token-type path
-
 ```swift
 // InductiveCasePath: no KeyPath to intern — token type generation remains required
 struct DivisionCase: DependentHop { /* N/A — CasePath has no interning analogue */ }
 ```
 
 ---
-
-## Architectural Notes
 
 The entire correctness argument for token-free `hopID` rests on one runtime guarantee outside
 Swift's type system: key-path literal interning is per-property-stable across call sites and
@@ -204,8 +164,6 @@ type error; this is an accepted, documented risk (see Risks & Mitigations), not 
 plan's design can close by construction.
 
 ---
-
-## Traceability
 
 | Goal / requirement | Phase(s) | Key tasks | Verification |
 |---|---|---|---|
@@ -220,20 +178,30 @@ plan's design can close by construction.
 
 ---
 
-## Phase 0 — Housekeeping
+## Phases at a Glance
 
-### Goal
+| Phase | Status |
+|---|---|
+| phase-0 | [ ] not-started |
+| phase-1 | [ ] not-started |
+| phase-2 | [ ] not-started |
+| phase-3 | [ ] not-started |
+| phase-4 | [ ] not-started |
+| phase-5 | [ ] not-started |
+| phase-6 | [ ] not-started |
+
+---
+
+## Phase `phase-0` — [ ]
+
+> **Depends on:** _none (root)_
 
 Confirm the worktree is clean and establish a build/test baseline before treating the
 already-committed work as Phase 1.
 
-### Prerequisites
-
 None — first plan phase on this branch for this feature.
 
 > Judge: exempt — housekeeping phase has no testable unit.
-
-### Steps
 
 1. Run `git status` — confirm no uncommitted or untracked files remain from prior work
    (worktree was clean at plan-create time).
@@ -242,24 +210,20 @@ None — first plan phase on this branch for this feature.
 3. Confirm `git bug bug status 1a36a0a` currently reports `open` (it does, at plan-create
    time) — Phase 3 is responsible for closing it, not this phase.
 
-### Checklist
-
 - [ ] Working tree clean (no commit needed — already clean)
 - [ ] `BuildProject` baseline green (zero errors, zero warnings)
 - [ ] No annotated release tag created in this phase (tags are assigned at land)
 
 ---
 
-## Phase 1 — hopID protocol default and metatype factories
+## Phase `phase-1` — [ ]
 
-### Goal
+> **Depends on:** phase-0
 
 Give `DependentHop`/`DependentWritableHop` a `hopID: PathHopID` derivation from key-path
 interning, expose it as a non-requirement extension property (not a protocol requirement, per
 D1), and add `leaf(_:)`/`branch(_:tail:)` factory overloads on `InductiveKeyPath`/
 `InductiveWritableKeyPath` that consume it.
-
-### Interfaces
 
 - **Consumes:** `DependentHop<Root, Value>`, `DependentWritableHop<Root, Value>` (from the
   predecessor plan, `Sources/TypeFamilies/DependentHop.swift`); `PathHopID`;
@@ -268,14 +232,10 @@ D1), and add `leaf(_:)`/`branch(_:tail:)` factory overloads on `InductiveKeyPath
   property (the protocol declares only `value`); `InductiveKeyPath.leaf(_:)` /
   `.branch(_:tail:)`; `InductiveWritableKeyPath.leaf(_:)` / `.branch(_:tail:)`.
 
-### Prerequisites
-
 Phase 0 checklist all `[x]`.
 
 > Judge: exempt — predicates are tested by Phase 3's `MacroExpansionTests.swift` assertMacro
 > suite and the new cross-family `PathHopID` equality test.
-
-### Steps
 
 The `leaf(_:)`/`branch(_:tail:)` factories are already committed at `79ea2924` and need only
 re-verification. The `hopID` shape needs an actual edit: the committed form declared it as a
@@ -312,8 +272,6 @@ protocol requirement (D1's rejected option (b)); this phase changes it to option
 4. Re-run the standard phase gate against `DependentHop.swift`, `InductiveKeyPath.swift`,
    `InductiveWritableKeyPath.swift`, plus `Tests/InductiveMacroTests/MacroExpansionTests.swift`.
 
-### Checklist
-
 - [ ] `hopID` removed from the `DependentHop`/`DependentWritableHop` requirement list; only
       `value` remains a requirement
 - [ ] `hopID` extension default present, unchanged derivation (`PathHopID(value)`)
@@ -329,14 +287,12 @@ protocol requirement (D1's rejected option (b)); this phase changes it to option
 
 ---
 
-## Phase 2 — Macro spine wiring
+## Phase `phase-2` — [ ]
 
-### Goal
+> **Depends on:** phase-1
 
 Route the freestanding macro spine (`#inductive`, `#inductiveWritable`) through the metatype
 factories while leaving the attached `@Lens` macro's token-type spine untouched.
-
-### Interfaces
 
 - **Consumes:** `InductiveKeyPath.leaf(_:)`/`branch(_:tail:)`, `InductiveWritableKeyPath.leaf(_:)`/
   `branch(_:tail:)` (Phase 1); `InductiveKeyPathExprBuildPass`; `HopTypeDeclarationPass`.
@@ -344,14 +300,10 @@ factories while leaving the attached `@Lens` macro's token-type spine untouched.
   `hopSelfRef(index:)` helper in `ExprSyntax+InductiveKeyPath.swift`; freestanding IIFE spine
   emitting `_H{i}.self` metatype references instead of `step:`/`hopID:` labels.
 
-### Prerequisites
-
 Phase 1 checklist all `[x]`.
 
 > Judge: exempt — predicates are tested by Phase 3's `assertMacro` snapshot suite (both the
 > re-enabled 6-/7-hop tests and the existing `@Lens` regression snapshots).
-
-### Steps
 
 This work is already committed at `67927b7b`. This phase re-verifies it against the current
 gate rather than re-implementing it.
@@ -369,8 +321,6 @@ gate rather than re-implementing it.
    factory-call form where it demonstrates `#inductive`/`#inductiveWritable` usage.
 5. Re-run the standard phase gate against all files touched by `67927b7b`.
 
-### Checklist
-
 - [ ] `isFreestanding` flag present on `InductiveKeyPathExprBuildInput`, default `false`
 - [ ] `InductiveMacro`/`InductiveWritableMacro` pass `isFreestanding: true`; `LensAttachedMacro` does not
 - [ ] `hopSelfRef(index:)` present; `hopStep`/`hopIDRef` helpers removed
@@ -385,14 +335,12 @@ gate rather than re-implementing it.
 
 ---
 
-## Phase 3 — Regression tests, cross-family test, and bug closure
+## Phase `phase-3` — [ ]
 
-### Goal
+> **Depends on:** phase-2
 
 Confirm the 6-/7-hop `assertMacro` crash (bug `1a36a0a`) stays fixed, add the missing
 cross-family `PathHopID` equality test the spec claims but does not verify, and close the bug.
-
-### Interfaces
 
 - **Consumes:** `DependentHop`/`DependentWritableHop` (Phase 1); freestanding macro spine
   (Phase 2); `Tests/InductiveMacroTests/MacroExpansionTests.swift`.
@@ -400,11 +348,7 @@ cross-family `PathHopID` equality test the spec claims but does not verify, and 
   a new test asserting `PathHopID(readonly hop) == PathHopID(writable hop)` for the same
   property; bug `1a36a0a` closed in git-bug.
 
-### Prerequisites
-
 Phase 2 checklist all `[x]`.
-
-### Judge
 
 - `sixComponents_triggersRecursiveTail()` / `sevenComponents_deepLeaf()` in
   `Tests/InductiveMacroTests/MacroExpansionTests.swift` — assert the 6-/7-hop `#inductive`
@@ -417,8 +361,6 @@ Phase 2 checklist all `[x]`.
 > 6-/7-hop tests are RED in the sense of being `.disabled()` pre-fix; the cross-family test is
 > RED in the sense of not existing yet.
 
-### Steps
-
 1. Confirm `32df6c90` re-enabled `sixComponents_triggersRecursiveTail()` and
    `sevenComponents_deepLeaf()` (removed their `.disabled()` modifiers) and that both pass
    against the Phase 1/2 code.
@@ -428,6 +370,8 @@ Phase 2 checklist all `[x]`.
    ```swift
    // Given the same stored property accessed via both KeyPath and WritableKeyPath forms,
    // PathHopID must be equal — the interning argument from spec §1.
+   struct Foo { var bar: Bar }
+   struct Bar {}
    struct ReadonlyHop: DependentHop {
        nonisolated(unsafe) static let value: KeyPath<Foo, Bar> = \Foo.bar
    }
@@ -441,8 +385,6 @@ Phase 2 checklist all `[x]`.
 4. Close bug `1a36a0a`: `git bug bug status close 1a36a0a` (or the project's standard closing
    command) once the tests above are confirmed green — do not close before verifying.
 
-### Checklist
-
 - [ ] `sixComponents_triggersRecursiveTail()` / `sevenComponents_deepLeaf()` re-enabled and green
 - [ ] New cross-family `PathHopID` equality test added and green
 - [ ] Bug `1a36a0a` status is `closed` in git-bug (confirmed via `git bug bug status 1a36a0a`)
@@ -455,17 +397,15 @@ Phase 2 checklist all `[x]`.
 
 ---
 
-## Phase 4 — Wire examples into the factory/macro form
+## Phase `phase-4` — [ ]
 
-### Goal
+> **Depends on:** phase-3
 
 Convert the example files that still construct `InductiveKeyPath`/`InductiveWritableKeyPath`
 paths manually with `step:`/`hopID:` and token types over to `leaf(_:)`/`branch(_:tail:)` and
 `#inductive`/`#inductiveWritable` macro calls — the recurring point of this and the preceding
 several plans is that the examples demonstrate the idiomatic macro API, not construction
 boilerplate the macro exists to eliminate.
-
-### Interfaces
 
 - **Consumes:** `InductiveKeyPath.leaf(_:)`/`branch(_:tail:)`, `InductiveWritableKeyPath.leaf(_:)`/
   `branch(_:tail:)` (Phase 1); `#inductive`/`#inductiveWritable` freestanding macro spine
@@ -474,15 +414,11 @@ boilerplate the macro exists to eliminate.
   DeepChainExamples,ObserverPatternExamples,PartialOrderExamples,TypeConstrainedFunctionExamples}.swift`
   and `Sources/KeyPathAlgebraExamples/{KeyPathAlgebraExamples,OpticAlgebraExamples}.swift`.
 
-### Prerequisites
-
 Phase 3 checklist all `[x]`.
 
 > Judge: exempt — predicates are tested by the example executables themselves (README §
 > Example Executables: `InductiveKeyPathExamples`, `KeyPathAlgebraExamples`), which are part of
 > pre-commit validation and must exit 0.
-
-### Steps
 
 1. In each of the 7 files other than `BasicExamples.swift` (`ExtensionalMatchExamples.swift`,
    `DeepChainExamples.swift`, `ObserverPatternExamples.swift`, `PartialOrderExamples.swift`,
@@ -504,8 +440,6 @@ Phase 3 checklist all `[x]`.
    file's conversion; confirm each still exits 0 and demonstrates the same paths/relationships
    (structural equivalence — exact printed text may change since it now shows the macro form).
 
-### Checklist
-
 - [ ] All 7 non-`BasicExamples.swift` files converted to `leaf(_:)`/`branch(_:tail:)` or
       `#inductive`/`#inductiveWritable`; no manual `step:`/`hopID:` construction remains in them
 - [ ] `BasicExamples.swift` retains exactly one labeled before/after contrast pair; no other
@@ -521,20 +455,16 @@ Phase 3 checklist all `[x]`.
 
 ---
 
-## Phase 5 — Exports, Docs, CHANGELOG
+## Phase `phase-5` — [ ]
 
-### Goal
+> **Depends on:** phase-4
 
 Finalize the public API surface, confirm documentation consistency, and record the CHANGELOG
 entry this feature is currently missing.
 
-### Prerequisites
-
 Phase 4 checklist all `[x]`.
 
 > Judge: exempt — documentation and export phase.
-
-### Steps
 
 1. Audit `Sources/TypeFamilies/DependentHop.swift`, `Sources/InductiveKeyPath/InductiveKeyPath.swift`,
    and `Sources/InductiveKeyPath/InductiveWritableKeyPath.swift` — confirm every new public
@@ -547,14 +477,14 @@ Phase 4 checklist all `[x]`.
    `DependentHop` construction patterns that this plan would need to update.
 4. Run `/context-review`; resolve all Must-fix items before proceeding (expected: none, since
    no skill `description:` or CLAUDE.md changed).
-5. Add a CHANGELOG entry for this plan's delivered work (Phases 1–4), quoting the actual
-   committed behavior — `hopID` as a non-requirement extension property, `leaf(_:)`/
-   `branch(_:tail:)` factories, freestanding macro spine simplification, closure of bug
-   `1a36a0a`, and the example-file conversions.
+5. Add CHANGELOG entries for all phases (one entry per phase, including Phase 0), quoting the
+   actual committed behavior per phase — Phase 0's build/test baseline confirmation; Phase 1's
+   `hopID` non-requirement extension property and `leaf(_:)`/`branch(_:tail:)` factories;
+   Phase 2's freestanding macro spine simplification; Phase 3's regression tests, cross-family
+   equality test, and closure of bug `1a36a0a`; Phase 4's example-file conversions. Update the
+   CHANGELOG "Evolution series — overall progress" table with a row for this plan.
 6. Confirm no README `Reference Documents` change is needed — `docs/specs/` is a design-doc
    archive outside that curated 5-document list.
-
-### Checklist
 
 - [ ] All new public symbols (`hopID`, `leaf(_:)`, `branch(_:tail:)`) have DocC comments
 - [ ] `DependentHop`/`DependentWritableHop` documented as macro-internal, not user-facing API
@@ -562,7 +492,7 @@ Phase 4 checklist all `[x]`.
 - [ ] No new skills created; none required
 - [ ] `/context-review` run; all Must-fix items resolved
 - [ ] No stale skill references to remove (none introduced)
-- [ ] CHANGELOG entry added covering Phases 1–4 and bug `1a36a0a` closure
+- [ ] CHANGELOG entries added for all phases (one per phase, including Phase 0); overall-progress table row added for this plan
 - [ ] No README Reference Documents change needed (confirmed, not silently skipped)
 - [ ] `swiftformat .` run; reformatted files staged
 - [ ] `swiftlint` reports zero violations
@@ -570,21 +500,17 @@ Phase 4 checklist all `[x]`.
 
 ---
 
-## Phase 6 — Commit & Tag
+## Phase `phase-6` — [ ]
 
-### Goal
+> **Depends on:** phase-5
 
 Create the plan-final commit on the feature branch and open the merge-ready PR. The
 **annotated release tag is not created here** — it is computed at land from the header
 `Release:` kind (`patch`) and origin's max tag.
 
-### Prerequisites
-
 Phase 5 checklist all `[x]`.
 
 > Judge: exempt — commit-and-tag phase has no testable unit.
-
-### Steps
 
 1. `git status` — confirm working tree is clean (or only intentional final files: this plan
    file, the CHANGELOG entry, the new Phase 3 test, and the Phase 4 example-file conversions).
@@ -605,31 +531,8 @@ Phase 5 checklist all `[x]`.
    `plan-tag-on-merge` stamps the version on the master merge commit and fills
    `> **Landed:** X.Y.Z` in this plan's header.
 
-### Checklist
-
 - [ ] Working tree clean after final commit
 - [ ] Commit message names plan label and release kind
 - [ ] No release annotated tag created on this branch
 - [ ] Header still has `> **Release:** patch` and `> **Landed:** _assigned at land_`
 - [ ] PR opened via `gh-pr-create`; `gh-pr-review` gate passed
-
----
-
-## Open Questions
-
-- Should the new cross-family `PathHopID` equality test (Phase 3) become a permanent
-  `law-verify` case guarding against a future Swift toolchain regression in key-path interning
-  semantics, or is a one-off `Tests/InductiveMacroTests` assertion sufficient? Deferred to
-  `law-verify` skill owner discretion at Phase 3 implementation time.
-- ~~The predecessor plan's file is absent from this worktree — flagged as a possible instance
-  of the `plan-index.sh add regen footgun` data-loss class.~~ Resolved: it is not data loss.
-  `plan-tag-on-merge.sh`'s `wiki_archive_plan` step copied
-  `plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` byte-identically to the wiki
-  worktree at `Reference/Plans/2026-08-11-inductive-macro-dependent-hop-rewrite.md` (commit
-  `3732e297` on `wt/wiki`, pushed to `wiki-github`) as part of landing 0.4.22. The main-repo copy
-  was then deleted by a separate, manual maintainer commit (`e752bef8`, git author
-  `angus.matron0q@icloud.com`, bundled into the next land's squash-merge) — the script's own
-  comment calls source deletion "a future Phase B," i.e. not yet automated, so this was a
-  deliberate manual step, not a bug. The file is intact at `.worktrees/wiki/Reference/Plans/
-  2026-08-11-inductive-macro-dependent-hop-rewrite.md` and was read directly from there to
-  confirm continuity for this plan.
