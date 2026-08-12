@@ -37,24 +37,24 @@ plan_file=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-    --dry-run)
-        dry_run=true
-        shift
-        ;;
-    --no-project)
-        no_project=true
-        shift
-        ;;
-    --file)
-        [[ $# -ge 2 ]] || die "--file requires an argument"
-        plan_file="$2"
-        shift 2
-        ;;
-    -h | --help)
-        sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
-        exit 0
-        ;;
-    *) die "unknown argument: $1 (try --help)" ;;
+        --dry-run)
+            dry_run=true
+            shift
+            ;;
+        --no-project)
+            no_project=true
+            shift
+            ;;
+        --file)
+            [[ $# -ge 2 ]] || die "--file requires an argument"
+            plan_file="$2"
+            shift 2
+            ;;
+        -h | --help)
+            sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+            exit 0
+            ;;
+        *) die "unknown argument: $1 (try --help)" ;;
     esac
 done
 [[ -n "$plan_file" ]] || die "--file is required"
@@ -96,7 +96,10 @@ slug="$(basename "$plan_file" .md)"
 log "slug: $slug"
 # Use plan-bug-enumerate.sh for ref-based lookup (git bug bug ls bleve index is stale on
 # git-bug 0.10.1 and cannot be used for slug filtering — D6 from plan-dag-hardening).
-bug_id="$(/opt/homebrew/bin/bash "$ENUMERATE" --kind plan \
+# --status all: a landed plan's plan-bug is closed, and this script must be able to
+# reimport a closed plan's edits (e.g. a stub-comment repair on an already-landed
+# plan) just as well as an open one — plan-bug-enumerate.sh defaults to open-only.
+bug_id="$(/opt/homebrew/bin/bash "$ENUMERATE" --kind plan --status all \
     --label "slug:${slug}" 2>/dev/null | awk 'NR==1{print $1}')"
 [[ -n "$bug_id" ]] || die "no plan-bug found for slug: $slug"
 log "plan-bug: $bug_id"
@@ -156,57 +159,57 @@ pending=()
 
 while IFS= read -r line || [[ -n "$line" ]]; do
     case "$state" in
-    FRONTMATTER)
-        [[ "$line" == "---" ]] && state="PREAMBLE"
-        ;;
-    PREAMBLE)
-        if [[ "$line" == "## Phases at a Glance" ]]; then
-            pending=() # discard any trailing separator before the glance section
-            state="GLANCE"
-        elif node="$(phase_node_from_header "$line")" && [[ -n "$node" ]]; then
-            pending=() # discard any trailing separator before the first phase
-            state="PHASE"
-            current_phase="$node"
-            : >"$tmpdir/${current_phase}.md"
-        elif [[ "$line" == "---" ]]; then
-            # New separator: flush any prior pending (it preceded regular content)
-            # then hold this one until we know what follows.
-            for p in "${pending[@]}"; do printf '%s\n' "$p" >>"$tmpdir/preamble.md"; done
-            pending=("---")
-        elif [[ -z "$line" ]] && [[ ${#pending[@]} -gt 0 ]]; then
-            # Blank line right after a pending separator → buffer it too.
-            pending+=("")
-        else
-            # Regular content: flush pending, then write this line.
-            for p in "${pending[@]}"; do printf '%s\n' "$p" >>"$tmpdir/preamble.md"; done
-            pending=()
-            printf '%s\n' "$line" >>"$tmpdir/preamble.md"
-        fi
-        ;;
-    GLANCE)
-        # Skip the auto-generated glance table; resume at preamble after its "---".
-        # Re-entering PREAMBLE with a clean pending buffer.
-        if [[ "$line" == "---" ]]; then
-            pending=()
-            state="PREAMBLE"
-        fi
-        ;;
-    PHASE)
-        if [[ "$line" == "---" ]]; then
-            state="BETWEEN"
-        elif [[ "$line" == "> **Depends on:"* ]]; then
-            : # plan-project.sh annotation — not stored in git-bug, skip
-        else
-            printf '%s\n' "$line" >>"$tmpdir/${current_phase}.md"
-        fi
-        ;;
-    BETWEEN)
-        if node="$(phase_node_from_header "$line")" && [[ -n "$node" ]]; then
-            state="PHASE"
-            current_phase="$node"
-            : >"$tmpdir/${current_phase}.md"
-        fi
-        ;;
+        FRONTMATTER)
+            [[ "$line" == "---" ]] && state="PREAMBLE"
+            ;;
+        PREAMBLE)
+            if [[ "$line" == "## Phases at a Glance" ]]; then
+                pending=() # discard any trailing separator before the glance section
+                state="GLANCE"
+            elif node="$(phase_node_from_header "$line")" && [[ -n "$node" ]]; then
+                pending=() # discard any trailing separator before the first phase
+                state="PHASE"
+                current_phase="$node"
+                : >"$tmpdir/${current_phase}.md"
+            elif [[ "$line" == "---" ]]; then
+                # New separator: flush any prior pending (it preceded regular content)
+                # then hold this one until we know what follows.
+                for p in "${pending[@]}"; do printf '%s\n' "$p" >>"$tmpdir/preamble.md"; done
+                pending=("---")
+            elif [[ -z "$line" ]] && [[ ${#pending[@]} -gt 0 ]]; then
+                # Blank line right after a pending separator → buffer it too.
+                pending+=("")
+            else
+                # Regular content: flush pending, then write this line.
+                for p in "${pending[@]}"; do printf '%s\n' "$p" >>"$tmpdir/preamble.md"; done
+                pending=()
+                printf '%s\n' "$line" >>"$tmpdir/preamble.md"
+            fi
+            ;;
+        GLANCE)
+            # Skip the auto-generated glance table; resume at preamble after its "---".
+            # Re-entering PREAMBLE with a clean pending buffer.
+            if [[ "$line" == "---" ]]; then
+                pending=()
+                state="PREAMBLE"
+            fi
+            ;;
+        PHASE)
+            if [[ "$line" == "---" ]]; then
+                state="BETWEEN"
+            elif [[ "$line" == "> **Depends on:"* ]]; then
+                : # plan-project.sh annotation — not stored in git-bug, skip
+            else
+                printf '%s\n' "$line" >>"$tmpdir/${current_phase}.md"
+            fi
+            ;;
+        BETWEEN)
+            if node="$(phase_node_from_header "$line")" && [[ -n "$node" ]]; then
+                state="PHASE"
+                current_phase="$node"
+                : >"$tmpdir/${current_phase}.md"
+            fi
+            ;;
     esac
 done <"$plan_file"
 

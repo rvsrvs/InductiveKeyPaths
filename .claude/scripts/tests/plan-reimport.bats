@@ -56,6 +56,17 @@ teardown_repo() {
     unset TMP OLD_PWD REAL_GIT
 }
 
+# plan_id_for <slug> — the id of the plan-bug carrying slug:<slug>. Looked up by
+# label rather than captured from plan-import.sh's stdout: import's combined
+# stdout carries an unrelated pre-existing pollution (a progress line + the id
+# + a "verified: ..." line from issue-create.sh's --kind plan verify step —
+# noted out-of-scope in git-bug 0e2d247), so any test needing a clean id must
+# resolve it this way instead.
+plan_id_for() {
+    git bug bug --format json |
+        jq -r --arg s "slug:$1" 'map(select(any(.labels[]?; . == $s))) | .[].id' | head -n1
+}
+
 # write_fixture_plan — preamble + phase-1 (not-started) + phase-2 (not-started).
 # No Phase 0 section: git-bug will have no phase-0 comment after import, letting
 # the PHASE ADD test exercise plan-reimport.sh's new-comment path.
@@ -150,6 +161,31 @@ MD
     teardown_repo
     [ "$status" -eq 1 ]
     [[ "$output" == *"no plan-bug found"* ]]
+}
+
+# =========================================================================
+# Regression: closed (landed) plan-bugs must still be findable by slug.
+# plan-bug-enumerate.sh defaults --status to "open"; plan-reimport.sh's slug
+# lookup must pass --status all explicitly, or a repair attempt on any landed
+# plan (e.g. plan-phase-comment-integrity-sweep.sh --repair) fails with
+# "no plan-bug found for slug" even though the plan-bug genuinely exists.
+# =========================================================================
+
+@test "reimport finds and updates a CLOSED (landed) plan-bug by slug" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    id="$(plan_id_for "$SLUG")"
+    [ -n "$id" ]
+    git bug bug status close "$id" >/dev/null
+    st="$(git bug bug show "$id" --format json | jq -r '.status')"
+    [ "$st" = "closed" ]
+
+    run "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" --no-project
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"no plan-bug found"* ]]
 }
 
 # =========================================================================
@@ -297,8 +333,8 @@ An overview section.
 - [ ] Task two
 MD
     "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
-    phase_body="$(git bug bug show "$id" --format json \
-        | jq -r '.comments[] | select(.message | startswith("<!-- node: phase-1 -->")) | .message')"
+    phase_body="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- node: phase-1 -->")) | .message')"
     teardown_repo
     [[ "$phase_body" == *"UPDATED PHASE BODY TASK"* ]]
 }
@@ -343,8 +379,8 @@ Housekeeping step.
 - [ ] Task two
 MD
     "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" >/dev/null 2>&1
-    phase0="$(git bug bug show "$id" --format json \
-        | jq -r '.comments[] | select(.message | startswith("<!-- node: phase-0 -->")) | .message')"
+    phase0="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- node: phase-0 -->")) | .message')"
     teardown_repo
     [ -n "$phase0" ]
     [[ "$phase0" == *"<!-- node: phase-0 -->"* ]]

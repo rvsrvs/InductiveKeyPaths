@@ -137,7 +137,7 @@ make_bug_ref() {
 
     local head="$commit1"
 
-    if (( ${#labels[@]} > 0 )); then
+    if ((${#labels[@]} > 0)); then
         local labels_json
         labels_json=$(printf '"%s",' "${labels[@]}")
         labels_json="[${labels_json%,}]"
@@ -167,8 +167,13 @@ close_bug_ref() {
     local current_head
     current_head=$(git rev-parse "refs/bugs/$bug_id")
 
+    # type 4 (SetStatusOp), verified against real git-bug 0.10.1's own on-disk ops
+    # blob for `git bug bug status close` — NOT 3 (a prior fixture author's wrong
+    # assumption, also baked into a now-corrected stale comment in
+    # plan-bug-enumerate.sh; the enumerate script's actual jq filter, .type==4,
+    # was already right).
     local status_blob
-    status_blob=$(printf '{"author":%s,"ops":[{"type":3,"timestamp":1700000002,"nonce":"cw==","status":2}]}' \
+    status_blob=$(printf '{"author":%s,"ops":[{"type":4,"timestamp":1700000002,"nonce":"cw==","status":2}]}' \
         "$_raw_author")
     local s_sha
     s_sha=$(printf '%s' "$status_blob" | git hash-object --stdin -w)
@@ -226,7 +231,8 @@ close_bug_ref() {
 
 @test "enumerate: output is tab-separated, 4 columns" {
     setup_raw_repo
-    local id="aaaa$(printf '%060d' 1)"
+    local id
+    id="aaaa$(printf '%060d' 1)"
     make_bug_ref "$id" "A test bug title" kind:bug
     run "$BREW_BASH" "$ENUM" --kind bug
     teardown_raw_repo
@@ -244,7 +250,8 @@ close_bug_ref() {
 
 @test "enumerate: open bug has status=open in column 2" {
     setup_raw_repo
-    local id="bbbb$(printf '%060d' 1)"
+    local id
+    id="bbbb$(printf '%060d' 1)"
     make_bug_ref "$id" "open entry" kind:bug
     run "$BREW_BASH" "$ENUM" --kind bug
     teardown_raw_repo
@@ -254,7 +261,8 @@ close_bug_ref() {
 
 @test "enumerate: labels are comma-joined and sorted in column 3" {
     setup_raw_repo
-    local id="cccc$(printf '%060d' 1)"
+    local id
+    id="cccc$(printf '%060d' 1)"
     make_bug_ref "$id" "labelled bug" kind:bug priority:high deferred
     run "$BREW_BASH" "$ENUM" --kind bug
     teardown_raw_repo
@@ -271,9 +279,10 @@ close_bug_ref() {
 
 @test "enumerate: --status open (default) excludes closed bugs" {
     setup_raw_repo
-    local open_id="dddd$(printf '%060d' 1)"
-    local closed_id="dddd$(printf '%060d' 2)"
-    make_bug_ref "$open_id"   "open bug"   kind:bug
+    local open_id closed_id
+    open_id="dddd$(printf '%060d' 1)"
+    closed_id="dddd$(printf '%060d' 2)"
+    make_bug_ref "$open_id" "open bug" kind:bug
     make_bug_ref "$closed_id" "closed bug" kind:bug
     close_bug_ref "$closed_id"
     run "$BREW_BASH" "$ENUM" --kind bug
@@ -285,9 +294,10 @@ close_bug_ref() {
 
 @test "enumerate: --status open explicitly is same as default" {
     setup_raw_repo
-    local open_id="eeee$(printf '%060d' 1)"
-    local closed_id="eeee$(printf '%060d' 2)"
-    make_bug_ref "$open_id"   "open bug"   kind:bug
+    local open_id closed_id
+    open_id="eeee$(printf '%060d' 1)"
+    closed_id="eeee$(printf '%060d' 2)"
+    make_bug_ref "$open_id" "open bug" kind:bug
     make_bug_ref "$closed_id" "closed bug" kind:bug
     close_bug_ref "$closed_id"
     run "$BREW_BASH" "$ENUM" --kind bug --status open
@@ -299,9 +309,10 @@ close_bug_ref() {
 
 @test "enumerate: --status closed shows only closed bugs" {
     setup_raw_repo
-    local open_id="ffff$(printf '%060d' 1)"
-    local closed_id="ffff$(printf '%060d' 2)"
-    make_bug_ref "$open_id"   "open bug"   kind:bug
+    local open_id closed_id
+    open_id="ffff$(printf '%060d' 1)"
+    closed_id="ffff$(printf '%060d' 2)"
+    make_bug_ref "$open_id" "open bug" kind:bug
     make_bug_ref "$closed_id" "closed bug" kind:bug
     close_bug_ref "$closed_id"
     run "$BREW_BASH" "$ENUM" --kind bug --status closed
@@ -314,9 +325,10 @@ close_bug_ref() {
 
 @test "enumerate: --status all includes both open and closed bugs" {
     setup_raw_repo
-    local open_id="gggg$(printf '%060d' 1)"
-    local closed_id="gggg$(printf '%060d' 2)"
-    make_bug_ref "$open_id"   "open bug"   kind:bug
+    local open_id closed_id
+    open_id="gggg$(printf '%060d' 1)"
+    closed_id="gggg$(printf '%060d' 2)"
+    make_bug_ref "$open_id" "open bug" kind:bug
     make_bug_ref "$closed_id" "closed bug" kind:bug
     close_bug_ref "$closed_id"
     run "$BREW_BASH" "$ENUM" --kind bug --status all
@@ -329,9 +341,10 @@ close_bug_ref() {
 
 @test "enumerate: --status all with no --kind returns plans and bugs" {
     setup_raw_repo
-    local bug_id="hhhh$(printf '%060d' 1)"
-    local plan_id="hhhh$(printf '%060d' 2)"
-    make_bug_ref "$bug_id"  "a bug"  kind:bug
+    local bug_id plan_id
+    bug_id="hhhh$(printf '%060d' 1)"
+    plan_id="hhhh$(printf '%060d' 2)"
+    make_bug_ref "$bug_id" "a bug" kind:bug
     make_bug_ref "$plan_id" "a plan" kind:plan
     run "$BREW_BASH" "$ENUM" --status all
     teardown_raw_repo
@@ -347,7 +360,8 @@ close_bug_ref() {
 @test "enumerate: multi-byte UTF-8 in title does not corrupt output" {
     # Em dash (U+2014, 3 bytes) and other non-ASCII in title
     setup_raw_repo
-    local id="utf8$(printf '%060d' 1)"
+    local id
+    id="utf8$(printf '%060d' 1)"
     make_bug_ref "$id" "result — summarize (naïve approach)" kind:bug
     run "$BREW_BASH" "$ENUM" --kind bug
     teardown_raw_repo
@@ -365,7 +379,8 @@ close_bug_ref() {
 @test "enumerate: closed status from a 3-commit chain is reconstructed correctly" {
     # Chain: CreateOp → SetLabelOp → SetStatusOp(closed)
     setup_raw_repo
-    local id="deep$(printf '%060d' 1)"
+    local id
+    id="deep$(printf '%060d' 1)"
     make_bug_ref "$id" "deep chain bug" kind:bug
     close_bug_ref "$id"
     # Default (--status open) should NOT show it
@@ -377,7 +392,8 @@ close_bug_ref() {
 
 @test "enumerate: label from second commit survives into final label set" {
     setup_raw_repo
-    local id="lbl0$(printf '%060d' 1)"
+    local id
+    id="lbl0$(printf '%060d' 1)"
     make_bug_ref "$id" "labelled later" kind:bug priority:med
     run "$BREW_BASH" "$ENUM" --kind bug
     teardown_raw_repo
@@ -447,8 +463,9 @@ close_bug_ref() {
 # Label filter + status filter combined (raw fixture)
 @test "enumerate: --label and --status together narrow correctly" {
     setup_raw_repo
-    local id1="lbls$(printf '%060d' 1)"
-    local id2="lbls$(printf '%060d' 2)"
+    local id1 id2
+    id1="lbls$(printf '%060d' 1)"
+    id2="lbls$(printf '%060d' 2)"
     make_bug_ref "$id1" "high open" kind:bug priority:high
     make_bug_ref "$id2" "high closed" kind:bug priority:high
     close_bug_ref "$id2"
@@ -532,8 +549,9 @@ close_bug_ref() {
 # Strict + raw fixture (kindless in raw store)
 @test "enumerate --strict flags kindless raw-fixture bug, exits 2" {
     setup_raw_repo
-    local id="kndl$(printf '%060d' 1)"
-    make_bug_ref "$id" "no kind label"   # no label args → no kind:
+    local id
+    id="kndl$(printf '%060d' 1)"
+    make_bug_ref "$id" "no kind label" # no label args → no kind:
     run "$BREW_BASH" "$ENUM" --strict
     teardown_raw_repo
     [ "$status" -eq 2 ]
@@ -550,7 +568,10 @@ close_bug_ref() {
     git for-each-ref --format='x' 'refs/bugs/*' | grep -q . || skip "empty bug store"
     local start_s=$SECONDS
     run "$BREW_BASH" "$ENUM" --kind bug
-    local elapsed=$(( SECONDS - start_s ))
+    local elapsed=$((SECONDS - start_s))
     [ "$status" -eq 0 ]
-    (( elapsed < 8 )) || { echo "SLOW: took ${elapsed}s (limit 8s)"; false; }
+    ((elapsed < 8)) || {
+        echo "SLOW: took ${elapsed}s (limit 8s)"
+        false
+    }
 }

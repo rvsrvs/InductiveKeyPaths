@@ -45,8 +45,6 @@
 
 set -euo pipefail
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
 die() {
     echo "Error: $1" >&2
     exit 1
@@ -66,7 +64,7 @@ _enumerate_fast() {
         bug_ids+=("${refname#refs/bugs/}")
         head_shas+=("$sha")
     done < <(git for-each-ref --format='%(refname) %(objectname)' 'refs/bugs/*')
-    (( ${#bug_ids[@]} > 0 )) || return 0
+    ((${#bug_ids[@]} > 0)) || return 0
 
     # Phase 2: level-by-level chain walk — 2 batch-check calls per level (ops + parent).
     # pairs[] = "bug_id TAB blob_sha" in head-to-root order per bug.
@@ -74,16 +72,16 @@ _enumerate_fast() {
     local -a cur_shas=("${head_shas[@]}")
     local -a cur_bugs=("${bug_ids[@]}")
 
-    while (( ${#cur_shas[@]} > 0 )); do
+    while ((${#cur_shas[@]} > 0)); do
         local -a ops_lines=()
         mapfile -t ops_lines < <(
             printf '%s:ops\n' "${cur_shas[@]}" |
-            git cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null
+                git cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null
         )
         local -a parent_lines=()
         mapfile -t parent_lines < <(
             printf '%s^1\n' "${cur_shas[@]}" |
-            git cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null
+                git cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null
         )
         local -a next_shas=()
         local -a next_bugs=()
@@ -102,7 +100,7 @@ _enumerate_fast() {
         cur_bugs=("${next_bugs[@]+"${next_bugs[@]}"}")
     done
 
-    (( ${#pairs[@]} > 0 )) || return 0
+    ((${#pairs[@]} > 0)) || return 0
 
     # Phase 3: extract blob SHAs (same order as pairs[])
     local -a blob_shas=()
@@ -121,21 +119,22 @@ _enumerate_fast() {
     local i=0
     while LC_ALL=C IFS=' ' read -r sha type size; do
         if [[ "$type" != "blob" ]]; then
-            LC_ALL=C IFS= read -r -N "$((size+1))" _ 2>/dev/null || true
-            i=$((i+1)); continue
+            LC_ALL=C IFS= read -r -N "$((size + 1))" _ 2>/dev/null || true
+            i=$((i + 1))
+            continue
         fi
         local content=""
-        LC_ALL=C IFS= read -r -N "$((size+1))" content 2>/dev/null || true
+        LC_ALL=C IFS= read -r -N "$((size + 1))" content 2>/dev/null || true
         content="${content%$'\n'}"
         local bug_id="${pairs[$i]%%$'\t'*}"
-        printf '{"bug":"%s","d":%s}\n' "$bug_id" "$content" >> "$tmpfile"
-        i=$((i+1))
+        printf '{"bug":"%s","d":%s}\n' "$bug_id" "$content" >>"$tmpfile"
+        i=$((i + 1))
     done < <(printf '%s\n' "${blob_shas[@]}" | git cat-file --batch 2>/dev/null)
 
     # Phase 5: jq --slurp — group by bug, accumulate ops (newest-first per bug), filter, emit TSV.
     # ops[] order: head commit first → root commit last.
     #   title  = last type==1 op (root CreateOp has the original title)
-    #   status = first type==3 op (most recent SetStatusOp); 1=open, 2=closed
+    #   status = first type==4 op (most recent SetStatusOp); 1=open, 2=closed
     #   labels = reverse (oldest-first) for correct add/remove accumulation, then sorted
     jq -rs --arg kind "$kind" --arg status "$status_filter" --arg label "$label" '
       group_by(.bug) |
@@ -187,7 +186,7 @@ _enumerate_fast() {
         if [[ -n "$violations" ]]; then
             while IFS= read -r line; do
                 echo "DELINEATION-VIOLATION=${line}" >&2
-            done <<< "$violations"
+            done <<<"$violations"
             return 2
         fi
     fi
@@ -198,10 +197,10 @@ cmd_enumerate() {
     local kind="" label="" strict=false status_filter="open"
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --kind)   kind="${2:-}"          && shift 2 ;;
+            --kind) kind="${2:-}" && shift 2 ;;
             --status) status_filter="${2:-}" && shift 2 ;;
-            --label)  label="${2:-}"         && shift 2 ;;
-            --strict) strict=true            && shift   ;;
+            --label) label="${2:-}" && shift 2 ;;
+            --strict) strict=true && shift ;;
             *) die "enumerate: unknown argument '$1'" ;;
         esac
     done
