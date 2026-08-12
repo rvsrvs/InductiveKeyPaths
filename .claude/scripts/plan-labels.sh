@@ -64,6 +64,15 @@
 #
 #   plan-labels.sh validate-comment <comment-body-or-file>
 #       → exit 0 if the body opens with a well-formed header, else exit 1.
+#
+#   plan-labels.sh postamble-header
+#       → prints the write-once marker line (`<!-- postamble -->`) that opens a
+#         POSTAMBLE comment (bug 94c176b): trailing plan content after the last
+#         phase's closing '---' (e.g. '## Open Questions'), stored as its own
+#         comment so it round-trips instead of being silently dropped.
+#
+#   plan-labels.sh is-postamble <comment-body-or-file>
+#       → exit 0 if the body's first line is exactly the postamble marker.
 
 set -euo pipefail
 
@@ -85,6 +94,13 @@ if [[ -z "${PLAN_LABELS_GRAMMAR_SOURCED:-}" ]]; then
     readonly PHASE_STATES='not-started in-progress complete blocked'
     # The write-once header that opens every phase comment. `deps` may be empty.
     readonly HEADER_RE='^<!-- node: ([a-z0-9]+(-[a-z0-9]+)*) --><!-- deps: ([a-z0-9,-]*) -->$'
+    # The marker that opens a POSTAMBLE comment (bug 94c176b part a): trailing
+    # plan content after the last phase's closing '---' (e.g. '## Open
+    # Questions', '## Implementation History'), stored as its own comment so
+    # plan-project.sh can re-emit it — distinct from a preamble-correction
+    # comment (plan_preamble_body's "last non-phase comment" rule), which
+    # carries no marker at all.
+    readonly POSTAMBLE_HEADER='<!-- postamble -->'
     PLAN_LABELS_GRAMMAR_SOURCED=1
 fi
 
@@ -222,6 +238,21 @@ cmd_validate_comment() {
     [[ "$first" =~ $HEADER_RE ]]
 }
 
+# --- postamble-header --------------------------------------------------------
+# Print the canonical marker line that opens a postamble comment.
+cmd_postamble_header() {
+    printf '%s\n' "$POSTAMBLE_HEADER"
+}
+
+# --- is-postamble -------------------------------------------------------------
+# Exit 0 iff the body's first line is exactly the postamble marker.
+cmd_is_postamble() {
+    local arg="${1:-}" body first
+    body="$(_read_body "$arg")"
+    first="$(_first_line "$body")"
+    [[ "$first" == "$POSTAMBLE_HEADER" ]]
+}
+
 # --- parse-plan-phases ------------------------------------------------------
 # Print one "<N> <title>" line per `## Phase N` heading in a plan file.
 # Sources plan-import.sh (guarded by its BASH_SOURCE check) for the private
@@ -233,7 +264,8 @@ cmd_parse_plan_phases() {
 
     # Source plan-import.sh for phase_numbers + phase_title.
     # Its BASH_SOURCE guard makes this a no-op if already sourced in this shell.
-    # shellcheck source=plan-import.sh
+    # shellcheck source-path=SCRIPTDIR source=plan-import.sh
+    # shellcheck disable=SC1091
     source "$_PLAN_LABELS_DIR/plan-import.sh"
 
     local n title
@@ -253,12 +285,14 @@ main() {
         parse-header) cmd_parse_header "$@" ;;
         validate-comment) cmd_validate_comment "$@" ;;
         parse-plan-phases) cmd_parse_plan_phases "$@" ;;
+        postamble-header) cmd_postamble_header "$@" ;;
+        is-postamble) cmd_is_postamble "$@" ;;
         "" | -h | --help)
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
         *)
-            die "unknown subcommand '$sub' (expected: emit|validate-label|header|parse-header|validate-comment|parse-plan-phases)"
+            die "unknown subcommand '$sub' (expected: emit|validate-label|header|parse-header|validate-comment|parse-plan-phases|postamble-header|is-postamble)"
             ;;
     esac
 }

@@ -16,4 +16,5 @@ fi
 
 exec bats "$@" \
     "$TESTS_DIR/file-bug.bats" \
-    "$TESTS_DIR/issue-create-actionability.bats"
+    "$TESTS_DIR/issue-create-actionability.bats" \
+    "$TESTS_DIR/issue-create-plan.bats"

@@ -20,6 +20,7 @@ EXPECTED_KEYS=(
     verification-trigger
     portability
     test-coverage
+    plan-projection-sync
 )
 
 # ---------------------------------------------------------------------------
@@ -153,7 +154,7 @@ EOF
 # Real repo: all ten expected rule files exist
 # ---------------------------------------------------------------------------
 
-@test "real repo has all ten expected rule files" {
+@test "real repo has all expected rule files" {
     REAL_REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
     RULES_DIR="$REAL_REPO/.claude/skills/skill-review/references/rules"
     for key in "${EXPECTED_KEYS[@]}"; do
@@ -161,7 +162,7 @@ EOF
     done
 }
 
-@test "real repo has no extra rule files beyond the expected ten" {
+@test "real repo has no extra rule files beyond the expected set" {
     REAL_REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
     RULES_DIR="$REAL_REPO/.claude/skills/skill-review/references/rules"
     count=0

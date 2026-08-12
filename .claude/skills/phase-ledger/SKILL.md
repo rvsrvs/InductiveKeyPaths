@@ -52,18 +52,14 @@ Do not re-read, re-implement, or re-commit a phase whose status label is already
 ## After Step 13 (Commit) — record the phase
 
 After `git commit` succeeds, flip the phase's status label to `complete` (a pure label
-op — conflict-free with a concurrent flip on a different phase, D4):
+op — conflict-free with a concurrent flip on a different phase, D4) AND regenerate
+`plans/<slug>.md` so it reflects the new marker (the file is a projection, D6) in one call
+— `plan-sync-and-project.sh` collapses the write-then-reproject sequence so the two steps
+cannot land out of order or leave the file stale after a failed write (bug cdc688b item 6):
 
 ```bash
-bash "$REPO/.claude/scripts/plan-bug.sh" phase-status \
+bash "$REPO/.claude/scripts/plan-sync-and-project.sh" phase-status \
   --plan "$PLAN_BUG_ID" --node "<phase-slug>" --state complete
-```
-
-Then regenerate the committed projection so `plans/<slug>.md` reflects the new marker
-(the file is a projection, D6):
-
-```bash
-bash "$REPO/.claude/scripts/plan-project.sh" plan "$PLAN_BUG_ID" >/dev/null
 ```
 
 **File-fallback (no plan-bug yet):** for a not-yet-imported plan, `SOURCE=file` — the

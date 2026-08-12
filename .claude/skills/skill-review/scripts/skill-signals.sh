@@ -27,8 +27,8 @@ SKILL_DIR="${SKILLS_DIR}/$SKILL"
 SKILL_MD="$SKILL_DIR/SKILL.md"
 
 if [[ ! -f "$SKILL_MD" ]]; then
-	echo "ERROR=SKILL.md not found for '$SKILL' at $SKILL_MD" >&2
-	exit 1
+    echo "ERROR=SKILL.md not found for '$SKILL' at $SKILL_MD" >&2
+    exit 1
 fi
 
 echo "SKILL=$SKILL"
@@ -37,13 +37,13 @@ echo "SKILL=$SKILL"
 # Frontmatter is the block between the first two lines that are exactly '---'.
 fm_end=$(awk 'NR>1 && /^---[[:space:]]*$/ {print NR; exit}' "$SKILL_MD")
 if [[ -n "${fm_end:-}" ]]; then
-	frontmatter=$(sed -n "1,${fm_end}p" "$SKILL_MD")
-	body=$(sed -n "$((fm_end + 1)),\$p" "$SKILL_MD")
-	echo "FRONTMATTER_PRESENT=yes"
+    frontmatter=$(sed -n "1,${fm_end}p" "$SKILL_MD")
+    body=$(sed -n "$((fm_end + 1)),\$p" "$SKILL_MD")
+    echo "FRONTMATTER_PRESENT=yes"
 else
-	frontmatter=""
-	body=$(cat "$SKILL_MD")
-	echo "FRONTMATTER_PRESENT=no"
+    frontmatter=""
+    body=$(cat "$SKILL_MD")
+    echo "FRONTMATTER_PRESENT=no"
 fi
 
 # Body with fenced code blocks removed, to cut false positives in prose checks.
@@ -53,9 +53,9 @@ body_nocode=$(printf '%s\n' "$body" | awk '/^```/{f=!f; next} !f')
 name_field=$(printf '%s\n' "$frontmatter" | sed -n 's/^name:[[:space:]]*//p' | head -1)
 echo "NAME_FIELD=${name_field:-}"
 if [[ "$name_field" == "$SKILL" ]]; then
-	echo "NAME_MATCHES_DIR=yes"
+    echo "NAME_MATCHES_DIR=yes"
 else
-	echo "NAME_MATCHES_DIR=no"
+    echo "NAME_MATCHES_DIR=no"
 fi
 
 # Capture the full description value, joining folded (indented) continuation lines.
@@ -65,31 +65,31 @@ desc=$(printf '%s\n' "$frontmatter" | awk '
     grab==1 { grab=2 }
     END { print val }')
 if [[ -n "$desc" ]]; then
-	echo "DESCRIPTION_PRESENT=yes"
+    echo "DESCRIPTION_PRESENT=yes"
 else
-	echo "DESCRIPTION_PRESENT=no"
+    echo "DESCRIPTION_PRESENT=no"
 fi
 
 # Bundled resources present but not mentioned by basename anywhere in SKILL.md.
 unref=""
 for d in references scripts assets; do
-	[[ -d "$SKILL_DIR/$d" ]] || continue
-	while IFS= read -r f; do
-		base=$(basename "$f")
-		base_re=${base//./\\.} # dots are literal, not any-char
-		if ! grep -qE "(^|[^[:alnum:]_-])$base_re" "$SKILL_MD"; then
-			unref="$unref $d/$base"
-		fi
-	done < <(find "$SKILL_DIR/$d" -type f)
+    [[ -d "$SKILL_DIR/$d" ]] || continue
+    while IFS= read -r f; do
+        base=$(basename "$f")
+        base_re=${base//./\\.} # dots are literal, not any-char
+        if ! grep -qE "(^|[^[:alnum:]_-])$base_re" "$SKILL_MD"; then
+            unref="$unref $d/$base"
+        fi
+    done < <(find "$SKILL_DIR/$d" -type f)
 done
 echo "UNREFERENCED_RESOURCES=${unref# }"
 
 # --- Description (SDO) -----------------------------------------------------
 echo "DESC_CHARS=${#desc}"
 if [[ "$desc" == "This skill should be used when"* ]]; then
-	echo "DESC_THIRD_PERSON=yes"
+    echo "DESC_THIRD_PERSON=yes"
 else
-	echo "DESC_THIRD_PERSON=no"
+    echo "DESC_THIRD_PERSON=no"
 fi
 nuance=$(printf '%s' "$desc" | grep -ciE "do not|don't|unless|except when" || true)
 echo "DESC_NUANCE_HITS=$nuance"
@@ -107,9 +107,9 @@ echo "BODY_WORDS=$body_words"
 step_labels=$(printf '%s\n' "$body" | grep -oiE 'step [0-9]+[a-z.]*' | grep -oiE '[0-9]+[a-z.]*' | paste -sd, - || true)
 echo "STEP_LABELS=${step_labels:-}"
 if printf '%s\n' "$body" | grep -qiE 'step [0-9]+([a-z]|\.[0-9])'; then
-	echo "STEP_SEQUENCE_OK=no"
+    echo "STEP_SEQUENCE_OK=no"
 else
-	echo "STEP_SEQUENCE_OK=yes"
+    echo "STEP_SEQUENCE_OK=yes"
 fi
 
 max_table=$(printf '%s\n' "$body" | awk '
@@ -210,10 +210,10 @@ _nlist_awk='
 _nlist_body=$(printf '%s\n' "$body" | awk "$_nlist_awk")
 _nlist_refs=0
 if [[ -d "$SKILL_DIR/references" ]]; then
-	while IFS= read -r ref_file; do
-		n=$(awk "$_nlist_awk" "$ref_file")
-		[[ "$n" -gt "$_nlist_refs" ]] && _nlist_refs=$n
-	done < <(find "$SKILL_DIR/references" -maxdepth 1 -type f -name '*.md')
+    while IFS= read -r ref_file; do
+        n=$(awk "$_nlist_awk" "$ref_file")
+        [[ "$n" -gt "$_nlist_refs" ]] && _nlist_refs=$n
+    done < <(find "$SKILL_DIR/references" -maxdepth 1 -type f -name '*.md')
 fi
 numbered_list_maxrun=$((_nlist_body > _nlist_refs ? _nlist_body : _nlist_refs))
 echo "NUMBERED_LIST_MAXRUN=$numbered_list_maxrun"
@@ -244,9 +244,9 @@ branch_count=$(printf '%s\n' "$body_nocode" | grep -ciE '\b(if|when|unless|other
 echo "PROSE_BRANCH_COUNT=$branch_count"
 resource_count=0
 for d in references scripts assets; do
-	[[ -d "$SKILL_DIR/$d" ]] || continue
-	n=$(find "$SKILL_DIR/$d" -type f | wc -l | tr -d ' ')
-	resource_count=$((resource_count + n))
+    [[ -d "$SKILL_DIR/$d" ]] || continue
+    n=$(find "$SKILL_DIR/$d" -type f | wc -l | tr -d ' ')
+    resource_count=$((resource_count + n))
 done
 echo "RESOURCE_COUNT=$resource_count"
 # Capture edges first so the trailing `|| true` guards only the grep-no-match,
@@ -263,25 +263,25 @@ echo "INVOCATION_FANOUT=$fanout"
 portability_toplevel=0
 _scan_sources=("$SKILL_MD")
 if [[ -d "$SKILL_DIR/scripts" ]]; then
-	while IFS= read -r -d '' _f; do
-		_scan_sources+=("$_f")
-	done < <(find "$SKILL_DIR/scripts" -type f -name '*.sh' -print0 2>/dev/null || true)
+    while IFS= read -r -d '' _f; do
+        _scan_sources+=("$_f")
+    done < <(find "$SKILL_DIR/scripts" -type f -name '*.sh' -print0 2>/dev/null || true)
 fi
 for _src in "${_scan_sources[@]}"; do
-	[[ -f "$_src" ]] || continue
-	# Direct substitution form — exclude comment lines (# prefix).
-	_n=$(grep -E '\$\(git rev-parse --show-toplevel\)/\.claude/(skills|scripts)' "$_src" 2>/dev/null |
-		grep -vcE '^[[:space:]]*#' || true)
-	portability_toplevel=$((portability_toplevel + _n))
-	# Variable-indirected form: detect var=git rev-parse on non-comment lines, then
-	# $VAR/.claude/(skills|scripts) on non-comment lines.
-	while IFS= read -r _vn; do
-		[[ -z "$_vn" ]] && continue
-		_n=$(grep -E '(\$\{'"$_vn"'\}|\$'"$_vn"')/\.claude/(skills|scripts)' "$_src" 2>/dev/null |
-			grep -vcE '^[[:space:]]*#' || true)
-		portability_toplevel=$((portability_toplevel + _n))
-	done < <(grep -vE '^[[:space:]]*#' "$_src" 2>/dev/null |
-		sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*(git rev-parse --show-toplevel).*/\1/p' || true)
+    [[ -f "$_src" ]] || continue
+    # Direct substitution form — exclude comment lines (# prefix).
+    _n=$(grep -E '\$\(git rev-parse --show-toplevel\)/\.claude/(skills|scripts)' "$_src" 2>/dev/null |
+        grep -vcE '^[[:space:]]*#' || true)
+    portability_toplevel=$((portability_toplevel + _n))
+    # Variable-indirected form: detect var=git rev-parse on non-comment lines, then
+    # $VAR/.claude/(skills|scripts) on non-comment lines.
+    while IFS= read -r _vn; do
+        [[ -z "$_vn" ]] && continue
+        _n=$(grep -E '(\$\{'"$_vn"'\}|\$'"$_vn"')/\.claude/(skills|scripts)' "$_src" 2>/dev/null |
+            grep -vcE '^[[:space:]]*#' || true)
+        portability_toplevel=$((portability_toplevel + _n))
+    done < <(grep -vE '^[[:space:]]*#' "$_src" 2>/dev/null |
+        sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*(git rev-parse --show-toplevel).*/\1/p' || true)
 done
 echo "PORTABILITY_SELF_TOPLEVEL_REFS=$portability_toplevel"
 
@@ -291,14 +291,43 @@ echo "PORTABILITY_SELF_TOPLEVEL_REFS=$portability_toplevel"
 # without using it as an actual variable expansion.
 portability_skilldir=0
 if [[ -d "$SKILL_DIR/scripts" ]]; then
-	while IFS= read -r -d '' _f; do
-		[[ -f "$_f" ]] || continue
-		_n=$(grep -E '\$\{CLAUDE_SKILL_DIR\}' "$_f" 2>/dev/null |
-			grep -vcE '^[[:space:]]*#' || true)
-		portability_skilldir=$((portability_skilldir + _n))
-	done < <(find "$SKILL_DIR/scripts" -type f -name '*.sh' -print0 2>/dev/null || true)
+    while IFS= read -r -d '' _f; do
+        [[ -f "$_f" ]] || continue
+        _n=$(grep -E '\$\{CLAUDE_SKILL_DIR\}' "$_f" 2>/dev/null |
+            grep -vcE '^[[:space:]]*#' || true)
+        portability_skilldir=$((portability_skilldir + _n))
+    done < <(find "$SKILL_DIR/scripts" -type f -name '*.sh' -print0 2>/dev/null || true)
 fi
 echo "PORTABILITY_SKILLDIR_IN_SCRIPT=$portability_skilldir"
+
+# --- Plan-projection sync signals -------------------------------------------
+# A skill whose body both directs a DIRECT write to plans/*.md / plans/INDEX.md
+# (Edit/Write/MultiEdit tool language, "hand-edit", or a raw shell redirect
+# into the path) and calls the projection regenerator (plan-project.sh /
+# plan-index.sh index mode) without an interposed git-bug sync call
+# (plan-reimport.sh / plan-import.sh) reproduces the plan-projection race
+# (bug 0e2d247 fix #5): the regenerator overwrites whatever the direct write
+# just staged, or vice versa, because nothing pushed the edit into git-bug
+# first. These three raw counts are combined by the rule
+# (references/rules/plan-projection-sync.md); a direct-write line negated by
+# "do not" / "never" / "must not" (a skill correctly forbidding the
+# anti-pattern) is excluded so it isn't flagged for describing it.
+plan_direct_write=$(printf '%s\n' "$body" |
+    grep -viE '^[[:space:]]*#' |
+    grep -iE 'plans/(INDEX\.md|[A-Za-z0-9_-]+\.md)' |
+    grep -iE '\bEdit\b|\bWrite\b|\bMultiEdit\b|hand-edit|hand-edited|>[[:space:]]*"?\$?\{?[A-Za-z_]*\}?/?"?plans/' |
+    grep -vciE 'do not|never|must not|refus|forbid' || true)
+echo "PLAN_PROJECTION_DIRECT_WRITE_HITS=${plan_direct_write:-0}"
+
+plan_regen=$(printf '%s\n' "$body" |
+    grep -viE '^[[:space:]]*#' |
+    grep -ciE 'plan-project\.sh|plan-index\.sh[[:space:]]+index\b' || true)
+echo "PLAN_PROJECTION_REGEN_HITS=${plan_regen:-0}"
+
+plan_sync=$(printf '%s\n' "$body" |
+    grep -viE '^[[:space:]]*#' |
+    grep -ciE 'plan-reimport\.sh|plan-import\.sh' || true)
+echo "PLAN_PROJECTION_SYNC_HITS=${plan_sync:-0}"
 
 # --- Test coverage ---------------------------------------------------------
 # SCRIPTS_WITHOUT_TESTS: count scripts/*.sh with no matching .bats under tests/.
@@ -306,44 +335,44 @@ echo "PORTABILITY_SKILLDIR_IN_SCRIPT=$portability_skilldir"
 # least one .bats filename under tests/ (direct filename substring match).
 scripts_without_tests=0
 if [[ -d "$SKILL_DIR/scripts" ]]; then
-	while IFS= read -r sh_file; do
-		base=$(basename "$sh_file" .sh)
-		# Check if any .bats file under tests/ contains the base name.
-		covered=0
-		if [[ -d "$SKILL_DIR/tests" ]]; then
-			while IFS= read -r bats_file; do
-				bats_base=$(basename "$bats_file")
-				if [[ "$bats_base" == *"$base"* ]]; then
-					covered=1
-					break
-				fi
-			done < <(find "$SKILL_DIR/tests" -name '*.bats' 2>/dev/null || true)
-		fi
-		if [[ $covered -eq 0 ]]; then
-			scripts_without_tests=$((scripts_without_tests + 1))
-		fi
-	done < <(find "$SKILL_DIR/scripts" -maxdepth 1 -name '*.sh' 2>/dev/null || true)
+    while IFS= read -r sh_file; do
+        base=$(basename "$sh_file" .sh)
+        # Check if any .bats file under tests/ contains the base name.
+        covered=0
+        if [[ -d "$SKILL_DIR/tests" ]]; then
+            while IFS= read -r bats_file; do
+                bats_base=$(basename "$bats_file")
+                if [[ "$bats_base" == *"$base"* ]]; then
+                    covered=1
+                    break
+                fi
+            done < <(find "$SKILL_DIR/tests" -name '*.bats' 2>/dev/null || true)
+        fi
+        if [[ $covered -eq 0 ]]; then
+            scripts_without_tests=$((scripts_without_tests + 1))
+        fi
+    done < <(find "$SKILL_DIR/scripts" -maxdepth 1 -name '*.sh' 2>/dev/null || true)
 fi
 echo "SCRIPTS_WITHOUT_TESTS=$scripts_without_tests"
 
 # TESTS_RUNNER_EXISTS: 1 if tests/run-tests.sh exists, 0 otherwise.
 if [[ -f "$SKILL_DIR/tests/run-tests.sh" ]]; then
-	echo "TESTS_RUNNER_EXISTS=1"
+    echo "TESTS_RUNNER_EXISTS=1"
 else
-	echo "TESTS_RUNNER_EXISTS=0"
+    echo "TESTS_RUNNER_EXISTS=0"
 fi
 
 # TESTS_PASS: run the suite (timeout 180s) and emit 1 on exit 0, 0 on failure.
 # Emit — (dash) when no runner exists.
 # 180s budget: skill-signals.bats runs Vale + real skills that each take 20-50s.
 if [[ -f "$SKILL_DIR/tests/run-tests.sh" ]]; then
-	if timeout 180 /opt/homebrew/bin/bash "$SKILL_DIR/tests/run-tests.sh" >/dev/null 2>&1; then
-		echo "TESTS_PASS=1"
-	else
-		echo "TESTS_PASS=0"
-	fi
+    if timeout 180 /opt/homebrew/bin/bash "$SKILL_DIR/tests/run-tests.sh" >/dev/null 2>&1; then
+        echo "TESTS_PASS=1"
+    else
+        echo "TESTS_PASS=0"
+    fi
 else
-	echo "TESTS_PASS=—"
+    echo "TESTS_PASS=—"
 fi
 
 # --- Prose (vale) ----------------------------------------------------------

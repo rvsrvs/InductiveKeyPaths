@@ -38,13 +38,16 @@
 #
 # Usage
 # -----
-#   plan-project.sh plan <id> [--stdout]
+#   plan-project.sh plan <id> [--stdout] [--force]
 #       → render the plan's phase-list markdown. Writes plans/<slug>.md by
 #         default; --stdout prints it instead (so a diff/idempotency check needs
-#         no file). The <slug> is the bug's slug: label.
+#         no file). The <slug> is the bug's slug: label. Refuses to overwrite a
+#         plans/<slug>.md that was modified since this script's own last write
+#         to it (the projection-guard staleness check) unless --force is given.
 #
-#   plan-project.sh index [--stdout]
-#       → render plans/INDEX.md from every kind:plan bug. --stdout prints instead.
+#   plan-project.sh index [--stdout] [--force]
+#       → render plans/INDEX.md from every kind:plan bug. --stdout prints
+#         instead. Same staleness guard as `plan` applies to plans/INDEX.md.
 #
 #   plan-project.sh ready <id>
 #       → print the ready/blocked partition to stdout, one node per line:
@@ -89,6 +92,13 @@ source "$DIR/lib/gitbug-snapshot.sh"
 # shellcheck source-path=SCRIPTDIR source=plan-bug-enumerate.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
 source "$ENUMERATE"
+
+# Staleness guard for the two file-overwrite points below (cmd_plan, cmd_index):
+# refuses to clobber a projected file that was hand-edited since this script's
+# own last write to it, closing the read-modify-(no sync)-reproject race.
+# shellcheck source-path=SCRIPTDIR source=lib/plan-projection-guard.sh
+# shellcheck disable=SC1091
+source "$DIR/lib/plan-projection-guard.sh"
 
 # --- git-bug reads ----------------------------------------------------------
 
@@ -216,10 +226,11 @@ state_marker() {
 }
 
 # plan_preamble_body <<<json — the plan-bug's preamble content (the LAST comment
-# that is NOT a phase-node header). Import stores the authoring preamble in the
-# create-message; a later non-phase comment (appended via `git bug bug comment new`)
-# supersedes it, enabling preamble corrections without deleting and reimporting the
-# bug (git-bug's CreateOperation body is append-only in practice).
+# that is NOT a phase-node header AND NOT a postamble comment). Import stores the
+# authoring preamble in the create-message; a later non-phase, non-postamble
+# comment (appended via `git bug bug comment new`) supersedes it, enabling
+# preamble corrections without deleting and reimporting the bug (git-bug's
+# CreateOperation body is append-only in practice).
 # Empty when absent (legacy bugs with only a provenance one-liner still project it).
 plan_preamble_body() {
     local json body last_preamble
@@ -231,10 +242,36 @@ plan_preamble_body() {
         if /opt/homebrew/bin/bash "$LABELS" parse-header --node "$body" >/dev/null 2>&1; then
             continue
         fi
-        # Track the last non-phase comment; a later append supersedes the create-message.
+        # A postamble comment (bug 94c176b) has its own reader; skip here so it
+        # never gets mistaken for a superseding preamble.
+        if /opt/homebrew/bin/bash "$LABELS" is-postamble "$body" >/dev/null 2>&1; then
+            continue
+        fi
+        # Track the last non-phase, non-postamble comment; a later append
+        # supersedes the create-message.
         last_preamble="$body"
     done < <(printf '%s' "$json" | emit_bodies)
     printf '%s' "$last_preamble"
+}
+
+# plan_postamble_body <<<json — the plan-bug's postamble content (bug 94c176b
+# part a): the LAST comment whose first line is the postamble marker, with the
+# marker line itself stripped. Trailing plan content after the last phase's
+# closing '---' (e.g. '## Open Questions', '## Implementation History' appended
+# post-land by plan-log.sh) that plan-reimport.sh captures into this comment so
+# it round-trips instead of being silently dropped by the BETWEEN state.
+# Empty when absent (no postamble comment exists for this plan yet).
+plan_postamble_body() {
+    local json body rest last_postamble=""
+    json="$(cat)"
+    while IFS= read -r -d '' body; do
+        [[ -n "$body" ]] || continue
+        /opt/homebrew/bin/bash "$LABELS" is-postamble "$body" >/dev/null 2>&1 || continue
+        rest="${body#*$'\n'}"
+        [[ "$rest" == "$body" ]] && rest=""
+        last_postamble="$rest"
+    done < <(printf '%s' "$json" | emit_bodies)
+    printf '%s' "$last_postamble"
 }
 
 # sync_checklist_markers <body> <state> — rewrite every checklist bullet in
@@ -421,13 +458,24 @@ render_plan() {
         # (D6) holds — a re-render of an already-normalized body is a no-op.
         printf '%s\n\n' "$(printf '%s' "${body}" | normalize_blanks)"
     done <<<"$order"
+
+    # Postamble (bug 94c176b) — trailing authoring content after the last phase
+    # (e.g. '## Open Questions', '## Implementation History'), stored in its own
+    # marker comment so it survives reprojection instead of being dropped.
+    local postamble
+    postamble="$(printf '%s' "$json" | plan_postamble_body)"
+    if [[ -n "${postamble//[[:space:]]/}" ]]; then
+        printf -- '---\n\n'
+        printf '%s\n\n' "$(printf '%s' "$postamble" | normalize_blanks)"
+    fi
 }
 
 cmd_plan() {
-    local id="" to_stdout=false
+    local id="" to_stdout=false force=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --stdout) to_stdout=true && shift ;;
+            --force) force=true && shift ;;
             -*) die "plan: unknown flag '$1'" ;;
             *) id="$1" && shift ;;
         esac
@@ -448,8 +496,10 @@ cmd_plan() {
         local repo dest
         repo="$(git rev-parse --show-toplevel)"
         dest="$repo/plans/$slug.md"
+        $force || projection_guard_check "$dest" || die "plan: refusing to overwrite $dest (see above)"
         printf '%s' "$out" >"$dest"
         printf '\n' >>"$dest"
+        projection_guard_commit "$dest"
         echo "Wrote $dest" >&2
     fi
 }
@@ -506,6 +556,10 @@ render_index() {
     local -a rows=()
     local id st labels title slug landed status version tagcell link skey
     # External enumerate: own process, per-bug store lock, kind:plan only.
+    # st (enumerate's open/closed status) is read for TSV column alignment but
+    # unused here — this loop derives its own `status` (complete/in-progress)
+    # from the landed: label, not the bug's open/closed state.
+    # shellcheck disable=SC2034
     while IFS=$'\t' read -r id st labels title; do
         [[ -n "$id" ]] || continue
         slug=""
@@ -542,10 +596,11 @@ render_index() {
 }
 
 cmd_index() {
-    local to_stdout=false
+    local to_stdout=false force=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --stdout) to_stdout=true && shift ;;
+            --force) force=true && shift ;;
             *) die "index: unknown argument '$1'" ;;
         esac
     done
@@ -557,7 +612,9 @@ cmd_index() {
         local repo dest
         repo="$(git rev-parse --show-toplevel)"
         dest="$repo/plans/INDEX.md"
+        $force || projection_guard_check "$dest" || die "index: refusing to overwrite $dest (see above)"
         printf '%s\n' "$out" >"$dest"
+        projection_guard_commit "$dest"
         echo "Wrote $dest" >&2
     fi
 }

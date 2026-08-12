@@ -222,16 +222,26 @@ ${BODY:-$TITLE}"
         [[ -z "$PLAN_TITLE" ]] || plan_import_args+=(--title "$PLAN_TITLE")
         [[ -z "$BODY_FILE" ]] || plan_import_args+=(--body-file "$BODY_FILE")
 
-        /opt/homebrew/bin/bash "$PLAN_BUG" import "${plan_import_args[@]}"
+        plan_id="$(/opt/homebrew/bin/bash "$PLAN_BUG" import "${plan_import_args[@]}")"
+        [[ -n "$plan_id" ]] || die "plan-bug.sh import returned no id"
 
-        # Verify via refs path (bleve index may be stale).
+        # Verify via refs path (bleve index may be stale). Diagnostic only — goes
+        # to stderr so this script's stdout contract stays exactly one line (the
+        # plan-bug id, matching the kind:bug path's single-line file-bug.sh id),
+        # regardless of kind. A caller capturing `$(issue-create.sh ...)` used to
+        # get this line appended after the id, corrupting every downstream use
+        # of the captured value (root cause of the id-pollution defect noted in
+        # bug 0e2d247 — plan-import.sh's import_one captures this combined
+        # output as its own `id`).
         if [[ -f "$PLAN_BUG_ENUMERATE" ]]; then
             if /opt/homebrew/bin/bash "$PLAN_BUG_ENUMERATE" --kind plan 2>/dev/null | grep -qF "$SLUG"; then
-                printf 'verified: %s present in plan store\n' "$SLUG"
+                printf 'verified: %s present in plan store\n' "$SLUG" >&2
             else
                 printf 'warning: %s not found in plan store after import (refs path; check git-bug)\n' "$SLUG" >&2
             fi
         fi
+
+        printf '%s\n' "$plan_id"
         ;;
 
     *)

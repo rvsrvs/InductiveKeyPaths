@@ -2,8 +2,9 @@
 
 > **Release:** patch
 > **Landed:** 0.3.46
-> **Spec:** docs/specs/2026-08-06-session-refine-design.md
-> **Depends on:** _none_
+>
+> Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
+> Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
 
 ---
 
@@ -66,20 +67,6 @@ escalation.
 - `session-refine` delegates to existing skills; it does not re-implement their logic
 - celld integration deferred; no external network dependencies in v1
 
----
-
-## Phases at a Glance
-
-| # | Title | Delivers |
-|---|---|---|
-| 0 | Housekeeping | Verify branch state; triage any open items |
-| 1 | Context Script | `session-refine-context.sh` + `tests/run-tests.sh` |
-| 2 | Skill Body | `SKILL.md` with full 4-step workflow and inlined agent brief |
-| 3 | Exports, Docs, CHANGELOG | CHANGELOG entry; `context-review` pass |
-| 4 | Commit & Tag | Plan-final commit; release kind recorded |
-
----
-
 ## Architectural Notes
 
 _This tooling plan makes no changes to the Swift library surface. The Decision Log (§§D1–D4)
@@ -136,7 +123,21 @@ correct durable store.
 
 ---
 
-## Phase 0 — Housekeeping
+## Phases at a Glance
+
+| Phase | Status |
+|---|---|
+| phase-0 | [x] complete |
+| phase-1 | [x] complete |
+| phase-2 | [x] complete |
+| phase-3 | [x] complete |
+| phase-4 | [x] complete |
+
+---
+
+## Phase `phase-0` — [x]
+
+> **Depends on:** _none (root)_
 
 ### Goal
 
@@ -162,7 +163,9 @@ None (first phase of this plan).
 
 ---
 
-## Phase 1 — Context Script
+## Phase `phase-1` — [x]
+
+> **Depends on:** phase-0
 
 ### Goal
 
@@ -237,7 +240,9 @@ Phase 0 checklist all `[x]`.
 
 ---
 
-## Phase 2 — Skill Body
+## Phase `phase-2` — [x]
+
+> **Depends on:** _none (root)_
 
 ### Goal
 
@@ -319,7 +324,9 @@ Phase 1 checklist all `[x]`.
 
 ---
 
-## Phase 3 — Exports, Docs, CHANGELOG
+## Phase `phase-3` — [x]
+
+> **Depends on:** _none (root)_
 
 ### Goal
 
@@ -372,7 +379,9 @@ Phase 2 checklist all `[x]`.
 
 ---
 
-## Phase 4 — Commit & Tag
+## Phase `phase-4` — [x]
+
+> **Depends on:** _none (root)_
 
 ### Goal
 

@@ -90,12 +90,17 @@ source "$DIR/lib/gitbug-store-lock.sh"
 #     ### Checklist / - [x]|[ ]|[~]|[!] …       — the section's status markers
 # These readers extract each field with pure grep/sed so a plan file needs no
 # YAML front-matter.
-# Spec: is a recognized navigational field (pointer to a design doc); it is
-# intentionally not imported into the git-bug store.
+# Decision (bug 94c176b part b): any `> **Field:**` blockquote line other than
+# Release:/Landed:/Type: (Spec:, Depends-on:, or a future custom field) is a
+# recognized navigational field but is FILE-ONLY — intentionally never imported
+# into the git-bug store, never re-rendered by plan-project.sh. import_one()
+# logs each dropped line via plan_frontmatter_extra() so the drop is explicit,
+# not silent.
 # Verification (no plan-import.bats): a plan file containing a Spec: header
 # passes import_one and produces the correct release, title, and slug because
 # plan_release/plan_title/plan_preamble only match their own `> **Field:**`
-# patterns; the Spec: line matches none of them and is silently skipped by awk.
+# patterns; the Spec: line matches none of them and is silently skipped by awk
+# (but is now separately picked up and logged by plan_frontmatter_extra()).
 
 # plan_title <file> — the text of the first `# ` H1 line.
 plan_title() {
@@ -148,6 +153,40 @@ plan_type() {
 # Stored as the plan-bug's create-message body so `plan-project.sh plan` can
 # re-emit it. Without this, regenerating the projection after import DROPS all
 # non-phase authoring content (the projector only knew phase comments).
+# plan_frontmatter_extra <file> — every `> **Field:**` blockquote line in the
+# file's frontmatter block (before the first "---"/"## " boundary) whose field
+# is NOT Release/Landed/Type, one per line, verbatim. These lines (e.g. Spec:,
+# Depends-on:) are recognized navigational content but are FILE-ONLY by design
+# (bug 94c176b part b) — plan-project.sh's render_plan() only ever emits
+# Release/Landed. The caller logs each returned line so the drop is explicit,
+# never silent.
+plan_frontmatter_extra() {
+    awk '
+        /^---[[:space:]]*$/ { exit }
+        /^## / { exit }
+        /^> \*\*(Release|Landed|Type):\*\*/ { next }
+        /^> \*\*[A-Za-z][A-Za-z ]*:\*\*/ { print }
+    ' "$1"
+}
+
+# plan_trailing_postamble <file> — content after the LAST `## Phase N` section's
+# own body (e.g. "## Open Questions", "## Implementation History"), verbatim.
+# import_one() does not store this anywhere (unlike plan-reimport.sh, which
+# captures it into a dedicated postamble comment, bug 94c176b part a) — the
+# bulk-import path only ever writes phase comments + the pre-phase preamble.
+# The caller logs the drop so it is explicit, not silent; the content is NOT
+# lost for good, because the plan's first plan-reimport.sh cycle (every actively
+# worked plan goes through one) captures it correctly.
+plan_trailing_postamble() {
+    awk '
+        /^## Phase [0-9]/ { in_phase = 1; in_post = 0; next }
+        in_phase && /^## / { in_phase = 0 }
+        in_phase { next }
+        /^## / && !in_phase { in_post = 1 }
+        in_post { print }
+    ' "$1"
+}
+
 plan_preamble() {
     awk '
         /^## Phase / { exit }
@@ -265,6 +304,24 @@ import_one() {
     type="$(plan_type "$file")"
     landed="$(plan_landed "$file")"
 
+    # Bug 94c176b part b: extra frontmatter (Spec:, Depends-on:, …) is
+    # file-only by design — log the drop so it is never silent.
+    local extra_line
+    while IFS= read -r extra_line; do
+        [[ -n "$extra_line" ]] || continue
+        echo "import: WARN: '$file': dropping plan-level frontmatter line (file-only, never round-tripped): $extra_line" >&2
+    done < <(plan_frontmatter_extra "$file")
+
+    # Bug 94c176b part a: the bulk-import path does not capture trailing
+    # postamble content (unlike plan-reimport.sh, which stores it in a
+    # dedicated comment) — log the drop so it is never silent. The content is
+    # not lost for good: this plan's first plan-reimport.sh cycle captures it.
+    local postamble
+    postamble="$(plan_trailing_postamble "$file")"
+    if [[ -n "${postamble//[[:space:]]/}" ]]; then
+        echo "import: WARN: '$file': dropping trailing postamble content (not captured by bulk import; run plan-reimport.sh --file $file after import to capture it): $(printf '%s' "$postamble" | head -n1)" >&2
+    fi
+
     if [[ "$dry" == true ]]; then
         printf 'PLAN %s\n' "$slug"
         printf '  title:   %s\n' "$title"
@@ -292,21 +349,32 @@ import_one() {
     phases_tmp="${TMPDIR:-/tmp}/issue-create-phases-$$"
     body_tmp="${TMPDIR:-/tmp}/issue-create-body-$$"
     # shellcheck disable=SC2064  # variables intentionally expanded now to capture current values
-    trap "rm -f '$phases_tmp' '$body_tmp'" EXIT
+    trap "rm -f '$phases_tmp' '$body_tmp' '$phases_tmp'.block.*" EXIT
     : >"$phases_tmp"
 
-    # Phases-file: one line per `## Phase N` section.
-    local n node prev="" block state
+    # Phases-file: one line per `## Phase N` section. Each phase's markdown
+    # block is written to its own file and passed as a 4th field so
+    # plan-bug.sh's cmd_import can store header + markdown as the phase
+    # comment body (bug 7b49bcc) — previously `block` was computed only to
+    # derive `state` and then discarded, so every bulk-imported phase comment
+    # carried the write-once header and nothing else. <deps> uses "-" as an
+    # explicit placeholder once a 4th field follows, so cmd_import's
+    # positional field parse never mistakes the block-file path for deps.
+    local n node prev="" block state block_file
     while IFS= read -r n; do
         [[ -n "$n" ]] || continue
         node="$(phase_node_slug "$n")"
         block="$(phase_block "$file" "$n")"
         state="$(checklist_state "$block")"
-        if [[ -n "$prev" ]]; then
-            printf '%s %s %s\n' "$node" "$state" "$prev" >>"$phases_tmp"
-        else
-            printf '%s %s\n' "$node" "$state" >>"$phases_tmp"
-        fi
+        block_file="${phases_tmp}.block.${n}"
+        # Strip phase_block()'s own leading "## Phase N — Title" heading before
+        # storing: cmd_import concatenates the write-once <!-- node: --> header
+        # with this content, and the heading would otherwise be duplicated in
+        # the stored comment (and re-matched as a phase header by
+        # plan-reimport.sh's old-format PHASE-state detection on a later
+        # reimport, truncating the phase's own content at that point).
+        printf '%s' "$block" | tail -n +2 >"$block_file"
+        printf '%s %s %s %s\n' "$node" "$state" "${prev:--}" "$block_file" >>"$phases_tmp"
         prev="$node"
     done < <(phase_numbers "$file")
 
@@ -333,7 +401,7 @@ import_one() {
         --type "$type" \
         --body-file "$body_tmp")"
     [[ -n "$id" ]] || die "import: could not create/find plan-bug for '$slug'"
-    rm -f "$phases_tmp" "$body_tmp"
+    rm -f "$phases_tmp" "$body_tmp" "$phases_tmp".block.*
     trap - EXIT
 
     # Shipped plans carry a concrete Landed: version — stamp it so the projected

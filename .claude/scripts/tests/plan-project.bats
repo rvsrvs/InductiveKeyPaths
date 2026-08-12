@@ -165,6 +165,89 @@ build_fixture_dag() {
 }
 
 # =========================================================================
+# Projection staleness guard — closes the read-modify-(no sync)-reproject race
+# (the whole shared plan-project.sh overwrite point, not one caller at a time)
+# =========================================================================
+
+@test "plan refuses to overwrite plans/<slug>.md hand-edited since the last projection" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    "$BREW_BASH" "$PROJECT" plan "$id" >/dev/null # establishes the sentinel
+    printf 'HAND-EDITED, NOT YET PUSHED TO GIT-BUG\n' >>"$TMP/plans/$SLUG.md"
+    edited="$(cat "$TMP/plans/$SLUG.md")"
+    run "$BREW_BASH" "$PROJECT" plan "$id"
+    after="$(cat "$TMP/plans/$SLUG.md")"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"was modified since the last projection"* ]]
+    [ "$after" = "$edited" ] # the hand-edit must survive untouched
+}
+
+@test "plan --force overwrites a hand-edited plans/<slug>.md despite the guard" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    "$BREW_BASH" "$PROJECT" plan "$id" >/dev/null
+    printf 'HAND-EDITED, NOT YET PUSHED TO GIT-BUG\n' >>"$TMP/plans/$SLUG.md"
+    run "$BREW_BASH" "$PROJECT" plan "$id" --force
+    after="$(cat "$TMP/plans/$SLUG.md")"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$after" != *"HAND-EDITED"* ]]
+}
+
+@test "plan does not block a pre-existing plans/<slug>.md that predates the guard" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    # A file that exists on disk but was never written BY this script (no
+    # sentinel recorded yet) must not be treated as drift.
+    printf 'pre-existing content, never projected by this guard\n' >"$TMP/plans/$SLUG.md"
+    run "$BREW_BASH" "$PROJECT" plan "$id"
+    teardown_repo
+    [ "$status" -eq 0 ]
+}
+
+@test "plan re-run after a clean projection (no hand-edit) is not blocked" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$(build_fixture_dag)"
+    "$BREW_BASH" "$PROJECT" plan "$id" >/dev/null
+    run "$BREW_BASH" "$PROJECT" plan "$id"
+    teardown_repo
+    [ "$status" -eq 0 ]
+}
+
+@test "index refuses to overwrite plans/INDEX.md hand-edited since the last projection" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    build_fixture_dag >/dev/null
+    "$BREW_BASH" "$PROJECT" index >/dev/null
+    printf 'HAND-EDITED, NOT YET PUSHED TO GIT-BUG\n' >>"$TMP/plans/INDEX.md"
+    edited="$(cat "$TMP/plans/INDEX.md")"
+    run "$BREW_BASH" "$PROJECT" index
+    after="$(cat "$TMP/plans/INDEX.md")"
+    teardown_repo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"was modified since the last projection"* ]]
+    [ "$after" = "$edited" ]
+}
+
+@test "index --force overwrites a hand-edited plans/INDEX.md despite the guard" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    build_fixture_dag >/dev/null
+    "$BREW_BASH" "$PROJECT" index >/dev/null
+    printf 'HAND-EDITED, NOT YET PUSHED TO GIT-BUG\n' >>"$TMP/plans/INDEX.md"
+    run "$BREW_BASH" "$PROJECT" index --force
+    after="$(cat "$TMP/plans/INDEX.md")"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$after" != *"HAND-EDITED"* ]]
+}
+
+# =========================================================================
 # Ready-set partition — route-verify-style fixture assertion
 # =========================================================================
 
@@ -325,7 +408,7 @@ build_fixture_dag() {
 
 @test "index_sort_key: date primary, landed semver secondary, pending last" {
     # plan-project.sh is sourceable (main only runs when executed).
-    # shellcheck disable=SC1091
+    # shellcheck disable=SC1090,SC1091
     source "$PROJECT"
     out="$(
         {
@@ -344,4 +427,64 @@ build_fixture_dag() {
     # Expected order: 0.2.5, 0.2.6, 0.2.7, pending (same day), then next day.
     expected=$'2026-07-18-plan-implement-workflow\n2026-07-18-gadt-keypath\n2026-07-18-gadt-constructor\n2026-07-18-pending-plan\n2026-07-19-later'
     [[ "$out" == "$expected" ]]
+}
+
+# =========================================================================
+# Postamble re-emission (bug 94c176b part a): a comment opening with the
+# `<!-- postamble -->` marker is trailing content (e.g. "## Open Questions")
+# that must be re-emitted after the last phase section, separated by "---",
+# and must never be mistaken for a superseding preamble comment.
+# =========================================================================
+
+@test "plan projection re-emits a postamble comment after the last phase section" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "Postamble plan" \
+        --type tooling --release patch --body "## Overview"$'\n\n'"Keep this prose.")"
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node phase-0 \
+        --body $'## Phase 0\n\n- [ ] do thing'
+    git bug bug comment new "$id" -m "$(printf '<!-- postamble -->\n\n## Open Questions\n\nWhat about X?\n')" >/dev/null
+    md="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    [[ "$md" == *"## Open Questions"* ]]
+    [[ "$md" == *"What about X?"* ]]
+    # The postamble comes after the last phase section, separated by "---".
+    # shellcheck disable=SC2016  # backtick is a literal markdown code span, not shell
+    phase_line="$(grep -n '^## Phase `phase-0`' <<<"$md" | head -1 | cut -d: -f1)"
+    oq_line="$(grep -n '^## Open Questions$' <<<"$md" | head -1 | cut -d: -f1)"
+    [ -n "$phase_line" ] && [ -n "$oq_line" ] && [ "$phase_line" -lt "$oq_line" ]
+}
+
+@test "plan projection is idempotent when a postamble comment is present" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "Postamble idempotency" \
+        --type tooling --release patch --body "overview")"
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node phase-0 \
+        --body $'Goal.\n\n- [ ] step one'
+    git bug bug comment new "$id" -m "$(printf '<!-- postamble -->\n\n## Open Questions\n\nWhat about X?\n')" >/dev/null
+    md1="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
+    md2="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    [ -n "$md1" ]
+    [ "$md1" = "$md2" ]
+}
+
+@test "a postamble-marked comment is never mistaken for the preamble" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "Postamble vs preamble" \
+        --type tooling --release patch --body "## Overview"$'\n\n'"Original preamble.")"
+    "$BREW_BASH" "$PLANBUG" phase-add --plan "$id" --node phase-0 \
+        --body $'## Phase 0\n\n- [ ] do thing'
+    git bug bug comment new "$id" -m "$(printf '<!-- postamble -->\n\n## Open Questions\n\nA postamble question.\n')" >/dev/null
+    md="$("$BREW_BASH" "$PROJECT" plan "$id" --stdout)"
+    teardown_repo
+    # The preamble is still the original create-message content, not superseded
+    # by the postamble; the postamble appears too, but strictly after it.
+    [[ "$md" == *"Original preamble."* ]]
+    [[ "$md" == *"A postamble question."* ]]
+    pre_line="$(grep -n 'Original preamble\.' <<<"$md" | head -1 | cut -d: -f1)"
+    post_line="$(grep -n 'A postamble question\.' <<<"$md" | head -1 | cut -d: -f1)"
+    [ -n "$pre_line" ] && [ -n "$post_line" ] && [ "$pre_line" -lt "$post_line" ]
 }

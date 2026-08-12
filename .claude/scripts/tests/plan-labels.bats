@@ -240,6 +240,31 @@ setup() {
 }
 
 # ===========================================================================
+# postamble-header / is-postamble (bug 94c176b part a)
+# ===========================================================================
+
+@test "postamble-header prints the canonical marker" {
+    run "$BREW_BASH" "$SCRIPT" postamble-header
+    [ "$status" -eq 0 ]
+    [ "$output" = "<!-- postamble -->" ]
+}
+
+@test "is-postamble accepts a body opening with the marker" {
+    run "$BREW_BASH" "$SCRIPT" is-postamble $'<!-- postamble -->\n\n## Open Questions\n\nWhat about X?'
+    [ "$status" -eq 0 ]
+}
+
+@test "is-postamble rejects a body that does not open with the marker" {
+    run "$BREW_BASH" "$SCRIPT" is-postamble $'## Open Questions\n\nWhat about X?'
+    [ "$status" -eq 1 ]
+}
+
+@test "is-postamble rejects a phase-node header (distinct marker families)" {
+    run "$BREW_BASH" "$SCRIPT" is-postamble $'<!-- node: phase-1 --><!-- deps:  -->\nbody'
+    [ "$status" -eq 1 ]
+}
+
+# ===========================================================================
 # Dispatch errors
 # ===========================================================================
 
@@ -372,6 +397,7 @@ teardown_gitbug_fixture() {
     # in one shell does not collide on their readonly IMPORT/RESOLVE vars.
     consumer_ok() {
         local script="$1" sample="$2"
+        # shellcheck disable=SC2016  # single-quoted: $1/$2 expand in the inner -c shell, not here
         "$BREW_BASH" -c 'source "$1"; is_schedulable_label "$2"' _ "$script" "$sample"
     }
 

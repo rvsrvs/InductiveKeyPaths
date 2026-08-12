@@ -16,6 +16,7 @@ BREW_BASH="/opt/homebrew/bin/bash"
 run_write() {
     local fp="$1" tool="${2:-Write}" payload
     payload="$(jq -cn --arg t "$tool" --arg f "$fp" '{tool_name: $t, tool_input: {file_path: $f}}')"
+    # shellcheck disable=SC2016  # deliberate partial single-quoting to splice $BREW_BASH into the -c string
     run "$BREW_BASH" -c 'printf "%s" "$1" | '"$BREW_BASH"' "$2"' _ "$payload" "$HOOK"
 }
 
@@ -23,6 +24,7 @@ run_write() {
 run_bash() {
     local cmd="$1" payload
     payload="$(jq -cn --arg c "$cmd" '{tool_name: "Bash", tool_input: {command: $c}}')"
+    # shellcheck disable=SC2016  # deliberate partial single-quoting to splice $BREW_BASH into the -c string
     run "$BREW_BASH" -c 'printf "%s" "$1" | '"$BREW_BASH"' "$2"' _ "$payload" "$HOOK"
 }
 
@@ -162,6 +164,7 @@ assert_allow() {
 
 @test "allow: a Read tool payload is ignored" {
     payload="$(jq -cn '{tool_name: "Read", tool_input: {file_path: "x.js"}}')"
+    # shellcheck disable=SC2016  # deliberate partial single-quoting to splice $BREW_BASH into the -c string
     run "$BREW_BASH" -c 'printf "%s" "$1" | '"$BREW_BASH"' "$2"' _ "$payload" "$HOOK"
     assert_allow
 }

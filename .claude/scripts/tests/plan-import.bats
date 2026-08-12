@@ -536,6 +536,30 @@ MD
     [[ "$output" == *"PLAN $SLUG: MISMATCH"* ]]
 }
 
+# Idempotency/round-trip regression for bug 7b49bcc (git-bug 0e2d247 fix #2):
+# before the fix, _cmd_import_body stored only the header as each phase's
+# comment body, so plan-project.sh's reprojection of an imported plan could
+# never reproduce the original phase markdown — project(import(X)) != X for
+# any phase body content, silently, with no test catching it. This asserts
+# the projected phase markdown now matches the source file's distinctive
+# content (id looked up by slug label — NOT via import's stdout, which is
+# polluted by an unrelated pre-existing defect noted in git-bug 0e2d247).
+@test "project(import(X)) reproduces the source phase markdown, not header-only stubs (bug 7b49bcc)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    id="$(plan_id_for "$SLUG")"
+    [ -n "$id" ]
+    projected="$("$BREW_BASH" "$ROOT/.claude/scripts/plan-project.sh" plan "$id" --stdout)"
+    teardown_repo
+    # write_fixture_plan's distinctive phase titles/checklist text must survive
+    # the import → project round trip verbatim.
+    [[ "$projected" == *"Vocabulary documented"* ]]
+    [[ "$projected" == *"Projector implemented"* ]]
+    [[ "$projected" == *"Fixtures pass"* ]]
+}
+
 # =========================================================================
 # Phase 2: progress output, temp-file cleanup, and delegation via issue-create.sh
 # =========================================================================
@@ -578,4 +602,141 @@ MD
     [[ "$labels" == *"phase/phase-0:complete"* ]]
     [[ "$labels" == *"phase/phase-1:in-progress"* ]]
     [[ "$labels" == *"phase/phase-2:not-started"* ]]
+}
+
+# =========================================================================
+# Plan-level frontmatter beyond Release/Landed/Type (bug 94c176b part b) is
+# FILE-ONLY by design — import must log the drop, never lose it silently.
+# =========================================================================
+
+@test "plan_frontmatter_extra returns Spec: and Depends-on: but not Release/Landed/Type" {
+    # shellcheck source=/dev/null
+    source "$IMPORT"
+    f="$(mktemp)"
+    cat >"$f" <<'MD'
+# Title
+
+> **Release:** patch
+> **Landed:** 1.2.3
+> **Type:** tooling
+> **Spec:** docs/specs/x.md
+> **Depends on:** _none_
+
+---
+
+## Overview
+
+Keep me.
+MD
+    extra="$(plan_frontmatter_extra "$f")"
+    rm -f "$f"
+    [[ "$extra" == *"Spec:"* ]]
+    [[ "$extra" == *"Depends on:"* ]]
+    [[ "$extra" != *"Release:"* ]]
+    [[ "$extra" != *"Landed:"* ]]
+    [[ "$extra" != *"Type:"* ]]
+}
+
+@test "import logs a WARN when dropping a plan-level Spec: frontmatter line" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+> **Spec:** docs/specs/fixture.md
+
+---
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] go
+MD
+    run "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN"* ]]
+    [[ "$output" == *"Spec:"* ]]
+    [[ "$output" == *"file-only, never round-tripped"* ]]
+}
+
+# =========================================================================
+# Regression: phase_block() includes its own "## Phase N — Title" heading
+# line; import_one must strip it before storing the block as comment content,
+# or the stored body duplicates the heading (and a later plan-reimport.sh
+# reparse of the projected duplicate can misread it as a phase-header
+# transition, truncating the phase's own content at that point). Found via
+# /verify on PR #233's own diff.
+# =========================================================================
+
+@test "imported phase comment body does not duplicate its own '## Phase N' heading" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
+    phase1_body="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- node: phase-1 -->")) | .message')"
+    teardown_repo
+    [[ "$phase1_body" != *"## Phase 1"* ]]
+    [[ "$phase1_body" == *"### Checklist"* ]]
+}
+
+@test "project(import(X)) does not show a duplicated phase heading in the projection" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md")"
+    md="$("$BREW_BASH" "$ROOT/.claude/scripts/plan-project.sh" plan "$id" --stdout)"
+    teardown_repo
+    # shellcheck disable=SC2016  # backtick is a literal markdown code span, not shell
+    [[ "$md" == *'## Phase `phase-1`'* ]]
+    [[ "$md" != *$'## Phase `phase-1`'*$'\n\n## Phase 1'* ]]
+}
+
+# =========================================================================
+# Regression: the bulk-import path drops trailing postamble content with no
+# capture and, before this fix, no warning either — the exact silent-loss
+# class bug 94c176b fixed for plan-reimport.sh but left unaddressed here.
+# =========================================================================
+
+@test "import logs a WARN when dropping trailing postamble content" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Phase 0 — Only
+
+### Checklist
+
+- [ ] go
+
+## Open Questions
+
+Should we handle case X?
+MD
+    run "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN"* ]]
+    [[ "$output" == *"postamble"* ]]
+    [[ "$output" == *"plan-reimport.sh"* ]]
+}
+
+@test "import logs no postamble WARN for a plan with no trailing content" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    run "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md"
+    teardown_repo
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"dropping trailing postamble"* ]]
 }
