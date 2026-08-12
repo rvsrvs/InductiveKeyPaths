@@ -1,5 +1,18 @@
 # Changelog
 
+## [Plan 2026-08-11-skill-test-coverage — Phase 9] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Run `plan-land-prep.sh` to stamp the prospective version and squash the branch, then hand off to the orchestrating workflow for push and PR creation.
+
+### Build
+
+- No Swift changes; land-prep phase; judge exempt (no testable unit — correctness verified by the PR itself). `plan-land-prep.sh --plan 2026-08-11-skill-test-coverage --final-phase 9` stamps `> **Landed:**` and squashes the branch's commits since `origin/master` into one reviewable commit. Push and PR creation are left to the orchestrating workflow, not this phase.
+
+---
+
 ## [Plan 2026-08-10-portable-pack-deployment — Phase 6] — 2026-08-11
 
 ### Context
@@ -138,6 +151,219 @@
 ### Build
 
 - Clean build ✓ — housekeeping/verification phase; no Swift, script, or workflow source changes. Branch gate green; enforcement plan (2026-08-10-portability-enforcement-and-skill-workflow-script-scoping) confirmed all `[x]` (complete); `check-portability.sh` confirmed present (single-target mode); one open P2 bug (04ee588e, plan-implement STOP on inductive-macro-dependent-hop-design) noted; does not block this plan's scope. No annotated release tag created.
+
+## [Unreleased] — 2026-08-11-skill-test-coverage (patch)
+
+### Changed
+
+- `skill-review`: new `test-coverage` rule family (Must-fix for untested scripts,
+  absent runner, or failing suite); new `SCRIPTS_WITHOUT_TESTS`, `TESTS_RUNNER_EXISTS`,
+  `TESTS_PASS` signals in `skill-signals.sh`
+- `skill-review`: new `DESCRIPTION_TRIGGER_DENSITY` signal; `DENSITY=0` is Must-fix
+  in SDO rule
+- `skill-creator`: Step 2 and Step 3 updated with test-planning guidance and
+  fail-closed scaffold template
+- `workflow-review`: new `validate-workflow-meta.sh` pre-flight step; deterministic
+  `meta` shape validation
+- 9 skills backfilled with smoke + behavior tests:
+  `code-review`, `coding-standards`, `issue-create`, `issue-review`,
+  `phase-review`, `plan-create`, `skill-graph`, `verify`, `xcode-build-expert`
+- `plan-implement.js`: new auto-commit-recovery step (`.claude/scripts/phase-commit-recovery.sh`)
+  runs immediately after each phase's impl agent returns, committing any dirty tree left behind
+  by the known "impl agent exits after review pass without committing" failure mode, before the
+  commit gate runs — an opportunistic reliability fix surfaced by this plan's own phase-implement
+  runs, not one of the plan's primary deliverables.
+- `plan-review-complete.js`: fixed the Apply-phase guard, which incorrectly returned `COMPLETE`
+  without syncing to git-bug or committing when the caller had already applied findings manually
+  (`applyFindings=true`, `findings=[]`) — the guard conditioned on `findings.length` in addition
+  to `applyFindings`, when only the latter should gate the early return. New regression test in
+  `.claude/workflows/tests/run-tests.sh` asserts the fixed guard shape. Another opportunistic fix
+  surfaced while implementing this plan, not one of its primary deliverables.
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 8] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Run `skill-review` on `skill-review` and `skill-creator` (must return zero Must-fix findings under the new `test-coverage` rule), run `context-review`, and add the CHANGELOG entry.
+
+### Changed
+
+- `skill-review/scripts/skill-signals.sh` — `TESTS_PASS` timeout raised from 30 s to 180 s; skill-review's own bats suite takes ~120 s (Vale + real-skill signal runs) and was always timing out, producing a spurious `TESTS_PASS=0`.
+- `skill-review/tests/skill-signals.bats` — updated two test comments that referenced the old "30 s timeout" to remove the specific value, since the timeout is now an implementation detail.
+
+### Build
+
+- No Swift changes; skill-review `/skill-review` verdict: PASS (zero Must-fix findings); skill-creator `/skill-review` verdict: PASS (zero Must-fix findings); `/context-review` verdict: Minor drift (Should-fix only — no Must-fix).
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 7] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Update `skill-creator/SKILL.md` to guide test planning and generate a fail-closed test scaffold alongside every new script.
+
+### Changed
+
+- `skill-creator/SKILL.md` Step 2 — added test-planning guidance: for each planned script, plan a smoke test and one behavior test; tests ship in the same commit as the script.
+- `skill-creator/SKILL.md` Step 3 — extended `mkdir` command to include `tests/lib`; added scaffold template for `tests/run-tests.sh` and `tests/<name>.bats` with a `false` stub behavior test (D4: fail-closed until replaced with a real assertion).
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 6] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Add a deterministic `meta` shape pre-flight to `/workflow-review` and wire its verdict into the enforced rule set.
+
+### Added
+
+- `.claude/scripts/validate-workflow-meta.sh` — deterministic `meta` shape validator for `.claude/workflows/*.js` (pure-literal check, `meta.name`/`meta.description`/`phases` presence).
+
+### Changed
+
+- `.claude/skills/workflow-review/SKILL.md` — new "Pre-flight — meta structural validation" step runs `validate-workflow-meta.sh` before dispatching the LLM review; a non-zero exit halts before the review agent is spawned.
+- `.claude/workflows/skill-review.js` — wired the new pre-flight into the workflow's review dispatch.
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 5] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Wire `test-coverage` into the enforcement layer — add it to `RULE_FAMILIES` in `skill-review.js` and `skill-review.rhai`, add the row to `references/criteria.md`, and verify `check-rule-families-sync.sh` exits 0.
+
+### Changed
+
+- `.claude/workflows/skill-review.js` — `test-coverage` appended to `RULE_FAMILIES` array; all 11 rule families now enforced on every `/skill-review` run.
+- `.grok/workflows/skill-review.rhai` — `#{ key: "test-coverage", title: "Test coverage" }` appended to `RULE_FAMILIES` array; JS/Rhai parity maintained.
+- `.claude/skills/skill-review/references/criteria.md` — `| Test coverage | references/rules/test-coverage.md |` row added to the rule-families table.
+- `.claude/skills/skill-review/tests/check-rule-families-sync.bats` — regression tests updated to reflect the now-in-sync state (all 11 rule families in lockstep).
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 4] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Write real bats test suites for phase-review, plan-create, skill-graph, verify, and xcode-build-expert (Backfill Group 2).
+
+### Added
+
+- `.claude/skills/phase-review/tests/run-tests.sh` — test runner for the phase-review skill suite.
+- `.claude/skills/phase-review/tests/find-macro-impl-files.bats` — smoke + behavior tests for `find-macro-impl-files.sh`.
+- `.claude/skills/plan-create/tests/run-tests.sh` — test runner for the plan-create skill suite.
+- `.claude/skills/plan-create/tests/parse-args.bats` — smoke + behavior tests for `parse-args.sh`.
+- `.claude/skills/skill-graph/tests/run-tests.sh` — test runner for the skill-graph skill suite.
+- `.claude/skills/skill-graph/tests/find-edges.bats` — behavior tests for `find-edges.sh`.
+- `.claude/skills/skill-graph/tests/generate-focus-graph.bats` — behavior tests for `generate-focus-graph.sh`.
+- `.claude/skills/skill-graph/tests/graph-stale.bats` — behavior tests for `graph-stale.sh`.
+- `.claude/skills/verify/tests/run-tests.sh` — test runner for the verify skill suite.
+- `.claude/skills/verify/tests/check-plan-exists.bats` — behavior tests for `check-plan-exists.sh`.
+- `.claude/skills/verify/tests/get-verify-files.bats` — behavior tests for `get-verify-files.sh`.
+- `.claude/skills/xcode-build-expert/tests/run-tests.sh` — test runner for the xcode-build-expert skill suite.
+- `.claude/skills/xcode-build-expert/tests/detect-build-environment.bats` — behavior tests for `detect-build-environment.sh`.
+
+### Build
+
+- No Swift changes; all five suites pass; shellcheck PASS on all new files; shfmt PASS.
+- All five skills now report `SCRIPTS_WITHOUT_TESTS=0 TESTS_RUNNER_EXISTS=1 TESTS_PASS=1` from `skill-signals.sh`.
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 3] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Write real bats test suites (smoke + at least one behavior assertion per script) for code-review, coding-standards, issue-create, and issue-review.
+
+### Added
+
+- `.claude/skills/code-review/tests/run-tests.sh` — test runner for the code-review skill suite.
+- `.claude/skills/code-review/tests/check-prohibited.bats` — smoke + 3 behavior tests for `check-prohibited.sh`: clean-directory exits 0, detects `@escaping`, detects `AnyObject`, prints "All checks passed".
+- `.claude/skills/coding-standards/tests/run-tests.sh` — test runner for the coding-standards skill suite.
+- `.claude/skills/coding-standards/tests/detect-project-capabilities.bats` — smoke + 3 behavior tests for `detect-project-capabilities.sh`: exits 0 with no Package.swift, emits `EMBEDDED=false MACROS=false` for a plain package, `MACROS=true` for a macro package, `EMBEDDED=true` for an Embedded package.
+- `.claude/skills/coding-standards/tests/sweep-references-citations.bats` — smoke + 2 behavior tests for `sweep-references-citations.sh`: exits 0 on empty repo, rejects unknown flags with exit 2, dry-run reports "would change" without modifying the file, rewrites old citation to new path in a tracked file.
+- `.claude/skills/issue-create/tests/run-tests.sh` — test runner combining the new `file-bug.bats` with the existing `issue-create-actionability.bats`.
+- `.claude/skills/issue-create/tests/file-bug.bats` — smoke + 3 behavior tests for `file-bug.sh`: `--help` exits 0, missing `--title` exits non-zero, missing `--body` exits non-zero, unknown argument exits non-zero.
+- `.claude/skills/issue-review/tests/run-tests.sh` — test runner for the issue-review skill suite.
+- `.claude/skills/issue-review/tests/issue-review.bats` — smoke + 5 behavior tests for `issue-review.sh`: `--help` exits 0, missing `--id` exits non-zero, `--close` + `--label-add` mutual exclusion, `--close` + `--label-rm` mutual exclusion, `--close` + `--comment` mutual exclusion, unknown argument exits non-zero.
+
+### Build
+
+- No Swift changes; all four new suites pass (4+8+10+6 = 28 tests); all 50 skill-review bats tests pass; shellcheck PASS on all new files; shfmt PASS; swiftformat no changes; swiftlint pre-existing violation in TraversalMacro.swift (not introduced by this phase).
+- All four skills now report `SCRIPTS_WITHOUT_TESTS=0 TESTS_RUNNER_EXISTS=1 TESTS_PASS=1` from `skill-signals.sh`.
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 1] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Add `DESCRIPTION_TRIGGER_DENSITY` signal to `skill-signals.sh`, a corresponding Must-fix row to `references/rules/sdo.md`, a `capability-desc` fixture, and three bats test cases.
+
+### Added
+
+- `.claude/skills/skill-review/scripts/skill-signals.sh` — `DESCRIPTION_TRIGGER_DENSITY` signal: counts occurrences of `"This skill should be used when"`, `"when the user "`, `"when asked to"` in the `description:` frontmatter field; density=0 is a Must-fix SDO finding.
+- `.claude/skills/skill-review/tests/fixtures/capability-desc/SKILL.md` — minimal fixture whose `description:` is a capability summary with no trigger phrases; used by the negative `DESCRIPTION_TRIGGER_DENSITY` test case.
+- Three bats test cases in `tests/skill-signals.bats`: conformant description fires >= 1, capability description fires 0, regression on skill-review itself >= 1.
+- `tests/lib/test-utils.bash` — `description_trigger_density` helper function.
+- `references/rules/sdo.md` — new Must-fix row: `DESCRIPTION_TRIGGER_DENSITY=0` → description contains no trigger phrases.
+
+### Build
+
+- No Swift changes; all 50 bats tests pass; portability check clean (SCOPE=portable, FINDINGS=none); shellcheck PASS; script-review zero Must-fix findings.
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 2] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Add three test-coverage signals to `skill-signals.sh`, create `references/rules/test-coverage.md`, add four bats test cases, and add broken-suite and passing-suite fixtures.
+
+### Added
+
+- `.claude/skills/skill-review/scripts/skill-signals.sh` — three new signals: `SCRIPTS_WITHOUT_TESTS` (count of scripts with no matching `.bats`), `TESTS_RUNNER_EXISTS` (1/0), `TESTS_PASS` (1/0/—).
+- `.claude/skills/skill-review/references/rules/test-coverage.md` — new rule family file; four Must-fix conditions covering absent `tests/`, uncovered scripts, absent runner, and failing suite.
+- `.claude/skills/skill-review/tests/fixtures/broken-suite/` — fixture with a `scripts/helper.sh` and a `tests/broken.bats` that always fails; `tests/run-tests.sh` runner exits non-zero by design.
+- `.claude/skills/skill-review/tests/fixtures/passing-suite/` — fixture with a minimal passing `tests/passing.bats`; used to test `TESTS_PASS=1` without triggering recursive test execution.
+- Four bats cases in `tests/skill-signals.bats`: `TESTS_RUNNER_EXISTS=1` for skill-review, `TESTS_PASS=1` via passing-suite fixture, `SCRIPTS_WITHOUT_TESTS=0` for skill-review, `TESTS_PASS=0` for broken-suite fixture.
+- `tests/refresh-graph.bats` — smoke tests for `scripts/refresh-graph.sh` (exists, is executable, requires an argument); added to `run-tests.sh` to achieve `SCRIPTS_WITHOUT_TESTS=0` for skill-review.
+
+### Changed
+
+- `tests/lib/test-utils.bash` — added `install_fixture_full`, `tests_runner_exists`, `tests_pass`, and `scripts_without_tests` helper functions.
+- `tests/run-tests.sh` — added `refresh-graph.bats` to the suite.
+- `tests/check-rule-families-sync.bats` — `EXPECTED_KEYS` updated to include `test-coverage` (now 11 entries); regression test updated to document the expected pre-Phase-5 mismatch state.
+
+### Build
+
+- Clean build ✓ — no Swift changes; all 50 bats tests pass; swiftformat no changes; swiftlint pre-existing violation in TraversalMacro.swift (not introduced by this phase).
+- `check-rule-families-sync.sh` exits non-zero with `test-coverage` as the one unsynced entry — correct pre-Phase-5 state.
+
+---
+
+## [Plan 2026-08-11-skill-test-coverage — Phase 0] — 2026-08-11
+
+### Context
+
+**Plan series:** Plan 2026-08-11-skill-test-coverage (Skill Test Coverage: Enforcement + Creation Guidance).
+**Phase goal:** Confirm the working tree is clean and the branch is current before Phase 1.
+
+### Build
+
+- Clean build ✓ — housekeeping phase; no Swift, script, or workflow source changes. Branch preflight passed (exit 0); working tree clean; no annotated release tag created.
 
 ---
 
@@ -10297,6 +10523,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-09-phase-review-deterministic-gates` | assigned at land (patch) | Phase Review Deterministic Gates | In progress (Phases 0–5 complete; Phase 6 pending) |
 | Plan `2026-08-09-session-audit-interrupt-detection` | assigned at land (patch) | Session Audit — Interrupt Detection | Complete (Phases 0–6 done; awaiting land) |
 | Plan `2026-08-10-portable-pack-deployment` | assigned at land (patch) | Portable Pack Deployment to User Scope | Complete (Phases 0–6 done; awaiting land) |
+| Plan `2026-08-11-skill-test-coverage` | assigned at land (patch) | Skill Test Coverage: Enforcement + Creation Guidance | Complete (Phases 0–9 done; land-prep run, PR pending) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

@@ -93,6 +93,8 @@ else
 fi
 nuance=$(printf '%s' "$desc" | grep -ciE "do not|don't|unless|except when" || true)
 echo "DESC_NUANCE_HITS=$nuance"
+trigger_density=$(printf '%s' "$desc" | grep -ciE "This skill should be used when|when the user |when asked to" || true)
+echo "DESCRIPTION_TRIGGER_DENSITY=$trigger_density"
 
 # --- Body style ------------------------------------------------------------
 second_person=$(printf '%s\n' "$body_nocode" | grep -ciE '\byou (should|must|can|will|need|have to)\b' || true)
@@ -297,6 +299,52 @@ if [[ -d "$SKILL_DIR/scripts" ]]; then
 	done < <(find "$SKILL_DIR/scripts" -type f -name '*.sh' -print0 2>/dev/null || true)
 fi
 echo "PORTABILITY_SKILLDIR_IN_SCRIPT=$portability_skilldir"
+
+# --- Test coverage ---------------------------------------------------------
+# SCRIPTS_WITHOUT_TESTS: count scripts/*.sh with no matching .bats under tests/.
+# A script is considered covered when its basename (minus .sh) appears in at
+# least one .bats filename under tests/ (direct filename substring match).
+scripts_without_tests=0
+if [[ -d "$SKILL_DIR/scripts" ]]; then
+	while IFS= read -r sh_file; do
+		base=$(basename "$sh_file" .sh)
+		# Check if any .bats file under tests/ contains the base name.
+		covered=0
+		if [[ -d "$SKILL_DIR/tests" ]]; then
+			while IFS= read -r bats_file; do
+				bats_base=$(basename "$bats_file")
+				if [[ "$bats_base" == *"$base"* ]]; then
+					covered=1
+					break
+				fi
+			done < <(find "$SKILL_DIR/tests" -name '*.bats' 2>/dev/null || true)
+		fi
+		if [[ $covered -eq 0 ]]; then
+			scripts_without_tests=$((scripts_without_tests + 1))
+		fi
+	done < <(find "$SKILL_DIR/scripts" -maxdepth 1 -name '*.sh' 2>/dev/null || true)
+fi
+echo "SCRIPTS_WITHOUT_TESTS=$scripts_without_tests"
+
+# TESTS_RUNNER_EXISTS: 1 if tests/run-tests.sh exists, 0 otherwise.
+if [[ -f "$SKILL_DIR/tests/run-tests.sh" ]]; then
+	echo "TESTS_RUNNER_EXISTS=1"
+else
+	echo "TESTS_RUNNER_EXISTS=0"
+fi
+
+# TESTS_PASS: run the suite (timeout 180s) and emit 1 on exit 0, 0 on failure.
+# Emit — (dash) when no runner exists.
+# 180s budget: skill-signals.bats runs Vale + real skills that each take 20-50s.
+if [[ -f "$SKILL_DIR/tests/run-tests.sh" ]]; then
+	if timeout 180 /opt/homebrew/bin/bash "$SKILL_DIR/tests/run-tests.sh" >/dev/null 2>&1; then
+		echo "TESTS_PASS=1"
+	else
+		echo "TESTS_PASS=0"
+	fi
+else
+	echo "TESTS_PASS=—"
+fi
 
 # --- Prose (vale) ----------------------------------------------------------
 /opt/homebrew/bin/bash "${SCRIPT_DIR}/vale-signals.sh" "$1"

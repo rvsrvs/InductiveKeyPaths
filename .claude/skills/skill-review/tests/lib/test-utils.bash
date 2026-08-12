@@ -122,6 +122,67 @@ portability_skilldir_in_script() {
 }
 
 # ---------------------------------------------------------------------------
+# description_trigger_density <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# DESCRIPTION_TRIGGER_DENSITY integer.
+# ---------------------------------------------------------------------------
+description_trigger_density() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^DESCRIPTION_TRIGGER_DENSITY=//p'
+}
+
+# ---------------------------------------------------------------------------
+# install_fixture_full <fixture-name>
+#
+# Like install_fixture but copies the entire fixture directory tree (not just
+# SKILL.md).  Required for fixtures that bundle scripts/ and tests/ alongside
+# their SKILL.md (e.g. broken-suite).
+# ---------------------------------------------------------------------------
+install_fixture_full() {
+    local name="$1"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/$name"
+    cp -r "$_FIXTURES_DIR/$name/." "$FIXTURE_ROOT/.claude/skills/$name/"
+}
+
+# ---------------------------------------------------------------------------
+# tests_runner_exists <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# TESTS_RUNNER_EXISTS value.
+# ---------------------------------------------------------------------------
+tests_runner_exists() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^TESTS_RUNNER_EXISTS=//p'
+}
+
+# ---------------------------------------------------------------------------
+# tests_pass <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# TESTS_PASS value.
+# ---------------------------------------------------------------------------
+tests_pass() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^TESTS_PASS=//p'
+}
+
+# ---------------------------------------------------------------------------
+# scripts_without_tests <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# SCRIPTS_WITHOUT_TESTS value.
+# ---------------------------------------------------------------------------
+scripts_without_tests() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^SCRIPTS_WITHOUT_TESTS=//p'
+}
+
+# ---------------------------------------------------------------------------
 # decision_field <fixture-name> <KEY>
 #
 # Runs decision-signals.sh against an installed fixture and prints just the

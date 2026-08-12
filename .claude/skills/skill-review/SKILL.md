@@ -91,6 +91,7 @@ Rule families live one file each under `references/rules/`:
 | Workflow shape (graphy-ness) | `references/rules/graphy-ness.md` |
 | Complexity | `references/rules/complexity.md` |
 | Verification-trigger reliability | `references/rules/verification-trigger.md` |
+| Test coverage | `references/rules/test-coverage.md` |
 
 `scripts/skill-signals.sh` (Vale probe delegated to `scripts/vale-signals.sh`) supplies
 deterministic signals the workflow consumes. The Complexity **rule** reports both directions a

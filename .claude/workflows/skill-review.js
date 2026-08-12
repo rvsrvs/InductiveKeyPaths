@@ -61,6 +61,7 @@ const RULE_FAMILIES = [
   { key: 'complexity', title: 'Complexity (scriptability + decomposition)' },
   { key: 'verification-trigger', title: 'Verification-trigger reliability' },
   { key: 'portability', title: 'Portability' },
+  { key: 'test-coverage', title: 'Test coverage' },
 ]
 
 const target = args.target
@@ -73,25 +74,27 @@ const skillDir = args.skillDir
 // The preamble (criteria.md) is injected at the top of every per-family agent prompt so agents
 // retain the two-vocabulary guard and signals key reference without reloading the full file.
 phase('Signals')
-const [signals, preamble] = await parallel([
+const STRING_SCHEMA = { type: 'object', properties: { content: { type: 'string' } }, required: ['content'] }
+const [signalsResult, preambleResult] = await parallel([
   () =>
     agent(
       `Run this command and return its stdout verbatim, nothing else:\n` +
         `/opt/homebrew/bin/bash "${skillDir}/scripts/skill-signals.sh" "${target}"`,
-      { label: 'signals', phase: 'Signals' }
-    ).then((r) => { log(`signals: ${r ? 'ok' : 'FAILED'}`); return r }),
+      { schema: STRING_SCHEMA, label: 'signals', phase: 'Signals' }
+    ).then((r) => { log(`signals: ${r?.content ? 'ok' : 'FAILED'}`); return r }),
   () =>
     agent(
       `Read this file and return its entire content as a plain string — no truncation, no paraphrase:\n` +
         `${skillDir}/references/criteria.md`,
-      { label: 'preamble', phase: 'Signals' }
-    ).then((r) => { log(`preamble: ${r ? 'loaded' : 'empty'}`); return r }),
+      { schema: STRING_SCHEMA, label: 'preamble', phase: 'Signals' }
+    ).then((r) => { log(`preamble: ${r?.content ? 'loaded' : 'empty'}`); return r }),
 ])
+const signals = signalsResult?.content ?? ''
 if (!signals) {
   log('skill-review: signals script failed — returning early with Needs fixes')
   return { verdict: 'Needs fixes', findings: [], target, error: 'signals script failed' }
 }
-const preambleText = preamble ? String(preamble) : ''
+const preambleText = preambleResult?.content ?? ''
 
 // Review: one agent per rule family. Barrier before synthesis — the verdict needs every finding.
 phase('Review')

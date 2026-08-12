@@ -77,19 +77,33 @@ if (designConcerns.length > 0) {
 // ---------------------------------------------------------------------------
 phase('Apply')
 
-if (!applyFindings || findings.length === 0) {
-  log(applyFindings
-    ? 'No Should-fix findings to apply — returning COMPLETE'
-    : 'Apply not requested (user declined) — design bugs filed; returning COMPLETE')
+if (!applyFindings) {
+  log('Apply not requested (user declined) — design bugs filed; returning COMPLETE')
   return { status: 'COMPLETE', applied: [], skipped: [], committed: false }
 }
 
-log(`Applying ${findings.length} finding(s) to ${planFile}`)
+// findings may be empty when the caller already applied the fixes manually
+// (e.g. the /plan-review skill made all edits before invoking this workflow).
+// In that case skip the edit step but still run git-bug sync + commit.
+const editStep = findings.length > 0
+  ? `Apply the following findings to the plan file "${planFile}":\n\n` +
+    `Findings:\n` +
+    findings.map((f, i) => `${i + 1}. [${f.priority}] ${f.item}\n   Location: ${f.location}`).join('\n\n') +
+    `\n\nSkip any finding that requires judgment the plan text alone cannot resolve — ` +
+    `list it in "skipped" rather than guessing.\n\n`
+  : `Findings were already applied by the caller before this workflow ran — skip the edit step (applied=[], skipped=[]).\n\n`
+
+const commitTitle = findings.length > 0
+  ? `Plan ${plan} — register reviewed plan (plan-review passed)`
+  : `plan-review: sync and commit ${plan} (findings applied by caller)`
+
+log(findings.length > 0
+  ? `Applying ${findings.length} finding(s) to ${planFile}, then syncing and committing`
+  : `Findings already applied — syncing to git-bug and committing ${planFile}`)
+
 const applyResult = await agent(
-  `Apply the following findings to the plan file "${planFile}".\n\n` +
-  `Findings:\n` +
-  findings.map((f, i) => `${i + 1}. [${f.priority}] ${f.item}\n   Location: ${f.location}`).join('\n\n') +
-  `\n\nAfter applying ALL findings that can be resolved automatically:\n\n` +
+  editStep +
+  `After the edit step (or skipping it), sync to git-bug and commit:\n\n` +
   `1. Detect whether the plan is already registered in git-bug:\n` +
   `   REPO=$(git rev-parse --show-toplevel)\n` +
   `   eval "$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-resolve.sh" "${plan}")"\n` +
@@ -106,10 +120,9 @@ const applyResult = await agent(
   `   fi\n\n` +
   `3. Commit via /git-commit:\n` +
   `   Files: ${planFile} (plus plans/INDEX.md if a new row was added)\n` +
-  `   Title: "Plan ${plan} — register reviewed plan (plan-review passed)"\n` +
-  `   Body: list the findings applied and whether the plan was newly imported or reimported\n\n` +
-  `Skip any finding that requires judgment the plan text alone cannot resolve — list it in ` +
-  `"skipped" rather than guessing. Return the structured result.`,
+  `   Title: "${commitTitle}"\n` +
+  `   Body: list the findings applied (or note they were pre-applied) and whether the plan was newly imported or reimported\n\n` +
+  `Return the structured result.`,
   { label: 'apply-sync-commit', phase: 'Apply', schema: APPLY_SCHEMA }
 )
 

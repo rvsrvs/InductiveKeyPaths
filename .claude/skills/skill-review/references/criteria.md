@@ -59,6 +59,7 @@ require reading the rule family they map to.
 | Complexity | `references/rules/complexity.md` |
 | Verification-trigger reliability | `references/rules/verification-trigger.md` |
 | Portability | `references/rules/portability.md` |
+| Test coverage | `references/rules/test-coverage.md` |
 
 To change any rule threshold, edit the target rule file under `references/rules/`.
 Keep `RULE_FAMILIES` in `skill-review.js` and `skill-review.rhai` in lockstep with the
