@@ -202,3 +202,95 @@ EOF
     [[ "$output" == *"no stub phase comments found"* ]]
     teardown_repo
 }
+
+# =========================================================================
+# --exclude-slug — for a slug with unresolved duplicate plan-bugs, where
+# plan-reimport.sh's slug-based resolution could target the wrong duplicate
+# (bug 0e2d247 fix #3 sequencing constraint).
+# =========================================================================
+
+@test "--exclude-slug skips repair for the named slug but still reports its REPAIRABLE verdict" {
+    gitbug_available || skip "git-bug not available"
+    setup_repo
+    local id
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "A fixture plan" \
+        --type tooling --release patch --body "overview")"
+    inject_stub_phase "$id" "phase-1"
+    cat >"$TMP/plans/$SLUG.md" <<'EOF'
+# A fixture plan
+
+> **Release:** patch
+
+---
+
+A fixture preamble paragraph.
+
+## Phase 1 — Stub Node
+Real recovered content for phase 1.
+- [ ] a checklist item
+EOF
+
+    run "$BREW_BASH" "$SWEEP" --status all --repair --exclude-slug "$SLUG"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *$'\t'"phase-1"$'\t'"REPAIRABLE"* ]]
+    [[ "$output" == *"SKIPPING slug=$SLUG"* ]]
+
+    # Store must still be unrepaired — excluding it must not have run plan-reimport.sh.
+    run "$BREW_BASH" "$SWEEP" --status all
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"REPAIRABLE"* ]]
+    teardown_repo
+}
+
+@test "--exclude-slug does not affect repair of a different, non-excluded slug" {
+    gitbug_available || skip "git-bug not available"
+    setup_repo
+    local id other_slug other_id
+    other_slug="2026-08-12-b-other-fixture-plan"
+    id="$("$BREW_BASH" "$PLANBUG" new --slug "$SLUG" --title "A fixture plan" \
+        --type tooling --release patch --body "overview")"
+    other_id="$("$BREW_BASH" "$PLANBUG" new --slug "$other_slug" --title "Other fixture plan" \
+        --type tooling --release patch --body "overview")"
+    inject_stub_phase "$id" "phase-1"
+    inject_stub_phase "$other_id" "phase-1"
+    cat >"$TMP/plans/$SLUG.md" <<'EOF'
+# A fixture plan
+
+> **Release:** patch
+
+---
+
+A fixture preamble paragraph.
+
+## Phase 1 — Stub Node
+Real recovered content for phase 1.
+EOF
+    cat >"$TMP/plans/$other_slug.md" <<'EOF'
+# Other fixture plan
+
+> **Release:** patch
+
+---
+
+Another fixture preamble paragraph.
+
+## Phase 1 — Stub Node
+Real recovered content for the other plan's phase 1.
+EOF
+
+    run "$BREW_BASH" "$SWEEP" --status all --repair --exclude-slug "$SLUG"
+    [ "$status" -eq 1 ]
+    # The excluded slug is still flagged; the non-excluded slug is cleared.
+    [[ "$output" == *$'\t'"$SLUG"$'\t'"phase-1"$'\t'"REPAIRABLE"* ]]
+
+    run "$BREW_BASH" "$SWEEP" --status all
+    [ "$status" -eq 1 ]
+    [[ "$output" == *$'\t'"$SLUG"$'\t'"phase-1"$'\t'"REPAIRABLE"* ]]
+    [[ "$output" != *$'\t'"$other_slug"$'\t'* ]]
+    teardown_repo
+}
+
+@test "--exclude-slug requires a slug argument" {
+    run "$BREW_BASH" "$SWEEP" --exclude-slug
+    [ "$status" -ne 0 ]
+}

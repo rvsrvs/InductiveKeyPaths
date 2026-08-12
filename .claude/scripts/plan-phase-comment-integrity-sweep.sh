@@ -6,6 +6,7 @@
 #   before deploying a plan-project.sh staleness guard (which would otherwise
 #   "bless" a stub as canonical).
 # usage: plan-phase-comment-integrity-sweep.sh [--status open|closed|all] [--repair] [--dry-run]
+#        [--exclude-slug <slug>]...
 # portability: any
 # approved: yes
 # plan-phase-comment-integrity-sweep.sh — detect and (optionally) repair
@@ -29,12 +30,19 @@
 # Usage
 # -----
 #   plan-phase-comment-integrity-sweep.sh [--status open|closed|all] [--repair] [--dry-run]
-#       --status   which kind:plan bugs to scan (default: all).
-#       --repair   for each stub whose plans/<slug>.md still has real content for
-#                  that phase, run `plan-reimport.sh --file plans/<slug>.md` (once
-#                  per affected slug, not once per phase) to push it back into
-#                  git-bug. Without --repair, this is detection-only.
-#       --dry-run  with --repair, print what would be reimported without doing it.
+#       [--exclude-slug <slug>]...
+#       --status        which kind:plan bugs to scan (default: all).
+#       --repair        for each stub whose plans/<slug>.md still has real content for
+#                        that phase, run `plan-reimport.sh --file plans/<slug>.md` (once
+#                        per affected slug, not once per phase) to push it back into
+#                        git-bug. Without --repair, this is detection-only.
+#       --dry-run       with --repair, print what would be reimported without doing it.
+#       --exclude-slug  (repeatable) a slug to exclude from repair — detection output
+#                        still reports its true REPAIRABLE/NEEDS-MANUAL-REVIEW verdict,
+#                        but --repair never runs plan-reimport.sh for it. Use this for a
+#                        slug with unresolved duplicate plan-bugs, where plan-reimport.sh
+#                        would resolve by slug over an ambiguous set and could target the
+#                        wrong duplicate.
 #
 #   Output (detection): one TSV row per stub phase comment —
 #     <bug-id>\t<status>\t<slug>\t<node>\t<verdict>
@@ -119,11 +127,16 @@ node_to_phase_number() {
 
 main() {
     local status="all" repair=false dry_run=false
+    local -A excluded_slugs=()
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --status) status="${2:-}" && shift 2 ;;
             --repair) repair=true && shift ;;
             --dry-run) dry_run=true && shift ;;
+            --exclude-slug)
+                [[ -n "${2:-}" ]] || die "--exclude-slug requires a slug argument"
+                excluded_slugs["$2"]=1 && shift 2
+                ;;
             *) die "unknown argument '$1'" ;;
         esac
     done
@@ -140,12 +153,15 @@ main() {
     local ids_tsv
     ids_tsv="$(/opt/homebrew/bin/bash "$ENUMERATE_SCRIPT" --kind plan --status "$status")" ||
         die "cannot enumerate kind:plan bugs"
-    [[ -n "$ids_tsv" ]] || { echo "# plan-phase-comment-integrity-sweep: no kind:plan bugs found"; return 0; }
+    [[ -n "$ids_tsv" ]] || {
+        echo "# plan-phase-comment-integrity-sweep: no kind:plan bugs found"
+        return 0
+    }
 
     local re='\A<!-- node: ([a-z0-9-]+) --><!-- deps: [^>]*-->[ \t\r\n]*\z'
     local rows=""
-    local id bug_st _labels _title bug_json bug_rows
-    while IFS=$'\t' read -r id bug_st _labels _title; do
+    local id _bug_st _labels _title bug_json bug_rows
+    while IFS=$'\t' read -r id _bug_st _labels _title; do
         [[ -n "$id" ]] || continue
         bug_json="$(plan_bug_json "$id")" || continue
         # One jq pass per bug: test every non-create comment against the exact
@@ -169,7 +185,10 @@ main() {
     done <<<"$ids_tsv"
 
     rows="${rows%$'\n'}"
-    [[ -n "$rows" ]] || { echo "# plan-phase-comment-integrity-sweep: no stub phase comments found"; return 0; }
+    [[ -n "$rows" ]] || {
+        echo "# plan-phase-comment-integrity-sweep: no stub phase comments found"
+        return 0
+    }
 
     local -A repaired_slugs=()
     local found=0 unrepaired=0
@@ -188,12 +207,18 @@ main() {
         printf '%s\t%s\t%s\t%s\t%s\n' "$id" "$st" "$slug" "$node" "$verdict"
 
         # fixed_now: this row's stub is actually being cleared THIS run — only
-        # true for a REPAIRABLE verdict with --repair and no --dry-run. Detection
-        # mode (no --repair) and --dry-run never clear anything, so a found stub
+        # true for a REPAIRABLE verdict with --repair, no --dry-run, and the
+        # slug not on the --exclude-slug list. Detection mode (no --repair),
+        # --dry-run, and an excluded slug never clear anything, so a found stub
         # still counts as unrepaired even when it's classified REPAIRABLE — that
         # classification is a diagnosis, not a fix.
         local fixed_now=false
-        if [[ "$verdict" == "REPAIRABLE" && "$repair" == true ]]; then
+        if [[ -n "${excluded_slugs[$slug]:-}" ]]; then
+            if [[ "$verdict" == "REPAIRABLE" && "$repair" == true && -z "${repaired_slugs[$slug]:-}" ]]; then
+                repaired_slugs[$slug]=1
+                printf '# SKIPPING slug=%s (excluded)\n' "$slug" >&2
+            fi
+        elif [[ "$verdict" == "REPAIRABLE" && "$repair" == true ]]; then
             if [[ "$dry_run" == true ]]; then
                 if [[ -z "${repaired_slugs[$slug]:-}" ]]; then
                     repaired_slugs[$slug]=1
