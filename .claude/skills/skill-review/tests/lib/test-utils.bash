@@ -183,6 +183,42 @@ scripts_without_tests() {
 }
 
 # ---------------------------------------------------------------------------
+# plan_projection_direct_write <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# PLAN_PROJECTION_DIRECT_WRITE_HITS integer.
+# ---------------------------------------------------------------------------
+plan_projection_direct_write() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^PLAN_PROJECTION_DIRECT_WRITE_HITS=//p'
+}
+
+# ---------------------------------------------------------------------------
+# plan_projection_regen_hits <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# PLAN_PROJECTION_REGEN_HITS integer.
+# ---------------------------------------------------------------------------
+plan_projection_regen_hits() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^PLAN_PROJECTION_REGEN_HITS=//p'
+}
+
+# ---------------------------------------------------------------------------
+# plan_projection_sync_hits <fixture-name>
+#
+# Runs the signals script against an installed fixture and prints just the
+# PLAN_PROJECTION_SYNC_HITS integer.
+# ---------------------------------------------------------------------------
+plan_projection_sync_hits() {
+    local name="$1"
+    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+        sed -n 's/^PLAN_PROJECTION_SYNC_HITS=//p'
+}
+
+# ---------------------------------------------------------------------------
 # decision_field <fixture-name> <KEY>
 #
 # Runs decision-signals.sh against an installed fixture and prints just the

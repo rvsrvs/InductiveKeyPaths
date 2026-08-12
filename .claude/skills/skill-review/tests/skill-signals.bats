@@ -95,6 +95,55 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
+# PLAN_PROJECTION_DIRECT_WRITE_HITS / PLAN_PROJECTION_REGEN_HITS /
+# PLAN_PROJECTION_SYNC_HITS
+# ---------------------------------------------------------------------------
+
+@test "plan-projection-sync anti-pattern: direct write + regen, no interposed sync" {
+    install_fixture "plan-projection-sync-negative"
+    run plan_projection_direct_write "plan-projection-sync-negative"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -ge 1 ]
+    run plan_projection_regen_hits "plan-projection-sync-negative"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -ge 1 ]
+    run plan_projection_sync_hits "plan-projection-sync-negative"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -eq 0 ]
+}
+
+@test "plan-projection-sync correct ordering: direct write + interposed sync + regen" {
+    install_fixture "plan-projection-sync-positive"
+    run plan_projection_direct_write "plan-projection-sync-positive"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -ge 1 ]
+    run plan_projection_regen_hits "plan-projection-sync-positive"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -ge 1 ]
+    run plan_projection_sync_hits "plan-projection-sync-positive"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -ge 1 ]
+}
+
+@test "plan-projection-sync negation cue: forbidding hand-edit does not count as a direct-write hit" {
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/plan-projection-sync-forbid"
+    cat >"$FIXTURE_ROOT/.claude/skills/plan-projection-sync-forbid/SKILL.md" <<'EOF'
+---
+name: plan-projection-sync-forbid
+description: This skill should be used when testing that a negated hand-edit warning is not flagged.
+---
+
+# Plan-Projection Sync Forbid Fixture
+
+Do not hand-edit `plans/my-plan.md` directly with the Edit tool — regenerate the projection
+instead via `plan-project.sh`.
+EOF
+    run plan_projection_direct_write "plan-projection-sync-forbid"
+    [ "$status" -eq 0 ]
+    [ "${output:-0}" -eq 0 ]
+}
+
+# ---------------------------------------------------------------------------
 # DESCRIPTION_TRIGGER_DENSITY
 # ---------------------------------------------------------------------------
 

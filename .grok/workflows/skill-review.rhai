@@ -99,6 +99,7 @@ let RULE_FAMILIES = [
     #{ key: "verification-trigger",  title: "Verification-trigger reliability" },
     #{ key: "portability",           title: "Portability" },
     #{ key: "test-coverage",         title: "Test coverage" },
+    #{ key: "plan-projection-sync",  title: "Plan-projection sync" },
 ];
 let jobs = [];
 for d in RULE_FAMILIES {
