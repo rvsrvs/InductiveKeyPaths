@@ -106,12 +106,39 @@ For each example, identify what scripts, references, and assets would help:
 - Documentation Claude needs to reference → `references/`
 - Templates/files used in output → `assets/`
 
+For each planned script, also plan its tests: a smoke test (script exits with
+expected status when called with no args or `--help`) and one behavior test
+(known input → expected output or side effect). Tests ship in the same commit
+as the script.
+
 ### Step 3 — Create Structure
 
 ```bash
-mkdir -p .claude/skills/skill-name/{references,scripts,assets}
+mkdir -p .claude/skills/skill-name/{references,scripts,assets,tests/lib}
 touch .claude/skills/skill-name/SKILL.md
 ```
+
+When any script is planned, generate these files immediately:
+
+**`tests/run-tests.sh`** — brew bash-5 shebang, `set -euo pipefail`,
+`exec bats "$@" tests/*.bats`.
+
+**`tests/<name>.bats`** per `scripts/<name>.sh`:
+
+```bash
+@test "smoke: <name> exits cleanly" {
+    SCRIPT="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)/scripts/<name>.sh"
+    run /opt/homebrew/bin/bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+}
+
+@test "behavior: <name> — <describe expected behavior>" {
+    false  # replace with real assertion before merging
+}
+```
+
+The `false` stub makes the suite fail from birth. Replace it with a real assertion
+to satisfy `/skill-review`'s test-coverage gate.
 
 > **Naming rule (hard):** The main skill file is always **`SKILL.md`** (all caps). The
 > directory name is always **lowercase-kebab** (e.g. `issue-fix/`). `skill.md` (lowercase)

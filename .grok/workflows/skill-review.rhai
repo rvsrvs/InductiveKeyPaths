@@ -98,6 +98,7 @@ let RULE_FAMILIES = [
     #{ key: "complexity",            title: "Complexity (scriptability + decomposition)" },
     #{ key: "verification-trigger",  title: "Verification-trigger reliability" },
     #{ key: "portability",           title: "Portability" },
+    #{ key: "test-coverage",         title: "Test coverage" },
 ];
 let jobs = [];
 for d in RULE_FAMILIES {

@@ -11,6 +11,7 @@
 #   --verbose           include full per-subagent output (default: SCRIPT-verdict calls only)
 #   --transcript <p>    override main transcript auto-detection
 # approved: yes
+
 set -euo pipefail
 
 SINCE_MINUTES=90

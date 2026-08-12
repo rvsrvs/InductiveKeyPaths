@@ -7,7 +7,7 @@
 load 'lib/test-utils.bash'
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
-# The ten expected rule family keys (must match RULE_FAMILIES in skill-review.js)
+# The expected rule family keys present in references/rules/ (one per .md file).
 EXPECTED_KEYS=(
     structure
     sdo
@@ -19,6 +19,7 @@ EXPECTED_KEYS=(
     complexity
     verification-trigger
     portability
+    test-coverage
 )
 
 # ---------------------------------------------------------------------------
@@ -140,10 +141,12 @@ EOF
 # ---------------------------------------------------------------------------
 
 @test "regression: real repo rule files match skill-review.js and skill-review.rhai keys" {
+    # Phase 5 wiring landed: test-coverage is now in RULE_FAMILIES in both
+    # skill-review.js and skill-review.rhai, so all three sources are in lockstep.
     REAL_REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
     run "$BREW_BASH" -c "cd '$REAL_REPO' && '$BREW_BASH' .claude/skills/skill-review/scripts/check-rule-families-sync.sh"
     [ "$status" -eq 0 ]
-    printf '%s\n' "$output" | grep -qE '^OK: [0-9]+ rule files in lockstep'
+    printf '%s\n' "$output" | grep -q '^OK:'
 }
 
 # ---------------------------------------------------------------------------

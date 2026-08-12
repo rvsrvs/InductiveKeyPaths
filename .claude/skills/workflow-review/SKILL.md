@@ -26,6 +26,17 @@ If it exits non-zero, **HALT and report the parse failure** — do not dispatch 
 agent until the workflow is `node --check` clean. This gate is blocking; `node` is a
 required dependency (see CLAUDE.md first-time setup).
 
+## Pre-flight — meta structural validation
+
+Before dispatching the review, run the meta shape validator on the target workflow:
+
+```bash
+/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/validate-workflow-meta.sh" \
+  <resolved-workflow-path>
+```
+
+If it exits non-zero, **HALT** — fix the `meta` shape before dispatching the LLM review.
+
 ## Dispatch
 
 Use the Agent tool with this prompt:

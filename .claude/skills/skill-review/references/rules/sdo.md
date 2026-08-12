@@ -6,6 +6,7 @@
 | Triggering conditions only — no workflow summary, no capability list | |
 | No nuance clauses — no "Do NOT use when…" | |
 | Under 500 characters | |
+| `DESCRIPTION_TRIGGER_DENSITY=0` | Must fix — description contains no trigger phrases |
 
 Flag violations as **Must fix**. Quote the offending text and provide a compliant rewrite.
 

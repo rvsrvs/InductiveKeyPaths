@@ -137,8 +137,9 @@ phase('Discover')
 // loudly here as DISCOVER_ERROR rather than being masked downstream.
 const resolved = await agent(
   `Run this exactly and report ONLY the raw stdout, nothing else:\n` +
-  `REPO="$(git rev-parse --show-toplevel)"; /opt/homebrew/bin/bash "$REPO/.claude/scripts/parse-plan-id.sh" '${args.plan}' | sed -n 's/^PLAN_FILE=//p'\n` +
-  `Return the single filename it prints as planFile. If it prints nothing (the resolver rejected the label), return planFile: "".`,
+  `REPO="$(git rev-parse --show-toplevel)"; /opt/homebrew/bin/bash "$REPO/.claude/scripts/parse-plan-id.sh" '${args.plan}'\n` +
+  `It prints two lines: PLAN=<id> then PLAN_FILE=<filename>. Return the value after PLAN_FILE= as planFile ` +
+  `(the bare filename, no plans/ prefix). If the script prints nothing (the resolver rejected the label), return planFile: "".`,
   { schema: PLAN_FILE_SCHEMA, label: 'resolve-plan-file', phase: 'Discover' }
 )
 if (!resolved || !resolved.planFile) {
@@ -261,8 +262,8 @@ for (const p of remaining) {
     `--- END BRIEF ---\n` +
     `\n` +
     `RESUME CHECK — before you start, look for partial work a prior failed attempt at THIS phase left stashed. Run:\n` +
-    `  git stash list | grep -F 'plan-implement WIP: Phase ${p.id} (${args.plan})'\n` +
-    `If a matching stash exists, do NOT blindly start over. Inspect it first with 'git stash show -p <ref>' (the <ref> is the 'stash@{N}' at the start of the matching line) and compare it against Phase ${p.id}'s Steps in the plan. Then decide:\n` +
+    `  git stash list\n` +
+    `Look for a line containing 'plan-implement WIP: Phase ${p.id} (${args.plan})'. If a matching stash exists, do NOT blindly start over. Inspect it first with 'git stash show -p <ref>' (the <ref> is the 'stash@{N}' at the start of the matching line) and compare it against Phase ${p.id}'s Steps in the plan. Then decide:\n` +
     `- If the stashed work is a sound, on-scope start: apply it with 'git stash apply <ref>' and continue building from there.\n` +
     `- If it is wrong, incomplete in a misleading way, or diverges from the plan: discard it and start fresh.\n` +
     `Either way, state in the commit body which stash you found, whether you applied or discarded it, and why. If no matching stash exists, proceed normally.\n` +
@@ -283,6 +284,20 @@ for (const p of remaining) {
   // Every STOP below carries it so the stop-cause is never dropped (d9d2614);
   // Phase 4 self-triage consumes this same field.
   const handoff = String(impl)
+
+  // ── Auto-commit recovery ──────────────────────────────────────────────
+  // The impl agent sometimes exits after a review-pass without committing
+  // (documented failure mode: returns gate result as final text). This
+  // deterministic step fires before the commit-gate, commits any staged or
+  // dirty-tracked state on behalf of the phase, so the gate always sees a
+  // commit rather than stopping the whole workflow.
+  await agent(
+    `Run the following command and report its full stdout:\n` +
+    `REPO="$(git rev-parse --show-toplevel)"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/phase-commit-recovery.sh" '${args.plan}' '${p.id}'\n` +
+    `Report RECOVERY=SKIPPED (no action needed) or RECOVERY=COMMITTED (auto-committed dirty state).`,
+    { label: `commit-recovery:${p.id}`, phase: 'Review' }
+  )
 
   phase('Review')
 

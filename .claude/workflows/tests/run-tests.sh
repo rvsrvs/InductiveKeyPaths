@@ -15,6 +15,10 @@ REPO="$(git rev-parse --show-toplevel)"
 echo "== workflow parse gate (node --check over all workflows) =="
 /opt/homebrew/bin/bash "$REPO/.claude/scripts/js-syntax-gate.sh" "$REPO"/.claude/workflows/*.js
 
+echo "== workflow meta structural validation =="
+/opt/homebrew/bin/bash "$REPO/.claude/scripts/validate-workflow-meta.sh" \
+  "$REPO"/.claude/workflows/*.js
+
 # Static workflow parse checks for plan-implement.js's STOP-path contracts
 # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 3). These assert the
 # route/state-transition CONTRACTS over the workflow source — not agent answer
@@ -475,6 +479,32 @@ if ! grep -qF "already-ok" "$IC"; then
 	exit 1
 fi
 echo "ok: issue_triage_compliance_skips_compliant_bug — already-flagged and already-ok idempotency guards present"
+
+PRC="$REPO/.claude/workflows/plan-review-complete.js"
+
+echo "== plan-review-complete.js already-applied commit contract =="
+
+# Contract: the Apply-phase early-return guard must condition only on !applyFindings,
+# NOT on findings.length. Before the fix, 'if (!applyFindings || findings.length === 0)'
+# caused the workflow to return COMPLETE without syncing or committing when the caller
+# had already applied findings manually (findings=[] at call time). The correct guard
+# is 'if (!applyFindings)' only, with a separate branch that skips the edit step and
+# still runs git-bug sync + commit when findings=[].
+if grep -qF '!applyFindings || findings.length' "$PRC"; then
+	echo "FAIL: plan-review-complete.js Apply-phase guard still combines !applyFindings with findings.length — workflow returns COMPLETE without committing when caller pre-applies findings" >&2
+	exit 1
+fi
+if ! grep -qF '!applyFindings' "$PRC"; then
+	echo "FAIL: plan-review-complete.js Apply-phase guard is absent — the apply:true skip path has no gate" >&2
+	exit 1
+fi
+# Assert the already-applied branch exists — the sync+commit path must be reachable
+# even when findings=[].
+if ! grep -qF 'Findings were already applied by the caller' "$PRC"; then
+	echo "FAIL: plan-review-complete.js lacks the already-applied branch — sync+commit is unreachable when findings=[]" >&2
+	exit 1
+fi
+echo "ok: Apply-phase guard is !applyFindings only; already-applied branch present — sync+commit fires even when findings=[]"
 
 # TODO(workflow-testing plan): general logic + coverage suites (pure route-helper
 # unit tests, route-contract fixtures) go here — see the follow-on plan bug
