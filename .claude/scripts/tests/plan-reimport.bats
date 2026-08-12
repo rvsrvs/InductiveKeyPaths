@@ -503,3 +503,97 @@ MD
     [[ "$md" == *'## Phase `phase-2`'* ]]
     [[ "$md" == *"## Phases at a Glance"* ]]
 }
+
+# =========================================================================
+# Regression: git bug bug comment edit -F <file> silently strips any line
+# starting with '#' (git's comment-char convention) — a distinct, severe
+# defect discovered while repairing bug 7b49bcc. Both the preamble and
+# per-phase comment updates must pass content via -m, not -F, or
+# subheadings ('## Overview', '### Checklist') are silently destroyed on
+# every reimport.
+# =========================================================================
+
+@test "reimport preserves markdown subheadings in the preamble (not stripped by -F)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    id="$(plan_id_for "$SLUG")"
+    [ -n "$id" ]
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+Overview text.
+
+### Delivered vs. deferred
+
+Delivered content.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" --no-project >/dev/null 2>&1
+    preamble="$(git bug bug show "$id" --format json | jq -r '.comments[0].message')"
+    teardown_repo
+    [[ "$preamble" == *"## Overview"* ]]
+    [[ "$preamble" == *"### Delivered vs. deferred"* ]]
+}
+
+@test "reimport preserves markdown subheadings in an updated phase body (not stripped by -F)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    id="$(plan_id_for "$SLUG")"
+    [ -n "$id" ]
+    cat >"$TMP/plans/$SLUG.md" <<'MD'
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+An overview section.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] UPDATED task
+
+### Notes
+
+Some notes here.
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+MD
+    "$BREW_BASH" "$REIMPORT" --file "plans/$SLUG.md" --no-project >/dev/null 2>&1
+    phase_body="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- node: phase-1 -->")) | .message')"
+    teardown_repo
+    [[ "$phase_body" == *"### Checklist"* ]]
+    [[ "$phase_body" == *"### Notes"* ]]
+}

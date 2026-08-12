@@ -228,8 +228,12 @@ if [[ -s "$tmpdir/preamble.md" ]]; then
         log "[dry-run] update preamble comment $preamble_cid ($(wc -c <"$tmpdir/preamble.md") bytes)"
     else
         log "updating preamble comment $preamble_cid"
+        # -m (not -F): git-bug's -F reader strips any line starting with '#'
+        # (git's comment-char convention), silently destroying markdown
+        # headings ('## Overview', '### Delivered vs. deferred', …) in the
+        # preamble.
         with_store_lock git bug bug comment edit "$preamble_cid" \
-            --non-interactive -F "$tmpdir/preamble.md"
+            --non-interactive -m "$(cat "$tmpdir/preamble.md")"
     fi
 else
     log "preamble is empty — skipping preamble update"
@@ -253,8 +257,11 @@ for phase_file in "$tmpdir"/phase-*.md; do
             log "[dry-run] update phase $node comment ${phase_cid[$node]} ($(wc -c <"$phase_file") bytes body)"
         else
             log "updating phase $node comment ${phase_cid[$node]}"
+            # -m (not -F): git-bug's -F reader strips any line starting with
+            # '#' (git's comment-char convention), silently destroying
+            # markdown headings ('## Phase N', '### Checklist') in the body.
             with_store_lock git bug bug comment edit "${phase_cid[$node]}" \
-                --non-interactive -F "$combined"
+                --non-interactive -m "$(cat "$combined")"
         fi
     else
         # New phase comment (e.g. phase-0 was never in git-bug)

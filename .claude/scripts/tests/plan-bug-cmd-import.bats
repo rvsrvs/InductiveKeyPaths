@@ -387,3 +387,27 @@ write_phases_file_with_blocks() {
     [ "$p0_deps" = "" ]
     [ "$p1_deps" = "phase-0" ]
 }
+
+# =========================================================================
+# Regression: git bug bug comment new -F <file> silently strips any line
+# starting with '#' (git's comment-char convention) — a distinct, severe
+# defect discovered while repairing bug 7b49bcc. cmd_import must pass phase
+# bodies via -m, not -F, or '## Phase N' / '### Checklist' headings (used in
+# 46+ real plan files) are silently destroyed on every bulk import.
+# =========================================================================
+
+@test "import: bulk-imported phase body preserves markdown headings (not stripped by -F)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    pf="$(mktemp)"
+    block0="$(mktemp)"
+    printf '## Phase 0 — Grammar\n\n### Checklist\n\n- [ ] a task\n' >"$block0"
+    printf 'phase-0 not-started - %s\n' "$block0" >"$pf"
+    id="$("$BREW_BASH" "$SCRIPT" import \
+        --slug "$SLUG" --release "$RELEASE" --type "$TYPE" --phases-file "$pf")"
+    body="$(git bug bug show "$id" --format json | jq -r '.comments[] | .message' | grep -A5 'node: phase-0')"
+    rm -f "$pf" "$block0"
+    teardown_repo
+    [[ "$body" == *"## Phase 0 — Grammar"* ]]
+    [[ "$body" == *"### Checklist"* ]]
+}

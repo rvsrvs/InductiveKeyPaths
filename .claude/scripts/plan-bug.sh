@@ -318,7 +318,7 @@ cmd_import() {
             p_header="$(/opt/homebrew/bin/bash "$LABELS" header "$p_node" "$p_deps")" ||
                 die "import: bad node/deps grammar for node '$p_node'"
             if [[ -n "$p_blockfile" && -f "$p_blockfile" ]]; then
-                printf 'OP: git bug bug comment new <id> -F <phase-%s-body: header + phase markdown>\n' "$p_node"
+                printf 'OP: git bug bug comment new <id> -m <phase-%s-body: header + phase markdown>\n' "$p_node"
             else
                 printf 'OP: git bug bug comment new <id> -m "%s"\n' "$p_header"
             fi
@@ -440,7 +440,10 @@ _cmd_import_body() {
         body_file="$tmp_dir/phase-${i}.txt"
         label_file="$tmp_dir/phase-${i}-label.txt"
         [[ -f "$body_file" && -f "$label_file" ]] || return 1
-        git bug bug comment new "$id" -F "$body_file" || return 1
+        # -m (not -F): git-bug's -F reader strips any line starting with '#'
+        # (git's comment-char convention), silently destroying markdown
+        # headings ('## Phase N', '### Checklist') in the phase body.
+        git bug bug comment new "$id" -m "$(cat "$body_file")" || return 1
         p_label="$(cat "$label_file")"
         git bug bug label new "$id" "$p_label" || return 1
     done
@@ -483,7 +486,11 @@ cmd_phase_add() {
         rm -f "$tmp"
         die "phase-add: assembled comment is not a well-formed node block"
     }
-    with_gitbug_lock git bug bug comment new "$id" -F "$tmp" || {
+    # -m (not -F): git-bug's -F reader strips any line starting with '#'
+    # (git's comment-char convention), silently destroying markdown headings
+    # ('## Phase N', '### Checklist') in the phase body. $tmp is still needed
+    # above for validate-comment, which reads a file path.
+    with_gitbug_lock git bug bug comment new "$id" -m "$comment" || {
         rm -f "$tmp"
         die "phase-add: adding the phase comment failed"
     }
