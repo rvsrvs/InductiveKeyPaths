@@ -292,21 +292,26 @@ import_one() {
     phases_tmp="${TMPDIR:-/tmp}/issue-create-phases-$$"
     body_tmp="${TMPDIR:-/tmp}/issue-create-body-$$"
     # shellcheck disable=SC2064  # variables intentionally expanded now to capture current values
-    trap "rm -f '$phases_tmp' '$body_tmp'" EXIT
+    trap "rm -f '$phases_tmp' '$body_tmp' '$phases_tmp'.block.*" EXIT
     : >"$phases_tmp"
 
-    # Phases-file: one line per `## Phase N` section.
-    local n node prev="" block state
+    # Phases-file: one line per `## Phase N` section. Each phase's markdown
+    # block is written to its own file and passed as a 4th field so
+    # plan-bug.sh's cmd_import can store header + markdown as the phase
+    # comment body (bug 7b49bcc) — previously `block` was computed only to
+    # derive `state` and then discarded, so every bulk-imported phase comment
+    # carried the write-once header and nothing else. <deps> uses "-" as an
+    # explicit placeholder once a 4th field follows, so cmd_import's
+    # positional field parse never mistakes the block-file path for deps.
+    local n node prev="" block state block_file
     while IFS= read -r n; do
         [[ -n "$n" ]] || continue
         node="$(phase_node_slug "$n")"
         block="$(phase_block "$file" "$n")"
         state="$(checklist_state "$block")"
-        if [[ -n "$prev" ]]; then
-            printf '%s %s %s\n' "$node" "$state" "$prev" >>"$phases_tmp"
-        else
-            printf '%s %s\n' "$node" "$state" >>"$phases_tmp"
-        fi
+        block_file="${phases_tmp}.block.${n}"
+        printf '%s' "$block" >"$block_file"
+        printf '%s %s %s %s\n' "$node" "$state" "${prev:--}" "$block_file" >>"$phases_tmp"
         prev="$node"
     done < <(phase_numbers "$file")
 
@@ -333,7 +338,7 @@ import_one() {
         --type "$type" \
         --body-file "$body_tmp")"
     [[ -n "$id" ]] || die "import: could not create/find plan-bug for '$slug'"
-    rm -f "$phases_tmp" "$body_tmp"
+    rm -f "$phases_tmp" "$body_tmp" "$phases_tmp".block.*
     trap - EXIT
 
     # Shipped plans carry a concrete Landed: version — stamp it so the projected

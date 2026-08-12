@@ -322,3 +322,68 @@ labels_of() {
     [ "$id1" = "$id2" ]
     [ "$n_ids" -eq 1 ]
 }
+
+# =========================================================================
+# Stub-comment root-cause regression (bug 7b49bcc): _cmd_import_body used to
+# write ONLY the write-once header as each phase's comment body during bulk
+# import — the phase markdown was computed by the caller (for checklist_state)
+# and then discarded, so every bulk-imported phase comment was a header-only
+# stub (209 stubs across 27 plans at the time of the sweep). The fix adds an
+# optional 4th phases-file field: a path to the phase's markdown block, which
+# cmd_import now concatenates after the header, matching phase-add's shape.
+# =========================================================================
+
+# write_phases_file_with_blocks <path> <block0-file> <block1-file> — a two-phase
+# fixture file where each phase's 4th field points at real markdown content.
+write_phases_file_with_blocks() {
+    local path="$1" block0="$2" block1="$3"
+    printf 'phase-0 complete - %s\n' "$block0" >"$path"
+    printf 'phase-1 not-started phase-0 %s\n' "$block1" >>"$path"
+}
+
+@test "import phase round-trip: phase comment body includes markdown, not just the header (bug 7b49bcc)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    pf="$(mktemp)"
+    block0="$(mktemp)"
+    block1="$(mktemp)"
+    printf 'Phase-0 distinctive marker AAA111.\n- [x] done\n' >"$block0"
+    printf 'Phase-1 distinctive marker BBB222.\n- [ ] pending\n' >"$block1"
+    write_phases_file_with_blocks "$pf" "$block0" "$block1"
+    id="$("$BREW_BASH" "$SCRIPT" import \
+        --slug "$SLUG" --release "$RELEASE" --type "$TYPE" --phases-file "$pf")"
+    comments="$(git bug bug show "$id" --format json | jq -r '.comments[].message')"
+    rm -f "$pf" "$block0" "$block1"
+    teardown_repo
+    [ -n "$id" ]
+    # Both headers are still present (write-once grammar untouched).
+    [[ "$comments" == *"node: phase-0"* ]]
+    [[ "$comments" == *"node: phase-1"* ]]
+    # And now the markdown body is present too — not just the header stub.
+    [[ "$comments" == *"AAA111"* ]]
+    [[ "$comments" == *"BBB222"* ]]
+}
+
+@test "import phase round-trip: phase-1 header records deps correctly when a block-file follows it" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    pf="$(mktemp)"
+    block0="$(mktemp)"
+    block1="$(mktemp)"
+    printf 'p0 body\n' >"$block0"
+    printf 'p1 body\n' >"$block1"
+    write_phases_file_with_blocks "$pf" "$block0" "$block1"
+    id="$("$BREW_BASH" "$SCRIPT" import \
+        --slug "$SLUG" --release "$RELEASE" --type "$TYPE" --phases-file "$pf")"
+    p1_header="$(git bug bug show "$id" --format json |
+        jq -r '.comments[].message' | grep 'node: phase-1' | head -n1)"
+    p0_header="$(git bug bug show "$id" --format json |
+        jq -r '.comments[].message' | grep 'node: phase-0' | head -n1)"
+    p1_deps="$("$BREW_BASH" "$LABELS" parse-header --deps "$p1_header")"
+    p0_deps="$("$BREW_BASH" "$LABELS" parse-header --deps "$p0_header")"
+    rm -f "$pf" "$block0" "$block1"
+    teardown_repo
+    # phase-0 has no deps: the "-" placeholder must resolve to empty, not literal "-".
+    [ "$p0_deps" = "" ]
+    [ "$p1_deps" = "phase-0" ]
+}

@@ -536,6 +536,30 @@ MD
     [[ "$output" == *"PLAN $SLUG: MISMATCH"* ]]
 }
 
+# Idempotency/round-trip regression for bug 7b49bcc (git-bug 0e2d247 fix #2):
+# before the fix, _cmd_import_body stored only the header as each phase's
+# comment body, so plan-project.sh's reprojection of an imported plan could
+# never reproduce the original phase markdown — project(import(X)) != X for
+# any phase body content, silently, with no test catching it. This asserts
+# the projected phase markdown now matches the source file's distinctive
+# content (id looked up by slug label — NOT via import's stdout, which is
+# polluted by an unrelated pre-existing defect noted in git-bug 0e2d247).
+@test "project(import(X)) reproduces the source phase markdown, not header-only stubs (bug 7b49bcc)" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    "$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" >/dev/null
+    id="$(plan_id_for "$SLUG")"
+    [ -n "$id" ]
+    projected="$("$BREW_BASH" "$ROOT/.claude/scripts/plan-project.sh" plan "$id" --stdout)"
+    teardown_repo
+    # write_fixture_plan's distinctive phase titles/checklist text must survive
+    # the import → project round trip verbatim.
+    [[ "$projected" == *"Vocabulary documented"* ]]
+    [[ "$projected" == *"Projector implemented"* ]]
+    [[ "$projected" == *"Fixtures pass"* ]]
+}
+
 # =========================================================================
 # Phase 2: progress output, temp-file cleanup, and delegation via issue-create.sh
 # =========================================================================

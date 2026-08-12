@@ -77,7 +77,12 @@
 #         label)) under ONE with_gitbug_lock acquisition (Decision D2). Idempotent
 #         per slug: prints the existing id and exits 0 if the slug is already in
 #         the store. --dry-run prints all planned ops without executing. Phases-file
-#         format: one line per phase, whitespace-separated: <node> <state> [<deps>].
+#         format: one line per phase, whitespace-separated: <node> <state> [<deps>
+#         [<block-file>]]. <deps> is "-" when a following <block-file> is present
+#         but the phase has no deps (position must stay stable once 4 fields are
+#         used). <block-file> is a path to the phase's markdown content (bug
+#         7b49bcc): when present, the phase's comment body is header + markdown,
+#         matching phase-add's shape; when absent, the body is header-only.
 #
 # Exit: 0 on success; 1 on bad arguments or a failed git-bug / version step.
 
@@ -302,15 +307,21 @@ cmd_import() {
             "$kind_label" "$slug_label" "$type_label" "$release_label"
         while IFS= read -r line; do
             [[ -n "$line" ]] || continue
-            local p_node p_state p_deps p_label p_header
+            local p_node p_state p_deps p_blockfile p_label p_header
             p_node="$(printf '%s' "$line" | awk '{print $1}')"
             p_state="$(printf '%s' "$line" | awk '{print $2}')"
             p_deps="$(printf '%s' "$line" | awk '{print $3}')"
+            [[ "$p_deps" == "-" ]] && p_deps=""
+            p_blockfile="$(printf '%s' "$line" | awk '{print $4}')"
             p_label="$(/opt/homebrew/bin/bash "$LABELS" emit phase "$p_node" "$p_state")" ||
                 die "import: bad phase state '$p_state' for node '$p_node'"
             p_header="$(/opt/homebrew/bin/bash "$LABELS" header "$p_node" "$p_deps")" ||
                 die "import: bad node/deps grammar for node '$p_node'"
-            printf 'OP: git bug bug comment new <id> -m "%s"\n' "$p_header"
+            if [[ -n "$p_blockfile" && -f "$p_blockfile" ]]; then
+                printf 'OP: git bug bug comment new <id> -F <phase-%s-body: header + phase markdown>\n' "$p_node"
+            else
+                printf 'OP: git bug bug comment new <id> -m "%s"\n' "$p_header"
+            fi
             printf 'OP: git bug bug label new <id> %s\n' "$p_label"
         done <"$phases_file"
         return 0
@@ -333,10 +344,12 @@ cmd_import() {
 
     while IFS= read -r line; do
         [[ -n "$line" ]] || continue
-        local p_node p_state p_deps p_label p_header
+        local p_node p_state p_deps p_blockfile p_label p_header
         p_node="$(printf '%s' "$line" | awk '{print $1}')"
         p_state="$(printf '%s' "$line" | awk '{print $2}')"
         p_deps="$(printf '%s' "$line" | awk '{print $3}')"
+        [[ "$p_deps" == "-" ]] && p_deps=""
+        p_blockfile="$(printf '%s' "$line" | awk '{print $4}')"
         # Validate both label and header grammar before the lock.
         p_label="$(/opt/homebrew/bin/bash "$LABELS" emit phase "$p_node" "$p_state")" || {
             rm -rf "$tmp_dir"
@@ -346,8 +359,20 @@ cmd_import() {
             rm -rf "$tmp_dir"
             die "import: bad node/deps grammar for node '$p_node'"
         }
-        # Write body file (comment content) and label file for this phase.
-        printf '%s\n' "$p_header" >"$tmp_dir/phase-${phase_count}.txt"
+        # Write body file (comment content) and label file for this phase. When
+        # the caller supplied a phase-markdown block file (plan-import.sh's
+        # import_one, which already computes it for checklist_state — see bug
+        # 7b49bcc), concatenate header + phase markdown, matching cmd_phase_add's
+        # comment shape. Without one (e.g. a caller that has no source markdown),
+        # fall back to the header-only body — the pre-fix behavior.
+        if [[ -n "$p_blockfile" && -f "$p_blockfile" ]]; then
+            {
+                printf '%s\n' "$p_header"
+                cat "$p_blockfile"
+            } >"$tmp_dir/phase-${phase_count}.txt"
+        else
+            printf '%s\n' "$p_header" >"$tmp_dir/phase-${phase_count}.txt"
+        fi
         printf '%s\n' "$p_label" >"$tmp_dir/phase-${phase_count}-label.txt"
         phase_count=$((phase_count + 1))
     done <"$phases_file"
@@ -653,12 +678,30 @@ main() {
     # duplicate plan-bugs under concurrent import calls for the same slug (fixed
     # 2026-08-12; see _reliable_existing_plan_id above).
     case "$sub" in
-        new)          with_store_lock cmd_new "$@"; gitbug_snapshot_invalidate ;;
-        phase-add)    with_store_lock cmd_phase_add "$@"; gitbug_snapshot_invalidate ;;
-        phase-status) with_store_lock cmd_phase_status "$@"; gitbug_snapshot_invalidate ;;
-        land)         cmd_land "$@"; gitbug_snapshot_invalidate ;;
-        finish-land)  with_store_lock cmd_finish_land "$@"; gitbug_snapshot_invalidate ;;
-        import)       with_store_lock cmd_import "$@"; gitbug_snapshot_invalidate ;;
+        new)
+            with_store_lock cmd_new "$@"
+            gitbug_snapshot_invalidate
+            ;;
+        phase-add)
+            with_store_lock cmd_phase_add "$@"
+            gitbug_snapshot_invalidate
+            ;;
+        phase-status)
+            with_store_lock cmd_phase_status "$@"
+            gitbug_snapshot_invalidate
+            ;;
+        land)
+            cmd_land "$@"
+            gitbug_snapshot_invalidate
+            ;;
+        finish-land)
+            with_store_lock cmd_finish_land "$@"
+            gitbug_snapshot_invalidate
+            ;;
+        import)
+            with_store_lock cmd_import "$@"
+            gitbug_snapshot_invalidate
+            ;;
         "" | -h | --help)
             sed -n '2,70p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
