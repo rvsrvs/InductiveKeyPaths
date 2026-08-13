@@ -249,15 +249,17 @@ custom_rules:
     message: "Prefer indentation APIs over .tab in macro/syntax emission. (coding-standards: macros / static syntax)"
     severity: error
 
-# Phase 5 / D4 — stock function_body_length (line count ≠ coding-standards §2.1 executable lines)
+# Phase 5 / D4 — stock function_body_length counts total body lines, not
+# coding-standards §2.2 executable-only lines; 20/25 is a coarse backstop
+# with a small buffer above the 20-line written rule.
 function_body_length:
-  warning: 40
-  error: 60
+  warning: 20
+  error: 25
 
-# File length (macro files can be longer)
+# File length — 06-SyntaxTargetOrganization.md §13.2.1 soft heuristic (400/600)
 file_length:
-  warning: 500
-  error: 700
+  warning: 400
+  error: 600
 
 # Type body length
 type_body_length:

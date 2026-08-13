@@ -15,22 +15,8 @@ public extension StructDeclSyntax {
     /// }
     /// ```
     init(casePathStruct c: CaseInfo, typeName: String) {
-        let gadtExpr = ExprSyntax(inductiveCasePathStruct: typeName, caseName: c.name)
         let valueDecl = VariableDeclSyntax(
-            modifiers: DeclModifierListSyntax([
-                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
-                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
-            ]),
-            bindingSpecifier: .keyword(.let, trailingTrivia: .space),
-            bindings: PatternBindingListSyntax([
-                PatternBindingSyntax(
-                    pattern: IdentifierPatternSyntax(identifier: .identifier("value")),
-                    initializer: InitializerClauseSyntax(
-                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                        value: gadtExpr
-                    )
-                ),
-            ])
+            publicStaticValue: ExprSyntax(inductiveCasePathStruct: typeName, caseName: c.name)
         )
         self.init(
             modifiers: DeclModifierListSyntax([
@@ -48,6 +34,27 @@ public extension StructDeclSyntax {
             memberBlock: MemberBlockSyntax(members: MemberBlockItemListSyntax([
                 MemberBlockItemSyntax(decl: DeclSyntax(valueDecl)),
             ]))
+        )
+    }
+}
+
+private extension VariableDeclSyntax {
+    init(publicStaticValue value: ExprSyntax) {
+        self.init(
+            modifiers: DeclModifierListSyntax([
+                DeclModifierSyntax(name: .keyword(.public, trailingTrivia: .space)),
+                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
+            ]),
+            bindingSpecifier: .keyword(.let, trailingTrivia: .space),
+            bindings: PatternBindingListSyntax([
+                PatternBindingSyntax(
+                    pattern: IdentifierPatternSyntax(identifier: .identifier("value")),
+                    initializer: InitializerClauseSyntax(
+                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
+                        value: value
+                    )
+                ),
+            ])
         )
     }
 }

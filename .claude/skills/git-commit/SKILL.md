@@ -48,6 +48,7 @@ Run these steps in order. Abort and report on any failure — do not stage or co
 | `.swift` files staged | 3 (build), 4 (tests), 5 (CLI pre-flight) |
 | `.claude/skills/*/scripts/*.sh` staged | 6 (script tests + review) |
 | Always | 7 (language policy) |
+| Always | 7b (bash file/function length; skip when no staged `.sh`) |
 | `.claude/workflows/*.js` staged | 8 (workflow parse gate) |
 | `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` staged | 9 (skill review) |
 | Any `.md` staged | 10 (markdown gate) |
@@ -157,6 +158,23 @@ genuinely required exception goes through the documented `governance/` path (see
 `coding-standards` → `references/governance/`), not around the gate. A companion `PreToolUse`
 hook (`.claude/hooks/block-scripting-language-policy.sh`) blocks the same violations at
 authoring time.
+
+### 7b. Bash file/function length gate (always)
+
+Hard 300-line file / 50-line function caps on staged `.sh` files (`check-bash-length.sh`).
+Filter to the staged `.sh` subset first and skip when that subset is empty — a no-args
+invocation falls back to a full-repo audit and would fail against the pre-existing
+backlog. A non-zero exit aborts the commit; there is no grandfathering.
+
+```bash
+mapfile -t staged_sh < <(git diff --cached --name-only --diff-filter=ACM | grep '\.sh$' || true)
+if [ "${#staged_sh[@]}" -gt 0 ]; then
+  bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-length.sh" "${staged_sh[@]}"
+fi
+```
+
+Wrap the snippet under brew bash 5 (`/opt/homebrew/bin/bash -c`) so `mapfile` is
+available. Run it after the files are staged.
 
 ### 8. Workflow parse gate (when workflow scripts are in the staged set)
 

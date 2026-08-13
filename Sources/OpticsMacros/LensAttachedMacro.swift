@@ -151,31 +151,36 @@ extension LensAttachedMacro {
     /// whole `@Lens(…)` attribute node. This mapping keeps the diagnostic enum as the single source
     /// of message strings visible to the end user.
     static func diagnostic(from error: GADTPassError, node: AttributeSyntax) -> Diagnostic {
+        Diagnostic(lensPassError: error, attribute: node)
+    }
+}
+
+private extension Diagnostic {
+    init(lensPassError error: GADTPassError, attribute node: AttributeSyntax) {
         switch error {
             case .wrongAttachmentKind:
-                return Diagnostic(node: node, message: LensAttachedDiagnostic.mustBeAttachedToStruct)
+                self.init(node: node, message: LensAttachedDiagnostic.mustBeAttachedToStruct)
             case .missingArgument:
-                return Diagnostic(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument)
+                self.init(node: node, message: LensAttachedDiagnostic.requiresRootKeyPathArgument)
             case let .unexpectedShape(_, detail) where detail.contains("root type"):
-                return Diagnostic(node: node, message: LensAttachedDiagnostic.requiresExplicitRootType)
+                self.init(node: node, message: LensAttachedDiagnostic.requiresExplicitRootType)
             case let .unexpectedShape(_, detail) where detail.contains("readOnly"):
-                // Point the diagnostic at the non-literal readOnly: argument expression,
-                // matching the pre-pass behaviour where the node was `readOnlyArg.expression`.
-                if let args = node.arguments?.as(LabeledExprListSyntax.self),
-                   let readOnlyArg = args.first(where: { $0.label?.text == "readOnly" })
-                {
-                    return Diagnostic(
-                        node: Syntax(readOnlyArg.expression),
-                        message: LensAttachedDiagnostic.readOnlyMustBeLiteral
-                    )
-                }
-                return Diagnostic(node: node, message: LensAttachedDiagnostic.readOnlyMustBeLiteral)
+                self.init(lensReadOnlyLiteral: node)
             case let .unexpectedShape(_, detail):
-                // Extract the component name from "unsupported component 'X'"
                 let raw = detail.hasPrefix("unsupported component '")
                     ? String(detail.dropFirst("unsupported component '".count).dropLast())
                     : detail
-                return Diagnostic(node: node, message: LensAttachedDiagnostic.unsupportedComponent(raw))
+                self.init(node: node, message: LensAttachedDiagnostic.unsupportedComponent(raw))
+        }
+    }
+
+    init(lensReadOnlyLiteral node: AttributeSyntax) {
+        if let args = node.arguments?.as(LabeledExprListSyntax.self),
+           let readOnlyArg = args.first(where: { $0.label?.text == "readOnly" })
+        {
+            self.init(node: Syntax(readOnlyArg.expression), message: LensAttachedDiagnostic.readOnlyMustBeLiteral)
+        } else {
+            self.init(node: node, message: LensAttachedDiagnostic.readOnlyMustBeLiteral)
         }
     }
 }

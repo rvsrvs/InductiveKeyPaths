@@ -130,6 +130,12 @@ Follow `references/post-review-actions.md` (navigation index) in sequence:
    - `APPROVE=true` → skip consent gate; dispatch `plan-review-complete.js` with `apply: true`
    - `APPROVE=false` → run consent gate; dispatch based on answer
 
+**Dual-dispatch (Claude vs Grok), same rule as the review phase above (HARD):** on the Claude
+host, execute `plan-review-complete.js`'s logic directly via foreground `Agent` tool calls —
+never via the background `Workflow` tool. A backgrounded run cannot surface a permission
+prompt; a denied tool call (an `Edit`, a `git commit`) then stalls the run silently with all
+progress lost. See `references/post-review-dispatch.md` for the exact per-phase mapping.
+
 Design-bug filing, Should-fix application, git-bug sync, and commit are all handled inside
 `plan-review-complete.js`. See `references/design-concern-bug-filing.md` for bug-filing
 protocol and lock discipline. See `references/post-review-sync.md` for git-bug sync,

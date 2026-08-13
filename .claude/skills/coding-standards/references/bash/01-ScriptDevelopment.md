@@ -16,6 +16,7 @@ clutter the codebase.
 - 5.6. [Documentation Requirements](#56-documentation-requirements)
 - 5.7. [Testing Requirements](#57-testing-requirements)
 - 5.8. [PR Preparation Requirements](#58-pr-preparation-requirements)
+- 5.11. [Script and Function Length Limits](#511-script-and-function-length-limits)
 
 ---
 
@@ -578,6 +579,35 @@ Regular maintenance:
 - Remove obsolete or unused scripts
 - Consolidate opportunities
 - Update documentation
+
+---
+
+## 5.11. Script and Function Length Limits
+
+**Hard rule.** Every shell script (skill-local `scripts/*.sh` and shared `.claude/scripts/*.sh`)
+MUST stay within:
+
+- **300 lines** per file (`wc -l`)
+- **50 lines** per function (declaration through matching close, brace-depth counted)
+
+Override for a one-off audit only, never as a standing exception:
+
+- `MAX_FILE_LINES` — default `300`
+- `MAX_FUNC_LINES` — default `50`
+
+There is **no grandfathering**. A file or function already over the cap is still a
+violation the first time it is staged. Split an oversized file into a driver plus
+`lib/` helpers, or decompose the oversized function.
+
+Mechanical enforcement:
+
+- `.claude/scripts/check-bash-length.sh` — args-optional checker (explicit files, or
+  tracked `*.sh` with no args)
+- `git-commit` Step 7b — always-on over the staged `.sh` subset (skipped when empty)
+- `script-review` Step 1 — Must-fix per reviewed file
+
+A heredoc body with unbalanced literal `{`/`}` can fool the brace-depth counter. Route
+a real false positive through the `governance/` exception process.
 
 ---
 

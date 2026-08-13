@@ -58,52 +58,45 @@ private func appendActiveDecls(
 
 /// Evaluate a non-nil condition under the supported AST only.
 private func isSupportedConditionActive(_ condition: ExprSyntax, activeFlags: Set<String>) -> Bool {
-    // Boolean literals: `true` / `false`
-    if let boolLit = condition.as(BooleanLiteralExprSyntax.self) {
+    if let literal = condition.booleanLiteralActivity {
+        return literal
+    }
+    if let named = condition.identifierFlagActivity(activeFlags: activeFlags) {
+        return named
+    }
+    if let negated = condition.negatedFlagActivity(activeFlags: activeFlags) {
+        return negated
+    }
+    return false
+}
+
+private extension ExprSyntax {
+    var booleanLiteralActivity: Bool? {
+        guard let boolLit = self.as(BooleanLiteralExprSyntax.self) else { return nil }
         return boolLit.literal.tokenKind == .keyword(.true)
     }
 
-    // Bare identifier: `EMBEDDED_SWIFT` (or legacy `true`/`false` as DeclReference)
-    if let ref = condition.as(DeclReferenceExprSyntax.self) {
-        let name = ref.baseName.text
-        if name == "true" {
-            return true
+    func identifierFlagActivity(activeFlags: Set<String>) -> Bool? {
+        guard let ref = self.as(DeclReferenceExprSyntax.self) else { return nil }
+        switch ref.baseName.text {
+            case "true": return true
+            case "false": return false
+            case "EMBEDDED_SWIFT": return activeFlags.contains("EMBEDDED_SWIFT")
+            default: return false
         }
-        if name == "false" {
-            return false
-        }
-        if name == "EMBEDDED_SWIFT" {
-            return activeFlags.contains("EMBEDDED_SWIFT")
-        }
-        // Unknown identifier → inactive
-        return false
     }
 
-    // Prefix `!EMBEDDED_SWIFT` (and `!true` / `!false` if written that way)
-    if let prefix = condition.as(PrefixOperatorExprSyntax.self),
-       prefix.operator.text == "!"
-    {
+    func negatedFlagActivity(activeFlags: Set<String>) -> Bool? {
+        guard let prefix = self.as(PrefixOperatorExprSyntax.self), prefix.operator.text == "!" else {
+            return nil
+        }
         let inner = prefix.expression.trimmed
-        if let ref = inner.as(DeclReferenceExprSyntax.self) {
-            let name = ref.baseName.text
-            if name == "true" {
-                return false
-            }
-            if name == "false" {
-                return true
-            }
-            if name == "EMBEDDED_SWIFT" {
-                return !activeFlags.contains("EMBEDDED_SWIFT")
-            }
+        if let named = inner.identifierFlagActivity(activeFlags: activeFlags) {
+            return !named
         }
-        if let boolLit = inner.as(BooleanLiteralExprSyntax.self) {
-            let isTrue = boolLit.literal.tokenKind == .keyword(.true)
-            return !isTrue
+        if let literal = inner.booleanLiteralActivity {
+            return !literal
         }
-        // Unsupported operand of `!` → inactive
         return false
     }
-
-    // Compound / unsupported (&&, ||, os(...), parenthesized forms, …) → inactive
-    return false
 }

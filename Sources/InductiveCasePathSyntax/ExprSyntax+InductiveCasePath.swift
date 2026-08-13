@@ -15,14 +15,7 @@ public extension ExprSyntax {
     init(inductiveCasePath root: String?, components: [String]) {
         precondition(!components.isEmpty)
         let (effectiveRoot, props) = ExprSyntax.drainUppercasePrefix(root: root, from: components)
-        // Determine the bare root type name (strip the ".Cases" suffix that drain appended).
-        // e.g. "Root1.Cases" → "Root1"
-        let bareRoot: String? = root.map { r in
-            if r.hasSuffix(".Cases") {
-                return String(r.dropLast(".Cases".count))
-            }
-            return r
-        }
+        let bareRoot = root.map(ExprSyntax.bareEnumRoot)
         guard let er = effectiveRoot else {
             self = ExprSyntax.inductiveCasePathBody(
                 head: ExprSyntax(relativeKeyPath: props[0]), props: props, qualifiedRootForFirstHop: nil
@@ -65,6 +58,10 @@ public extension ExprSyntax {
 // MARK: - Internal syntax helpers
 
 extension ExprSyntax {
+    private static func bareEnumRoot(_ root: String) -> String {
+        root.hasSuffix(".Cases") ? String(root.dropLast(".Cases".count)) : root
+    }
+
     private static func drainUppercasePrefix(
         root: String?, from components: [String]
     ) -> (effectiveRoot: String?, props: [String]) {
@@ -88,29 +85,28 @@ extension ExprSyntax {
         props: [String],
         qualifiedRootForFirstHop: String? = nil
     ) -> ExprSyntax {
-        let firstHopName = if let root = qualifiedRootForFirstHop {
-            "\(root).\(props[0].upperCamelCased)Hop"
-        } else {
-            "\(props[0].upperCamelCased)Hop"
+        let firstHopName = ExprSyntax.firstHopTypeName(props[0], qualifiedRoot: qualifiedRootForFirstHop)
+        let prismWitnessTypeName = qualifiedRootForFirstHop.map { "\($0)._\(props[0].upperCamelCased)Prism" }
+        if props.count == 1 {
+            return ExprSyntax(
+                inductiveCasePathLeaf: head,
+                hopTypeName: firstHopName,
+                prismWitnessTypeName: prismWitnessTypeName
+            )
         }
-        let prismWitnessTypeName: String? = qualifiedRootForFirstHop.map { root in
-            "\(root)._\(props[0].upperCamelCased)Prism"
+        return ExprSyntax(
+            inductiveCasePathBranch: head,
+            headHopTypeName: firstHopName,
+            prismWitnessTypeName: prismWitnessTypeName,
+            tail: ExprSyntax(inductiveCasePath: nil, components: Array(props.dropFirst()))
+        )
+    }
+
+    private static func firstHopTypeName(_ component: String, qualifiedRoot: String?) -> String {
+        if let root = qualifiedRoot {
+            return "\(root).\(component.upperCamelCased)Hop"
         }
-        switch props.count {
-            case 1:
-                return ExprSyntax(
-                    inductiveCasePathLeaf: head,
-                    hopTypeName: firstHopName,
-                    prismWitnessTypeName: prismWitnessTypeName
-                )
-            default:
-                return ExprSyntax(
-                    inductiveCasePathBranch: head,
-                    headHopTypeName: firstHopName,
-                    prismWitnessTypeName: prismWitnessTypeName,
-                    tail: ExprSyntax(inductiveCasePath: nil, components: Array(props.dropFirst()))
-                )
-        }
+        return "\(component.upperCamelCased)Hop"
     }
 
     /// `\Root.Cases.caseName` — the `CasePath<Root, Value>` anchor used in `InductiveCasePath` nodes.
@@ -135,37 +131,17 @@ extension ExprSyntax {
     }
 
     init(inductiveCasePathLeaf anchor: ExprSyntax, hopTypeName: String, prismWitnessTypeName: String? = nil) {
-        var args: [LabeledExprSyntax] = [
+        var args = [
+            LabeledExprSyntax(casePath: anchor, trailingComma: true),
             LabeledExprSyntax(
-                label: .identifier("casePath"),
-                colon: .colonToken(trailingTrivia: .spaces(1)),
-                expression: anchor,
-                trailingComma: .commaToken(trailingTrivia: .spaces(1))
-            ),
-            LabeledExprSyntax(
-                label: .identifier("hopID"),
-                colon: .colonToken(trailingTrivia: .spaces(1)),
-                expression: ExprSyntax(hopIDExpr: hopTypeName),
-                trailingComma: prismWitnessTypeName.map { _ in .commaToken(trailingTrivia: .spaces(1)) }
+                hopID: hopTypeName,
+                trailingComma: prismWitnessTypeName != nil
             ),
         ]
         if let witnessName = prismWitnessTypeName {
-            args.append(LabeledExprSyntax(
-                label: .identifier("prismWitness"),
-                colon: .colonToken(trailingTrivia: .spaces(1)),
-                expression: ExprSyntax.prismWitnessExpr(witnessName)
-            ))
+            args.append(LabeledExprSyntax(prismWitness: witnessName, trailingComma: false))
         }
-        self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(MemberAccessExprSyntax(
-                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
-                period: .periodToken(),
-                name: .identifier("Leaf")
-            )),
-            leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax(args),
-            rightParen: .rightParenToken()
-        ))
+        self = ExprSyntax(inductiveCasePathCall: "Leaf", arguments: args)
     }
 
     init(
@@ -174,46 +150,48 @@ extension ExprSyntax {
         prismWitnessTypeName: String? = nil,
         tail: ExprSyntax
     ) {
-        var args: [LabeledExprSyntax] = [
-            LabeledExprSyntax(
-                label: .identifier("casePath"),
-                colon: .colonToken(trailingTrivia: .spaces(1)),
-                expression: head,
-                trailingComma: .commaToken(trailingTrivia: .spaces(1))
-            ),
-            LabeledExprSyntax(
-                label: .identifier("hopID"),
-                colon: .colonToken(trailingTrivia: .spaces(1)),
-                expression: ExprSyntax(hopIDExpr: headHopTypeName),
-                trailingComma: .commaToken(trailingTrivia: .spaces(1))
-            ),
+        var args = [
+            LabeledExprSyntax(casePath: head, trailingComma: true),
+            LabeledExprSyntax(hopID: headHopTypeName, trailingComma: true),
         ]
         if let witnessName = prismWitnessTypeName {
-            args.append(LabeledExprSyntax(
-                label: .identifier("prismWitness"),
-                colon: .colonToken(trailingTrivia: .spaces(1)),
-                expression: ExprSyntax.prismWitnessExpr(witnessName),
-                trailingComma: .commaToken(trailingTrivia: .spaces(1))
-            ))
+            args.append(LabeledExprSyntax(prismWitness: witnessName, trailingComma: true))
         }
         args.append(LabeledExprSyntax(
             label: .identifier("tail"),
             colon: .colonToken(trailingTrivia: .spaces(1)),
             expression: tail
         ))
+        self = ExprSyntax(inductiveCasePathCall: "Branch", arguments: args)
+    }
+
+    init(inductiveCasePathCall name: String, arguments: [LabeledExprSyntax]) {
         self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(MemberAccessExprSyntax(
                 base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("InductiveCasePath"))),
                 period: .periodToken(),
-                name: .identifier("Branch")
+                name: .identifier(name)
             )),
             leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax(args),
+            arguments: LabeledExprListSyntax(arguments),
             rightParen: .rightParenToken()
         ))
     }
 
-    private static func prismWitnessExpr(_ typeName: String) -> ExprSyntax {
+    fileprivate static func prismWitnessExpr(_ typeName: String) -> ExprSyntax {
+        ExprSyntax(FunctionCallExprSyntax(
+            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("AnyPrismWitness"))),
+            leftParen: .leftParenToken(),
+            arguments: LabeledExprListSyntax([
+                LabeledExprSyntax(expression: ExprSyntax(dottedTypeSelf: typeName)),
+            ]),
+            rightParen: .rightParenToken()
+        ))
+    }
+}
+
+private extension ExprSyntax {
+    init(dottedTypeSelf typeName: String) {
         let parts = typeName.split(separator: ".").map(String.init)
         var base = ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(parts[0])))
         for part in parts.dropFirst() {
@@ -223,18 +201,35 @@ extension ExprSyntax {
                 name: .identifier(part)
             ))
         }
-        let selfExpr = ExprSyntax(MemberAccessExprSyntax(
-            base: base,
-            period: .periodToken(),
-            name: .keyword(.self)
-        ))
-        return ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier("AnyPrismWitness"))),
-            leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax([
-                LabeledExprSyntax(expression: selfExpr),
-            ]),
-            rightParen: .rightParenToken()
-        ))
+        self = ExprSyntax(MemberAccessExprSyntax(base: base, period: .periodToken(), name: .keyword(.self)))
+    }
+}
+
+private extension LabeledExprSyntax {
+    init(casePath expression: ExprSyntax, trailingComma: Bool) {
+        self.init(
+            label: .identifier("casePath"),
+            colon: .colonToken(trailingTrivia: .spaces(1)),
+            expression: expression,
+            trailingComma: trailingComma ? .commaToken(trailingTrivia: .spaces(1)) : nil
+        )
+    }
+
+    init(hopID typeName: String, trailingComma: Bool) {
+        self.init(
+            label: .identifier("hopID"),
+            colon: .colonToken(trailingTrivia: .spaces(1)),
+            expression: ExprSyntax(hopIDExpr: typeName),
+            trailingComma: trailingComma ? .commaToken(trailingTrivia: .spaces(1)) : nil
+        )
+    }
+
+    init(prismWitness typeName: String, trailingComma: Bool) {
+        self.init(
+            label: .identifier("prismWitness"),
+            colon: .colonToken(trailingTrivia: .spaces(1)),
+            expression: ExprSyntax.prismWitnessExpr(typeName),
+            trailingComma: trailingComma ? .commaToken(trailingTrivia: .spaces(1)) : nil
+        )
     }
 }

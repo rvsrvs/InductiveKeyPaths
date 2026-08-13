@@ -41,43 +41,59 @@ public struct PrismAttachedMacro: ExtensionMacro, MemberMacro {
         conformingTo _: [TypeSyntax],
         in context: some MacroExpansionContext
     ) throws -> [ExtensionDeclSyntax] {
-        // P1 — attachment validation
-        let validationPass = PrismAttachmentValidationPass()
-        let validationInput = PrismAttachmentValidationInput(attribute: node, declaration: declaration)
-        let validationOutput: PrismAttachmentValidationOutput
+        guard let enumDecl = validatedEnum(node: node, declaration: declaration, context: context) else {
+            return []
+        }
+        guard let cases = Self.prismCases(enumDecl: enumDecl, node: node, context: context) else {
+            return []
+        }
+        return Self.casePathableExtensions(cases: cases, type: type, node: node, context: context)
+    }
+
+    private static func validatedEnum(
+        node: AttributeSyntax,
+        declaration: some DeclGroupSyntax,
+        context: some MacroExpansionContext
+    ) -> EnumDeclSyntax? {
         do {
-            validationOutput = try validationPass.run(validationInput)
+            return try PrismAttachmentValidationPass()
+                .run(PrismAttachmentValidationInput(attribute: node, declaration: declaration))
+                .enumDecl
         } catch {
             context.diagnose(Diagnostic(node: node, message: PrismAttachedDiagnostic.mustBeAttachedToEnum))
-            return []
+            return nil
         }
+    }
 
-        // P2 — case collection (the typed-throws signature is a protocol requirement;
-        // errors are unexpected, so diagnose-and-return is acceptable here)
-        let casePass = PrismCaseCollectionPass()
-        let caseOutput: PrismCaseCollectionOutput
-        do {
-            caseOutput = try casePass.run(PrismCaseCollectionInput(enumDecl: validationOutput.enumDecl))
+    private static func prismCases(
+        enumDecl: EnumDeclSyntax,
+        node: AttributeSyntax,
+        context: some MacroExpansionContext
+    ) -> [CaseInfo]? {
+        do throws(GADTPassError) {
+            return try PrismCaseCollectionPass().run(PrismCaseCollectionInput(enumDecl: enumDecl)).cases
+        } catch {
+            context.diagnose(Diagnostic(node: node, message: PrismPassError(error)))
+            return nil
+        }
+    }
+
+    private static func casePathableExtensions(
+        cases: [CaseInfo],
+        type: some TypeSyntaxProtocol,
+        node: AttributeSyntax,
+        context: some MacroExpansionContext
+    ) -> [ExtensionDeclSyntax] {
+        do throws(GADTPassError) {
+            let extInput = PrismCasePathableExtensionEmissionInput(
+                cases: cases,
+                extendedType: TypeSyntax(type.trimmed)
+            )
+            return try [PrismCasePathableExtensionEmissionPass().run(extInput).extensionDecl]
         } catch {
             context.diagnose(Diagnostic(node: node, message: PrismPassError(error)))
             return []
         }
-
-        // P3 — CasePathable extension emission
-        let extPass = PrismCasePathableExtensionEmissionPass()
-        let extInput = PrismCasePathableExtensionEmissionInput(
-            cases: caseOutput.cases,
-            extendedType: TypeSyntax(type.trimmed)
-        )
-        let extOutput: PrismCasePathableExtensionEmissionOutput
-        do {
-            extOutput = try extPass.run(extInput)
-        } catch {
-            context.diagnose(Diagnostic(node: node, message: PrismPassError(error)))
-            return []
-        }
-
-        return [extOutput.extensionDecl]
     }
 
     // MARK: MemberMacro — Layer 2: {CaseName}Hop enums + {CaseName}Path structs + _{CaseName}Prism witnesses

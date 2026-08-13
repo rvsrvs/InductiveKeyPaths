@@ -133,45 +133,23 @@ public extension ExprSyntax {
     // closure wrapping — is identical for both families.
     private init(inductiveIIFEClosure root: String, components: [String], namespace: String, writable: Bool) {
         precondition(!components.isEmpty)
-        // Build N DeclSyntax items — one struct per hop.
-        var structItems: [CodeBlockItemSyntax] = []
-        for (index, prop) in components.enumerated() {
-            let rootTypeExpr = index == 0 ? root : "_H\(index - 1).Value"
-            let decl = DeclSyntax(dependentHopStruct: index, rootTypeExpr: rootTypeExpr, prop: prop, writable: writable)
-            structItems.append(CodeBlockItemSyntax(item: .decl(decl)))
-        }
-
-        // Build the nested Leaf/Branch spine using _H{i}.self factory overloads.
-        let spineExpr = ExprSyntax(
-            inductiveIIFESpine: components,
+        let statements = CodeBlockItemListSyntax.iifeBody(
+            root: root,
+            components: components,
             namespace: namespace,
-            index: 0
+            writable: writable
         )
-
-        // Build the return statement.
-        let returnStmt = CodeBlockItemSyntax(
-            item: .stmt(StmtSyntax(ReturnStmtSyntax(
-                returnKeyword: .keyword(.return, trailingTrivia: .space),
-                expression: spineExpr
-            )))
-        )
-
-        // Assemble all statements.
-        let allStatements = CodeBlockItemListSyntax(structItems + [returnStmt])
-
-        // Wrap in a closure call: { ... }()
         let closure = ClosureExprSyntax(
             leftBrace: .leftBraceToken(trailingTrivia: .newline),
-            statements: allStatements,
+            statements: statements,
             rightBrace: .rightBraceToken(leadingTrivia: .newline)
         )
-        let callExpr = FunctionCallExprSyntax(
+        self = ExprSyntax(FunctionCallExprSyntax(
             calledExpression: ExprSyntax(closure),
             leftParen: .leftParenToken(),
             arguments: LabeledExprListSyntax([]),
             rightParen: .rightParenToken()
-        )
-        self = ExprSyntax(callExpr)
+        ))
     }
 
     /// Returns the hop type names for the attached-macro path (`@Lens`/`@Prism` peer generation).
@@ -185,28 +163,22 @@ public extension ExprSyntax {
     /// hop IDs via `DependentHop` associated-type chaining without naming intermediate types.
     static func attachedMacroHopTypeNames(root: String?, components: [String]) -> [String] {
         guard !components.isEmpty else { return [] }
-        var effectiveRoot = root
-        var props = components
-        var consumed = false
-        if root != nil {
-            var idx = 0
-            while idx < props.count, props[idx].first?.isUppercase == true {
-                effectiveRoot = effectiveRoot.map { "\($0).\(props[idx])" }
-                idx += 1
-            }
-            if idx > 0 {
-                consumed = true
-                props = Array(props[idx...])
-            }
-        }
-        var names: [String] = []
-        if consumed {
-            names.append("SelfHop")
-        }
-        for prop in props {
-            names.append("\(prop.upperCamelCased)Hop")
-        }
+        let drained = Self.drainUppercasePrefix(root: root, from: components)
+        var names: [String] = drained.consumed ? ["SelfHop"] : []
+        names.append(contentsOf: drained.props.map { "\($0.upperCamelCased)Hop" })
         return names
+    }
+
+    private static func drainUppercasePrefix(
+        root: String?,
+        from components: [String]
+    ) -> (consumed: Bool, props: [String]) {
+        guard root != nil else { return (false, components) }
+        var idx = 0
+        while idx < components.count, components[idx].first?.isUppercase == true {
+            idx += 1
+        }
+        return idx > 0 ? (true, Array(components[idx...])) : (false, components)
     }
 
     /// Replaces ExprSyntax(stringLiteral: "fatalError()").
@@ -256,60 +228,27 @@ public extension ExprSyntax {
 extension ExprSyntax {
     // <namespace>.Leaf(step: <anchor>, hopID: PathHopID(<hopTypeName>.self))
     init(inductiveKeyPathLeaf anchor: ExprSyntax, hopTypeName: String, namespace: String) {
-        self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(MemberAccessExprSyntax(
-                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
-                period: .periodToken(),
-                name: .identifier("Leaf")
-            )),
-            leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax([
-                LabeledExprSyntax(
-                    label: .identifier("step"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: anchor,
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    label: .identifier("hopID"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(hopIDExpr: hopTypeName)
-                ),
-            ]),
-            rightParen: .rightParenToken()
-        ))
+        self = ExprSyntax(
+            namespaceCall: namespace,
+            name: "Leaf",
+            arguments: [
+                LabeledExprSyntax(step: anchor, trailingComma: true),
+                LabeledExprSyntax(hopIDLabel: hopTypeName, trailingComma: false),
+            ]
+        )
     }
 
     /// <namespace>.Branch(step: <head>, hopID: PathHopID(<headHopTypeName>.self), tail: <tail>)
     init(inductiveKeyPathBranch head: ExprSyntax, headHopTypeName: String, tail: ExprSyntax, namespace: String) {
-        self = ExprSyntax(FunctionCallExprSyntax(
-            calledExpression: ExprSyntax(MemberAccessExprSyntax(
-                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
-                period: .periodToken(),
-                name: .identifier("Branch")
-            )),
-            leftParen: .leftParenToken(),
-            arguments: LabeledExprListSyntax([
-                LabeledExprSyntax(
-                    label: .identifier("step"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: head,
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    label: .identifier("hopID"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: ExprSyntax(hopIDExpr: headHopTypeName),
-                    trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                ),
-                LabeledExprSyntax(
-                    label: .identifier("tail"),
-                    colon: .colonToken(trailingTrivia: .spaces(1)),
-                    expression: tail
-                ),
-            ]),
-            rightParen: .rightParenToken()
-        ))
+        self = ExprSyntax(
+            namespaceCall: namespace,
+            name: "Branch",
+            arguments: [
+                LabeledExprSyntax(step: head, trailingComma: true),
+                LabeledExprSyntax(hopIDLabel: headHopTypeName, trailingComma: true),
+                LabeledExprSyntax(tailLabel: tail),
+            ]
+        )
     }
 
     /// PathHopID(<hopTypeName>.self) — the hop identity expression used in Leaf/Branch construction.
@@ -390,43 +329,87 @@ extension ExprSyntax {
         precondition(!components.isEmpty)
         let hopRef = ExprSyntax(hopSelfRef: index)
         if components.count == 1 {
-            self = ExprSyntax(FunctionCallExprSyntax(
-                calledExpression: ExprSyntax(MemberAccessExprSyntax(
-                    base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
-                    period: .periodToken(),
-                    name: .identifier("leaf")
-                )),
-                leftParen: .leftParenToken(),
-                arguments: LabeledExprListSyntax([LabeledExprSyntax(expression: hopRef)]),
-                rightParen: .rightParenToken()
-            ))
-        } else {
-            let tail = ExprSyntax(
-                inductiveIIFESpine: Array(components.dropFirst()),
-                namespace: namespace,
-                index: index + 1
-            )
-            self = ExprSyntax(FunctionCallExprSyntax(
-                calledExpression: ExprSyntax(MemberAccessExprSyntax(
-                    base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
-                    period: .periodToken(),
-                    name: .identifier("branch")
-                )),
-                leftParen: .leftParenToken(),
-                arguments: LabeledExprListSyntax([
-                    LabeledExprSyntax(
-                        expression: hopRef,
-                        trailingComma: .commaToken(trailingTrivia: .spaces(1))
-                    ),
-                    LabeledExprSyntax(
-                        label: .identifier("tail"),
-                        colon: .colonToken(trailingTrivia: .spaces(1)),
-                        expression: tail
-                    ),
-                ]),
-                rightParen: .rightParenToken()
-            ))
+            self = ExprSyntax(namespaceCall: namespace, name: "leaf", arguments: [LabeledExprSyntax(expression: hopRef)])
+            return
         }
+        let tail = ExprSyntax(
+            inductiveIIFESpine: Array(components.dropFirst()),
+            namespace: namespace,
+            index: index + 1
+        )
+        self = ExprSyntax(
+            namespaceCall: namespace,
+            name: "branch",
+            arguments: [
+                LabeledExprSyntax(expression: hopRef, trailingComma: .commaToken(trailingTrivia: .spaces(1))),
+                LabeledExprSyntax(tailLabel: tail),
+            ]
+        )
+    }
+
+    fileprivate init(namespaceCall namespace: String, name: String, arguments: [LabeledExprSyntax]) {
+        self = ExprSyntax(FunctionCallExprSyntax(
+            calledExpression: ExprSyntax(MemberAccessExprSyntax(
+                base: ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(namespace))),
+                period: .periodToken(),
+                name: .identifier(name)
+            )),
+            leftParen: .leftParenToken(),
+            arguments: LabeledExprListSyntax(arguments),
+            rightParen: .rightParenToken()
+        ))
+    }
+}
+
+private extension CodeBlockItemListSyntax {
+    static func iifeBody(
+        root: String,
+        components: [String],
+        namespace: String,
+        writable: Bool
+    ) -> CodeBlockItemListSyntax {
+        var items = components.enumerated().map { index, prop -> CodeBlockItemSyntax in
+            let rootTypeExpr = index == 0 ? root : "_H\(index - 1).Value"
+            let decl = DeclSyntax(
+                dependentHopStruct: index, rootTypeExpr: rootTypeExpr, prop: prop, writable: writable
+            )
+            return CodeBlockItemSyntax(item: .decl(decl))
+        }
+        items.append(CodeBlockItemSyntax(
+            item: .stmt(StmtSyntax(ReturnStmtSyntax(
+                returnKeyword: .keyword(.return, trailingTrivia: .space),
+                expression: ExprSyntax(inductiveIIFESpine: components, namespace: namespace, index: 0)
+            )))
+        ))
+        return CodeBlockItemListSyntax(items)
+    }
+}
+
+extension LabeledExprSyntax {
+    init(step expression: ExprSyntax, trailingComma: Bool) {
+        self.init(
+            label: .identifier("step"),
+            colon: .colonToken(trailingTrivia: .spaces(1)),
+            expression: expression,
+            trailingComma: trailingComma ? .commaToken(trailingTrivia: .spaces(1)) : nil
+        )
+    }
+
+    init(hopIDLabel typeName: String, trailingComma: Bool) {
+        self.init(
+            label: .identifier("hopID"),
+            colon: .colonToken(trailingTrivia: .spaces(1)),
+            expression: ExprSyntax(hopIDExpr: typeName),
+            trailingComma: trailingComma ? .commaToken(trailingTrivia: .spaces(1)) : nil
+        )
+    }
+
+    init(tailLabel expression: ExprSyntax) {
+        self.init(
+            label: .identifier("tail"),
+            colon: .colonToken(trailingTrivia: .spaces(1)),
+            expression: expression
+        )
     }
 }
 
@@ -455,30 +438,31 @@ extension DeclSyntax {
     ///
     /// For `index == 0`: `rootTypeExpr` is the macro root type (e.g. `"Blog"`).
     /// For `index > 0`: `rootTypeExpr` is `"_H{index-1}.Value"` — the associated-type chain.
-    // swiftlint:disable:next function_body_length
     init(dependentHopStruct index: Int, rootTypeExpr: String, prop: String, writable: Bool = false) {
-        // Build the key-path literal: \{rootTypeExpr}.{prop}
-        // rootTypeExpr may be dotted (e.g. "_H0.Value") — TypeSyntax(dottedName:) handles that.
-        let keyPathLiteral = ExprSyntax(KeyPathExprSyntax(
-            root: TypeSyntax(dottedName: rootTypeExpr),
-            components: KeyPathComponentListSyntax([
-                KeyPathComponentSyntax(
-                    period: .periodToken(),
-                    component: .property(KeyPathPropertyComponentSyntax(
-                        declName: DeclReferenceExprSyntax(baseName: .identifier(prop))
-                    ))
-                ),
-            ])
-        ))
+        let valueDecl = VariableDeclSyntax(
+            dependentHopValue: ExprSyntax(absoluteKeyPath: rootTypeExpr, component: prop),
+            keyPathType: TypeSyntax(keyPathGeneric: rootTypeExpr, writable: writable)
+        )
+        let structDecl = StructDeclSyntax(
+            name: .identifier("_H\(index)", trailingTrivia: .space),
+            inheritanceClause: InheritanceClauseSyntax(dependentHop: writable),
+            memberBlock: MemberBlockSyntax(
+                leftBrace: .leftBraceToken(trailingTrivia: .newline),
+                members: MemberBlockItemListSyntax([
+                    MemberBlockItemSyntax(decl: DeclSyntax(valueDecl)),
+                ]),
+                rightBrace: .rightBraceToken(leadingTrivia: .newline)
+            )
+        )
+        self = DeclSyntax(structDecl)
+    }
+}
 
-        // Build: KeyPath<{rootTypeExpr}, _>  or  WritableKeyPath<{rootTypeExpr}, _>
-        // GenericArgumentSyntax.Argument.type(_) is required; passing TypeSyntax directly is deprecated.
-        // IdentifierTypeSyntax(name: .wildcardToken()) represents the `_` wildcard type.
-        // TypeSyntax(dottedName:) handles both simple ("Blog") and dotted ("_H0.Value") names.
+private extension TypeSyntax {
+    init(keyPathGeneric rootTypeExpr: String, writable: Bool) {
         let wildcardType = TypeSyntax(IdentifierTypeSyntax(name: .wildcardToken()))
-        let keyPathTypeName = writable ? "WritableKeyPath" : "KeyPath"
-        let keyPathGenericType = TypeSyntax(IdentifierTypeSyntax(
-            name: .identifier(keyPathTypeName),
+        self.init(IdentifierTypeSyntax(
+            name: .identifier(writable ? "WritableKeyPath" : "KeyPath"),
             genericArgumentClause: GenericArgumentClauseSyntax(
                 arguments: GenericArgumentListSyntax([
                     GenericArgumentSyntax(
@@ -489,73 +473,69 @@ extension DeclSyntax {
                 ])
             )
         ))
+    }
+}
 
-        // Build: nonisolated(unsafe) static let value: KeyPath<...> = \...
-        let letDecl = VariableDeclSyntax(
-            modifiers: DeclModifierListSyntax([
-                DeclModifierSyntax(
-                    name: .keyword(.nonisolated),
-                    detail: DeclModifierDetailSyntax(
-                        leftParen: .leftParenToken(),
-                        detail: .keyword(.unsafe),
-                        rightParen: .rightParenToken(trailingTrivia: .space)
-                    )
+private extension InheritanceClauseSyntax {
+    init(dependentHop writable: Bool) {
+        let hopName = writable ? "DependentWritableHop" : "DependentHop"
+        let uncheckedAttr = AttributeSyntax(
+            atSign: .atSignToken(),
+            attributeName: TypeSyntax(IdentifierTypeSyntax(name: .identifier("unchecked")))
+        )
+        let uncheckedSendable = TypeSyntax(AttributedTypeSyntax(
+            specifiers: TypeSpecifierListSyntax([]),
+            attributes: AttributeListSyntax([.attribute(uncheckedAttr)]),
+            baseType: IdentifierTypeSyntax(name: .identifier("Sendable"))
+        ))
+        self.init(
+            colon: .colonToken(trailingTrivia: .space),
+            inheritedTypes: InheritedTypeListSyntax([
+                InheritedTypeSyntax(
+                    type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(hopName))),
+                    trailingComma: .commaToken(trailingTrivia: .space)
                 ),
-                DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
-            ]),
+                InheritedTypeSyntax(type: uncheckedSendable),
+            ])
+        )
+    }
+}
+
+private extension VariableDeclSyntax {
+    init(dependentHopValue value: ExprSyntax, keyPathType: TypeSyntax) {
+        self.init(
+            modifiers: .nonisolatedUnsafeStatic,
             bindingSpecifier: .keyword(.let, trailingTrivia: .space),
             bindings: PatternBindingListSyntax([
                 PatternBindingSyntax(
                     pattern: PatternSyntax(IdentifierPatternSyntax(identifier: .identifier("value"))),
                     typeAnnotation: TypeAnnotationSyntax(
                         colon: .colonToken(trailingTrivia: .space),
-                        type: keyPathGenericType
+                        type: keyPathType
                     ),
                     initializer: InitializerClauseSyntax(
                         equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                        value: keyPathLiteral
+                        value: value
                     )
                 ),
             ])
         )
+    }
+}
 
-        // Build: @unchecked Sendable
-        // Use the non-deprecated AttributedTypeSyntax init (specifiers:attributes:baseType:).
-        let uncheckedAttr = AttributeSyntax(
-            atSign: .atSignToken(),
-            attributeName: TypeSyntax(IdentifierTypeSyntax(name: .identifier("unchecked")))
-        )
-        let uncheckedSendableType = TypeSyntax(AttributedTypeSyntax(
-            specifiers: TypeSpecifierListSyntax([]),
-            attributes: AttributeListSyntax([.attribute(uncheckedAttr)]),
-            baseType: IdentifierTypeSyntax(name: .identifier("Sendable"))
-        ))
-
-        // Conformance list: DependentHop (or DependentWritableHop), @unchecked Sendable
-        let dependentHopName = writable ? "DependentWritableHop" : "DependentHop"
-        let inheritanceClause = InheritanceClauseSyntax(
-            colon: .colonToken(trailingTrivia: .space),
-            inheritedTypes: InheritedTypeListSyntax([
-                InheritedTypeSyntax(
-                    type: TypeSyntax(IdentifierTypeSyntax(name: .identifier(dependentHopName))),
-                    trailingComma: .commaToken(trailingTrivia: .space)
-                ),
-                InheritedTypeSyntax(type: uncheckedSendableType),
-            ])
-        )
-
-        let structDecl = StructDeclSyntax(
-            name: .identifier("_H\(index)", trailingTrivia: .space),
-            inheritanceClause: inheritanceClause,
-            memberBlock: MemberBlockSyntax(
-                leftBrace: .leftBraceToken(trailingTrivia: .newline),
-                members: MemberBlockItemListSyntax([
-                    MemberBlockItemSyntax(decl: DeclSyntax(letDecl)),
-                ]),
-                rightBrace: .rightBraceToken(leadingTrivia: .newline)
-            )
-        )
-        self = DeclSyntax(structDecl)
+private extension DeclModifierListSyntax {
+    static var nonisolatedUnsafeStatic: DeclModifierListSyntax {
+        DeclModifierListSyntax([
+            DeclModifierSyntax(
+                name: .keyword(.nonisolated),
+                detail: DeclModifierDetailSyntax(
+                    leftParen: .leftParenToken(),
+                    detail: .keyword(.unsafe),
+                    rightParen: .rightParenToken(trailingTrivia: .space)
+                )
+            ),
+            DeclModifierSyntax(name: .keyword(.static, trailingTrivia: .space)),
+        ])
     }
 }
 

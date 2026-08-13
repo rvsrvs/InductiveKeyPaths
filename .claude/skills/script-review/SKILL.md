@@ -58,6 +58,17 @@ scripts are not force-reformatted. Apply the fix with `shfmt -w -i 4 -ci <script
 adopting. If `shfmt` is not installed, report **Should fix** (`brew install shfmt`) and
 continue.
 
+### File and function length (Must fix)
+
+Run the 300-line file / 50-line function gate on each reviewed script:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-length.sh" <script.sh>
+```
+
+A non-zero exit is a **Must fix**. There is no grandfathering: split an oversized file
+into a driver plus `lib/` helpers, or decompose the oversized function.
+
 ---
 
 ## Step 2 — Structural checks and portability

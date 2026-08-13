@@ -1,5 +1,174 @@
 # Changelog
 
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 8] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Create the plan-final commit on the feature branch without an annotated release tag.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 8 entry; overall-progress table marked complete awaiting land.
+
+### Build
+
+- Clean build ✓ — commit-and-tag phase; no Swift source change; no annotated release tag created; header retains `> **Release:** patch` and `> **Landed:** _assigned at land_`.
+
+---
+
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 7] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Finalize documentation; no public API surface to audit.
+
+### Changed
+
+- `CHANGELOG.md` — verified Phases 0–6 entries; plan-level summary below; overall-progress table updated.
+
+### Build
+
+- Clean build ✓ — docs/export phase. No `Sources/` visibility change. `Vision.md` unchanged. No new skills; `CLAUDE.md`/`AGENTS.md` unchanged and in sync. Context-review: no Must-fix (CLAUDE.md 105-line Should-fix is pre-existing). `swiftlint` clean.
+
+### Plan summary
+
+- Bash: `check-bash-length.sh` (300/50) wired into `git-commit` Step 7b and `script-review` Step 1; §5.11 documents the standard; 29 pre-existing offenders tracked as `kind:bug`.
+- Swift: 20 files refactored; `.swiftlint.yml` `function_body_length` 20/25 and `file_length` 400/600.
+
+---
+
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 6] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Update coding-standards documents that described §2.1 and the file-split heuristic as review-only.
+
+### Changed
+
+- `.claude/skills/coding-standards/SKILL.md` — caveat now names the coarse-net backstop; §2.2/§2.3/§2.4 stay review-only.
+- `.claude/skills/coding-standards/references/swift/core/02-CodeOrganization.md` — §2.1 notes SwiftLint 20/25.
+- `docs/specs/2026-07-30-swiftlint-enforcement-of-swift-coding-standards.md` — §2.1 status and P1 table updated for this plan.
+
+### Build
+
+- Clean build ✓ — documentation only; markdown-review linters clean.
+
+---
+
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 5] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Bring all 20 offending Swift files under function_body_length 20/25 and file_length 400/600, then land the tightened `.swiftlint.yml` in the same commit.
+
+### Added
+
+- `Sources/InductiveCasePathSyntax/GADTGeneration+Visit.swift` — visit/fold fragment builders split out of `GADTGeneration.swift` so the file stays under 400 lines.
+
+### Changed
+
+- 20 Swift files (macros, syntax, tests) — decomposed long function bodies via extension initializers and helpers; protocol-required `expansion`/`run` signatures unchanged.
+- `.swiftlint.yml` — `function_body_length` 20/25, `file_length` 400/600.
+- `Tests/.swiftlint.yml` — comment updated; still inherits root `function_body_length`, keeps tighter `file_length` 400/500.
+
+### Build
+
+- Clean build ✓ — `swift build` zero warnings; `swift test` green; `swiftlint` zero violations under the new thresholds.
+
+---
+
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 4] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Track pre-existing oversized bash files as individual git-bug entries so the new gate has a paper trail.
+
+### Added
+
+- 29 `kind:bug` entries (one per re-audited `check-bash-length.sh` offender; draft count was 19 file-length-only). Each has `Owner:`, `Resolution:`, `horizon:next-plan`, `deferred`, `priority:P3`.
+
+### Build
+
+- Clean build ✓ — no working-tree source changes. `plan-bug-enumerate.sh --kind bug` rose 27 → 56 (delta 29). Sample `fe71014` confirms actionability fields.
+
+---
+
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 3] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Document the 300/50 caps as a numbered standard, not just implicit script behavior.
+
+### Changed
+
+- `.claude/skills/coding-standards/references/bash/01-ScriptDevelopment.md` — added §5.11 Script and Function Length Limits plus a TOC row.
+
+### Build
+
+- Clean build ✓ — documentation only. `markdown-review` linters and `check-doc-links` clean on the edited file.
+
+---
+
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 2] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Make the new length check an always-on part of the commit gate and the ad hoc review skill.
+
+### Changed
+
+- `.claude/skills/git-commit/SKILL.md` — added always-on Step 7b (staged `.sh` only; skip when empty so no-args full-repo audit does not fire).
+- `.claude/skills/script-review/SKILL.md` — Step 1 now runs `check-bash-length.sh` as a Must-fix check.
+- `.claude/scripts/INDEX.md` — regenerated; includes `check-bash-length.sh`.
+
+### Build
+
+- Clean build ✓ — docs/index only; no Swift. Skill-signals pass for `git-commit` and `script-review`. Markdown gate + link check on edited skills.
+
+---
+
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 1] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Add `check-bash-length.sh` enforcing a 300-line file cap and a 50-line function cap, with a bats suite.
+
+### Added
+
+- `.claude/scripts/check-bash-length.sh` — args-optional length gate (`MAX_FILE_LINES`/`MAX_FUNC_LINES`, brace-depth function close per D1); documented heredoc-brace limitation.
+- `.claude/scripts/tests/check-bash-length.bats` — four Judge cases (file >300, function >50, clean sibling script, nested `{ }` not truncated).
+
+### Build
+
+- Clean build ✓ — no Swift changes. Judge RED commit `0949ef52` (script absent, 4/4 fail); GREEN 4/4 after implementation. `shellcheck --severity=style` and `shfmt -d -i 4 -ci` clean. Heredoc scan of 21 files over 300 lines: only `integration-test.sh` has heredoc `{`/`}`; all balanced Swift snippets; `t_macro` span matches 68 true lines — no unresolved false positive.
+
+---
+
+## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 0] — 2026-08-12
+
+### Context
+
+**Plan series:** Plan 2026-08-12-bash-and-swift-size-limit-enforcement (Bash and Swift size-limit enforcement).
+**Phase goal:** Confirm a clean working tree before Phase 1.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 0 housekeeping entry added; overall-progress table row added for this plan.
+
+### Build
+
+- Clean build ✓ — housekeeping-only phase; no Swift, script, or workflow changes; working tree was already clean (`git status` empty); no leftover work from the prior landed plan; no annotated release tag created.
+
+---
+
 ## [Plan 2026-08-11-keyed-hop-identity-metatype-factories — Phase 6] — 2026-08-12
 
 ### Context
@@ -10658,6 +10827,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-10-portable-pack-deployment` | assigned at land (patch) | Portable Pack Deployment to User Scope | Complete (Phases 0–6 done; awaiting land) |
 | Plan `2026-08-11-skill-test-coverage` | assigned at land (patch) | Skill Test Coverage: Enforcement + Creation Guidance | Complete (Phases 0–9 done; land-prep run, PR pending) |
 | Plan `2026-08-11-keyed-hop-identity-metatype-factories` | assigned at land (patch) | Keyed Hop Identity and Metatype Factories | Complete (Phases 0–6 done; awaiting land) |
+| Plan `2026-08-12-bash-and-swift-size-limit-enforcement` | assigned at land (patch) | Bash and Swift size-limit enforcement | Complete (Phases 0–8 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
