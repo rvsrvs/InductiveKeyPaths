@@ -17,6 +17,11 @@ private struct AuthorProfile {
 }
 
 /// Phase 1 judge: unannotated `#inductiveBranch` must infer `Next` / `Tail` from the IIFE.
+///
+/// Kill-row classification (D6): **inference** — not hop-token. Annotated
+/// `#inductiveBranch` type-checks (expander IIFE is fine). Unannotated `let`
+/// fails with `generic parameter 'Tail' could not be inferred` (generic
+/// skeleton / annotation required). Plan stops; do not start Phase 2.
 struct InductiveBranchInferenceTests {
     @Test
     func unannotatedLet_infersBranchBlogAuthorLeaf() {

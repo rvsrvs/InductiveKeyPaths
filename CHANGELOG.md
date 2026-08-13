@@ -1996,6 +1996,29 @@ Notes:
 - `plan-final-tag.bats` fails to parse (`syntax error` at line 347) → `suite-red`.
 - Coverage holes are usage-line flags/subcommands absent from the dedicated suite (`session-context-growth`: `--threshold` `--project`; `plan-tag-on-merge`: `--current` `--no-plan` `--release`; `bench-gitbug-cs`: `--iters` `--multi` `--trace-file`; `plan-cutover`: `--status`; `check-portability`: `--list-portable`; `session-subagent-audit`: `--sidechains` `--top` `--transcript` `--verbose`).
 - No offender script was modified. Optional plan-projection mirror was skipped (CHANGELOG is the inventory source of truth).
+## [Plan 2026-08-12-inductive-leaf-branch-term-formers — Phase 1] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-12-inductive-leaf-branch-term-formers (Inductive Leaf/Branch Term-Formers).
+**Phase goal:** Prove that unannotated `#inductiveBranch` infers `Next` / `Tail` from the IIFE; stop the plan if it does not.
+
+### Added
+
+- `Tests/InductiveMacroTests/InductiveBranchInferenceTests.swift` — four Judge rows (RED commit) plus kill-row classification (D6).
+- `Sources/InductiveKeyPath/Macros.swift` — spike `#inductiveBranch` (unique name, concrete `Branch` result) wired to the existing `InductiveMacro` IIFE. `where Tail.Root == Next, Tail.Value == Value` is omitted: a `where` clause on a `public macro` is not parseable (`Value =` is read as assignment).
+
+### Kill-row classification
+
+- **Class:** inference (generic skeleton / annotation required), **not** hop-token.
+- Unannotated `let p = #inductiveBranch(\Blog.owner.displayName)` fails with `generic parameter 'Tail' could not be inferred`.
+- An explicit type annotation on the same call type-checks: the expander IIFE is fine.
+- Omit-result-type (already ruled out by the spec) makes the call site `()`; the expansion still has the desired `Branch<Blog, Author, Leaf<Author, String>>`. The call site uses the declared type, not the expansion type.
+- **Plan stops.** Do not start Phase 2 (hop-count / five formers) on this path.
+
+### Build
+
+- Library `swift build` clean. Judge rows stay RED by design (D6). `swift test --filter InductiveBranchInferenceTests` does not compile.
 
 ---
 
@@ -12833,6 +12856,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-14-bash-length-backlog-wave-4` | assigned at land (patch) | Bash Length Backlog Wave 4 | Complete (Phases 0–9 done; awaiting land) |
 | Plan `2026-08-13-portable-aiprompts-harness-mechanisms` | assigned at land (patch) | Portable AIPrompts harness mechanisms | Complete (Phases 1–8 done; awaiting land) |
 | Plan `2026-08-14-skill-review-sweep` | assigned at land (patch) | skill-review-sweep | Complete (Phases 1–5 done; awaiting land) |
+| Plan `2026-08-12-inductive-leaf-branch-term-formers` | assigned at land (patch) | Inductive Leaf/Branch Term-Formers | Stopped at Phase 1 (D6: unannotated `#inductiveBranch` cannot infer `Tail`) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

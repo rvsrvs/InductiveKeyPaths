@@ -163,3 +163,17 @@ public macro inductiveWritable<Root, Value>(
     module: "OpticsMacros",
     type: "InductiveWritableMacro"
 )
+
+/// Spike term-former: unique name with a concrete `Branch` result so `Next` / `Tail`
+/// can be inferred from the existing freestanding IIFE (Plan
+/// `2026-08-12-inductive-leaf-branch-term-formers`, Phase 1).
+///
+/// Wired to the same expander as ``inductive(_:)``. Hop-count gates and deletion of
+/// the existential `#inductive` names are later phases.
+@freestanding(expression)
+public macro inductiveBranch<Root, Next, Value, Tail: InductiveKeyPath.Induction>(
+    _ keyPath: KeyPath<Root, Value>
+) -> InductiveKeyPath.Branch<Root, Next, Tail> = #externalMacro(
+    module: "OpticsMacros",
+    type: "InductiveMacro"
+)
