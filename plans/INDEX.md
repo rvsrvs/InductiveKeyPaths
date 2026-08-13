@@ -1,6 +1,6 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 102 bug(s) vs 71 schedulable plan file(s)).
+> Hybrid INDEX ledger (partial or empty `kind:plan` store: 103 bug(s) vs 72 schedulable plan file(s)).
 > Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
 > Do not whole-file-regenerate from an incomplete store.
 
@@ -77,4 +77,5 @@
 | [2026-08-10-portability-enforcement-and-skill-workflow-script-scoping](2026-08-10-portability-enforcement-and-skill-workflow-script-scoping.md) | Portability Enforcement and Scope Fixes for Skills, Workflows, and Scripts | 0.4.20 | complete | [0.4.20](https://github.com/rvsrvs/InductiveKeyPaths/0.4.20) |
 | [2026-08-10-portable-pack-deployment](2026-08-10-portable-pack-deployment.md) | Portable Pack Deployment to User Scope | 0.4.23 | complete | [0.4.23](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.23) |
 | [2026-08-11-inductive-macro-dependent-hop-rewrite](2026-08-11-inductive-macro-dependent-hop-rewrite.md) | `#inductive` Macro — Type-Checker-Driven Hop Resolution | 0.4.22 | complete | [0.4.22](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.22) |
+| [2026-08-11-keyed-hop-identity-metatype-factories](2026-08-11-keyed-hop-identity-metatype-factories.md) | Keyed Hop Identity and Metatype Factories | 0.4.26 | complete | [0.4.26](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.26) |
 | [2026-08-11-skill-test-coverage](2026-08-11-skill-test-coverage.md) | Skill Test Coverage: Enforcement + Creation Guidance | 0.4.24 | complete | [0.4.24](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.24) |
