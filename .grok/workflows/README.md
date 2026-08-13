@@ -34,6 +34,7 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 | name | Claude file | Grok file | Primary args |
 |---|---|---|---|
 | `plan-review` | `plan-review.js` | `plan-review.rhai` | `plan`, `planFile` |
+| `plan-review-complete` | `plan-review-complete.js` | `plan-review-complete.rhai` ★ | `plan`, `planFile`, `findings[]`, `designConcerns[]`, `apply` (bool) |
 | `plan-implement` | `plan-implement.js` | `plan-implement.rhai` | `plan`, `endPhase`, `pauseBeforePR`, `pauseBeforeMerge` (inert), resume via host journal if any |
 | `skill-review` | `skill-review.js` | `skill-review.rhai` | `target` (skill name or SKILL.md path), `skillDir` (absolute path to skill-review skill dir; passed by invoking skill via `${CLAUDE_SKILL_DIR}`) |
 | `session-audit` | `session-audit.js` | `session-audit.rhai` | `since` (optional date/ref), `transcript` (optional JSONL path), `sessionId` (optional string), `mostRecent` (optional bool) |
@@ -51,6 +52,14 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 
 `status`: `COMPLETE` | `DISCOVER_ERROR`  
 On complete: `verdict`, `findings[]` (`priority`, `item`, `location`), `designConcerns[]` (`item`, `rationale`, `owner`, `resolutionPath`, `deferHorizon`), `plan`, `planFile`
+
+### plan-review-complete
+
+`status`: `COMPLETE` | `DISCOVER_ERROR` | `APPLY_ERROR`  
+On complete: `applied[]`, `skipped[]`, `committed` (bool). Claude host: foreground-dispatch
+only (see `.claude/skills/plan-review/references/post-review-dispatch.md`) — never via the
+background `Workflow` tool, since a denied tool-approval prompt inside a background run stalls
+silently with no recovery. Rhai mirror is a stub — see ★ note below.
 
 ### plan-implement
 
@@ -83,7 +92,9 @@ On `COMPLETE`: `scriptPath`, optional `skillPath` (when `wrap` was true)
 On `NOT_WORKFLOW_SHAPED`: `reason`  
 On `REVIEW_FAILED`: `findings[]`
 
-★ Rhai mirror is a stub — calls `complete(#{ status: "DISCOVER_ERROR", … })` immediately. Use the Claude JS harness.
+★ Rhai mirror is a stub — either calls `complete(#{ status: "DISCOVER_ERROR", … })` or `throw`s
+immediately, depending on the workflow (see its file header for which). Use the Claude JS
+harness.
 
 ### stop-review-sweep
 
