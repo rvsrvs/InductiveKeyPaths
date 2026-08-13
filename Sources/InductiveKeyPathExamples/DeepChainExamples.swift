@@ -3,51 +3,200 @@ import InductiveKeyPath
 import KeyPathAlgebra
 import TypeFamilies
 
-// MARK: - Hop token enums for DeepChainExamples
+// MARK: - Writable hops
 
-//
-// `@Lens` would generate these as extension members; because Company/Division/etc. are
-// plain structs without `@Lens`, we declare the tokens file-privately here.
-// They are in scope for both the `#inductiveWritable` calls below and the manual
-// construction in the side-by-side comparison so the two forms share the same hop-identity tokens.
+private enum CompanyWritableHops {
+    struct DivisionHop: DependentWritableHop {
+        static var value: WritableKeyPath<Company, Division> {
+            \Company.division
+        }
+    }
 
-private extension Company {
-    enum DivisionHop {}
+    struct RegionHop: DependentWritableHop {
+        static var value: WritableKeyPath<Division, Region> {
+            \Division.region
+        }
+    }
+
+    struct HubHop: DependentWritableHop {
+        static var value: WritableKeyPath<Region, Hub> {
+            \Region.hub
+        }
+    }
+
+    struct CityHop: DependentWritableHop {
+        static var value: WritableKeyPath<Hub, String> {
+            \Hub.city
+        }
+    }
+
+    struct DepartmentHop: DependentWritableHop {
+        static var value: WritableKeyPath<Hub, Department> {
+            \Hub.department
+        }
+    }
+
+    struct DepartmentNameHop: DependentWritableHop {
+        static var value: WritableKeyPath<Department, String> {
+            \Department.name
+        }
+    }
+
+    struct TeamHop: DependentWritableHop {
+        static var value: WritableKeyPath<Department, Team> {
+            \Department.team
+        }
+    }
+
+    struct TeamNameHop: DependentWritableHop {
+        static var value: WritableKeyPath<Team, String> {
+            \Team.name
+        }
+    }
+
+    struct HeadcountHop: DependentWritableHop {
+        static var value: WritableKeyPath<Team, Int> {
+            \Team.headcount
+        }
+    }
 }
 
-private extension Division {
-    enum RegionHop {}
-}
+private enum CompanyReadonlyHops {
+    struct DivisionHop: DependentHop {
+        static var value: KeyPath<Company, Division> {
+            \Company.division
+        }
+    }
 
-private extension Region {
-    enum HubHop {}
-}
+    struct RegionHop: DependentHop {
+        static var value: KeyPath<Division, Region> {
+            \Division.region
+        }
+    }
 
-private extension Hub {
-    enum CityHop {}
-    enum DepartmentHop {}
-}
+    struct HubHop: DependentHop {
+        static var value: KeyPath<Region, Hub> {
+            \Region.hub
+        }
+    }
 
-private extension Department {
-    enum NameHop {}
-    enum TeamHop {}
-}
+    struct DepartmentHop: DependentHop {
+        static var value: KeyPath<Hub, Department> {
+            \Hub.department
+        }
+    }
 
-private extension Team {
-    enum NameHop {}
-    enum HeadcountHop {}
+    struct TeamHop: DependentHop {
+        static var value: KeyPath<Department, Team> {
+            \Department.team
+        }
+    }
+
+    struct HeadcountHop: DependentHop {
+        static var value: KeyPath<Team, Int> {
+            \Team.headcount
+        }
+    }
 }
 
 // MARK: - runDeepChainExamples
 
-private func runDeepChainExamples_macroAndWritable(company: inout Company) {
-    let division = #inductiveWritable(\Company.division)
-    let region = #inductiveWritable(\Company.division.region)
-    let hubCity = #inductiveWritable(\Company.division.region.hub.city)
-    let deptName = #inductiveWritable(\Company.division.region.hub.department.name)
-    let headcount = #inductiveWritable(\Company.division.region.hub.department.team.headcount)
-    let teamName = #inductiveWritable(\Company.division.region.hub.department.team.name)
+private func makeHeadcountWritable() -> InductiveWritableKeyPath.Branch<
+    Company, Division,
+    InductiveWritableKeyPath.Branch<
+        Division, Region,
+        InductiveWritableKeyPath.Branch<
+            Region, Hub,
+            InductiveWritableKeyPath.Branch<
+                Hub, Department,
+                InductiveWritableKeyPath.Branch<Department, Team, InductiveWritableKeyPath.Leaf<Team, Int>>
+            >
+        >
+    >
+> {
+    InductiveWritableKeyPath.branch(
+        CompanyWritableHops.DivisionHop.self,
+        tail: InductiveWritableKeyPath.branch(
+            CompanyWritableHops.RegionHop.self,
+            tail: InductiveWritableKeyPath.branch(
+                CompanyWritableHops.HubHop.self,
+                tail: InductiveWritableKeyPath.branch(
+                    CompanyWritableHops.DepartmentHop.self,
+                    tail: InductiveWritableKeyPath.branch(
+                        CompanyWritableHops.TeamHop.self,
+                        tail: InductiveWritableKeyPath.leaf(CompanyWritableHops.HeadcountHop.self)
+                    )
+                )
+            )
+        )
+    )
+}
 
+private struct DeepChainWritablePaths {
+    let division = InductiveWritableKeyPath.leaf(CompanyWritableHops.DivisionHop.self)
+    let region = InductiveWritableKeyPath.branch(
+        CompanyWritableHops.DivisionHop.self,
+        tail: InductiveWritableKeyPath.leaf(CompanyWritableHops.RegionHop.self)
+    )
+    let hubCity = InductiveWritableKeyPath.branch(
+        CompanyWritableHops.DivisionHop.self,
+        tail: InductiveWritableKeyPath.branch(
+            CompanyWritableHops.RegionHop.self,
+            tail: InductiveWritableKeyPath.branch(
+                CompanyWritableHops.HubHop.self,
+                tail: InductiveWritableKeyPath.leaf(CompanyWritableHops.CityHop.self)
+            )
+        )
+    )
+    let deptName = InductiveWritableKeyPath.branch(
+        CompanyWritableHops.DivisionHop.self,
+        tail: InductiveWritableKeyPath.branch(
+            CompanyWritableHops.RegionHop.self,
+            tail: InductiveWritableKeyPath.branch(
+                CompanyWritableHops.HubHop.self,
+                tail: InductiveWritableKeyPath.branch(
+                    CompanyWritableHops.DepartmentHop.self,
+                    tail: InductiveWritableKeyPath.leaf(CompanyWritableHops.DepartmentNameHop.self)
+                )
+            )
+        )
+    )
+    let headcount = makeHeadcountWritable()
+    let teamName = InductiveWritableKeyPath.branch(
+        CompanyWritableHops.DivisionHop.self,
+        tail: InductiveWritableKeyPath.branch(
+            CompanyWritableHops.RegionHop.self,
+            tail: InductiveWritableKeyPath.branch(
+                CompanyWritableHops.HubHop.self,
+                tail: InductiveWritableKeyPath.branch(
+                    CompanyWritableHops.DepartmentHop.self,
+                    tail: InductiveWritableKeyPath.branch(
+                        CompanyWritableHops.TeamHop.self,
+                        tail: InductiveWritableKeyPath.leaf(CompanyWritableHops.TeamNameHop.self)
+                    )
+                )
+            )
+        )
+    )
+}
+
+private func runDeepChainExamples_macroAndWritable(company: inout Company) {
+    let paths = DeepChainWritablePaths()
+    printDeepChainValues(company: company, paths: paths)
+    company[keyPath: paths.headcount.keyPath] = 15
+    print("After company[keyPath: headcount.keyPath] = 15:")
+    print("  headcount → \(company[keyPath: paths.headcount.keyPath])")
+    print()
+    printDeepChainOrder(paths: paths)
+}
+
+private func printDeepChainValues(company: Company, paths: DeepChainWritablePaths) {
+    let division = paths.division
+    let region = paths.region
+    let hubCity = paths.hubCity
+    let deptName = paths.deptName
+    let headcount = paths.headcount
+    let teamName = paths.teamName
     print("#inductiveWritable — value access:")
     print(
         "  1-hop \\Company.division                                       → \(company[keyPath: division.keyPath].name)"
@@ -58,50 +207,41 @@ private func runDeepChainExamples_macroAndWritable(company: inout Company) {
     print("  6-hop \\Company.division.region.hub.department.team.headcount  → \(company[keyPath: headcount.keyPath])")
     print("  6-hop \\Company.division.region.hub.department.team.name       → \(company[keyPath: teamName.keyPath])")
     print()
+}
 
-    company[keyPath: headcount.keyPath] = 15
-    print("After company[keyPath: headcount.keyPath] = 15:")
-    print("  headcount → \(company[keyPath: headcount.keyPath])")
-    print()
-
+private func printDeepChainOrder(paths: DeepChainWritablePaths) {
     print("Partial order (lhs >=~ rhs means lhs is an ancestor path of rhs):")
-    print("  division >=~ headcount: \(division >=~ headcount)") // true — ancestor
-    print("  region   >=~ headcount: \(region >=~ headcount)") // true — ancestor
-    print("  headcount >=~ division: \(headcount >=~ division)") // false — descendant
-    print("  teamName >=~ headcount: \(teamName >=~ headcount)") // false — sibling leaf
-    print("  headcount >=~ teamName: \(headcount >=~ teamName)") // false — sibling leaf
-    print("  division >=~ teamName:  \(division >=~ teamName)") // true — common ancestor
+    print("  division >=~ headcount: \(paths.division >=~ paths.headcount)")
+    print("  region   >=~ headcount: \(paths.region >=~ paths.headcount)")
+    print("  headcount >=~ division: \(paths.headcount >=~ paths.division)")
+    print("  teamName >=~ headcount: \(paths.teamName >=~ paths.headcount)")
+    print("  headcount >=~ teamName: \(paths.headcount >=~ paths.teamName)")
+    print("  division >=~ teamName:  \(paths.division >=~ paths.teamName)")
     print()
 }
 
 private func runDeepChainExamples_comparison(company: Company) {
-    // `#inductiveWritable(\Company.division.region.hub.department.team.headcount)`
-    // expands to the Branch/Leaf tree below. Both produce the same value and the
-    // same hop-ID sequence. Cross-family ~= confirms: a read-only #inductive path
-    // and a writable manual path with the same hop sequence are extensionally equal.
-    let headcount_manual = InductiveWritableKeyPath.Branch(
-        step: \Company.division, hopID: PathHopID(Company.DivisionHop.self),
-        tail: InductiveWritableKeyPath.Branch(
-            step: \.region, hopID: PathHopID(Division.RegionHop.self),
-            tail: InductiveWritableKeyPath.Branch(
-                step: \.hub, hopID: PathHopID(Region.HubHop.self),
-                tail: InductiveWritableKeyPath.Branch(
-                    step: \.department, hopID: PathHopID(Hub.DepartmentHop.self),
-                    tail: InductiveWritableKeyPath.Branch(
-                        step: \.team, hopID: PathHopID(Department.TeamHop.self),
-                        tail: InductiveWritableKeyPath.Leaf(
-                            step: \.headcount, hopID: PathHopID(Team.HeadcountHop.self)
-                        )
+    let headcount_writable = makeHeadcountWritable()
+    let headcount_ro = InductiveKeyPath.branch(
+        CompanyReadonlyHops.DivisionHop.self,
+        tail: InductiveKeyPath.branch(
+            CompanyReadonlyHops.RegionHop.self,
+            tail: InductiveKeyPath.branch(
+                CompanyReadonlyHops.HubHop.self,
+                tail: InductiveKeyPath.branch(
+                    CompanyReadonlyHops.DepartmentHop.self,
+                    tail: InductiveKeyPath.branch(
+                        CompanyReadonlyHops.TeamHop.self,
+                        tail: InductiveKeyPath.leaf(CompanyReadonlyHops.HeadcountHop.self)
                     )
                 )
             )
         )
     )
-    let headcount_ro = #inductive(\Company.division.region.hub.department.team.headcount)
     let headcount_stdlib: WritableKeyPath<Company, Int> = \Company.division.region.hub.department.team.headcount
-    print("#inductiveWritable vs manual construction — same value, same hop-ID sequence:")
-    print("  manual result: \(company[keyPath: headcount_manual.keyPath])")
-    print("  #inductive (read-only) ~= manual (writable): \(headcount_ro ~= headcount_manual)")
+    print("#inductiveWritable vs #inductive — same value, same interned hop-ID sequence:")
+    print("  writable result: \(company[keyPath: headcount_writable.keyPath])")
+    print("  #inductive (read-only) ~= #inductiveWritable: \(headcount_ro ~= headcount_writable)")
     print()
     print("WritableKeyPath<Company, Int> erases all intermediate types:")
     print("  stdlib result: \(company[keyPath: headcount_stdlib])")
@@ -110,18 +250,8 @@ private func runDeepChainExamples_comparison(company: Company) {
     print()
 }
 
-/// Demonstrates deep multi-hop paths using `#inductiveWritable` and the equivalent
-/// manual GADT construction side-by-side.
-///
-/// The six paths cover 1–6 hops through the Company → Division → Region → Hub →
-/// Department → Team hierarchy. Each `#inductiveWritable(...)` call is the idiomatic
-/// way to construct a path: one expression, no intermediate type names required.
-/// The macro expands to an IIFE closure emitting local `_H{n}: DependentWritableHop`
-/// structs; the Swift type-checker threads intermediate types through the chain.
-///
-/// A stdlib `WritableKeyPath<Company, …>` reaches the same leaf value but its type
-/// carries no trace of the intermediate types. The inductive path retains hop identity
-/// so structural operations — prefix order, extensional equality — remain well-defined.
+/// Demonstrates deep multi-hop paths using `leaf(_:)`/`branch(_:tail:)` factories
+/// (the same spine `#inductiveWritable` expands to).
 public func runDeepChainExamples() {
     print("=== Deep Chain Examples ===")
     print()

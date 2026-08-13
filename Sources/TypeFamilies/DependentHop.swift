@@ -15,19 +15,21 @@
 ///
 /// Conforming local structs expose the `KeyPath`'s `Value` as an associated type,
 /// letting subsequent hops reference `_H{n}.Value` without the macro naming the
-/// intermediate type at expansion time. The `hopID` default derives hop identity from
-/// the key path instance itself (`PathHopID(value)`), which Swift interns per property,
-/// giving stable cross-call and cross-family equality with no generated token types.
+/// intermediate type at expansion time. `hopID` is a non-requirement extension
+/// property (`PathHopID(value)`), so every conformer shares Swift's per-property
+/// key-path interning with no override hook.
 ///
 /// - Note: macro-internal protocol — not intended for direct use by library clients.
 public protocol DependentHop<Root, Value> {
     associatedtype Root
     associatedtype Value
     static var value: KeyPath<Root, Value> { get }
-    static var hopID: PathHopID { get }
 }
 
 public extension DependentHop {
+    /// Per-property hop identity derived from Swift's interned `KeyPath` object.
+    ///
+    /// Not a protocol requirement — every conformer shares this derivation.
     static var hopID: PathHopID {
         PathHopID(value)
     }
@@ -35,21 +37,23 @@ public extension DependentHop {
 
 /// `WritableKeyPath` variant used by `#inductiveWritable` macro expansions.
 ///
-/// Identical semantics to `DependentHop` — `hopID` defaults to `PathHopID(value)`.
-/// Because `WritableKeyPath` is a subclass of `KeyPath` and Swift interns key path
-/// literals per property, the same underlying object is returned regardless of
-/// whether a site stores the path as `KeyPath` or `WritableKeyPath`, preserving
-/// cross-family hop ID equality.
+/// Identical semantics to `DependentHop` — `hopID` is a non-requirement extension
+/// property defaulting to `PathHopID(value)`. Because `WritableKeyPath` is a subclass
+/// of `KeyPath` and Swift interns key path literals per property, the same underlying
+/// object is returned regardless of whether a site stores the path as `KeyPath` or
+/// `WritableKeyPath`, preserving cross-family hop ID equality.
 ///
 /// - Note: macro-internal protocol — not intended for direct use by library clients.
 public protocol DependentWritableHop<Root, Value> {
     associatedtype Root
     associatedtype Value
     static var value: WritableKeyPath<Root, Value> { get }
-    static var hopID: PathHopID { get }
 }
 
 public extension DependentWritableHop {
+    /// Per-property hop identity derived from Swift's interned `WritableKeyPath` object.
+    ///
+    /// Not a protocol requirement — every conformer shares this derivation.
     static var hopID: PathHopID {
         PathHopID(value)
     }

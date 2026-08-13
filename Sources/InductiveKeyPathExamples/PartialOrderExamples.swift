@@ -4,56 +4,32 @@ import TypeFamilies
 
 /// Demonstrates the superpath / subpath partial order and its practical use.
 ///
-/// Paths from the same root form a forest under the prefix relation:
-/// shorter paths (fewer components) are superpaths of longer paths that
-/// share their prefix. The identity path (`\.self`, SelfHop) is the maximum
-/// element — a superpath of every path from that root.
-///
-/// Practical application: when a deep property changes, every observer
-/// registered on an ancestor path must also be re-evaluated. isSuperpath
-/// identifies exactly those ancestors.
-///
-/// Phase 3: `componentKeyPaths` ([String]) removed. Use `components.isPrefixOf`
-/// for structural checks and `isSuperpath`/`isSubpath` for partial order.
-/// `#inductive` macro calls replaced by direct GADT construction using hop
-/// tokens from Models+HopTokens.swift.
+/// Paths are built with `leaf(_:)`/`branch(_:tail:)` so algebra operators see
+/// concrete `Leaf`/`Branch` types rather than `#inductive`'s declared existential.
 // MARK: - PartialOrderExamples helpers
 
 private struct BlogPaths {
-    let root: InductiveKeyPath.Leaf<Blog, Blog>
-    let featured: InductiveKeyPath.Leaf<Blog, Post>
-    let engPath: InductiveKeyPath.Branch<Blog, Post, InductiveKeyPath.Leaf<Post, Engagement>>
-    let views: InductiveKeyPath.Branch<
-        Blog, Post, InductiveKeyPath.Branch<Post, Engagement, InductiveKeyPath.Leaf<Engagement, Int>>
-    >
-    let likes: InductiveKeyPath.Branch<
-        Blog, Post, InductiveKeyPath.Branch<Post, Engagement, InductiveKeyPath.Leaf<Engagement, Int>>
-    >
-    let owner: InductiveKeyPath.Leaf<Blog, Author>
-
-    init() {
-        root = InductiveKeyPath.Leaf(step: \Blog.self, hopID: PathHopID(SelfHop.self))
-        featured = InductiveKeyPath.Leaf(step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self))
-        engPath = InductiveKeyPath.Branch(
-            step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
-            tail: InductiveKeyPath.Leaf(step: \.engagement, hopID: PathHopID(Post.EngagementHop.self))
+    let root = InductiveKeyPath.leaf(Blog.IdentityHop.self)
+    let featured = InductiveKeyPath.leaf(Blog.FeaturedHop.self)
+    let engPath = InductiveKeyPath.branch(
+        Blog.FeaturedHop.self,
+        tail: InductiveKeyPath.leaf(Post.EngagementHop.self)
+    )
+    let views = InductiveKeyPath.branch(
+        Blog.FeaturedHop.self,
+        tail: InductiveKeyPath.branch(
+            Post.EngagementHop.self,
+            tail: InductiveKeyPath.leaf(Engagement.ViewsHop.self)
         )
-        views = InductiveKeyPath.Branch(
-            step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
-            tail: InductiveKeyPath.Branch(
-                step: \.engagement, hopID: PathHopID(Post.EngagementHop.self),
-                tail: InductiveKeyPath.Leaf(step: \.views, hopID: PathHopID(Engagement.ViewsHop.self))
-            )
+    )
+    let likes = InductiveKeyPath.branch(
+        Blog.FeaturedHop.self,
+        tail: InductiveKeyPath.branch(
+            Post.EngagementHop.self,
+            tail: InductiveKeyPath.leaf(Engagement.LikesHop.self)
         )
-        likes = InductiveKeyPath.Branch(
-            step: \Blog.featured, hopID: PathHopID(Blog.FeaturedHop.self),
-            tail: InductiveKeyPath.Branch(
-                step: \.engagement, hopID: PathHopID(Post.EngagementHop.self),
-                tail: InductiveKeyPath.Leaf(step: \.likes, hopID: PathHopID(Engagement.LikesHop.self))
-            )
-        )
-        owner = InductiveKeyPath.Leaf(step: \Blog.owner, hopID: PathHopID(Blog.OwnerHop.self))
-    }
+    )
+    let owner = InductiveKeyPath.leaf(Blog.OwnerHop.self)
 }
 
 private func runPartialOrderExamples_orderOps(p: BlogPaths) {

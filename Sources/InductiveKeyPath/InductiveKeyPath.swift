@@ -25,15 +25,16 @@ public enum InductiveKeyPath {
 // MARK: - DependentHop factory overloads
 
 public extension InductiveKeyPath {
-    /// Constructs a `Leaf` from a `DependentHop` metatype, extracting `step` and `hopID` from the
-    /// hop's type-level protocol requirements. Zero runtime overhead — Swift specializes the generic
-    /// at compile time, resolving `H.value` and `H.hopID` as direct static property accesses.
+    /// Constructs a `Leaf` from a `DependentHop` metatype, extracting `step` from `H.value` and
+    /// `hopID` from the non-requirement extension member. Zero runtime overhead — Swift
+    /// specializes the generic at compile time, resolving `H.value` and `H.hopID` as direct
+    /// static property accesses.
     static func leaf<H: DependentHop>(_: H.Type) -> InductiveKeyPath.Leaf<H.Root, H.Value> {
         Leaf(step: H.value, hopID: H.hopID)
     }
 
     /// Constructs a `Branch` from a `DependentHop` metatype and a pre-built tail, extracting
-    /// `step` and `hopID` from the hop's type-level protocol requirements.
+    /// `step` from `H.value` and `hopID` from the non-requirement extension member.
     static func branch<H: DependentHop, Tail: InductiveKeyPath.Induction>(
         _: H.Type,
         tail: Tail
