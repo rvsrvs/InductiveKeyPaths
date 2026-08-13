@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786629428,"nonce":"5RA10d7lBytLkCXyXX88QwbHtms=","message":"Closed after Plan 2026-08-13-bash-length-backlog-wave-1 Phase 16 READY split: plan-labels.sh + lib/plan-labels-lib.sh. plan-labels.bats 46/46.","files":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786629428,"nonce":"U90yPIQCsX55HlcBn8ZdsgoiK2k=","status":2}]}
