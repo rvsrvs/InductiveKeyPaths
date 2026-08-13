@@ -54,7 +54,8 @@
 
 set -euo pipefail
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR="$SCRIPT_DIR"
 readonly ENUMERATE="$DIR/plan-bug-enumerate.sh"
 
 # Per-close timeout (seconds) for the write-deadlock workaround. Overridable by env
@@ -140,58 +141,9 @@ _close_locked() {
     with_store_lock with_gitbug_lock git bug bug status close "$id"
 }
 
-cmd_backfill() {
-    local dry=false secs="$BACKFILL_CLOSE_TIMEOUT"
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            --dry-run) dry=true && shift ;;
-            --timeout) secs="${2:-}" && shift 2 ;;
-            *) die "backfill: unknown argument '$1'" ;;
-        esac
-    done
-    [[ "$secs" =~ ^[0-9]+$ ]] || die "backfill: --timeout must be a whole number of seconds (got '$secs')"
-    gitbug_available || die "git-bug not available — cannot close plan-bugs"
-
-    # Build the work-list FIRST (validate/enumerate before any write; PR #75). Drain
-    # into an array with while-read (never mapfile) and guard the empty case.
-    local ids=() line
-    while IFS= read -r line; do
-        [[ -n "$line" ]] || continue
-        ids+=("$line")
-    done < <(landed_open_plan_ids)
-
-    local total=${#ids[@]} closed_n=0
-    if [[ "$total" -eq 0 ]]; then
-        echo "# backfill: 0 landed-but-open kind:plan bugs — nothing to close"
-        return 0
-    fi
-
-    local dry_note=""
-    [[ "$dry" == true ]] && dry_note=" (dry-run)"
-    echo "# backfill: ${total} landed-but-open kind:plan bug(s), per-close timeout=${secs}s${dry_note}"
-    local id rc
-    for id in "${ids[@]}"; do
-        if [[ "$dry" == true ]]; then
-            echo "WOULD-CLOSE=${id}"
-            continue
-        fi
-        rc=0
-        close_one "$id" "$secs" || rc=$?
-        if [[ "$rc" -eq 124 ]]; then
-            die "backfill: WEDGED on '${id}' — close timed out after ${secs}s (git-bug 0.10.1 deadlock). Re-run to resume; this bug is retried, already-closed bugs are skipped."
-        elif [[ "$rc" -ne 0 ]]; then
-            die "backfill: FAILED on '${id}' (close exit ${rc}). Re-run to resume."
-        fi
-        echo "CLOSED=${id}"
-        closed_n=$((closed_n + 1))
-    done
-
-    if [[ "$dry" == true ]]; then
-        echo "# backfill (dry-run): ${total} bug(s) would close; store unchanged"
-    else
-        echo "# backfill: closed ${closed_n} of ${total} bug(s)"
-    fi
-}
+# shellcheck source-path=SCRIPTDIR source=lib/plan-bug-backfill-close-lib.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lib/plan-bug-backfill-close-lib.sh"
 
 # cmd_one <id> — close exactly one bug (the chunk-per-process form a wedged retry
 # drives). Idempotent: an already-closed bug is a SKIP. Timeout-bounded like the loop.

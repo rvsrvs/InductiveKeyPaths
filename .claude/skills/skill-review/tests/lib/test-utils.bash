@@ -34,8 +34,12 @@ setup_fixture() {
     git -C "$FIXTURE_ROOT" config user.email "test@test.local"
     git -C "$FIXTURE_ROOT" config user.name "Test Suite"
 
-    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib"
     cp "$SKILL_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh"
+    cp "${_SKILL_REVIEW_DIR}/scripts/lib/skill-signals-lib.sh" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib/skill-signals-lib.sh"
+    cp "${_SKILL_REVIEW_DIR}/scripts/lib/skill-signals-more-lib.sh" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib/skill-signals-more-lib.sh"
     cp "$DECISION_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh"
     cp "$VALE_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/vale-signals.sh"
 

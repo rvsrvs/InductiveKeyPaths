@@ -32,6 +32,8 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 repo_root() {
     git rev-parse --show-toplevel
 }
@@ -154,6 +156,10 @@ resolve_md_file() {
     return 1
 }
 
+# shellcheck source-path=SCRIPTDIR source=lib/check-doc-links-lib.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lib/check-doc-links-lib.sh"
+
 main() {
     local root
     root="$(repo_root)"
@@ -170,68 +176,10 @@ main() {
         done < <(git -C "$root" ls-files '*.md')
     )"
 
-    local failures=0
-    local file target dir
-
+    local file
+    failures=0
     for file in "${files[@]}"; do
-        if [ ! -f "$root/$file" ] && [ ! -f "$file" ]; then
-            echo "warning: not a file, skipping: $file" >&2
-            continue
-        fi
-        local abs="$root/$file"
-        [ -f "$abs" ] || abs="$file"
-        dir="$(dirname "$abs")"
-
-        # --- formal links + fragments ---
-        while IFS= read -r target; do
-            [ -n "$target" ] || continue
-            case "$target" in
-                http://* | https://* | mailto:*) continue ;;
-                /*) continue ;;
-            esac
-            local path="${target%%#*}"
-            local frag=""
-            if [[ "$target" == *"#"* ]]; then
-                frag="${target#*#}"
-            fi
-            [ -n "$path" ] || continue
-
-            local resolved
-            if ! resolved="$(resolve_md_file "$dir" "$root" "$path")"; then
-                echo "DANGLING: $file -> $target"
-                failures=$((failures + 1))
-                continue
-            fi
-
-            if [ -n "$frag" ]; then
-                # Avoid pipefail+SIGPIPE false negatives from `producer | grep -q`.
-                local slugs
-                slugs="$(heading_slugs "$resolved")"
-                if ! grep -Fxq -- "$frag" <<<"$slugs"; then
-                    echo "BAD-FRAGMENT: $file -> $target (no heading id '$frag' in $path)"
-                    failures=$((failures + 1))
-                fi
-            fi
-        done < <(extract_targets "$abs")
-
-        # --- bare `*.md` mentions (separate code-span pass) ---
-        # Default OFF for full-tree runs: historical prose under plans/, CHANGELOG,
-        # wiki inventories, and skill docs contains many intentional short/historical
-        # path forms. Formal links + #fragments always run. Enable bare-mention
-        # checking with CHECK_DOC_BARE=1 (bats fixtures set this).
-        if [[ "${CHECK_DOC_BARE:-0}" == "1" ]]; then
-            while IFS= read -r mention; do
-                [ -n "$mention" ] || continue
-                case "$mention" in
-                    http://* | https://* | /*) continue ;;
-                    path/to/*) continue ;;
-                esac
-                if ! resolve_md_file "$dir" "$root" "$mention" >/dev/null; then
-                    echo "BARE-MISSING: $file -> \`$mention\`"
-                    failures=$((failures + 1))
-                fi
-            done < <(extract_bare_md_mentions "$abs")
-        fi
+        check_one_doc "$root" "$file"
     done
 
     if [ "$failures" -gt 0 ]; then
