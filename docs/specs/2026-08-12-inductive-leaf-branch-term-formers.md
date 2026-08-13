@@ -1,14 +1,17 @@
-# Design: Concrete `#inductiveLeaf` / `#inductiveBranch` Term-Formers
+# Design: Concrete `#inductiveLeaf` / `#inductiveLet` Term-Formers
 
 **Date:** 2026-08-12  
-**Status:** Draft  
+**Amended:** 2026-08-13 — expression `#inductiveBranch` withdrawn (D6); multi-hop is
+`#inductiveLet` (`@freestanding(declaration)`).  
+**Status:** Draft (plan `2026-08-12-inductive-leaf-branch-term-formers` is the
+implementation contract)  
 **Author:** Grok Build  
 **Prior art:**
 [`2026-08-11-keyed-hop-identity-metatype-factories.md`](2026-08-11-keyed-hop-identity-metatype-factories.md),
 bug `176e874`, learning 2026-07-26 (freestanding-macro overloading),
 `#inductiveTraversal` in [`Sources/InductiveTraversal/Macros.swift`](../../Sources/InductiveTraversal/Macros.swift)
 
-> **Next step:** `/plan-create` (do not author `plans/*.md` from this spec).  
+> **Next step:** `/plan-review` then `/plan-implement` on the amended plan.  
 > **Release kind (user, 2026-08-12):** **patch**. Old `#inductive` / `#inductiveWritable` names are **removed in the same land** (no deprecation shim).
 
 ---
@@ -25,12 +28,16 @@ typealias for the `@GADT`-generated `Induction` protocol). Overloading a
 the left-hand side is `any`, and parameters of type
 `InductiveKeyPath.Branch<Blog, Post, some …>` reject `any Induction`.
 
-This spec replaces the existential `#inductive` / `#inductiveWritable` (and the CasePath
-`#inductive` overload) with uniquely named term-formers that **declare concrete GADT
-result types** and **diagnose hop-count mismatch after identity cut-elimination**. The
-load-bearing risk is inference of `#inductiveBranch`'s extra generics (`Next`, `Tail`)
-from the IIFE. Phase 0 / the first PR must spike that inference; if it fails, the design
-stops.
+This spec originally proposed uniquely named **expression** formers with concrete GADT
+result types. The Phase 1 spike showed unannotated `#inductiveBranch` cannot infer
+`Next` / `Tail` from `KeyPath<Root, Value>` (`generic parameter 'Tail' could not be
+inferred`). The IIFE is fine under an explicit annotation.
+
+**Amended design:** 1-hop stays an expression (`#inductiveLeaf` and writable / CasePath
+twins — `Leaf<Root, Value>` infers from the argument). Multi-hop is
+`#inductiveLet("name", \path)` — a `@freestanding(declaration)` that emits
+`let name = InductiveKeyPath.leaf/branch(…)`. Hop-count after identity cut-elimination
+still applies. Expression-position `Branch` stays factories.
 
 CasePath in **this** plan is **Leaf-only** (`#inductiveCaseLeaf`). Multi-hop CasePath
 stays on `@Prism` `*Path.value` / manual `Branch` until a future plan retracts the
@@ -390,7 +397,7 @@ Keep expansion bodies. Add a hop-count gate. Register new plugin types.
 
 **KeyPath / Writable** (parse → cut-elim → hop-count → IIFE):
 
-```
+```text
 FreestandingMacroExpansionSyntax
         │
         ▼
@@ -415,7 +422,7 @@ Drain must run **before** hop-count. Drain today lives *inside*
 `drainUppercasePrefix` first (or emit from an already-drained list / a flag so
 emit does not drain twice).
 
-```
+```text
 FreestandingMacroExpansionSyntax
         │
         ▼
@@ -878,6 +885,7 @@ struct InductiveBranchInferenceTests {
   3-hop `let`, `p ~= q`, Writable sibling. Do **not** put
   `#inductiveCaseBranch(\Root1.Cases.branch.left)` in this file as a pass/fail
   for KeyPath.
+
 - **Changes:** Add uniquely named macros *alongside* old `#inductive` only for
   the spike (exception to D4, spike-only). Do not rename example products. If
   unannotated inference fails, close the plan as blocked and delete the spike
