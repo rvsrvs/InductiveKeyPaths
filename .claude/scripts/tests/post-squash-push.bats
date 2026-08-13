@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for .claude/scripts/post-squash-push.sh — detects post-land-prep squash state
 # (wt/* branch behind its remote tracking ref with a land-prep squash commit subject)
 # and pushes --force-with-lease instead of attempting a conflicting rebase.

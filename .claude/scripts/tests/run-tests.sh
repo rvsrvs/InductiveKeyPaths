@@ -15,10 +15,19 @@ if ! command -v bats >/dev/null 2>&1; then
 fi
 
 exec bats "$@" \
+    "$TESTS_DIR/test-isolation.bats" \
+    "$TESTS_DIR/tool-resolver.bats" \
+    "$TESTS_DIR/yq-helpers.bats" \
+    "$TESTS_DIR/diagnostic-log.bats" \
     "$TESTS_DIR/cli-preflight.bats" \
     "$TESTS_DIR/ensure-bot-gh.bats" \
     "$TESTS_DIR/resync-worktree-after-squash.bats" \
     "$TESTS_DIR/check-doc-links.bats" \
+    "$TESTS_DIR/check-bash-hazards.bats" \
+    "$TESTS_DIR/check-md-structure.bats" \
+    "$TESTS_DIR/parse-test-log.bats" \
+    "$TESTS_DIR/check-plan-structure.bats" \
+    "$TESTS_DIR/plan-bug-verify.bats" \
     "$TESTS_DIR/check-coding-standards-index.bats" \
     "$TESTS_DIR/check-agents-claude-sync.bats" \
     "$TESTS_DIR/check-workflow-parity.bats" \

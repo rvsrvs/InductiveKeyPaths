@@ -91,6 +91,10 @@ Ask the user to confirm or correct **before writing the plan**.
 
 Do **not** hard-code a version; land assigns it from the release kind.
 
+Write-checklist hint: after drafting, run
+`check-plan-structure.sh plans/<file>` so Release / Judge / checklist greps
+are clean before `/plan-review` Step 0.
+
 ---
 
 ## Step 5 — Commit and import

@@ -17,6 +17,7 @@ Use `/plan-implement` (all phases) or `/phase-implement` (one phase). Run `/plan
 brew install lefthook git-bug flock
 brew install swiftlint swiftformat shellcheck shfmt markdownlint-cli2 vale node
 brew install mermaid-cli
+brew install yq
 lefthook install
 git bug user new
 # Wiki worktree (needed by all wiki skills and wiki-archive-bug.sh):

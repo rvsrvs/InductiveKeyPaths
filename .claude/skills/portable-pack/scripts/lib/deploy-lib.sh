@@ -4,6 +4,26 @@
 
 [[ -n "${_DEPLOY_LIB_SOURCED:-}" ]] && return 0
 _DEPLOY_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+_iso_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/lib" 2>/dev/null && pwd)" || _iso_dir=""
+if [[ -n "$_iso_dir" && -f "$_iso_dir/test-isolation.sh" ]]; then
+    # shellcheck source=/dev/null
+    source "$_iso_dir/test-isolation.sh"
+else
+    require_test_isolation() {
+        local lib_name="${1:-unknown library}"
+        if [[ -n "${BATS_TEST_FILENAME:-}" && -z "${PROJECT_ROOT:-}" ]]; then
+            echo "ERROR: PROJECT_ROOT must be set before sourcing ${lib_name} in tests" >&2
+            return 1
+        fi
+        return 0
+    }
+fi
+unset _iso_dir
+require_test_isolation "deploy-lib.sh" || {
+    unset _DEPLOY_LIB_SOURCED
+    return 1
+}
 
 : "${CONFIG_DIR:=}"
 : "${SOURCE_DIR:=}"

@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for .claude/scripts/ensure-bot-gh.sh — switch-to-bot (optional) then
 # assert-bot-identity. Hermetic: stub `gh` on PATH; provision a real ephemeral
 # signing key when the assert path must pass.

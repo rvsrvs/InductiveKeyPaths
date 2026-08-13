@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-bug-backfill-close.sh and plan-bug-verify.sh —
 # the landed ⇒ closed back-fill + invariant (Plan

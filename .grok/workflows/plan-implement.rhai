@@ -40,6 +40,7 @@ let impl_prompt = "You are plan-implement on Grok. Follow .claude/skills/phase-i
     + "Return a plain summary of completed phase ids and whether the final phase was Commit & Tag.";
 let impl = agent(impl_prompt, #{ label: "impl-loop", capability_mode: "all" });
 if impl == () || !impl.success {
+    print("STOP_CODE=impl");
     complete(#{ status: "AGENT_ERROR", phase: "?", plan: plan });
 }
 
@@ -51,6 +52,7 @@ let rev = agent(
     #{ label: "phase-review-batch", capability_mode: "read-only" }
 );
 if rev == () || !rev.success {
+    print("STOP_CODE=verify");
     complete(#{ status: "AGENT_ERROR", phase: "review", plan: plan });
 }
 

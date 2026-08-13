@@ -64,10 +64,13 @@ Run the 300-line file / 50-line function gate on each reviewed script:
 
 ```bash
 bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-length.sh" <script.sh>
+bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-hazards.sh" <script.sh>
 ```
 
-A non-zero exit is a **Must fix**. There is no grandfathering: split an oversized file
+A non-zero exit from the length gate is a **Must fix**. There is no grandfathering: split an oversized file
 into a driver plus `lib/` helpers, or decompose the oversized function.
+`check-bash-hazards.sh` errors (`cmd | while read`) are **Must fix**; circular-`source`
+warnings print and are **Should fix** (do not block).
 
 ---
 

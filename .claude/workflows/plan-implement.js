@@ -96,8 +96,10 @@ const REVIEW_SCHEMA = {
 // plan-stop-triage.sh script under the shared store lock (D1); this helper only
 // supplies the stop-cause class (the first finding's category) and the captured
 // handoff, honouring "mechanism in scripts, judgment in agents".
-async function stopWithTriage(phaseId, findings, handoff) {
+async function stopWithTriage(phaseId, findings, handoff, stopCode) {
   const stopClass = (findings && findings[0] && findings[0].category) || 'completeness'
+  const codeFlag = stopCode ? ` --code '${stopCode}'` : ''
+  if (stopCode) log(`STOP_CODE=${stopCode}`)
   log(`Phase ${phaseId}: STOP (${stopClass}) — auto-triaging…`)
   // Fire-and-record: the triage agent writes the handoff to a temp file and runs
   // the mechanism script, which prints FILED=<id> (new bug) or DEDUP=<id> (an open
@@ -110,7 +112,7 @@ async function stopWithTriage(phaseId, findings, handoff) {
     `cat > "$HF" <<'PLAN_IMPLEMENT_HANDOFF_EOF'\n` +
     `${handoff}\n` +
     `PLAN_IMPLEMENT_HANDOFF_EOF\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-stop-triage.sh" --plan '${args.plan}' --phase '${phaseId}' --class '${stopClass}' --handoff-file "$HF"\n` +
+    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-stop-triage.sh" --plan '${args.plan}' --phase '${phaseId}' --class '${stopClass}'${codeFlag} --handoff-file "$HF"\n` +
     `rm -f "$HF"\n` +
     `The script files exactly one kind:bug on a new stop-cause (prints FILED=<id>) or none on a duplicate signature (prints DEDUP=<id>). Report the FILED=/DEDUP= line. Do not file any bug yourself.`,
     { label: `triage:${phaseId}`, phase: 'Review' }
@@ -276,7 +278,7 @@ for (const p of remaining) {
   )
   if (!impl) {
     log(`Phase ${p.id}: implement agent returned no result — stopping`)
-    return await stopWithTriage(p.id, [{ category: 'completeness', severity: 'blocking', description: 'implement agent returned no result (agent crash or timeout)', file: `plans/${planFile}`, evidence: 'impl agent returned null' }], '(no handoff — implement agent returned null)')
+    return await stopWithTriage(p.id, [{ category: 'completeness', severity: 'blocking', description: 'implement agent returned no result (agent crash or timeout)', file: `plans/${planFile}`, evidence: 'impl agent returned null' }], '(no handoff — implement agent returned null)', 'impl')
   }
 
   // Capture the phase agent's final handoff message (the free-form return text
@@ -329,7 +331,7 @@ for (const p of remaining) {
       description: `script-review or workflow-review failed for Phase ${p.id}: ${ftReview.reason ?? 'see findings'}`,
       file: `plans/${planFile}`,
       evidence: ftReview.reason ?? 'file-type-review returned FAIL',
-    }], handoff)
+    }], handoff, 'verify')
   }
 
   // ── Deterministic completeness gates (Phase 3 of 2026-08-09-phase-review-deterministic-gates) ──
@@ -351,7 +353,7 @@ for (const p of remaining) {
       description: `phase-commit-gate: no commit for Phase ${p.id} of plan '${args.plan}' found on this branch. ${gateOutput}`,
       file: `plans/${planFile}`,
       evidence: gateOutput,
-    }], handoff)
+    }], handoff, 'accept')
   }
 
   // Gate 2: phase-checklist-gate.sh — are all checklist items complete?
@@ -372,7 +374,7 @@ for (const p of remaining) {
       description: `phase-checklist-gate: Phase ${p.id} checklist has incomplete items. ${gateOutput}`,
       file: `plans/${planFile}`,
       evidence: gateOutput,
-    }], handoff)
+    }], handoff, 'accept')
   }
 
   const review = await agent(
@@ -383,7 +385,7 @@ for (const p of remaining) {
   if (!review || review.verdict !== 'PASS') {
     const blocking = (review?.findings ?? []).filter((f) => f.severity === 'blocking').length
     log(`Phase ${p.id}: review ${review ? `FAIL — ${blocking} blocking finding${blocking === 1 ? '' : 's'}` : 'agent returned no result'}`)
-    return await stopWithTriage(p.id, review?.findings ?? [], handoff)
+    return await stopWithTriage(p.id, review?.findings ?? [], handoff, 'verify')
   }
 
   log(`Phase ${p.id} delivered — ${p.title}`)

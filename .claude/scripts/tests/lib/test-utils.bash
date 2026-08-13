@@ -14,6 +14,17 @@ BREW_BASH="/opt/homebrew/bin/bash"
 # Absolute path to the shared scripts dir, resolved relative to this file
 # (scripts/tests/lib/ → scripts/).
 _SCRIPTS_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
+# Isolation helpers. Locate via this file (scripts/tests/lib/), not BATS_TEST_DIRNAME
+# — skill suites also load this helper from a different tests/ directory.
+# shellcheck source=../../lib/test-isolation.sh
+_ISO_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/lib/test-isolation.sh"
+source "${_ISO_LIB}"
+unset _ISO_LIB
+# Default fixture root so child scripts that source retrofitted libs do not
+# resolve the live worktree. Suites with a real fixture override in setup.
+if [[ -n "${BATS_TEST_FILENAME:-}" && -z "${PROJECT_ROOT:-}" ]]; then
+    export PROJECT_ROOT="${BATS_FILE_TMPDIR:-${BATS_TEST_TMPDIR:-/tmp/ikp-bats-isolation}}"
+fi
 # Consumed by cli-preflight.bats via `load 'lib/test-utils.bash'`; shellcheck
 # cannot see the cross-file use.
 # shellcheck disable=SC2034
@@ -46,6 +57,7 @@ setup_fixture() {
     mkdir -p "$STUB_BIN"
     PATH="$STUB_BIN:$PATH"
 
+    export PROJECT_ROOT="$FIXTURE_ROOT"
     cd "$FIXTURE_ROOT" || return 1
 }
 
@@ -53,7 +65,7 @@ teardown_fixture() {
     cd "$_OLD_PWD" || return 1
     PATH="$_OLD_PATH"
     rm -rf "$FIXTURE_ROOT"
-    unset FIXTURE_ROOT _OLD_PWD _OLD_PATH STUB_BIN
+    unset FIXTURE_ROOT _OLD_PWD _OLD_PATH STUB_BIN PROJECT_ROOT
 }
 
 # ---------------------------------------------------------------------------
@@ -131,6 +143,7 @@ setup_squash_fixture() {
     git -C "$work" branch -M master
     git -C "$work" push -q -u origin master
 
+    export PROJECT_ROOT="$work"
     cd "$work" || return 1
 }
 

@@ -25,6 +25,8 @@ module setup). For project scaffolding and layout see `project-create`.
 |---|---|
 | Choose MCP vs `xcodebuild` | [references/xcode-mcp/README.md](references/xcode-mcp/README.md) |
 | Detect build environment (IDE running?) | `scripts/detect-build-environment.sh` |
+| List schemes (no default pick) | `scripts/list-schemes.sh` (`XCODEBUILD=` override) |
+| Parse test-log totals | `.claude/scripts/parse-test-log.sh` |
 | Basic `xcodebuild` flags | [references/xcodebuild/01-BasicInvocation.md](references/xcodebuild/01-BasicInvocation.md) |
 | Schemes and run destinations | [references/xcodebuild/02-SchemesAndDestinations.md](references/xcodebuild/02-SchemesAndDestinations.md) |
 | Archiving / XCFramework assembly | [references/xcodebuild/03-Archiving.md](references/xcodebuild/03-Archiving.md) |

@@ -19,6 +19,15 @@ Do not attempt to resolve it yourself.
 
 ---
 
+## Step 0 — Plan-structure preflight
+
+Before dimension fan-out, run the cheap structure grep. Non-zero is **Must fix** —
+do not launch agents until it is clean:
+
+```bash
+/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-plan-structure.sh" "$PLAN_ABS"
+```
+
 ## Overview
 
 Discoverable trigger for the `plan-review` orchestration — six evaluation dimensions in

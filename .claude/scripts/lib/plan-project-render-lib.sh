@@ -4,6 +4,12 @@
 
 [[ -n "${_PLAN_PROJECT_RENDER_LIB_SOURCED:-}" ]] && return 0
 _PLAN_PROJECT_RENDER_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "plan-project-render-lib.sh" || {
+    unset _PLAN_PROJECT_RENDER_LIB_SOURCED
+    return 1
+}
 
 _render_plan_header() {
     local json="$1" slug title release landed preamble
@@ -102,7 +108,7 @@ cmd_plan() {
         printf '\n'
     else
         local repo dest
-        repo="$(git rev-parse --show-toplevel)"
+        repo="$(subject_repo_root)"
         dest="$repo/plans/$slug.md"
         $force || projection_guard_check "$dest" || die "plan: refusing to overwrite $dest (see above)"
         printf '%s' "$out" >"$dest"
@@ -191,7 +197,7 @@ cmd_index() {
         printf '%s\n' "$out"
     else
         local repo dest
-        repo="$(git rev-parse --show-toplevel)"
+        repo="$(subject_repo_root)"
         dest="$repo/plans/INDEX.md"
         $force || projection_guard_check "$dest" || die "index: refusing to overwrite $dest (see above)"
         printf '%s\n' "$out" >"$dest"

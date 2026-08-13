@@ -5,13 +5,23 @@
 
 [[ -n "${WIKI_ROOT_LIB_SOURCED:-}" ]] && return 0
 WIKI_ROOT_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "wiki-root.sh" || {
+    unset WIKI_ROOT_LIB_SOURCED
+    return 1
+}
 
 GIT_COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null) || {
     echo "ERROR: not inside a git repository" >&2
     exit 1 # exit terminates the sourcing process — missing git repo is fatal for callers
 }
 if [[ "$GIT_COMMON_DIR" == ".git" ]]; then
-    MAIN_ROOT="$(git rev-parse --show-toplevel)"
+    if [[ -n "${BATS_TEST_FILENAME:-}" && -n "${PROJECT_ROOT:-}" ]]; then
+        MAIN_ROOT="$PROJECT_ROOT"
+    else
+        MAIN_ROOT="$(git rev-parse --show-toplevel)"
+    fi
 else
     # Use git's canonical path resolution (handles filesystem symlinks)
     MAIN_ROOT="$(git -C "$(dirname "$GIT_COMMON_DIR")" rev-parse --show-toplevel)"

@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/bash
 # when: verifying git-bug store health — asserts that every landed kind:plan bug is closed
 #   (the `landed ⇒ closed` invariant established by plan-bug-backfill-close.sh).
-# usage: plan-bug-verify.sh landed-implies-closed
+# usage: plan-bug-verify.sh landed-implies-closed|tool|snapshot|lock|leftover-open
 # portability: any
 # approved: yes
 # plan-bug-verify.sh — assert plan-tracking store-health invariants over the
@@ -74,16 +74,57 @@ cmd_landed_implies_closed() {
     echo "# plan-bug-verify: landed ⇒ closed holds"
 }
 
+cmd_tool() {
+    gitbug_available || die "git-bug not available"
+    if command -v git-bug >/dev/null 2>&1; then
+        git-bug version 2>/dev/null || git bug version
+    else
+        git bug version
+    fi
+}
+
+cmd_snapshot() {
+    [[ -f "$DIR/lib/gitbug-snapshot.sh" ]] || die "snapshot helper missing"
+    echo "# plan-bug-verify: snapshot helper readable"
+}
+
+cmd_lock() {
+    [[ -f "$DIR/lib/gitbug-store-lock.sh" ]] || die "lock helper missing"
+    echo "# plan-bug-verify: lock helper sourceable"
+}
+
+cmd_leftover_open() {
+    local sf="${GITBUG_SNAPSHOT_FILE:-}"
+    [[ -n "$sf" && -f "$sf" ]] || die "leftover-open requires GITBUG_SNAPSHOT_FILE fixture"
+    local hits
+    hits="$(jq -r '
+        .[]
+        | select(any(.labels[]?; . == "kind:plan"))
+        | select(.status == "open")
+        | select(any(.labels[]?; . == "merged" or startswith("landed:")))
+        | "VIOLATION=" + .id
+    ' "$sf")" || die "cannot parse leftover-open fixture"
+    if [[ -n "$hits" ]]; then
+        printf '%s\n' "$hits"
+        return 1
+    fi
+    echo "# plan-bug-verify: no leftover-open kind:plan"
+}
+
 main() {
     local sub="${1:-}"
     shift || true
     case "$sub" in
         landed-implies-closed) cmd_landed_implies_closed "$@" ;;
+        tool) cmd_tool "$@" ;;
+        snapshot) cmd_snapshot "$@" ;;
+        lock) cmd_lock "$@" ;;
+        leftover-open) cmd_leftover_open "$@" ;;
         "" | -h | --help)
             sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
-        *) die "unknown subcommand '$sub' (expected: landed-implies-closed)" ;;
+        *) die "unknown subcommand '$sub' (expected: landed-implies-closed|tool|snapshot|lock|leftover-open)" ;;
     esac
 }
 

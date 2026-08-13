@@ -117,7 +117,7 @@ starting a new plan file.
 After cloning, run once:
 
 ```bash
-brew install lefthook git-bug
+brew install lefthook git-bug yq
 lefthook install
 git bug user new
 ```

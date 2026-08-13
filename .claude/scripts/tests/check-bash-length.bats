@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Judge suite for .claude/scripts/check-bash-length.sh — 300-line file cap and
 # 50-line function cap (Plan 2026-08-12-bash-and-swift-size-limit-enforcement).

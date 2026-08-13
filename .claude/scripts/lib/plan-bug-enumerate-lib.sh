@@ -4,6 +4,12 @@
 
 [[ -n "${_PLAN_BUG_ENUMERATE_LIB_SOURCED:-}" ]] && return 0
 _PLAN_BUG_ENUMERATE_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "plan-bug-enumerate-lib.sh" || {
+    unset _PLAN_BUG_ENUMERATE_LIB_SOURCED
+    return 1
+}
 
 _enum_collect_heads() {
     bug_ids=()

@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/check-doc-links.sh — the dangling relative-Markdown-link
 # checker. Each test builds a throwaway git repo (the script resolves paths via
@@ -140,6 +142,33 @@ commit_all() {
     run "$BREW_BASH" "$SCRIPT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"all relative *.md links"* ]]
+}
+
+@test "docLinksStillCatchesDangling" {
+    printf '# A\n\nSee [Gone](missing.md).\n' >a.md
+    commit_all
+    run "$BREW_BASH" "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"DANGLING: a.md -> missing.md"* ]]
+}
+
+@test "docLinksFlagsTwoNodeCycle" {
+    printf '# A\n\nSee [B](b.md).\n' >a.md
+    printf '# B\n\nSee [A](a.md).\n' >b.md
+    commit_all
+    run "$BREW_BASH" "$SCRIPT" --cycles
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"CYCLE"* ]] || [[ "$output" == *"cycle"* ]]
+}
+
+@test "docLinksAllowsDag" {
+    printf '# A\n\nSee [B](b.md).\n' >a.md
+    printf '# B\n\nSee [C](c.md).\n' >b.md
+    printf '# C\n' >c.md
+    commit_all
+    run "$BREW_BASH" "$SCRIPT" --cycles
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"skipping: --cycles"* ]]
 }
 
 # Link syntax appearing inside `inline code` or a fenced code block is a documented

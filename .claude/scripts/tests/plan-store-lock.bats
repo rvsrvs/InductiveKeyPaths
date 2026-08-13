@@ -26,6 +26,7 @@ setup() {
     BUG="$SCRIPTS/plan-bug.sh"
     PROJECT="$SCRIPTS/plan-project.sh"
     SLUG="2026-07-28-a-lock-fixture"
+    export PROJECT_ROOT="${BATS_TEST_TMPDIR:-$PWD}"
 }
 
 gitbug_available() {

@@ -46,6 +46,12 @@
 # test sources both the helper and plan-bug.sh) must not redefine anything.
 [[ -n "${GITBUG_STORE_LOCK_LIB_SOURCED:-}" ]] && return 0
 GITBUG_STORE_LOCK_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "gitbug-store-lock.sh" || {
+    unset GITBUG_STORE_LOCK_LIB_SOURCED
+    return 1
+}
 
 # Bounded-retry knobs for the git-bug lock wrapper (Risk-2). Overridable by the
 # environment so a bats fixture can drive the retry deterministically. `:=` only

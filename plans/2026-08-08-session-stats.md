@@ -199,23 +199,143 @@ _resolve_most_recent() {
 
 > **Depends on:** _none (root)_
 
+### Goal
+
+Verify all required tools are available at needed versions, add `--session-id`, `--most-recent`,
+and `--list` flags to `session-context-growth.sh`, and propagate new flags to `session-audit`
+SKILL.md, `session-audit.js`, and `session-refine` SKILL.md.
+
+### Interfaces
+
+- **Consumes:** existing `session-context-growth.sh` (auto-detection via most-recent `.jsonl`)
+- **Produces:** `session-context-growth.sh` with `--session-id`, `--most-recent`, `--list`
+  flags; `_resolve_session_id`, `_resolve_most_recent`, and `_list_sessions` helpers
+
+### Prerequisites
+
+Working tree clean (design spec committed).
+
+### Steps
+
+1. Add a `_check_deps` block near the top of `session-context-growth.sh` (after any existing
+   `jq` check):
+
+   ```bash
+   _check_deps() {
+     local missing=()
+     command -v jq       &>/dev/null || missing+=("jq (brew install jq)")
+     command -v mlr      &>/dev/null || missing+=("mlr (brew install miller)")
+     command -v datamash &>/dev/null || missing+=("datamash (brew install datamash)")
+     if [[ ${#missing[@]} -gt 0 ]]; then
+       printf 'ERROR: missing required tools:\n' >&2
+       printf '  %s\n' "${missing[@]}" >&2
+       exit 1
+     fi
+     local mlr_major
+     mlr_major=$(mlr --version 2>&1 | grep -oE '[0-9]+' | head -1)
+     if [[ "$mlr_major" -lt 6 ]]; then
+       echo "WARN: mlr version $mlr_major detected; mlr 6+ recommended" >&2
+     fi
+   }
+   ```
+
+2. Add `--session-id <uuid>`, `--most-recent`, and `--list [--project <slug>]` to the
+   flag-parsing block. Implement `_resolve_session_id` per the spec § Session ID Resolution;
+   `_resolve_most_recent` per § `--most-recent` flag description; `_list_sessions` per
+   § `--list` flag description (see `docs/specs/2026-08-08-session-stats-design.md`).
+
+3. Enforce mutual exclusivity: if more than one of `--session-id`, `--most-recent`,
+   `--transcript` is provided, exit 1 with a clear error naming which flags conflict.
+
+4. Update `session-audit` SKILL.md Arguments section to document all three new flags alongside
+   `--transcript`.
+
+5. Update `session-audit.js` to parse `args.sessionId` and `args.mostRecent`; resolve to a
+   transcript path and pass via `--transcript` to scripts that accept it.
+
+6. Update `session-refine` SKILL.md Step 1 invocation notes to document `--session-id` and
+   `--most-recent` as alternatives to `--transcript`.
+
+### Checklist
+
+- [x] `_check_deps` added; script exits 1 with install hints if `mlr` or `datamash` absent
+- [x] `--session-id <uuid>` flag implemented; `_resolve_session_id` searches Xcode + CLI project dirs
+- [x] `--most-recent` flag implemented; `_resolve_most_recent` correctly skips current session
+- [x] `--list` flag implemented; output sorted newest-first with UUID-prefix + mtime + spawned marker + ai-title
+- [x] Mutual exclusivity enforced for `--session-id`, `--most-recent`, `--transcript`
+- [x] `session-audit` SKILL.md documents new flags
+- [x] `session-audit.js` parses `args.sessionId` and `args.mostRecent`
+- [x] `session-refine` SKILL.md documents `--session-id` and `--most-recent`
+- [x] `shellcheck` reports zero warnings/errors on all modified scripts
+- [x] `shfmt` diff clean; reformatted files staged
+- [x] `script-review` skill run; violations fixed
+- [x] `code-review` skill (low effort) run; violations fixed
+
 ---
 
 ## Phase `phase-1` — [x]
 
 > **Depends on:** phase-0
 
+### Goal
+
+Decompose the monolithic `_analyse_transcript` body into 9 named functions with no behavior
+change; close bug `88f45aa1` (inconsistent array expansion guard) as a side effect of moving
+bash-array code into an isolated function that Phase 2 replaces.
+
+### Interfaces
+
+- **Consumes:** `session-context-growth.sh` from Phase 0
+- **Produces:** `_session_header`, `_context_growth_table`, `_context_growth_summary`,
+  `_tool_histogram` (logic preserved, Phase 2 rewrites), `_scriptability_scoring` as named
+  functions; updated `_analyse_transcript` dispatcher; stubs for the 5 new functions
+
+### Prerequisites
+
+Phase 0 checklist all `[x]`.
+
+### Steps
+
+1. For each logical block in `_analyse_transcript`, extract into a named function with
+   signature `(file sc_filter)`. Function names follow the inventory in the spec
+   § Function inventory.
+
+2. Replace the `_analyse_transcript` body with the 9-function dispatcher (≤ 15 lines). Place
+   stubs for `_session_duration`, `_tool_name_counts`, `_blast_radius`, `_repeated_calls`,
+   and `_subagent_summary` that emit only their section header line.
+
+3. Verify output is byte-for-byte identical to the prior version on an existing transcript:
+
+   ```bash
+   diff <(git show HEAD:".claude/scripts/session-context-growth.sh" | /opt/homebrew/bin/bash /dev/stdin --transcript "$T") \
+        <(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/session-context-growth.sh" --transcript "$T")
+   ```
+
+4. Close bug `88f45aa1` in the commit message — the inconsistent guard is isolated into
+   `_tool_histogram` which Phase 2 eliminates entirely.
+
+### Checklist
+
+- [x] `_analyse_transcript` is a thin dispatcher (≤ 15 lines of function calls)
+- [x] All 9 named functions defined; new-signal stubs emit a section-header line only
+- [x] Output diff against prior version is empty on a test transcript
+- [x] Bug `88f45aa1` referenced and closed in commit message
+- [x] `shellcheck` reports zero warnings/errors
+- [x] `shfmt` diff clean; reformatted files staged
+- [x] `script-review` skill run; violations fixed
+- [x] `code-review` skill (low effort) run; violations fixed
+
 ---
 
 ## Phase `phase-2` — [x]
 
-> **Depends on:** phase-1
+> **Depends on:** _none (root)_
 
 ---
 
 ## Phase `phase-3` — [x]
 
-> **Depends on:** phase-2
+> **Depends on:** _none (root)_
 
 ---
 
@@ -223,20 +343,57 @@ _resolve_most_recent() {
 
 > **Depends on:** phase-3
 
+### Goal
+
+Implement `_tool_name_counts` to emit a count+percentage table of tool calls, sorted by
+frequency descending.
+
+### Interfaces
+
+- **Consumes:** `_tool_name_counts` stub from Phase 1
+- **Produces:** `--- TOOL CALL COUNTS ---` section with markdown table + total line
+
+### Prerequisites
+
+Phase 3 checklist all `[x]`.
+
+### Steps
+
+1. Implement `_tool_name_counts` per the spec § `_tool_name_counts`. Use a two-pass approach
+   for percentages: first pass counts total via `wc -l` on the normalized jq stream, stored as
+   `$TOTAL`; second pass pipes to mlr with `ENVIRON["TOTAL"]` for the `$pct` computation.
+
+2. Confirm table header: `| Tool | Count | % |`.
+
+3. Emit `Total: N tool calls` as the trailing line after the table.
+
+4. Empty transcript (no tool calls) → emit `(none)` instead of an empty table.
+
+### Checklist
+
+- [x] `_tool_name_counts` emits correctly formatted table sorted by count descending
+- [x] Percentage column rounds to integer via `int()`
+- [x] `Total: N tool calls` line appears after table
+- [x] Empty/no-tool-call transcript path emits `(none)`
+- [x] `shellcheck` reports zero warnings/errors
+- [x] `shfmt` diff clean; reformatted files staged
+- [x] `script-review` skill run; violations fixed
+- [x] `code-review` skill (low effort) run; violations fixed
+
 ---
 
 ## Phase `phase-5` — [x]
 
-> **Depends on:** phase-4
+> **Depends on:** _none (root)_
 
 ---
 
 ## Phase `phase-6` — [x]
 
-> **Depends on:** phase-5
+> **Depends on:** _none (root)_
 
 ---
 
 ## Phase `phase-7` — [x]
 
-> **Depends on:** phase-6
+> **Depends on:** _none (root)_

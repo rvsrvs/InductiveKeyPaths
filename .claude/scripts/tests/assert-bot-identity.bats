@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for .claude/scripts/assert-bot-identity.sh — the land-preflight identity +
 # admin-bypass gate. The script reads the active `gh` identity's login
 # (`gh api user`) and its repo `permissions.admin` (`gh api repos/<slug>`) and HALTs

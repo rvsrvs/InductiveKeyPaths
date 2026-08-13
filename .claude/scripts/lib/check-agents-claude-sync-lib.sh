@@ -4,6 +4,12 @@
 
 [[ -n "${_CHECK_AGENTS_CLAUDE_SYNC_LIB_SOURCED:-}" ]] && return 0
 _CHECK_AGENTS_CLAUDE_SYNC_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "check-agents-claude-sync-lib.sh" || {
+    unset _CHECK_AGENTS_CLAUDE_SYNC_LIB_SOURCED
+    return 1
+}
 
 check_worktree_table() {
     local claude="$1" agents="$2"

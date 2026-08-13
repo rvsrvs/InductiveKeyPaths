@@ -170,11 +170,14 @@ backlog. A non-zero exit aborts the commit; there is no grandfathering.
 mapfile -t staged_sh < <(git diff --cached --name-only --diff-filter=ACM | grep '\.sh$' || true)
 if [ "${#staged_sh[@]}" -gt 0 ]; then
   bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-length.sh" "${staged_sh[@]}"
+  bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-hazards.sh" "${staged_sh[@]}"
 fi
 ```
 
 Wrap the snippet under brew bash 5 (`/opt/homebrew/bin/bash -c`) so `mapfile` is
-available. Run it after the files are staged.
+available. Run it after the files are staged. `check-bash-hazards.sh` errors
+(`cmd | while read`) block the commit; circular-`source` warnings print and do
+not block.
 
 ### 8. Workflow parse gate (when workflow scripts are in the staged set)
 

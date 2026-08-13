@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/plan-stop-triage.sh — plan-implement STOP self-triage
 # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 4, Decision D3).
@@ -120,6 +122,23 @@ open_bug_count() {
 @test "signature: missing a required field → exit 1" {
     run "$BREW_BASH" "$SCRIPT" signature --plan "$PLAN" --phase 4
     [ "$status" -eq 1 ]
+}
+
+@test "stopTriageAcceptsCode" {
+    run "$BREW_BASH" "$SCRIPT" signature --plan "$PLAN" --phase 4 --class scope --code impl
+    [ "$status" -eq 0 ]
+}
+
+@test "stopTriageSignatureIncludesCode" {
+    run "$BREW_BASH" "$SCRIPT" signature --plan "$PLAN" --phase 4 --class scope --code verify
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"code=verify"* ]]
+}
+
+@test "stopTriageClassStillWorks" {
+    run "$BREW_BASH" "$SCRIPT" priority --class test-failure
+    [ "$status" -eq 0 ]
+    [ "$output" = "high" ]
 }
 
 # ===========================================================================

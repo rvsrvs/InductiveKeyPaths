@@ -88,7 +88,11 @@ priority_for_class() {
 # marker line (human context) — the de-dup scan itself keys off the TITLE below,
 # which is a 1:1 function of the same three fields.
 signature_for() {
-    printf 'stop-cause: plan=%s phase=%s class=%s\n' "$1" "$2" "$3"
+    if [[ -n "${4:-}" ]]; then
+        printf 'stop-cause: plan=%s phase=%s class=%s code=%s\n' "$1" "$2" "$3" "$4"
+    else
+        printf 'stop-cause: plan=%s phase=%s class=%s\n' "$1" "$2" "$3"
+    fi
 }
 
 # title_for <plan> <phase> <class> — the canonical bug title, a deterministic 1:1
@@ -144,13 +148,25 @@ _do_file() {
     printf 'FILED=%s\n' "$id"
 }
 
+_valid_stop_code() {
+    case "${1:-}" in
+        entry | impl | verify | accept | abort) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 cmd_triage() {
-    local plan="" phase="" class="" handoff="" handoff_file=""
+    local plan="" phase="" class="" handoff="" handoff_file="" code=""
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --plan) plan="${2:-}" && shift 2 ;;
             --phase) phase="${2:-}" && shift 2 ;;
             --class) class="${2:-}" && shift 2 ;;
+            --code)
+                code="${2:-}"
+                _valid_stop_code "$code" || die "--code must be entry|impl|verify|accept|abort"
+                shift 2
+                ;;
             --handoff) handoff="${2:-}" && shift 2 ;;
             --handoff-file) handoff_file="${2:-}" && shift 2 ;;
             *) die "unknown argument '$1'" ;;
@@ -171,8 +187,11 @@ cmd_triage() {
     # Prep outside lock (pure): priority, signature, title, labels, body.
     local priority sig title kind_label priority_label body
     priority="$(priority_for_class "$class")"
-    sig="$(signature_for "$plan" "$phase" "$class")"
+    sig="$(signature_for "$plan" "$phase" "$class" "$code")"
     title="$(title_for "$plan" "$phase" "$class")"
+    if [[ -n "$code" ]]; then
+        printf 'STOP_CODE=%s\n' "$code"
+    fi
     kind_label="$(/opt/homebrew/bin/bash "$LABELS" emit kind bug)" || die "bad kind label"
     priority_label="$(/opt/homebrew/bin/bash "$LABELS" emit priority "$priority")" || die "bad priority '$priority'"
     body="$(printf '%s\n\nAuto-filed by plan-stop-triage on a genuine plan-implement STOP (never on clean completion).\n\nPlan: %s\nPhase: %s\nStop-cause class: %s\nPriority: %s\n\n--- captured handoff ---\n%s\n' \
@@ -186,18 +205,23 @@ main() {
     case "$sub" in
         signature)
             shift
-            local plan="" phase="" class=""
+            local plan="" phase="" class="" code=""
             while [[ $# -gt 0 ]]; do
                 case "$1" in
                     --plan) plan="${2:-}" && shift 2 ;;
                     --phase) phase="${2:-}" && shift 2 ;;
                     --class) class="${2:-}" && shift 2 ;;
+                    --code)
+                        code="${2:-}"
+                        _valid_stop_code "$code" || die "signature: --code must be entry|impl|verify|accept|abort"
+                        shift 2
+                        ;;
                     *) die "signature: unknown argument '$1'" ;;
                 esac
             done
             [[ -n "$plan" && -n "$phase" && -n "$class" ]] ||
                 die "signature: --plan, --phase, and --class are all required"
-            signature_for "$plan" "$phase" "$class"
+            signature_for "$plan" "$phase" "$class" "$code"
             ;;
         priority)
             shift
@@ -215,7 +239,7 @@ main() {
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
-        --plan | --phase | --class | --handoff | --handoff-file)
+        --plan | --phase | --class | --code | --handoff | --handoff-file)
             cmd_triage "$@"
             ;;
         *)

@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for session-skill-audit.sh grep pipeline
 # Focus: the three-filter pipeline that extracts skill tokens from git-log output
 #   filter 1: grep -v '://'      (suppress URL lines)

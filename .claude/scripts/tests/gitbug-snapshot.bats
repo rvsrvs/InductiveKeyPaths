@@ -75,6 +75,7 @@ setup() {
     BUG="$SCRIPTS/plan-bug.sh"
     RESOLVE="$SCRIPTS/plan-resolve.sh"
     VERIFY="$SCRIPTS/plan-bug-verify.sh"
+    export PROJECT_ROOT="${BATS_FILE_TMPDIR:-${BATS_TEST_TMPDIR:-$PWD}}"
 }
 
 # enter_fixture / leave_fixture — cd + PATH into the already-initialized file-level
