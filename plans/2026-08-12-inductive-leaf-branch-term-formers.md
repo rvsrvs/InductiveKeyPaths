@@ -232,7 +232,7 @@ tried and failed (spec "Experiments already run"). Do not re-propose them.
 | Phase | Status |
 |---|---|
 | phase-0 | [x] complete |
-| phase-1 | [ ] not-started |
+| phase-1 | [!] blocked |
 | phase-2 | [ ] not-started |
 | phase-3 | [ ] not-started |
 | phase-4 | [ ] not-started |
@@ -257,7 +257,7 @@ Superseded. The inference spike is Phase 1. This node is not implemented.
 
 ---
 
-## Phase `phase-1` — [ ]
+## Phase `phase-1` — [!]
 
 > **Depends on:** phase-0
 
@@ -305,15 +305,15 @@ These must fail (RED) before the spike implementation and pass (GREEN) after. A 
 
 ### Checklist
 
-- [ ] `InductiveBranchInferenceTests` exists and the four Judge rows are GREEN
-- [ ] Kill-row classification recorded (inference vs hop-token)
-- [ ] Old `#inductive` / `#inductiveWritable` still present (deletion is Phase 3)
-- [ ] Verified by — `InductiveBranchInferenceTests`
-- [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
-- [ ] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
-- [ ] `swiftformat .` run; reformatted files staged
-- [ ] `swiftlint` reports zero violations
-- [ ] `code-review` skill (low effort) run; violations fixed
+- [!] `InductiveBranchInferenceTests` exists and the four Judge rows are GREEN
+- [!] Kill-row classification recorded (inference vs hop-token)
+- [!] Old `#inductive` / `#inductiveWritable` still present (deletion is Phase 3)
+- [!] Verified by — `InductiveBranchInferenceTests`
+- [!] `XcodeRefreshCodeIssuesInFile` clean on all changed files
+- [!] BUILD CHECK — `BuildProject` reports zero errors and zero warnings
+- [!] `swiftformat .` run; reformatted files staged
+- [!] `swiftlint` reports zero violations
+- [!] `code-review` skill (low effort) run; violations fixed
 
 ---
 
