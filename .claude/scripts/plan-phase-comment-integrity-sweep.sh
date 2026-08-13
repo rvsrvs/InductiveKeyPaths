@@ -59,7 +59,8 @@
 
 set -euo pipefail
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR="$SCRIPT_DIR"
 
 die() {
     echo "Error: $1" >&2
@@ -125,9 +126,15 @@ node_to_phase_number() {
     return 1
 }
 
+# shellcheck source-path=SCRIPTDIR source=lib/plan-phase-comment-integrity-sweep-lib.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lib/plan-phase-comment-integrity-sweep-lib.sh"
+
 main() {
-    local status="all" repair=false dry_run=false
-    local -A excluded_slugs=()
+    local status="all"
+    repair=false
+    dry_run=false
+    declare -gA excluded_slugs=()
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --status) status="${2:-}" && shift 2 ;;
@@ -143,102 +150,7 @@ main() {
     [[ "$status" =~ ^(open|closed|all)$ ]] || die "--status must be open|closed|all"
 
     gitbug_available || die "git-bug not available — cannot sweep the store"
-
-    local repo
-    repo="$(git rev-parse --show-toplevel)" || die "not inside a git worktree"
-
-    # Enumeration only (id + status) — cheap, reliable (plan-bug-enumerate.sh
-    # bypasses the stale bleve `git bug ls` index). Comment BODIES are fetched
-    # per-bug below via plan_json, since the bulk snapshot can't provide them.
-    local ids_tsv
-    ids_tsv="$(/opt/homebrew/bin/bash "$ENUMERATE_SCRIPT" --kind plan --status "$status")" ||
-        die "cannot enumerate kind:plan bugs"
-    [[ -n "$ids_tsv" ]] || {
-        echo "# plan-phase-comment-integrity-sweep: no kind:plan bugs found"
-        return 0
-    }
-
-    local re='\A<!-- node: ([a-z0-9-]+) --><!-- deps: [^>]*-->[ \t\r\n]*\z'
-    local rows=""
-    local id _bug_st _labels _title bug_json bug_rows
-    while IFS=$'\t' read -r id _bug_st _labels _title; do
-        [[ -n "$id" ]] || continue
-        bug_json="$(plan_bug_json "$id")" || continue
-        # One jq pass per bug: test every non-create comment against the exact
-        # stub-header regex, emit a row for each match. \A/\z (not ^/$) so a
-        # match can only span the WHOLE message — Oniguruma's ^/$ default to
-        # per-line, which would misflag a multi-line rich comment whose first
-        # line happens to be the header.
-        bug_rows="$(printf '%s' "$bug_json" | jq -r --arg re "$re" '
-            {
-                id: .id,
-                status: .status,
-                slug: ([.labels[]? | select(startswith("slug:")) | sub("^slug:"; "")] | .[0] // ""),
-                msgs: [.comments[1:][]?.message // ""]
-            }
-            | .id as $id | .status as $st | .slug as $slug
-            | .msgs[]
-            | select(test($re))
-            | [$id, $st, $slug, match($re).captures[0].string] | @tsv
-        ' 2>/dev/null || true)"
-        [[ -n "$bug_rows" ]] && rows="${rows}${bug_rows}"$'\n'
-    done <<<"$ids_tsv"
-
-    rows="${rows%$'\n'}"
-    [[ -n "$rows" ]] || {
-        echo "# plan-phase-comment-integrity-sweep: no stub phase comments found"
-        return 0
-    }
-
-    local -A repaired_slugs=()
-    local found=0 unrepaired=0
-    local id st slug node file phase_n verdict
-    while IFS=$'\t' read -r id st slug node; do
-        [[ -n "$id" ]] || continue
-        found=$((found + 1))
-        file="$repo/plans/$slug.md"
-        verdict="NEEDS-MANUAL-REVIEW"
-        if [[ -f "$file" ]]; then
-            phase_n="$(node_to_phase_number "$file" "$node" || true)"
-            if [[ -n "$phase_n" ]] && phase_block_has_content "$file" "$phase_n"; then
-                verdict="REPAIRABLE"
-            fi
-        fi
-        printf '%s\t%s\t%s\t%s\t%s\n' "$id" "$st" "$slug" "$node" "$verdict"
-
-        # fixed_now: this row's stub is actually being cleared THIS run — only
-        # true for a REPAIRABLE verdict with --repair, no --dry-run, and the
-        # slug not on the --exclude-slug list. Detection mode (no --repair),
-        # --dry-run, and an excluded slug never clear anything, so a found stub
-        # still counts as unrepaired even when it's classified REPAIRABLE — that
-        # classification is a diagnosis, not a fix.
-        local fixed_now=false
-        if [[ -n "${excluded_slugs[$slug]:-}" ]]; then
-            if [[ "$verdict" == "REPAIRABLE" && "$repair" == true && -z "${repaired_slugs[$slug]:-}" ]]; then
-                repaired_slugs[$slug]=1
-                printf '# SKIPPING slug=%s (excluded)\n' "$slug" >&2
-            fi
-        elif [[ "$verdict" == "REPAIRABLE" && "$repair" == true ]]; then
-            if [[ "$dry_run" == true ]]; then
-                if [[ -z "${repaired_slugs[$slug]:-}" ]]; then
-                    repaired_slugs[$slug]=1
-                    printf '# WOULD-REPAIR slug=%s via: %s --file %s\n' "$slug" "$REIMPORT" "$file" >&2
-                fi
-            else
-                if [[ -z "${repaired_slugs[$slug]:-}" ]]; then
-                    repaired_slugs[$slug]=1
-                    printf '# REPAIRING slug=%s via plan-reimport.sh\n' "$slug" >&2
-                    /opt/homebrew/bin/bash "$REIMPORT" --file "$file" >&2 ||
-                        die "repair: plan-reimport.sh failed for '$file'"
-                fi
-                fixed_now=true
-            fi
-        fi
-        [[ "$fixed_now" == true ]] || unrepaired=$((unrepaired + 1))
-    done <<<"$rows"
-
-    printf '# %d stub phase comment(s) found; %d need manual review\n' "$found" "$unrepaired" >&2
-    [[ "$unrepaired" -eq 0 ]]
+    integrity_run "$status"
 }
 
 main "$@"

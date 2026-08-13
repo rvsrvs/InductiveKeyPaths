@@ -21,6 +21,8 @@ setup() {
     git -C "$FIXTURE" config user.name test
     mkdir -p "$FIXTURE/.claude/scripts/lib" "$FIXTURE/.claude/workflows"
     cp "$GEN" "$FIXTURE/.claude/scripts/build-executable-index.sh"
+    cp "$REPO_ROOT/.claude/scripts/lib/build-executable-index-lib.sh" \
+        "$FIXTURE/.claude/scripts/lib/build-executable-index-lib.sh"
     printf '{ "permissions": { "allow": [] } }\n' >"$FIXTURE/.claude/settings.json"
     ORIG_PWD="$PWD"
     cd "$FIXTURE"

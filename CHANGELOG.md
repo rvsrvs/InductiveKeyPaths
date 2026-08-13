@@ -1,5 +1,595 @@
 # Changelog
 
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 26] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Create the plan-final commit on the feature branch. The annotated release tag is not created here.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 26 entry; Evolution-series row marked complete (awaiting land).
+
+### Build
+
+- Clean build ✓ — plan-final commit only. Release kind: patch (concrete version assigned at land). No annotated tag on this branch.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 25] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Confirm the Wave-1 contract in docs: CHANGELOG complete, DEFER files unmodified vs Phase 0, no new public CLI.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 25 verification entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — touched-set `check-bash-length.sh` clean. All 14 Phase 0 DEFER scripts unmodified vs origin/master. 14 DEFER length bugs still open; READY-split bugs closed. No Swift / Vision / CLAUDE.md / skill-doc edits. `/context-review` N/A. Evolution table updated.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 24] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/check-agents-claude-sync.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/check-agents-claude-sync-lib.sh` — worktree-table and marker checks.
+
+### Changed
+
+- `.claude/scripts/check-agents-claude-sync.sh` — driver keeps extract helpers and `main`.
+- `CHANGELOG.md` — this Phase 24 entry.
+
+### Build
+
+- Clean build ✓ — `check-agents-claude-sync.bats` 8/8; `check-bash-length.sh` clean. Public CLI unchanged. Length bug `480faf72` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 23] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/skills/coding-standards/scripts/sweep-references-citations.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/skills/coding-standards/scripts/lib/sweep-references-citations-lib.sh` — rewrite loop.
+
+### Changed
+
+- `.claude/skills/coding-standards/scripts/sweep-references-citations.sh` — driver keeps map and `main`.
+- `CHANGELOG.md` — this Phase 23 entry.
+
+### Build
+
+- Clean build ✓ — `sweep-references-citations.bats` 4/4; `check-bash-length.sh` clean. Public CLI unchanged. Length bug `86200351` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 22] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/skills/wiki-maintenance/scripts/dual-target-wikilinks.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/skills/wiki-maintenance/scripts/lib/dual-target-wikilinks-lib.sh` — alias and rewrite helpers.
+
+### Changed
+
+- `.claude/skills/wiki-maintenance/scripts/dual-target-wikilinks.sh` — driver keeps CLI dispatch.
+- `CHANGELOG.md` — this Phase 22 entry.
+
+### Build
+
+- Clean build ✓ — `dual-target-wikilinks.bats` 23/23; `check-bash-length.sh` clean. Public CLI unchanged. Length bug `37deed7c` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 21] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-bug-enumerate.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/plan-bug-enumerate-lib.sh` — `_enumerate_fast` chain/blob/jq helpers.
+
+### Changed
+
+- `.claude/scripts/plan-bug-enumerate.sh` — driver keeps CLI parse and `main`.
+- `CHANGELOG.md` — this Phase 21 entry.
+
+### Build
+
+- Clean build ✓ — `plan-bug-enumerate.bats` 28/28; `check-bash-length.sh` clean. Public CLI unchanged. Length bug `3bae92f4` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 20] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-phase-comment-integrity-sweep.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/plan-phase-comment-integrity-sweep-lib.sh` — scan/repair helpers.
+
+### Changed
+
+- `.claude/scripts/plan-phase-comment-integrity-sweep.sh` — driver keeps CLI parse and `main`.
+- `CHANGELOG.md` — this Phase 20 entry.
+
+### Build
+
+- Clean build ✓ — `plan-phase-comment-integrity-sweep.bats` 9/9; `check-bash-length.sh` clean. Public CLI unchanged. Length bug `2efdd5ac` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 19] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/check-doc-links.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/check-doc-links-lib.sh` — per-file formal/bare link checks.
+
+### Changed
+
+- `.claude/scripts/check-doc-links.sh` — driver keeps helpers and `main`.
+- `CHANGELOG.md` — this Phase 19 entry.
+
+### Build
+
+- Clean build ✓ — `check-doc-links.bats` 12/12; `check-bash-length.sh` clean. Public CLI unchanged. Length bug `08413db0` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 18] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-bug-backfill-close.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/plan-bug-backfill-close-lib.sh` — `cmd_backfill` and per-id helper.
+
+### Changed
+
+- `.claude/scripts/plan-bug-backfill-close.sh` — driver keeps lock, enumerate, and close-one.
+- `CHANGELOG.md` — this Phase 18 entry.
+
+### Build
+
+- Clean build ✓ — `plan-bug-backfill-close.bats` 12/12; `check-bash-length.sh` clean. Public CLI unchanged. Length bug `d759bb2d` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 17] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/build-executable-index.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/build-executable-index-lib.sh` — `generate_index` collect/render helpers.
+
+### Changed
+
+- `.claude/scripts/build-executable-index.sh` — driver keeps decision functions and `main`.
+- `.claude/scripts/tests/build-executable-index.bats` — fixture-copies the new lib.
+- `CHANGELOG.md` — this Phase 17 entry.
+
+### Build
+
+- Clean build ✓ — `build-executable-index.bats` 12/12; `check-bash-length.sh` clean. Public CLI unchanged. Length bug `f6ed797c` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 16] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-labels.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/plan-labels-lib.sh` — validate/header/parse/postamble commands.
+
+### Changed
+
+- `.claude/scripts/plan-labels.sh` — driver keeps grammar, emit, and `main`.
+- `CHANGELOG.md` — this Phase 16 entry.
+
+### Build
+
+- Clean build ✓ — `plan-labels.bats` 46/46; `check-bash-length.sh` clean on driver and lib. Public CLI unchanged. Length bug `54c82010` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 15] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/scripts/session-subagent-audit.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 15 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`coverage-hole`). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 14] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/skills/skill-review/scripts/check-portability.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 14 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`coverage-hole`). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 13] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/skills/portable-pack/scripts/deploy.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/skills/portable-pack/scripts/lib/deploy-lib.sh` — fence, manifest, dry-run.
+- `.claude/skills/portable-pack/scripts/lib/deploy-cmd-lib.sh` — verify and copy modes.
+
+### Changed
+
+- `.claude/skills/portable-pack/scripts/deploy.sh` — driver keeps public CLI and dispatch.
+- `CHANGELOG.md` — this Phase 13 entry.
+
+### Build
+
+- Clean build ✓ — `deploy.bats` 14/14; `check-bash-length.sh` clean on driver and both libs. Public CLI unchanged. Length bug `ffef22e9` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 12] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 12 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`suite-red`). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 11] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/skills/skill-review/scripts/skill-signals.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/skills/skill-review/scripts/lib/skill-signals-lib.sh` — scriptability, list, workflow signals.
+- `.claude/skills/skill-review/scripts/lib/skill-signals-more-lib.sh` — portability, projection, test signals.
+
+### Changed
+
+- `.claude/skills/skill-review/scripts/skill-signals.sh` — driver keeps public CLI and frontmatter/body setup.
+- `.claude/skills/skill-review/tests/lib/test-utils.bash` — fixture-copies the new libs.
+- `CHANGELOG.md` — this Phase 11 entry.
+
+### Build
+
+- Clean build ✓ — `skill-signals.bats` 18/18; `check-bash-length.sh` clean on driver and both libs. Public CLI unchanged. Length bug `c1fe4b93` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 10] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-migrate.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/plan-migrate-lib.sh` — verify/import/route/work-list helpers.
+- `.claude/scripts/lib/plan-migrate-cmd-lib.sh` — `cmd_status` / `cmd_migrate`.
+
+### Changed
+
+- `.claude/scripts/plan-migrate.sh` — driver keeps public CLI, lock/labels sources, and `main`.
+- `CHANGELOG.md` — this Phase 10 entry.
+
+### Build
+
+- Clean build ✓ — `plan-migrate.bats` 12/12; `check-bash-length.sh` clean on driver and both libs. Public CLI unchanged. Length bug `e886e739` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 9] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/scripts/plan-cutover.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 9 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`coverage-hole`). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 8] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-reimport.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/plan-reimport-parse-lib.sh` — plan-md state machine and blank normalization.
+- `.claude/scripts/lib/plan-reimport-lib.sh` — slug lookup, comment read/write, projection.
+
+### Changed
+
+- `.claude/scripts/plan-reimport.sh` — driver keeps public CLI, lock source, and dispatch.
+- `CHANGELOG.md` — this Phase 8 entry.
+
+### Build
+
+- Clean build ✓ — `plan-reimport.bats` 23/23; `check-bash-length.sh` clean on driver and both libs. Public CLI unchanged. Length bug `7b9bb194` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 7] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/scripts/bench-gitbug-cs.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 7 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`coverage-hole`). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 6] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/scripts/plan-import.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 6 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`suite-red`). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 5] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/scripts/plan-tag-on-merge.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 5 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`coverage-hole`). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 4] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-project.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/plan-project-lib.sh` — graph reads, `topo_sort`, `label_value`.
+- `.claude/scripts/lib/plan-project-render-lib.sh` — `render_plan` / `render_index` / cmds.
+
+### Changed
+
+- `.claude/scripts/plan-project.sh` — driver keeps public CLI and lock/snapshot sources.
+- `CHANGELOG.md` — this Phase 4 entry.
+
+### Build
+
+- Clean build ✓ — `plan-project.bats` 28/28; `check-bash-length.sh` clean on driver and both libs. Public CLI unchanged. Length bug `5e38dcb0` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 3] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-bug.sh` into sibling `lib/` helpers.
+
+### Added
+
+- `.claude/scripts/lib/plan-bug-lib.sh` — new/phase-add/phase-status/land/finish-land helpers.
+- `.claude/scripts/lib/plan-bug-import-lib.sh` — import path helpers (`cmd_import` split to stay ≤50).
+
+### Changed
+
+- `.claude/scripts/plan-bug.sh` — driver keeps public CLI, lock/snapshot sources, and `main` dispatch.
+- `CHANGELOG.md` — this Phase 3 entry.
+
+### Build
+
+- Clean build ✓ — `plan-bug.bats` 23/23; `check-bash-length.sh` clean on driver and both libs. Public CLI unchanged. Length bug `b43caaaa` closed after green split.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 2] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/skills/plan-archive/scripts/plan-index.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 2 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`suite-bug`: open bug `465b197`, `plan-index.bats` fails to parse). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 1] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Split `.claude/scripts/session-context-growth.sh` or skip if Phase 0 classified it DEFER.
+
+### Changed
+
+- `CHANGELOG.md` — Phase 1 skip recorded.
+
+### Build
+
+- Clean build ✓ — DEFER skip (`coverage-hole`: usage-line `--threshold` and `--project` do not appear in `session-context-growth.bats`). Driver untouched; length bug left open.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 0] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-1 (Bash Length Backlog Wave 1).
+**Phase goal:** Produce a committed READY/DEFER inventory for all 29 bash-length bugs without splitting any script.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 0 inventory; Evolution-series overall-progress table row added; removed a duplicated copy of the 2026-08-12 size-limit and 2026-08-11 keyed-hop entries (MD024).
+
+### Build
+
+- Clean build ✓ — housekeeping inventory only; no offender script modified; no annotated release tag created.
+
+### Phase 0 inventory (live 2026-08-13 audit)
+
+READY bar: dedicated basename-matched suite + suite exits 0 + every usage-line public flag/subcommand appears in that suite + suite is not itself bug-filed.
+
+Reason tokens: `ready` / `no-suite` / `suite-red` / `coverage-hole` / `suite-bug` / `is-a-test-runner`.
+
+| Path | Lines | Worst function | Suite | `@test` | Class | Reason |
+|---|---:|---|---|---:|---|---|
+| `.claude/scripts/session-context-growth.sh` | 1366 | `_subagent_summary` 216 | `.claude/scripts/tests/session-context-growth.bats` | 22 | DEFER | coverage-hole |
+| `.claude/skills/plan-archive/scripts/plan-index.sh` | 786 | `do_merge_resolve` 116 | `.claude/skills/plan-archive/tests/plan-index.bats` | 53 | DEFER | suite-bug |
+| `.claude/scripts/plan-bug.sh` | 726 | `cmd_import` 137 | `.claude/scripts/tests/plan-bug.bats` | 23 | READY | ready |
+| `.claude/scripts/plan-project.sh` | 684 | `render_plan` 87 | `.claude/scripts/tests/plan-project.bats` | 28 | READY | ready |
+| `.claude/scripts/plan-tag-on-merge.sh` | 620 | `wiki_archive_plan` 67 | `.claude/scripts/tests/plan-tag-on-merge.bats` | 13 | DEFER | coverage-hole |
+| `.claude/scripts/plan-import.sh` | 584 | `import_one` 124 | `.claude/scripts/tests/plan-import.bats` | 35 | DEFER | suite-red |
+| `.claude/workflows/tests/run-tests.sh` | 513 | — | NONE | 0 | DEFER | is-a-test-runner |
+| `.claude/skills/session-audit/scripts/session-interrupt-audit.sh` | 417 | — | NONE | 0 | DEFER | no-suite |
+| `.claude/scripts/bench-gitbug-cs.sh` | 409 | — | `.claude/scripts/tests/bench-gitbug-cs.bats` | 3 | DEFER | coverage-hole |
+| `.claude/scripts/plan-reimport.sh` | 409 | — | `.claude/scripts/tests/plan-reimport.bats` | 23 | READY | ready |
+| `.claude/skills/skill-optimize/scripts/score.sh` | 407 | — | NONE | 0 | DEFER | no-suite |
+| `.claude/scripts/plan-cutover.sh` | 392 | `cmd_chunked` 58 | `.claude/scripts/tests/plan-cutover.bats` | 15 | DEFER | coverage-hole |
+| `.claude/skills/project-create/scripts/integration-test.sh` | 384 | `t_macro` 68 | NONE | 0 | DEFER | is-a-test-runner |
+| `.claude/scripts/plan-migrate.sh` | 379 | `cmd_migrate` 64 | `.claude/scripts/tests/plan-migrate.bats` | 12 | READY | ready |
+| `.claude/skills/skill-review/scripts/skill-signals.sh` | 379 | — | `.claude/skills/skill-review/tests/skill-signals.bats` | 18 | READY | ready |
+| `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` | 378 | — | `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats` | 23 | DEFER | suite-red |
+| `.claude/skills/portable-pack/scripts/deploy.sh` | 339 | — | `.claude/skills/portable-pack/tests/deploy.bats` | 14 | READY | ready |
+| `.claude/skills/skill-review/scripts/check-portability.sh` | 324 | — | `.claude/skills/skill-review/tests/check-portability.bats` | 9 | DEFER | coverage-hole |
+| `.claude/scripts/session-subagent-audit.sh` | 319 | — | `.claude/scripts/tests/session-subagent-audit.bats` | 17 | DEFER | coverage-hole |
+| `.claude/scripts/plan-labels.sh` | 304 | — | `.claude/scripts/tests/plan-labels.bats` | 46 | READY | ready |
+| `.claude/scripts/build-executable-index.sh` | 302 | `generate_index` 84 | `.claude/scripts/tests/build-executable-index.bats` | 12 | READY | ready |
+| `.claude/scripts/plan-bug-backfill-close.sh` | 256 | `cmd_backfill` 52 | `.claude/scripts/tests/plan-bug-backfill-close.bats` | 12 | READY | ready |
+| `.claude/scripts/check-doc-links.sh` | 245 | `main` 87 | `.claude/scripts/tests/check-doc-links.bats` | 12 | READY | ready |
+| `.claude/scripts/plan-phase-comment-integrity-sweep.sh` | 244 | `main` 115 | `.claude/scripts/tests/plan-phase-comment-integrity-sweep.bats` | 9 | READY | ready |
+| `.claude/scripts/plan-bug-enumerate.sh` | 232 | `_enumerate_fast` 137 | `.claude/scripts/tests/plan-bug-enumerate.bats` | 28 | READY | ready |
+| `.claude/skills/wiki-maintenance/scripts/dual-target-wikilinks.sh` | 215 | `add_alias_to_file` 76 | `.claude/skills/wiki-maintenance/tests/dual-target-wikilinks.bats` | 23 | READY | ready |
+| `.claude/skills/coding-standards/scripts/sweep-references-citations.sh` | 151 | `main` 56 | `.claude/skills/coding-standards/tests/sweep-references-citations.bats` | 4 | READY | ready |
+| `.claude/scripts/check-agents-claude-sync.sh` | 138 | `main` 65 | `.claude/scripts/tests/check-agents-claude-sync.bats` | 8 | READY | ready |
+| `.claude/skills/wiki-maintenance/scripts/wiki-forest-sync.sh` | 128 | `generate_stubs` 51 | NONE | 0 | DEFER | no-suite |
+
+Notes:
+
+- 15 READY / 14 DEFER. Function-only offenders with no file-length hit still count (worst function listed; `—` means no function over 50).
+- `session-interrupt-audit.sh` has `.claude/skills/session-audit/tests/test-session-interrupt-audit.bats` (not basename-matched) → `no-suite`.
+- `plan-index.bats` is open bug `465b197` (unparsable) → `suite-bug`.
+- `plan-import.bats` fails tests 32–33 (duplicated `## Phase` heading) → `suite-red`.
+- `plan-final-tag.bats` fails to parse (`syntax error` at line 347) → `suite-red`.
+- Coverage holes are usage-line flags/subcommands absent from the dedicated suite (`session-context-growth`: `--threshold` `--project`; `plan-tag-on-merge`: `--current` `--no-plan` `--release`; `bench-gitbug-cs`: `--iters` `--multi` `--trace-file`; `plan-cutover`: `--status`; `check-portability`: `--list-portable`; `session-subagent-audit`: `--sidechains` `--top` `--transcript` `--verbose`).
+- No offender script was modified. Optional plan-projection mirror was skipped (CHANGELOG is the inventory source of truth).
+
+---
+
 ## [Plan 2026-08-12-bash-and-swift-size-limit-enforcement — Phase 8] — 2026-08-12
 
 ### Context
@@ -10828,6 +11418,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-11-skill-test-coverage` | assigned at land (patch) | Skill Test Coverage: Enforcement + Creation Guidance | Complete (Phases 0–9 done; land-prep run, PR pending) |
 | Plan `2026-08-11-keyed-hop-identity-metatype-factories` | assigned at land (patch) | Keyed Hop Identity and Metatype Factories | Complete (Phases 0–6 done; awaiting land) |
 | Plan `2026-08-12-bash-and-swift-size-limit-enforcement` | assigned at land (patch) | Bash and Swift size-limit enforcement | Complete (Phases 0–8 done; awaiting land) |
+| Plan `2026-08-13-bash-length-backlog-wave-1` | assigned at land (patch) | Bash Length Backlog Wave 1 | Complete (Phases 0–26 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

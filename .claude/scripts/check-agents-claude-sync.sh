@@ -32,6 +32,11 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source-path=SCRIPTDIR source=lib/check-agents-claude-sync-lib.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lib/check-agents-claude-sync-lib.sh"
+
 repo_root() {
     git rev-parse --show-toplevel
 }
@@ -92,40 +97,8 @@ main() {
     done
 
     local diverged=0
-
-    # 1. Worktree -> branch table.
-    local claude_rows agents_rows
-    claude_rows="$(extract_worktree_rows "$claude")"
-    agents_rows="$(extract_worktree_rows "$agents")"
-    if [ -z "$claude_rows" ]; then
-        echo "check-agents-claude-sync: no worktree->branch table found in $claude" >&2
-        diverged=1
-    elif [ "$claude_rows" != "$agents_rows" ]; then
-        echo "DRIFT: worktree->branch table differs between CLAUDE.md and AGENTS.md" >&2
-        echo "--- CLAUDE.md rows ---" >&2
-        printf '%s\n' "$claude_rows" >&2
-        echo "--- AGENTS.md rows ---" >&2
-        printf '%s\n' "$agents_rows" >&2
-        diverged=1
-    fi
-
-    # 2. Hard-constraint markers — each must be present in both files.
-    local marker in_claude in_agents
-    while IFS= read -r marker; do
-        [ -n "$marker" ] || continue
-        in_claude=0
-        in_agents=0
-        grep -qE "$marker" "$claude" && in_claude=1
-        grep -qE "$marker" "$agents" && in_agents=1
-        if [ "$in_claude" -ne "$in_agents" ]; then
-            echo "DRIFT: constraint marker present in only one file: /$marker/" >&2
-            echo "  CLAUDE.md: $in_claude  AGENTS.md: $in_agents" >&2
-            diverged=1
-        elif [ "$in_claude" -eq 0 ]; then
-            echo "DRIFT: constraint marker missing from BOTH files: /$marker/" >&2
-            diverged=1
-        fi
-    done < <(constraint_markers)
+    check_worktree_table "$claude" "$agents" || diverged=1
+    check_constraint_markers "$claude" "$agents" || diverged=1
 
     if [ "$diverged" -ne 0 ]; then
         echo "check-agents-claude-sync: AGENTS.md and CLAUDE.md have drifted" >&2

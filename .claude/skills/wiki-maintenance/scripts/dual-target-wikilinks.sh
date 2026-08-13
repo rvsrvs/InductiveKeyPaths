@@ -6,6 +6,11 @@ set -euo pipefail
 
 NAMESPACES=(Optics TypeTheory Content People Learning Reference Tooling Development)
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source-path=SCRIPTDIR source=lib/dual-target-wikilinks-lib.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lib/dual-target-wikilinks-lib.sh"
+
 if [[ -z "${1:-}" ]]; then
     printf 'usage: dual-target-wikilinks.sh {ensure-aliases|to-github|to-obsidian|label-home} [vault_root]\n' >&2
     exit 1
@@ -14,84 +19,7 @@ MODE="$1"
 VAULT="${2:-.}"
 VAULT="$(cd "$VAULT" && pwd)"
 
-# add_alias_to_file <fpath> <slug>
-# Returns 0 if file was modified, 1 if unchanged (slug already present or no frontmatter).
-add_alias_to_file() {
-    local fpath="$1"
-    local slug="$2"
-
-    local first_line
-    IFS= read -r first_line < "$fpath" 2>/dev/null || return 1
-    [[ "$first_line" == "---" ]] || return 1
-
-    # Quick exit if slug already present anywhere in file
-    grep -qF "$slug" "$fpath" 2>/dev/null && return 1
-
-    local -a lines=()
-    while IFS= read -r line || [[ -n "$line" ]]; do
-        lines+=("$line")
-    done < "$fpath"
-
-    local n=${#lines[@]}
-    local -a output=()
-    local in_fm=0 fm_done=0 found_aliases=0
-    local i
-
-    for (( i=0; i<n; i++ )); do
-        local line="${lines[$i]}"
-
-        if [[ $i -eq 0 && "$line" == "---" ]]; then
-            in_fm=1
-            output+=("$line")
-            continue
-        fi
-
-        if [[ $in_fm -eq 1 && $fm_done -eq 0 && "$line" == "---" ]]; then
-            if [[ $found_aliases -eq 0 ]]; then
-                output+=("aliases: [$slug]")
-            fi
-            fm_done=1
-            in_fm=0
-            output+=("$line")
-            continue
-        fi
-
-        if [[ $in_fm -eq 1 && $fm_done -eq 0 && "$line" == aliases:* && $found_aliases -eq 0 ]]; then
-            # Slug already in this line — no change needed
-            if [[ "$line" == *"$slug"* ]]; then
-                output+=("$line")
-                found_aliases=1
-                continue
-            fi
-            # Parse the bracket list content: aliases: [foo, bar]  or  aliases: []  or  aliases:
-            local rest="${line#aliases:}"
-            rest="${rest#"${rest%%[![:space:]]*}"}"  # ltrim
-            # Strip surrounding brackets if present
-            if [[ "$rest" == \[*\] ]]; then
-                rest="${rest#[}"
-                rest="${rest%]}"
-            fi
-            # Trim whitespace from rest
-            local trimmed_rest="${rest#"${rest%%[![:space:]]*}"}"
-            trimmed_rest="${trimmed_rest%"${trimmed_rest##*[![:space:]]}"}"
-            if [[ -z "$trimmed_rest" ]]; then
-                output+=("aliases: [$slug]")
-            else
-                output+=("aliases: [$rest, $slug]")
-            fi
-            found_aliases=1
-            continue
-        fi
-
-        output+=("$line")
-    done
-
-    local tmp
-    tmp=$(mktemp)
-    printf '%s\n' "${output[@]}" > "$tmp"
-    mv "$tmp" "$fpath"
-    return 0
-}
+# add_alias_to_file / process_file live in lib/dual-target-wikilinks-lib.sh
 
 cmd_ensure_aliases() {
     local updated=0
@@ -128,67 +56,6 @@ cmd_ensure_aliases() {
         -name '*.md' -type f -print0 2>/dev/null | sort -z)
 
     printf 'aliases updated on %d nested pages\n' "$updated"
-}
-
-# process_file <fpath> <mode>
-# mode: "github" or "obsidian"
-# Rewrites wikilinks in-place; prints a status line.
-process_file() {
-    local fpath="$1"
-    local mode="$2"
-    [[ -f "$fpath" ]] || return 0
-
-    local tmp changed=0
-    tmp=$(mktemp)
-
-    while IFS= read -r line || [[ -n "$line" ]]; do
-        local new_line="$line"
-        # Compute trimmed (leading whitespace stripped) for table detection
-        local trimmed="${new_line#"${new_line%%[![:space:]]*}"}"
-        local in_table=0
-        [[ "$trimmed" == \|* ]] && in_table=1
-
-        local ns
-        for ns in "${NAMESPACES[@]}"; do
-            if [[ "$mode" == "github" ]]; then
-                if [[ $in_table -eq 1 ]]; then
-                    # [[NS/Page|label]] → [label](NS-Page)
-                    new_line=$(printf '%s' "$new_line" | sed -E "s/\[\[${ns}\/([^]|#]+)[|]([^]]+)\]\]/[\2](${ns}-\1)/g")
-                    # [[NS/Page]] → [NS-Page](NS-Page)
-                    new_line=$(printf '%s' "$new_line" | sed -E "s/\[\[${ns}\/([^]|#]+)\]\]/[${ns}-\1](${ns}-\1)/g")
-                else
-                    # [[NS/Page|label]] → [[NS-Page|label]]
-                    new_line=$(printf '%s' "$new_line" | sed -E "s/\[\[${ns}\/([^]|#]+)[|]([^]]+)\]\]/[[${ns}-\1|\2]]/g")
-                    # [[NS/Page]] → [[NS-Page]]
-                    new_line=$(printf '%s' "$new_line" | sed -E "s/\[\[${ns}\/([^]|#]+)\]\]/[[${ns}-\1]]/g")
-                fi
-            else
-                # obsidian
-                if [[ $in_table -eq 1 ]]; then
-                    # [[NS-Page|label]] → [label](NS/Page)
-                    new_line=$(printf '%s' "$new_line" | sed -E "s/\[\[${ns}-([^]|#]+)[|]([^]]+)\]\]/[\2](${ns}\/\1)/g")
-                    # [[NS-Page]] → [NS-Page](NS/Page)
-                    new_line=$(printf '%s' "$new_line" | sed -E "s/\[\[${ns}-([^]|#]+)\]\]/[${ns}-\1](${ns}\/\1)/g")
-                else
-                    # [[NS-Page|label]] → [[NS/Page|label]]
-                    new_line=$(printf '%s' "$new_line" | sed -E "s/\[\[${ns}-([^]|#]+)[|]([^]]+)\]\]/[[${ns}\/\1|\2]]/g")
-                    # [[NS-Page]] → [[NS/Page]]
-                    new_line=$(printf '%s' "$new_line" | sed -E "s/\[\[${ns}-([^]|#]+)\]\]/[[${ns}\/\1]]/g")
-                fi
-            fi
-        done
-
-        [[ "$new_line" != "$line" ]] && changed=1
-        printf '%s\n' "$new_line"
-    done < "$fpath" > "$tmp"
-
-    if [[ $changed -eq 1 ]]; then
-        mv "$tmp" "$fpath"
-        printf '%s: rewrote → %s\n' "$(basename "$fpath")" "$mode"
-    else
-        rm "$tmp"
-        printf '%s: already %s\n' "$(basename "$fpath")" "$mode"
-    fi
 }
 
 case "$MODE" in

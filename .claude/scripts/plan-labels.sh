@@ -77,7 +77,8 @@
 set -euo pipefail
 
 # Locate the scripts directory so plan-import.sh can be sourced.
-_PLAN_LABELS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_PLAN_LABELS_DIR="$SCRIPT_DIR"
 
 # --- grammar fragments ------------------------------------------------------
 # Sourceable: plan-cutover.sh / plan-migrate.sh `source` this file for
@@ -108,6 +109,10 @@ die() {
     echo "Error: $1" >&2
     exit 1
 }
+
+# shellcheck source-path=SCRIPTDIR source=lib/plan-labels-lib.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lib/plan-labels-lib.sh"
 
 # state_ok <state> — 0 if <state> is one of the reserved phase states.
 state_ok() {
@@ -157,100 +162,6 @@ cmd_emit() {
             die "unknown emit kind '$kind' (expected: kind|type|slug|release|landed|priority|phase)"
             ;;
     esac
-}
-
-# --- validate-label ---------------------------------------------------------
-# Exit 0 iff the single argument is a well-formed reserved label.
-cmd_validate_label() {
-    local label="${1:-}"
-    [[ -n "$label" ]] || return 1
-    case "$label" in
-        kind:*) [[ "${label#kind:}" =~ ^(plan|bug)$ ]] ;;
-        type:*) [[ "${label#type:}" =~ ^(swift-macro|tooling)$ ]] ;;
-        slug:*) [[ "${label#slug:}" =~ $DATE_SLUG_RE ]] ;;
-        release:*) [[ "${label#release:}" =~ ^(major|minor|patch)$ ]] ;;
-        landed:*) [[ "${label#landed:}" =~ $SEMVER_RE ]] ;;
-        priority:*) [[ "${label#priority:}" =~ ^(high|med|low)$ ]] ;;
-        phase/*)
-            # phase/<slug>:<state>
-            local rest="${label#phase/}"
-            local slug="${rest%%:*}" state="${rest#*:}"
-            [[ "$rest" == *:* ]] || return 1
-            [[ "$slug" =~ $PHASE_SLUG_RE ]] || return 1
-            state_ok "$state"
-            ;;
-        *) return 1 ;;
-    esac
-}
-
-# --- header -----------------------------------------------------------------
-# Print the canonical write-once header for a node slug and optional deps.
-cmd_header() {
-    local slug="${1:-}" deps="${2:-}"
-    [[ "$slug" =~ $PHASE_SLUG_RE ]] || die "node slug must be a kebab token, got '$slug'"
-    if [[ -n "$deps" ]]; then
-        local d
-        while IFS= read -r d; do
-            [[ "$d" =~ $PHASE_SLUG_RE ]] || die "dep '$d' must be a kebab token"
-        done < <(printf '%s\n' "$deps" | tr ',' '\n')
-    fi
-    printf '<!-- node: %s --><!-- deps: %s -->\n' "$slug" "$deps"
-}
-
-# _read_body <arg> — echo the argument's file contents if it names a readable
-# file, else echo the argument literally. Lets every body command take either.
-_read_body() {
-    if [[ -f "$1" ]]; then
-        cat "$1"
-    else
-        printf '%s' "$1"
-    fi
-}
-
-# _first_line <body> — the first physical line, with any trailing CR stripped.
-_first_line() {
-    local first
-    first="$(printf '%s\n' "$1" | head -n1)"
-    printf '%s' "${first%$'\r'}"
-}
-
-# --- parse-header -----------------------------------------------------------
-cmd_parse_header() {
-    local field="${1:-}" arg="${2:-}"
-    [[ "$field" =~ ^--(node|deps)$ ]] || die "parse-header expects --node or --deps, got '$field'"
-    local body first
-    body="$(_read_body "$arg")"
-    first="$(_first_line "$body")"
-    [[ "$first" =~ $HEADER_RE ]] || die "comment does not open with a well-formed node header"
-    if [[ "$field" == "--node" ]]; then
-        printf '%s\n' "${BASH_REMATCH[1]}"
-    else
-        printf '%s\n' "${BASH_REMATCH[3]}"
-    fi
-}
-
-# --- validate-comment -------------------------------------------------------
-# Exit 0 iff the body opens with a well-formed header line.
-cmd_validate_comment() {
-    local arg="${1:-}" body first
-    body="$(_read_body "$arg")"
-    first="$(_first_line "$body")"
-    [[ "$first" =~ $HEADER_RE ]]
-}
-
-# --- postamble-header --------------------------------------------------------
-# Print the canonical marker line that opens a postamble comment.
-cmd_postamble_header() {
-    printf '%s\n' "$POSTAMBLE_HEADER"
-}
-
-# --- is-postamble -------------------------------------------------------------
-# Exit 0 iff the body's first line is exactly the postamble marker.
-cmd_is_postamble() {
-    local arg="${1:-}" body first
-    body="$(_read_body "$arg")"
-    first="$(_first_line "$body")"
-    [[ "$first" == "$POSTAMBLE_HEADER" ]]
 }
 
 # --- parse-plan-phases ------------------------------------------------------

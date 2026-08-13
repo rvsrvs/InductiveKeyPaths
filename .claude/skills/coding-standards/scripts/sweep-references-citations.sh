@@ -25,6 +25,11 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source-path=SCRIPTDIR source=lib/sweep-references-citations-lib.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lib/sweep-references-citations-lib.sh"
+
 repo_root() {
     git rev-parse --show-toplevel
 }
@@ -123,29 +128,7 @@ main() {
         return 0
     fi
 
-    local changed=0
-    for f in "${files[@]}"; do
-        # Detect a change without disturbing the file's exact byte/newline layout:
-        # sed to stdout and diff against the file. sed only rewrites the path token
-        # on matching lines, so untouched lines (and trailing-newline state) are byte
-        # identical.
-        if ! sed -E "$sed_prog" "$f" | cmp -s - "$f"; then
-            changed=$((changed + 1))
-            if [ "$dry_run" -eq 1 ]; then
-                echo "would rewrite: $f"
-            else
-                local tmp
-                tmp="$(mktemp)"
-                sed -E "$sed_prog" "$f" >"$tmp"
-                # Truncate-in-place (keeps the file's inode and permissions).
-                cat "$tmp" >"$f"
-                rm -f "$tmp"
-                echo "rewrote: $f"
-            fi
-        fi
-    done
-
-    echo "sweep: $changed file(s) $([ "$dry_run" -eq 1 ] && echo 'would change' || echo 'changed')"
+    sweep_rewrite_files "$dry_run" "$sed_prog" "${files[@]}"
 }
 
 main "$@"
