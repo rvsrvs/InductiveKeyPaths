@@ -35,8 +35,10 @@ This plan ships:
   with concrete `Leaf<Root, Value>` (1-hop only; `Root` / `Value` come from the argument).
 - Same-land deletion of existential `#inductive` / `#inductiveWritable` (both modules).
 - Expansion-time identity cut-elim, then hop-count.
-- Zero `any InductiveKeyPath*` / `any InductiveWritable*` / `any InductiveCasePath*` in
-  `Sources/` and `Tests/`.
+- Zero **heap-boxed** `InductiveKeyPath*` / `InductiveWritable*` / `InductiveCasePath*`
+  existentials in `Sources/` and `Tests/`. The `any …` grep is the mechanical proxy
+  (this GADT does not fit Swift’s inline existential buffer). `some Element` and
+  generic `Other:` parameters stay legal — they are not boxes.
 
 No public expression `#inductiveBranch`. Revert the Phase 1 expression spike declaration
 when the declaration former lands. Expression-position multi-hop stays on factories.
@@ -93,10 +95,10 @@ when the declaration former lands. Expression-position multi-hop stays on factor
 |---|---|---|
 | Declaration macro cannot emit a binding whose type is a concrete `Branch` | Low | Phase 1 spike. Red on kill rows → **stop**; do not migrate examples onto a `()` / `any` binding |
 | Function-local `#inductiveLet` is illegal (file / type body only) | Med | Not a kill. Record the legal scopes. Type-member / file-level bindings still ship; function examples use a private enum or file-level `let` |
-| Hidden `any` in generated helpers, snapshots, or test utilities | Med | Phase 4 repo grep is the gate. Recover by rewriting the helper, never by weakening the grep |
+| Hidden boxed `any` in generated helpers, snapshots, or test utilities | Med | Phase 4 repo grep is the gate. Recover by rewriting the helper, never by weakening the grep |
 | Snapshot flood when names and declared types change | Med | Re-record only via the documented MacroTesting path (`coding-standards` snapshot rules) |
 | Hop-counting CasePath before `Cases` drain treats every 1-hop as 2-hop | Med | Drain uppercase prefix **before** cut-elim and hop-count. Fixture: `#inductiveCaseLeaf(\Root1.Cases.direct)` is legal |
-| Treating unresolved CasePath hop tokens (`LeftHop`) as a KeyPath failure | Med | Classify separately. Unresolved hop token is **not** a declaration-macro kill (D10) |
+| Treating unresolved CasePath hop tokens (`LeftHop`) as a KeyPath failure | Med | Classify separately. Unresolved hop token is **not** a declaration-macro kill (D4) |
 
 ---
 
@@ -127,11 +129,11 @@ when the declaration former lands. Expression-position multi-hop stays on factor
 | D2 | Hard-delete old names in the same land | A CasePath-only leftover `#inductive` is the same foot-gun | (a) deprecation shim returning `any`; (b) delete KeyPath first; (c) delete both names in one land | (c) |
 | D3 | Expansion-time identity cut-elim, then hop-count | The expander does **not** cut-elim today | (a) hop-count raw components; (b) drop `self`, restore one `self` if empty, then count | (b) |
 | D4 | CasePath is Leaf-only this plan | Multi-hop CasePath needs hop tokens the expander cannot invent | (a) `#inductiveCaseBranch`; (b) Leaf only | (b) |
-| D5 | Zero `any` in `Sources/` and `Tests/` | User scope: remove `any InductiveKeyPath*` uses | (a) constructors only; (b) public API; (c) whole `Sources/` + `Tests/` | (c) |
+| D5 | Zero **boxed** existentials in `Sources/` and `Tests/` | Hard goal: no shared-heap outline box. Stack `any` would suffice; this GADT does not fit the inline buffer | (a) constructors only; (b) public API; (c) whole `Sources/` + `Tests/`; grep `any Inductive*` as proxy | (c) + proxy |
 | D6 | Expression `#inductiveBranch` inference is a hard stop — **fired** | Unannotated `Next` / `Tail` do not infer from `KeyPath<Root, Value>` | (a) fold spike into Phase 2; (b) spike first | (b) fired 2026-08-13: `Tail` uninferred; IIFE OK when annotated |
 | D11 | Multi-hop former is a declaration macro | Expression `Branch` cannot infer `Next` / `Tail`; the factory IIFE can | (a) keep annotated-only expression `Branch`; (b) declaration emits `let name = leaf/branch(…)` | (b) |
 | D12 | One `#inductiveLet` for every hop-count | A declaration macro has no expression result type, so hop-count split is unnecessary | (a) `#inductiveLeafLet` / `#inductiveBranchLet`; (b) one former | (b) |
-| D13 | Binding name is a `StaticString` argument | The expander must introduce an identifier (`names: arbitrary`) | (a) `#inductiveLet("p", \…)`; (b) attached peer on `let p = \…` | (a) — peer cannot rewrite the original binding. Optional `static:` / access match Vision `#keypath` |
+| D13 | Binding name is `InductiveBindingName`; `storage:` / `access:` are vocabularies | 4.1.2: no `StaticString` / `Bool` macro parameters | (a) `#inductiveLet("p", \…)` via `ExpressibleByStringLiteral`; (b) attached peer on `let p = \…` | (a) — peer cannot rewrite the original binding |
 | D14 | Keep 1-hop **expression** `#inductiveLeaf` (and writable / CasePath twins) | `Leaf<Root, Value>` infers from the argument; expression position stays useful | (a) declaration only; (b) Leaf expression + declaration for any hop-count | (b) |
 | D15 | Expression-position `Branch` stays factories | A declaration macro cannot appear as an argument | (a) invent an expression wrapper; (b) two-step: bind, then pass the name | (b) |
 
@@ -150,14 +152,18 @@ public macro inductiveLeaf<Root, Value>(
 
 @freestanding(declaration, names: arbitrary)
 public macro inductiveLet<Root, Value>(
-    _ name: StaticString,
-    _ keyPath: KeyPath<Root, Value>
+    _ name: InductiveBindingName,
+    _ keyPath: KeyPath<Root, Value>,
+    storage: InductiveBindingStorage = .instance,
+    access: InductiveBindingAccess = .internal
 ) = #externalMacro(module: "OpticsMacros", type: "InductiveLetMacro")
 
 @freestanding(declaration, names: arbitrary)
 public macro inductiveWritableLet<Root, Value>(
-    _ name: StaticString,
-    _ keyPath: WritableKeyPath<Root, Value>
+    _ name: InductiveBindingName,
+    _ keyPath: WritableKeyPath<Root, Value>,
+    storage: InductiveBindingStorage = .instance,
+    access: InductiveBindingAccess = .internal
 ) = #externalMacro(module: "OpticsMacros", type: "InductiveWritableLetMacro")
 
 @freestanding(expression)
@@ -205,11 +211,19 @@ A 2+-hop CasePath literal on `#inductiveCaseLeaf` is a diagnostic pointing at `@
 `*Path.value` or a manual `InductiveCasePath.Branch`. That is **unresolved hop token**,
 not a KeyPath declaration-macro kill.
 
-### D5 — Zero existential uses
+### D5 — Zero boxed existentials
+
+The hard goal is **no shared-heap outline box**. A stack-resident existential would
+suffice; Swift’s `any` container only inlines ~3 words, and `Leaf` / `Branch` do not
+fit, so a stored `any InductiveKeyPathElement<…>` **is** a heap box (Embedded forbids
+that class existential). There is no shipping “stack `any`” for this GADT.
 
 Phase 4 greps `Sources/` and `Tests/` for `any InductiveKeyPath`,
 `any InductiveKeyPathElement`, `any InductiveWritable`, and `any InductiveCasePath`.
-A hit is a failed phase, not a Should-fix. Vision / DocC wait for Phase 5.
+A hit is a failed phase, not a Should-fix — the grep is the **proxy** for the box,
+not a ban on the word `any` in comments. `some Element`, generic
+`isEqual<Other: …>(to:)`, and `withBorrowedWitness` stay legal (they are not boxes).
+Vision / DocC wait for Phase 5.
 
 ### D6 — Expression Branch spike fired
 
@@ -229,7 +243,12 @@ Do not revive that expression declaration.
 
 ```swift
 let p = {
-    // same hop IIFE as today's #inductive
+    struct _H0: DependentHop, @unchecked Sendable {
+        nonisolated(unsafe) static let value: KeyPath<Blog, _> = \Blog.owner
+    }
+    struct _H1: DependentHop, @unchecked Sendable {
+        nonisolated(unsafe) static let value: KeyPath<_H0.Value, _> = \_H0.Value.displayName
+    }
     return InductiveKeyPath.branch(_H0.self, tail: InductiveKeyPath.leaf(_H1.self))
 }()
 ```
@@ -248,13 +267,35 @@ expression 1-hop former and diagnoses 2+ hops toward `#inductiveLet`.
 
 ### D13 — Name argument
 
+`InductiveBindingName` is `ExpressibleByStringLiteral` so call sites stay `"authorName"`.
+`storage:` and `access:` are user-defined vocabularies (coding-standards 4.1.2 — not
+`Bool` / `StaticString` on the macro).
+
 ```swift
+public struct InductiveBindingName: ExpressibleByStringLiteral, Sendable {
+    public let rawValue: StaticString
+    public init(stringLiteral value: StaticString) { rawValue = value }
+}
+
+public enum InductiveBindingStorage: Sendable {
+    case instance
+    case type
+}
+
+public enum InductiveBindingAccess: Sendable {
+    case `internal`
+    case `package`
+    case `public`
+}
+
 #inductiveLet("authorName", \Blog.owner.displayName)
-#inductiveLet("authorName", \Blog.owner.displayName, static: true)
+#inductiveLet("authorName", \Blog.owner.displayName, storage: .type)
+#inductiveLet("authorName", \Blog.owner.displayName, access: .public, storage: .type)
 ```
 
-`names: arbitrary`. Validate the string as a Swift identifier; diagnose otherwise.
-v1 emits `let` only (optional `static` / access). `var` is out of scope.
+`names: arbitrary`. Validate `rawValue` as a Swift identifier; diagnose otherwise.
+v1 emits `let` only (`.type` means `static let`). `var` is out of scope. Types live
+in `Sources/InductiveKeyPath/` next to the macro declarations.
 
 ### D14 — Keep expression Leaf
 
@@ -302,7 +343,7 @@ were already tried and failed. Do not re-propose them. Do not re-propose express
 | Declaration `#inductiveLet` binds a concrete `Branch` | 1 | File-local `Blog` / `Author` + `readAuthorField` | `InductiveLetInferenceTests` |
 | Formers exist; cut-elim; hop-count | 2 | Declare + expand | snapshots + diagnostics |
 | Old names gone; call sites rewritten | 3 | Delete macros; rewrite `#inductive(` / `#inductiveWritable(` | compile + snapshots |
-| Zero `any` in `Sources/` + `Tests/` | 4 | Sweep + grep gate | `ZeroAnyInductiveExistentialTests` or script |
+| Zero boxed existentials in `Sources/` + `Tests/` | 4 | Sweep + `any Inductive*` grep proxy | `ZeroAnyInductiveExistentialTests` or script |
 | Docs / skills / CHANGELOG | 5 | Vision, DocC, skill prose, close `176e874` | `/context-review` |
 | Land-ready commit | 6 | Commit & Tag | no feature-branch tag |
 
@@ -328,13 +369,29 @@ were already tried and failed. Do not re-propose them. Do not re-propose express
 
 ### Goal
 
-Superseded. The inference spike is Phase 1. This node is not implemented.
+Confirm the predecessor is landed and record that expression `#inductiveBranch` is
+dead (D6) before Phase 1 spikes `#inductiveLet`.
+
+### Prerequisites
+
+Prior plan `2026-08-11-keyed-hop-identity-metatype-factories` landed (`0.4.26`).
+
+### Steps
+
+1. Confirm `0.4.26` is on `origin/master` and this worktree is rebased onto it.
+2. Record the D6 kill: `5a3bece` (Judge RED) and `59319c4` (expression spike) —
+   unannotated `Tail` does not infer; do not revive that declaration.
+3. Leave leftover spike sources (`#inductiveBranch` in `Macros.swift`,
+   `InductiveBranchInferenceTests`) for Phase 1 to replace. No other housekeeping
+   files.
 
 > Judge: exempt — housekeeping phase has no testable unit.
 
 ### Checklist
 
-- [x] No work on this node (spike lives in Phase 1)
+- [x] Predecessor `0.4.26` is the baseline
+- [x] D6 expression-Branch kill recorded (`5a3bece`, `59319c4`)
+- [x] Spike leftover deferred to Phase 1 (not cleaned in this node)
 
 ---
 
@@ -423,7 +480,8 @@ formers, with expansion-time identity cut-elim and hop-count diagnostics.
 - **Consumes:** Phase 1 declaration spike; `KeyPathLiteralParsingPass`;
   `InductiveKeyPathExprBuildPass`; `drainUppercasePrefix`
 - **Produces:** `#inductiveLet`, `#inductiveWritableLet`, `#inductiveLeaf`,
-  `#inductiveWritableLeaf`, `#inductiveCaseLeaf`; `cutEliminateIdentityHops`;
+  `#inductiveWritableLeaf`, `#inductiveCaseLeaf`; `InductiveBindingName` /
+  `InductiveBindingStorage` / `InductiveBindingAccess`; `cutEliminateIdentityHops`;
   hop-count diagnostics
 
 ### Prerequisites
@@ -472,6 +530,7 @@ Phase 1 checklist all `[x]`. Phase 1 kill rows GREEN.
 ### Checklist
 
 - [ ] Five macros declared (`#inductiveLet`, `#inductiveWritableLet`, three expression Leaves)
+- [ ] `InductiveBindingName` / `Storage` / `Access` vocabularies declared (no `StaticString` / `Bool` params)
 - [ ] IIFE built from the cut-eliminated component list
 - [ ] CasePath drain runs before hop-count
 - [ ] No `#inductiveBranch` / `#inductiveCaseBranch` expression former
@@ -551,8 +610,9 @@ Phase 2 checklist all `[x]`.
 
 ### Goal
 
-Leave zero `any InductiveKeyPath*` / `any InductiveWritable*` / `any InductiveCasePath*`
-in `Sources/` and `Tests/`.
+Leave zero **heap-boxed** `InductiveKeyPath*` / `InductiveWritable*` /
+`InductiveCasePath*` existentials in `Sources/` and `Tests/` (D5). The `any …` grep
+is the proxy.
 
 ### Interfaces
 
@@ -568,9 +628,11 @@ Phase 3 checklist all `[x]`.
 
 - Repo grep over `Sources/` and `Tests/` for `any InductiveKeyPath`,
   `any InductiveKeyPathElement`, `any InductiveWritable`, and `any InductiveCasePath`
-  has **zero** hits
+  has **zero** hits (proxy for “no outlined existential box”)
 - Typealiases `InductiveKeyPathElement` / `InductiveWritableKeyPathElement` /
   `InductiveCasePathElement` remain only if they are never written as existentials
+- `some InductiveKeyPathElement` / generic `Other:` / `withBorrowedWitness` sites
+  are **not** hits
 
 > These must fail (RED) before the sweep and pass (GREEN) after. Do not weaken the grep.
 
@@ -586,7 +648,7 @@ Phase 3 checklist all `[x]`.
 
 ### Checklist
 
-- [ ] Zero grep hits in `Sources/` and `Tests/`
+- [ ] Zero `any Inductive*` grep hits in `Sources/` and `Tests/` (boxed-existential proxy)
 - [ ] Mechanical gate committed
 - [ ] Verified by — the Phase 4 grep gate
 - [ ] `XcodeRefreshCodeIssuesInFile` clean on all changed files
