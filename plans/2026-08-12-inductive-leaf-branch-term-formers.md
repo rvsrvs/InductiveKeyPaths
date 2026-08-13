@@ -2,7 +2,9 @@
 
 > **Release:** patch
 > **Landed:** _assigned at land_
-> **Spec:** [`docs/specs/2026-08-12-inductive-leaf-branch-term-formers.md`](../docs/specs/2026-08-12-inductive-leaf-branch-term-formers.md)
+>
+> Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
+> Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
 
 ---
 
@@ -93,21 +95,6 @@ cut-elimination, delete the old names in the same land, and leave **zero**
 - Typealiases `InductiveKeyPathElement` / `InductiveWritableKeyPathElement` /
   `InductiveCasePathElement` may remain if never used as existentials.
 - Feature branch never stages `plans/INDEX.md`.
-
----
-
-## Phases at a Glance
-
-| Phase | Status |
-|---|---|
-| phase-0 | [ ] not-started |
-| phase-1 | [ ] not-started |
-| phase-2 | [ ] not-started |
-| phase-3 | [ ] not-started |
-| phase-4 | [ ] not-started |
-| phase-5 | [ ] not-started |
-
----
 
 ## Decision Log
 
@@ -234,7 +221,22 @@ tried and failed (spec "Experiments already run"). Do not re-propose them.
 
 ---
 
-## Phase 0 — Inference spike
+## Phases at a Glance
+
+| Phase | Status |
+|---|---|
+| phase-0 | [ ] not-started |
+| phase-1 | [ ] not-started |
+| phase-2 | [ ] not-started |
+| phase-3 | [ ] not-started |
+| phase-4 | [ ] not-started |
+| phase-5 | [ ] not-started |
+
+---
+
+## Phase `phase-0` — [ ]
+
+> **Depends on:** _none (root)_
 
 ### Goal
 
@@ -292,7 +294,9 @@ These must fail (RED) before the spike implementation and pass (GREEN) after. A 
 
 ---
 
-## Phase 1 — Concrete formers, cut-elim, hop-count
+## Phase `phase-1` — [ ]
+
+> **Depends on:** phase-0
 
 ### Goal
 
@@ -363,7 +367,9 @@ Phase 0 checklist all `[x]`. Phase 0 kill rows GREEN.
 
 ---
 
-## Phase 2 — Delete old names and rename call sites
+## Phase `phase-2` — [ ]
+
+> **Depends on:** phase-1
 
 ### Goal
 
@@ -416,7 +422,9 @@ Phase 1 checklist all `[x]`.
 
 ---
 
-## Phase 3 — Zero-`any` sweep
+## Phase `phase-3` — [ ]
+
+> **Depends on:** phase-2
 
 ### Goal
 
@@ -466,7 +474,9 @@ Phase 2 checklist all `[x]`.
 
 ---
 
-## Phase 4 — Exports, Docs, CHANGELOG
+## Phase `phase-4` — [ ]
+
+> **Depends on:** phase-3
 
 ### Goal
 
@@ -509,7 +519,9 @@ Phase 3 checklist all `[x]`.
 
 ---
 
-## Phase 5 — Commit & Tag
+## Phase `phase-5` — [ ]
+
+> **Depends on:** phase-4
 
 ### Goal
 
