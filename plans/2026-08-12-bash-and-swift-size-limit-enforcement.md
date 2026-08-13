@@ -1,7 +1,7 @@
 # Bash and Swift size-limit enforcement
 
 > **Release:** patch
-> **Landed:** 0.4.26
+> **Landed:** 0.4.27
 >
 > Generated projection of the `kind:plan` git-bug graph — do not edit by hand.
 > Regenerate with `plan-project.sh plan <id>`; edit the bug, not the generated projection.
