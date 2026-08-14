@@ -4,6 +4,12 @@
 
 [[ -n "${_CHECK_DOC_LINKS_LIB_SOURCED:-}" ]] && return 0
 _CHECK_DOC_LINKS_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "check-doc-links-lib.sh" || {
+    unset _CHECK_DOC_LINKS_LIB_SOURCED
+    return 1
+}
 
 check_formal_links() {
     local file="$1" abs="$2" dir="$3" root="$4" target path frag resolved slugs

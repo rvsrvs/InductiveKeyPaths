@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for the decision-signal detector in skill-review/scripts/decision-signals.sh.
 # The detector is advisory (D3): it always exits 0 and never blocks. A signal-rich
 # fixture must recommend a transform (promote|extract); a signal-poor fixture must

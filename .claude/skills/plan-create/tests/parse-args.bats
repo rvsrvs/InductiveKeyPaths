@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for plan-create/scripts/parse-args.sh
 #
 # parse-args.sh parses a plan title (or legacy Dewey id) and emits KEY=VALUE

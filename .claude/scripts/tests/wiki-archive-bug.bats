@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for wiki-archive-bug.sh — atomic bug archival to wiki Reference/Bugs/
 # (Plan 2026-08-03-wiki-as-wt-wiki-orphan-branch-with-archival-pipeline, Phase 5)
 

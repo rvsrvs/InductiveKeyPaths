@@ -5,6 +5,12 @@
 
 [[ -n "${_PLAN_BUG_IMPORT_LIB_SOURCED:-}" ]] && return 0
 _PLAN_BUG_IMPORT_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "plan-bug-import-lib.sh" || {
+    unset _PLAN_BUG_IMPORT_LIB_SOURCED
+    return 1
+}
 
 # _reliable_existing_plan_id <slug> — id of kind:plan with slug:<slug>, or empty.
 # Uses plan-bug-enumerate.sh (direct ref scan), not stale bleve `git bug bug --format json`.

@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for session-context-growth.sh — existing CLI interface and future signal functions.
 # Signal function tests (_session_duration, _tool_name_counts, _blast_radius,
 # _repeated_calls, _subagent_summary) are stubs; they will be expanded in

@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Slow regression markers — run against real production skills to verify the
 # signal script handles them correctly.  NOT included in run-tests.sh because
 # each test takes ~20-25 s (Vale + shellcheck on large SKILL.md files).

@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for .claude/hooks/block-scripting-language-policy.sh — the PreToolUse
 # guardrail that denies a non-harness `.js` write (Edit/Write), python/perl Bash
 # invocations, and tool-shell violations (bare bash / /bin/bash / zsh / unwrapped

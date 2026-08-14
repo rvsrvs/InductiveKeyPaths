@@ -4,6 +4,12 @@
 
 [[ -n "${_PLAN_PHASE_COMMENT_INTEGRITY_SWEEP_LIB_SOURCED:-}" ]] && return 0
 _PLAN_PHASE_COMMENT_INTEGRITY_SWEEP_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "plan-phase-comment-integrity-sweep-lib.sh" || {
+    unset _PLAN_PHASE_COMMENT_INTEGRITY_SWEEP_LIB_SOURCED
+    return 1
+}
 
 : "${ENUMERATE_SCRIPT:=}"
 : "${REIMPORT:=}"
@@ -94,7 +100,7 @@ integrity_report_rows() {
 integrity_run() {
     local status="$1"
     local repo ids_tsv
-    repo="$(git rev-parse --show-toplevel)" || die "not inside a git worktree"
+    repo="$(subject_repo_root)" || die "not inside a git worktree"
     ids_tsv="$(/opt/homebrew/bin/bash "$ENUMERATE_SCRIPT" --kind plan --status "$status")" ||
         die "cannot enumerate kind:plan bugs"
     [[ -n "$ids_tsv" ]] || {

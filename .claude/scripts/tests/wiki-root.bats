@@ -66,12 +66,13 @@ setup() {
     git -C "$MAIN_CLONE" branch wt/slot99
     SLOT_WT="$MAIN_CLONE/.worktrees/slot99"
     git -C "$MAIN_CLONE" worktree add -q "$SLOT_WT" wt/slot99
+    export PROJECT_ROOT="$MAIN_CLONE"
 }
 
 teardown() {
     cd "$OLD_PWD" || return 1
     rm -rf "$FIXTURE_DIR"
-    unset FIXTURE_DIR OLD_PWD MAIN_CLONE SLOT_WT
+    unset FIXTURE_DIR OLD_PWD MAIN_CLONE SLOT_WT PROJECT_ROOT
 }
 
 # ---------------------------------------------------------------------------
@@ -157,6 +158,7 @@ teardown() {
 
     run "$BREW_BASH" -c "
         cd '$tmp_repo' || exit 1
+        export PROJECT_ROOT='$tmp_repo'
         source '$WIKI_ROOT_LIB'
     "
     rm -rf "$tmp_repo"

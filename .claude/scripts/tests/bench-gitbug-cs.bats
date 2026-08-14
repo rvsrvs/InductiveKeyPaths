@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # bench-gitbug-cs.sh — parallel flock serialization + usage
 # (Plan 2026-08-02-git-bug-cs-performance-analysis-and-store-access-audit, Phase 4).
 

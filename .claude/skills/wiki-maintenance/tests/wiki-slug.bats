@@ -1,7 +1,10 @@
 #!/usr/bin/env bats
 load '../../../scripts/tests/lib/test-utils.bash'
 
-setup() { setup_fixture; }
+setup() {
+    setup_fixture
+    export PROJECT_ROOT="$FIXTURE_ROOT"
+}
 teardown() { teardown_fixture; }
 
 @test "wiki_slug_for nested path" {

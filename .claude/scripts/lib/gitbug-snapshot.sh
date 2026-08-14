@@ -24,6 +24,12 @@
 # Idempotent source guard.
 [[ -n "${GITBUG_SNAPSHOT_LIB_SOURCED:-}" ]] && return 0
 GITBUG_SNAPSHOT_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "gitbug-snapshot.sh" || {
+    unset GITBUG_SNAPSHOT_LIB_SOURCED
+    return 1
+}
 
 # Bring in with_store_lock (required for the fetch). Idempotent re-source is a no-op.
 # shellcheck source=gitbug-store-lock.sh disable=SC1091
@@ -31,7 +37,10 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gitbug-store-lock.sh"
 
 # die — local fallback; sourcing scripts typically define their own.
 if ! declare -F die >/dev/null 2>&1; then
-    die() { echo "Error: $1" >&2; exit 1; }
+    die() {
+        echo "Error: $1" >&2
+        exit 1
+    }
 fi
 
 # _gitbug_snapshot_default_file — the default snapshot path, keyed to the git
@@ -40,7 +49,7 @@ fi
 _gitbug_snapshot_default_file() {
     local common
     common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null ||
-              git rev-parse --git-common-dir 2>/dev/null || true)"
+        git rev-parse --git-common-dir 2>/dev/null || true)"
     if [[ -z "$common" ]]; then
         printf '/tmp/gitbug-snap-unknown.json'
         return
@@ -75,7 +84,7 @@ gitbug_snapshot_file() {
 gitbug_snapshot_load() {
     local sf tmp rc
     sf="$(gitbug_snapshot_file)"
-    [[ -s "$sf" ]] && return 0   # already populated
+    [[ -s "$sf" ]] && return 0 # already populated
 
     # Atomic write: fetch to a sibling temp file, then rename.
     tmp="${sf}.tmp.$$"
@@ -86,7 +95,10 @@ gitbug_snapshot_load() {
         rm -f "$tmp"
         return 1
     fi
-    mv -f "$tmp" "$sf" || { rm -f "$tmp"; return 1; }
+    mv -f "$tmp" "$sf" || {
+        rm -f "$tmp"
+        return 1
+    }
     return 0
 }
 

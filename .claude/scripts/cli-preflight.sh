@@ -119,4 +119,10 @@ else
     echo "Should fix: run-project-rules.sh not found; project-rules check skipped" >&2
 fi
 
+# --- yq: fail-closed (Phase 7). ---
+if ! command -v yq >/dev/null 2>&1; then
+    echo "Error: yq not installed (brew install yq)" >&2
+    exit 1
+fi
+
 exit 0

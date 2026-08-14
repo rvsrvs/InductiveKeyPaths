@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for .claude/scripts/cli-preflight.sh — the shared CLI-only pre-flight
 # gate (examples + swiftformat + swiftlint) that git-commit and git-push invoke.
 #
@@ -76,6 +78,7 @@ teardown() { teardown_fixture; }
 @test "missing swiftformat and swiftlint: advisory, exit 0" {
     write_project_examples # no examples, no swift stub needed
     isolate_path           # scrub PATH so host swiftformat/swiftlint are gone
+    stub_tool yq 0         # yq is fail-closed as of Phase 7
 
     run "$BREW_BASH" "$CLI_PREFLIGHT"
     [ "$status" -eq 0 ]

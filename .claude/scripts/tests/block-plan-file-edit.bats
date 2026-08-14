@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for .claude/hooks/block-plan-file-edit.sh — the PreToolUse guardrail that
 # denies a direct Edit/Write/MultiEdit against an EXISTING plans/*.md or
 # plans/INDEX.md (bug cdc688b item 4): those files are generated projections of

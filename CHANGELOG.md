@@ -1,5 +1,190 @@
 # Changelog
 
+## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 8] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-portable-aiprompts-harness-mechanisms (Portable AIPrompts harness mechanisms).
+**Phase goal:** Create the plan-final commit on the feature branch. The annotated release tag is not created here.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 8 entry.
+
+### Build
+
+- Clean build ✓ — plan-final commit only. Release kind: patch (concrete version assigned at land). No annotated tag on this branch.
+
+---
+
+## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 7] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-portable-aiprompts-harness-mechanisms (Portable AIPrompts harness mechanisms).
+**Phase goal:** Point skills and first-time setup at the new scripts; fail-close yq; regenerate INDEX.
+
+### Added
+
+- Evolution-series progress row for this plan (patch, in progress until land).
+
+### Changed
+
+- `CLAUDE.md` / `AGENTS.md` first-time brew list includes `yq`.
+- `cli-preflight.sh` — missing `yq` is now exit 1.
+- `.claude/scripts/INDEX.md` regenerated for new executables.
+- Skills already name hazards, cycles, structure, STOP_CODE, list-schemes, parse-test-log, discover-macro-recording.
+
+### Build
+
+- Clean build ✓ — no product Swift. Phases 1–6 CHANGELOG entries present. `check-agents-claude-sync.sh` clean.
+
+---
+
+## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 6] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-portable-aiprompts-harness-mechanisms (Portable AIPrompts harness mechanisms).
+**Phase goal:** Cheap plan-structure preflight, additive STOP codes, hermetic store-health subcommands.
+
+### Added
+
+- `.claude/scripts/check-plan-structure.sh` — Release / Judge / checklist grep.
+- `plan-stop-triage.sh --code` and `STOP_CODE=` (existing `--class` unchanged).
+- `plan-bug-verify.sh` subcommands `tool`, `snapshot`, `lock`, `leftover-open`.
+- STOP table in `issue-triage/references/stop-protocol.md`.
+
+### Changed
+
+- `plan-review` Step 0 runs the structure preflight; `plan-create` write-checklist hint.
+- `plan-implement` JS/Rhai print `STOP_CODE=` when the stage is known.
+
+### Build
+
+- Clean build ✓ — structure/STOP/verify judges green; existing `--class` tests pass; JS syntax + workflow parity clean. Store-health bats use `GITBUG_SNAPSHOT_FILE` only.
+
+---
+
+## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 5] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-portable-aiprompts-harness-mechanisms (Portable AIPrompts harness mechanisms).
+**Phase goal:** Structured test-log totals, MacroTesting discovery without mutation, stubbable scheme list.
+
+### Added
+
+- `.claude/scripts/parse-test-log.sh` — KEY=value totals (`old-xcode` / `new-xcode` / `swift-test`).
+- `coding-standards/scripts/discover-macro-recording.sh` — prints `MACRO_TESTING_RECORD=` and refuses `.swift` edits.
+- `xcode-build-expert/scripts/list-schemes.sh` — parses `xcodebuild -list` / `XCODEBUILD` stub; empty list is exit 1.
+
+### Changed
+
+- `coding-standards` and `xcode-build-expert` skill tables name the new scripts.
+
+### Build
+
+- Clean build ✓ — Phase 5 judges green. No live xcodebuild/simctl.
+
+---
+
+## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 4] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-portable-aiprompts-harness-mechanisms (Portable AIPrompts harness mechanisms).
+**Phase goal:** Fail `##`/`###` sections over 200 lines and files over 800 lines from markdown-review only.
+
+### Added
+
+- `.claude/scripts/check-md-structure.sh` — defaults 200/800, overridable via `MAX_MD_SECTION_LINES` / `MAX_MD_FILE_LINES`.
+- `kind:bug` `53e7bc9` (14 files over 800) and `ce7f81d` (4 sections over 200).
+
+### Changed
+
+- `markdown-review` — invokes the structure gate after cycles. `git-commit` unchanged.
+
+### Build
+
+- Clean build ✓ — structure judges green. Live offenders filed, not split (D4).
+
+---
+
+## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 3] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-portable-aiprompts-harness-mechanisms (Portable AIPrompts harness mechanisms).
+**Phase goal:** Gate `cmd | while read` and circular `source`, and detect markdown link cycles without growing `check-doc-links.sh` past 300/50.
+
+### Added
+
+- `.claude/scripts/check-bash-hazards.sh` — error on `cmd | while read`; warn on unguarded circular `source`.
+- `.claude/scripts/lib/check-doc-links-collect.sh` — extract/resolve helpers.
+- `.claude/scripts/lib/check-doc-links-cycles.sh` — DFS cycle detection with acyclic memo.
+- `kind:bug` `652809f` — live-tree cycles (wiki-standards refs + plans/INDEX); commit gate not promoted (D5).
+
+### Changed
+
+- `check-doc-links.sh` — driver only; optional `--cycles` (default off so public dangling/fragment CLI is unchanged).
+- `git-commit` / `script-review` — run `check-bash-hazards.sh` on staged/reviewed `.sh`.
+- `markdown-review` Step 3 — always runs `--cycles`.
+
+### Build
+
+- Clean build ✓ — hazards + check-doc-links judges green; 300/50 clean on the split. `08413db` already closed; left closed.
+
+---
+
+## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 2] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-portable-aiprompts-harness-mechanisms (Portable AIPrompts harness mechanisms).
+**Phase goal:** Land tool-resolver, yq-helpers, and diagnostic-log libraries with bats; advisory yq line in cli-preflight.
+
+### Added
+
+- `.claude/scripts/lib/tool-resolver.sh` — `./bin` then `TOOL_PATH` then PATH; no `eval`.
+- `.claude/scripts/lib/yq-helpers.sh` — mikefarah-only `yq_read` / `yq_write` / `yq_read_keys` / `yq_file_exists_and_valid`.
+- `.claude/scripts/lib/diagnostic-log.sh` — keep-on-failure log, heartbeat, `_DIAG_SKIP`.
+- Bats: `tool-resolver.bats`, `yq-helpers.bats`, `diagnostic-log.bats`.
+
+### Changed
+
+- `.claude/scripts/cli-preflight.sh` — advisory warning when `yq` is missing (exit 0).
+
+### Build
+
+- Clean build ✓ — no product Swift. Phase 2 judges green. `cli-preflight.bats` still exit 0 on tool-missing path.
+
+---
+
+## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 1] — 2026-08-13
+
+### Context
+
+**Plan series:** Plan 2026-08-13-portable-aiprompts-harness-mechanisms (Portable AIPrompts harness mechanisms).
+**Phase goal:** Sourced libraries refuse to load under BATS unless `PROJECT_ROOT` is set, and every existing sourced lib honors that guard.
+
+### Added
+
+- `.claude/scripts/lib/test-isolation.sh` — `require_test_isolation`, fixture `refs/bugs` fingerprint, and `subject_repo_root`.
+- `.claude/scripts/tests/test-isolation.bats` — refuse / production-source / fingerprint judges.
+
+### Changed
+
+- Every sourced lib under `.claude/scripts/lib/` and `.claude/skills/*/scripts/lib/` now calls `require_test_isolation` after its include-guard.
+- Affected bats export `PROJECT_ROOT` so child processes inheriting `BATS_TEST_FILENAME` cannot resolve the live tree.
+- `wiki-root.sh` and other subject-repo `git rev-parse --show-toplevel` fallbacks use `PROJECT_ROOT` when bats is active.
+
+### Build
+
+- Clean build ✓ — no product Swift. Isolation judges green; `wiki-root`, `wiki-slug`, `plan-store-lock`, `gitbug-snapshot`, `check-doc-links` bats green. `233d31ac` left open (snapshot suite is green here; isolation did not uniquely prove those seven historical failures).
+
+---
+
 ## [Plan 2026-08-13-bash-length-backlog-wave-1 — Phase 26] — 2026-08-13
 
 ### Context
@@ -11419,6 +11604,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-11-keyed-hop-identity-metatype-factories` | assigned at land (patch) | Keyed Hop Identity and Metatype Factories | Complete (Phases 0–6 done; awaiting land) |
 | Plan `2026-08-12-bash-and-swift-size-limit-enforcement` | assigned at land (patch) | Bash and Swift size-limit enforcement | Complete (Phases 0–8 done; awaiting land) |
 | Plan `2026-08-13-bash-length-backlog-wave-1` | assigned at land (patch) | Bash Length Backlog Wave 1 | Complete (Phases 0–26 done; awaiting land) |
+| Plan `2026-08-13-portable-aiprompts-harness-mechanisms` | assigned at land (patch) | Portable AIPrompts harness mechanisms | Complete (Phases 1–8 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |

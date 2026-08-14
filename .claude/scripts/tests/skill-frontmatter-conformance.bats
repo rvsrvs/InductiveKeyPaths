@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests that SKILL.md frontmatter files do not carry the `version:` and `date:`
 # fields that are non-standard per the skill-creator spec (which only defines
 # name, description, sources, and allowed-tools as valid frontmatter fields).

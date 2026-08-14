@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for plan-lifecycle/scripts/detect-plan-state.sh — the four-state plan
 # detector (MISSING | UNREVIEWED | IN_PROGRESS | COMPLETE).
 #

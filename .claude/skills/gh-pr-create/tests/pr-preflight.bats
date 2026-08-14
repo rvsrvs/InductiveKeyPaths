@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
+export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Tests for gh-pr-create/scripts/pr-preflight.sh — the extracted Steps 2–5 derivation
 # (confirm-pushed / detect-base / rebase-freshness / existing-PR / commit material).
 #

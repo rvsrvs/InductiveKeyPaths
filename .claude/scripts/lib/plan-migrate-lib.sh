@@ -4,6 +4,12 @@
 
 [[ -n "${_PLAN_MIGRATE_LIB_SOURCED:-}" ]] && return 0
 _PLAN_MIGRATE_LIB_SOURCED=1
+# Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+require_test_isolation "plan-migrate-lib.sh" || {
+    unset _PLAN_MIGRATE_LIB_SOURCED
+    return 1
+}
 
 : "${DIR:=}"
 : "${IMPORT:=}"
@@ -133,7 +139,7 @@ is_schedulable_label() {
 # DRAFT) in stable sorted order, one per line. The migration work-list.
 plan_files() {
     local repo f
-    repo="$(git rev-parse --show-toplevel)"
+    repo="$(subject_repo_root)"
     while IFS= read -r f; do
         [[ -n "$f" ]] || continue
         if is_schedulable_label "$(basename "$f" .md)"; then
