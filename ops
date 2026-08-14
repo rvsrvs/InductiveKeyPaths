@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":5,"timestamp":1786705604,"nonce":"5PbzGQ3O84Etqj3cHp7qY/ODWf8=","added":["priority:P3"],"removed":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786710587,"nonce":"yj1DQFiIOSPKcb5E1LHhmemvvhg=","message":"Not applicable — automated assessment (issue-fix): Labeled out-of-scope. Markdown relative-link cycles staying off the git-commit gate is accepted residual.","files":null}]}
