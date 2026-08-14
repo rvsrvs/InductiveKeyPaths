@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786710568,"nonce":"8l9sTWquGF9T0f39UlaNw+UjHr0=","message":"Not applicable — automated assessment (issue-fix): Labeled out-of-scope with horizon:next-plan. no-untyped-throws on ExpressionMacro protocol conformances is an accepted residual, not a current-session fix.","files":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786710568,"nonce":"3/lCSnet4xDnP8wndP1ReCekt7s=","status":2}]}
