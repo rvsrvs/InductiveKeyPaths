@@ -34,17 +34,18 @@ Detect helper: `.claude/scripts/detect-agent-harness.sh` — without `--print` p
 | name | Claude file | Grok file | Primary args |
 |---|---|---|---|
 | `plan-review` | `plan-review.js` | `plan-review.rhai` | `plan`, `planFile` |
-| `plan-review-complete` | `plan-review-complete.js` | `plan-review-complete.rhai` ★ | `plan`, `planFile`, `findings[]`, `designConcerns[]`, `apply` (bool) |
+| `plan-review-complete` | `plan-review-complete.js` | `plan-review-complete.rhai` | `plan`, `planFile`, `findings[]`, `designConcerns[]`, `apply` (bool) |
 | `plan-implement` | `plan-implement.js` | `plan-implement.rhai` | `plan`, `endPhase`, `pauseBeforePR`, `pauseBeforeMerge` (inert), resume via host journal if any |
 | `skill-review` | `skill-review.js` | `skill-review.rhai` | `target` (skill name or SKILL.md path), `skillDir` (absolute path to skill-review skill dir; passed by invoking skill via `${CLAUDE_SKILL_DIR}`) |
 | `session-audit` | `session-audit.js` | `session-audit.rhai` | `since` (optional date/ref), `transcript` (optional JSONL path), `sessionId` (optional string), `mostRecent` (optional bool) |
 | `session-refine` | `session-refine.js` | `session-refine.rhai` | `sessionBrief` (optional free text) |
 | `wiki-audit` | `wiki-audit.js` | `wiki-audit.rhai` | `vault` (default `"."`) |
 | `workflow-create` | `workflow-create.js` | `workflow-create.rhai` | `intent` (required), `wrap` (optional bool) |
-| `issue-triage` | `issue-triage.js` | `issue-triage.rhai` ★ | `date` (optional YYYY-MM-DD); `bugIds` (optional string[] — enables Mode 2 targeted re-triage) |
-| `issue-fix` | `issue-fix.js` | `issue-fix.rhai` ★ | `bugId` (required) |
+| `issue-triage` | `issue-triage.js` | `issue-triage.rhai` | `date` (optional YYYY-MM-DD); `bugIds` (optional string[] — enables Mode 2 targeted re-triage); `all` (bool) |
+| `issue-fix` | `issue-fix.js` | `issue-fix.rhai` | `bugId` (required) |
 | `issue-fix-sweep` | `issue-fix-sweep.js` | `issue-fix-sweep.rhai` | (none — called by /issue-fix-sweep skill; returns `bugs[]` sorted P0→P3 + `totalCount`) |
-| `stop-review-sweep` | `stop-review-sweep.js` | `stop-review-sweep.rhai` ★ | `bugIds` (optional string[] — targets specific bugs; omit to sweep all open completeness STOP bugs) |
+| `stop-review-sweep` | `stop-review-sweep.js` | `stop-review-sweep.rhai` | `bugIds` (optional string[] — targets specific bugs; omit to sweep all open completeness STOP bugs) |
+| `issue-compliance-check` | `issue-compliance-check.js` | `issue-compliance-check.rhai` | `bugId` (required) |
 
 ## Skill-facing status shapes
 
@@ -59,7 +60,8 @@ On complete: `verdict`, `findings[]` (`priority`, `item`, `location`), `designCo
 On complete: `applied[]`, `skipped[]`, `committed` (bool). Claude host: foreground-dispatch
 only (see `.claude/skills/plan-review/references/post-review-dispatch.md`) — never via the
 background `Workflow` tool, since a denied tool-approval prompt inside a background run stalls
-silently with no recovery. Rhai mirror is a stub — see ★ note below.
+silently with no recovery. Rhai: File concerns via `parallel()` over `args.designConcerns`;
+Apply is one agent (`plan-reimport` / `plan-import` + `git-commit`). Does not stage `plans/INDEX.md`.
 
 ### plan-implement
 
@@ -92,15 +94,11 @@ On `COMPLETE`: `scriptPath`, optional `skillPath` (when `wrap` was true)
 On `NOT_WORKFLOW_SHAPED`: `reason`  
 On `REVIEW_FAILED`: `findings[]`
 
-★ Rhai mirror is a stub — either calls `complete(#{ status: "DISCOVER_ERROR", … })` or `throw`s
-immediately, depending on the workflow (see its file header for which). Use the Claude JS
-harness.
-
 ### stop-review-sweep
 
 Returns `{ status, swept, closed, labelled, errors, results }`.  
 `results` — per-bug `{ action, bugId, detail }` array; `action` is `closed`, `labelled`, or `error`.  
-Rhai: stub only — see ★ note above.
+Rhai: one execute agent runs enumerate → `phase-commit-gate.sh` → close/label under store lock.
 
 ### issue-triage
 
@@ -112,19 +110,24 @@ Two-mode workflow. Select mode via args:
 **Mode 2** (`bugIds: string[]` present): `{ mode: 2, report, requestedIds, notFound, reclassified, writeCount, writeErrors }`  
 `reclassified` — array of `{ id, title, oldPriority, newPriority, notes }` (old priority is `null` if the bug had no priority label before re-triage).  
 `notFound` — array of requested IDs not present in the open bug store.  
-Rhai: stub only — see ★ note above.
+Rhai: one execute agent per mode (enumerate + classify + `plan-bug-set-priority.sh` / cache write).
+
+### issue-compliance-check
+
+Returns `{ bugId, action, reason, labelWritten }`.  
+`action` — `compliant` · `flagged` · `already-ok` · `already-flagged` · `error`.
 
 ### issue-fix
 
 Returns `{ bugId, action, success, summary }`.  
-`action` — one of `fixed`, `closed-stale`, `closed-notapplicable`, `failed`.  
-Rhai: stub only — see ★ note above.
+`action` — one of `fixed`, `closed-stale`, `closed-notapplicable`, `failed`, `error`.  
+Rhai: sequential Read → Assess → Fix → Record. Close/comment via `issue-review.sh`.  
+Build/test use `swift build` / targeted tests (no Xcode MCP). Commit via `git-commit` skill.
 
 ### issue-fix-sweep
 
-Returns `{ report, totalCount, results, counts }`.  
-`results` — per-bug `{ bugId, action, success, summary }` array.  
-Rhai: stub only — see ★ note above.
+Returns `{ bugs: [{id, priority}], totalCount, untaggedCount }`.  
+The skill drives the per-bug `issue-fix` loop. Rhai: one read-only enumerate agent.
 
 ## Parity checklist (every port phase)
 
