@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786710601,"nonce":"xXan4MMP2hCUwDMrmb2FqwyRjo4=","message":"Not applicable — automated assessment (issue-fix): Deferred out-of-scope Vision module-table naming leftover (BorrowedInductive*Element). Docs plan, not a current-session defect.","files":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786710601,"nonce":"ixk8GzOA1U9VBSbhaeLF8ZVl7GY=","status":2}]}
