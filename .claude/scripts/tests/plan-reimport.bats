@@ -26,6 +26,7 @@ setup() {
     ROOT="$(git rev-parse --show-toplevel)"
     REIMPORT="$ROOT/.claude/scripts/plan-reimport.sh"
     IMPORT="$ROOT/.claude/scripts/plan-import.sh"
+    LABELS="$ROOT/.claude/scripts/plan-labels.sh"
     SLUG="2026-07-28-a-fixture-plan"
 }
 
@@ -38,6 +39,7 @@ gitbug_available() {
 setup_repo() {
     TMP="$(mktemp -d)"
     OLD_PWD="$PWD"
+    OLD_PROJECT_ROOT="${PROJECT_ROOT-}"
     REAL_GIT="$(command -v git)"
     (
         cd "$TMP" || exit 1
@@ -49,13 +51,17 @@ setup_repo() {
         git bug user new --non-interactive --email t@t.local --name "Test Suite" >/dev/null 2>&1
     )
     mkdir -p "$TMP/plans"
+    # plan-project.sh writes to $(subject_repo_root)/plans; under bats that
+    # is PROJECT_ROOT, which must be the hermetic repo (not BATS_TEST_TMPDIR).
+    export PROJECT_ROOT="$TMP"
     cd "$TMP" || return 1
 }
 
 teardown_repo() {
     cd "$OLD_PWD" || return 1
     rm -rf "$TMP"
-    unset TMP OLD_PWD REAL_GIT
+    export PROJECT_ROOT="${OLD_PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
+    unset TMP OLD_PWD OLD_PROJECT_ROOT REAL_GIT
 }
 
 # plan_id_for <slug> — the id of the plan-bug carrying slug:<slug>. Looked up by
@@ -387,6 +393,56 @@ MD
     [ -n "$phase0" ]
     [[ "$phase0" == *"<!-- node: phase-0 -->"* ]]
     [[ "$phase0" == *"Housekeeping step"* ]]
+}
+
+# Regression: a new trailing phase must inherit the previous node as --deps
+# (linear chain, matching plan-import.sh). Without --deps, phase-add writes
+# an empty deps header and the new node becomes a second DAG root.
+@test "reimport new trailing phase records --deps on the previous node" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    write_fixture_plan
+    id="$("$BREW_BASH" "$IMPORT" import --file "plans/$SLUG.md" | head -n1)"
+    cat >"$TMP/plans/$SLUG.md" <<MD
+# A fixture plan
+
+> **Release:** patch
+> **Type:** tooling
+
+---
+
+## Overview
+
+An overview section.
+
+## Phase 1 — Grammar
+
+### Checklist
+
+- [ ] Task one
+
+## Phase 2 — Projector
+
+### Checklist
+
+- [ ] Task two
+
+## Phase 3 — Follow-on
+
+### Checklist
+
+- [ ] Task three
+MD
+    # --no-project: this assertion is on the store header; skip the
+    # post-reimport projection (writes $PROJECT_ROOT/plans under bats).
+    "$BREW_BASH" "$REIMPORT" --no-project --file "plans/$SLUG.md" >/dev/null 2>&1
+    phase3="$(git bug bug show "$id" --format json |
+        jq -r '.comments[] | select(.message | startswith("<!-- node: phase-3 -->")) | .message')"
+    deps="$("$BREW_BASH" "$LABELS" parse-header --deps "$phase3")"
+    teardown_repo
+    [ -n "$phase3" ]
+    [[ "$phase3" == *"Task three"* ]]
+    [ "$deps" = "phase-2" ]
 }
 
 # =========================================================================
