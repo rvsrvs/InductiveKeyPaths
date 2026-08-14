@@ -1,0 +1,65 @@
+#!/opt/homebrew/bin/bash
+# rhai-assert.bash — helpers for Rhai workflow source-contract bats.
+# Sourced from tests/*.bats. Not executable.
+
+[[ -n "${_RHAI_ASSERT_SOURCED:-}" ]] && return 0
+_RHAI_ASSERT_SOURCED=1
+
+_rhai_assert_dir() {
+    cd "$(dirname "${BASH_SOURCE[0]}")" && pwd
+}
+
+rhai_workflows_dir() {
+    cd "$(_rhai_assert_dir)/../.." && pwd
+}
+
+rhai_file() {
+    local stem="$1"
+    printf '%s/%s.rhai' "$(rhai_workflows_dir)" "$stem"
+}
+
+assert_rhai_exists() {
+    local f
+    f="$(rhai_file "$1")"
+    [[ -f "$f" ]] || {
+        echo "FAIL: missing $f" >&2
+        return 1
+    }
+}
+
+assert_contains() {
+    local f="$1" pat="$2"
+    grep -qF -- "$pat" "$f" || {
+        echo "FAIL: $f missing literal: $pat" >&2
+        return 1
+    }
+}
+
+assert_lacks() {
+    local f="$1" pat="$2"
+    if grep -qF -- "$pat" "$f"; then
+        echo "FAIL: $f still contains: $pat" >&2
+        return 1
+    fi
+}
+
+assert_count_ge() {
+    local f="$1" pat="$2" min="$3" n
+    n="$(grep -cF -- "$pat" "$f" || true)"
+    [[ "$n" -ge "$min" ]] || {
+        echo "FAIL: $f has $n occurrence(s) of '$pat'; expected >= $min" >&2
+        return 1
+    }
+}
+
+assert_not_stub() {
+    local f="$1"
+    if grep -qF 'not yet implemented' "$f" && grep -qF 'use the Claude JS harness' "$f"; then
+        echo "FAIL: $f is still a DISCOVER_ERROR stub" >&2
+        return 1
+    fi
+    if grep -qE '^throw "' "$f"; then
+        echo "FAIL: $f still throw-stubs" >&2
+        return 1
+    fi
+}

@@ -147,6 +147,11 @@ The skill drives the per-bug `issue-fix` loop. Rhai: one read-only enumerate age
 | `validate_only` | Prefer when available; else manual dry-run residual |
 | Journal resume | Host journal if present; map or N/A in port |
 
+## Tests
+
+Source-contract suite (every shipped `.rhai`): `.grok/workflows/tests/run-tests.sh`.  
+Asserts inventory, no stub, JS/Rhai parity, and per-workflow route strings. Not live agents (`f38d50b`).
+
 ## Smoke
 
 ```text
