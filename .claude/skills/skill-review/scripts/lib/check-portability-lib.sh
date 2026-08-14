@@ -1,11 +1,25 @@
 #!/opt/homebrew/bin/bash
-# check-portability-lib.sh — sourceable helpers for check-portability.sh.
-# Not an executable. Sourced by the driver; no set -e (caller owns errexit).
+# when: sourced by check-portability.sh for --list-portable helpers
+# usage: source check-portability-lib.sh
+# approved: no
+# Sourceable helpers for check-portability.sh. Not an executable.
+# Sourced by the driver; no set -e (caller owns errexit).
 # Do not clobber SCRIPT_DIR.
 
 [[ -n "${_CHECK_PORTABILITY_LIB_SOURCED:-}" ]] && return 0
 _CHECK_PORTABILITY_LIB_SOURCED=1
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../scripts/lib/test-isolation.sh"
+
+# Inlined from the bats isolation helper so this portable skill does not
+# source project-bound .claude/scripts/lib/test-isolation.sh.
+require_test_isolation() {
+    local lib_name="${1:-unknown library}"
+    if [[ -n "${BATS_TEST_FILENAME:-}" && -z "${PROJECT_ROOT:-}" ]]; then
+        echo "ERROR: PROJECT_ROOT must be set before sourcing ${lib_name} in tests" >&2
+        return 1
+    fi
+    return 0
+}
+
 require_test_isolation "check-portability-lib.sh" || {
     unset _CHECK_PORTABILITY_LIB_SOURCED
     return 1

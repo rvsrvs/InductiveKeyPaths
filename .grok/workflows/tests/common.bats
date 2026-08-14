@@ -46,6 +46,17 @@ EXPECTED_STEMS=(
     [[ "$extra" -eq 0 ]]
 }
 
+@test "Rhai meta uses host field when_to_use, never whenToUse as a key" {
+    local dir f
+    dir="$(rhai_workflows_dir)"
+    for f in "$dir"/*.rhai; do
+        if grep -qE '^[[:space:]]*whenToUse:' "$f"; then
+            echo "FAIL  $(basename "$f"): meta key whenToUse — Grok host requires when_to_use" >&2
+            return 1
+        fi
+    done
+}
+
 @test "each Rhai workflow has matching meta.name, complete(), and is not a stub" {
     local stem f
     for stem in "${EXPECTED_STEMS[@]}"; do

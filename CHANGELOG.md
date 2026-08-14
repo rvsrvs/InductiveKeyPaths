@@ -204,6 +204,27 @@ Notes:
 - `—` under worst function means no function over 50 (`run-tests.sh` has no function declarations).
 - Wave-2 `runner-out` disposition is superseded: both leftovers are `coverage-hole` from the usage/header, not `now-READY`.
 - No offender script or suite was modified.
+## [skill-review self-review fixes] — 2026-08-14
+
+### Context
+
+**Unplanned:** `/skill-review skill-review` (Needs fixes) plus Grok host rejection of
+`meta.whenToUse` on Rhai ports.
+
+### Changed
+
+- `skill-review/SKILL.md` — slim Review criteria; cite lib scripts; fix portability
+  path to `references/rules/portability.md`.
+- `skill-review/references/criteria.md` — own resources via `${CLAUDE_SKILL_DIR}`;
+  split scriptability vs decomposition in the family index.
+- `references/rules/complexity.md` split into `scriptability.md` and
+  `decomposition.md`; JS/Rhai `RULE_FAMILIES` and the sync test updated.
+- `check-portability-lib.sh` no longer sources project-bound `test-isolation.sh`.
+- `.grok/workflows/skill-review.rhai` resolves scripts/references via
+  `args.skillDir`; Rhai meta keys use `when_to_use`.
+
+---
+
 ## [skill-creator map recut] — 2026-08-14
 
 ### Context
