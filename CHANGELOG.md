@@ -1,5 +1,25 @@
 # Changelog
 
+## [gh-pr-create --tag flag] — 2026-08-14
+
+### Context
+
+**Unplanned:** `/gh-pr-create --tag patch` had no skill flag; the kind was only
+hand-written into a PR body.
+
+### Added
+
+- `gh-pr-create/scripts/parse-args.sh` — `--tag major|minor|patch` (omit = no tag);
+  computes `PROSPECTIVE_VERSION` via sibling `gh-pr-merge` `next-version.sh`.
+- Tests in `gh-pr-create/tests/parse-args.bats`.
+- Skill Arguments + Release body template; `gh-pr-merge` post-merge `--no-plan`
+  invocation for `--tag` PRs.
+- Harness-neutral script resolution: `SKILL_DIR=${CLAUDE_SKILL_DIR:-$ROOT/.claude/skills/gh-pr-create}`,
+  brew bash 5, vendor-neutral PR body; `parse-args.sh` falls back to the subject-repo
+  `gh-pr-merge` `next-version.sh` when the sibling path is absent.
+
+---
+
 ## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 7] — 2026-08-14
 
 ### Context
@@ -204,6 +224,51 @@ Notes:
 - `—` under worst function means no function over 50 (`run-tests.sh` has no function declarations).
 - Wave-2 `runner-out` disposition is superseded: both leftovers are `coverage-hole` from the usage/header, not `now-READY`.
 - No offender script or suite was modified.
+
+## [skill-review self-review fixes] — 2026-08-14
+
+### Context
+
+**Unplanned:** `/skill-review skill-review` (Needs fixes) plus Grok host rejection of
+`meta.whenToUse` on Rhai ports.
+
+### Changed
+
+- `skill-review/SKILL.md` — slim Review criteria; cite lib scripts; fix portability
+  path to `references/rules/portability.md`.
+- `skill-review/references/criteria.md` — own resources via `${CLAUDE_SKILL_DIR}`;
+  split scriptability vs decomposition in the family index.
+- `references/rules/complexity.md` split into `scriptability.md` and
+  `decomposition.md`; JS/Rhai `RULE_FAMILIES` and the sync test updated.
+- `check-portability-lib.sh` no longer sources project-bound `test-isolation.sh`.
+- `.grok/workflows/skill-review.rhai` resolves scripts/references via
+  `args.skillDir`; Rhai meta keys use `when_to_use`.
+
+---
+
+## [skill-creator map recut] — 2026-08-14
+
+### Context
+
+**Unplanned:** `/skill-review skill-creator` plus author feedback that the body was a
+multi-concern manual.
+
+### Changed
+
+- `skill-creator/SKILL.md` — single-job map (write or revise one skill). Anatomy, SDO,
+  and quality dimensions moved to `references/`. Dead
+  `${CLAUDE_SKILL_DIR}/../references/resource-resolution.md` path replaced with the own
+  resource path.
+- `skill-creator/references/resource-resolution.md` — dogfood `BASH_SOURCE` listing
+  replaced by a Bucket 2 citation; derived-scope lead-in reworded.
+- SDO audit and verification-loop authoring split to `sdo-audit` and `verification-loop`.
+- `AGENTS.md` and `skill-graph` categories updated.
+
+### Added
+
+- `skill-creator/scripts/scaffold-skill.sh` and tests.
+- `sdo-audit` skill + `extract-descriptions.sh` and tests.
+- `verification-loop` skill (placement map; `/workflow-promote` when graphy).
 
 ---
 

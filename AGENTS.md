@@ -226,7 +226,9 @@ Skills grouped by category (canonical groupings in
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
 | `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
 | `for-each` | Process a list one item at a time with fail-fast/resume |
-| `skill-creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
+| `skill-creator` | Create or update one skill; owns four quality dimensions (trade-offs) |
+| `sdo-audit` | Audit a set of skill descriptions for SDO (WHEN-only) compliance |
+| `verification-loop` | Place a recurring manual check; then `/skill-creator` or `/workflow-promote` |
 | `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |

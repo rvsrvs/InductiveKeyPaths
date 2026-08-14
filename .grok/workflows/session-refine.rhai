@@ -9,7 +9,7 @@
 let meta = #{
     name: "session-refine",
     description: "Gather persistent record and synthesize CRUD proposals for memory and skill layer improvements",
-    whenToUse: "When the user asks to improve or tune the harness, after a plan phase completes and recurring friction was felt, or when learnings.md has grown and has not been pruned in a while.",
+    when_to_use: "When the user asks to improve or tune the harness, after a plan phase completes and recurring friction was felt, or when learnings.md has grown and has not been pruned in a while.",
     phases: [
         #{ title: "Gather",    detail: "run session-refine-context.sh — learnings, recurrence table, memory index, skill descriptions" },
         #{ title: "Synthesize", detail: "synthesis agent proposes CRUD operations from persistent record and session brief" },

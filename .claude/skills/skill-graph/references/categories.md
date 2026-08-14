@@ -71,7 +71,9 @@ Skills that coordinate multi-agent or multi-step workflows.
 | scout | Scout pattern — distil context before parallel agents |
 | parallel-agents | Fan out independent agents for breadth coverage |
 | for-each | Loop a subagent over a list of items with checkpointing |
-| skill-creator | Create/improve skills; owns the four quality dimensions (trade-offs) |
+| skill-creator | Create/improve one skill; owns the four quality dimensions (trade-offs) |
+| sdo-audit | Audit a set of skill descriptions for SDO compliance |
+| verification-loop | Place a recurring manual check as a skill or workflow |
 | skill-review | Gate enforceable skill rules (not the four trade-off dimensions) |
 | skill-graph | Generate and render the skill invocation graph |
 | skill-optimize | Validation-gated SKILL.md optimizer using held-out corpus items |
