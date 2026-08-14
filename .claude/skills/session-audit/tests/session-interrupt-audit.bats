@@ -77,3 +77,39 @@ make_pair() {
 	[ "$status" -eq 1 ]
 	[[ "$output" == *"mutually exclusive"* ]]
 }
+
+@test "--session-id resolves a fixture jsonl under HOME and classifies it" {
+	local home uuid proj
+	home="$(mktemp -d)"
+	uuid="dddddddd-1111-2222-3333-444444444444"
+	proj="$home/.claude/projects/wave2-sia"
+	mkdir -p "$proj" \
+		"$home/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig/projects"
+	make_pair "$proj/${uuid}.jsonl" "toolu_aa01" "Bash" "git status" \
+		"2026-08-09T10:00:00.000Z" "2026-08-09T10:00:00.050Z" "dontAsk"
+	HOME="$home" run "$BREW_BASH" "$INTERRUPT_SCRIPT" --session-id "$uuid"
+	rm -rf "$home"
+	[ "$status" -eq 0 ]
+	printf '%s\n' "$output" | grep -qi 'Allowlisted'
+}
+
+@test "--most-recent analyses the older of two HOME project sessions" {
+	local home slug proj
+	home="$(mktemp -d)"
+	slug="$(git rev-parse --show-toplevel)"
+	slug="${slug//\//-}"
+	slug="${slug//./-}"
+	proj="$home/.claude/projects/$slug"
+	mkdir -p "$proj" \
+		"$home/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig/projects"
+	make_pair "$proj/older-1111-2222-3333-444444444444.jsonl" "toolu_old" "Bash" "git status" \
+		"2026-08-09T10:00:00.000Z" "2026-08-09T10:00:00.050Z" "dontAsk"
+	make_pair "$proj/newer-1111-2222-3333-444444444444.jsonl" "toolu_new" "Bash" "git log" \
+		"2026-08-09T10:00:10.000Z" "2026-08-09T10:00:12.000Z" ""
+	touch -t 202601010101 "$proj/older-1111-2222-3333-444444444444.jsonl"
+	touch -t 202601020202 "$proj/newer-1111-2222-3333-444444444444.jsonl"
+	HOME="$home" run "$BREW_BASH" "$INTERRUPT_SCRIPT" --most-recent
+	rm -rf "$home"
+	[ "$status" -eq 0 ]
+	printf '%s\n' "$output" | grep -qi 'Allowlisted'
+}

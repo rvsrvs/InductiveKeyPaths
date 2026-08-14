@@ -60,6 +60,21 @@ setup() {
     [[ "$output" == *"--multi must be a positive integer"* ]]
 }
 
+@test "serial --iters 1 writes --trace-file when git-bug available" {
+    command -v git-bug >/dev/null 2>&1 ||
+        { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||
+        skip "git-bug not available"
+    git for-each-ref --format='%(refname)' refs/bugs 2>/dev/null | grep -q . ||
+        skip "empty bug store"
+    local trace
+    trace="$(mktemp)"
+    run "$BREW_BASH" "$BENCH" --iters 1 --multi 1 --timeout 30 --trace-file "$trace"
+    local st=$status
+    [ -s "$trace" ]
+    rm -f "$trace"
+    [ "$st" -eq 0 ]
+}
+
 @test "live --parallel hang=0 when git-bug available" {
     command -v git-bug >/dev/null 2>&1 ||
         { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||

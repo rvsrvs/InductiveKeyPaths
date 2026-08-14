@@ -33,3 +33,42 @@ setup() {
     run "$BREW_BASH" "$SCRIPT" --owner
     [ "$status" -ne 0 ]
 }
+
+@test "--cache-only refresh_cache copies canonical JSON to CACHE" {
+    local work canon cache
+    work="$(mktemp -d)"
+    canon="$work/canonical.json"
+    cache="$work/cache.json"
+    printf '%s\n' '{"prefixes":["TypeTheory"]}' >"$canon"
+    export CANONICAL="$canon" CACHE="$cache" WIKI="$work/wiki" OWNER="test-owner"
+    export PREFIXES=(TypeTheory)
+    mkdir -p "$WIKI"
+    # shellcheck disable=SC1091
+    source "$PACKAGE_ROOT/.claude/skills/wiki-maintenance/scripts/lib/wiki-forest-sync-lib.sh"
+    refresh_cache
+    [ -f "$cache" ]
+    grep -q 'TypeTheory' "$cache"
+    rm -rf "$work"
+}
+
+@test "--stubs-only write_prefix_stubs emits forest-stub pages from a clone" {
+    local work clone dest
+    work="$(mktemp -d)"
+    clone="$work/clone"
+    mkdir -p "$clone/Nested"
+    printf '%s\n' '# Live page' >"$clone/Nested/Yoneda.md"
+    export WIKI="$work/wiki" OWNER="test-owner"
+    export PREFIXES=(TypeTheory)
+    mkdir -p "$WIKI"
+    # shellcheck disable=SC1091
+    source "$PACKAGE_ROOT/.claude/skills/wiki-maintenance/scripts/lib/wiki-slug.sh"
+    # shellcheck disable=SC1091
+    source "$PACKAGE_ROOT/.claude/skills/wiki-maintenance/scripts/lib/wiki-forest-sync-lib.sh"
+    write_prefix_stubs TypeTheory "$clone"
+    dest="$WIKI/TypeTheory/Nested/Yoneda.md"
+    [ -f "$dest" ]
+    grep -q 'type: forest-stub' "$dest"
+    grep -q 'forest-wiki: TypeTheory' "$dest"
+    grep -q 'wiki/Nested-Yoneda' "$dest"
+    rm -rf "$work"
+}

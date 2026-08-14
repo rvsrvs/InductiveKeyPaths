@@ -64,9 +64,9 @@ score_oracle_swift() {
 		printf 'is_mutation_oracle: %s\n' "$is_mutation_oracle"
 		printf 'oracle.swift: present (%s bytes)\n' "$(wc -c <"$item_dir/oracle.swift" | tr -d ' ')"
 		printf 'oracle_mode: swift\nswiftc_exit: %s\n' "$oracle_exit"
-		printf '--- swiftc output ---\n'
+		printf '%s\n' '--- swiftc output ---'
 		cat "$oracle_out"
-		printf '--- end swiftc output ---\n'
+		printf '%s\n' '--- end swiftc output ---'
 	} >"$oracle_trace"
 	if [[ -n "$missing_imports" ]]; then
 		printf 'oracle: PARTIAL (missing imports: %s)\n' "$missing_imports" >>"$oracle_trace"

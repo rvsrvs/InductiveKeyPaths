@@ -218,6 +218,27 @@ _derive_window() {
     [[ "$output" != *"Unknown option"* ]]
 }
 
+@test "end-to-end --transcript rollup includes main and a sibling workflow file" {
+    [ -f "$FIXTURES/session-duration-two-ts.jsonl" ] || skip "fixture missing"
+    local home proj
+    home="$(mktemp -d)"
+    proj="$home/.claude/projects/wave2-ssa"
+    mkdir -p "$proj"
+    cp "$FIXTURES/session-duration-two-ts.jsonl" "$proj/main.jsonl"
+    cp "$FIXTURES/session-duration-two-ts.jsonl" "$proj/sibling.jsonl"
+    HOME="$home" run /opt/homebrew/bin/bash "$SCRIPT" \
+        --transcript "$proj/main.jsonl" \
+        --since-minutes 99999 \
+        --sidechains --top 5 --verbose
+    rm -rf "$home"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"SESSION SUBAGENT AUDIT"* ]]
+    [[ "$output" == *"SUBAGENT ROLLUP"* ]]
+    [[ "$output" == *"Found 1 workflow-session file(s)"* ]]
+    [[ "$output" == *"Main session peak context"* ]]
+    [[ "$output" == *"Since-minutes : 99999 (explicit)"* ]]
+}
+
 @test "bug-980e25931b2a FIX: populated all_verdict_labels iterates without error under set -u" {
     # Verify the populated-array path also works correctly under the guard.
     run /opt/homebrew/bin/bash -euo pipefail -c '

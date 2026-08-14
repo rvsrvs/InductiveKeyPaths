@@ -1,5 +1,31 @@
 # Changelog
 
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — post-land tests] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Add hermetic behavior coverage for Wave-2 scripts that previously only asserted usage strings.
+
+### Added
+
+- Hermetic `--list` / `--session-id` / `--most-recent` / `--since-minutes` cases in `session-context-growth.bats`.
+- `--session-id` / `--most-recent` success paths in `session-interrupt-audit.bats`.
+- `--cache-only` / `--stubs-only` helper coverage in `wiki-forest-sync.bats`.
+- Deferred and `--oracle-mode swift` scoring pipelines in `score.bats`.
+- End-to-end `--transcript` rollup in `session-subagent-audit.bats`.
+- Serial `--iters 1 --trace-file` case in `bench-gitbug-cs.bats`.
+
+### Changed
+
+- `.claude/skills/skill-optimize/scripts/lib/score-item-lib.sh` — `printf '%s\n'` for `---` banners so `--oracle-mode swift` does not die on `printf: --: invalid option`.
+
+### Build
+
+- Clean build ✓ — expanded Wave-2 bats suites green locally. `swiftformat` / `swiftlint` N/A (no Swift).
+
+---
+
 ## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 26] — 2026-08-14
 
 ### Context

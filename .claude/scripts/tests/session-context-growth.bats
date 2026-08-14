@@ -50,20 +50,87 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 	[[ "$output" == *"ERROR: no project directory found for slug '__no-such-project-slug-wave2__'"* ]]
 }
 
-# --- Stub tests for signal functions added by plan 2026-08-08-session-stats ---
-# Each stub is marked @skip until the corresponding plan phase lands.
-# Remove skip + implement after the named phase commits.
+# Hermetic Claude project dir under a fake HOME so --list / --session-id /
+# --most-recent do not depend on a live ~/.claude tree.
+_scg_slug() {
+	local p="$1"
+	p="${p//\//-}"
+	p="${p//./-}"
+	printf '%s' "$p"
+}
+
+_scg_fake_home() {
+	local home="$1"
+	mkdir -p "$home/.claude/projects" \
+		"$home/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig/projects"
+}
 
 @test "phase 0 -- --list flag emits one line per session file" {
-	skip "integration-only: requires a real Claude project directory with JSONL session files on disk"
+	[ -f "$FIXTURES/session-duration-two-ts.jsonl" ] || skip "fixture missing"
+	local home proj
+	home="$(mktemp -d)"
+	_scg_fake_home "$home"
+	proj="$home/.claude/projects/wave2-list-proj"
+	mkdir -p "$proj"
+	cp "$FIXTURES/session-duration-two-ts.jsonl" "$proj/aaaaaaaa-1111-2222-3333-444444444444.jsonl"
+	cp "$FIXTURES/session-duration-no-ts.jsonl" "$proj/bbbbbbbb-1111-2222-3333-444444444444.jsonl"
+	printf '%s\n' '{"type":"ai-title","aiTitle":"list-fixture"}' \
+		>>"$proj/aaaaaaaa-1111-2222-3333-444444444444.jsonl"
+	HOME="$home" run /opt/homebrew/bin/bash "$SCRIPT" --list --project wave2-list-proj
+	rm -rf "$home"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Sessions in:"* ]]
+	[[ "$output" == *"aaaaaaaa"* ]]
+	[[ "$output" == *"bbbbbbbb"* ]]
+	[[ "$output" == *"list-fixture"* ]]
 }
 
 @test "phase 0 -- --session-id resolves a valid UUID to a transcript path" {
-	skip "integration-only: requires a real Claude project directory with JSONL session files on disk"
+	[ -f "$FIXTURES/session-duration-two-ts.jsonl" ] || skip "fixture missing"
+	local home uuid
+	home="$(mktemp -d)"
+	_scg_fake_home "$home"
+	uuid="cccccccc-1111-2222-3333-444444444444"
+	mkdir -p "$home/.claude/projects/wave2-sid"
+	cp "$FIXTURES/session-duration-two-ts.jsonl" "$home/.claude/projects/wave2-sid/${uuid}.jsonl"
+	HOME="$home" run /opt/homebrew/bin/bash "$SCRIPT" --session-id "$uuid"
+	rm -rf "$home"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Duration      : 00:30:00"* ]]
 }
 
 @test "phase 0 -- --most-recent selects second-newest session when two exist" {
-	skip "integration-only: requires a real Claude project directory with JSONL session files on disk"
+	[ -f "$FIXTURES/session-duration-two-ts.jsonl" ] || skip "fixture missing"
+	[ -f "$FIXTURES/session-duration-no-ts.jsonl" ] || skip "fixture missing"
+	local home slug proj
+	home="$(mktemp -d)"
+	_scg_fake_home "$home"
+	slug="$(_scg_slug "$(git rev-parse --show-toplevel)")"
+	proj="$home/.claude/projects/$slug"
+	mkdir -p "$proj"
+	cp "$FIXTURES/session-duration-no-ts.jsonl" "$proj/older-1111-2222-3333-444444444444.jsonl"
+	cp "$FIXTURES/session-duration-two-ts.jsonl" "$proj/newer-1111-2222-3333-444444444444.jsonl"
+	touch -t 202601010101 "$proj/older-1111-2222-3333-444444444444.jsonl"
+	touch -t 202601020202 "$proj/newer-1111-2222-3333-444444444444.jsonl"
+	HOME="$home" run /opt/homebrew/bin/bash "$SCRIPT" --most-recent
+	rm -rf "$home"
+	[ "$status" -eq 0 ]
+	# Older file has no timestamps → duration unavailable. Newer (current) is skipped.
+	[[ "$output" == *"Duration: (unavailable)"* ]]
+}
+
+@test "--since-minutes analyses sibling jsonl files in the transcript directory" {
+	[ -f "$FIXTURES/session-duration-two-ts.jsonl" ] || skip "fixture missing"
+	local dir
+	dir="$(mktemp -d)"
+	cp "$FIXTURES/session-duration-two-ts.jsonl" "$dir/main.jsonl"
+	cp "$FIXTURES/session-duration-two-ts.jsonl" "$dir/sibling.jsonl"
+	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$dir/main.jsonl" --since-minutes 99999
+	rm -rf "$dir"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"WORKFLOW SESSION FILES"* ]]
+	[[ "$output" == *"Found 1 workflow-session file(s)"* ]]
+	[[ "$output" == *"sibling.jsonl"* ]]
 }
 
 @test "phase 3 -- _session_duration emits HH:MM:SS span when two timestamps present" {

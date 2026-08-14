@@ -15,3 +15,15 @@ SUITE="$(cd "$(dirname "$BATS_TEST_FILENAME")" && pwd)/session-context-growth.ba
 @test "command-complete: dedicated suite mentions --project" {
 	grep -q -- '--project' "$SUITE"
 }
+
+@test "command-complete: dedicated suite mentions --session-id" {
+	grep -q -- '--session-id' "$SUITE"
+}
+
+@test "command-complete: dedicated suite mentions --most-recent" {
+	grep -q -- '--most-recent' "$SUITE"
+}
+
+@test "command-complete: dedicated suite mentions --since-minutes" {
+	grep -q -- '--since-minutes' "$SUITE"
+}
