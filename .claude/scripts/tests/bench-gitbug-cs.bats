@@ -40,6 +40,26 @@ setup() {
     [[ "$output" == *"released"* ]]
 }
 
+@test "usage documents --iters --multi --trace-file" {
+    run "$BREW_BASH" "$BENCH" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"--iters"* ]]
+    [[ "$output" == *"--multi"* ]]
+    [[ "$output" == *"--trace-file"* ]]
+}
+
+@test "--iters 0 is rejected" {
+    run "$BREW_BASH" "$BENCH" --iters 0
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--iters must be a positive integer"* ]]
+}
+
+@test "--multi 0 is rejected" {
+    run "$BREW_BASH" "$BENCH" --multi 0
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--multi must be a positive integer"* ]]
+}
+
 @test "live --parallel hang=0 when git-bug available" {
     command -v git-bug >/dev/null 2>&1 ||
         { command -v git >/dev/null 2>&1 && git bug version >/dev/null 2>&1; } ||

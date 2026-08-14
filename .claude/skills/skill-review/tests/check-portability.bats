@@ -22,11 +22,16 @@ setup() {
     git init -q "$FIXTURE_ROOT"
     git -C "$FIXTURE_ROOT" config user.email "test@test.local"
     git -C "$FIXTURE_ROOT" config user.name "Test Suite"
-    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib"
     mkdir -p "$FIXTURE_ROOT/.claude/scripts"
     if [[ -f "$CHECK_PORTABILITY" ]]; then
         cp "$CHECK_PORTABILITY" \
             "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh"
+        cp "$(dirname "$CHECK_PORTABILITY")/lib/check-portability-lib.sh" \
+            "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib/check-portability-lib.sh"
+        mkdir -p "$FIXTURE_ROOT/.claude/scripts/lib"
+        cp "$(git rev-parse --show-toplevel)/.claude/scripts/lib/test-isolation.sh" \
+            "$FIXTURE_ROOT/.claude/scripts/lib/test-isolation.sh"
     fi
     cd "$FIXTURE_ROOT" || return 1
 }
@@ -205,4 +210,54 @@ SCRIPTEOF
     # Should detect OWN_RESOURCE_TOPLEVEL_REF and report SCOPE=project
     [ "$status" -ne 0 ]
     printf '%s\n' "$output" | grep -q 'OWN_RESOURCE_TOPLEVEL_REF\|SCOPE=project'
+}
+
+# ---------------------------------------------------------------------------
+# --list-portable: enumerate portable-declared, closure-green artifacts
+# ---------------------------------------------------------------------------
+
+@test "--list-portable without a claude-dir exits non-zero" {
+    run "$BREW_BASH" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        --list-portable
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"--list-portable"* ]]
+}
+
+@test "--list-portable lists a portable: true skill and a portability: any script" {
+    install_skill_fixture "portability-positive"
+    cat >"$FIXTURE_ROOT/.claude/scripts/portable-helper.sh" <<'EOF'
+#!/opt/homebrew/bin/bash
+# portability: any
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "hello from ${SCRIPT_DIR}"
+EOF
+    mkdir -p "$FIXTURE_ROOT/.claude/workflows"
+    run "$BREW_BASH" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        --list-portable "$FIXTURE_ROOT/.claude"
+    [ "$status" -eq 0 ]
+    printf '%s\n' "$output" | grep -q $'skill\t'
+    printf '%s\n' "$output" | grep -q 'skills/portability-positive'
+    printf '%s\n' "$output" | grep -q $'shared-script\t'
+    printf '%s\n' "$output" | grep -q 'scripts/portable-helper.sh'
+}
+
+@test "--list-portable skips pfw- skills" {
+    install_skill_fixture "portability-positive"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/pfw-hidden"
+    cat >"$FIXTURE_ROOT/.claude/skills/pfw-hidden/SKILL.md" <<'EOF'
+---
+name: pfw-hidden
+description: Fence-prefixed skill that --list-portable must skip.
+portable: true
+---
+
+# Hidden
+EOF
+    run "$BREW_BASH" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        --list-portable "$FIXTURE_ROOT/.claude"
+    [ "$status" -eq 0 ]
+    ! printf '%s\n' "$output" | grep -q 'pfw-hidden'
 }

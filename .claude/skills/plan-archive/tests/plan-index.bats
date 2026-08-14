@@ -446,6 +446,9 @@ setup_store_fixture() {
     local n_file_only="${1:-0}"
     IGNITED_ROOT="$(mktemp -d)"
     _IGN_OLD_PWD="$PWD"
+    _IGN_OLD_PROJECT_ROOT="${PROJECT_ROOT:-}"
+    # Projector libs honour PROJECT_ROOT under bats; point them at this fixture.
+    export PROJECT_ROOT="$IGNITED_ROOT"
     local real_git
     real_git="$(command -v git)"
     (
@@ -459,11 +462,15 @@ setup_store_fixture() {
     )
     mkdir -p "$IGNITED_ROOT/plans" "$IGNITED_ROOT/.claude/scripts/lib"
     # plan-index.sh sources the store lock and, under a whole store, delegates
-    # regen to plan-project.sh; copy both (and the projector's sibling deps) in.
-    cp "$_REPO_ROOT/.claude/scripts/lib/gitbug-store-lock.sh" \
-        "$IGNITED_ROOT/.claude/scripts/lib/gitbug-store-lock.sh"
+    # regen to plan-project.sh; copy the projector and every sibling it sources.
+    cp "$_REPO_ROOT/.claude/scripts/lib/"*.sh \
+        "$IGNITED_ROOT/.claude/scripts/lib/"
     cp "$_REPO_ROOT/.claude/scripts/plan-project.sh" \
         "$IGNITED_ROOT/.claude/scripts/plan-project.sh"
+    cp "$_REPO_ROOT/.claude/scripts/plan-bug-enumerate.sh" \
+        "$IGNITED_ROOT/.claude/scripts/plan-bug-enumerate.sh"
+    cp "$_REPO_ROOT/.claude/scripts/plan-labels.sh" \
+        "$IGNITED_ROOT/.claude/scripts/plan-labels.sh"
     local planbug="$_REPO_ROOT/.claude/scripts/plan-bug.sh"
 
     IGNITED_SLUG="2026-07-28-a-fixture-plan"
@@ -494,7 +501,8 @@ EOF
 teardown_ignited_fixture() {
     cd "$_IGN_OLD_PWD" || return 1
     rm -rf "$IGNITED_ROOT"
-    unset IGNITED_ROOT _IGN_OLD_PWD IGNITED_SLUG IGNITED_ID
+    PROJECT_ROOT="$_IGN_OLD_PROJECT_ROOT"
+    unset IGNITED_ROOT _IGN_OLD_PWD _IGN_OLD_PROJECT_ROOT IGNITED_SLUG IGNITED_ID
 }
 
 @test "set-row: missing args exits 1" {

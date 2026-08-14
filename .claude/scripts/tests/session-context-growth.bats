@@ -37,6 +37,19 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 	[ "$status" -ne 0 ]
 }
 
+@test "--threshold overrides default and appears in the session header" {
+	[ -f "$FIXTURES/session-duration-two-ts.jsonl" ] || skip "fixture missing"
+	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$FIXTURES/session-duration-two-ts.jsonl" --threshold 50000
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Threshold     : 50k tokens"* ]]
+}
+
+@test "--list --project unknown slug exits non-zero with slug in the error" {
+	run /opt/homebrew/bin/bash "$SCRIPT" --list --project "__no-such-project-slug-wave2__"
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"ERROR: no project directory found for slug '__no-such-project-slug-wave2__'"* ]]
+}
+
 # --- Stub tests for signal functions added by plan 2026-08-08-session-stats ---
 # Each stub is marked @skip until the corresponding plan phase lands.
 # Remove skip + implement after the named phase commits.

@@ -148,6 +148,13 @@ slug_plan_count() {
     [ "$status" -eq 1 ]
 }
 
+@test "chunked --status is documented on the usage line" {
+    run "$BREW_BASH" "$CUTOVER" --help
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--status"* ]]
+    [[ "$output" == *"chunked"* ]]
+}
+
 # =========================================================================
 # Ordering-dependent: these two assert an ABSOLUTE global count and so MUST
 # run first among the fixture tests, before any other test creates a plan-bug.

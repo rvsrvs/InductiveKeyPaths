@@ -191,6 +191,33 @@ _derive_window() {
     [[ "$output" == *"count=0"* ]]
 }
 
+# ---------------------------------------------------------------------------
+# 5. Usage-line flags (Wave-2 Phase 21 coverage-hole)
+# ---------------------------------------------------------------------------
+
+@test "usage header documents --sidechains --top --transcript --verbose" {
+    head -15 "$SCRIPT" | grep -q -- '--sidechains'
+    head -15 "$SCRIPT" | grep -q -- '--top'
+    head -15 "$SCRIPT" | grep -q -- '--transcript'
+    head -15 "$SCRIPT" | grep -q -- '--verbose'
+}
+
+@test "unknown option exits 1" {
+    run /opt/homebrew/bin/bash "$SCRIPT" --not-a-flag
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unknown option"* ]]
+}
+
+@test "--sidechains --top --verbose --transcript are accepted as flags" {
+    # Missing transcript + no sessions: flags must parse (exit after work, not unknown-option).
+    run /opt/homebrew/bin/bash "$SCRIPT" \
+        --sidechains --top 3 --verbose \
+        --transcript /nonexistent/session.jsonl \
+        --since-minutes 1
+    [ "$status" -ne 0 ]
+    [[ "$output" != *"Unknown option"* ]]
+}
+
 @test "bug-980e25931b2a FIX: populated all_verdict_labels iterates without error under set -u" {
     # Verify the populated-array path also works correctly under the guard.
     run /opt/homebrew/bin/bash -euo pipefail -c '

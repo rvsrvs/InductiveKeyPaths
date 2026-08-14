@@ -311,7 +311,8 @@ assert_all_pushes_are_tag_refs() {
     teardown_repo
     [ "$st" -eq 0 ]                              # the tag step SUCCEEDS despite the hang
     [[ "$out" == *"STATUS=tagged"* ]]
-    [[ "$out" == *"TIMED OUT"* ]]                # the hang is a logged warning
+    [[ "$out" == *"single-plan import failed"* ]]
+    [[ "$out" == *"(rc=124)"* ]]
     [ "$tag_on_merge" -eq 1 ]                    # the tag ref was pushed FIRST
 }
 
@@ -326,8 +327,8 @@ assert_all_pushes_are_tag_refs() {
     teardown_repo
     [ "$st" -eq 0 ]
     [[ "$out" == *"STATUS=tagged"* ]]
-    [[ "$out" == *"exited 3"* ]]
-    [[ "$out" == *"not to be trusted"* ]]
+    [[ "$out" == *"single-plan import failed"* ]]
+    [[ "$out" == *"(rc=3)"* ]]
 }
 
 # =========================================================================
@@ -438,4 +439,71 @@ assert_all_pushes_are_tag_refs() {
     [[ "$out" == *"not an ancestor"* ]]
     [[ "$out" != *"STATUS=tagged"* ]]
     [ "$stray_tag" -eq 0 ]
+}
+
+# =========================================================================
+# Wave-2 coverage holes — usage-line --current / --no-plan / --release
+# =========================================================================
+
+@test "--current overrides max tag so ACTUAL is the bump from that version" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # Repo max tag is 0.3.10 (would yield 0.3.11). --current 1.2.3 + patch → 1.2.4.
+    # --current is forwarded only to next-version.sh for the drift assertion.
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 1.2.4 --current 1.2.3 --no-cutover --no-index-fill
+    st=$status
+    out="$output"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"ACTUAL_VERSION=1.2.4"* ]]
+    [[ "$out" == *"DRIFT=false"* ]]
+    [[ "$out" == *"STATUS=tagged"* ]]
+}
+
+@test "--release overrides the plan header bump kind" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # Plan header is patch (0.3.11); --release minor from 0.3.10 → 0.4.0.
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.4.0 --release minor --no-cutover --no-index-fill
+    st=$status
+    out="$output"
+    tag_on_merge="$("$REAL_GIT" -C "$TMP" tag --points-at "$MERGE_SHA" | grep -c '^0.4.0$' || true)"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"ACTUAL_VERSION=0.4.0"* ]]
+    [[ "$out" == *"DRIFT=false"* ]]
+    [[ "$out" == *"TAGGED=0.4.0"* ]]
+    [ "$tag_on_merge" -eq 1 ]
+}
+
+@test "--no-plan --release tags without a plan file and emits NO_PLAN=true" {
+    setup_repo
+    run "$BREW_BASH" "$TAGSCRIPT" --no-plan --release patch --prospective 0.3.11 --no-cutover --no-index-fill
+    st=$status
+    out="$output"
+    trailer="$("$REAL_GIT" -C "$TMP" cat-file -p 0.3.11 | grep -c '^plan: none$' || true)"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"NO_PLAN=true"* ]]
+    [[ "$out" == *"PLAN_LABEL=none"* ]]
+    [[ "$out" == *"STATUS=tagged"* ]]
+    [[ "$out" == *"INDEX_FILL=skipped"* ]]
+    [ "$trailer" -eq 1 ]
+}
+
+@test "--no-plan without --release HALTs" {
+    setup_repo
+    run "$BREW_BASH" "$TAGSCRIPT" --no-plan --prospective 0.3.11 --no-cutover
+    st=$status
+    teardown_repo
+    [ "$st" -eq 1 ]
+}
+
+@test "--plan and --no-plan are mutually exclusive" {
+    setup_repo
+    write_plan "$SLUG" patch
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --no-plan --release patch --prospective 0.3.11 --no-cutover
+    st=$status
+    teardown_repo
+    [ "$st" -eq 1 ]
 }

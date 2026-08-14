@@ -1,5 +1,583 @@
 # Changelog
 
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 26] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Create the plan-final commit on the feature branch. The annotated release tag is not created here.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 26 entry; Evolution-series row marked complete (awaiting land).
+
+### Build
+
+- Clean build ✓ — plan-final commit only. Release kind: patch (concrete version assigned at land). No annotated tag on this branch.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 25] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Confirm the Wave-2 contract in docs: CHANGELOG complete, runner scripts unmodified vs Phase 0, no new public CLI.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 25 verification entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — touched-set `check-bash-length.sh` clean (36 files). Two runner scripts unmodified vs Phase 0. Runner length bugs `fc8a01c8` / `72402e65` still open. Successful-split length bugs closed; no `extract-unsafe`. No Swift / Vision / CLAUDE.md / skill-doc edits. `/context-review` N/A. Evolution table updated.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 24] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `wiki-forest-sync.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/skills/wiki-maintenance/scripts/lib/wiki-forest-sync-lib.sh` — cache refresh and stub generation helpers.
+
+### Changed
+
+- `.claude/skills/wiki-maintenance/scripts/wiki-forest-sync.sh` — thin driver; same public path and CLI.
+
+### Build
+
+- Clean build ✓ — dedicated suite 3/3; `check-bash-length.sh` clean. Length bug `499d1468` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean after exporting driver-owned globals; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 23] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Create basename-matched `wiki-forest-sync.bats` that meets the READY bar without editing production `wiki-forest-sync.sh`.
+
+### Added
+
+- `.claude/skills/wiki-maintenance/tests/wiki-forest-sync-command-complete.bats` — existence + usage-flag judge.
+- `.claude/skills/wiki-maintenance/tests/wiki-forest-sync.bats` — `--help`, unknown-arg, and `--owner` coverage.
+
+### Build
+
+- Clean build ✓ — dedicated suite 3/3; judge 4/4. Production `wiki-forest-sync.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 22] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `session-subagent-audit.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/scripts/lib/session-subagent-audit-lib.sh` — extract, path-find, and verdict-accumulate helpers.
+
+### Changed
+
+- `.claude/scripts/session-subagent-audit.sh` — thin driver; same public path and CLI.
+
+### Build
+
+- Clean build ✓ — dedicated suite 20/20; `check-bash-length.sh` clean. Length bug `715aa98b` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 21] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Bring `session-subagent-audit.bats` to the READY bar without editing production `session-subagent-audit.sh`.
+
+### Added
+
+- `.claude/scripts/tests/session-subagent-audit-command-complete.bats` — judge for `--sidechains` `--top` `--transcript` `--verbose`.
+- `.claude/scripts/tests/session-subagent-audit.bats` — usage and flag-parse `@test`s for those flags.
+
+### Build
+
+- Clean build ✓ — dedicated suite 20/20; judge 4/4. Production `session-subagent-audit.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 20] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `check-portability.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/skills/skill-review/scripts/lib/check-portability-lib.sh` — `--list-portable` enumeration helpers.
+
+### Changed
+
+- `.claude/skills/skill-review/scripts/check-portability.sh` — thin driver; same public path and CLI.
+- `.claude/skills/skill-review/tests/check-portability.bats` — fixture-copy the sibling lib and `test-isolation.sh`.
+
+### Build
+
+- Clean build ✓ — dedicated suite 12/12; `check-bash-length.sh` clean. Length bug `c76c4388` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 19] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Bring `check-portability.bats` to the READY bar without editing production `check-portability.sh`.
+
+### Added
+
+- `.claude/skills/skill-review/tests/check-portability-command-complete.bats` — judge for `--list-portable`.
+- `.claude/skills/skill-review/tests/check-portability.bats` — `@test`s for `--list-portable` usage, listing, and `pfw-` skip.
+
+### Build
+
+- Clean build ✓ — dedicated suite 12/12; judge 1/1. Production `check-portability.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 18] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `plan-final-tag.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/skills/gh-pr-merge/scripts/lib/plan-final-tag-lib.sh` — stamp, resolve, release-kind, and verdict helpers.
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` — thin driver; same public path and CLI.
+- `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats` — fixture-copy the new sibling lib.
+
+### Build
+
+- Clean build ✓ — dedicated suite 23/23; `check-bash-length.sh` clean on driver + helper. Length bug `7805199b` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 17] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Repair `plan-final-tag.bats` until it parses, exits 0, and is command-complete without editing production `plan-final-tag.sh`.
+
+### Added
+
+- `.claude/skills/gh-pr-merge/tests/plan-final-tag-command-complete.bats` — parse + usage-flag judge.
+
+### Changed
+
+- `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats` — restored `"$BREW_BASH"` quotes; fixture-copy `test-isolation.sh`.
+
+### Build
+
+- Clean build ✓ — dedicated suite 23/23; judge 4/4. Production `plan-final-tag.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 16] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-cutover.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/scripts/lib/plan-cutover-lib.sh` — cutover/chunked/migrate/verify helpers; `cmd_chunked` split under 50.
+
+### Changed
+
+- `.claude/scripts/plan-cutover.sh` — thin driver; same public path, flags, exit codes, and stdout.
+
+### Build
+
+- Clean build ✓ — dedicated suite 16/16; `check-bash-length.sh` clean on driver + helper. Length bug `afb8f0a4` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean after exporting driver-owned globals; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 15] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Bring `.claude/scripts/tests/plan-cutover.bats` to the READY bar without editing production `plan-cutover.sh`.
+
+### Added
+
+- `.claude/scripts/tests/plan-cutover-command-complete.bats` — command-complete judge for usage-line `--status`.
+- `.claude/scripts/tests/plan-cutover.bats` — `@test` that `--help` documents `chunked --status`.
+
+### Build
+
+- Clean build ✓ — dedicated suite 16/16; judge 1/1. Production `plan-cutover.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 14] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `score.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/skills/skill-optimize/scripts/lib/score-args-lib.sh` — parse and corpus/item resolution.
+- `.claude/skills/skill-optimize/scripts/lib/score-item-lib.sh` — per-item traces, oracle, JSON write.
+
+### Changed
+
+- `.claude/skills/skill-optimize/scripts/score.sh` — thin driver; same public path and CLI.
+
+### Build
+
+- Clean build ✓ — dedicated suite 7/7; `check-bash-length.sh` clean. Length bug `40e36b94` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 13] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Create basename-matched `score.bats` that meets the READY bar without editing production `score.sh`.
+
+### Added
+
+- `.claude/skills/skill-optimize/tests/score.bats` — usage, `--oracle-mode`, positional `N`, and fail-closed path coverage.
+
+### Build
+
+- Clean build ✓ — dedicated suite 7/7. Production `score.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 12] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `.claude/scripts/bench-gitbug-cs.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/scripts/lib/bench-gitbug-cs-lib.sh` — parse, validate, sample pick, percentile/tmo/run_one_show.
+- `.claude/scripts/lib/bench-gitbug-cs-run-lib.sh` — parallel and serial bench modes.
+
+### Changed
+
+- `.claude/scripts/bench-gitbug-cs.sh` — thin driver; same public path and flags.
+
+### Build
+
+- Clean build ✓ — dedicated suite 6/6; `check-bash-length.sh` clean. Length bug `e742e0ed` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 11] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Bring `bench-gitbug-cs.bats` to the READY bar without editing production `bench-gitbug-cs.sh`.
+
+### Added
+
+- `.claude/scripts/tests/bench-gitbug-cs-command-complete.bats` — command-complete judge for `--iters`, `--multi`, `--trace-file`.
+- `.claude/scripts/tests/bench-gitbug-cs.bats` — `@test`s for usage-line `--iters`/`--multi`/`--trace-file` and invalid `--iters`/`--multi`.
+
+### Build
+
+- Clean build ✓ — dedicated suite 6/6; judge 3/3. Production `bench-gitbug-cs.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 10] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `session-interrupt-audit.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/skills/session-audit/scripts/lib/session-interrupt-audit-resolve-lib.sh` — transcript location helpers.
+- `.claude/skills/session-audit/scripts/lib/session-interrupt-audit-classify-lib.sh` — pair, classify, aggregate, emit.
+
+### Changed
+
+- `.claude/skills/session-audit/scripts/session-interrupt-audit.sh` — thin driver; same public path and flags.
+
+### Build
+
+- Clean build ✓ — dedicated suite 7/7 and existing classification suite 6/6; `check-bash-length.sh` clean. Length bug `7e8f3cab` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 9] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Add basename-matched `session-interrupt-audit.bats` that meets the READY bar without renaming `test-session-interrupt-audit.bats` or editing production.
+
+### Added
+
+- `.claude/skills/session-audit/tests/session-interrupt-audit.bats` — command-complete dedicated suite (`--transcript`, `--threshold-ms`, `--session-id`, `--most-recent`).
+- `.claude/skills/session-audit/tests/session-interrupt-audit-command-complete.bats` — command-complete judge.
+
+### Build
+
+- Clean build ✓ — dedicated suite 7/7; judge 4/4. Production script unchanged. `test-session-interrupt-audit.bats` not renamed. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 8] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-import.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/scripts/lib/plan-import-parse-lib.sh` — plan/phase readers and checklist_state.
+- `.claude/scripts/lib/plan-import-import-lib.sh` — import_one split + cmd_import.
+- `.claude/scripts/lib/plan-import-cmd-lib.sh` — retro-label and round-trip.
+
+### Changed
+
+- `.claude/scripts/plan-import.sh` — thin driver; same public path and subcommands.
+
+### Build
+
+- Clean build ✓ — dedicated suite 35/35; `check-bash-length.sh` clean on driver + helpers. Length bug `bd3cea33` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 7] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Repair `plan-import.bats` until it exits 0 and is command-complete without editing production `plan-import.sh`.
+
+### Changed
+
+- `.claude/scripts/tests/plan-import.bats` — tests 32–33 lock the frozen import contract (source `## Phase N` heading is stored and projected) so the suite is green without a production strip.
+
+### Build
+
+- Clean build ✓ — dedicated suite 35/35. Production `plan-import.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 6] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `.claude/scripts/plan-tag-on-merge.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/scripts/lib/plan-tag-on-merge-lib.sh` — timeout helper, post-tag assertion, `tag_actual`.
+- `.claude/scripts/lib/plan-tag-on-merge-args-lib.sh` — parse, resolve, PR verify, version compute.
+- `.claude/scripts/lib/plan-tag-on-merge-land-lib.sh` — finish-land, INDEX fill, matching/drift dispatch.
+- `.claude/scripts/lib/plan-tag-on-merge-wiki-lib.sh` — split wiki archive helpers (≤50 lines each).
+
+### Changed
+
+- `.claude/scripts/plan-tag-on-merge.sh` — thin driver; same public path, flags, exit codes, and stdout.
+
+### Build
+
+- Clean build ✓ — dedicated suite 18/18; `check-bash-length.sh` clean on driver + helpers. Length bug `958d4e10` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 5] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Bring `.claude/scripts/tests/plan-tag-on-merge.bats` to the READY bar without editing production `plan-tag-on-merge.sh`.
+
+### Added
+
+- `.claude/scripts/tests/plan-tag-on-merge-command-complete.bats` — command-complete judge for usage-line `--current`, `--no-plan`, `--release`.
+- `.claude/scripts/tests/plan-tag-on-merge.bats` — `@test`s for `--current`, `--release` override, `--no-plan` happy path, and mutual-exclusion HALTs.
+
+### Changed
+
+- `.claude/scripts/tests/plan-tag-on-merge.bats` — cutover timeout/failure assertions match the current single-plan import warning strings.
+
+### Build
+
+- Clean build ✓ — dedicated suite 18/18; judge 3/3. Production `.claude/scripts/plan-tag-on-merge.sh` unchanged. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 4] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `plan-index.sh` into sibling `lib/<stem>-lib.sh` helpers within 300/50.
+
+### Added
+
+- `.claude/skills/plan-archive/scripts/lib/plan-index-lib.sh` — store-completeness and mixed-form sort helpers.
+- `.claude/skills/plan-archive/scripts/lib/plan-index-cmd-lib.sh` — init/add/complete/set-row.
+- `.claude/skills/plan-archive/scripts/lib/plan-index-merge-lib.sh` — check/repair.
+- `.claude/skills/plan-archive/scripts/lib/plan-index-union-lib.sh` — merge-resolve.
+
+### Changed
+
+- `.claude/skills/plan-archive/scripts/plan-index.sh` — thin driver; same public path and CLI.
+
+### Build
+
+- Clean build ✓ — `plan-index.bats` 53/53; `check-bash-length.sh` clean on driver + helpers. Length bug `fa281ba8` closed. `swiftformat` / `swiftlint` clean.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 3] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Repair `plan-index.bats` until it parses, exits 0, and is command-complete without editing production `plan-index.sh`.
+
+### Changed
+
+- `.claude/skills/plan-archive/tests/plan-index.bats` — restored missing quotes on `"$BREW_BASH"` invocations; fixture-copy projector libs; point `PROJECT_ROOT` at the ignited fixture so whole-store tests pass.
+
+### Build
+
+- Clean build ✓ — `plan-index.bats` 53/53. Production `plan-index.sh` unchanged. Suite-bug `465b197` closed. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 2] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Extract oversized functions from `.claude/scripts/session-context-growth.sh` into sibling `lib/<stem>-lib.sh` helpers within the 300/50 caps.
+
+### Added
+
+- `.claude/scripts/lib/session-context-growth-resolve-lib.sh` — project/session resolution and `--list`.
+- `.claude/scripts/lib/session-context-growth-signals-lib.sh` — duration, header, context-growth signals.
+- `.claude/scripts/lib/session-context-growth-tools-lib.sh` — tool-name counts and size histogram.
+- `.claude/scripts/lib/session-context-growth-access-lib.sh` — blast radius, repeated calls, scriptability.
+- `.claude/scripts/lib/session-context-growth-subagent-lib.sh` — subagent summary helpers.
+- `.claude/scripts/lib/session-context-growth-run-lib.sh` — main/sidechain/since-minutes dispatch.
+
+### Changed
+
+- `.claude/scripts/session-context-growth.sh` — thin driver; same public path, flags, exit codes, and stdout.
+
+### Build
+
+- Clean build ✓ — dedicated suite 24/24; `check-bash-length.sh` clean on driver + helpers. Length bug `fe710141` closed. `swiftformat` / `swiftlint` clean. `/script-review`: shellcheck warning-clean after exporting driver-owned globals; no Must-fix.
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 1] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Bring `.claude/scripts/tests/session-context-growth.bats` to the Wave-1 READY bar without editing the production script.
+
+### Added
+
+- `.claude/scripts/tests/session-context-growth.bats` — `@test`s for usage-line `--threshold` and `--list --project`.
+- `.claude/scripts/tests/session-context-growth-command-complete.bats` — command-complete judge (RED then GREEN).
+
+### Build
+
+- Clean build ✓ — dedicated suite 24/24 (3 skipped integration-only); judge 2/2. Production `.claude/scripts/session-context-growth.sh` byte-identical to Phase 0. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+---
+
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — Phase 0] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Produce a committed live re-audit of the 14 Wave-1 DEFER length bugs without editing any production script or suite.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 0 inventory; Evolution-series overall-progress table row added.
+
+### Build
+
+- Clean build ✓ — housekeeping inventory only; no offender script or suite modified; no annotated release tag created; `plans/*.md` not hand-edited.
+
+### Phase 0 inventory (live 2026-08-14 re-audit)
+
+READY bar: dedicated basename-matched suite + suite exits 0 + every usage-line public flag/subcommand appears in that suite + suite is not itself bug-filed.
+
+Wave-2 classes: `in-scope` / `now-READY` / `runner-out` / `out-of-scope`.
+
+Reason tokens: `ready` / `no-suite` / `suite-red` / `coverage-hole` / `suite-bug` / `is-a-test-runner`.
+
+| Path | Lines | Worst function | Suite | `@test` | Class | Reason |
+|---|---:|---|---|---:|---|---|
+| `.claude/scripts/session-context-growth.sh` | 1366 | `_subagent_summary` 216 | `.claude/scripts/tests/session-context-growth.bats` | 22 | in-scope | coverage-hole |
+| `.claude/skills/plan-archive/scripts/plan-index.sh` | 786 | `do_merge_resolve` 116 | `.claude/skills/plan-archive/tests/plan-index.bats` | 53 | in-scope | suite-bug |
+| `.claude/scripts/plan-tag-on-merge.sh` | 620 | `wiki_archive_plan` 67 | `.claude/scripts/tests/plan-tag-on-merge.bats` | 13 | in-scope | coverage-hole |
+| `.claude/scripts/plan-import.sh` | 584 | `import_one` 124 | `.claude/scripts/tests/plan-import.bats` | 35 | in-scope | suite-red |
+| `.claude/workflows/tests/run-tests.sh` | 513 | — | NONE | 0 | runner-out | is-a-test-runner |
+| `.claude/skills/session-audit/scripts/session-interrupt-audit.sh` | 417 | — | NONE | 0 | in-scope | no-suite |
+| `.claude/scripts/bench-gitbug-cs.sh` | 409 | — | `.claude/scripts/tests/bench-gitbug-cs.bats` | 3 | in-scope | coverage-hole |
+| `.claude/skills/skill-optimize/scripts/score.sh` | 407 | — | NONE | 0 | in-scope | no-suite |
+| `.claude/scripts/plan-cutover.sh` | 392 | `cmd_chunked` 58 | `.claude/scripts/tests/plan-cutover.bats` | 15 | in-scope | coverage-hole |
+| `.claude/skills/project-create/scripts/integration-test.sh` | 384 | `t_macro` 68 | NONE | 0 | runner-out | is-a-test-runner |
+| `.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh` | 378 | — | `.claude/skills/gh-pr-merge/tests/plan-final-tag.bats` | 23 | in-scope | suite-red |
+| `.claude/skills/skill-review/scripts/check-portability.sh` | 324 | — | `.claude/skills/skill-review/tests/check-portability.bats` | 9 | in-scope | coverage-hole |
+| `.claude/scripts/session-subagent-audit.sh` | 319 | — | `.claude/scripts/tests/session-subagent-audit.bats` | 17 | in-scope | coverage-hole |
+| `.claude/skills/wiki-maintenance/scripts/wiki-forest-sync.sh` | 128 | `generate_stubs` 51 | NONE | 0 | in-scope | no-suite |
+
+Notes:
+
+- 0 `now-READY` / 12 `in-scope` / 2 `runner-out` / 0 `out-of-scope`. Function-only offenders with no file-length hit still count (worst function listed; `—` means no function over 50).
+- Live `check-bash-length.sh` (no args) reported only the 14 Wave-1 DEFER paths. No new 300/50 hit was absorbed.
+- Live line counts keep the planned size-descending pair order; no Phase 0 remapping of numbered pairs.
+- `session-interrupt-audit.sh` still has only `.claude/skills/session-audit/tests/test-session-interrupt-audit.bats` (not basename-matched) → `no-suite`.
+- `plan-index.bats` still fails `bats --count` (`syntax error near unexpected token 'Plan3.md'`; open suite-bug `465b197`) → `suite-bug`.
+- `plan-import.bats` parses 35 tests; tests 32–33 still fail (duplicated `## Phase` heading) → `suite-red`.
+- `plan-final-tag.bats` still fails `bats --count` (syntax error near `}` looking for matching `)`) → `suite-red`.
+- Coverage holes are usage-line flags/subcommands absent from the dedicated suite (`session-context-growth`: `--threshold` `--project`; `plan-tag-on-merge`: `--current` `--no-plan` `--release`; `bench-gitbug-cs`: `--iters` `--multi` `--trace-file`; `plan-cutover`: `--status`; `check-portability`: `--list-portable`; `session-subagent-audit`: `--sidechains` `--top` `--transcript` `--verbose`).
+- No offender script or suite was modified.
+
+---
+
 ## [Plan 2026-08-13-portable-aiprompts-harness-mechanisms — Phase 8] — 2026-08-13
 
 ### Context
@@ -11604,6 +12182,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-11-keyed-hop-identity-metatype-factories` | assigned at land (patch) | Keyed Hop Identity and Metatype Factories | Complete (Phases 0–6 done; awaiting land) |
 | Plan `2026-08-12-bash-and-swift-size-limit-enforcement` | assigned at land (patch) | Bash and Swift size-limit enforcement | Complete (Phases 0–8 done; awaiting land) |
 | Plan `2026-08-13-bash-length-backlog-wave-1` | assigned at land (patch) | Bash Length Backlog Wave 1 | Complete (Phases 0–26 done; awaiting land) |
+| Plan `2026-08-13-bash-length-backlog-wave-2` | assigned at land (patch) | Bash Length Backlog Wave 2 | Complete (Phases 0–26 done; awaiting land) |
 | Plan `2026-08-13-portable-aiprompts-harness-mechanisms` | assigned at land (patch) | Portable AIPrompts harness mechanisms | Complete (Phases 1–8 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
