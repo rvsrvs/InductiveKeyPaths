@@ -236,9 +236,12 @@ phase) or re-orders by live size. Runners never get a pair.
 
 ## Follow-on (not this plan)
 
-**Wave 3 — test runners and leftovers.** Meta-suites (or an explicit
-exemption) for `run-tests.sh` and `integration-test.sh`; any
-`extract-unsafe` or new 300/50 hits deferred by Phase 0.
+**Wave 3 — test runners and leftovers.** Plan
+`2026-08-14-bash-length-backlog-wave-3`, spec
+`docs/specs/2026-08-14-bash-length-backlog-wave3-design.md`. CLI-contract
+dedicated bats plus fixture sandbox (not a meta-suite and not an exemption)
+for `run-tests.sh` and `integration-test.sh`; any `extract-unsafe` or new
+300/50 hits deferred by Phase 0.
 
 ---
 

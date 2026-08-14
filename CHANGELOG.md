@@ -1,5 +1,212 @@
 # Changelog
 
+## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 7] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-3 (Bash Length Backlog Wave 3).
+**Phase goal:** Create the plan-final commit on the feature branch. The annotated release tag is not created here.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 7 entry; Evolution-series row marked complete (awaiting land).
+
+### Build
+
+- Clean build ✓ — plan-final commit only. Release kind: patch (concrete version assigned at land). No annotated tag on this branch.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 6] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-3 (Bash Length Backlog Wave 3).
+**Phase goal:** Confirm the Wave-3 contract in docs: CHANGELOG complete, public CLIs unchanged, thresholds unchanged, Wave-2 follow-on pointer in place.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 6 verification entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — drivers still fail `check-bash-length.sh` as recorded coverage-hole leftovers (513 / 384; `t_macro`/`t_linking` 68). No helpers created; no `extract-unsafe`. Production blobs unchanged (`f882fcdc…` / `12f574e0…`). No Swift / Vision / CLAUDE.md / skill-doc edits. `/context-review` N/A. Wave-3 spec present; Wave-2 follow-on names this plan. `plans/INDEX.md` not staged.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 5] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-3 (Bash Length Backlog Wave 3).
+**Phase goal:** Close `fc8a01c8` and `72402e65` (and any leftover IDs Phase 0 absorbed) only when the matching extract is green and under 300/50.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 5 ID table. Coverage-hole bugs stay open with a stop comment.
+
+### Build
+
+- Clean build ✓ — no extract, so no close. `swiftformat` / `swiftlint` N/A. `/script-review` N/A.
+
+### Phase 5 bug outcomes
+
+| ID | Path | Outcome |
+|---|---|---|
+| `fc8a01c8` | `.claude/workflows/tests/run-tests.sh` | left open — coverage-hole `no-fixture-operand`; comment names driver, no lib, no bats; `horizon:next-plan` already present |
+| `72402e65` | `.claude/skills/project-create/scripts/integration-test.sh` | left open — coverage-hole `live-matrix-only`; comment names driver, no lib, no bats; `horizon:next-plan` already present |
+
+Both IDs remain in `plan-bug-enumerate.sh --kind bug` (open). No unrelated bug closed.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 4] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-3 (Bash Length Backlog Wave 3).
+**Phase goal:** Apply the same READY-then-split rule to every extract-unsafe leftover and every new 300/50 hit Phase 0 listed, or record an explicit empty-inventory no-op.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 4 no-op. Phase 0 leftover list is empty (`extract-unsafe`: none; new 300/50 hits: none).
+
+### Build
+
+- Clean build ✓ — no-op; no scripts touched. Gate thresholds unchanged. `/script-review` N/A.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 3] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-3 (Bash Length Backlog Wave 3).
+**Phase goal:** Extract oversized functions from each Phase-2-READY runner into sibling `lib/<stem>-lib.sh` helpers so driver and helpers are within 300/50, or revert as `extract-unsafe`.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 3 skip. Phase 2 marked both leftovers `coverage-hole`, so no extract ran.
+
+### Build
+
+- Clean build ✓ — no production extract. Neither runner is READY. Length bugs stay open (Phase 5). `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` changed).
+
+### Phase 3 extract outcomes
+
+| Path | Phase 2 class | Extract | Length |
+|---|---|---|---|
+| `.claude/workflows/tests/run-tests.sh` | coverage-hole | skipped | still 513 |
+| `.claude/skills/project-create/scripts/integration-test.sh` | coverage-hole | skipped | still 384; `t_macro`/`t_linking` 68 |
+
+No `lib/run-tests-lib.sh` or `lib/integration-test-lib.sh`. No `extract-unsafe` revert (nothing was moved). Public CLI unchanged because production files were not touched.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 2] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-3 (Bash Length Backlog Wave 3).
+**Phase goal:** Bring dedicated basename-matched bats for both in-scope runners to the Wave-1 READY bar without editing production runners, using a fixture sandbox for the documented run command.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 2 coverage-hole stop for both leftovers. No sibling bats added (READY is not reachable without a new CLI or a meta-suite).
+
+### Build
+
+- Clean build ✓ — coverage-hole stop; judge RED/GREEN skipped per plan. Production runners byte-identical to Phase 0. `swiftformat` / `swiftlint` clean. `/script-review` N/A (no `.sh` / `.bats` written).
+
+### Phase 2 coverage-hole stops
+
+Walk order: `run-tests.sh` first, then `integration-test.sh`.
+
+| Path | READY? | Stop reason | Dedicated bats |
+|---|---|---|---|
+| `.claude/workflows/tests/run-tests.sh` | no | `no-fixture-operand` — Usage is `./run-tests.sh` only; the documented run command cannot target a fixture. Invoking the default would drive production workflow child suites (forbidden meta-suite). | not written |
+| `.claude/skills/project-create/scripts/integration-test.sh` | no | `live-matrix-only` — operands select live archetypes; `KEEP=1` keeps the temp workdir. No fixture-directory or dry-run flag is documented. Invoking any archetype would run the live integration matrix (forbidden). | not written |
+
+Production `.sh` hashes (Phase 0 == Phase 2 working tree):
+
+- `.claude/workflows/tests/run-tests.sh` — `f882fcdc2bef5f75a6954cb23722768b38be5599`
+- `.claude/skills/project-create/scripts/integration-test.sh` — `12f574e09895564589c0cacdf22d032c92ec460c`
+
+No header-only edit (no undocumented existing flags to document). No new CLI flags.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 1] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-3 (Bash Length Backlog Wave 3).
+**Phase goal:** Write the Wave-3 design spec that locks CLI-contract bats, fixture-sandbox rules, D3 extract, and unchanged 300/50 wiring.
+
+### Added
+
+- `docs/specs/2026-08-14-bash-length-backlog-wave3-design.md` — READY bar (Wave-1 D2 verbatim), CLI-contract vs meta-suite, fixture-sandbox rules, extract layout, fail-closed `extract-unsafe`, thresholds unchanged.
+
+### Changed
+
+- `docs/specs/2026-08-13-bash-length-backlog-wave2-design.md` — follow-on now names this plan label and the Wave-3 spec path.
+- `CHANGELOG.md` — this Phase 1 entry.
+
+### Build
+
+- Clean build ✓ — documentation only; no production `.sh` or suite edits. `swiftformat` / `swiftlint` N/A (no Swift). `/script-review` N/A. `code-review` N/A.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 0] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-3 (Bash Length Backlog Wave 3).
+**Phase goal:** Produce a committed live re-audit of the two Wave-2 runner-out scripts, any `extract-unsafe` leftovers, and any new 300/50 hits, without editing any production script or suite.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 0 inventory; Evolution-series overall-progress table row added.
+
+### Build
+
+- Clean build ✓ — housekeeping inventory only; no offender script or suite modified; no annotated release tag created; `plans/*.md` not hand-edited.
+
+### Phase 0 inventory (live 2026-08-14 re-audit)
+
+READY bar (Wave-1 D2): dedicated basename-matched suite + suite exits 0 + every usage-line public flag/subcommand appears in that suite + suite is not itself bug-filed.
+
+Wave-3 classes: `in-scope` / `now-READY` / `coverage-hole` / `extract-unsafe` / `out-of-scope`.
+
+Reason tokens: `no-fixture-operand` / `live-matrix-only` / `ready` / `no-suite` / `none`.
+
+`check-bash-length.sh` (no args) reported only these two file-length hits plus two function hits on `integration-test.sh`. No other tracked `*.sh` exceeded 300/50.
+
+| Path | Lines | Worst function | Suite | `@test` | Class | Reason |
+|---|---:|---|---|---:|---|---|
+| `.claude/workflows/tests/run-tests.sh` | 513 | — | NONE | 0 | coverage-hole | no-fixture-operand |
+| `.claude/skills/project-create/scripts/integration-test.sh` | 384 | `t_macro` 68 | NONE | 0 | coverage-hole | live-matrix-only |
+
+Command-complete preview (usage/header only):
+
+- `run-tests.sh` — Usage is `./run-tests.sh` with no operands and no documented flags. The run command cannot target a fixture without adding a CLI (forbidden). Bug `fc8a01c8`.
+- `integration-test.sh` — Usage is `integration-test.sh` (all archetypes), `integration-test.sh library macro` (subset of live archetypes), and `KEEP=1` to keep the temp workdir. Operands select the project-create live integration matrix, not a fixture-directory path. No dry-run or fixture-tree flag is documented. Bug `72402e65`. Also `t_linking` 68 (second function over 50).
+
+Leftovers for Phase 4:
+
+- `extract-unsafe` leftovers: none
+- new 300/50 hits (not the two runners above): none
+
+Notes:
+
+- 0 `in-scope` / 0 `now-READY` / 2 `coverage-hole` / 0 `extract-unsafe` / 0 `out-of-scope`.
+- `—` under worst function means no function over 50 (`run-tests.sh` has no function declarations).
+- Wave-2 `runner-out` disposition is superseded: both leftovers are `coverage-hole` from the usage/header, not `now-READY`.
+- No offender script or suite was modified.
+
+---
+
 ## [Plan 2026-08-13-bash-length-backlog-wave-2 — behavior coverage 1–5] — 2026-08-14
 
 ### Context
@@ -12230,6 +12437,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-12-bash-and-swift-size-limit-enforcement` | assigned at land (patch) | Bash and Swift size-limit enforcement | Complete (Phases 0–8 done; awaiting land) |
 | Plan `2026-08-13-bash-length-backlog-wave-1` | assigned at land (patch) | Bash Length Backlog Wave 1 | Complete (Phases 0–26 done; awaiting land) |
 | Plan `2026-08-13-bash-length-backlog-wave-2` | assigned at land (patch) | Bash Length Backlog Wave 2 | Complete (Phases 0–26 done; awaiting land) |
+| Plan `2026-08-14-bash-length-backlog-wave-3` | assigned at land (patch) | Bash Length Backlog Wave 3 | Complete (Phases 0–7 done; awaiting land) |
 | Plan `2026-08-13-portable-aiprompts-harness-mechanisms` | assigned at land (patch) | Portable AIPrompts harness mechanisms | Complete (Phases 1–8 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
