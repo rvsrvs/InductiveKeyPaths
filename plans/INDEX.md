@@ -1,6 +1,6 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 106 bug(s) vs 76 schedulable plan file(s)).
+> Hybrid INDEX ledger (partial or empty `kind:plan` store: 107 bug(s) vs 77 schedulable plan file(s)).
 > Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
 > Do not whole-file-regenerate from an incomplete store.
 
@@ -81,4 +81,5 @@
 | [2026-08-11-skill-test-coverage](2026-08-11-skill-test-coverage.md) | Skill Test Coverage: Enforcement + Creation Guidance | 0.4.24 | complete | [0.4.24](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.24) |
 | [2026-08-12-bash-and-swift-size-limit-enforcement](2026-08-12-bash-and-swift-size-limit-enforcement.md) | Bash and Swift size-limit enforcement | 0.4.27 | complete | [0.4.27](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.27) |
 | [2026-08-13-bash-length-backlog-wave-1](2026-08-13-bash-length-backlog-wave-1.md) | Bash Length Backlog Wave 1 | 0.4.28 | complete | [0.4.28](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.28) |
+| [2026-08-13-bash-length-backlog-wave-2](2026-08-13-bash-length-backlog-wave-2.md) | Bash Length Backlog Wave 2 | 0.4.30 | complete | [0.4.30](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.30) |
 | [2026-08-13-portable-aiprompts-harness-mechanisms](2026-08-13-portable-aiprompts-harness-mechanisms.md) | Portable AIPrompts harness mechanisms | 0.4.29 | complete | [0.4.29](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.29) |
