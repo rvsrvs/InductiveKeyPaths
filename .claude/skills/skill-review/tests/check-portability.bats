@@ -243,6 +243,44 @@ EOF
     printf '%s\n' "$output" | grep -q 'scripts/portable-helper.sh'
 }
 
+@test "no args prints Usage and exits non-zero" {
+    run "$BREW_BASH" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Usage: check-portability.sh"* ]]
+}
+
+@test "directory without SKILL.md exits 2" {
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/empty-dir"
+    run "$BREW_BASH" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/skills/empty-dir"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"does not contain SKILL.md"* ]]
+}
+
+@test "unknown artifact kind exits 2" {
+    echo not-a-script >"$FIXTURE_ROOT/.claude/scripts/notes.txt"
+    run "$BREW_BASH" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/notes.txt"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"cannot determine artifact kind"* ]]
+}
+
+@test "workflow .js reports KIND=workflow and SCOPE" {
+    mkdir -p "$FIXTURE_ROOT/.claude/workflows"
+    printf '%s\n' 'export const meta = { name: "fixture" };' \
+        >"$FIXTURE_ROOT/.claude/workflows/fixture.js"
+    run "$BREW_BASH" \
+        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/workflows/fixture.js"
+    [ "$status" -eq 0 ]
+    printf '%s\n' "$output" | grep -q 'KIND=workflow'
+    printf '%s\n' "$output" | grep -q 'SCOPE=portable'
+    printf '%s\n' "$output" | grep -q 'FINDINGS=none'
+}
+
 @test "--list-portable skips pfw- skills" {
     install_skill_fixture "portability-positive"
     mkdir -p "$FIXTURE_ROOT/.claude/skills/pfw-hidden"

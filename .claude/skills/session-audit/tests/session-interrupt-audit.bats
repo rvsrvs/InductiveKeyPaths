@@ -113,3 +113,41 @@ make_pair() {
 	[ "$status" -eq 0 ]
 	printf '%s\n' "$output" | grep -qi 'Allowlisted'
 }
+
+@test "--transcript classifies bypassPermissions as Bypass mode" {
+	make_pair "$WORK/bypass.jsonl" "toolu_bp01" "Bash" "rm -rf /tmp/x" \
+		"2026-08-09T10:00:00.000Z" "2026-08-09T10:00:00.050Z" "bypassPermissions"
+	run "$BREW_BASH" "$INTERRUPT_SCRIPT" --transcript "$WORK/bypass.jsonl"
+	[ "$status" -eq 0 ]
+	printf '%s\n' "$output" | grep -q -- 'Bypass mode'
+	printf '%s\n' "$output" | grep -A1 -- 'Bypass mode' | grep -q 'Bash'
+}
+
+@test "--transcript classifies a tool_use with no result as Interrupted (denied" {
+	printf '{"type":"assistant","timestamp":"2026-08-09T10:00:00.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_dn01","name":"Bash","input":{"command":"git push"}}]}}\n' \
+		>"$WORK/denied.jsonl"
+	run "$BREW_BASH" "$INTERRUPT_SCRIPT" --transcript "$WORK/denied.jsonl"
+	[ "$status" -eq 0 ]
+	printf '%s\n' "$output" | grep -q 'Interrupted (denied'
+	printf '%s\n' "$output" | grep -A1 'Interrupted (denied' | grep -q 'git push'
+}
+
+@test "--transcript classifies a fast null-mode pair as Unlisted fast" {
+	make_pair "$WORK/fast.jsonl" "toolu_uf01" "Bash" "git status" \
+		"2026-08-09T10:00:00.000Z" "2026-08-09T10:00:00.050Z" ""
+	run "$BREW_BASH" "$INTERRUPT_SCRIPT" --transcript "$WORK/fast.jsonl"
+	[ "$status" -eq 0 ]
+	printf '%s\n' "$output" | grep -q 'Unlisted fast'
+	printf '%s\n' "$output" | grep -A1 'Unlisted fast' | grep -q 'git status'
+}
+
+@test "--transcript classifies missing timestamps as Unknown timing" {
+	printf '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_ut01","name":"Bash","input":{"command":"sleep 1"}}]}}\n' \
+		>"$WORK/unknown.jsonl"
+	printf '{"type":"user","permissionMode":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_ut01","content":"ok"}]}}\n' \
+		>>"$WORK/unknown.jsonl"
+	run "$BREW_BASH" "$INTERRUPT_SCRIPT" --transcript "$WORK/unknown.jsonl"
+	[ "$status" -eq 0 ]
+	printf '%s\n' "$output" | grep -q 'Unknown timing'
+	printf '%s\n' "$output" | grep -A1 'Unknown timing' | grep -q 'sleep 1'
+}

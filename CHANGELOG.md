@@ -1,5 +1,26 @@
 # Changelog
 
+## [Plan 2026-08-13-bash-length-backlog-wave-2 — behavior coverage 1–5] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-13-bash-length-backlog-wave-2 (Bash Length Backlog Wave 2).
+**Phase goal:** Add the five highest-value behavior tests identified by the Wave-2 coverage probe.
+
+### Added
+
+- `session-context-growth.bats` — `_score`/`_verdict` matrix plus SCRIPTABILITY table fixtures (large Bash, Write-to-`.sh`).
+- `session-interrupt-audit.bats` — Bypass, Interrupted (denied), Unlisted fast, Unknown timing.
+- `plan-tag-on-merge.bats` — `wiki_copy_landed_plan` / `wiki_commit_archive` on a fake wiki remote.
+- `bench-gitbug-cs.bats` — serial `--iters 1 --multi 2` asserts multi-same and multi-fresh sections.
+- `check-portability.bats` — no-args Usage, missing SKILL.md, unknown kind, workflow `.js` KIND.
+
+### Build
+
+- Clean build ✓ — five expanded suites green locally. No production `.sh` edits.
+
+---
+
 ## [Plan 2026-08-13-bash-length-backlog-wave-2 — post-land tests] — 2026-08-14
 
 ### Context

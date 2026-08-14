@@ -258,3 +258,94 @@ _scg_fake_home() {
 	done <<<"$output"
 	[ "$found_blank_before_header" = "true" ]
 }
+
+# --- Scriptability scoring (_score / _verdict / large-call table) ---
+
+_scg_source_access_lib() {
+	# shellcheck disable=SC1091
+	source "$(cd "$(dirname "$SCRIPT")" && pwd)/lib/session-context-growth-access-lib.sh"
+}
+
+_scg_write_tool_jsonl() {
+	local dest="$1" name="$2" body="$3"
+	local extra_json="${4:-}"
+	local user='{"type":"user","timestamp":"2026-08-08T10:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"hi"}]},"promptSource":"sdk"}'
+	local input
+	if [[ "$name" == "Write" ]]; then
+		input="$(jq -nc --arg c "$body" --arg p "${extra_json:-/tmp/out.sh}" \
+			'{file_path:$p, content:$c}')"
+	else
+		input="$(jq -nc --arg c "$body" '{command:$c}')"
+	fi
+	{
+		printf '%s\n' "$user"
+		jq -nc --arg n "$name" --argjson inp "$input" \
+			'{type:"assistant",timestamp:"2026-08-08T10:01:00.000Z",message:{role:"assistant",usage:{input_tokens:100,cache_creation_input_tokens:0,cache_read_input_tokens:0,output_tokens:50},content:[{type:"tool_use",id:"t1",name:$n,input:$inp}]}}'
+	} >"$dest"
+}
+
+@test "_score: large shebang+flow bash is SCRIPT (>=8)" {
+	_scg_source_access_lib
+	# 10000→+3, 30 lines→+3, flow→+2, shebang→+1 = 9
+	run _score 10000 30 true true false
+	[ "$status" -eq 0 ]
+	[ "$output" = "9" ]
+	run _verdict 9 Bash false
+	[[ "$output" == SCRIPT* ]]
+	[[ "$output" == *"/script-extract recommended"* ]]
+}
+
+@test "_score: mid-size flow call is REVIEW (5-7)" {
+	_scg_source_access_lib
+	# 5000→+2, 15 lines→+2, flow→+2 = 6
+	run _score 5000 15 true false false
+	[ "$output" = "6" ]
+	run _verdict 6 Bash false
+	[[ "$output" == REVIEW* ]]
+}
+
+@test "_score: small large-bucket call is SKIP (<5)" {
+	_scg_source_access_lib
+	# 2000→+1, 3 lines→+1 = 2
+	run _score 2000 3 false false false
+	[ "$output" = "2" ]
+	run _verdict 2 Bash false
+	[[ "$output" == SKIP* ]]
+}
+
+@test "_verdict: Write to .sh is SCRIPT regardless of numeric score" {
+	_scg_source_access_lib
+	run _verdict 2 Write true
+	[[ "$output" == SCRIPT* ]]
+	[[ "$output" == *"writing a .sh"* ]]
+}
+
+@test "SCRIPTABILITY SCORING table includes a 2000+ char Bash SCRIPT verdict" {
+	local dir body i
+	dir="$(mktemp -d)"
+	body=$'#!/bin/bash\n'
+	for i in $(seq 1 40); do
+		body+="if true; then echo pad-${i}"$'\n'
+	done
+	while [[ ${#body} -lt 10000 ]]; do
+		body+="x"
+	done
+	_scg_write_tool_jsonl "$dir/t.jsonl" Bash "$body"
+	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$dir/t.jsonl"
+	rm -rf "$dir"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"SCRIPTABILITY SCORING"* ]]
+	[[ "$output" == *"→ SCRIPT"* ]]
+}
+
+@test "SCRIPTABILITY SCORING table marks Write to .sh as already-a-script" {
+	local dir body
+	dir="$(mktemp -d)"
+	body="$(printf 'x%.0s' {1..2100})"
+	_scg_write_tool_jsonl "$dir/t.jsonl" Write "$body" "scripts/extracted.sh"
+	run /opt/homebrew/bin/bash "$SCRIPT" --transcript "$dir/t.jsonl"
+	rm -rf "$dir"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"SCRIPTABILITY SCORING"* ]]
+	[[ "$output" == *"writing a .sh"* ]]
+}

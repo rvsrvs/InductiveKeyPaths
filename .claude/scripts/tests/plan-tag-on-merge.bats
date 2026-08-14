@@ -507,3 +507,78 @@ assert_all_pushes_are_tag_refs() {
     teardown_repo
     [ "$st" -eq 1 ]
 }
+
+# =========================================================================
+# Wiki archive helpers (copy + commit/push on a fake wiki worktree)
+# =========================================================================
+
+_ptm_source_wiki_lib() {
+    REPO="${REPO:-$(git rev-parse --show-toplevel)}"
+    export REPO PROJECT_ROOT="${PROJECT_ROOT:-$BATS_TEST_TMPDIR}"
+    # shellcheck disable=SC1091
+    source "$ROOT/.claude/scripts/lib/plan-tag-on-merge-wiki-lib.sh"
+}
+
+@test "wiki_copy_landed_plan copies the plan and a referenced spec" {
+    _ptm_source_wiki_lib
+    local work
+    work="$(mktemp -d)"
+    REPO="$work"
+    WIKI_ROOT="$work/wiki"
+    mkdir -p "$work/plans" "$work/docs/specs" "$WIKI_ROOT"
+    cat >"$work/plans/2026-08-14-wiki-archive-fixture.md" <<'MD'
+# Wiki archive fixture
+See docs/specs/2026-08-14-wiki-archive-fixture-design.md
+MD
+    echo spec >"$work/docs/specs/2026-08-14-wiki-archive-fixture-design.md"
+    wiki_copy_landed_plan "2026-08-14-wiki-archive-fixture"
+    [ -f "$WIKI_ROOT/Reference/Plans/2026-08-14-wiki-archive-fixture.md" ]
+    [ -f "$WIKI_ROOT/Reference/Specs/2026-08-14-wiki-archive-fixture-design.md" ]
+    [ "$WIKI_SPEC_BASE" = "2026-08-14-wiki-archive-fixture-design.md" ]
+    rm -rf "$work"
+}
+
+@test "wiki_copy_landed_plan fails when the plan file is missing" {
+    _ptm_source_wiki_lib
+    local work
+    work="$(mktemp -d)"
+    REPO="$work"
+    WIKI_ROOT="$work/wiki"
+    mkdir -p "$WIKI_ROOT"
+    run wiki_copy_landed_plan "no-such-plan"
+    rm -rf "$work"
+    [ "$status" -eq 1 ]
+}
+
+@test "wiki_commit_archive commits and pushes to a local wiki-github remote" {
+    _ptm_source_wiki_lib
+    local work
+    work="$(mktemp -d)"
+    REPO="$work"
+    WIKI_ROOT="$work/wiki"
+    mkdir -p "$work/plans" "$WIKI_ROOT"
+    echo '# landed' >"$work/plans/2026-08-14-wiki-push.md"
+    git -C "$WIKI_ROOT" init -q
+    git -C "$WIKI_ROOT" config user.email t@t.local
+    git -C "$WIKI_ROOT" config user.name "Test Suite"
+    git -C "$WIKI_ROOT" config commit.gpgsign false
+    git -C "$WIKI_ROOT" checkout -q -b wt/wiki
+    git -C "$work" init -q --bare "$work/wiki-remote.git"
+    git -C "$WIKI_ROOT" remote add wiki-github "$work/wiki-remote.git"
+    wiki_copy_landed_plan "2026-08-14-wiki-push"
+    wiki_commit_archive "2026-08-14-wiki-push"
+    git -C "$work/wiki-remote.git" rev-parse --verify master >/dev/null
+    git -C "$WIKI_ROOT" log -1 --format=%s | grep -q 'Archive landed plan 2026-08-14-wiki-push'
+    rm -rf "$work"
+}
+
+@test "wiki_archive_plan is a no-op when .worktrees/wiki is missing" {
+    _ptm_source_wiki_lib
+    local work
+    work="$(mktemp -d)"
+    git -C "$work" init -q
+    REPO="$work"
+    run wiki_archive_plan "anything"
+    rm -rf "$work"
+    [ "$status" -eq 0 ]
+}
