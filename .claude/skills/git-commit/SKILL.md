@@ -48,7 +48,7 @@ Run these steps in order. Abort and report on any failure — do not stage or co
 | `.swift` files staged | 3 (build), 4 (tests), 5 (CLI pre-flight) |
 | `.claude/skills/*/scripts/*.sh` staged | 6 (script tests + review) |
 | Always | 7 (language policy) |
-| Always | 7b (bash file/function length; skip when no staged `.sh`) |
+| Always | 7b (bash file/function length; skip when no staged `.sh` / `.bash`) |
 | `.claude/workflows/*.js` staged | 8 (workflow parse gate) |
 | `.grok/workflows/*.rhai` staged | 8b (Rhai contract suite) |
 | `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` staged | 9 (skill review) |
@@ -162,13 +162,13 @@ authoring time.
 
 ### 7b. Bash file/function length gate (always)
 
-Hard 300-line file / 50-line function caps on staged `.sh` files (`check-bash-length.sh`).
-Filter to the staged `.sh` subset first and skip when that subset is empty — a no-args
+Hard 300-line file / 50-line function caps on staged `.sh` and `.bash` files (`check-bash-length.sh`).
+Filter to the staged `.sh` / `.bash` subset first and skip when that subset is empty — a no-args
 invocation falls back to a full-repo audit and would fail against the pre-existing
 backlog. A non-zero exit aborts the commit; there is no grandfathering.
 
 ```bash
-mapfile -t staged_sh < <(git diff --cached --name-only --diff-filter=ACM | grep '\.sh$' || true)
+mapfile -t staged_sh < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.sh$|\.bash$' || true)
 if [ "${#staged_sh[@]}" -gt 0 ]; then
   bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-length.sh" "${staged_sh[@]}"
   bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-hazards.sh" "${staged_sh[@]}"

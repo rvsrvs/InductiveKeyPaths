@@ -226,9 +226,7 @@ Skills grouped by category (canonical groupings in
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
 | `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
 | `for-each` | Process a list one item at a time with fail-fast/resume |
-| `skill-creator` | Create or update one skill; owns four quality dimensions (trade-offs) |
-| `sdo-audit` | Audit a set of skill descriptions for SDO (WHEN-only) compliance |
-| `verification-loop` | Place a recurring manual check; then `/skill-creator` or `/workflow-promote` |
+| `skill-creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
 | `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
@@ -263,6 +261,7 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `swift-macro-expert` | Declare a Swift macro role, implement an expansion entry point, emit diagnostics from a macro body, or set up a `@CompilerPlugin` module layout |
 | `swift-compiler-expert` | Work with Swift generics, existential/opaque types, ABI stability, symbol mangling, stdlib protocols, or diagnose generic constraint failures and missing conformances |
 | `mermaid-diagram` | Generate/render a Mermaid diagram to embed in markdown |
+| `bash-length` | Report bash 300/50 file or function hits, or propose a driver/lib extract sketch |
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
 | `wiki-standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |

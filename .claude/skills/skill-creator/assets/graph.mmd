@@ -1,28 +1,25 @@
 flowchart LR
     skill-creator["Skill Creator"]:::orch
     script-extract["Script Extract"]:::orch
-    sdo-audit["Sdo Audit"]:::orch
     skill-review["Skill Review"]:::orch
-    verification-loop["Verification Loop"]:::orch
-    workflow-promote["Workflow Promote"]:::orch
-    context-review["Context Review"]:::util
     verify["Verify"]:::review
+    workflow-promote["Workflow Promote"]:::orch
     code-review["Code Review"]:::review
     issue-create["Issue Create"]:::util
     markdown-review["Markdown Review"]:::review
     parallel-agents["Parallel Agents"]:::orch
     phase-review["Phase Review"]:::phase
-    vision-consistency-review["Vision Consistency Review"]:::util
+    vision-consistency-review["Vision Consistency Review"]:::review
     workflow-create["Workflow Create"]:::orch
     workflow-review["Workflow Review"]:::orch
     learning-capture["Learning Capture"]:::util
     issue-review["Issue Review"]:::util
     issue-triage["Issue Triage"]:::util
     issue-fix-sweep["Issue Fix Sweep"]:::util
+    context-review["Context Review"]:::util
     script-review["Script Review"]:::review
     phase-ledger["Phase Ledger"]:::phase
-    route-verify["Route Verify"]:::util
-    for-each["For Each"]:::orch
+    route-verify["Route Verify"]:::review
     issue-fix["Issue Fix"]:::util
 
     code-review --> issue-create
@@ -52,19 +49,12 @@ flowchart LR
     script-extract --> workflow-promote
     script-review --> code-review
     script-review --> route-verify
-    sdo-audit --> for-each
-    sdo-audit --> skill-creator
     skill-creator --> script-extract
-    skill-creator --> sdo-audit
     skill-creator --> skill-review
-    skill-creator --> verification-loop
+    skill-creator --> verify
     skill-creator --> workflow-promote
     skill-review --> script-extract
     skill-review --> workflow-promote
-    verification-loop --> context-review
-    verification-loop --> skill-creator
-    verification-loop --> verify
-    verification-loop --> workflow-promote
     verify --> code-review
     verify --> issue-create
     verify --> markdown-review

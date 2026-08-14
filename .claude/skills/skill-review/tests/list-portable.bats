@@ -34,9 +34,6 @@ setup() {
     if [[ -f "$CHECK_PORTABILITY" ]]; then
         cp "$CHECK_PORTABILITY" \
             "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh"
-        mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib"
-        cp "${CHECK_PORTABILITY%/*}/lib/"*.sh \
-            "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib/" 2>/dev/null || true
     fi
     cd "$FIXTURE_ROOT" || return 1
 }

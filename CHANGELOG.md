@@ -1,22 +1,274 @@
 # Changelog
 
-## [gh-pr-create --tag flag] — 2026-08-14
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — PR review] — 2026-08-14
 
 ### Context
 
-**Unplanned:** `/gh-pr-create --tag patch` had no skill flag; the kind was only
-hand-written into a PR body.
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Clear post-land `/verify` findings before merge-ready.
+
+### Changed
+
+- `.claude/scripts/tests/check-bash-length.bats` — no-args case now expects a clean gate after leftover extract (Phase 2 leftover-runner assertion retired).
+- `.claude/workflows/tests/lib/run-tests-contracts-lib.sh` — split `run_tests_issue_sweep` / `run_tests_issue_fix` C/D contracts so each function is ≤50 lines.
+
+### Build
+
+- Clean build ✓ — `check-bash-length.bats` 7/7; targeted `check-bash-length.sh` on the contracts lib exits 0.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 9] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Create the plan-final commit on the feature branch. The annotated release tag is not created here.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 9 entry; Evolution-series row marked complete (awaiting land).
+
+### Build
+
+- Clean build ✓ — plan-final commit only. Release kind: patch (concrete version assigned at land). No annotated tag on this branch.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 8] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Confirm Wave-4 docs, skill map, and CHANGELOG; no public Swift API.
+
+### Changed
+
+- `AGENTS.md` — `bash-length` WHEN-only row in the util skill map.
+- `CLAUDE.md` — one WHEN pointer to `/bash-length`; CLAUDE.md stays a map.
+- `.grok/rules/02-skills.md` — high-value trigger row for Grok.
+- `CHANGELOG.md` — this Phase 8 entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — §5.11 already names `*.sh` and `*.bash` (Phase 2). `/bash-length` description is WHEN-only, third person, 174 chars. `/context-review`: no Must-fix on the new map rows. `plans/INDEX.md` not staged. No Swift / Vision / DocC.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 7] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Close `fc8a01c8` and `72402e65` only when the matching extract is green, and confirm `check-bash-length.sh` with no args exits 0.
+
+### Changed
+
+- `.claude/skills/bash-length/tests/bash-length.bats` — smoke test accepts a clean no-hit report now that leftovers are extracted.
+- `CHANGELOG.md` — this Phase 7 ID table; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — no-args `check-bash-length.sh` exit 0. `/bash-length` prints `no file- or function-length hits`. Both bugs closed.
+
+### Phase 7 bug outcomes
+
+| ID | Path | Outcome |
+|---|---|---|
+| `fc8a01c8` | `.claude/workflows/tests/run-tests.sh` | closed — driver+lib ≤300/50; `run-tests.bats` READY |
+| `72402e65` | `.claude/skills/project-create/scripts/integration-test.sh` | closed — driver+lib ≤300/50; `integration-test.bats` READY |
+
+Both IDs absent from `plan-bug-enumerate.sh --kind bug` (open). No unrelated bug closed.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 6] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Add `--fixture` / `--dry-run` to `integration-test.sh`, unskip Phase 5 tests, extract oversized helpers to ≤300/50, and stage the driver only after it is under the cap.
 
 ### Added
 
-- `gh-pr-create/scripts/parse-args.sh` — `--tag major|minor|patch` (omit = no tag);
-  computes `PROSPECTIVE_VERSION` via sibling `gh-pr-merge` `next-version.sh`.
-- Tests in `gh-pr-create/tests/parse-args.bats`.
-- Skill Arguments + Release body template; `gh-pr-merge` post-merge `--no-plan`
-  invocation for `--tag` PRs.
-- Harness-neutral script resolution: `SKILL_DIR=${CLAUDE_SKILL_DIR:-$ROOT/.claude/skills/gh-pr-create}`,
-  brew bash 5, vendor-neutral PR body; `parse-args.sh` falls back to the subject-repo
-  `gh-pr-merge` `next-version.sh` when the sibling path is absent.
+- `.claude/skills/project-create/scripts/lib/integration-test-lib.sh` — `t_macro`, `t_linking`, and `t_swiftui_app_with_packages` helpers split to ≤50-line functions.
+
+### Changed
+
+- `.claude/skills/project-create/scripts/integration-test.sh` — documents and implements `--fixture` / `--dry-run`; default / archetype / `KEEP=1` path unchanged. Staged only after ≤300/50.
+- `.claude/skills/project-create/tests/integration-test.bats` — new-flag skips removed; suite green.
+- `CHANGELOG.md` — this Phase 6 entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — READY: `integration-test.bats` 8/8; driver + lib pass `check-bash-length.sh`. Live matrix not invoked from bats.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 5] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Add `integration-test.bats` covering current usage plus the Phase-1 CLI contract, without staging the over-cap production file.
+
+### Added
+
+- `.claude/skills/project-create/tests/integration-test.bats` — usage / KEEP=1 / no live-matrix contract; `--fixture` / `--dry-run` skipped until Phase 6.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 5 entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — production `integration-test.sh` unstaged (D8). No live matrix invoked. No Swift.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 4] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Add `--fixture` / `--dry-run` to `run-tests.sh`, unskip Phase 3 tests, extract to ≤300/50, and stage the driver only after it is under the cap.
+
+### Added
+
+- `.claude/workflows/tests/lib/run-tests-lib.sh` — parse/meta, dry-run, fixture, STOP-path / maxTurns / log contracts.
+- `.claude/workflows/tests/lib/run-tests-contracts-lib.sh` — remaining mid-file static contracts.
+- `.claude/workflows/tests/lib/run-tests-more-lib.sh` — actionability, triage, compliance, plan-review-complete contracts.
+
+### Changed
+
+- `.claude/workflows/tests/run-tests.sh` — documents and implements `--fixture` / `--dry-run`; default path calls extracted live helpers. Staged only after ≤300/50.
+- `.claude/workflows/tests/run-tests.bats` — new-flag skips removed; suite green.
+- `CHANGELOG.md` — this Phase 4 entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — READY: `run-tests.bats` 7/7; driver + libs pass `check-bash-length.sh`; default live path still green.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 3] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Add `.claude/workflows/tests/run-tests.bats` covering current usage plus the Phase-1 CLI contract, without staging the still-over-cap production file.
+
+### Added
+
+- `.claude/workflows/tests/run-tests.bats` — default-usage and no-meta-suite contract; `--fixture` / `--dry-run` cases skipped until Phase 4.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 3 entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — production `run-tests.sh` unstaged (D8). New-flag tests skipped. No Swift.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 2] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Extend the length gate to tracked `*.bash` and add the `/bash-length` skill (report + propose-extract sketch) while the two leftovers are still over cap so the sketch path has live operands.
+
+### Added
+
+- `.claude/skills/bash-length/` — `/bash-length` skill: bundled reporter prints hits and a `lib/<stem>-lib.sh` sketch; never writes the split.
+- `.claude/scripts/tests/check-bash-length.bats` — `*.bash` inclusion, bats exclusion, leftover-runner, and 7b / §5.11 naming cases.
+
+### Changed
+
+- `.claude/scripts/check-bash-length.sh` — no-args listing is `git ls-files '*.sh' '*.bash'`.
+- `.claude/skills/git-commit/SKILL.md` — Step 7b filters staged `.sh` and `.bash`.
+- `.claude/skills/coding-standards/references/bash/01-ScriptDevelopment.md` — §5.11 names both extensions.
+- `CHANGELOG.md` — this Phase 2 entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — judge tests GREEN. Leftover runners still over cap (sketch operands). No Swift.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 1] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Write the Wave-4 spec that locks `--fixture` / `--dry-run`, fixture-sandbox rules, D8 staging, `*.bash` gate wiring, and the `/bash-length` skill shape.
+
+### Added
+
+- `docs/specs/2026-08-14-bash-length-backlog-wave4-design.md` — READY bar (Wave-1 D2 verbatim), new CLI, default-path freeze, fixture-sandbox vs meta-suite, D8 staging, extract layout, `*.bash` gate, `/bash-length` report+sketch, thresholds unchanged.
+
+### Changed
+
+- `docs/specs/2026-08-14-bash-length-backlog-wave3-design.md` — follow-on now names this plan label and the Wave-4 spec path. Coverage-hole history is unchanged.
+- `CHANGELOG.md` — this Phase 1 entry; Evolution-series progress row advanced.
+
+### Build
+
+- Clean build ✓ — spec and follow-on pointer only; no production `.sh` / `.bash` / `.bats` edited.
+
+---
+
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 0] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Commit a live inventory of tracked `*.sh` / `*.bash` length hits without editing any production script or suite.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 0 inventory; Evolution-series overall-progress table row added.
+
+### Build
+
+- Clean build ✓ — housekeeping inventory only; no offender script or suite modified; no annotated release tag created; `plans/*.md` not hand-edited.
+
+### Phase 0 inventory (live 2026-08-14)
+
+`check-bash-length.sh` (no args) still lists only tracked `*.sh`. Thresholds 300 file / 50 function. Exit 1. Two leftover runners from Wave 3:
+
+| Path | Lines | Worst function | Class (Wave 3) | Bug |
+|---|---:|---|---|---|
+| `.claude/workflows/tests/run-tests.sh` | 513 | — (no function declarations) | coverage-hole | `fc8a01c8` |
+| `.claude/skills/project-create/scripts/integration-test.sh` | 384 | `t_macro` 68; `t_linking` 68 | coverage-hole | `72402e65` |
+
+No other tracked `*.sh` exceeded 300/50.
+
+Tracked `*.bash` (currently ungated; all ≤235):
+
+| Path | Lines |
+|---|---:|
+| `.claude/scripts/tests/lib/test-utils.bash` | 187 |
+| `.claude/skills/gh-pr-create/tests/lib/test-utils.bash` | 22 |
+| `.claude/skills/gh-pr-merge/tests/lib/test-utils.bash` | 27 |
+| `.claude/skills/git-commit/tests/lib/test-utils.bash` | 68 |
+| `.claude/skills/learning-capture/tests/lib/test-utils.bash` | 40 |
+| `.claude/skills/plan-archive/tests/lib/test-utils.bash` | 121 |
+| `.claude/skills/plan-lifecycle/tests/lib/test-utils.bash` | 17 |
+| `.claude/skills/portable-pack/tests/lib/test-utils.bash` | 18 |
+| `.claude/skills/session-audit/tests/lib/test-utils.bash` | 68 |
+| `.claude/skills/skill-review/tests/lib/test-utils.bash` | 235 |
+| `.grok/workflows/tests/lib/rhai-assert.bash` | 65 |
+
+Eleven tracked `*.bash`. None over 300. Phase 2 will add them to the no-args gate.
+
+Shebang scripts outside `*.sh` / `*.bats` / `*.bash` (not in this plan's gate):
+
+- `.claude/hooks/post-merge` (20 lines, `#!/usr/bin/env bash`)
+- `.claude/hooks/post-rebase` (19 lines, `#!/usr/bin/env bash`)
+
+No offender script or suite was modified.
 
 ---
 
@@ -224,51 +476,6 @@ Notes:
 - `—` under worst function means no function over 50 (`run-tests.sh` has no function declarations).
 - Wave-2 `runner-out` disposition is superseded: both leftovers are `coverage-hole` from the usage/header, not `now-READY`.
 - No offender script or suite was modified.
-
-## [skill-review self-review fixes] — 2026-08-14
-
-### Context
-
-**Unplanned:** `/skill-review skill-review` (Needs fixes) plus Grok host rejection of
-`meta.whenToUse` on Rhai ports.
-
-### Changed
-
-- `skill-review/SKILL.md` — slim Review criteria; cite lib scripts; fix portability
-  path to `references/rules/portability.md`.
-- `skill-review/references/criteria.md` — own resources via `${CLAUDE_SKILL_DIR}`;
-  split scriptability vs decomposition in the family index.
-- `references/rules/complexity.md` split into `scriptability.md` and
-  `decomposition.md`; JS/Rhai `RULE_FAMILIES` and the sync test updated.
-- `check-portability-lib.sh` no longer sources project-bound `test-isolation.sh`.
-- `.grok/workflows/skill-review.rhai` resolves scripts/references via
-  `args.skillDir`; Rhai meta keys use `when_to_use`.
-
----
-
-## [skill-creator map recut] — 2026-08-14
-
-### Context
-
-**Unplanned:** `/skill-review skill-creator` plus author feedback that the body was a
-multi-concern manual.
-
-### Changed
-
-- `skill-creator/SKILL.md` — single-job map (write or revise one skill). Anatomy, SDO,
-  and quality dimensions moved to `references/`. Dead
-  `${CLAUDE_SKILL_DIR}/../references/resource-resolution.md` path replaced with the own
-  resource path.
-- `skill-creator/references/resource-resolution.md` — dogfood `BASH_SOURCE` listing
-  replaced by a Bucket 2 citation; derived-scope lead-in reworded.
-- SDO audit and verification-loop authoring split to `sdo-audit` and `verification-loop`.
-- `AGENTS.md` and `skill-graph` categories updated.
-
-### Added
-
-- `skill-creator/scripts/scaffold-skill.sh` and tests.
-- `sdo-audit` skill + `extract-descriptions.sh` and tests.
-- `verification-loop` skill (placement map; `/workflow-promote` when graphy).
 
 ---
 
@@ -12503,6 +12710,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-13-bash-length-backlog-wave-1` | assigned at land (patch) | Bash Length Backlog Wave 1 | Complete (Phases 0–26 done; awaiting land) |
 | Plan `2026-08-13-bash-length-backlog-wave-2` | assigned at land (patch) | Bash Length Backlog Wave 2 | Complete (Phases 0–26 done; awaiting land) |
 | Plan `2026-08-14-bash-length-backlog-wave-3` | assigned at land (patch) | Bash Length Backlog Wave 3 | Complete (Phases 0–7 done; awaiting land) |
+| Plan `2026-08-14-bash-length-backlog-wave-4` | assigned at land (patch) | Bash Length Backlog Wave 4 | Complete (Phases 0–9 done; awaiting land) |
 | Plan `2026-08-13-portable-aiprompts-harness-mechanisms` | assigned at land (patch) | Portable AIPrompts harness mechanisms | Complete (Phases 1–8 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |

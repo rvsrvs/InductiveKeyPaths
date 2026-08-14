@@ -15,5 +15,5 @@ For an in-scope skill, check two conditions:
 The paper's headline anti-pattern is an embedded check present in the prose but unreachable — it
 reads as coverage the workflow does not have. Flag a failure of either condition as **Should
 fix**, naming the unreachable or unsurfaced step and the fix. This is advisory, mirroring the
-other rule-family signals (graphy-ness → `workflow-promote`, scriptability → `script-extract`,
+other complexity signals (graphy-ness → `workflow-promote`, scriptability → `script-extract`,
 interface-over-examples) — reported in the verdict, never a **Must fix** or a new blocking gate.

@@ -1,0 +1,247 @@
+#!/opt/homebrew/bin/bash
+# when: sourced by run-tests.sh to run parse/meta gates and static workflow contracts
+# usage: source lib/run-tests-lib.sh
+# portability: any
+# approved: yes
+# Source-only. No set -e.
+if [[ -n "${_RUN_TESTS_LIB_SOURCED:-}" ]]; then
+    return 0
+fi
+_RUN_TESTS_LIB_SOURCED=1
+
+run_tests_parse_and_meta() {
+    echo "== workflow parse gate (node --check over all workflows) =="
+    /opt/homebrew/bin/bash "$REPO/.claude/scripts/js-syntax-gate.sh" "$REPO"/.claude/workflows/*.js
+    
+    echo "== workflow meta structural validation =="
+    /opt/homebrew/bin/bash "$REPO/.claude/scripts/validate-workflow-meta.sh" \
+      "$REPO"/.claude/workflows/*.js
+}
+
+run_tests_pi_stop_a() {
+    # Static workflow parse checks for plan-implement.js's STOP-path contracts
+    # (Plan 2026-07-29-plan-dag-hardening-self-triage, Phase 3). These assert the
+    # route/state-transition CONTRACTS over the workflow source — not agent answer
+    # quality (route-verify D4) — as source assertions, honouring the bash-only
+    # mandate (route-verify D5: workflow .js gets NO JS runtime harness; the general
+    # logic/coverage suite is the deferred workflow-testing plan, bug f38d50b). Each
+    # check greps the parsed source for a required structural invariant.
+    PI="$REPO/.claude/workflows/plan-implement.js"
+    
+    echo "== plan-implement.js STOP-path contracts =="
+    
+    # Contract 1 (af2bd3c): Discover keys completion off the plan-file checklist,
+    # not the retired .claude/progress ledger. The completedPhases read must
+    # instruct the agent to treat a phase as complete when every "### Checklist"
+    # item is "[x]"; and no CODE path may access .claude/progress. Any surviving
+    # .claude/progress mention is permitted only as documentation — a `//` comment
+    # or agent-prose template-literal line saying the ledger is retired — never in
+    # an executable read/import/path-join.
+    if ! grep -qF '"### Checklist" is marked "[x]"' "$PI"; then
+    	echo "FAIL: Discover no longer keys completion off the plan-file checklist [x] marks" >&2
+    	exit 1
+    fi
+    # A .claude/progress reference is a code access unless its line is a `//` comment
+    # or an agent-prose template-literal line (leading whitespace then a backtick).
+    while IFS= read -r line; do
+    	if [[ "$line" == *".claude/progress"* ]]; then
+    		trimmed="${line#"${line%%[![:space:]]*}"}"
+    		if [[ "$trimmed" == //* || "$trimmed" == \`* ]]; then
+    			continue
+    		fi
+    		echo "FAIL: plan-implement.js accesses .claude/progress in a code position: $trimmed" >&2
+    		exit 1
+    	fi
+    done <"$PI"
+}
+
+run_tests_pi_stop_b() {
+    echo "ok: Discover keys completion off the plan-file checklist; no code access to the retired .claude/progress ledger (af2bd3c repoint present)"
+    
+    # Contract 2 (d9d2614): every STOPPED return in the phase loop carries the
+    # phase agent's final handoff message. Assert the handoff is captured and that
+    # the count of `handoff,` fields equals the count of STOPPED returns.
+    if ! grep -qE 'const handoff = String\(impl\)' "$PI"; then
+    	echo "FAIL: the phase agent's final handoff message is not captured (const handoff = String(impl))" >&2
+    	exit 1
+    fi
+    stopped_count="$(grep -c "status: 'STOPPED'" "$PI" || true)"
+    handoff_field_count="$(grep -cE '^\s*handoff,\s*$' "$PI" || true)"
+    if [[ "$stopped_count" -eq 0 || "$handoff_field_count" -ne "$stopped_count" ]]; then
+    	echo "FAIL: $handoff_field_count 'handoff' fields for $stopped_count STOPPED returns — every STOPPED branch must surface the captured handoff" >&2
+    	exit 1
+    fi
+    echo "ok: every STOPPED return surfaces the captured phase-agent handoff ($handoff_field_count/$stopped_count)"
+}
+
+run_tests_pi_stop_c() {
+    # Contract 3 (5eddbb1): every STOP routes through stopWithTriage (which auto-files
+    # a prioritized, de-duplicated kind:bug via plan-stop-triage.sh) and clean
+    # completion does NOT. Assert the STOP-triage helper exists, that every STOPPED
+    # return is produced by it (no bare `status: 'STOPPED'` object literal survives in
+    # the phase loop — they were all replaced by `return await stopWithTriage(...)`),
+    # and that the COMPLETE return does not call the triage helper.
+    if ! grep -qE 'async function stopWithTriage\(' "$PI"; then
+    	echo "FAIL: the STOP-triage helper (async function stopWithTriage) is absent" >&2
+    	exit 1
+    fi
+    if ! grep -qF 'plan-stop-triage.sh' "$PI"; then
+    	echo "FAIL: stopWithTriage does not invoke the plan-stop-triage.sh mechanism" >&2
+    	exit 1
+    fi
+    # The ONLY remaining `status: 'STOPPED'` literal must be the one INSIDE
+    # stopWithTriage (the helper's own return). The two former inline STOP returns in
+    # the phase loop are now `return await stopWithTriage(...)`, so exactly one
+    # STOPPED literal may remain in the file.
+    stopped_literals="$(grep -c "status: 'STOPPED'" "$PI" || true)"
+    if [[ "$stopped_literals" -ne 1 ]]; then
+    	echo "FAIL: expected exactly one status:'STOPPED' literal (inside stopWithTriage); found $stopped_literals — a STOP path bypasses the triage helper" >&2
+    	exit 1
+    fi
+    # Every phase-loop STOP is a call to the triage helper: assert at least the three
+    # known STOP sites (commit-verify failure, file-type-review FAIL, review FAIL) route through it.
+    triage_calls="$(grep -c 'return await stopWithTriage(' "$PI" || true)"
+    if [[ "$triage_calls" -lt 3 ]]; then
+    	echo "FAIL: expected the three phase-loop STOP sites to route through stopWithTriage; found $triage_calls" >&2
+    	exit 1
+    fi
+    # Clean completion must NOT triage: the COMPLETE return object carries no triage.
+    # Assert the final COMPLETE return exists and stopWithTriage is never called on it
+    # (the helper is only reachable from the STOP branches, never the COMPLETE branch).
+    if ! grep -qE "status: 'COMPLETE',\s*$" "$PI" && ! grep -qF "status: 'COMPLETE'," "$PI"; then
+    	echo "FAIL: the COMPLETE return is missing" >&2
+    	exit 1
+    fi
+    echo "ok: every STOP routes through stopWithTriage (auto-files a prioritized de-duplicated bug); clean completion does not triage (5eddbb1)"
+}
+
+run_tests_pr_maxturns() {
+    PR="$REPO/.claude/workflows/plan-review.js"
+    
+    echo "== plan-review.js maxTurns contracts (aecd3af) =="
+    
+    # Contract 4 (aecd3af): plan-review.js must declare MAX_REVIEW_TURNS and
+    # MAX_VERIFY_TURNS constants and pass them to each review and verify agent()
+    # call respectively. Without these caps a single stalling agent blocks the
+    # parallel() barrier indefinitely, producing 0-byte output after 20+ minutes.
+    if ! grep -qF 'const MAX_REVIEW_TURNS' "$PR"; then
+    	echo "FAIL: plan-review.js does not declare MAX_REVIEW_TURNS (aecd3af)" >&2
+    	exit 1
+    fi
+    if ! grep -qF 'const MAX_VERIFY_TURNS' "$PR"; then
+    	echo "FAIL: plan-review.js does not declare MAX_VERIFY_TURNS (aecd3af)" >&2
+    	exit 1
+    fi
+    # Every review agent() call must pass maxTurns: MAX_REVIEW_TURNS
+    review_agent_count="$(grep -c "phase: 'Review'" "$PR" || true)"
+    review_maxturn_count="$(grep -c 'maxTurns: MAX_REVIEW_TURNS' "$PR" || true)"
+    if [[ "$review_agent_count" -eq 0 || "$review_maxturn_count" -ne "$review_agent_count" ]]; then
+    	echo "FAIL: $review_maxturn_count review agent() call(s) pass maxTurns: MAX_REVIEW_TURNS, expected $review_agent_count (aecd3af)" >&2
+    	exit 1
+    fi
+    # Every verify agent() call must pass maxTurns: MAX_VERIFY_TURNS
+    verify_agent_count="$(grep -c "phase: 'Verify'" "$PR" || true)"
+    verify_maxturn_count="$(grep -c 'maxTurns: MAX_VERIFY_TURNS' "$PR" || true)"
+    if [[ "$verify_agent_count" -eq 0 || "$verify_maxturn_count" -ne "$verify_agent_count" ]]; then
+    	echo "FAIL: $verify_maxturn_count verify agent() call(s) pass maxTurns: MAX_VERIFY_TURNS, expected $verify_agent_count (aecd3af)" >&2
+    	exit 1
+    fi
+    echo "ok: MAX_REVIEW_TURNS ($review_maxturn_count/$review_agent_count) and MAX_VERIFY_TURNS ($verify_maxturn_count/$verify_agent_count) caps present on all agent() call sites (aecd3af)"
+}
+
+run_tests_pr_log() {
+    echo "== plan-review.js log()-before-early-return contracts (0ccacdbe) =="
+    
+    # Contract 5 (0ccacdbe): plan-review.js must call log() before every early return
+    # so failures are never silent.  Two required sites:
+    #   a) the DISCOVER_ERROR return (absent planFile) — log() must appear inside the
+    #      same if block, before the return statement.
+    #   b) the synth null-fallback return — log() must appear after `if (!synth) {`
+    #      and before the return statement inside that block.
+    
+    # Note: plan-review.js contains UTF-8 multi-byte characters (em dashes) which cause
+    # grep to treat it as binary; -a forces text mode so line-number extraction works.
+    
+    # Site a: DISCOVER_ERROR — assert a log() call appears before the early return for
+    # the missing-planFile case.  We match on the ASCII-only prefix of the message.
+    if ! grep -qaF "planFile argument is absent" "$PR"; then
+    	echo "FAIL: DISCOVER_ERROR path has no log() — silent failure on missing planFile (0ccacdbe)" >&2
+    	exit 1
+    fi
+    # Assert the log() line comes before the DISCOVER_ERROR return in the file.
+    # Use "status: 'DISCOVER_ERROR'" to match only the return statement (not the log message,
+    # which also contains the word DISCOVER_ERROR).
+    log_a_line="$(grep -anF "planFile argument is absent" "$PR" | head -1 | cut -d: -f1)"
+    err_line="$(grep -anF "status: 'DISCOVER_ERROR'" "$PR" | head -1 | cut -d: -f1)"
+    if [[ -z "$log_a_line" || -z "$err_line" || "$log_a_line" -ge "$err_line" ]]; then
+    	echo "FAIL: log() for DISCOVER_ERROR does not precede the return (log=$log_a_line, return=$err_line) (0ccacdbe)" >&2
+    	exit 1
+    fi
+    echo "ok: DISCOVER_ERROR path calls log() before returning (0ccacdbe site a)"
+    
+    # Site b: synth null-fallback — assert a log() call appears before the fallback return
+    # when the synthesize agent returns null.
+    if ! grep -qaF "synthesize agent returned null" "$PR"; then
+    	echo "FAIL: synth null-fallback path has no log() — silent failure when synthesize agent returns null (0ccacdbe)" >&2
+    	exit 1
+    fi
+    # Assert the log() line appears after `if (!synth) {` in the file.
+    synth_log_line="$(grep -anF "synthesize agent returned null" "$PR" | head -1 | cut -d: -f1)"
+    synth_if_line="$(grep -anF "if (!synth) {" "$PR" | head -1 | cut -d: -f1)"
+    if [[ -z "$synth_log_line" || -z "$synth_if_line" || "$synth_log_line" -le "$synth_if_line" ]]; then
+    	echo "FAIL: log() for synth null-fallback does not follow the if(!synth) guard (log=$synth_log_line, if=$synth_if_line) (0ccacdbe)" >&2
+    	exit 1
+    fi
+    echo "ok: synth null-fallback path calls log() before returning (0ccacdbe site b)"
+    
+}
+
+
+run_tests_live() {
+    run_tests_parse_and_meta
+    run_tests_pi_stop_a
+    run_tests_pi_stop_b
+    run_tests_pi_stop_c
+    run_tests_pr_maxturns
+    run_tests_pr_log
+    run_tests_sa_sqescape
+    run_tests_pi_discover
+    run_tests_pr_prelanded
+    run_tests_issue_sweep
+    run_tests_issue_fix
+    run_tests_pr_actionability
+    run_tests_issue_triage
+    run_tests_issue_compliance
+    run_tests_prc
+    run_tests_pending
+}
+
+run_tests_dry_run() {
+    local fixture="${1:-}"
+    if [[ -n "$fixture" ]]; then
+        echo "dry-run: fixture=$fixture"
+        echo "dry-run: would run parse/meta on $fixture/*.js"
+    else
+        echo "dry-run: fixture=(repo default)"
+        echo "dry-run: would run parse/meta on $REPO/.claude/workflows/*.js"
+        echo "dry-run: would run static source contracts on repo workflows"
+    fi
+}
+
+run_tests_fixture() {
+    local fixture="$1"
+    local -a js_files=()
+    local f
+    shopt -s nullglob
+    for f in "$fixture"/*.js "$fixture"/.claude/workflows/*.js; do
+        [[ -f "$f" ]] && js_files+=("$f")
+    done
+    shopt -u nullglob
+    echo "== workflow parse gate (fixture) =="
+    if [[ ${#js_files[@]} -gt 0 ]]; then
+        /opt/homebrew/bin/bash "$REPO/.claude/scripts/js-syntax-gate.sh" "${js_files[@]}"
+        /opt/homebrew/bin/bash "$REPO/.claude/scripts/validate-workflow-meta.sh" "${js_files[@]}"
+    else
+        echo "ok: fixture has no .js files"
+    fi
+}

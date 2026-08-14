@@ -146,7 +146,6 @@ The skill drives the per-bug `issue-fix` loop. Rhai: one read-only enumerate age
 | Claude interrupt / AskUserQuestion | `await_user` / `pause` |
 | `validate_only` | Prefer when available; else manual dry-run residual |
 | Journal resume | Host journal if present; map or N/A in port |
-| `meta.whenToUse` | `meta.when_to_use` — Grok host schema rejects camelCase (`unknown field whenToUse`) |
 
 ## Tests
 
