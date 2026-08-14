@@ -1,7 +1,7 @@
 # Failure-Type Matching
 
-Supplementary guidance on one topic the main SKILL.md treats lightly: matching the form of
-guidance to the type of failure being corrected.
+Match the form of guidance to the type of failure being corrected. Cite this table when
+rewriting a description or body; do not restate it in `SKILL.md`.
 
 ---
 

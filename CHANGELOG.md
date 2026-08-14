@@ -204,6 +204,29 @@ Notes:
 - `—` under worst function means no function over 50 (`run-tests.sh` has no function declarations).
 - Wave-2 `runner-out` disposition is superseded: both leftovers are `coverage-hole` from the usage/header, not `now-READY`.
 - No offender script or suite was modified.
+## [skill-creator map recut] — 2026-08-14
+
+### Context
+
+**Unplanned:** `/skill-review skill-creator` plus author feedback that the body was a
+multi-concern manual.
+
+### Changed
+
+- `skill-creator/SKILL.md` — single-job map (write or revise one skill). Anatomy, SDO,
+  and quality dimensions moved to `references/`. Dead
+  `${CLAUDE_SKILL_DIR}/../references/resource-resolution.md` path replaced with the own
+  resource path.
+- `skill-creator/references/resource-resolution.md` — dogfood `BASH_SOURCE` listing
+  replaced by a Bucket 2 citation; derived-scope lead-in reworded.
+- SDO audit and verification-loop authoring split to `sdo-audit` and `verification-loop`.
+- `AGENTS.md` and `skill-graph` categories updated.
+
+### Added
+
+- `skill-creator/scripts/scaffold-skill.sh` and tests.
+- `sdo-audit` skill + `extract-descriptions.sh` and tests.
+- `verification-loop` skill (placement map; `/workflow-promote` when graphy).
 
 ---
 

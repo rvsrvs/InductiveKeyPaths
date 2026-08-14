@@ -17,8 +17,8 @@ Assume nothing about the skill's quality until it has been read. Run
 
 Load these as the **standard** (not review targets):
 
-1. `<ROOT>/.claude/skills/skill-creator/SKILL.md` — four quality dimensions, SDO rules, body style, structure, and word budget.
-2. `<ROOT>/.claude/skills/skill-creator/references/sdo.md` and `<ROOT>/.claude/skills/skill-creator/references/failure-type-matching.md`.
+1. `<ROOT>/.claude/skills/skill-creator/references/quality-dimensions.md` — four quality dimensions (trade-offs).
+2. `<ROOT>/.claude/skills/skill-creator/references/sdo.md`, `anatomy.md`, and `failure-type-matching.md`.
 
 Then read the target `SKILL.md` and every file under its `references/`, `scripts/`, and
 `assets/` directories (review targets, not standards).

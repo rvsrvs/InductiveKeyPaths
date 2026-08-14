@@ -109,7 +109,8 @@ rather than reconstructing a repo-root path. The classifier `scripts/check-porta
 derives `SCOPE=portable|project` for any skill directory, workflow `.js`, or shared script.
 
 The four **quality dimensions** (discoverability, usability, token efficiency, improvability)
-remain in `skill-creator` as design trade-offs — not restated as gates here.
+remain in `skill-creator/references/quality-dimensions.md` as design trade-offs — not
+restated as gates here.
 
 The sibling `scripts/decision-signals.sh` is the advisory transform-direction detector this
 skill owns: it scans a skill body for the five workflow-route signals of

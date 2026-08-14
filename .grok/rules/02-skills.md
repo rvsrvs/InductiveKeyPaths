@@ -34,6 +34,8 @@ Same pattern for commands: read `.claude/commands/<name>.md` and execute its ins
 | Commit | `git-commit` |
 | Push / PR / merge | `git-push`, `gh-pr-create`, `gh-pr-review`, `gh-pr-merge` |
 | New or review `PlanN.md` | `plan-create`, `plan-review`, `plan-brainstorm` |
+| Audit skill descriptions | `sdo-audit` |
+| Place a verification loop | `verification-loop` |
 | Phase progress bookkeeping | `phase-ledger` |
 | Optic API usage | `inductive-keypath` |
 | Optic laws | `law-verify` |
