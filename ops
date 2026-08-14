@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786710596,"nonce":"q4OkN7BsQ12Qj2V8F3P/XLwrN5I=","message":"Not applicable — automated assessment (issue-fix): Out-of-scope duplicate of the ExpressionMacro untyped-throws residual (355ab375). Protocol requirement, not a current-session defect.","files":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":4,"timestamp":1786710596,"nonce":"6Ii7teHrfrxdl8oB7luZ7gzdqF0=","status":2}]}
