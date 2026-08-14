@@ -81,9 +81,6 @@ check_file() {
     fi
 }
 
-# Split flush to keep check_file under 50 lines.
-_unused() { :; }
-
 for f in "${files[@]}"; do
     [[ -f "$f" ]] || continue
     check_file "$f"
