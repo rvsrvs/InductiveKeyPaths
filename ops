@@ -1,1 +1,1 @@
-{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":5,"timestamp":1786705604,"nonce":"AwGbwKSJUZIL4Sd0HdoN5yInN6A=","added":["priority:P3"],"removed":null}]}
+{"author":{"id":"48cfc655f08294b2c81950959a16e03aadf7144fad2ee330bd7d8523ec3d11c6"},"ops":[{"type":3,"timestamp":1786710577,"nonce":"sKtM66KVI8sZdJ1Ba1PdgKagc+Y=","message":"Not applicable — automated assessment (issue-fix): Labeled out-of-scope. Tracked markdown files over the 800-line structure cap are accepted residual pending a dedicated split plan.","files":null}]}
