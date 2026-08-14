@@ -50,6 +50,7 @@ Run these steps in order. Abort and report on any failure — do not stage or co
 | Always | 7 (language policy) |
 | Always | 7b (bash file/function length; skip when no staged `.sh`) |
 | `.claude/workflows/*.js` staged | 8 (workflow parse gate) |
+| `.grok/workflows/*.rhai` staged | 8b (Rhai contract suite) |
 | `.claude/skills/*/SKILL.md`, `CLAUDE.md`, or `AGENTS.md` staged | 9 (skill review) |
 | Any `.md` staged | 10 (markdown gate) |
 | `plans/*.md` or `plans/INDEX.md` staged | 11 (plan-projection staleness gate) |
@@ -200,6 +201,14 @@ Then invoke `/workflow-review` on each staged `.claude/workflows/*.js` file. Req
 **Must fix** findings before proceeding. **Should fix** findings are surfaced but do not block.
 
 **After workflow-review returns with no Must-fix findings, proceed immediately to the Staging and commit section.** "Ready" from workflow-review means the pre-flight cleared — it does NOT mean the commit is done. Returning "Ready" as your final output without having run `git commit` is always wrong.
+
+### 8b. Rhai workflow contract suite (when `.grok/workflows/*.rhai` is staged)
+
+```bash
+bash "$(git rev-parse --show-toplevel)/.grok/workflows/tests/run-tests.sh"
+```
+
+A non-zero exit aborts the commit. These are source-contract bats (parity, no-stub, per-workflow greps), not live agent runs.
 
 ### 9. Skill signals check (when skills, CLAUDE.md, or AGENTS.md are in the staged set)
 

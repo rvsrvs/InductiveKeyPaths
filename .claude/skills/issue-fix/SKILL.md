@@ -13,7 +13,12 @@ via a comment.
 > `RunAllTests` from the Xcode MCP (`xcode-tools`). Raw `swift build` / `xcodebuild` are
 > blocked by `block-raw-build.sh`.
 
-Implemented by the `issue-fix` workflow (`.claude/workflows/issue-fix.js`).
+Implemented by the `issue-fix` workflow. Dual-dispatch (`.grok/workflows/README.md`):
+
+| Host | File | Invoke |
+|---|---|---|
+| `claude` | `.claude/workflows/issue-fix.js` | Claude `Workflow` `name: issue-fix` |
+| `grok` | `.grok/workflows/issue-fix.rhai` | Grok `workflow` `name: issue-fix` |
 
 ---
 
@@ -55,7 +60,7 @@ See `references/fix-protocol.md` — the workflow executes these phases internal
 ## Outcomes
 
 The workflow closes resolved bugs with a rationale comment and leaves failed fixes open.
-All recording is handled by `issue-fix.js` via `issue-review.sh`.
+All recording is handled by the host workflow via `issue-review.sh`.
 
 | Result | Outcome |
 |---|---|

@@ -105,7 +105,7 @@ reimport_update_preamble() {
 }
 
 reimport_update_one_phase() {
-    local phase_file="$1" node combined
+    local phase_file="$1" prev="${2:-}" node combined
     node="$(basename "$phase_file" .md)"
 
     if [[ -n "${phase_cid[$node]+x}" ]]; then
@@ -126,22 +126,25 @@ reimport_update_one_phase() {
                 --non-interactive -m "$(cat "$combined")"
         fi
     else
-        # New phase comment (e.g. phase-0 was never in git-bug)
+        # New phase comment (e.g. phase-0 was never in git-bug). Linear
+        # chain: first node is a DAG root; later nodes depend on previous.
         if $dry_run; then
             log "[dry-run] add new phase comment for $node"
         else
             log "adding new phase comment for $node"
             /opt/homebrew/bin/bash "$PLAN_BUG" phase-add \
-                --plan "$bug_id" --node "$node" --body-file "$phase_file"
+                --plan "$bug_id" --node "$node" --deps "$prev" \
+                --body-file "$phase_file"
         fi
     fi
 }
 
 reimport_update_phases() {
-    local phase_file
+    local phase_file prev=""
     for phase_file in "$tmpdir"/phase-*.md; do
         [[ -f "$phase_file" ]] || continue
-        reimport_update_one_phase "$phase_file"
+        reimport_update_one_phase "$phase_file" "$prev"
+        prev="$(basename "$phase_file" .md)"
     done
 }
 
