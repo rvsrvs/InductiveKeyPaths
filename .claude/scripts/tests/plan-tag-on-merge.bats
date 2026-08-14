@@ -311,7 +311,8 @@ assert_all_pushes_are_tag_refs() {
     teardown_repo
     [ "$st" -eq 0 ]                              # the tag step SUCCEEDS despite the hang
     [[ "$out" == *"STATUS=tagged"* ]]
-    [[ "$out" == *"TIMED OUT"* ]]                # the hang is a logged warning
+    [[ "$out" == *"single-plan import failed"* ]]
+    [[ "$out" == *"(rc=124)"* ]]
     [ "$tag_on_merge" -eq 1 ]                    # the tag ref was pushed FIRST
 }
 
@@ -326,8 +327,8 @@ assert_all_pushes_are_tag_refs() {
     teardown_repo
     [ "$st" -eq 0 ]
     [[ "$out" == *"STATUS=tagged"* ]]
-    [[ "$out" == *"exited 3"* ]]
-    [[ "$out" == *"not to be trusted"* ]]
+    [[ "$out" == *"single-plan import failed"* ]]
+    [[ "$out" == *"(rc=3)"* ]]
 }
 
 # =========================================================================
@@ -438,4 +439,146 @@ assert_all_pushes_are_tag_refs() {
     [[ "$out" == *"not an ancestor"* ]]
     [[ "$out" != *"STATUS=tagged"* ]]
     [ "$stray_tag" -eq 0 ]
+}
+
+# =========================================================================
+# Wave-2 coverage holes — usage-line --current / --no-plan / --release
+# =========================================================================
+
+@test "--current overrides max tag so ACTUAL is the bump from that version" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # Repo max tag is 0.3.10 (would yield 0.3.11). --current 1.2.3 + patch → 1.2.4.
+    # --current is forwarded only to next-version.sh for the drift assertion.
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 1.2.4 --current 1.2.3 --no-cutover --no-index-fill
+    st=$status
+    out="$output"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"ACTUAL_VERSION=1.2.4"* ]]
+    [[ "$out" == *"DRIFT=false"* ]]
+    [[ "$out" == *"STATUS=tagged"* ]]
+}
+
+@test "--release overrides the plan header bump kind" {
+    setup_repo
+    write_plan "$SLUG" patch
+    # Plan header is patch (0.3.11); --release minor from 0.3.10 → 0.4.0.
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --prospective 0.4.0 --release minor --no-cutover --no-index-fill
+    st=$status
+    out="$output"
+    tag_on_merge="$("$REAL_GIT" -C "$TMP" tag --points-at "$MERGE_SHA" | grep -c '^0.4.0$' || true)"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"ACTUAL_VERSION=0.4.0"* ]]
+    [[ "$out" == *"DRIFT=false"* ]]
+    [[ "$out" == *"TAGGED=0.4.0"* ]]
+    [ "$tag_on_merge" -eq 1 ]
+}
+
+@test "--no-plan --release tags without a plan file and emits NO_PLAN=true" {
+    setup_repo
+    run "$BREW_BASH" "$TAGSCRIPT" --no-plan --release patch --prospective 0.3.11 --no-cutover --no-index-fill
+    st=$status
+    out="$output"
+    trailer="$("$REAL_GIT" -C "$TMP" cat-file -p 0.3.11 | grep -c '^plan: none$' || true)"
+    teardown_repo
+    [ "$st" -eq 0 ]
+    [[ "$out" == *"NO_PLAN=true"* ]]
+    [[ "$out" == *"PLAN_LABEL=none"* ]]
+    [[ "$out" == *"STATUS=tagged"* ]]
+    [[ "$out" == *"INDEX_FILL=skipped"* ]]
+    [ "$trailer" -eq 1 ]
+}
+
+@test "--no-plan without --release HALTs" {
+    setup_repo
+    run "$BREW_BASH" "$TAGSCRIPT" --no-plan --prospective 0.3.11 --no-cutover
+    st=$status
+    teardown_repo
+    [ "$st" -eq 1 ]
+}
+
+@test "--plan and --no-plan are mutually exclusive" {
+    setup_repo
+    write_plan "$SLUG" patch
+    run "$BREW_BASH" "$TAGSCRIPT" --plan "$SLUG" --no-plan --release patch --prospective 0.3.11 --no-cutover
+    st=$status
+    teardown_repo
+    [ "$st" -eq 1 ]
+}
+
+# =========================================================================
+# Wiki archive helpers (copy + commit/push on a fake wiki worktree)
+# =========================================================================
+
+_ptm_source_wiki_lib() {
+    REPO="${REPO:-$(git rev-parse --show-toplevel)}"
+    export REPO PROJECT_ROOT="${PROJECT_ROOT:-$BATS_TEST_TMPDIR}"
+    # shellcheck disable=SC1091
+    source "$ROOT/.claude/scripts/lib/plan-tag-on-merge-wiki-lib.sh"
+}
+
+@test "wiki_copy_landed_plan copies the plan and a referenced spec" {
+    _ptm_source_wiki_lib
+    local work
+    work="$(mktemp -d)"
+    REPO="$work"
+    WIKI_ROOT="$work/wiki"
+    mkdir -p "$work/plans" "$work/docs/specs" "$WIKI_ROOT"
+    cat >"$work/plans/2026-08-14-wiki-archive-fixture.md" <<'MD'
+# Wiki archive fixture
+See docs/specs/2026-08-14-wiki-archive-fixture-design.md
+MD
+    echo spec >"$work/docs/specs/2026-08-14-wiki-archive-fixture-design.md"
+    wiki_copy_landed_plan "2026-08-14-wiki-archive-fixture"
+    [ -f "$WIKI_ROOT/Reference/Plans/2026-08-14-wiki-archive-fixture.md" ]
+    [ -f "$WIKI_ROOT/Reference/Specs/2026-08-14-wiki-archive-fixture-design.md" ]
+    [ "$WIKI_SPEC_BASE" = "2026-08-14-wiki-archive-fixture-design.md" ]
+    rm -rf "$work"
+}
+
+@test "wiki_copy_landed_plan fails when the plan file is missing" {
+    _ptm_source_wiki_lib
+    local work
+    work="$(mktemp -d)"
+    REPO="$work"
+    WIKI_ROOT="$work/wiki"
+    mkdir -p "$WIKI_ROOT"
+    run wiki_copy_landed_plan "no-such-plan"
+    rm -rf "$work"
+    [ "$status" -eq 1 ]
+}
+
+@test "wiki_commit_archive commits and pushes to a local wiki-github remote" {
+    _ptm_source_wiki_lib
+    local work
+    work="$(mktemp -d)"
+    REPO="$work"
+    WIKI_ROOT="$work/wiki"
+    mkdir -p "$work/plans" "$WIKI_ROOT"
+    echo '# landed' >"$work/plans/2026-08-14-wiki-push.md"
+    git -C "$WIKI_ROOT" init -q
+    git -C "$WIKI_ROOT" config user.email t@t.local
+    git -C "$WIKI_ROOT" config user.name "Test Suite"
+    git -C "$WIKI_ROOT" config commit.gpgsign false
+    git -C "$WIKI_ROOT" checkout -q -b wt/wiki
+    git -C "$work" init -q --bare "$work/wiki-remote.git"
+    git -C "$WIKI_ROOT" remote add wiki-github "$work/wiki-remote.git"
+    wiki_copy_landed_plan "2026-08-14-wiki-push"
+    wiki_commit_archive "2026-08-14-wiki-push"
+    git -C "$work/wiki-remote.git" rev-parse --verify master >/dev/null
+    git -C "$WIKI_ROOT" log -1 --format=%s | grep -q 'Archive landed plan 2026-08-14-wiki-push'
+    rm -rf "$work"
+}
+
+@test "wiki_archive_plan is a no-op when .worktrees/wiki is missing" {
+    _ptm_source_wiki_lib
+    local work
+    work="$(mktemp -d)"
+    git -C "$work" init -q
+    REPO="$work"
+    run wiki_archive_plan "anything"
+    rm -rf "$work"
+    [ "$status" -eq 0 ]
 }

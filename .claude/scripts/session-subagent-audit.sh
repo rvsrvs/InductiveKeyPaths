@@ -51,7 +51,9 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source-path=SCRIPTDIR source=lib/session-subagent-audit-lib.sh
+source "$SCRIPT_DIR/lib/session-subagent-audit-lib.sh"
 SCG="$SCRIPT_DIR/session-context-growth.sh"
 
 if [[ ! -x "$SCG" ]]; then
@@ -63,36 +65,6 @@ if ! command -v jq >/dev/null 2>&1; then
 	echo "ERROR: jq required but not found (brew install jq)" >&2
 	exit 1
 fi
-
-# ── Helper: extract one named field from session-context-growth.sh summary output ──
-# _extract_peak_context <output>  → integer (thousands of tokens)
-_extract_peak_context() {
-	grep -m1 'Peak context' <<<"$1" | grep -oE '[0-9]+k' | grep -oE '[0-9]+' || echo "0"
-}
-
-# _extract_turns <output>  → integer
-_extract_turns() {
-	grep -m1 'Assistant turns' <<<"$1" | grep -oE '[0-9]+$' || echo "0"
-}
-
-# _extract_verdict_pairs <output>
-# Returns tab-separated: label TAB verdict_line
-# Label is the content of the preceding table row (the "Label / Verdict" cell).
-_extract_verdict_pairs() {
-	local output="$1"
-	local prev_label=""
-	while IFS= read -r line; do
-		# Row format: | score | tool | size | lines | flow | shebang | label |
-		if echo "$line" | grep -qE '^\| +[0-9]+ \|'; then
-			prev_label=$(echo "$line" | awk -F'|' '{print $8}' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-		fi
-		# Verdict line: |       |      ...     | → SCRIPT ...
-		if echo "$line" | grep -qE '^\|[[:space:]]+\|.*→ SCRIPT'; then
-			verdict="${line##*→ }"
-			echo "${prev_label}	${verdict}"
-		fi
-	done <<<"$output"
-}
 
 # ── Run main session analysis ────────────────────────────────────────────────
 echo "=== SESSION SUBAGENT AUDIT ==="
@@ -118,28 +90,6 @@ MAIN_TRANSCRIPT_REL=$(echo "$MAIN_OUTPUT" | grep -m1 'Transcript' | awk '{print 
 # Resolve the project dir (parent of the transcript file basename)
 # We need the full path — re-derive from session-context-growth.sh by running it with --transcript <path>
 # Since we only have the relative basename, we scan the known locations.
-_find_full_path() {
-	local rel="$1"
-	local base_name
-	base_name="${rel##*/}"
-	# Try the two known project bases.
-	local CLI_BASE="$HOME/.claude/projects"
-	local XCODE_BASE="$HOME/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig/projects"
-	for base in "$XCODE_BASE" "$CLI_BASE"; do
-		[[ -d "$base" ]] || continue
-		local candidate="$base/$rel"
-		if [[ -f "$candidate" ]]; then
-			echo "$candidate"
-			return
-		fi
-		# Try just basename inside any project dir
-		while IFS= read -r -d '' f; do
-			echo "$f"
-			return
-		done < <(find "$base" -maxdepth 2 -name "$base_name" -print0 2>/dev/null)
-	done
-}
-
 PROJECT_DIR=""
 MAIN_TRANSCRIPT_FULL=$(_find_full_path "$MAIN_TRANSCRIPT_REL")
 if [[ -n "$MAIN_TRANSCRIPT_FULL" && -f "$MAIN_TRANSCRIPT_FULL" ]]; then
@@ -240,25 +190,6 @@ combined_rows=("${MAIN_PEAK}	${MAIN_TURNS}	main (${MAIN_TRANSCRIPT_SHORT})")
 
 # Accumulate SCRIPT verdicts from all sessions (main + all subagents) for deduplication
 declare -A all_verdict_labels # label → verdict text (deduplicated across all sessions)
-
-_accumulate_verdicts() {
-	local pairs="$1"
-	local source="$2"
-	if [[ -z "$pairs" ]]; then
-		return
-	fi
-	while IFS=$'\t' read -r lbl verdict; do
-		[[ -z "$lbl" ]] && continue
-		local key
-		key=$(echo "$lbl" | sed 's/^[[:space:]]*//' | cut -c1-80)
-		if [[ -z "${all_verdict_labels[$key]+_}" ]]; then
-			all_verdict_labels[$key]="${verdict} [seen in: ${source}]"
-		else
-			# Append source reference
-			all_verdict_labels[$key]="${all_verdict_labels[$key]}, ${source}"
-		fi
-	done <<<"$pairs"
-}
 
 # Accumulate main session verdicts
 MAIN_VERDICTS=$(_extract_verdict_pairs "$MAIN_OUTPUT")

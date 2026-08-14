@@ -132,15 +132,19 @@ setup_plan() {
         "$real_git" config user.name t
         "$real_git" commit --quiet --allow-empty -m init
     )
-    mkdir -p "$TMP/plans" "$TMP/.claude/scripts/lib" "$TMP/.claude/skills/gh-pr-merge/scripts"
+    mkdir -p "$TMP/plans" "$TMP/.claude/scripts/lib" "$TMP/.claude/skills/gh-pr-merge/scripts/lib"
     cp "$REPO_ROOT/.claude/scripts/parse-plan-id.sh" "$TMP/.claude/scripts/parse-plan-id.sh"
     cp "$PLAN_FINAL_TAG" "$TMP/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh"
+    cp "$(dirname "$PLAN_FINAL_TAG")/lib/plan-final-tag-lib.sh" \
+        "$TMP/.claude/skills/gh-pr-merge/scripts/lib/plan-final-tag-lib.sh"
     # plan-final-tag.sh now sources .claude/scripts/lib/gitbug-store-lock.sh to route
     # every git-bug store access through the shared lock (Plan
     # 2026-07-29-verified-git-bug-store-migration, Phase 1; bug 809dfaf), so the
     # fixture must copy that lib or the script aborts at its top-level source.
     cp "$REPO_ROOT/.claude/scripts/lib/gitbug-store-lock.sh" \
         "$TMP/.claude/scripts/lib/gitbug-store-lock.sh"
+    cp "$REPO_ROOT/.claude/scripts/lib/test-isolation.sh" \
+        "$TMP/.claude/scripts/lib/test-isolation.sh"
     printf '%s\n' "$1" >"$TMP/plans/Plan7.md"
 }
 
@@ -342,7 +346,7 @@ setup_gitbug_stamp_repo() {
 - [x] done
 MD
     cd "$TMP" || return 1
-    BUG_ID="$($BREW_BASH" "$REPO_ROOT/.claude/scripts/plan-bug.sh" new \
+    BUG_ID="$("$BREW_BASH" "$REPO_ROOT/.claude/scripts/plan-bug.sh" new \
         --slug "$slug" --title "Fixture land plan" \
         --type tooling --release patch --body "overview")"
     [[ -n "$BUG_ID" ]] || return 1
@@ -353,11 +357,11 @@ MD
     local slug="2026-07-30-fixture-land-stamp"
     setup_gitbug_stamp_repo "$slug"
     # First stamp → one landed: label.
-    $BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    "$BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
         --stamp-landed --plan "$slug" --version 0.3.14 >/dev/null
     # Second stamp with a NEW version (drift correction) → still exactly one
     # landed: label (the new version), not two.
-    $BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    "$BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
         --stamp-landed --plan "$slug" --version 0.3.15 >/dev/null
     local landed_labels header_count
     landed_labels="$(git bug bug show "$BUG_ID" --format json | jq -r '.labels[]? | select(startswith("landed:"))')"
@@ -377,9 +381,9 @@ MD
     gitbug_available || skip "git-bug not installed"
     local slug="2026-07-30-fixture-land-stamp-same"
     setup_gitbug_stamp_repo "$slug"
-    $BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    "$BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
         --stamp-landed --plan "$slug" --version 0.3.11 >/dev/null
-    $BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
+    "$BREW_BASH" "$REPO_ROOT/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh" \
         --stamp-landed --plan "$slug" --version 0.3.11 >/dev/null
     local landed_n
     landed_n="$(git bug bug show "$BUG_ID" --format json |

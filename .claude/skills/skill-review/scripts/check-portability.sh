@@ -22,86 +22,13 @@
 #   .claude/skills/skill-creator/references/resource-resolution.md
 set -euo pipefail
 
-# ---------------------------------------------------------------------------
-# --list-portable batch mode
-# Usage: check-portability.sh --list-portable <claude-dir>
-#
-# Enumerates all portable-declared, closure-green artifacts under <claude-dir>
-# (a directory containing skills/, scripts/, and workflows/ subdirectories).
-# Emits one tab-separated row per artifact:
-#   kind<TAB>source-path<TAB>target-path
-# where target-path is the relative path within the user-scope ~/.claude root
-# (e.g. skills/skill-name, scripts/foo.sh, workflows/bar.js).
-#
-# Exclusions:
-#   - Any artifact whose name starts with pfw- (write-scope fence for vendor symlinks).
-#   - Any artifact where the derived SCOPE is "project" (fails classifier).
-#   - Any artifact that does not declare portable intent (no portable: true / portability: any).
-# ---------------------------------------------------------------------------
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source-path=SCRIPTDIR source=lib/check-portability-lib.sh
+source "$SCRIPT_DIR/lib/check-portability-lib.sh"
+
+# --list-portable batch mode: enumerate portable-declared, closure-green artifacts.
 if [[ "${1:-}" == "--list-portable" ]]; then
-    CLAUDE_DIR="${2:?Usage: check-portability.sh --list-portable <claude-dir>}"
-    CLAUDE_DIR="$(cd "$CLAUDE_DIR" && pwd)"
-    SELF="$0"
-    SKILLS_DIR="$CLAUDE_DIR/skills"
-    SCRIPTS_DIR="$CLAUDE_DIR/scripts"
-    WORKFLOWS_DIR="$CLAUDE_DIR/workflows"
-
-    # --- Enumerate portable skills ---
-    if [[ -d "$SKILLS_DIR" ]]; then
-        while IFS= read -r -d '' skill_md; do
-            skill_dir="$(dirname "$skill_md")"
-            skill_name="$(basename "$skill_dir")"
-            # Exclude pfw-* entries
-            [[ "$skill_name" == pfw-* ]] && continue
-            # Only skills with portable: true in frontmatter
-            fm_end=$(awk 'NR>1 && /^---[[:space:]]*$/ {print NR; exit}' "$skill_md")
-            [[ -z "${fm_end:-}" ]] && continue
-            if ! sed -n "1,${fm_end}p" "$skill_md" | grep -qE '^portable:[[:space:]]*true'; then
-                continue
-            fi
-            # Run the classifier on this skill; skip if project-bound
-            result=$("/opt/homebrew/bin/bash" "$SELF" "$skill_dir" 2>/dev/null) || true
-            scope=$(printf '%s\n' "$result" | sed -n 's/^SCOPE=//p')
-            [[ "$scope" != "portable" ]] && continue
-            target="skills/${skill_name}"
-            printf '%s\t%s\t%s\n' "skill" "$skill_dir" "$target"
-        done < <(find "$SKILLS_DIR" -mindepth 2 -maxdepth 2 -name "SKILL.md" -print0 2>/dev/null | sort -z)
-    fi
-
-    # --- Enumerate portable shared scripts ---
-    if [[ -d "$SCRIPTS_DIR" ]]; then
-        while IFS= read -r -d '' script_path; do
-            script_name="$(basename "$script_path")"
-            # Exclude pfw-* entries
-            [[ "$script_name" == pfw-* ]] && continue
-            # Only scripts declaring portability: any in the first 10 lines
-            if ! head -10 "$script_path" | grep -qE '^#[[:space:]]*portability:[[:space:]]*any'; then
-                continue
-            fi
-            # Run the classifier; skip if project-bound
-            result=$("/opt/homebrew/bin/bash" "$SELF" "$script_path" 2>/dev/null) || true
-            scope=$(printf '%s\n' "$result" | sed -n 's/^SCOPE=//p')
-            [[ "$scope" != "portable" ]] && continue
-            target="scripts/${script_name}"
-            printf '%s\t%s\t%s\n' "shared-script" "$script_path" "$target"
-        done < <(find "$SCRIPTS_DIR" -maxdepth 1 -name "*.sh" -print0 2>/dev/null | sort -z)
-    fi
-
-    # --- Enumerate portable workflows ---
-    if [[ -d "$WORKFLOWS_DIR" ]]; then
-        while IFS= read -r -d '' wf_path; do
-            wf_name="$(basename "$wf_path")"
-            # Exclude pfw-* entries
-            [[ "$wf_name" == pfw-* ]] && continue
-            # Run the classifier; skip if project-bound
-            result=$("/opt/homebrew/bin/bash" "$SELF" "$wf_path" 2>/dev/null) || true
-            scope=$(printf '%s\n' "$result" | sed -n 's/^SCOPE=//p')
-            [[ "$scope" != "portable" ]] && continue
-            target="workflows/${wf_name}"
-            printf '%s\t%s\t%s\n' "workflow" "$wf_path" "$target"
-        done < <(find "$WORKFLOWS_DIR" -maxdepth 1 -name "*.js" -print0 2>/dev/null | sort -z)
-    fi
-
+    cmd_list_portable "${2:-}" "$0"
     exit 0
 fi
 
