@@ -128,7 +128,10 @@ run_tests_issue_sweep() {
     	exit 1
     fi
     echo "ok: all return paths carry 'bugs:' key; legacy 'report:' key absent"
-    
+    run_tests_issue_sweep_priority_and_kind
+}
+
+run_tests_issue_sweep_priority_and_kind() {
     # Contract C: priority filter must read args.priority (not a hard-coded tier).
     # The filter enables parallel sweeps across worktrees; if it regresses to absent or
     # reads a different field, worktrees will process each other's bugs.
@@ -137,7 +140,7 @@ run_tests_issue_sweep() {
     	exit 1
     fi
     echo "ok: args.priority filter path present"
-    
+
     # Contract D: enumerate agent must invoke plan-bug-enumerate.sh with --kind bug.
     # Without '--kind bug' the script returns all git-bug entries including kind:plan
     # records, polluting the sweep with non-actionable entries.
@@ -183,7 +186,10 @@ run_tests_issue_fix() {
     	exit 1
     fi
     echo "ok: all $total_returns return paths carry bugId"
-    
+    run_tests_issue_fix_success_and_close
+}
+
+run_tests_issue_fix_success_and_close() {
     # Contract C: fixSucceeded requires buildPassed AND testsPassed AND committed.
     # Requiring all three prevents a partial success (build passes but tests fail,
     # or tests pass but commit failed) from being recorded as a closed bug.
@@ -192,7 +198,7 @@ run_tests_issue_fix() {
     	exit 1
     fi
     echo "ok: fixSucceeded gates on buildPassed && testsPassed && committed"
-    
+
     # Contract D: '--close' appears exactly twice — once for the close-stale/notapplicable
     # path and once for the fix-succeeded path. Failed-impl and failed-verify paths must
     # only comment, never close. A third '--close' would mean a failed path is closing bugs.

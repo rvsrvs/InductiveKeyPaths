@@ -59,11 +59,11 @@ write_pad_file() {
     } >"$path"
 }
 
-@test "no-args lists tracked sh and bash and still reports leftover runners" {
+@test "no-args lists tracked sh and bash and is clean after leftover extract" {
     run "$BREW_BASH" "$SCRIPT"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"run-tests.sh"* ]]
-    [[ "$output" == *"integration-test.sh"* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"File Length Violation"* ]]
+    [[ "$output" != *"Function Length Violation"* ]]
     grep -Fq "git ls-files '*.sh' '*.bash'" "$SCRIPT"
 }
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## [Plan 2026-08-14-bash-length-backlog-wave-4 — PR review] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-bash-length-backlog-wave-4 (Bash Length Backlog Wave 4).
+**Phase goal:** Clear post-land `/verify` findings before merge-ready.
+
+### Changed
+
+- `.claude/scripts/tests/check-bash-length.bats` — no-args case now expects a clean gate after leftover extract (Phase 2 leftover-runner assertion retired).
+- `.claude/workflows/tests/lib/run-tests-contracts-lib.sh` — split `run_tests_issue_sweep` / `run_tests_issue_fix` C/D contracts so each function is ≤50 lines.
+
+### Build
+
+- Clean build ✓ — `check-bash-length.bats` 7/7; targeted `check-bash-length.sh` on the contracts lib exits 0.
+
+---
+
 ## [Plan 2026-08-14-bash-length-backlog-wave-4 — Phase 9] — 2026-08-14
 
 ### Context
