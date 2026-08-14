@@ -87,18 +87,7 @@ bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
 
 `<PLAN_LABEL>` and `<X.Y.Z>` are the values `plan-land-prep.sh` emitted during PR preparation
 (`PLAN_LABEL=` and `PROSPECTIVE_VERSION=`) — resolved explicitly, never parsed from the PR title
-(invariant I5).
-
-For an **ad-hoc** PR opened with `/gh-pr-create --tag <kind>` (no plan), use the values from
-that invocation's `parse-args.sh` output (also printed in the PR body's Release section):
-
-```bash
-ROOT="$(git rev-parse --show-toplevel)"
-/opt/homebrew/bin/bash "$ROOT/.claude/scripts/plan-tag-on-merge.sh" \
-    --no-plan --release <TAG_KIND> --prospective <PROSPECTIVE_VERSION>
-```
-
-The script:
+(invariant I5). The script:
 
 + verifies the PR is `MERGED` (`gh pr view --json state,mergeCommit`) and captures the merge
   commit SHA; HALTs if not merged;
@@ -167,8 +156,7 @@ already pushed so retry is safe.
   never a direct push.
 
 Both reconcile paths and `plan-tag-on-merge.sh`'s drift branch re-stamp the plan's `>
-**Landed:**` header idempotently via `scripts/plan-final-tag.sh --stamp-landed` (helpers in
-`scripts/lib/plan-final-tag-lib.sh`) — the same
+**Landed:**` header idempotently via `scripts/plan-final-tag.sh --stamp-landed` — the same
 writer `plan-land-prep.sh` used on the branch, so the corrected version binds plan→tag exactly
 as the original prep did.
 

@@ -26,7 +26,7 @@ git worktree add .worktrees/wiki wt/wiki
 
 ## Tools
 
-Prefer skills over MCP over Bash. Skills are project-local (`.claude/skills/`, never `~/.claude/skills/`). Prefer an approved executable from `.claude/scripts/INDEX.md` over a one-liner.
+Prefer skills over MCP over Bash. Skills are project-local (`.claude/skills/`, never `~/.claude/skills/`). Prefer an approved executable from `.claude/scripts/INDEX.md` over a one-liner. Invoke `/bash-length` when reporting 300/50 hits or a driver/lib extract sketch.
 
 > **Bash-5 only (HARD).** Use brew bash 5 (`#!/opt/homebrew/bin/bash`; invoke `/opt/homebrew/bin/bash path/to/script.sh`). Never zsh, stock `/bin/bash` 3.2, or bare `bash` for project logic; never `mapfile`/`readarray` in the raw tool shell. Enforced by commit-gate + `block-zsh-hazards.sh`. **Scripting-language policy (deterministically enforced):** bash-5 only; JS harness-only (`.claude/workflows/*.js`); no Python/Perl; no bash-5-only builtins in the raw tool shell — see `coding-standards` → `bash/01-ScriptDevelopment.md` §5.1.5 and the policy guard/hook.
 

@@ -3,7 +3,7 @@
 let meta = #{
     name: "skill-review",
     description: "Deep skill review — compute signals, fan each enforceable rule family out to its own agent, then synthesize a verdict",
-    when_to_use: "When asked to review, audit, or check a skill against enforced rules; invoked by /skill-review after capturing signals.",
+    whenToUse: "When asked to review, audit, or check a skill against enforced rules; invoked by /skill-review after capturing signals.",
     phases: [
         #{ title: "Signals", detail: "run skill-signals once; read criteria.md preamble once" },
         #{ title: "Review", detail: "one agent per enforceable rule family" },
@@ -54,10 +54,6 @@ let target = if args == () { () } else { args.target };
 if target == () || target == "" {
     pause("verification", "Pass args.target — skill name or path to SKILL.md");
 }
-let skill_dir = if args == () { () } else { args.skillDir };
-if skill_dir == () || skill_dir == "" {
-    pause("verification", "Pass args.skillDir — absolute path to the skill-review skill directory");
-}
 
 // Signals + preamble: run the deterministic gate and read the vocabulary preamble in parallel.
 // The preamble (criteria.md) is injected at the top of every per-family agent prompt so agents
@@ -65,8 +61,8 @@ if skill_dir == () || skill_dir == "" {
 phase("Signals");
 let init_jobs = [
     #{
-        prompt: "Run skill-signals for target '" + target + "' if the script exists at "
-            + skill_dir + "/scripts/skill-signals.sh. "
+        prompt: "Run skill-signals for target '" + target + "' if the script exists under "
+            + ".claude/skills/skill-review/scripts/ (or project equivalent). "
             + "Summarize decision signals / graphiness / scriptability. Return {summary}. "
             + "Use tools; do not invent paths.",
         label: "signals",
@@ -74,7 +70,7 @@ let init_jobs = [
         output_schema: signals_schema,
     },
     #{
-        prompt: "Read " + skill_dir + "/references/criteria.md verbatim. "
+        prompt: "Read .claude/skills/skill-review/references/criteria.md verbatim. "
             + "Return its entire content as a plain string in the 'content' field — "
             + "no truncation, no paraphrase.",
         label: "preamble",
@@ -99,8 +95,7 @@ let RULE_FAMILIES = [
     #{ key: "interface",             title: "Interface over examples" },
     #{ key: "resources",             title: "Bundled-resource focus and altitude" },
     #{ key: "graphy-ness",           title: "Workflow shape (graphy-ness)" },
-    #{ key: "scriptability",         title: "Scriptability" },
-    #{ key: "decomposition",         title: "Decomposition" },
+    #{ key: "complexity",            title: "Complexity (scriptability + decomposition)" },
     #{ key: "verification-trigger",  title: "Verification-trigger reliability" },
     #{ key: "portability",           title: "Portability" },
     #{ key: "test-coverage",         title: "Test coverage" },
@@ -112,7 +107,7 @@ for d in RULE_FAMILIES {
     p += "Target: " + target + "\n";
     p += "Vocabulary guard and signals key reference:\n" + preamble_text + "\n\n";
     p += "Signals: " + sig_text + "\n";
-    p += "Read " + skill_dir + "/references/rules/" + d.key + ".md — the rule for '" + d.title + "'.\n";
+    p += "Read .claude/skills/skill-review/references/rules/" + d.key + ".md — the rule for '" + d.title + "'.\n";
     p += "Apply only this rule family's thresholds. Do not score quality dimensions ";
     p += "(discoverability, usability, token efficiency, improvability).\n";
     p += "Return findings {priority,item,location}; empty array if clean.\n";

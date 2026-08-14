@@ -179,3 +179,15 @@ A coverage-hole or `extract-unsafe` stop leaves the matching bug open.
 | D4 | Split style is Wave 1 D3 unchanged (`lib/<stem>-lib.sh`). |
 | D5 | 300/50 wiring unchanged. |
 | D6 | Release kind is `patch`. |
+
+---
+
+## Follow-on (not this plan)
+
+**Wave 4 — fixture CLI, then extract.** Plan
+`2026-08-14-bash-length-backlog-wave-4`, spec
+`docs/specs/2026-08-14-bash-length-backlog-wave4-design.md`. Adds
+`--fixture <dir>` and `--dry-run` on the two leftover runners (reverses
+only Wave 3 D3), READY bats, extract to 300/50, `*.bash` in the length
+gate, and `/bash-length`. Does not rewrite this wave’s coverage-hole
+history.

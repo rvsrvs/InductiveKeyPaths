@@ -6,29 +6,14 @@ flowchart LR
     workflow-review["Workflow Review"]:::orch
     script-review["Script Review"]:::review
     code-review["Code Review"]:::review
-    route-verify["Route Verify"]:::util
-    issue-create["Issue Create"]:::util
+    route-verify["Route Verify"]:::review
     learning-capture["Learning Capture"]:::util
-    issue-review["Issue Review"]:::util
-    issue-triage["Issue Triage"]:::util
-    issue-fix-sweep["Issue Fix Sweep"]:::util
+    log-bug["Log Bug"]:::util
     context-review["Context Review"]:::util
-    issue-fix["Issue Fix"]:::util
 
-    code-review --> issue-create
     code-review --> learning-capture
-    issue-create --> issue-review
-    issue-create --> issue-triage
-    issue-fix --> issue-create
-    issue-fix --> issue-fix-sweep
-    issue-fix --> issue-review
-    issue-fix --> issue-triage
-    issue-fix-sweep --> issue-fix
-    issue-fix-sweep --> issue-review
-    issue-fix-sweep --> issue-triage
-    issue-triage --> issue-create
-    issue-triage --> issue-fix-sweep
-    issue-triage --> issue-review
+    code-review --> log-bug
+    context-review --> code-review
     learning-capture --> context-review
     learning-capture --> script-extract
     script-extract --> script-review
@@ -39,6 +24,7 @@ flowchart LR
     skill-review --> script-extract
     skill-review --> workflow-promote
     workflow-create --> workflow-promote
+    workflow-create --> workflow-review
     workflow-promote --> script-extract
     workflow-promote --> skill-review
     workflow-promote --> workflow-create

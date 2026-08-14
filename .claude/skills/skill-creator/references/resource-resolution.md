@@ -5,10 +5,19 @@
 them. No other file in this repository contains an authoritative description of the five
 resolution buckets, the derived-scope algorithm, or the declared-contract semantics.
 
-**Cross-reference (dogfood).** A bundled skill script locates siblings and the skill's
-own `references/` via the Bucket 2 interface (`BASH_SOURCE` self-location). See
-**Bucket 2 — Own Script (Bundled)** for that mechanism. Do not duplicate the listing
-here.
+**Cross-reference example (dogfood).** A script bundled in `skill-creator` references a sibling
+resource via:
+
+```bash
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# sibling in the same scripts/ directory:
+source "${SCRIPT_DIR}/util.sh"
+# reference doc in the same skill:
+cat "${SCRIPT_DIR}/../references/resource-resolution.md"
+```
+
+That pattern — `${BASH_SOURCE[0]}` to locate the script itself, then `../` to reach peer
+directories — is the rulebook's own mechanism, applied here as its first dogfood example.
 
 ---
 
@@ -233,8 +242,8 @@ pattern is a **Must-fix contradiction** — the classifier will exit non-zero.
 
 ## Derived-Scope Algorithm
 
-The classifier (`check-portability.sh`) derives the effective scope for any artifact.
-Apply the derived-scope algorithm verbatim in Phase 2.
+The classifier (`check-portability.sh`) derives the effective scope for any artifact using the
+following algorithm. Implement this algorithm verbatim in Phase 2.
 
 ### Inputs
 

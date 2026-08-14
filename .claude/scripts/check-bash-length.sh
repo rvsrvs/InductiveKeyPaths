@@ -1,8 +1,8 @@
 #!/opt/homebrew/bin/bash
-# when: you are committing or reviewing a .sh file and must fail on a file over
-#   300 lines or a function over 50 lines, or you are auditing the tracked repo
-#   .sh set for those caps before wiring the gate.
-# usage: check-bash-length.sh [file ...]   (no args → gate git-tracked *.sh)
+# when: you are committing or reviewing a .sh or .bash file and must fail on a
+#   file over 300 lines or a function over 50 lines, or you are auditing the
+#   tracked repo .sh/.bash set for those caps before wiring the gate.
+# usage: check-bash-length.sh [file ...]   (no args → gate git-tracked *.sh *.bash)
 # portability: any
 # approved: yes
 set -euo pipefail
@@ -20,7 +20,7 @@ set -euo pipefail
 # positive through the governance/ exception process.
 #
 # Usage:
-#   check-bash-length.sh                 # gate tracked *.sh (ad hoc full-repo)
+#   check-bash-length.sh                 # gate tracked *.sh and *.bash
 #   check-bash-length.sh <file> [file…]  # gate an explicit file list (gate/tests)
 #
 # Exit codes:
@@ -39,7 +39,7 @@ if [[ $# -gt 0 ]]; then
 else
     while IFS= read -r f; do
         files+=("$f")
-    done < <(git ls-files '*.sh')
+    done < <(git ls-files '*.sh' '*.bash')
 fi
 
 if [[ ${#files[@]} -eq 0 ]]; then

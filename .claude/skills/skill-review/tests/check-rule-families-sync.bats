@@ -18,8 +18,7 @@ EXPECTED_KEYS=(
     interface
     resources
     graphy-ness
-    scriptability
-    decomposition
+    complexity
     verification-trigger
     portability
     test-coverage

@@ -584,8 +584,8 @@ Regular maintenance:
 
 ## 5.11. Script and Function Length Limits
 
-**Hard rule.** Every shell script (skill-local `scripts/*.sh` and shared `.claude/scripts/*.sh`)
-MUST stay within:
+**Hard rule.** Every shell script (skill-local `scripts/*.sh`, shared `.claude/scripts/*.sh`,
+and tracked `*.bash` test libraries) MUST stay within:
 
 - **300 lines** per file (`wc -l`)
 - **50 lines** per function (declaration through matching close, brace-depth counted)
@@ -602,8 +602,8 @@ violation the first time it is staged. Split an oversized file into a driver plu
 Mechanical enforcement:
 
 - `.claude/scripts/check-bash-length.sh` — args-optional checker (explicit files, or
-  tracked `*.sh` with no args)
-- `git-commit` Step 7b — always-on over the staged `.sh` subset (skipped when empty)
+  tracked `*.sh` and `*.bash` with no args)
+- `git-commit` Step 7b — always-on over the staged `.sh` and `*.bash` subset (skipped when empty)
 - `script-review` Step 1 — Must-fix per reviewed file
 
 A heredoc body with unbalanced literal `{`/`}` can fool the brace-depth counter. Route

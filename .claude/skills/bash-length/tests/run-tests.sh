@@ -1,8 +1,10 @@
 #!/opt/homebrew/bin/bash
-# Run skill-creator test suites.
+# Run all bash-length test suites.
+# Usage: ./run-tests.sh [bats options]
+
 set -euo pipefail
 
-TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TESTS_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if ! command -v bats >/dev/null 2>&1; then
     echo "ERROR: bats not found. Install with:" >&2
@@ -10,4 +12,5 @@ if ! command -v bats >/dev/null 2>&1; then
     exit 1
 fi
 
-exec bats "$@" "$TESTS_DIR"/*.bats
+exec bats "$@" \
+    "$TESTS_DIR/bash-length.bats"

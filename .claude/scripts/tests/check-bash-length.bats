@@ -47,6 +47,56 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
+write_pad_file() {
+    local path="$1" lines="$2"
+    {
+        echo '#!/opt/homebrew/bin/bash'
+        i=2
+        while [ "$i" -le "$lines" ]; do
+            echo "# pad $i"
+            i=$((i + 1))
+        done
+    } >"$path"
+}
+
+@test "no-args lists tracked sh and bash and still reports leftover runners" {
+    run "$BREW_BASH" "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"run-tests.sh"* ]]
+    [[ "$output" == *"integration-test.sh"* ]]
+    grep -Fq "git ls-files '*.sh' '*.bash'" "$SCRIPT"
+}
+
+@test "no-args planted over-cap bash fails; clean bash passes; bats not listed" {
+    repo="$TMP/gate-repo"
+    mkdir -p "$repo"
+    git -C "$repo" init -q
+    git -C "$repo" config user.email "judge@example.com"
+    git -C "$repo" config user.name "judge"
+    write_pad_file "$repo/long.sh" 301
+    write_pad_file "$repo/long.bash" 301
+    write_pad_file "$repo/clean.bash" 10
+    write_pad_file "$repo/long.bats" 301
+    git -C "$repo" add -A
+    orig="$PWD"
+    cd "$repo"
+    run "$BREW_BASH" "$SCRIPT"
+    cd "$orig"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"long.sh"* ]]
+    [[ "$output" == *"long.bash"* ]]
+    [[ "$output" != *"long.bats"* ]]
+    [[ "$output" != *"clean.bash"* ]]
+    run "$BREW_BASH" "$SCRIPT" "$repo/clean.bash"
+    [ "$status" -eq 0 ]
+}
+
+@test "git-commit 7b and section 5.11 name staged sh and bash" {
+    REPO="$(git rev-parse --show-toplevel)"
+    grep -q "\\\\.bash\\$" "$REPO/.claude/skills/git-commit/SKILL.md"
+    grep -q "*.bash" "$REPO/.claude/skills/coding-standards/references/bash/01-ScriptDevelopment.md"
+}
+
 @test "a function containing a nested { } command-grouping block is not truncated early" {
     {
         echo '#!/opt/homebrew/bin/bash'
