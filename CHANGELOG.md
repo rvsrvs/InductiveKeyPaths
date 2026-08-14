@@ -1,5 +1,25 @@
 # Changelog
 
+## [gh-pr-create --tag flag] — 2026-08-14
+
+### Context
+
+**Unplanned:** `/gh-pr-create --tag patch` had no skill flag; the kind was only
+hand-written into a PR body.
+
+### Added
+
+- `gh-pr-create/scripts/parse-args.sh` — `--tag major|minor|patch` (omit = no tag);
+  computes `PROSPECTIVE_VERSION` via sibling `gh-pr-merge` `next-version.sh`.
+- Tests in `gh-pr-create/tests/parse-args.bats`.
+- Skill Arguments + Release body template; `gh-pr-merge` post-merge `--no-plan`
+  invocation for `--tag` PRs.
+- Harness-neutral script resolution: `SKILL_DIR=${CLAUDE_SKILL_DIR:-$ROOT/.claude/skills/gh-pr-create}`,
+  brew bash 5, vendor-neutral PR body; `parse-args.sh` falls back to the subject-repo
+  `gh-pr-merge` `next-version.sh` when the sibling path is absent.
+
+---
+
 ## [Plan 2026-08-14-bash-length-backlog-wave-3 — Phase 7] — 2026-08-14
 
 ### Context
@@ -204,6 +224,7 @@ Notes:
 - `—` under worst function means no function over 50 (`run-tests.sh` has no function declarations).
 - Wave-2 `runner-out` disposition is superseded: both leftovers are `coverage-hole` from the usage/header, not `now-READY`.
 - No offender script or suite was modified.
+
 ## [skill-review self-review fixes] — 2026-08-14
 
 ### Context
