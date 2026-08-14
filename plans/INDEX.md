@@ -1,6 +1,6 @@
 # InductiveKeyPath — Plans Index
 
-> Hybrid INDEX ledger (partial or empty `kind:plan` store: 108 bug(s) vs 78 schedulable plan file(s)).
+> Hybrid INDEX ledger (partial or empty `kind:plan` store: 109 bug(s) vs 79 schedulable plan file(s)).
 > Edit rows only via `plan-index.sh` (`add` / `set-row` / `complete`); resolve conflicts with merge-resolve / row union.
 > Do not whole-file-regenerate from an incomplete store.
 
@@ -84,3 +84,4 @@
 | [2026-08-13-bash-length-backlog-wave-2](2026-08-13-bash-length-backlog-wave-2.md) | Bash Length Backlog Wave 2 | 0.4.30 | complete | [0.4.30](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.30) |
 | [2026-08-13-portable-aiprompts-harness-mechanisms](2026-08-13-portable-aiprompts-harness-mechanisms.md) | Portable AIPrompts harness mechanisms | 0.4.29 | complete | [0.4.29](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.29) |
 | [2026-08-14-bash-length-backlog-wave-3](2026-08-14-bash-length-backlog-wave-3.md) | Bash Length Backlog Wave 3 | 0.4.31 | complete | [0.4.31](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.31) |
+| [2026-08-14-bash-length-backlog-wave-4](2026-08-14-bash-length-backlog-wave-4.md) | Bash Length Backlog Wave 4 | 0.4.33 | complete | [0.4.33](https://github.com/rvsrvs/InductiveKeyPaths/releases/tag/0.4.33) |
