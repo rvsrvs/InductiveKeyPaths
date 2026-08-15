@@ -9,7 +9,7 @@
 | Rhai workflows (`.grok/workflows/*.rhai`) | 13 |
 | Shared scripts (`.claude/scripts/*.sh`) | 61 |
 | Script libs (`.claude/scripts/lib/`) | 44 |
-| Total `.sh` files in tree | 240 |
+| Total `.sh` files in tree | 241 (was 240 at review 1; plus 24 extension-less shell files — all 265 carry the bash shebang, [F6](02-findings/06-homebrew-prefix.md)) |
 | Tracked files under `.claude/` | 805 |
 | Skills declaring `portable:` | 5 of 71 |
 | Skills documenting a `/name <args>` signature | 19 of 71 |
@@ -37,7 +37,10 @@ for d in skills/*/; do skills/skill-review/scripts/check-portability.sh "$d"; do
 
 # deterministic logic in JS workflows vs Rhai (the divergence, F2)
 # NB: grep -c counts LINES, not occurrences — it undercounts. Use the AST census
-# (.claude/scripts/workflow-census.mjs, acorn) for any number that feeds the spec design.
+# (.claude/scripts/workflow-census.mjs, acorn) for any number that feeds the spec design:
+#   mkdir -p ~/census && cd ~/census && npm i acorn acorn-walk        # once
+#   cp <repo>/.claude/scripts/workflow-census.mjs . && node workflow-census.mjs <repo>/.claude/workflows
+# (re-run 2026-08-15 after fixing its regex visitor: 154 member-call sites, 20 regex literals)
 grep -c 'test(\|\.match(\|\.split(\|\.filter(\|\.some(\|startsWith(' workflows/*.js
 grep -c 'test(\|\.match(\|\.split(\|\.filter(\|starts_with(' ../.grok/workflows/*.rhai
 

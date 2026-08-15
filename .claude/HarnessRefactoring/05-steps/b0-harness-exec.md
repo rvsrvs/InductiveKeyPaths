@@ -79,9 +79,27 @@ The symlink target is the working-tree copy for now; [B7](b7-extract-core.md) re
 0. **First, amend facet (a).** Replace the hardcoded `#!/opt/homebrew/bin/bash` rule with
    "`#!/usr/bin/env bash` **+ the bash-5 guard preamble, before any other executable line**" in
    `check-scripting-language-policy.sh` **and** `block-scripting-language-policy.sh`, and re-shebang
-   all 61 scripts, in one commit. The new rule is stricter — it asserts the version at runtime rather
-   than inferring it from a path, so bash 3 can never reach line 12 — but until the gate knows about
-   it, the very first commit of this step is rejected by your own tooling.
+   **every tracked shell file — not just the 61 shared scripts.** The gate walks `git ls-files`
+   (facet (a): "every tracked shell script — a `*.sh`, or an extension-less file whose first line
+   is a shebang naming bash/sh"), and on 2026-08-15 that is **241 `.sh` + 24 extension-less = 265
+   files**, all carrying the old shebang. In the same commit, update the three places that *state*
+   the rule — `CLAUDE.md` ("Bash-5 only (HARD)"), `AGENTS.md` (the two are kept in sync by
+   `check-agents-claude-sync.sh`, which is itself a gate), and
+   `coding-standards/references/bash/01-ScriptDevelopment.md` — or the next commit trips a different
+   guard. Mechanically:
+
+   ```bash
+   cd "$REPO"
+   git ls-files -z | xargs -0 grep -lZ '^#!/opt/homebrew/bin/bash' | wc -l    # 265 today
+   # write the F6 preamble once to /tmp/preamble.sh, then for each file: replace line 1 with
+   # '#!/usr/bin/env bash' and insert the preamble after it. Do it with one script, commit once,
+   # and run the gate before committing:
+   bash .claude/scripts/check-scripting-language-policy.sh
+   ```
+
+   The new rule is stricter — it asserts the version at runtime rather than inferring it from a
+   path, so bash 3 can never reach line 12 — but until the gate knows about it, the very first
+   commit of this step is rejected by your own tooling.
    → [§10.4](../10-language-policy.md#104-the-bash-5-guarantee-and-one-open-conflict)
 1. Write `.claude/bin/harness` (**bash 5 + `yq`** — [§10](../10-language-policy.md); mikefarah `yq`
    reads `installed_plugins.json` for arm 3 despite it being JSON, so `jq` is not needed and

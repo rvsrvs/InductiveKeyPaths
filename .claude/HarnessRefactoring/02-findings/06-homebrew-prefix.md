@@ -41,10 +41,12 @@ pack workflows **on** that Pi, the mechanism layer would need to be Linux-clean 
 ---
 
 **This changes a live gate.**
-`check-scripting-language-policy.sh` facet (a) *requires* the hardcoded `#!/opt/homebrew/bin/bash`,
-and all **61 of 61** scripts carry it. Adopting `#!/usr/bin/env bash` + re-exec fails the gate on
-every file, and the gate runs both at `git-commit` and as a `block-scripting-language-policy.sh`
-PreToolUse hook. The decision is still right — a stripped `PATH` in hook context is a real failure
+`check-scripting-language-policy.sh` facet (a) *requires* the hardcoded `#!/opt/homebrew/bin/bash`
+on **every tracked shell file** (it walks `git ls-files`), and all **265** of them carry it — 241
+`.sh` plus 24 extension-less shell files; the 61 shared scripts are a subset. Adopting
+`#!/usr/bin/env bash` + re-exec fails the gate on every file, and the gate runs both at `git-commit`
+and as a `block-scripting-language-policy.sh` PreToolUse hook. `CLAUDE.md`, `AGENTS.md` and
+`references/bash/01-ScriptDevelopment.md` state the old rule in prose and change in the same commit. The decision is still right — a stripped `PATH` in hook context is a real failure
 mode, and the guard is stronger than the rule it replaces: it asserts bash 5 at runtime rather than
 inferring it from a path. But the policy script **and** the hook must change in the same commit as
 the shebangs, or the commit is rejected.

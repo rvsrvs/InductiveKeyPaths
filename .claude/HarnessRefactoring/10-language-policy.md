@@ -140,10 +140,13 @@ so facet (a) becomes three greps:
 Clause 3 is what turns "never bash 3" from an intention into an enforced property. Add the same check
 to [`harness doctor`](05-steps/b6-doctor-and-split.md) so packs cannot regress it after extraction.
 
-All **61 of 61** scripts carry a hardcoded shebang today, so `check-scripting-language-policy.sh`
-**and** `block-scripting-language-policy.sh` are updated in the same commit as the shebangs — the
-first action of [B0](05-steps/b0-harness-exec.md), before anything else, or that commit is rejected
-by your own gate.
+Every tracked shell file carries the hardcoded shebang today — **265** of them (241 `.sh` + 24
+extension-less; the 61 shared scripts are a subset), because the gate walks `git ls-files`. So
+`check-scripting-language-policy.sh` **and** `block-scripting-language-policy.sh` are updated in the
+same commit as all 265 shebangs — and so are `CLAUDE.md`, `AGENTS.md` (kept in sync by
+`check-agents-claude-sync.sh`) and `references/bash/01-ScriptDevelopment.md`, which state the rule
+in prose. The first action of [B0](05-steps/b0-harness-exec.md), before anything else, or that
+commit is rejected by your own gate.
 
 ### The conflict that was open: what language is the emitter — resolved, Swift
 
