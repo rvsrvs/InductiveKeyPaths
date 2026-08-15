@@ -7,19 +7,21 @@ portable: true
 
 # skill-review
 
-Review a skill against `references/criteria.md` **enforceable rules**. The same
-`scripts/skill-signals.sh` signal gate and per-family rule files in `references/rules/`
-underpin every review — neither restates the rules.
+Review a skill against `${CLAUDE_SKILL_DIR}/references/criteria.md` **enforceable
+rules**. The same `${CLAUDE_SKILL_DIR}/scripts/skill-signals.sh` signal gate and
+per-family rule files in `${CLAUDE_SKILL_DIR}/references/rules/` underpin every
+review — neither restates the rules.
 
 **Vocabulary (do not conflate):**
 
 | Term | What it is | Where defined |
 |---|---|---|
 | **Quality dimensions** | Four **trade-offs** used when authoring: discoverability, usability, token efficiency, improvability | `skill-creator` |
-| **Enforceable rules** | Threshold/conformance checks (structure, SDO, body style, body content, interface over examples, resource focus & altitude, workflow shape, complexity, verification-trigger reliability) | `references/criteria.md` (thin index); rule content: `references/rules/` |
+| **Enforceable rules** | Threshold/conformance checks (structure, SDO, body style, body content, interface over examples, resource focus & altitude, workflow shape, scriptability, decomposition, verification-trigger reliability) | `${CLAUDE_SKILL_DIR}/references/criteria.md` (thin index); rule content: `${CLAUDE_SKILL_DIR}/references/rules/` |
 
-This skill **gates rules**. It does not score the four dimensions; those are design judgment
-in `skill-creator`. Calling a rule family a "dimension" blurs the trade-off language.
+This skill **gates rules**. It does not score the four dimensions; those are design
+judgment in `skill-creator`. Calling a rule family a "dimension" blurs the
+trade-off language.
 
 ## Invocation
 
@@ -45,78 +47,77 @@ Run the signals script, then invoke the `skill-review` workflow:
 
    Args: `{ target: '<skill name or SKILL.md path>', skillDir: '${CLAUDE_SKILL_DIR}' }`.
 
-   Pass `skillDir: '${CLAUDE_SKILL_DIR}'` so the workflow resolves its own bundled scripts and
-   references via `args.skillDir` rather than reconstructing the path via `git rev-parse`.
-   This satisfies the workflow-args resolution rule (§17.8 of `coding-standards/references/workflow/
-   01-WorkflowRouteDiscipline.md`).
+   Pass `skillDir: '${CLAUDE_SKILL_DIR}'` so the workflow resolves its own bundled
+   scripts and references via `args.skillDir` rather than reconstructing the path
+   via `git rev-parse`. This satisfies the workflow-args resolution rule (§17.8 of
+   `coding-standards/references/workflow/01-WorkflowRouteDiscipline.md`).
 
-The workflow fans each rule family out to its own agent (reading only its `references/rules/<key>.md`
-file), then synthesizes. It returns `{verdict, findings}`. Report the verdict and render
-`findings` as the recommendation table (columns: Priority, Item, Location).
+The workflow fans each rule family out to its own agent (reading only its
+`references/rules/<key>.md` file), then synthesizes. It returns
+`{verdict, findings}`. Report the verdict and render `findings` as the
+recommendation table (columns: Priority, Item, Location).
 
 ## Post-review: Local graph
 
-After reporting the verdict, refresh the skill's local invocation graph. Do **not** hand-roll
-BFS / Mermaid / `mmdc` — use the scripts:
+After reporting the verdict, refresh the skill's local invocation graph. Do
+**not** hand-roll BFS / Mermaid / `mmdc` — use the scripts:
 
 ```bash
 /opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/refresh-graph.sh" <name-or-path>
 ```
 
-`generate-focus-graph.sh` writes `.claude/skills/<SKILL>/graph.{mmd,md,png}` and re-checks
-staleness (exits non-zero if still not CURRENT).
+`generate-focus-graph.sh` writes `.claude/skills/<SKILL>/graph.{mmd,md,png}` and
+re-checks staleness (exits non-zero if still not CURRENT).
 
 ## Arguments
 
-Pass a skill name or path: e.g. `code-review` or `.claude/skills/code-review/SKILL.md`.
-If omitted, ask which skill to review.
+Pass a skill name or path: e.g. `code-review` or
+`.claude/skills/code-review/SKILL.md`. If omitted, ask which skill to review.
 
 ## Review criteria
 
-`references/criteria.md` is the **thin index** for every **enforceable rule family**: it
-contains the two-vocabulary table, the signals key reference, and a navigation row per family
-pointing to `references/rules/<key>.md`. Each agent reads only its own rule file; the workflow
-injects the vocabulary preamble from `criteria.md` into each agent's prompt before dispatch.
+Family catalog, signal-key map, and threshold-edit notes live in
+`${CLAUDE_SKILL_DIR}/references/criteria.md`. Portability rule:
+`${CLAUDE_SKILL_DIR}/references/rules/portability.md`. Classifier:
+`${CLAUDE_SKILL_DIR}/scripts/check-portability.sh`.
 
-Rule families live one file each under `references/rules/`:
+The four **quality dimensions** remain in
+`skill-creator/references/quality-dimensions.md` as design trade-offs — not
+restated as gates here.
 
-| Rule family | File |
-|---|---|
-| Structure | `references/rules/structure.md` |
-| Description (SDO) | `references/rules/sdo.md` |
-| Body style | `references/rules/body-style.md` |
-| Body content | `references/rules/body-content.md` |
-| Interface over examples | `references/rules/interface.md` |
-| Bundled-resource focus and altitude | `references/rules/resources.md` |
-| Workflow shape (graphy-ness) | `references/rules/graphy-ness.md` |
-| Complexity | `references/rules/complexity.md` |
-| Verification-trigger reliability | `references/rules/verification-trigger.md` |
-| Test coverage | `references/rules/test-coverage.md` |
-| Plan-projection sync | `references/rules/plan-projection-sync.md` |
+`${CLAUDE_SKILL_DIR}/scripts/decision-signals.sh` is the advisory
+transform-direction detector this skill owns. `/workflow-promote` and
+`/script-extract` consume it; it never blocks.
 
-`scripts/skill-signals.sh` (Vale probe delegated to `scripts/vale-signals.sh`) supplies
-deterministic signals the workflow consumes. The Complexity **rule** reports both directions a
-skill can over-mechanize: graphy-ness recommends `/workflow-promote`, its dual scriptability
-(`SCRIPTABILITY_RUN`) recommends `/script-extract`.
+## Related Skills
 
-To change any rule threshold, edit the target file under `references/rules/`. Keep workflow
-`RULE_FAMILIES` / `rules` lists in lockstep with the filenames in `references/rules/`
-(verified by `scripts/check-rule-families-sync.sh`).
+- `/skill-review-sweep` — one-skill-per-turn review over `--all` or a name list
 
-The **portability** rule (`references/portability.md`) enforces that portable skills
-resolve own resources via `${CLAUDE_SKILL_DIR}` (markdown) or `BASH_SOURCE` (scripts)
-rather than reconstructing a repo-root path. The classifier `scripts/check-portability.sh`
-derives `SCOPE=portable|project` for any skill directory, workflow `.js`, or shared script.
+## Additional Resources
 
-The four **quality dimensions** (discoverability, usability, token efficiency, improvability)
-remain in `skill-creator` as design trade-offs — not restated as gates here.
-
-The sibling `scripts/decision-signals.sh` is the advisory transform-direction detector this
-skill owns: it scans a skill body for the five workflow-route signals of
-`coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.2 and emits a
-`RECOMMENDATION` of `promote` / `extract` / `keep`. It is consumed by `/workflow-promote`
-and `/script-extract` (each quotes it to confirm its own candidate) rather than by the
-review workflow above; it is advisory only and never blocks.
+- `${CLAUDE_SKILL_DIR}/references/rules/structure.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/sdo.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/body-style.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/body-content.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/interface.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/resources.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/graphy-ness.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/scriptability.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/decomposition.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/verification-trigger.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/portability.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/test-coverage.md`
+- `${CLAUDE_SKILL_DIR}/references/rules/plan-projection-sync.md`
+- `${CLAUDE_SKILL_DIR}/references/criteria.md` — family index and signals map
+- `${CLAUDE_SKILL_DIR}/scripts/skill-signals.sh` — deterministic signal gate
+- `${CLAUDE_SKILL_DIR}/scripts/vale-signals.sh` — Vale probe
+- `${CLAUDE_SKILL_DIR}/scripts/lib/skill-signals-lib.sh` — signal helpers
+- `${CLAUDE_SKILL_DIR}/scripts/lib/skill-signals-more-lib.sh` — more signal helpers
+- `${CLAUDE_SKILL_DIR}/scripts/check-portability.sh` — scope classifier
+- `${CLAUDE_SKILL_DIR}/scripts/lib/check-portability-lib.sh` — `--list-portable` helpers
+- `${CLAUDE_SKILL_DIR}/scripts/refresh-graph.sh` — local invocation graph
+- `${CLAUDE_SKILL_DIR}/scripts/check-rule-families-sync.sh` — JS/Rhai/rules lockstep
+- `${CLAUDE_SKILL_DIR}/scripts/decision-signals.sh` — advisory promote/extract/keep
 
 ---
 

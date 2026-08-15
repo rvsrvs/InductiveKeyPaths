@@ -5,7 +5,7 @@ export const meta = {
   phases: [
     { title: 'Read',   detail: 'load full bug record via issue-review.sh --id' },
     { title: 'Assess', detail: 'classify as close-stale, close-notapplicable, or fix' },
-    { title: 'Fix',    detail: 'implement minimal fix + write tests; build + run tests + commit' },
+    { title: 'Fix',    detail: 'implement minimal fix + write tests; host build + tests + commit' },
     { title: 'Record', detail: 'comment + close (fixed/dismissed) or comment only (failed, left open)' },
   ],
 }
@@ -66,13 +66,22 @@ if (!bugId) {
   return { bugId: null, action: 'error', success: false, summary: 'No bugId provided in args' }
 }
 
+const skillDir = args && args.skillDir
+const projectDir = args && args.projectDir
+if (!skillDir || !projectDir) {
+  log('ERROR: args.skillDir and args.projectDir are required')
+  return { bugId, action: 'error', success: false, summary: 'args.skillDir and args.projectDir are required' }
+}
+const issueReviewSh = skillDir + '/../issue-review/scripts/issue-review.sh'
+const enumerateSh = projectDir + '/.claude/scripts/plan-bug-enumerate.sh'
+
 // ─── Phase 1: Read ────────────────────────────────────────────────────────────
 
 phase('Read')
 
 const bugDetail = await agent(
   'Run the following command and parse its output to return the full bug record:\n\n' +
-  '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+  '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
   '  --id ' + bugId + '\n\n' +
   'Return:\n' +
   '  id       — the bug ID string\n' +
@@ -143,11 +152,11 @@ if (assessment.action === 'close-stale' || assessment.action === 'close-notappli
     'Run these two commands in sequence. The one-mutation-per-call rule requires\n' +
     'separate calls for --comment and --close.\n\n' +
     'Step 1 — add a comment:\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+    '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
     '  --id ' + bugId + ' \\\n' +
     '  --comment "' + commentText + '"\n\n' +
     'Step 2 — close the bug:\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+    '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
     '  --id ' + bugId + ' \\\n' +
     '  --close\n\n' +
     'Wait for each to succeed before running the next. Report any error output.',
@@ -158,7 +167,7 @@ if (assessment.action === 'close-stale' || assessment.action === 'close-notappli
   // (refs path) for post-close checks — git bug ls is stale on git-bug 0.10.1.
   const closeVerify1 = await agent(
     'Verify that bug ' + bugId + ' is now closed. Run:\n\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" \\\n' +
+    '/opt/homebrew/bin/bash "' + enumerateSh + '" \\\n' +
     '  --kind bug --status closed 2>/dev/null | grep -c "^' + bugId + '" || echo "0"\n\n' +
     'Return { closed: true } if the output is "1", { closed: false } if the output is "0".\n' +
     'If the enumerate script itself fails (non-zero exit or error on stderr), return { closed: false }.',
@@ -176,7 +185,7 @@ if (assessment.action === 'close-stale' || assessment.action === 'close-notappli
     log('WARNING: --close did not take effect for ' + bugId + ' — retrying once')
     await agent(
       'The previous --close command did not take effect. Run it again:\n\n' +
-      '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+      '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
       '  --id ' + bugId + ' --close\n\n' +
       'Report any error output.',
       { label: 'retry-close:' + bugId, phase: 'Record' }
@@ -198,8 +207,8 @@ const impl = await agent(
   'Root cause (from assessment): ' + assessment.reason + '\n' +
   'Body: ' + (bugDetail.body || '(none)') + '\n\n' +
   'Follow these steps exactly:\n\n' +
-  '1. LOCATE — Use XcodeGrep and XcodeRead (or XcodeGlob) to find the file(s) responsible\n' +
-  '   for the defect. Read the relevant source and test files before making any changes.\n\n' +
+  '1. LOCATE — Search and read the file(s) responsible for the defect. Read the\n' +
+  '   relevant source and test files before making any changes.\n\n' +
   '2. FIX — Apply the minimal targeted change to address the root cause. Do not refactor,\n' +
   '   rename, or clean up unrelated code. Do not add features.\n\n' +
   '3. TEST — Write a new @Test function (import Testing — use the Swift Testing framework)\n' +
@@ -226,7 +235,7 @@ if (!impl || !impl.implemented) {
   const safeBlocker = blocker.replace(/"/g, "'")
   await agent(
     'Add a comment to bug ' + bugId + ' explaining the failed attempt. Do NOT close it.\n\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+    '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
     '  --id ' + bugId + ' \\\n' +
     '  --comment "Automated fix attempt (issue-fix): implementation could not proceed. ' + safeBlocker + ' — left open for manual follow-up."',
     { label: 'comment-impl-failed:' + bugId, phase: 'Record' }
@@ -249,11 +258,13 @@ const verify = await agent(
   'Fix: ' + impl.fixDescription + '\n' +
   'Test: ' + (impl.testDescription || '(none written)') + '\n\n' +
   'Steps:\n\n' +
-  '1. BUILD — Run BuildProject via the Xcode MCP tool. Zero warnings required (project\n' +
-  '   treats warnings as errors). If it fails, collect ALL diagnostics, fix every issue\n' +
-  '   in one pass, then rebuild once. If still failing, set buildPassed=false.\n\n' +
-  '2. TEST — Run RunAllTests (or RunSomeTests for the affected suite). If tests fail,\n' +
-  '   fix them in one repair pass, then re-run once. If still failing, set testsPassed=false.\n\n' +
+  '1. BUILD — Zero warnings required (project treats warnings as errors).\n' +
+  '   Claude host: BuildProject (Xcode MCP). Grok host: swift build.\n' +
+  '   If it fails, collect ALL diagnostics, fix every issue in one pass, then rebuild\n' +
+  '   once. If still failing, set buildPassed=false.\n\n' +
+  '2. TEST — Claude host: RunAllTests (or a targeted suite). Grok host: swift test\n' +
+  '   (or swift test --filter …). If tests fail, fix them in one repair pass, then\n' +
+  '   re-run once. If still failing, set testsPassed=false.\n\n' +
   '3. COMMIT — Only if buildPassed=true AND testsPassed=true:\n' +
   '   Use the Skill tool to invoke the "git-commit" skill.\n' +
   '   Files to stage: ' + filesArg + '\n' +
@@ -282,11 +293,11 @@ if (fixSucceeded) {
   await agent(
     'Run these two commands in sequence (one-mutation-per-call rule):\n\n' +
     'Step 1 — add a comment:\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+    '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
     '  --id ' + bugId + ' \\\n' +
     '  --comment "' + successComment + '"\n\n' +
     'Step 2 — close the bug:\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+    '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
     '  --id ' + bugId + ' \\\n' +
     '  --close\n\n' +
     'Wait for each to succeed.',
@@ -296,7 +307,7 @@ if (fixSucceeded) {
   // Verify the close took effect (same refs-path check as the close-stale path above).
   const closeVerify2 = await agent(
     'Verify that bug ' + bugId + ' is now closed. Run:\n\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" \\\n' +
+    '/opt/homebrew/bin/bash "' + enumerateSh + '" \\\n' +
     '  --kind bug --status closed 2>/dev/null | grep -c "^' + bugId + '" || echo "0"\n\n' +
     'Return { closed: true } if the output is "1", { closed: false } if the output is "0".\n' +
     'If the enumerate script itself fails (non-zero exit or error on stderr), return { closed: false }.',
@@ -314,7 +325,7 @@ if (fixSucceeded) {
     log('WARNING: --close did not take effect for ' + bugId + ' — retrying once')
     await agent(
       'The previous --close command did not take effect. Run it again:\n\n' +
-      '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+      '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
       '  --id ' + bugId + ' --close\n\n' +
       'Report any error output.',
       { label: 'retry-close:' + bugId, phase: 'Record' }
@@ -337,7 +348,7 @@ const failedComment = 'Automated fix attempt (issue-fix): ' + safeFixDesc +
 
 await agent(
   'Add a comment to bug ' + bugId + ' documenting the failed fix attempt. Do NOT close it.\n\n' +
-  '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
+  '/opt/homebrew/bin/bash "' + issueReviewSh + '" \\\n' +
   '  --id ' + bugId + ' \\\n' +
   '  --comment "' + failedComment + '"',
   { label: 'comment-verify-failed:' + bugId, phase: 'Record' }

@@ -1,0 +1,87 @@
+flowchart LR
+    verification-loop["Verification Loop"]:::orch
+    context-review["Context Review"]:::util
+    skill-creator["Skill Creator"]:::orch
+    verify["Verify"]:::review
+    workflow-promote["Workflow Promote"]:::orch
+    code-review["Code Review"]:::review
+    issue-create["Issue Create"]:::util
+    markdown-review["Markdown Review"]:::review
+    parallel-agents["Parallel Agents"]:::orch
+    phase-review["Phase Review"]:::phase
+    vision-consistency-review["Vision Consistency Review"]:::util
+    script-extract["Script Extract"]:::orch
+    skill-review["Skill Review"]:::orch
+    workflow-create["Workflow Create"]:::orch
+    workflow-review["Workflow Review"]:::orch
+    learning-capture["Learning Capture"]:::util
+    issue-review["Issue Review"]:::util
+    issue-triage["Issue Triage"]:::util
+    issue-fix-sweep["Issue Fix Sweep"]:::util
+    script-review["Script Review"]:::review
+    phase-ledger["Phase Ledger"]:::phase
+    route-verify["Route Verify"]:::util
+    sdo-audit["Sdo Audit"]:::orch
+    issue-fix["Issue Fix"]:::util
+    for-each["For Each"]:::orch
+
+    code-review --> issue-create
+    code-review --> learning-capture
+    issue-create --> issue-review
+    issue-create --> issue-triage
+    issue-fix --> issue-create
+    issue-fix --> issue-fix-sweep
+    issue-fix --> issue-review
+    issue-fix --> issue-triage
+    issue-fix-sweep --> issue-fix
+    issue-fix-sweep --> issue-review
+    issue-fix-sweep --> issue-triage
+    issue-fix-sweep --> skill-creator
+    issue-triage --> issue-create
+    issue-triage --> issue-fix-sweep
+    issue-triage --> issue-review
+    learning-capture --> context-review
+    learning-capture --> script-extract
+    markdown-review --> code-review
+    markdown-review --> issue-create
+    markdown-review --> learning-capture
+    markdown-review --> script-review
+    parallel-agents --> code-review
+    parallel-agents --> phase-ledger
+    script-extract --> script-review
+    script-extract --> skill-review
+    script-extract --> workflow-promote
+    script-review --> code-review
+    script-review --> route-verify
+    sdo-audit --> for-each
+    sdo-audit --> skill-creator
+    skill-creator --> script-extract
+    skill-creator --> sdo-audit
+    skill-creator --> skill-review
+    skill-creator --> verification-loop
+    skill-creator --> workflow-promote
+    skill-review --> script-extract
+    skill-review --> workflow-promote
+    verification-loop --> context-review
+    verification-loop --> skill-creator
+    verification-loop --> verify
+    verification-loop --> workflow-promote
+    verify --> code-review
+    verify --> issue-create
+    verify --> markdown-review
+    verify --> parallel-agents
+    verify --> phase-review
+    verify --> vision-consistency-review
+    workflow-create --> workflow-promote
+    workflow-promote --> script-extract
+    workflow-promote --> skill-review
+    workflow-promote --> workflow-create
+    workflow-promote --> workflow-review
+
+    classDef plan    fill:#dbeafe,stroke:#3b82f6,color:#1e3a5f
+    classDef phase   fill:#dcfce7,stroke:#22c55e,color:#14532d
+    classDef gitpr   fill:#fef9c3,stroke:#eab308,color:#713f12
+    classDef review  fill:#fce7f3,stroke:#ec4899,color:#831843
+    classDef orch    fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+    classDef util    fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
+    style verification-loop stroke-width:3px

@@ -8,7 +8,7 @@ let meta = #{
     phases: [
         #{ title: "Read", detail: "load full bug record via issue-review.sh --id" },
         #{ title: "Assess", detail: "classify as close-stale, close-notapplicable, or fix" },
-        #{ title: "Fix", detail: "implement minimal fix + write tests; build + run tests + commit" },
+        #{ title: "Fix", detail: "implement minimal fix + write tests; host build + tests + commit" },
         #{ title: "Record", detail: "comment + close (fixed/dismissed) or comment only (failed, left open)" },
     ],
 };
@@ -73,13 +73,27 @@ if bug_id == () || bug_id == "" {
     complete(#{ bugId: (), action: "error", success: false, summary: "No bugId provided in args" });
 }
 
+let skill_dir = if args == () { () } else { args.skillDir };
+let project_dir = if args == () { () } else { args.projectDir };
+if skill_dir == () || skill_dir == "" || project_dir == () || project_dir == "" {
+    log("ERROR: args.skillDir and args.projectDir are required");
+    complete(#{
+        bugId: bug_id,
+        action: "error",
+        success: false,
+        summary: "args.skillDir and args.projectDir are required",
+    });
+}
+let issue_review_sh = skill_dir + "/../issue-review/scripts/issue-review.sh";
+let enumerate_sh = project_dir + "/.claude/scripts/plan-bug-enumerate.sh";
+
 // ─── Read ───────────────────────────────────────────────────────────────────
 phase("Read");
 
 let read_prompt = "";
 read_prompt += "Run this exact command and parse its output into the schema.\n";
 read_prompt += "Use tools. Do not invent a bug record.\n\n";
-read_prompt += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id ";
+read_prompt += "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id ";
 read_prompt += bug_id;
 read_prompt += "\n\nReturn:\n";
 read_prompt += "  id       — the bug ID string\n";
@@ -170,13 +184,13 @@ if assess_action == "close-stale" || assess_action == "close-notapplicable" {
     close_prompt += "Run these two commands in sequence. Separate --comment and --close.\n";
     close_prompt += "Use brew bash 5. Do not invent a different closer.\n\n";
     close_prompt += "Step 1 — add a comment (pass the comment as a single argument; strip any double quotes from it first):\n";
-    close_prompt += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id ";
+    close_prompt += "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id ";
     close_prompt += bug_id;
     close_prompt += " --comment <COMMENT>\n";
     close_prompt += "COMMENT text:\n";
     close_prompt += comment_text;
     close_prompt += "\n\nStep 2 — close the bug:\n";
-    close_prompt += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id ";
+    close_prompt += "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id ";
     close_prompt += bug_id;
     close_prompt += " --close\n";
     close_prompt += "Wait for each to succeed. Report any error output.";
@@ -189,7 +203,7 @@ if assess_action == "close-stale" || assess_action == "close-notapplicable" {
 
     let verify_close_prompt = "";
     verify_close_prompt += "Verify that bug " + bug_id + " is now closed. Run:\n\n";
-    verify_close_prompt += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh\" --kind bug --status closed 2>/dev/null | grep -c \"^";
+    verify_close_prompt += "/opt/homebrew/bin/bash \"" + enumerate_sh + "\" --kind bug --status closed 2>/dev/null | grep -c \"^";
     verify_close_prompt += bug_id;
     verify_close_prompt += "\" || echo \"0\"\n\n";
     verify_close_prompt += "Return { closed: true } if the output is \"1\", { closed: false } if the output is \"0\".\n";
@@ -207,7 +221,7 @@ if assess_action == "close-stale" || assess_action == "close-notapplicable" {
         log("WARNING: --close did not take effect for " + bug_id + " — retrying once");
         let retry_p = "";
         retry_p += "The previous --close command did not take effect. Run it again:\n\n";
-        retry_p += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id ";
+        retry_p += "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id ";
         retry_p += bug_id;
         retry_p += " --close\n\nReport any error output.";
         agent(retry_p, #{
@@ -261,7 +275,7 @@ if !impl_ok {
     phase("Record");
     let fail_p = "";
     fail_p += "Add a comment to bug " + bug_id + " explaining the failed attempt. Do NOT close it.\n\n";
-    fail_p += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id ";
+    fail_p += "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id ";
     fail_p += bug_id;
     fail_p += " --comment <COMMENT>\n";
     fail_p += "COMMENT: Automated fix attempt (issue-fix): implementation could not proceed. ";
@@ -319,12 +333,12 @@ if fix_succeeded {
     let ok_p = "";
     ok_p += "Run these two commands in sequence (one-mutation-per-call):\n\n";
     ok_p += "Step 1 — comment:\n";
-    ok_p += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id ";
+    ok_p += "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id ";
     ok_p += bug_id;
     ok_p += " --comment <COMMENT>\nCOMMENT: ";
     ok_p += success_comment;
     ok_p += "\n\nStep 2 — close:\n";
-    ok_p += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id ";
+    ok_p += "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id ";
     ok_p += bug_id;
     ok_p += " --close\nWait for each to succeed.";
 
@@ -336,7 +350,7 @@ if fix_succeeded {
 
     let v2p = "";
     v2p += "Verify that bug " + bug_id + " is now closed. Run:\n\n";
-    v2p += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh\" --kind bug --status closed 2>/dev/null | grep -c \"^";
+    v2p += "/opt/homebrew/bin/bash \"" + enumerate_sh + "\" --kind bug --status closed 2>/dev/null | grep -c \"^";
     v2p += bug_id;
     v2p += "\" || echo \"0\"\n\n";
     v2p += "Return { closed: true } if the output is \"1\", else { closed: false }.";
@@ -350,7 +364,7 @@ if fix_succeeded {
     let closed2 = close_v2 != () && close_v2.success && close_v2.output != () && close_v2.output.closed == true;
     if !closed2 {
         log("WARNING: --close did not take effect for " + bug_id + " — retrying once");
-        let rp = "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id " + bug_id + " --close";
+        let rp = "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id " + bug_id + " --close";
         agent(rp, #{
             label: "retry-close:" + bug_id,
             phase: "Record",
@@ -375,7 +389,7 @@ if v != () {
 
 let fail_c = "";
 fail_c += "Add a comment to bug " + bug_id + " documenting the failed fix. Do NOT close it.\n\n";
-fail_c += "/opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh\" --id ";
+fail_c += "/opt/homebrew/bin/bash \"" + issue_review_sh + "\" --id ";
 fail_c += bug_id;
 fail_c += " --comment <COMMENT>\n";
 fail_c += "COMMENT: Automated fix attempt (issue-fix): " + fix_desc;

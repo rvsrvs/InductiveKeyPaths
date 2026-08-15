@@ -193,6 +193,8 @@ Skills grouped by category (canonical groupings in
 | `issue-create` | Create a kind:bug or kind:plan entry in the git-bug store |
 | `issue-review` | Show, annotate, label, or close a specific bug in the git-bug store |
 | `issue-triage` | Prioritize, categorize, or report on outstanding bugs at session start or after a land |
+| `issue-fix` | Fix, diagnose, or close a specific kind:bug entry by ID |
+| `issue-fix-sweep` | Process all open tagged bugs automatically in priority order |
 
 ### review — Verification
 
@@ -226,8 +228,11 @@ Skills grouped by category (canonical groupings in
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
 | `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
 | `for-each` | Process a list one item at a time with fail-fast/resume |
-| `skill-creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
-| `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
+| `skill-creator` | Create or update one skill; owns four quality dimensions (trade-offs) |
+| `sdo-audit` | Audit a set of skill descriptions for SDO (WHEN-only) compliance |
+| `verification-loop` | Place a recurring manual check; then `/skill-creator` or `/workflow-promote` |
+| `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/scriptability/decomposition) |
+| `skill-review-sweep` | Review first-party skills one per turn with `--all` or an explicit name list |
 | `skill-graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
 | `session-audit` | Review skill and script usage at session end; identify missed skill invocations |

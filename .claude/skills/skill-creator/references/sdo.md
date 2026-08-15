@@ -1,7 +1,14 @@
 # Description Field Discipline (SDO)
 
-Supplementary guidance on the one topic the main SKILL.md treats lightly: description
-field discipline — keeping the `description:` frontmatter to triggering conditions only.
+Canonical SDO law for skill `description:` frontmatter: triggering conditions only.
+
+**Form constraints:**
+
+- **Third person**: start with "This skill should be used when…" not "Use when…"
+- **No nuance clauses**: "Do NOT use when X" reopens negotiation. Express real
+  exceptions as conditionals keyed to observable predicates, or omit them.
+- **Character budget**: keep descriptions under 500 characters. Only metadata loads
+  into every conversation.
 
 ---
 
