@@ -38,8 +38,7 @@ done   # expect no output
 grep -rohE '\.claude/skills/[a-z0-9-]+' */SKILL.md | sort -u   # review by eye against Rec B's table
 ```
 
-**Back out by** — `git revert`. Cheap and reversible; that was true of the old step 3 and is still
-true with the sweep folded in.
+**Back out by** — `git revert`. Cheap and reversible, sweep included.
 
 **Size** — 1–2 days. `invocation` needs judgment, not a script — but
 [Rec D](../03-recommendations/D-command-split-and-collapse.md) already did that judgment.

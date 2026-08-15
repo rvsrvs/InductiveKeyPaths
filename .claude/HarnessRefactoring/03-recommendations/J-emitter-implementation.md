@@ -1,16 +1,15 @@
 # J — How to implement the emitters
 
-*New in rev 4.* Up: [Recommendations index](README.md) · [Map](../README.md)
+*Up: [Recommendations index](README.md) · [Map](../README.md)*
 Depends on: [Rec A, Move 2](A-workflows-orchestrate.md) · [Rec H — the bounded grammar](H-spec-format-and-grammar.md)
 Answers: [SR-B3 — no emitter appeared in the sequence](../audit/07-second-review.md#b3--no-emitter-appears-anywhere-in-the-sequence-largest-incompleteness)
 
 [§5.1](../04-decisions.md#51-settled) settles that `*.workflow.toml` is canonical and **both** JS and
-Rhai are generated. [Rec G](G-repo-and-marketplace-topology.md)'s tree has `emitters/claude.sh` and
-`emitters/grok.sh`. Nothing said how to build them, and no step built them. This does.
+Rhai are generated. This is how those generators get built.
 
 The whole argument for this refactor is [F2](../02-findings/02-divergent-hand-ports.md): two
 hand-written dialects diverged and the gate could not see it. **An emitter is the only artifact that
-actually closes that.** Everything else in the plan reorganises the defect.
+actually closes that** — every other move here reorganises the defect rather than removing it.
 
 ## Why this is small — and the one thing that makes it small
 
@@ -43,19 +42,29 @@ the same tree. Note that steps 2–3 are **exactly `spec-gate.sh`** from
 [Rec I](I-authoring-tooling.md) — build the gate first
 ([A2](../05-steps/a2-schema-and-gate.md)) and the emitter inherits it rather than re-validating.
 
-## What language
+## What language — open
 
-**Write the front end in JavaScript (Node), and let each back end be a template.**
+A tree walk wants Node, but JavaScript is interop-tier: `check-scripting-language-policy.sh` permits
+a tracked `.js` **only** under `.claude/workflows/`, and `.mjs` slips the check by accident rather
+than by permission ([§10.4](../10-language-policy.md#104-the-bash-5-guarantee-and-one-open-conflict)).
+So this is [§5.2 open](../04-decisions.md#52-open), with three candidates to settle before
+[A3](../05-steps/a3-emitters.md):
 
-The repo already runs Node for `workflow-census.mjs` (acorn + acorn-walk) and `js-syntax-gate.sh`, so
-this adds no dependency. The alternative — bash, to match the mechanism layer — is wrong here: this is
-tree-walking and string-building over structured data, which is precisely the work
-[Rec A, Move 1](A-workflows-orchestrate.md) says belongs *out* of bash's comfort zone. The mechanism
-layer is bash because it makes *decisions*; the emitter is a *transform*.
+| Option | For | Against |
+|---|---|---|
+| **bash 5 + `jq`** *(default)* | Consistent with the policy and the whole mechanism layer; `jq` is already a dependency of 16 scripts; no amendment needed | Tree-walking and string-building in bash is the least pleasant of the three |
+| **`.mjs` under an emitters path, policy amended** | Best ergonomics for a tree walk; the `EXTRA_INTERP` array is built to be edited | Puts JavaScript in the *authoring* tier — the thing [§10](../10-language-policy.md) exists to resist |
+| **Swift** | Genuinely first-party; **the same tree walk QuillCode's in-fork spec runner needs** ([§5.1](../04-decisions.md#51-settled)) | Heaviest to start; no Swift harness tooling exists yet to copy |
 
-Keep `emitters/claude.sh` and `emitters/grok.sh` as the entry points anyway — thin wrappers over
-`node emitters/emit.mjs --host=claude` — so [Rec G](G-repo-and-marketplace-topology.md)'s tree and
-every call site stay as written.
+The third deserves more thought than it first appears: the emitter and the spec runner are the same
+parse-validate-resolve-walk over the same grammar. Building them in different languages means
+building them twice, and the runner is already slated for Swift.
+
+Whatever wins, the *shape* below is unchanged — it is a front end and two printers regardless.
+
+Keep `emitters/claude.sh` and `emitters/grok.sh` as the entry points regardless — bash 5 wrappers
+over whatever the front end turns out to be — so [Rec G](G-repo-and-marketplace-topology.md)'s tree
+and every call site stay as written, and the language decision stays swappable behind them.
 
 ## Per-primitive emission
 

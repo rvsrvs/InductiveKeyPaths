@@ -33,8 +33,8 @@ harness genuinely reads.
 > **Note the gap:** this axis does not model the fourth invocation path —
 > [discovery through the generated executable index](../02-findings/11-executable-index.md).
 
-`pack: project` was added in rev 4: `tier` already admitted `project`, but the three project-local
-skills (`inductive-keypath`, `law-verify`, `vision-consistency-review`) had no legal `pack` value.
+`pack: project` covers the three project-local skills — `inductive-keypath`, `law-verify`,
+`vision-consistency-review` — which stay in `.claude/` and so belong to no extracted pack.
 
 ---
 

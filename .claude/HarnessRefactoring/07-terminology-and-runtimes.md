@@ -44,10 +44,9 @@ phases, fan-out or pipelines. What it decides is *which component* runs workflow
 ACP to your agent is a **client** and costs nothing; only something shipping its own agent loop *and*
 workflow language is a **runtime**.
 
-**Xcode's ACP support was recorded as confirmed** — but with no citation anywhere in this package,
-which is why rev 4 moved it back to [§5.2 open #1](04-decisions.md#52-open). Everything below is what
-follows *if* it holds; get a source before relying on it. The
-consequence is larger than "no shim needed": the primary surface reaches QuillCode over a standard
+**Xcode's ACP support is asserted but uncited** — it sits in
+[§5.2 open #1](04-decisions.md#52-open) until someone produces a source. Everything below is what
+follows *if* it holds. The consequence is larger than "no shim needed": the primary surface reaches QuillCode over a standard
 seam, so QuillCode-as-reference-implementation
 ([Rec A, Move 3](03-recommendations/A-workflows-orchestrate.md)) is a real target rather than an
 aspiration, and the client row genuinely costs nothing. Every remaining open item is now about

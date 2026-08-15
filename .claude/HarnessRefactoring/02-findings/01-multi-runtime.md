@@ -13,9 +13,18 @@ Three artifact classes, not one:
 - **workflows** — dialect-paired (`.js` / `.rhai`)
 - **rules** — runtime-specific (`CLAUDE.md` vs `.grok/rules/*.md`, 5 files)
 
-**Constraint:** Claude Code plugins install skills, agents, commands, hooks and MCP servers. They
-have no concept of `.grok/`, and Grok Build discovers workflows from `.grok/workflows/` at repo
-root. A plugin-only architecture silently drops the Rhai half and breaks parity.
+**Constraint:** a plugin — in *either* host — carries `skills/`, `commands/`, `agents/`,
+`hooks/hooks.json` and `.mcp.json`. It does **not** carry workflows. Grok Build discovers those from
+`<repo>/.grok/workflows/` and `~/.grok/workflows/`; Claude Code reads `.claude/workflows/`. So the
+packaging layer covers every artifact class except the one that is dialect-paired, and workflows need
+a delivery mechanism of their own.
+
+Both hosts read the same pack. Grok Build has its own plugin and marketplace system that accepts
+Claude's manifests — `grok plugin validate` takes a `.claude-plugin/plugin.json`, and
+`grok plugin marketplace add` takes a repo indexed by `.claude-plugin/marketplace.json`; its docs
+state it "also accepts … the `.claude-plugin/` equivalents", and settings may live at
+`~/.grok/settings.json` **or `~/.claude/settings.json`**. One pack, both hosts.
+→ [§9.1](../09-target-state.md#91-one-pack-both-hosts)
 
 ---
 

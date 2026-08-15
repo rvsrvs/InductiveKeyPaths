@@ -32,10 +32,9 @@ Current workflow tests are source-contract only ("Not live agents"). `harness do
 
 *AST census of all 13 workflows — `.claude/scripts/workflow-census.mjs`.*
 
-The earlier grep-derived census was wrong in one load-bearing way and drifted in several others; the
-`Primitive set` row in [§5.1](../04-decisions.md) is demoted to open until this table is reviewed.
-Counts below are `CallExpression` nodes with an `Identifier` callee, with locally-declared functions
-separated out.
+Counts are `CallExpression` nodes with an `Identifier` callee, with locally-declared functions
+separated out. A grep-derived census will not do — it undercounts, and it invents primitives that do
+not exist ([C1](../audit/03-corrected-facts.md#c1--complete-is-not-a-primitive-the-census-was-grep-derived)).
 
 | Primitive | Calls | Files | Notes |
 |---|---|---|---|

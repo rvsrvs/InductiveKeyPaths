@@ -49,9 +49,9 @@ Build order: [B0](../05-steps/b0-harness-exec.md) `harness exec` alone; then
 `harness pack split`. Both before the first extraction. `harness sync` is `portable-pack`'s
 `deploy.sh` retargeted, not new code.
 
-**One check the earlier draft listed is now unnecessary:** unmet `requires:`. `plugin.json` has a
-native `dependencies` array ([§8](../08-native-mechanisms.md)), so the pack graph is declared and
-resolved by the harness rather than by this CLI.
+**No unmet-requires check is needed:** `plugin.json` has a native `dependencies` array
+([§8](../08-native-mechanisms.md)), so the pack graph is declared in the manifests and resolved by
+the harness rather than by this CLI.
 
 ## Other obligations landed on this CLI elsewhere in the plan
 

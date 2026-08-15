@@ -24,5 +24,4 @@ delivers nothing observable until it finishes.
 
 The [steps index](../05-steps/README.md) enforces the split: track A is A0–A5, track B is B0–B14,
 and there is exactly one join — [A3](../05-steps/a3-emitters.md) must emit `wiki-audit` before
-[B9](../05-steps/b9-extract-knowledge.md) extracts `knowledge`. Rev 4 added
-[J](J-emitter-implementation.md) because A's "per-host emitters" had a design and no builder.
+[B9](../05-steps/b9-extract-knowledge.md) extracts `knowledge`.

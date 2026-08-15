@@ -1,18 +1,22 @@
 # Harness Refactoring — the map
 
 **Subject:** reorganising `.claude/` + `.grok/` in InductiveKeyPath into reusable, versioned packs
-**Status:** design agreed, corrected after **two** adversarial reviews, **not started**
-**Last updated:** 2026-08-15 (rev 4 — second review applied; the sequence became
-[two tracks of one-page steps](05-steps/README.md))
+**Status:** design agreed, **not started**
+**Last updated:** 2026-08-15 (rev 7) — revision history in
+[audit §8](audit/08-revision-log.md)
 
 This is a **map, not a manual.** Nothing below is the content; everything below tells you which
 file holds it and why you would open that one. Every page is small enough to read whole, and every
 page links back here.
 
 **Ground rule carried from `~/.claude/CLAUDE.md`:** where this document conflicts with a skill's
-prose, verify against the live toolchain and trust what the tool actually does. Rev 4 exists because
-that rule was applied to this document, and two "verified" facts did not survive it — see
-[§8](08-native-mechanisms.md).
+prose, verify against the live toolchain and trust what the tool actually does. Applying that rule to
+this document is what produced [§8](08-native-mechanisms.md) and
+[§9.1](09-target-state.md#91-one-pack-both-hosts).
+
+**These pages state what is true.** Where an earlier draft said something different, the record is in
+[audit §8 — the revision log](audit/08-revision-log.md), not in the design page. A reader here should
+find the system described, not an argument with a previous version of it.
 
 ---
 
@@ -25,8 +29,11 @@ that rule was applied to this document, and two "verified" facts did not survive
 | **Start the packaging track instead** | [B0 — build `harness exec`](05-steps/b0-harness-exec.md). Nothing else in track B is safe first |
 | **Understand why this refactor exists** | [F2](02-findings/02-divergent-hand-ports.md), [F9](02-findings/09-not-a-dag.md), [F10](02-findings/10-plugin-root-insufficient.md) — in that order |
 | **Know what the harness already does for you** | [§8 — native mechanisms](08-native-mechanisms.md). Read this before building anything |
+| **Know which language to write something in** | [§10 — language policy](10-language-policy.md). Markdown, Swift, bash 5 authored; interop dialects generated |
+| **See where everything ends up** | [§9 — target state](09-target-state.md). Both repo trees, every scope on your machine, every component annotated exists/moves/must-be-written |
 | **Know what was already decided** | [decision matrix](04-decisions.md); provenance in [audit §5](audit/05-interview-resolutions.md) |
-| **Check a number** | [current state](01-current-state.md) has the counts and the commands; [audit §1](audit/01-verified-claims.md) says which were verified, [audit §7](audit/07-second-review.md) which did not survive |
+| **Check a number** | [current state](01-current-state.md) has the counts and the commands; [audit §1](audit/01-verified-claims.md) records how each was verified |
+| **Know what changed, and why** | [audit §8 — the revision log](audit/08-revision-log.md) |
 | **Find a file on disk** | [source locations](00-sources.md) |
 | **Copy a schema** | [reference schemas](06-reference-schemas.md) |
 | **Know what a word means here** | [terminology](07-terminology-and-runtimes.md) |
@@ -46,12 +53,13 @@ HarnessRefactoring/
   06-reference-schemas.md ........ verified marketplace / plugin / hooks / spec shapes
   07-terminology-and-runtimes.md . vocabulary + the runtime/client distinction
   08-native-mechanisms.md ........ what Claude Code supplies vs what `harness` must
+  09-target-state.md ............. the destination: both repos, every scope, every component
+  10-language-policy.md .......... md / Swift / bash 5 authored; js / rhai emitted
   audit/ ......................... the two adversarial reviews that corrected all of the above
 ```
 
 **On the numbering:** flat files are numbered *old plan § minus 1*, and `02`/`03` are the two
-directories — `02-findings/` is old §3, `03-recommendations/` is old §4. Nothing is skipped. (Rev 4
-renamed them from `findings/` and `recommendations/` so the rule is visible rather than inferred.)
+directories — `02-findings/` is old §3, `03-recommendations/` is old §4. Nothing is skipped.
 
 ### [Findings](02-findings/README.md) — 11 files, one per finding
 
@@ -74,22 +82,24 @@ Every page carries **precondition · action · done when · back out by · size*
 always a command that exits 0. Track A (A0–A5) is the behaviour change; track B (B0–B14) is
 structure. They share exactly one join.
 
-### [Audit](audit/README.md) — 7 files
+### [Audit](audit/README.md) — 8 files
 
-Not superseded background: it is the evidence layer. Every count in the design links back to it.
-[§2](audit/02-design-holes.md)'s four design holes are why the steps look the way they do, and
-[§7](audit/07-second-review.md) is the second review — which found that two of §1's ✅ verifications
-were false negatives. Read the audit for *how it was checked*, not for what to do.
+Not superseded background: it is the evidence layer, and the only place that records what earlier
+drafts said. [§2](audit/02-design-holes.md)'s four design holes are why the steps look the way they
+do; [§7](audit/07-second-review.md) is the second adversarial review;
+[§8](audit/08-revision-log.md) is the running log of every correction since. Read the audit for *how
+it was checked*, not for what to do.
 
 ## The argument in seven sentences
 
 1. `.claude/` and `.grok/` are one multi-runtime system, and the Rhai half has silently diverged
    because the parity gate compares names, not behaviour ([F1](02-findings/01-multi-runtime.md),
-   [F2](02-findings/02-divergent-hand-ports.md)).
+   [F2](02-findings/02-divergent-hand-ports.md)). Both hosts read the *same* packs, so only workflows
+   need syncing ([§9.1](09-target-state.md#91-one-pack-both-hosts)).
 2. The fix is to put nothing in the workflow layer but orchestration, author one spec, and generate
-   every dialect ([Rec A](03-recommendations/A-workflows-orchestrate.md)) — which means someone has to
-   write the emitters ([Rec J](03-recommendations/J-emitter-implementation.md)), and until rev 4 no
-   step did.
+   every dialect ([Rec A](03-recommendations/A-workflows-orchestrate.md)) — which means building the
+   emitters ([Rec J](03-recommendations/J-emitter-implementation.md)) in
+   [A3](05-steps/a3-emitters.md).
 3. Separately, 71 skills want to become 7 versioned packs
    ([Rec B](03-recommendations/B-pack-repos.md)) — but they are not yet a DAG, and `core` calls out to
    two packs above it ([F9](02-findings/09-not-a-dag.md)).
@@ -137,9 +147,12 @@ Nothing was dropped. Both originals are still on disk at `.claude/HARNESS-REFACT
 | §5 Interview resolutions | [audit/05](audit/05-interview-resolutions.md) |
 | §6 Still open | [audit/06](audit/06-still-open.md) |
 
-**New in rev 4:** [audit/07 — the second review](audit/07-second-review.md),
-[03-recommendations/J — the emitters](03-recommendations/J-emitter-implementation.md),
-[08-native-mechanisms.md](08-native-mechanisms.md), and the [05-steps/](05-steps/README.md) tree.
+**Pages with no §-number ancestor** — added after the originals, and listed in
+[audit §8](audit/08-revision-log.md) with the evidence that prompted each:
+[05-steps/](05-steps/README.md) · [08-native-mechanisms.md](08-native-mechanisms.md) ·
+[09-target-state.md](09-target-state.md) · [10-language-policy.md](10-language-policy.md) ·
+[Rec J](03-recommendations/J-emitter-implementation.md) ·
+[audit/07](audit/07-second-review.md) · [audit/08](audit/08-revision-log.md).
 
 Section numbers from the old files are preserved as citations at the top of every page, so a
 reference to "plan §3.9", "H2" or "SR-B3" still resolves.

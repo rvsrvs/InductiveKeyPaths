@@ -11,17 +11,16 @@ Answers: [F4 — six clusters](../02-findings/04-six-clusters.md) ·
 | `meta` | meta | 12 | 4 | core |
 | `vcs` | pack | 7 | 0 | core |
 | `plan-lifecycle` | pack | 15 | 8 | core, vcs |
-| `swift` | pack | 13 | 0 | core |
+| `standards` | pack | 1 | 0 | core |
+| `swift` | pack | 12 | 0 | core, standards |
 | `knowledge` | pack | 12 | 1 | core, vcs |
 | `vendor` | vendor | 20 (pfw) | 0 | — |
 | *project-local* | project | 3 | 0 | all |
 | *deferred* | — | 1 (`xcode-build-expert`) | 0 | — |
 
-**Reading the table:** the rows above sum to **91**, and the total is still **71**. `vendor`'s 20
-`pfw-*` skills live in `~/.claude/skills/pfw-*` as symlinks and were never among the 71 —
-8 + 12 + 7 + 15 + 13 + 12 + 3 + 1 = 71 ✓. Workflows 13 ✓. (The first draft's table summed to 69;
-[C4](../audit/03-corrected-facts.md#c4--the-pack-table-was-short-two-skills) found the two missing
-skills, and rev 4 made the vendor arithmetic explicit.) Full assignment:
+**Reading the table:** the rows sum to **92**, and the skill total is still **71**. `vendor`'s 20
+`pfw-*` live in `~/.claude/skills/pfw-*` as symlinks and are outside the 71 —
+8 + 12 + 7 + 15 + 1 + 12 + 12 + 3 + 1 = 71 ✓. Workflows 13 ✓. Full assignment:
 
 | Pack | Skills |
 |---|---|
@@ -29,13 +28,37 @@ skills, and rev 4 made the vendor arithmetic explicit.) Full assignment:
 | `meta` | context-review · learning-capture · portable-pack · session-audit · session-refine · skill-creator · skill-graph · skill-optimize · skill-review · workflow-create · workflow-promote · workflow-review |
 | `vcs` | gh-pr-create · gh-pr-merge · gh-pr-review · git-commit · git-push · git-worktree · land-branch |
 | `plan-lifecycle` | issue-create · issue-fix · issue-fix-sweep · issue-review · issue-triage · phase-implement · phase-ledger · phase-review · pipeline-map · plan-archive · plan-brainstorm · plan-create · plan-implement · plan-lifecycle · plan-review |
-| `swift` | code-review · coding-standards · package-standards-review · project-add · project-create · project-distribute · project-review · swift-compiler-expert · swift-macro-expert · swift-ownership-expert · swift-project-rules · swift-syntax-expert · swift-testing-pro |
+| `standards` | coding-standards — see [below](#standards--the-cross-cutting-pack) |
+| `swift` | code-review · package-standards-review · project-add · project-create · project-distribute · project-review · swift-compiler-expert · swift-macro-expert · swift-ownership-expert · swift-project-rules · swift-syntax-expert · swift-testing-pro |
 | `knowledge` | markdown-review · mermaid-diagram · obsidian-cli · obsidian-defuddle · obsidian-markdown · wiki-audit · wiki-ingest · wiki-lint · wiki-maintenance · wiki-query · wiki-standards · x-reader |
 | *project-local* | inductive-keypath · law-verify · vision-consistency-review — stay in `.claude/`, never extracted |
 | *deferred* | xcode-build-expert — not ported; expected to be subsumed by Xcode's built-in MCP services |
 
-Only three skills are genuinely project-bound (they name InductiveKeyPath or optics); the earlier
-count of 5 swept in `package-standards-review` and `x-reader`, which reference neither.
+Only three skills are genuinely project-bound — they name InductiveKeyPath or optics.
+`package-standards-review` and `x-reader` reference neither and are not among them.
+
+## `standards` — the cross-cutting pack
+
+`coding-standards` looks like a `swift` skill and is not one.
+
+**It is not Swift-specific.** `references/` already holds five subtrees, only one of which is Swift:
+`swift` (42 files / 5,238 lines), `bash` (2 / 635), `context` (3 / 304), `workflow` (2 / 234),
+`governance` (5 / 70). The intent is to add js/ts, rhai and md.
+
+**Its fan-in is 27 skills, spanning every pack** — `core` (`verify`, `route-verify`, `for-each`,
+`script-extract`, `script-review`), `vcs` (`git-commit`), `meta` (5), `plan-lifecycle` (4), `swift`
+(7), and project-local (`law-verify`). Putting it in `swift` would make **`core → swift`** an
+inversion with a fan-in larger than anything [F9](../02-findings/09-not-a-dag.md) found.
+
+So `standards` owns the **whole** `references/` hierarchy — Swift included — plus the skill,
+`resolve-coding-standard.sh`, `check-coding-standards-index.sh`, and the
+`block-scripting-language-policy.sh` hook that enforces
+[§10](../10-language-policy.md). Everything depends on `standards`; `standards` depends only on
+`core`. Adding a language is then a subtree, with **zero** new cross-pack edges — which was the
+whole point.
+
+`check-coding-standards-index.sh` belongs here rather than in `knowledge` for the same reason: a pack
+that owns a hierarchy should own the check on it, and that is what keeps the edge count at zero.
 
 `core` — the pack everything depends on — carries no workflow obligation.
 
@@ -45,8 +68,7 @@ the first draft invented ([§8](../08-native-mechanisms.md)).
 
 ## Cross-pack workflow callers
 
-**Every workflow has one owning pack, but callers cross packs.** The earlier claim "no workflow
-straddles a pack" is false:
+**Every workflow has one owning pack, but callers cross packs:**
 
 | Workflow | Owner | Cross-pack callers |
 |---|---|---|
@@ -66,11 +88,18 @@ graph TD
   meta["meta<br/>skill/workflow/session"]
   vcs["vcs<br/>git · gh-pr"]
   plan["plan-lifecycle<br/>plan · phase · issue"]
+  std["standards<br/>coding-standards<br/>bash · swift · md · rhai · js"]
   swift["swift<br/>experts · project-* · xcode"]
   know["knowledge<br/>wiki · obsidian"]
   vend["vendor<br/>pfw, forked + hardened"]
   proj["your-project<br/>local skills only"]
 
+  core --> std
+  std --> meta
+  std --> vcs
+  std --> plan
+  std --> swift
+  std --> know
   core --> meta
   core --> vcs
   core --> know
@@ -93,21 +122,27 @@ prerequisite work, not a description — it is why the
 
 ## Delivery: plugins for Claude, sync for Grok
 
-**Delivery is split** — plugins deliver the Claude half; a sync command materialises the Grok half.
-`portable-pack`'s deploy machinery (manifest walk, write-scope fence, provenance stamp, 2 bats
-suites) is **retargeted, not retired** — it becomes `harness sync --grok`.
+**Plugins deliver almost everything, to both hosts.** Skills, commands, agents and hooks are pack
+components that Claude Code and Grok Build each install natively from the same pack and the same
+marketplace index ([§9.1](../09-target-state.md#91-one-pack-both-hosts)). Scripts ride along inside
+the pack and are reached by `harness exec`.
 
-Sync writes pack-owned content into a consuming repo, which is the re-vendoring
-[§4.6](F-git-mechanics.md) forbids for packs. Three rules keep it honest:
+**`harness sync` covers what plugins cannot: workflows and rules.** `portable-pack`'s deploy
+machinery (manifest walk, write-scope fence, provenance stamp, 2 bats suites) is **retargeted, not
+retired** — it becomes that sync.
+
+Workflows go to `~/.grok/workflows/`, a **user** scope, so sync runs once per machine rather than
+writing pack-owned content into every consuming repo — which is what keeps it clear of the
+re-vendoring [§4.6](F-git-mechanics.md) forbids. Two rules keep it honest:
 
 1. **Provenance stamp.** Every generated `.rhai` carries a header naming its source pack and version.
 2. **Drift detection.** `harness doctor --sync-drift` fails when the installed pack version differs
    from the stamp — otherwise a pack upgrade silently leaves every project's Grok half stale, and the
    parity gate keeps reporting green against last month's workflows.
-3. **`.grok/workflows/` is gitignored.** The pack stays the single source of truth; a fresh clone
-   runs `harness sync --grok`. (If Grok Build must work on a clone with no harness installed, commit
-   it instead and accept per-project vendored copies — but then rule 2 is the only thing standing
-   between you and silent divergence, so it is not optional.)
+Project-scope `.grok/workflows/` is reserved for genuine per-project overrides. If Grok Build must
+work on a clone with no harness installed, commit the generated workflows there instead and accept
+per-project vendored copies — but then rule 2 is the only thing standing between you and silent
+divergence, so it is not optional.
 
 ## Vendor tier
 

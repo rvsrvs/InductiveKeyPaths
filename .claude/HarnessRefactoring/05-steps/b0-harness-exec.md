@@ -1,17 +1,13 @@
 # B0 · Build **and install** `harness exec`
 
-*Track B, step 0. New — hoisted out of the old step 1, which built it, and out of the old step 6,
-which built it again. See
-[SR-B1](../audit/07-second-review.md#b1--harness-exec-is-built-twice-and-step-5-needs-it-before-step-6-builds-it-blocker)
-and [SR-B2](../audit/07-second-review.md#b2--harness-exec-has-a-chicken-and-egg-problem-with-core-and-it-is-never-addressed-blocker).*
-Up: [Steps](README.md) · [Map](../README.md)
+*Track B, step 0.* Up: [Steps](README.md) · [Map](../README.md)
 
 Nothing in track B is safe until this exists. It is the answer to
 [F10](../02-findings/10-plugin-root-insufficient.md), and
 [Rec E](../03-recommendations/E-harness-cli.md) is right that it is load-bearing rather than
 convenient.
 
-## The two problems the old sequence left open
+## Two problems it has to solve
 
 **1 — the chicken and egg.** `harness exec <script>` resolves a script to "whichever pack owns it".
 But no pack exists until [B7](b7-extract-core.md). [B2](b2-relocatability.md) rewrites every
@@ -19,10 +15,9 @@ cross-pack call site to `harness exec`, four steps earlier. Between B2 and B7 �
 rewritten call resolves to nothing, and the tree is unusable. **Build both resolution arms now**, or
 this is where the migration strands.
 
-**2 — how it gets on `PATH`.** [F10](../02-findings/10-plugin-root-insufficient.md) decides "`core`
-installs a `harness` shim on `PATH`" without naming a mechanism. There is one, and it is free inside
-Claude Code — but it does not cover the other two runtimes. See
-[§8 native mechanisms](../08-native-mechanisms.md#the-three-rows-that-change-the-design).
+**2 — how it gets on `PATH`.** A pack's `bin/` is prepended automatically inside Claude Code, which
+is free — but it does not cover the other two runtimes. See
+[§8 native mechanisms](../08-native-mechanisms.md#the-three-rows-that-carry-the-most-weight).
 
 ## Resolution order — specify this before writing a line
 
@@ -73,8 +68,18 @@ harness --version
 
 **Action**
 
-1. Write `.claude/bin/harness` (bash 5, with the [F6](../02-findings/06-homebrew-prefix.md) re-exec
-   preamble — this is the one script that absolutely must survive a stripped `PATH`).
+0. **First, amend facet (a).** Replace the hardcoded `#!/opt/homebrew/bin/bash` rule with
+   "`#!/usr/bin/env bash` **+ the bash-5 guard preamble, before any other executable line**" in
+   `check-scripting-language-policy.sh` **and** `block-scripting-language-policy.sh`, and re-shebang
+   all 61 scripts, in one commit. The new rule is stricter — it asserts the version at runtime rather
+   than inferring it from a path, so bash 3 can never reach line 12 — but until the gate knows about
+   it, the very first commit of this step is rejected by your own tooling.
+   → [§10.4](../10-language-policy.md#104-the-bash-5-guarantee-and-one-open-conflict)
+1. Write `.claude/bin/harness` (**bash 5 + `yq`** — [§10](../10-language-policy.md); mikefarah `yq`
+   reads `installed_plugins.json` for arm 3 despite it being JSON, so `jq` is not needed and
+   `lib/yq-helpers.sh` already guards the mikefarah-vs-python distinction), with the
+   [F6](../02-findings/06-homebrew-prefix.md) re-exec preamble — this is the one script that
+   absolutely must survive a stripped `PATH`.
 2. Implement `exec` with all four arms above, plus `--which`.
 3. Symlink into `~/.local/bin` as shown.
 4. Nothing else. `doctor`, `pack split`, `sync` and the rest of

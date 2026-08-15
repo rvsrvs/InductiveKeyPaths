@@ -18,11 +18,9 @@ Apply [Rec D's table](../03-recommendations/D-command-split-and-collapse.md), pa
 `disable-model-invocation: true` *is* `invocation: explicit`, enforced by the harness rather than by
 convention — emit it, or `metadata.invocation` is documentation nothing checks.
 
-**One structural correction.** The plan says a command "is a *single flat file* and cannot own a
-directory". Half right, and the wrong half costs you an option: commands **do** support namespacing
-subdirectories (`commands/wiki/lint.md` → `/wiki:lint`). What is true is the narrower claim — a
-command file cannot own an *adjacent resource directory*. See [§8](../08-native-mechanisms.md), and
-carry the option into [B13](b13-collapse-families.md).
+**On structure:** a command file cannot own an *adjacent resource directory*, but it **can** live in
+a namespacing subdirectory (`commands/wiki/lint.md` → `/wiki:lint`). See
+[§8](../08-native-mechanisms.md); [B13](b13-collapse-families.md) uses that.
 
 **Done when**
 

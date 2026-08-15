@@ -3,7 +3,7 @@
 *Plan §3.10. Found in review.* Up: [Findings index](README.md) · [Map](../README.md)
 
 44 skills resolve resources through `$(git rev-parse --show-toplevel)/.claude/…`. Those refs are
-three classes, not one, and the old step 1 silently assumed they were all the first:
+three classes, not one, and only the first two have a variable that reaches them:
 
 | Class | Fixed by `${CLAUDE_PLUGIN_ROOT}`? |
 |---|---|

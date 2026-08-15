@@ -12,7 +12,7 @@
    rules in that order, and emit `.claude/scripts/INDEX.md` ([B8](b8-migrate-hooks.md)).
 2. Rename its "manifest" to **portable set** — the term already means three other things
    ([§7](../07-terminology-and-runtimes.md)).
-3. Write the archetypes (`archetypes/swiftui-app.json` and friends): which packs a new project of
+3. Write the archetypes (`archetypes/swiftui-app.yaml` and friends): which packs a new project of
    that shape enables, and what `harness new` scaffolds.
 
 **Done when**

@@ -20,12 +20,11 @@ marketplace uses `description` (60/60), `allowed-tools` (39), `argument-hint` (2
 true` *is* `invocation: explicit`, enforced by the harness rather than by convention. Emit it on
 conversion; otherwise `metadata.invocation` is documentation that nothing checks.
 
-**Structural constraint, corrected in rev 4:** a command file cannot own an **adjacent resource
-directory**. It *can* live in a subdirectory, which namespaces it — `commands/wiki/lint.md` →
-`/wiki:lint`, validated clean ([§8](../08-native-mechanisms.md)). The earlier wording ("a single flat
-file and cannot own a directory") was too strong and cost [family collapse](#family-collapse) an
-option. What still holds: skills carrying `references/`/`tests/`/`assets/` can only convert after
-those move to pack level — hence the split happens *after* extraction.
+**Structural constraint:** a command file cannot own an **adjacent resource directory**. It *can*
+live in a subdirectory, which namespaces it — `commands/wiki/lint.md` → `/wiki:lint`
+([§8](../08-native-mechanisms.md)), and [family collapse](#family-collapse) uses that. So skills
+carrying `references/`/`tests/`/`assets/` convert only after those move to pack level — which is why
+the split happens *after* extraction.
 
 ## Mechanical derivation of `invocation` across all 71
 

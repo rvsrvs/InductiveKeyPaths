@@ -43,7 +43,7 @@ rvs-harness/                       # monorepo + marketplace
     meta/ vcs/ swift/ knowledge/ vendor/
   emitters/claude.sh  emitters/grok.sh
   bin/harness
-  archetypes/swiftui-app.json
+  archetypes/swiftui-app.yaml
 ```
 
 **`${CLAUDE_PLUGIN_ROOT}` is the relocatability fix** *for own-pack references only.* Installed

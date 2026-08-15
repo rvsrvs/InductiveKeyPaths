@@ -1,12 +1,10 @@
 # Native mechanisms — what Claude Code gives you, and what `harness` must supply
 
-*New in rev 4. Up: [Map](README.md)*
+*Up: [Map](README.md)*
 
 This page exists because the boundary between "the harness already does this" and "we must build it"
-was scattered across [F10](02-findings/10-plugin-root-insufficient.md),
-[Rec E](03-recommendations/E-harness-cli.md), [§7.2](06-reference-schemas.md) and
-[audit §1](audit/01-verified-claims.md) — and **both factual errors found in the second review lived
-in that seam**. One table, one place.
+is where the design is easiest to get wrong: assume a mechanism exists and you build nothing;
+assume it does not and you rebuild what the harness already gives you. One table, one place.
 
 **All rows re-probed 2026-08-15** against `claude` 2.1.229 with `claude plugin validate --strict` and
 by inspecting `~/.claude/plugins/`. The **Status** column is the important one: *documented* means you
@@ -30,20 +28,23 @@ rather than silently.
 | `userConfig` in `plugin.json` | documented | per-install config, `--config k=v` | a native home for pack config; unexplored |
 | `claude plugin validate [--strict]` | documented | validates manifests **and** skills | the gate for [B4](05-steps/b4-repos-and-marketplace.md), [B7](05-steps/b7-extract-core.md) |
 | `claude plugin tag` | documented | tags `name--vX.Y.Z`, checks manifest vs marketplace entry | use it in [B7](05-steps/b7-extract-core.md) |
-| `claude plugin marketplace add\|list\|remove` | documented | **non-interactive** | the old step 5 wrongly said this needed `/plugin` |
+| `claude plugin marketplace add\|list\|remove` | documented | **non-interactive** — no `/plugin` session needed | drives [B4](05-steps/b4-repos-and-marketplace.md) |
 | `~/.claude/skills/<name>` → `<name>@skills-dir` | documented | a pack auto-loads with no marketplace at all | the dev loop for [B5](05-steps/b5-prove-the-loop.md) |
 | plugin cache layout | **internal** | `~/.claude/plugins/cache/<marketplace>/<pack>/<version>/` | `harness exec` arm 3 depends on it — assert it |
 | `installed_plugins.json` | **internal** | the installed set, `"version": 2` | same |
 | marketplace `source` forms | verified | `"./rel/path"` · `git-subdir` · `url` | [§7.1](06-reference-schemas.md#71-marketplacejson--at-repoclaude-pluginmarketplacejson) |
+| **Grok reads `.claude-plugin/`** | **verified** | `grok plugin validate` / `marketplace add` accept Claude's manifests | **one pack, both hosts** — [§9.1](09-target-state.md#91-one-pack-both-hosts) |
+| **Grok plugin components** | **verified** | `skills/` `commands/` `agents/` `hooks/hooks.json` `.mcp.json` — **no workflows** | workflows are the only component needing sync |
+| **Grok workflow scopes** | documented | `<repo>/.grok/workflows/` **and `~/.grok/workflows/`** | user scope removes most of [H3](audit/02-design-holes.md) |
+| Grok plugins off by default | documented | `[plugins] enabled = [...]` in `~/.grok/config.toml` | unlike Claude, enabling is opt-in per pack |
+| Grok trust model | documented | hooks/MCP inert until `--trust`; `~/.grok/plugins/` auto-trusted | project `.grok/plugins/` needs explicit trust |
 
-## The three rows that change the design
+## The three rows that carry the most weight
 
-### `dependencies` exists — the `requires:` convention is dead
+### `dependencies` — declare the pack graph natively
 
-[§7.2](06-reference-schemas.md#72-pluginjson--at-packclaude-pluginpluginjson) said "**No dependency
-field exists** — `requires: [core]` is your convention, enforced by `harness doctor`", and
-[audit §1](audit/01-verified-claims.md) marked it verified across 40 installed manifests. That
-verified nobody *uses* the field, not that the schema lacks it:
+Nothing in the shipped marketplaces uses this field, which makes it easy to conclude it does not
+exist. It does:
 
 ```text
 $ claude plugin validate <plugin with "dependencies": ["core@rvs-harness"]> --strict
@@ -60,15 +61,17 @@ Unknown fields warn; `dependencies` does not. It is a **recognised array of `plu
 strings**, and `claude plugin prune|autoremove` exists to "remove auto-installed dependencies that are
 no longer needed" — so installation is meant to be transitive.
 
-Consequences: declare the [Rec B](03-recommendations/B-pack-repos.md) graph in the manifests; drop
-`harness doctor`'s unmet-requires check. The one thing still unverified is whether install genuinely
-*resolves* the array — [B5](05-steps/b5-prove-the-loop.md) is where you find out, and the answer
-decides how much of `doctor` survives.
+So declare the [Rec B](03-recommendations/B-pack-repos.md) graph in the manifests rather than by
+convention, and `harness doctor` needs no unmet-requires check. The one thing still unverified is
+whether install genuinely *resolves* the array — [B5](05-steps/b5-prove-the-loop.md) is where you
+find out, and the answer decides how much of `doctor` survives.
 
-### `<pack>/bin` lands on `PATH` — this is the mechanism F10 assumed
+**Method note:** absence from a corpus is not absence from a schema. Where a claim is about what the
+toolchain permits, probe the validator.
 
-[F10](02-findings/10-plugin-root-insufficient.md) decides "`core` installs a `harness` shim on `PATH`"
-and never says how. It happens for free. A live session's `PATH` contains:
+### `<pack>/bin` lands on `PATH` — how `harness` is reachable
+
+A pack can ship an executable and have it on `PATH` for free. A live session's `PATH` contains:
 
 ```text
 /Users/rvs/.claude/plugins/cache/claude-code-plugins/agent-sdk-dev/1.0.0/bin
@@ -94,25 +97,24 @@ Two caveats, both load-bearing:
 Plugin components are addressed as `<plugin>:<name>`. After [B7](05-steps/b7-extract-core.md),
 `skill-review` is `meta:skill-review` and `/plan-implement` is `/plan-lifecycle:plan-implement`.
 
-The plan handled cross-pack **script** refs ([F10](02-findings/10-plugin-root-insufficient.md)) and
-cross-pack **workflow** dispatch ([Rec B](03-recommendations/B-pack-repos.md)), but never the 25
-cross-skill **prose** references or the `/name` signatures in 19 SKILL.md files. The old step 13 noted
-that *collapse* changes what `enabledPlugins` resolves to — but *extraction alone already does*, six
-steps earlier. Folded into [B3](05-steps/b3-frontmatter-axes.md), enforced by
-[B6](05-steps/b6-doctor-and-split.md).
+This reaches further than the cross-pack **script** refs of
+[F10](02-findings/10-plugin-root-insufficient.md) and the cross-pack **workflow** dispatch of
+[Rec B](03-recommendations/B-pack-repos.md): it also renames the 25 cross-skill **prose** references
+and the `/name` signatures documented in 19 SKILL.md files. Note that *extraction* triggers this, not
+the later family collapse — so the sweep belongs in [B3](05-steps/b3-frontmatter-axes.md), enforced
+by [B6](05-steps/b6-doctor-and-split.md).
 
 ## Two smaller corrections
 
-**An empty marketplace loads, but is not `--strict`-clean.** The old step 4 said "`plugins: []` is
-valid and installable". It loads; `claude plugin validate --strict` fails on
+**An empty marketplace loads, but is not `--strict`-clean.** It installs fine;
+`claude plugin validate --strict` fails on
 `⚠ plugins: Marketplace has no plugins defined`. Do not add the strict gate to CI until
 [B7](05-steps/b7-extract-core.md) lists `core`.
 
-**Commands are not restricted to flat files.** [Rec D](03-recommendations/D-command-split-and-collapse.md)
-and [Rec G](03-recommendations/G-repo-and-marketplace-topology.md) both say a command is "a single
-flat file and cannot own a directory". Subdirectories are supported and namespace the command
-(`commands/wiki/lint.md` → `/wiki:lint`); what is actually true is that a command file cannot own an
-*adjacent resource directory*. This gives [B13](05-steps/b13-collapse-families.md) a third option.
+**Commands are not restricted to flat files.** Subdirectories are supported and namespace the command
+(`commands/wiki/lint.md` → `/wiki:lint`). What a command file cannot own is an *adjacent resource
+directory* — which is why conversion waits until `references/` and `scripts/` have moved to pack
+level. The namespacing gives [B13](05-steps/b13-collapse-families.md) a third option.
 
 ---
 
@@ -124,4 +126,5 @@ echo "$PATH" | tr ':' '\n' | grep plugins  # the bin/ injection
 python3 -c "import json;print(json.load(open('$HOME/.claude/plugins/installed_plugins.json'))['version'])"
 ```
 
-**Audit:** [second review §A](audit/07-second-review.md#a--factual-errors-all-re-verified-today)
+**Audit:** [§7 — how these were probed](audit/07-second-review.md#a--factual-errors-all-re-verified-today) ·
+[§8 — revision log](audit/08-revision-log.md)

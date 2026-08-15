@@ -69,6 +69,11 @@ core. The remaining 6 edges are legitimate upward calls and are satisfied by `ha
 
 ## H3 — Grok delivery re-vendors pack content per project
 
+> **Largely dissolved in rev 5.** Grok reads the pack directly, so only *workflows* are ever synced —
+> and they can go to `~/.grok/workflows/` (user scope) instead of into each repo. The provenance stamp
+> and `--sync-drift` survive; "gitignore `.grok/workflows/`" becomes unnecessary in the common case.
+> → [§9.5](../09-target-state.md#95-workflows--the-one-component-that-still-needs-sync)
+
 → mitigation recorded in [Rec B](../03-recommendations/B-pack-repos.md); tension noted in
 [Rec F](../03-recommendations/F-git-mechanics.md)
 

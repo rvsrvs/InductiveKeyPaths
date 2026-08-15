@@ -46,12 +46,11 @@ story claims, since a tag can be moved. The `ref` above matches the `v0.1.0` tag
 }
 ```
 
-**Corrected in rev 4 — `dependencies` is a real field.** This section previously read "no dependency
-field exists; `requires: [core]` is your convention". That was a false negative: it observed that no
-installed manifest *uses* the field, not that the schema lacks it. `claude plugin validate --strict`
-accepts an array of `plugin@marketplace` strings, rejects the object form with "expected array", and
-does **not** emit the unknown-field warning it emits for a genuinely unrecognised key. See
-[§8](08-native-mechanisms.md) and [SR-A1](audit/07-second-review.md#a1--pluginjson-does-have-a-dependencies-field-changes-the-design).
+**`dependencies` is a native field.** `claude plugin validate --strict` accepts an array of
+`plugin@marketplace` strings, rejects the object form with "expected array", and does **not** emit
+the unknown-field warning it gives a genuinely unrecognised key. Note that no manifest in the shipped
+marketplaces uses it, so its absence there is not evidence of its absence from the schema — probe the
+validator, not the corpus ([§8](08-native-mechanisms.md)).
 
 Declare the [Rec B](03-recommendations/B-pack-repos.md) graph here rather than by convention.
 Whether install genuinely *resolves* the array is [open question 4](04-decisions.md#52-open), and

@@ -8,9 +8,8 @@ Every page carries the same five lines: **precondition · action · done when ·
 
 ## Why two tracks
 
-[The recommendations index](../03-recommendations/README.md) states it and the old single chain
-contradicted it: **A / H / I / J are the workflow-spec track** and need no repo surgery;
-**B / C / D / E / F / G are the packaging track**. They share exactly one join, marked below.
+**A / H / I / J are the workflow-spec track** and need no repo surgery; **B / C / D / E / F / G are
+the packaging track**. They share exactly one join, marked below.
 
 Track A is where the behaviour change lives ([F2](../02-findings/02-divergent-hand-ports.md)).
 Track B is structure, and delivers nothing observable until it is finished. If you only have a week,
@@ -84,17 +83,17 @@ graph TD
 | Old step | Now |
 |---|---|
 | 0 pilot | [A1](a1-pilot-eviction.md) |
-| 1 break edges **+ build `harness exec`** | split into [B0](b0-harness-exec.md) and [B1](b1-break-edges.md) — see [SR-B1](../audit/07-second-review.md#b1--harness-exec-is-built-twice-and-step-5-needs-it-before-step-6-builds-it-blocker) |
+| 1 break edges **+ build `harness exec`** | split into [B0](b0-harness-exec.md) and [B1](b1-break-edges.md) |
 | 2 relocatability | [B2](b2-relocatability.md) |
 | 3 declare axes | [B3](b3-frontmatter-axes.md) |
 | 4 repos + marketplace | [B4](b4-repos-and-marketplace.md) |
 | 5 prove the loop | [B5](b5-prove-the-loop.md) |
-| 6 build `harness exec` **again**, doctor, split | [B6](b6-doctor-and-split.md), with the duplicated `exec` removed |
+| 6 doctor, split | [B6](b6-doctor-and-split.md) |
 | 7 extract core | [B7](b7-extract-core.md) |
 | 8 hooks | [B8](b8-migrate-hooks.md) |
 | 9 extract knowledge | [B9](b9-extract-knowledge.md) |
 | 10 extract the rest | [B10](b10-extract-remaining-packs.md) |
-| 11 evict deterministic logic | [A5](a5-evict-remaining.md) — moved to track A, where it belongs |
+| 11 evict deterministic logic | [A5](a5-evict-remaining.md) — track A |
 | 12 split commands | [B12](b12-split-commands.md) |
 | 13 collapse families | [B13](b13-collapse-families.md) |
 | 14 archetypes | [B14](b14-archetypes.md) |

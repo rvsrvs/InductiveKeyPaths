@@ -16,7 +16,11 @@ For each pack, in order, as its own commit pair:
 3. `harness pack split` → `packs/<name>/`, relative-path source form.
 4. Declare `dependencies` per [Rec B's table](../03-recommendations/B-pack-repos.md): `vcs` → core;
    `swift` → core; `meta` → core; `plan-lifecycle` → core, vcs.
-5. **Cross-pack workflow callers.** [C5](../audit/03-corrected-facts.md#c5--no-workflow-straddles-a-pack-is-false)
+5. **Delete `retrofit-plan-names.sh`, do not port it.** A one-time Dewey→date-slug plan-file
+   migration; extraction is the moment to drop dead migration tooling rather than carry it into a
+   versioned pack forever ([§9.6](../09-target-state.md#96-scripts--the-derived-assignment)). Do it in
+   the `plan-lifecycle` commit.
+6. **Cross-pack workflow callers.** [C5](../audit/03-corrected-facts.md#c5--no-workflow-straddles-a-pack-is-false)
    — every workflow has one owning pack, but callers cross packs (`plan-implement` is called from
    `vcs`, `core` and four `meta` skills). Those dispatches also go through `harness exec`, and must
    fail loudly when the owning pack is not installed rather than silently falling back to an ad-hoc

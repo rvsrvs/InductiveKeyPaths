@@ -21,6 +21,7 @@ sections for what to do, read here for what was checked, what was wrong, and how
 | [§5 — Interview resolutions](05-interview-resolutions.md) | Provenance of every settled decision; the `invocation` derivation in full |
 | [§6 — Still open](06-still-open.md) | Two specification details, no open premises |
 | [**§7 — Second review**](07-second-review.md) | **Probed the toolchain rather than the corpus. Two factual errors (`dependencies` exists; `<pack>/bin` is on `PATH`), three sequencing holes** |
+| [**§8 — Revision log**](08-revision-log.md) | **Every correction since, with its evidence. The design pages state what is true; this records what they used to say** |
 
 ## Where each hole landed in the design
 
