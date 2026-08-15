@@ -15,8 +15,11 @@ cross-pack call site to `harness exec`, four steps earlier. Between B2 and B7 �
 rewritten call resolves to nothing, and the tree is unusable. **Build both resolution arms now**, or
 this is where the migration strands.
 
-**2 — how it gets on `PATH`.** A pack's `bin/` is prepended automatically inside Claude Code, which
-is free — but it does not cover the other two runtimes. See
+**2 — how it gets on `PATH`.** Claude Code adds every enabled plugin's `bin/` to the Bash tool's
+`PATH` (documented) — but it **appends** it, after `~/.local/bin` and everything else, and it does not
+cover the other two runtimes. So the `~/.local/bin` symlink you make below is the copy that actually
+runs in all three; the pack's `bin/` is the fallback on a machine that has installed `core` and not
+yet made the symlink. See
 [§8 native mechanisms](../08-native-mechanisms.md#the-three-rows-that-carry-the-most-weight).
 
 ## Resolution order — specify this before writing a line
@@ -46,23 +49,28 @@ loudly instead of silently resolving nothing.
 
 | Runtime | How `harness` is found | Set up by |
 |---|---|---|
-| Claude Code | `core/bin/harness`, auto-prepended to `PATH` | free, once `core` is installed ([B7](b7-extract-core.md)) |
-| Grok Build | symlink in `~/.local/bin` (already on your `PATH`) | you, once, in this step |
-| QuillCode | same symlink | you, once, in this step |
+| Claude Code | `~/.local/bin/harness` (position 34 of 40 on this machine's `PATH`); `core/bin/harness` **appended** at the end as a fallback once `core` is installed | you, once, in this step; the fallback is free from [B7](b7-extract-core.md) |
+| Grok Build | the same symlink | you, once, in this step |
+| QuillCode | the same symlink | you, once, in this step |
 
-The Claude Code route is **empirical, not documented** ([§8](../08-native-mechanisms.md)). The
-symlink route is what makes the multi-runtime premise of
+The append order is **empirical, not documented** ([§8](../08-native-mechanisms.md)) — the fact of
+`bin/` being on `PATH` is documented. The symlink route is what makes the multi-runtime premise of
 [F1](../02-findings/01-multi-runtime.md) true; without it, `harness exec` works in exactly one of the
 three runtimes and the dual-dispatch template
 (`HARNESS=$(harness exec detect-agent-harness --print)`) fails under Grok.
 
-**Do the symlink now, in this step**, so that arms 1–2 work everywhere before anything moves:
+**Do the symlink now, in this step**, so that arms 1–2 work everywhere before anything moves.
+`~/.local/bin` is already on your `PATH` (checked 2026-08-15); if it were not, you would add
+`export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc`:
 
 ```bash
 mkdir -p ~/.local/bin
 ln -sf "$(git rev-parse --show-toplevel)/.claude/bin/harness" ~/.local/bin/harness
 harness --version
 ```
+
+The symlink target is the working-tree copy for now; [B7](b7-extract-core.md) repoints it at your
+`rvs-harness-core` clone when `bin/harness` moves there.
 
 **Precondition** — none. This is genuinely the first thing.
 
@@ -86,6 +94,10 @@ harness --version
    [Rec E](../03-recommendations/E-harness-cli.md)'s surface wait for
    [B6](b6-doctor-and-split.md).
 
+One exemption to write down now: `harness` itself uses `git rev-parse --show-toplevel` — that *is*
+arm 2. The [B6](b6-doctor-and-split.md) `doctor` rule "no artifact contains `rev-parse
+--show-toplevel`" exempts `bin/harness` by name; nothing else.
+
 **Done when**
 
 ```bash
@@ -93,6 +105,7 @@ which harness                                            # ~/.local/bin/harness
 harness exec --which detect-agent-harness.sh             # arm 2, resolves in the worktree
 harness exec detect-agent-harness.sh --print             # runs
 harness exec no-such-script.sh; echo $?                  # non-zero, names the owning pack
+env -i PATH=/usr/bin:/bin HOME="$HOME" ~/.local/bin/harness --version   # survives a stripped PATH
 ```
 
 **Back out by** — `rm ~/.local/bin/harness` and revert `.claude/bin/`. No call site has been

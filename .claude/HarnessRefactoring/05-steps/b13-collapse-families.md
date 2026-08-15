@@ -18,13 +18,15 @@ the first is forced.** The verdicts are in
 flat menu, by moving them into a subdirectory:
 
 ```text
-packs/knowledge/commands/wiki/{lint,audit,query,ingest,standards,maintenance}.md
-                                        →  /wiki:lint  /wiki:audit  /wiki:query  …
+packs/knowledge/commands/wiki/{audit,ingest,query,standards}.md
+                                        →  /knowledge:wiki:audit  /knowledge:wiki:ingest  …
 ```
 
-That is a `git mv`, it preserves six distinct entry points, and it gets the grouping that collapsing
-into a router was reaching for. Applies to the six `wiki-*`, four `project-*`, five `issue-*`, four
-`skill-*`, three `workflow-*` and two `session-*` — all `explicit`.
+That is a `git mv`, it preserves the distinct entry points, and it gets the grouping that collapsing
+into a router was reaching for. Applies to the `explicit` members of `wiki-*` (4 of 6),
+`project-*` (4), `issue-*` (4 of 5), `skill-*` (3 of 4), `workflow-*` (2 of 3) and `session-*` (2);
+the `discovered` members (`wiki-lint`, `wiki-maintenance`, `issue-create`, `skill-review`,
+`workflow-create`) stay skills ([Rec D](../03-recommendations/D-command-split-and-collapse.md#family-collapse)).
 
 Actual collapse is reserved for the `discovered` families, where descriptions genuinely compete, and
 for `obsidian-*` (merge 2, keep `defuddle`).
@@ -34,8 +36,11 @@ for `obsidian-*` (merge 2, keep `defuddle`).
 ```bash
 harness doctor                     # description-competition check green for discovered families
 claude plugin list                 # enabledPlugins still resolves — no pack was renamed
-ls packs/*/commands/*/ 2>/dev/null # namespaced families, if you took that route
+ls ~/Development/rvs-harness/packs/*/commands/*/ 2>/dev/null   # namespaced families
 ```
+
+And in a live session, `/knowledge:wiki:` offers exactly the four namespaced entries. That is the only
+check that works — `claude plugin details` does not list nested commands ([§8](../08-native-mechanisms.md)).
 
 **Back out by** — `git mv` in reverse, plus updating `enabledPlugins` if a *pack* name changed. Do
 not rename packs in this step; renaming commands is cheap, renaming packs is not.

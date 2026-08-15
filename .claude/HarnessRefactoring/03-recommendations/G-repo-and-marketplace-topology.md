@@ -25,10 +25,14 @@ Two practical notes from [§8](../08-native-mechanisms.md): `sha` is the univers
 [B7](../05-steps/b7-extract-core.md) lists `core`.
 
 ```text
-rvs-harness-core/                  # SEPARATE repo
+rvs-harness-core/                  # SEPARATE repo — the substrate, including the workflow tooling
   .claude-plugin/plugin.json
-  skills/ commands/ scripts/ scripts/lib/ hooks/ hooks-handlers/
+  bin/harness                      # THE shim; on PATH via ~/.local/bin symlink (+ appended plugin bin/)
+  skills/ commands/ scripts/ scripts/lib/ hooks/hooks.json hooks-handlers/
   rules/{claude,grok,quill}.md
+  emitters/claude.sh  emitters/grok.sh    # bash 5 wrappers over workflow-emit (Rec J)
+  schemas/workflow.json                   # the JSON Schema (Rec I) — one copy, next to its consumer
+  WorkflowSpec/                           # the SwiftPM package: library + workflow-emit + workflow-run
 
 rvs-harness/                       # monorepo + marketplace
   .claude-plugin/marketplace.json
@@ -36,21 +40,30 @@ rvs-harness/                       # monorepo + marketplace
     plan-lifecycle/
       .claude-plugin/plugin.json
       skills/          # discovered — dirs, may own references/ assets/
-      commands/        # explicit — .md files; subdirs namespace them (commands/wiki/lint.md → /wiki:lint)
+      commands/        # explicit — .md files; subdirs namespace them (commands/wiki/lint.md → /<pack>:wiki:lint)
       scripts/         # bash 5 mechanism — serves BOTH
       hooks/hooks.json  hooks-handlers/
-      workflows/*.workflow.yaml + generated/{claude,grok}/
-    meta/ vcs/ swift/ knowledge/ vendor/
-  emitters/claude.sh  emitters/grok.sh
-  bin/harness
+      workflows/       # <name>.workflow.yaml (authored) + <name>.js (generated) — Claude Code loads the .js as /<pack>:<name>
+      generated/grok/  # <name>.rhai (generated) — harness sync copies these into a .grok/workflows/ scope
+    standards/ meta/ vcs/ swift/ knowledge/ vendor/
   archetypes/swiftui-app.yaml
 ```
+
+**Why the workflow tooling is in `core`, not the monorepo.** `harness sync` (in `core/bin/harness`)
+runs the emitters, and every pack's specs are compiled by them; a tool that every pack depends on is
+substrate by definition. Putting `emitters/`, `schemas/` and `WorkflowSpec/` at the monorepo root
+would leave them outside every installable pack — nothing delivers them to a second machine, and
+`harness` in the plugin cache could not find them. During track A, before either repo exists, the
+same three live at `.claude/emitters/`, `.claude/schemas/` and `.claude/WorkflowSpec/` in
+InductiveKeyPath and move to `core` in [B7](../05-steps/b7-extract-core.md), exactly as `bin/harness`
+does. `harness sync` builds `workflow-emit` on demand (`swift build -c release --package-path
+<core>/WorkflowSpec`) and `harness doctor` reports the binary and its version.
 
 **`${CLAUDE_PLUGIN_ROOT}` is the relocatability fix** *for own-pack references only.* Installed
 plugins are copied to a cache path, so nothing may use repo-relative self-references. This is the
 same rewrite [§3.3](../02-findings/03-portability-classifier.md) requires — but see
-[§3.10](../02-findings/10-plugin-root-insufficient.md): it does not reach across packs, and 44 skills
-need to.
+[§3.10](../02-findings/10-plugin-root-insufficient.md): it does not reach across packs, and roughly
+26 skill-instances need to.
 
 **Rules ownership** ([§3.1](../02-findings/01-multi-runtime.md)'s third artifact class). `core` ships
 the runtime-neutral discipline as `core/rules/{claude,grok,quill}.md`; each project's own `CLAUDE.md`

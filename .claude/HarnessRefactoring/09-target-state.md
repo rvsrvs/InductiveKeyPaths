@@ -52,12 +52,15 @@ Grok's own docs: *"Grok reads the index from `.grok-plugin/marketplace.json`. **
 | skills · commands · agents | plugin, both hosts |
 | hooks | plugin, both hosts (Grok requires `--trust` before hooks run) |
 | scripts | ride along inside the pack; reached by `harness exec` |
-| **workflows** | **`harness sync` — the only component that needs it** |
+| **workflows — Claude** | **plugin**: the pack ships its generated `.js` in `workflows/`, loaded as `/<pack>:<name>` ([§8](08-native-mechanisms.md)) |
+| **workflows — Grok** | **`harness sync` — the one component that needs it** |
 | rules | `harness sync`, concatenated core-then-project |
+| executable index, git hooks | `harness sync` |
 
-A Grok plugin carries `skills/`, `commands/`, `agents/`, `hooks/hooks.json`, `.mcp.json` — **not
-workflows**. Grok discovers those from `<repo>/.grok/workflows/` and `~/.grok/workflows/`. So
-`harness sync` survives, but shrinks to two jobs: workflows and rules.
+A Claude Code plugin carries all of the above including `workflows/`. A Grok plugin carries `skills/`,
+`commands/`, `agents/`, `hooks/hooks.json`, `.mcp.json` — **not workflows**; Grok discovers those from
+`<repo>/.grok/workflows/` and `~/.grok/workflows/`. So `harness sync` survives, but for one host's
+workflows plus the three project-scope artifacts nothing else can write.
 
 And because `~/.grok/workflows/` is a **user scope**, sync runs once per machine rather than once per
 project — which is what keeps it from being a re-vendoring problem. See
@@ -71,11 +74,11 @@ project — which is what keeps it from being a re-vendoring problem. See
 graph TB
   subgraph SRC["What you author — 2 git repos"]
     CORE["<b>rvs-harness-core</b><br/>separate repo, strict semver<br/>24 scripts · 8 skills · 3 hooks · 3 rules · bin/harness"]
-    MONO["<b>rvs-harness</b><br/>monorepo + the marketplace index<br/>6 packs · emitters · archetypes"]
+    MONO["<b>rvs-harness</b><br/>monorepo + the marketplace index<br/>7 packs · archetypes"]
   end
   subgraph IDX[".claude-plugin/marketplace.json — one file, read by both hosts"]
     E1["core → git-subdir, ref + sha"]
-    E2["meta · vcs · swift<br/>knowledge · plan-lifecycle · vendor<br/>→ ./packs/&lt;name&gt;"]
+    E2["standards · meta · vcs · swift<br/>knowledge · plan-lifecycle · vendor<br/>→ ./packs/&lt;name&gt;"]
   end
   subgraph HOSTS["Installed"]
     CC["Claude Code<br/>~/.claude/plugins/cache/"]
@@ -88,7 +91,7 @@ graph TB
   E1 --> GB
   E2 --> CC
   E2 --> GB
-  MONO -.->|"workflows only:<br/>harness sync"| QC
+  CORE -.->|"emitters + WorkflowSpec"| QC
 ```
 
 `core` is a separate repo because it wants strict semver and slow, heavily tested change; everything
@@ -101,10 +104,14 @@ core change is a one-line `ref` bump rather than a parallel PR.
 ## 9.3 `rvs-harness-core` — the separate repo
 
 ```text
-rvs-harness-core/                              24 scripts · 8 skills · 3 hooks · 3 rules
+rvs-harness-core/                              24 scripts · 8 skills · 3 hooks · 3 rules · the workflow tooling
   .claude-plugin/plugin.json                 + name, version, description, author; dependencies: []
   bin/
     harness                                  + THE shim. B0 writes it. On PATH two ways — see §9.7
+  emitters/claude.sh  emitters/grok.sh       → from .claude/emitters/, B7 (written in A3)
+  schemas/workflow.json                      → from .claude/schemas/, B7 (written in A2)
+  WorkflowSpec/                              → from .claude/WorkflowSpec/, B7 (A2–A3); Package.swift + Yams
+    Sources/{WorkflowSpec,workflow-emit,workflow-run}/  Tests/golden/
   skills/                                    → from .claude/skills/, B7
     bash-length/ for-each/ parallel-agents/ route-verify/
     scout/ script-extract/ script-review/ verify/
@@ -148,20 +155,19 @@ rvs-harness/
   .claude-plugin/
     marketplace.json                         + B4. Read by BOTH hosts — see §9.1
   packs/
-    plan-lifecycle/    15 skills · 7 workflows · 29 scripts · 23 libs
+    standards/          1 skill  · 0 workflows ·  2 scripts ·  0 libs · 1 hook   (B10, first)
+    plan-lifecycle/    15 skills · 7 workflows · 29 scripts · 23 libs · 1 hook
     meta/              12 skills · 5 workflows ·  6 scripts ·  7 libs
     vcs/                7 skills · 0 workflows ·  7 scripts ·  0 libs · 1 hook
-    standards/          1 skill  · 0 workflows ·  2 scripts ·  0 libs · 1 hook
     swift/             12 skills · 0 workflows ·  0 scripts ·  0 libs · 2 hooks
     knowledge/         12 skills · 1 workflow  ·  2 scripts ·  2 libs
     vendor/            20 skills · 0 workflows ·  0 scripts ·  0 libs   (B11)
-  emitters/
-    claude.sh  grok.sh                       + bash 5 entry points — Rec J
-    <front end>                              + ? language open — §5.2 #3; bash+jq / .mjs / Swift
-  schemas/workflow.json                      + A2 — the keystone
   archetypes/swiftui-app.yaml                + B14 — ours, so YAML (§10)
-  bin/harness                                → symlink or copy of core's; one implementation
 ```
+
+The emitters, schema and `WorkflowSpec` are **not** here — they are in `core`
+([Rec G](03-recommendations/G-repo-and-marketplace-topology.md)), because `harness sync` runs them and
+the monorepo root is outside every installable pack.
 
 Each pack has the same internal shape:
 
@@ -169,10 +175,13 @@ Each pack has the same internal shape:
 packs/<name>/
   .claude-plugin/plugin.json     + incl. "dependencies": ["core@rvs-harness", …]   (native — §8)
   skills/<skill>/SKILL.md        → discovered; may own references/ assets/ tests/
-  commands/<name>.md             + explicit; flat, OR namespaced in a subdir (B13)
+  commands/<name>.md             + explicit; flat, OR namespaced in a subdir (B13) — /<pack>:<sub>:<name>
   scripts/  scripts/lib/         → mechanism; serves both skills and commands
-  workflows/<name>.workflow.yaml + A4 authors these; the .js/.rhai are build output
-  hooks/hooks.json               (only core has any today)
+  workflows/<name>.workflow.yaml + A4 authors these
+  workflows/<name>.js            + generated; Claude Code loads it from the pack as /<pack>:<name> (§8)
+  generated/grok/<name>.rhai     + generated; harness sync copies it into a .grok/workflows/ scope
+  index.yaml                     + one record per executable — name · kind · whenToUse (F11)
+  hooks/hooks.json               + the pack's own guards (B8): core 3 · vcs 1 · swift 2 · standards 1 · plan-lifecycle 1
 ```
 
 **The 13 workflows by owner:** **plan-lifecycle 7** — `issue-compliance-check`, `issue-fix`,
@@ -187,17 +196,23 @@ packs/<name>/
 ```mermaid
 graph LR
   SPEC["packs/&lt;pack&gt;/workflows/<br/><b>*.workflow.yaml</b><br/>the only authored artifact"]
-  EC["emitters/claude.sh"]
-  EG["emitters/grok.sh"]
-  JS[".claude/workflows/*.js<br/>generated, stamped"]
-  RH["~/.grok/workflows/*.rhai<br/>generated, stamped"]
+  EC["core/emitters/claude.sh"]
+  EG["core/emitters/grok.sh"]
+  JS["packs/&lt;pack&gt;/workflows/*.js<br/>generated, stamped, committed —<br/>installed with the pack, runs as /&lt;pack&gt;:&lt;name&gt;"]
+  RHG["packs/&lt;pack&gt;/generated/grok/*.rhai<br/>generated, stamped, committed"]
+  RH["~/.grok/workflows/ or &lt;repo&gt;/.grok/workflows/<br/>← harness sync"]
   QC["QuillCode<br/>runs the spec directly"]
   SPEC --> EC --> JS
-  SPEC --> EG --> RH
+  SPEC --> EG --> RHG --> RH
   SPEC --> QC
   JS -.->|"regenerate<br/>and diff"| GATE["check-workflow-parity.sh<br/>~ repointed in A4"]
-  RH -.-> GATE
+  RHG -.-> GATE
 ```
+
+**Claude Code needs no sync.** A plugin ships workflow scripts in `workflows/`, namespaced by the
+plugin name ([§8](08-native-mechanisms.md)) — so the pack *is* the delivery. Only Grok Build lacks a
+plugin workflow surface, and that is the whole remaining reason `harness sync` writes workflows
+anywhere.
 
 Grok discovers workflows from **`<repo>/.grok/workflows/` (project)** and **`~/.grok/workflows/`
 (user)**, with built-ins winning over project and project over user. That user scope is the
@@ -285,8 +300,8 @@ they assign unambiguously by prefix and are not listed here.
 Reproduce the whole derivation:
 
 ```bash
-# caller analysis + transitive lib propagation; prints the same table
-node .claude/scripts/script-assign.mjs   # + must be written; the method is above
+# caller analysis + transitive lib propagation; prints the same table.
+# + must be written — as a one-off analysis tool, not a shipped script (see §9.8); the method is above
 ```
 
 ---
@@ -321,6 +336,7 @@ graph TB
 | `settings.json` | **~** | gains `extraKnownMarketplaces`; Grok reads this file too |
 | `plugins/cache/rvs-harness/<pack>/<version>/` | **+** | where all 7 packs land. Internal layout — [§8](08-native-mechanisms.md) |
 | `plugins/installed_plugins.json` | **=** | `harness exec` arm 3 reads it |
+| `workflows/` | **=** | user-scope workflows exist ([§8](08-native-mechanisms.md)); nothing here uses the scope — packs carry theirs |
 | `skills/pfw-*` (20 symlinks) | **→** | broken and replaced by the `vendor` pack in [B11](05-steps/b11-vendor-tier.md) |
 | `commands/`, `hooks/` | **=** | untouched by this refactor |
 
@@ -342,8 +358,9 @@ graph TB
 | `skills/` | **→** | 71 → **3**: `inductive-keypath`, `law-verify`, `vision-consistency-review` |
 | `scripts/` | **→** | 61 + 44 → **0**; all move to packs ([§9.6](#96-scripts--the-derived-assignment)) |
 | `scripts/INDEX.md` | **~** | becomes a **sync artifact**, pack-set-relative, not a repo artifact ([F11](02-findings/11-executable-index.md)) |
-| `workflows/*.js` | **→** | 13 → 0 in-repo; generated into place, stamped, from the pack specs |
-| `bin/harness` | **→** | to `core/bin/`; the symlink target changes with it |
+| `workflows/*.js` | **→** | 13 → 0 in-repo; each ships inside its pack and loads as `/<pack>:<name>` — nothing is written back here |
+| `bin/harness` | **→** | to `core/bin/`; the symlink target changes with it ([B7](05-steps/b7-extract-core.md)) |
+| `emitters/`, `schemas/`, `WorkflowSpec/` | **→** | written in A2–A3, move to `core` in B7 |
 | `settings.local.json` | **→** | declares an 8th hook and is **tracked**; hook moves to `swift`, file gets gitignored ([B8](05-steps/b8-migrate-hooks.md)) |
 | `hooks/post-merge`, `hooks/post-rebase` | **~** | **git** hooks, not Claude hooks → `plan-lifecycle`. `post-rebase` renamed `post-rewrite` (no such git hook exists) |
 | `.githooks/` | **+** | sync target; `git config core.hooksPath .githooks` points git at it |
@@ -354,7 +371,7 @@ graph TB
 | Path | State | Notes |
 |---|---|---|
 | `rules/*.md` (5) | **→** | distilled into `core/rules/grok.md`; only project-specific overrides stay |
-| `workflows/*.rhai` (13) | **→** | to `~/.grok/workflows/` via sync — **? or keep project scope; §9.5** |
+| `workflows/*.rhai` (13) | **→** | tracked copies deleted as each pack extracts; re-materialised by `harness sync` into `~/.grok/workflows/` (user-scope packs) or back here, gitignored (project-scope packs) — [§9.5](#95-workflows--the-one-component-that-still-needs-sync) |
 | `plugins/` | **+ ?** | only if you want a pack enabled for one project and not machine-wide |
 
 ### `<repo>/.claude/settings.local.json` — local scope
@@ -372,20 +389,20 @@ Nothing below exists today. This is the true scope of new work, separate from th
 |---|---|---|---|
 | `bin/harness` — `exec` with 4 arms + `--which` | `core/bin/` | [B0](05-steps/b0-harness-exec.md) | 2–3 d |
 | `harness doctor`, `pack split`, `sync`, `graph`, `vendor pull` | `core/bin/` | [B6](05-steps/b6-doctor-and-split.md) | 3–5 d |
-| `schemas/workflow.json` | mono root | [A2](05-steps/a2-schema-and-gate.md) | 1 d |
+| `schemas/workflow.json` | `core/schemas/` (`.claude/schemas/` until B7) | [A2](05-steps/a2-schema-and-gate.md) | 1 d |
 | `spec-gate.sh` | `core/scripts/` | [A2](05-steps/a2-schema-and-gate.md) | 1 d |
-| emitter front end + `emitters/{claude,grok}.sh` | mono root | [A3](05-steps/a3-emitters.md) | 3–5 d |
+| `WorkflowSpec/` (library, `workflow-emit`, `workflow-run`) + `emitters/{claude,grok}.sh` | `core/` (`.claude/` until B7) | [A2](05-steps/a2-schema-and-gate.md)–[A3](05-steps/a3-emitters.md) | 3–5 d |
 | 13 × `*.workflow.yaml` | per pack | [A1](05-steps/a1-pilot-eviction.md) + [A4](05-steps/a4-migrate-workflows.md) | 1–2 wk |
 | ~154 eviction scripts + bats | per pack | [A5](05-steps/a5-evict-remaining.md) | 2–3 wk |
-| 25 command files (17 explicit + 8 both) | per pack `commands/` | [B12](05-steps/b12-split-commands.md) | 2–3 d |
-| 7 × `plugin.json` | per pack | [B4](05-steps/b4-repos-and-marketplace.md), [B7](05-steps/b7-extract-core.md) | — |
+| 35 command files (34 explicit + 1 both) | per pack `commands/` | [B12](05-steps/b12-split-commands.md) | 2–3 d |
+| 8 × `plugin.json` (core + 7 packs) · 7 × `index.yaml` | per pack | [B4](05-steps/b4-repos-and-marketplace.md), [B7](05-steps/b7-extract-core.md)–[B10](05-steps/b10-extract-remaining-packs.md) | — |
 | `marketplace.json` | mono root | [B4](05-steps/b4-repos-and-marketplace.md) | — |
 | 5 × `hooks/hooks.json` + 8 handlers (1 extracted from inline JSON) | per pack | [B8](05-steps/b8-migrate-hooks.md) | 2–3 d |
 | `.githooks/` sync + `core.hooksPath`; `post-rebase` → `post-rewrite` | plan-lifecycle | [B8](05-steps/b8-migrate-hooks.md) | — |
 | `core/rules/quill.md` | `core/rules/` | [B7](05-steps/b7-extract-core.md) | — |
 | 20 × `upstream.lock` + `hardening/NOTES.md` | `packs/vendor/` | [B11](05-steps/b11-vendor-tier.md) | 1 wk |
 | `archetypes/*.yaml` | mono root | [B14](05-steps/b14-archetypes.md) | 3–5 d |
-| `script-assign.mjs` (reproduces [§9.6](#96-scripts--the-derived-assignment)) | `core/scripts/` | [B6](05-steps/b6-doctor-and-split.md) | — |
+| the script-assignment census (reproduces [§9.6](#96-scripts--the-derived-assignment)) | one-off analysis, **not** ported into a pack — bash 5 + `yq`, or a scratch `.mjs` like the workflow census; the language policy forbids a tracked `.mjs` in `core` ([§10](10-language-policy.md)) | before [B7](05-steps/b7-extract-core.md) | — |
 
 ## 9.9 What is still unsettled
 
@@ -408,15 +425,15 @@ graph LR
     N1["71 skills"]
     N2["13 .js + 13 .rhai<br/>hand-written, diverged"]
     N3["61 scripts + 44 libs"]
-    N4["5 hooks in settings.json"]
+    N4["8 hook handlers in settings*.json<br/>+ 2 git hooks"]
     N5["6 rules files"]
     N6["20 pfw symlinks"]
   end
   subgraph TGT["Target"]
     T1["68 skills in 7 packs<br/>+ 3 project-local"]
     T2["13 *.workflow.yaml<br/>+ generated dialects"]
-    T3["105 files across 7 packs<br/>core: 20"]
-    T4["core/hooks/hooks.json"]
+    T3["105 files across 7 packs<br/>core: 24 · 1 retired"]
+    T4["5 × hooks/hooks.json<br/>core · vcs · swift · standards · plan-lifecycle"]
     T5["core/rules/{claude,grok,quill}.md"]
     T6["packs/vendor/ — forked"]
   end

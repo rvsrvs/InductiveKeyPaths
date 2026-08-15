@@ -1,4 +1,4 @@
-# Recommendations — the design, A through I
+# Recommendations — the design, A through J
 
 *Plan §4, one file per recommendation.* Up: [Map](../README.md)
 
@@ -13,7 +13,7 @@
 | [G](G-repo-and-marketplace-topology.md) | Repo + marketplace topology | `core` separate + pinned by `ref`/`sha`; everything else mono; core owns the rules defaults | [F1](../02-findings/01-multi-runtime.md) |
 | [H](H-spec-format-and-grammar.md) | Bound the expression language | The container is arbitrary; the grammar is the risk. Compose a string, never decompose one | — |
 | [I](I-authoring-tooling.md) | Authoring tooling | JSON Schema + YAML LSP + `spec-gate.sh` + `harness workflow`; four feedback channels instead of one, no new tool dependency | — |
-| [J](J-emitter-implementation.md) | **How to build the emitters** | One Node front end, two printers; goldens then stub-agent runs; the bounded grammar is what keeps it small | [F2](../02-findings/02-divergent-hand-ports.md) |
+| [J](J-emitter-implementation.md) | **How to build the emitters** | One Swift front end (`WorkflowSpec`), two printers; goldens then stub-agent runs; the bounded grammar is what keeps it small | [F2](../02-findings/02-divergent-hand-ports.md) |
 
 ## The two independent tracks
 

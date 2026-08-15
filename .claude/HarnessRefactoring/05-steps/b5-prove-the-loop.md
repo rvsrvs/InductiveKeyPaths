@@ -19,10 +19,15 @@ as `<name>@skills-dir`**. No marketplace, no repo, no install step. Use it.
 claude plugin init tp-a --description "throwaway pack A"
 claude plugin init tp-b --description "throwaway pack B" --with hooks
 
-mkdir -p ~/.claude/skills/tp-a/scripts ~/.claude/skills/tp-a/bin
+mkdir -p ~/.claude/skills/tp-a/scripts ~/.claude/skills/tp-a/bin ~/.claude/skills/tp-a/workflows
 printf '#!/usr/bin/env bash\necho "A-script ran from $0"\n' > ~/.claude/skills/tp-a/scripts/hello.sh
 chmod +x ~/.claude/skills/tp-a/scripts/hello.sh
-cp .claude/bin/harness ~/.claude/skills/tp-a/bin/harness
+cp "$REPO/.claude/bin/harness" ~/.claude/skills/tp-a/bin/harness
+# a pack-shipped workflow — the Claude-side delivery path Rec B relies on (§8)
+cat > ~/.claude/skills/tp-a/workflows/hello.js <<'JS'
+export const meta = { name: 'hello', description: 'throwaway pack-shipped workflow' }
+return { ok: true }
+JS
 ```
 
 Add `"dependencies": ["tp-a@skills-dir"]` to `~/.claude/skills/tp-b/.claude-plugin/plugin.json`, and
@@ -35,15 +40,26 @@ claude plugin validate ~/.claude/skills/tp-b --strict
 
 Restart Claude Code — `@skills-dir` packs load at session start.
 
-**Done when** — all four run clean *in a session*, i.e. resolving **from the cache, not your source
-tree**:
+**Done when** — all of these run clean *in a Claude Code session* (the Bash tool, not your terminal),
+resolving **from the installed set, not your source tree**:
 
 ```bash
-echo "$PATH" | tr ':' '\n' | grep 'tp-a'      # <pack>/bin really is prepended — see §8
-which harness                                  # resolves to tp-a's copy
-harness exec --which hello.sh                  # arm 3: cross-pack, from the installed set
-harness exec hello.sh                          # actually runs
+echo "$PATH" | tr ':' '\n' | grep -n 'tp-a'          # <pack>/bin is on PATH — appended, so a high position number
+which harness                                         # ~/.local/bin/harness — the symlink wins; that is expected (§8)
+"$(echo "$PATH" | tr ':' '\n' | grep tp-a)/harness" --version   # and the pack's own copy also runs
+harness exec --which hello.sh                         # arm 3: cross-pack, from the installed set
+harness exec hello.sh                                 # actually runs
 ```
+
+Then, still in the session: type `/tp-a:` and confirm `hello` is offered — that is the pack-shipped
+workflow loading under its namespaced name. Note that `claude plugin details` does **not** list
+workflows or nested commands in its inventory (checked 2026-08-15), so a live session is the only
+check for those two.
+
+Two things this step must also settle, because arm 3 depends on them: **do `@skills-dir` packs
+appear in `~/.claude/plugins/installed_plugins.json` at all?** If not, arm 3 must additionally scan
+`~/.claude/skills/*/.claude-plugin/plugin.json` — cheap, and worth knowing before B7. And **does the
+`bin/` injection cover `@skills-dir` packs?** The first command answers it.
 
 Plus the hook from `tp-b` fires, and:
 
@@ -54,9 +70,11 @@ claude plugin prune --dry-run                  # does it offer to remove tp-a?
 
 That last one is the open question from
 [SR-A1](../audit/07-second-review.md#a1--pluginjson-does-have-a-dependencies-field-changes-the-design):
-`dependencies` is a real, validated field, but whether install is genuinely transitive is the one
-thing not yet verified. This is where you find out — and the answer decides how much of
-[`harness doctor`](b6-doctor-and-split.md) you still need to write.
+`dependencies` is a real, validated field, and the docs now say Claude Code "auto-installs required
+plugins and enables them transitively" ([§8](../08-native-mechanisms.md)) — this is where you
+confirm it against a marketplace install rather than a `@skills-dir` load, and the answer decides
+whether [`harness doctor`](b6-doctor-and-split.md) needs a Claude-side unmet-dependency check (it
+keeps the Grok-side one either way).
 
 **Back out by**
 

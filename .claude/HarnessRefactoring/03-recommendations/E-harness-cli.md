@@ -11,7 +11,7 @@ harness new <archetype> <name>      # scaffold repo + wire pack set
 harness pack add|rm <pack>          # edit this project's settings.json opt-ins
 harness pack list                   # installed vs available, with versions
 harness pack split <glob> <newrepo> # extract into a new pack, history intact
-harness sync [--grok|--claude]      # materialise pack trees into .grok/ and .claude/
+harness sync                        # Grok workflows → ~/.grok or <repo>/.grok; rules; INDEX.md; .githooks/
 harness graph [--mermaid]           # pack DAG + unmet dependencies:
 harness link <projectA> <projectB>  # declare/inspect project dependency edges
 harness vendor pull <pack>          # fetch upstream, show diff vs fork, never auto-merge
@@ -39,19 +39,37 @@ call site to a form that resolves to nothing until [B7](../05-steps/b7-extract-c
 later. They also remain the way you develop a pack after extraction. Add
 `harness exec --which <script>`, printing the resolved path and the arm that produced it.
 
-`harness` reaches `PATH` two ways: `core/bin/harness` is auto-prepended by Claude Code (free, but
-[empirical](../08-native-mechanisms.md)), and a `~/.local/bin` symlink covers Grok Build and
-QuillCode, which get no injection. Both, or the multi-runtime premise is fiction.
+`harness` reaches `PATH` two ways: a `~/.local/bin` symlink (all three runtimes; the route that wins
+on this machine because `~/.local/bin` precedes the plugin dirs), and `core/bin/harness`, which
+Claude Code **appends** to the Bash tool's `PATH` for every enabled plugin (documented, order
+[empirical](../08-native-mechanisms.md)) — the fallback on a machine without the symlink. Do the
+symlink; without it Grok Build and QuillCode have no route at all and the multi-runtime premise is
+fiction. `harness doctor` checks that whichever copy `PATH` resolves first is the same version as the
+installed `core`.
 
 Build order: [B0](../05-steps/b0-harness-exec.md) `harness exec` alone; then
 [B6](../05-steps/b6-doctor-and-split.md) `harness doctor` (= `check-portability.sh` +
 `check-workflow-parity.sh` + a dangling-reference sweep + an invocation check + the cycle check) and
 `harness pack split`. Both before the first extraction. `harness sync` is `portable-pack`'s
-`deploy.sh` retargeted, not new code.
+`deploy.sh` retargeted, not new code, and it is also built in [B6](../05-steps/b6-doctor-and-split.md)
+— [B8](../05-steps/b8-migrate-hooks.md) (index, `.githooks/`) and [B9](../05-steps/b9-extract-knowledge.md)
+(Grok workflows) both call it. Claude-side workflows need no sync: the pack ships them
+([§9.5](../09-target-state.md#95-workflows--the-one-component-that-still-needs-sync)).
 
-**No unmet-requires check is needed:** `plugin.json` has a native `dependencies` array
+**Cross-pack *reference* reads go through the same door.** One [F9](../02-findings/09-not-a-dag.md)
+edge is a skill reading a document in another pack (`workflow-review` →
+`coding-standards/references/workflow/…`). `harness exec` runs scripts, so that call becomes
+`harness exec resolve-coding-standard.sh <name>` — the `standards` pack already ships that resolver
+([Rec B](B-pack-repos.md#standards--the-cross-cutting-pack)). No new verb is needed as long as every
+pack that exposes documents also exposes a resolver script; `doctor`'s dangling-reference sweep is
+what tells you when one does not.
+
+**No unmet-requires check is needed:** `plugin.json` has a native `dependencies` array and the
+docs say Claude Code "auto-installs required plugins and enables them transitively"
 ([§8](../08-native-mechanisms.md)), so the pack graph is declared in the manifests and resolved by
-the harness rather than by this CLI.
+the harness rather than by this CLI. Grok Build has no such field — packs are enabled one by one in
+`~/.grok/config.toml` — so `harness doctor` keeps a *Grok-side* unmet-dependency check
+([§9.7](../09-target-state.md#97-your-machine--every-scope-both-hosts)).
 
 ## Other obligations landed on this CLI elsewhere in the plan
 

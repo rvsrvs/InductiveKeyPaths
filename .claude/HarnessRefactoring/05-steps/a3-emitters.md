@@ -19,24 +19,27 @@ tree rather than defending itself.
 
 **Action**
 
-1. Create the `WorkflowSpec` SwiftPM package and build the library once — parse, validate, grammar
-   check, resolve step ids
+1. Finish the `WorkflowSpec` library [A2](a2-schema-and-gate.md) started at `.claude/WorkflowSpec/`
+   — parse, validate, grammar check, resolve step ids
    ([Rec J](../03-recommendations/J-emitter-implementation.md#the-language-is-swift)). The same
    library becomes QuillCode's spec runner, so this is not emitter-only code.
-2. Add the `workflow-emit` executable, with `--host claude|grok`.
-3. Write `emitters/claude.sh`; make it reproduce [A1](a1-pilot-eviction.md)'s hand-cut JS.
-4. Write `emitters/grok.sh`; make it reproduce A1's hand-ported Rhai, including the
+2. Extend the `workflow-emit` executable with `--host claude|grok`.
+3. Write `.claude/emitters/claude.sh`; make it reproduce [A1](a1-pilot-eviction.md)'s hand-cut JS.
+   The wrapper locates the binary at `$(dirname "$0")/../WorkflowSpec/.build/release/workflow-emit`
+   and runs `swift build -c release --package-path …` if it is missing or older than the sources.
+4. Write `.claude/emitters/grok.sh`; make it reproduce A1's hand-ported Rhai, including the
    `pipeline → sequential` degradation note in the generated header.
-5. Golden-file both: `tests/golden/issue-compliance-check.{js,rhai}`.
+5. Golden-file both: `.claude/WorkflowSpec/Tests/golden/issue-compliance-check.{js,rhai}`.
 
 **Done when**
 
 ```bash
+cd "$REPO/.claude"
 bash emitters/claude.sh workflows/issue-compliance-check.workflow.yaml \
-  | diff - tests/golden/issue-compliance-check.js      # empty
+  | diff - WorkflowSpec/Tests/golden/issue-compliance-check.js      # empty
 bash emitters/grok.sh   workflows/issue-compliance-check.workflow.yaml \
-  | diff - tests/golden/issue-compliance-check.rhai    # empty
-bats tests/emitters.bats
+  | diff - WorkflowSpec/Tests/golden/issue-compliance-check.rhai    # empty
+swift test --package-path WorkflowSpec                              # goldens + unit tests pass
 ```
 
 And the real acceptance test: regenerate A1's two dialects from the spec, and the workflow still

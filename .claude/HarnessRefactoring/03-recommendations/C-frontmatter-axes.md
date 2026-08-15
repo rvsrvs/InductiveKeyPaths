@@ -22,7 +22,7 @@ metadata:
 | Field | Kind | Values | Answers |
 |---|---|---|---|
 | `metadata.tier` | declared | core · meta · pack · vendor · project | Where does it live? |
-| `metadata.pack` | declared | core · meta · vcs · plan-lifecycle · swift · knowledge · vendor · **project** | Which repo owns it? |
+| `metadata.pack` | declared | core · standards · meta · vcs · plan-lifecycle · swift · knowledge · vendor · **project** | Which repo owns it? |
 | `metadata.invocation` | declared | explicit · discovered · both | Who decides to run it? |
 | `RELOCATABLE` | derived | yes/no + findings | Can it move without edits? |
 

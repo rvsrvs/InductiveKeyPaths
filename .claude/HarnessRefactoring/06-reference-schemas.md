@@ -53,8 +53,9 @@ marketplaces uses it, so its absence there is not evidence of its absence from t
 validator, not the corpus ([§8](08-native-mechanisms.md)).
 
 Declare the [Rec B](03-recommendations/B-pack-repos.md) graph here rather than by convention.
-Whether install genuinely *resolves* the array is [open question 4](04-decisions.md#52-open), and
-[B5](05-steps/b5-prove-the-loop.md) answers it.
+The docs say install is transitive; [§5.2 #1](04-decisions.md#52-open) keeps it open until
+[B5](05-steps/b5-prove-the-loop.md) has observed it. Two `--strict` requirements found by probing the
+validator: `author` on a `plugin.json`, and `description` on a `marketplace.json`.
 
 ## 7.3 Project opt-in — `<project>/.claude/settings.json`
 
@@ -62,12 +63,17 @@ Whether install genuinely *resolves* the array is [open question 4](04-decisions
 {
   "enabledPlugins": {
     "core@rvs-harness": true,
+    "standards@rvs-harness": true,
     "vcs@rvs-harness": true,
     "swift@rvs-harness": true,
     "plan-lifecycle@rvs-harness": true
   }
 }
 ```
+
+This *enables*; it does not *install*. A machine that has never installed a pack ignores the entry
+until `claude plugin marketplace add` + `claude plugin install` have run there (documented, as of
+2.1.195). `harness new` ([B14](05-steps/b14-archetypes.md)) scripts that bootstrap.
 
 ## 7.4 `hooks/hooks.json`
 
@@ -122,8 +128,8 @@ steps:
           action: already-flagged
           reason: "${evaluate.reason}"
 
-  # Step 2 — the only part that needs an agent.
-  - id: write-label
+  # Step 2 — the only part that needs an agent. Ids are identifiers — no hyphens (Rec H).
+  - id: write_label
     phase: Check
     kind: agent
     capability: execute
@@ -134,13 +140,18 @@ steps:
 return:
   bugId: "${args.bugId}"
   action: "${evaluate.state == 'compliant' ? 'compliant' : 'flagged'}"
-  labelWritten: "${write-label.ok}"
+  labelWritten: "${write_label.ok}"
 ```
 
 **Quote every `${…}` value.** A ternary contains a colon-space, which YAML reads as a mapping separator in a
 plain scalar — the example above is invalid without the quotes. This is the one ergonomic cost of
 YAML over TOML, where every value is quoted already, and it is worth a `spec-gate.sh` check that
 rejects an unquoted expression rather than letting the parser produce a confusing error.
+
+`run:` names the script relative to the pack (`scripts/<name>.sh`); it is the *printer* that decides
+how that resolves on each host — a repo-relative path while the workflow lives in `.claude/`, and
+`harness exec <name>.sh` once it ships in a pack ([B9](05-steps/b9-extract-knowledge.md)+). Keeping
+the spec free of `harness` is what lets track A run without [B0](05-steps/b0-harness-exec.md).
 
 Companion script `scripts/issue-compliance-eval.sh` emits one JSON object:
 `{ bugId, state, hasOwner, hasResolution, hasHorizon, missing, reason }` where `state` is

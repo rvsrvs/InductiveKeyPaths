@@ -58,6 +58,9 @@ times across 4 files: `stopWithTriage`×5, `keyOf`×3, `sqEscape`×3, `parseBugT
 `normalizeId`, `cmpId`, `extractPriority`, `hasPriorityLabel`, `buildGroupTable`. Note the split:
 `stopWithTriage` is genuine orchestration (it builds a return *and* fires a triage workflow) and
 wants `fragment`; the other eight are data transforms that **disappear into scripts** under Move 1.
+(Note for the emitter: after extraction a workflow fired from another workflow is addressed by its
+qualified name — `plan-lifecycle:issue-triage` — so the spec names the *owning pack* and the printer
+qualifies it; see [§8](../08-native-mechanisms.md).)
 So the open question in [§5.2](../04-decisions.md#52-open) resolves as: keep `fragment`, but expect
 exactly one survivor.
 

@@ -14,12 +14,24 @@ description. [F9](../02-findings/09-not-a-dag.md) records nine cross-pack edges,
 
 1. **The two inverted edges — move the scripts into `core`.** `check-portability.sh`,
    `decision-signals.sh`, `skill-signals.sh` move from `skills/skill-review/scripts/` (i.e. `meta`)
-   into `core/scripts/`. This single move kills `core → meta` twice over and is why
-   [F3](../02-findings/03-portability-classifier.md) also asks for it.
+   into `core/scripts/` — which, before extraction, **means `.claude/scripts/`**: that directory *is*
+   `core/scripts/` in the working tree ([§9.6](../09-target-state.md#96-scripts--the-derived-assignment)),
+   and `harness exec` arm 2 already searches it. This single move kills `core → meta` twice over and
+   is why [F3](../02-findings/03-portability-classifier.md) also asks for it.
 2. **`core → plan-archive`.** Either move `plan-index.sh` into `core`, or make `script-review` call
    `harness exec plan-index.sh` only when `plan-lifecycle` is installed. Prefer the second: it keeps
    `core` free of methodology.
-3. **The remaining six** are legitimate upward or sibling calls. Rewrite them to `harness exec`.
+3. **The remaining six** are legitimate upward or sibling calls, of three kinds, each with its own
+   rewrite:
+   - *executable* (`vcs → meta`: `git-commit` → `skill-signals.sh`; `knowledge → vcs`:
+     `wiki-ingest` → `markdown-gate.sh`) → `harness exec <script>`;
+   - *reference doc* (`meta → swift`: `workflow-review` → `coding-standards/references/workflow/…`)
+     → `harness exec resolve-coding-standard.sh <name>`, the resolver the `standards` pack ships
+     ([Rec E](../03-recommendations/E-harness-cli.md));
+   - *prose* ("see skill X" — `session-audit` → `issue-create`, `plan-review` → `skill-review`,
+     `phase-implement` ↔ `swift-project-rules`, `code-review` → `issue-create`) → the qualified name
+     `<pack>:<skill>` in [B3](b3-frontmatter-axes.md)'s sweep. Nothing to execute; the edge stays,
+     legitimately, as a name.
 4. **Reissue the dual-dispatch template** in `.grok/workflows/README.md`, adopted by 10 skills:
    `HARNESS=$(harness exec detect-agent-harness --print)`.
 5. **Fix the one dangling reference** — `skill-creator/SKILL.md` points at

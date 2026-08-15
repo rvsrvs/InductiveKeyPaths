@@ -41,6 +41,12 @@ That grammar is roughly 25 productions, trivially emittable to both JS and Rhai,
 `harness doctor` without a bespoke parser. It also makes the emitter's job mechanical rather than
 clever, which is what makes the "N hosts, one source" claim survive contact.
 
+**One lexical rule the arithmetic forces: step ids and arg names are identifiers —
+`[A-Za-z_][A-Za-z0-9_]*`, no hyphens.** Once `-` is subtraction, `write-label.ok` parses as
+`write - label.ok`. The schema enforces the pattern and `spec-gate.sh` rejects a hyphenated id;
+[§7.5](../06-reference-schemas.md#75-worked-example--a-workflow-spec) uses `write_label` for that reason.
+Workflow *names* (`meta.name`) keep their hyphens — they are never referenced from an expression.
+
 **Watch this boundary.** Arithmetic and concatenation are exactly where GitHub Actions' expression
 layer began accreting. The schema should enumerate the permitted operators as a closed set, so
 adding one is a deliberate edit to the grammar rather than something that quietly starts working.

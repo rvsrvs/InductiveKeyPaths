@@ -58,17 +58,25 @@ So: one Swift package, one library, two thin executables.
 
 ```text
 WorkflowSpec/                        a SwiftPM package
+  Package.swift                      one dependency: Yams
   Sources/WorkflowSpec/              the library — parse · validate · grammar · resolve
-  Sources/workflow-emit/             executable: --host claude|grok  → prints a dialect
+  Sources/workflow-emit/             executable: --host claude|grok  → prints a dialect; --validate
   Sources/workflow-run/              executable: runs the tree (QuillCode's runner)
   Tests/                             goldens + the stub-agent suite
 emitters/claude.sh  emitters/grok.sh bash 5 wrappers over workflow-emit, so Rec G's tree
                                      and every call site stay exactly as written
 ```
 
-This also points [§5.1](../04-decisions.md#51-settled)'s "spec runner location: in-fork for now" in a
-useful direction — the library is the natural extraction unit if the `swift-acp` boundary rule ever
-starts to bite, and until then it costs nothing to keep in-fork.
+**Where it lives.** During track A: `.claude/WorkflowSpec/` in InductiveKeyPath, next to
+`.claude/emitters/` and `.claude/schemas/` (no repo surgery — the whole point of track A). From
+[B7](../05-steps/b7-extract-core.md): `rvs-harness-core/WorkflowSpec/`, because `harness sync` runs
+the emitters and is itself in `core` ([Rec G](G-repo-and-marketplace-topology.md)). The wrappers find
+the binary at `$(dirname "$0")/../WorkflowSpec/.build/release/workflow-emit` and build it if absent.
+QuillCode links the library as a **local package** from your `rvs-harness-core` clone
+(`.local(path: "../rvs-harness-core/WorkflowSpec")` — SPM cannot depend on a package that lives in a
+repo subdirectory by URL); if that seam ever bites, the package is the natural thing to give its own
+repo, and nothing here changes but the path. That is what [§5.1](../04-decisions.md#51-settled)'s
+"spec runner location: with the emitter, extraction left open" means.
 
 ### Parsing the spec from Swift
 

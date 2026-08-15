@@ -13,9 +13,14 @@ the graph is a DAG and `harness exec` resolves.
 
 | Class | Rewrite to | Mechanical? |
 |---|---|---|
-| own-resource (skill → its own `scripts/`) | `${CLAUDE_SKILL_DIR}/…` — 9 skills already do | yes |
-| cross-skill, same pack | `${CLAUDE_PLUGIN_ROOT}/…` | yes |
+| own-resource (skill → its own `scripts/`) | `${CLAUDE_SKILL_DIR}/…` — 9 skills already do, and it is substituted for project skills today, not only plugin skills | yes |
+| cross-skill, same pack | **`harness exec <script>` too** — not `${CLAUDE_PLUGIN_ROOT}`, which is unset until the pack is installed as a plugin and would leave the tree broken from here to extraction | yes |
 | cross-pack | `harness exec <script>` | needed [B1](b1-break-edges.md) first |
+
+`${CLAUDE_PLUGIN_ROOT}` is still the right variable in one place: `hooks/hooks.json`, which only
+exists once a pack is a plugin ([B8](b8-migrate-hooks.md)). In skill bodies, use `${CLAUDE_SKILL_DIR}`
+for your own files and `harness exec` for anyone else's; that pair works identically in the working
+tree, in a `@skills-dir` pack, and in the plugin cache.
 
 Also covers the two out-of-scope skills. **"Out of scope" is not "untouched":** `law-verify` and
 `vision-consistency-review` both reach `.claude/scripts/session-subagent-audit.sh` — a **`core`**

@@ -26,10 +26,15 @@ survives.
 **Done when**
 
 ```bash
-bats .claude/scripts/tests/issue-compliance-eval.bats
-/opt/homebrew/bin/bash .claude/scripts/check-workflow-parity.sh          # still 13/13 green
-node .claude/scripts/workflow-census.mjs | grep issue-compliance-check   # 0 regex literals
+bats "$REPO/.claude/scripts/tests/issue-compliance-eval.bats"
+bash "$REPO/.claude/scripts/check-workflow-parity.sh"                     # still 13/13 green
+# census (see the steps index for the one-time setup); this workflow's row must be regex=0
+cd ~/census && cp "$REPO/.claude/scripts/workflow-census.mjs" . \
+  && node workflow-census.mjs "$REPO/.claude/workflows" | grep -E '^issue-compliance-check +regex=0 '
 ```
+
+Today that row reads `regex=3 det=18`; the eviction is done when it reads `regex=0` and `det` has
+fallen to the two or three calls that shape the script's JSON into the return block.
 
 Plus, by inspection: both dialects make 2 agent calls, and neither contains a compliance rule.
 

@@ -18,8 +18,9 @@ Apply [Rec D's table](../03-recommendations/D-command-split-and-collapse.md), pa
 `disable-model-invocation: true` *is* `invocation: explicit`, enforced by the harness rather than by
 convention — emit it, or `metadata.invocation` is documentation nothing checks.
 
-**On structure:** a command file cannot own an *adjacent resource directory*, but it **can** live in
-a namespacing subdirectory (`commands/wiki/lint.md` → `/wiki:lint`). See
+**On structure:** every `.md` under `commands/` becomes an entry, so a command file cannot own an
+*adjacent resource directory* — but it **can** live in a namespacing subdirectory
+(`packs/knowledge/commands/wiki/audit.md` → `/knowledge:wiki:audit`). See
 [§8](../08-native-mechanisms.md); [B13](b13-collapse-families.md) uses that.
 
 **Done when**

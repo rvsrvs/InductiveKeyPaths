@@ -20,8 +20,11 @@ marketplace uses `description` (60/60), `allowed-tools` (39), `argument-hint` (2
 true` *is* `invocation: explicit`, enforced by the harness rather than by convention. Emit it on
 conversion; otherwise `metadata.invocation` is documentation that nothing checks.
 
-**Structural constraint:** a command file cannot own an **adjacent resource directory**. It *can*
-live in a subdirectory, which namespaces it — `commands/wiki/lint.md` → `/wiki:lint`
+**Structural constraint:** a command file cannot own an **adjacent resource directory** — because
+**every `.md` under `commands/` becomes an invocable entry**, path segments joined with `:`
+(observed live: `~/.claude/commands/create-plan/references/phase-gate.md` surfaces as
+`create-plan:references:phase-gate`). The same rule is what lets a command live in a namespacing
+subdirectory: `packs/knowledge/commands/wiki/lint.md` → `/knowledge:wiki:lint`
 ([§8](../08-native-mechanisms.md)), and [family collapse](#family-collapse) uses that. So skills
 carrying `references/`/`tests/`/`assets/` convert only after those move to pack level — which is why
 the split happens *after* extraction.
@@ -88,7 +91,10 @@ grep -rohE '\.claude/skills/[a-z0-9-]+' */SKILL.md | sed 's|.*/||' | sort -u
 
 ## Residue resolved
 
-**Residue resolved.** 13 of the 16 are `discovered`; 3 leave the initial scope:
+How the 39 "needs judgment" rows above were settled — the arithmetic, so it can be re-checked:
+family verdicts settle 18 (12 `explicit`, 6 `discovered`); of the 21 left, 13 are the residue below,
+3 leave the initial scope, and 5 were settled by reading their call sites (the "by call" rows above).
+12 + 6 + 13 + 3 + 5 = 39 ✓.
 
 | Skill | Verdict | Reason |
 |---|---|---|
@@ -96,7 +102,8 @@ grep -rohE '\.claude/skills/[a-z0-9-]+' */SKILL.md | sed 's|.*/||' | sort -u
 | `inductive-keypath` · `law-verify` | **out of initial scope** | Deeply project-specific; stay in `.claude/` and are not extracted |
 | `xcode-build-expert` | **deferred** | Likely subsumed by Xcode's built-in MCP services; do not port it, revisit after |
 
-Final tally: **43 discovered · 17 explicit · 8 both · 3 out of scope** = 71.
+The tally is the one stated above — **34 explicit · 1 both · 33 discovered · 3 out of scope/deferred
+= 71** — and nowhere else. (An older 43/17/8 figure survives only in the audit trail.)
 
 Two consequences worth carrying into the sequence:
 
@@ -105,7 +112,8 @@ Two consequences worth carrying into the sequence:
   breaks at runtime, but `harness doctor`'s dangling-reference sweep will flag them. Rewrite both to
   point at the MCP path, or the sweep produces two permanent false positives. Its own two scripts
   (`detect-build-environment.sh`, `list-schemes.sh`, with bats coverage) have no external callers, so
-  they leave with it cleanly. `swift` drops from 14 skills to 13.
+  they leave with it cleanly. `swift` drops from 14 skills to 13 — and to **12** once
+  `coding-standards` moves to `standards` ([Rec B](B-pack-repos.md)).
 - **"Out of scope" is not "untouched."** `law-verify` and `vision-consistency-review` both call
   `.claude/scripts/session-subagent-audit.sh` through `git rev-parse --show-toplevel` — a **`core`**
   script. They still need the [§3.10](../02-findings/10-plugin-root-insufficient.md) rewrite to
@@ -118,12 +126,12 @@ Two consequences worth carrying into the sequence:
 
 | Family | Now | Invocation | Verdict |
 |---|---|---|---|
-| `skill-*` | 4 | explicit | collapse (maintenance) |
-| `workflow-*` | 3 | explicit | collapse (maintenance) |
-| `wiki-*` | 6 | explicit | collapse (maintenance) |
-| `project-*` | 4 | explicit | collapse (maintenance) |
-| `issue-*` | 5 | explicit | collapse (maintenance) |
-| `session-*` | 2 | explicit | collapse (maintenance) |
+| `skill-*` | 4 | 3 explicit + `skill-review` discovered | namespace the explicit three |
+| `workflow-*` | 3 | 2 explicit + `workflow-create` discovered | namespace the explicit two |
+| `wiki-*` | 6 | 4 explicit + `wiki-lint`/`wiki-maintenance` discovered | namespace the explicit four |
+| `project-*` | 4 | explicit | namespace |
+| `issue-*` | 5 | 4 explicit + `issue-create` discovered | namespace the explicit four |
+| `session-*` | 2 | explicit | namespace |
 | `gh-pr-*` | 3 | mixed | collapse |
 | `plan-*` / `phase-*` | 9 | mixed | partial — keep `plan-lifecycle` as router |
 | `obsidian-*` | 3 | mixed | merge 2; keep `defuddle` |
@@ -134,12 +142,14 @@ Collapsing `explicit` families is a **maintenance** call (flat multi-command fam
 `hookify` ships 4, `ralph-wiggum` 3; menu entries do not compete). Collapsing `discovered` families is
 a **correctness** call, because their descriptions do compete. Only the second is forced.
 
-**The `explicit` families are namespaced, not collapsed.** `commands/wiki/{lint,audit,query,…}.md`
-gives `/wiki:lint`, `/wiki:audit`, `/wiki:query` — every entry point stays distinct, they group in the
-menu, and the change is a `git mv` rather than writing dispatch prose the harness does for free.
-Applies to `wiki-*`, `project-*`, `issue-*`, `skill-*`, `workflow-*` and `session-*`. Collapse is
-reserved for the `discovered` families, where descriptions genuinely compete, and for `obsidian-*`
-(merge 2, keep `defuddle`). See [B13](../05-steps/b13-collapse-families.md).
+**The `explicit` families are namespaced, not collapsed.** `packs/knowledge/commands/wiki/{audit,ingest,query,standards}.md`
+gives `/knowledge:wiki:audit`, `/knowledge:wiki:ingest`, … — every entry point stays distinct, they
+group in the menu, and the change is a `git mv` rather than writing dispatch prose the harness does
+for free. The `discovered` members of a mixed family (`wiki-lint`, `wiki-maintenance`,
+`skill-review`, `workflow-create`, `issue-create`) stay skills and are untouched. Applies to
+`wiki-*`, `project-*`, `issue-*`, `skill-*`, `workflow-*` and `session-*`. Collapse is reserved for
+the `discovered` families, where descriptions genuinely compete, and for `obsidian-*` (merge 2, keep
+`defuddle`). See [B13](../05-steps/b13-collapse-families.md).
 
 ---
 

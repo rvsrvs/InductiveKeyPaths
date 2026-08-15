@@ -16,7 +16,9 @@ Packs span **multiple non-adjacent directories** (`knowledge` pulls from `skills
 **Leads to:** [Rec E — `harness pack split`](E-harness-cli.md) ·
 [Rec G — repo topology](G-repo-and-marketplace-topology.md) ·
 [Steps B6–B10](../05-steps/README.md)
-**Tension:** `harness sync --grok` writes pack-owned content into consuming repos — the re-vendoring
-this section forbids. Mitigated by the three rules in [Rec B](B-pack-repos.md) and recorded as
-[H3](../audit/02-design-holes.md#h3--grok-delivery-re-vendors-pack-content-per-project).
+**Tension:** `harness sync` writes pack-owned Grok workflows into a consuming repo when a pack is
+installed at *project* scope — the re-vendoring this section forbids. Largely dissolved: user-scope
+packs sync to `~/.grok/workflows/` instead; the residue is bounded by the two rules in
+[Rec B](B-pack-repos.md#delivery-plugins-for-claude-sync-for-grok) (provenance stamp + `--sync-drift`)
+and recorded as [H3](../audit/02-design-holes.md#h3--grok-delivery-re-vendors-pack-content-per-project).
 **Audit:** [verified — `git-filter-repo` installed](../audit/01-verified-claims.md)

@@ -21,9 +21,24 @@
    [Rec E](../03-recommendations/E-harness-cli.md) lists the gate as a permanent `harness doctor`
    input — this is the step that makes that listing true rather than vestigial.
 
+Order, from the census's per-file rows (regex / member-op counts today): `session-refine` 0/0 ·
+`workflow-create` 0/1 · `session-audit` 1/1 · `issue-fix-sweep` 0/2 · `wiki-audit` 0/3 ·
+`plan-review-complete` 0/5 · `stop-review-sweep` 0/6 · `skill-review` 0/7 · `plan-review` 0/13 ·
+`issue-fix` 7/14 · `plan-implement` 1/15 · `issue-triage` 8/69. Everything not yet evicted from a
+workflow when you port it becomes a `script` step in its spec (that *is* [A5](a5-evict-remaining.md)
+happening early), so the two orders are the same order.
+
+While the workflows still live in this repo the generated `.js` and `.rhai` are **committed** at
+`.claude/workflows/` and `.grok/workflows/` — Claude Code and Grok Build read those paths, and nothing
+else delivers them until a pack does ([B9](b9-extract-knowledge.md)+). Add both paths to
+`check-scripting-language-policy.sh`'s `PRUNE_PREFIXES` in this step
+([§10.3](../10-language-policy.md#103-the-rule-is-already-enforced--and-it-already-knows-about-authored)):
+they are build output now.
+
 **Done when**
 
 ```bash
+cd "$REPO"
 ls .claude/workflows/*.workflow.yaml | wc -l            # 13
 grep -L 'GENERATED FROM' .claude/workflows/*.js         # empty — every dialect is stamped
 grep -L 'GENERATED FROM' .grok/workflows/*.rhai         # empty

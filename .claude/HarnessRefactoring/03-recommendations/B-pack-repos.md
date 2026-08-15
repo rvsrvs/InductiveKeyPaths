@@ -8,19 +8,23 @@ Answers: [F4 — six clusters](../02-findings/04-six-clusters.md) ·
 | Pack | Tier | Skills | Workflows | Depends on |
 |---|---|---|---|---|
 | `core` | core | 8 | 0 | — |
-| `meta` | meta | 12 | 4 | core |
-| `vcs` | pack | 7 | 0 | core |
-| `plan-lifecycle` | pack | 15 | 8 | core, vcs |
 | `standards` | pack | 1 | 0 | core |
+| `meta` | meta | 12 | **5** | core, standards |
+| `vcs` | pack | 7 | 0 | core, standards |
+| `plan-lifecycle` | pack | 15 | **7** | core, standards, vcs |
 | `swift` | pack | 12 | 0 | core, standards |
-| `knowledge` | pack | 12 | 1 | core, vcs |
+| `knowledge` | pack | 12 | 1 | core, standards, vcs |
 | `vendor` | vendor | 20 (pfw) | 0 | — |
 | *project-local* | project | 3 | 0 | all |
 | *deferred* | — | 1 (`xcode-build-expert`) | 0 | — |
 
-**Reading the table:** the rows sum to **92**, and the skill total is still **71**. `vendor`'s 20
+**Reading the table:** the rows sum to **91**, and the skill total is still **71**. `vendor`'s 20
 `pfw-*` live in `~/.claude/skills/pfw-*` as symlinks and are outside the 71 —
-8 + 12 + 7 + 15 + 1 + 12 + 12 + 3 + 1 = 71 ✓. Workflows 13 ✓. Full assignment:
+8 + 1 + 12 + 7 + 15 + 12 + 12 + 3 + 1 = 71 ✓. Workflows 5 + 7 + 1 = 13 ✓ (the per-owner list is
+in [§9.4](../09-target-state.md#94-rvs-harness--the-monorepo); an earlier draft said 8 and 4, which
+the tree does not support). The `Depends on` column is the target graph below, row by row — every
+pack except `core` and `vendor` depends on `standards`, because 27 skills spanning every pack read
+`coding-standards`. Full assignment:
 
 | Pack | Skills |
 |---|---|
@@ -89,7 +93,7 @@ graph TD
   vcs["vcs<br/>git · gh-pr"]
   plan["plan-lifecycle<br/>plan · phase · issue"]
   std["standards<br/>coding-standards<br/>bash · swift · md · rhai · js"]
-  swift["swift<br/>experts · project-* · xcode"]
+  swift["swift<br/>experts · project-*"]
   know["knowledge<br/>wiki · obsidian"]
   vend["vendor<br/>pfw, forked + hardened"]
   proj["your-project<br/>local skills only"]
@@ -125,24 +129,30 @@ prerequisite work, not a description — it is why the
 **Plugins deliver almost everything, to both hosts.** Skills, commands, agents and hooks are pack
 components that Claude Code and Grok Build each install natively from the same pack and the same
 marketplace index ([§9.1](../09-target-state.md#91-one-pack-both-hosts)). Scripts ride along inside
-the pack and are reached by `harness exec`.
+the pack and are reached by `harness exec`. **On the Claude side, so do workflows:** the pack ships
+its generated `.js` in `workflows/` and Claude Code loads them as `/<pack>:<name>`
+([§8](../08-native-mechanisms.md)) — no sync, no project-tree write.
 
-**`harness sync` covers what plugins cannot: workflows and rules.** `portable-pack`'s deploy
-machinery (manifest walk, write-scope fence, provenance stamp, 2 bats suites) is **retargeted, not
-retired** — it becomes that sync.
+**`harness sync` covers what plugins cannot: Grok workflows, rules, the executable index, and git
+hooks.** `portable-pack`'s deploy machinery (manifest walk, write-scope fence, provenance stamp,
+2 bats suites) is **retargeted, not retired** — it becomes that sync, and it is built in
+[B6](../05-steps/b6-doctor-and-split.md) because [B8](../05-steps/b8-migrate-hooks.md) and
+[B9](../05-steps/b9-extract-knowledge.md) already need it.
 
-Workflows go to `~/.grok/workflows/`, a **user** scope, so sync runs once per machine rather than
-writing pack-owned content into every consuming repo — which is what keeps it clear of the
-re-vendoring [§4.6](F-git-mechanics.md) forbids. Two rules keep it honest:
+Grok workflows go to `~/.grok/workflows/` for a user-scope pack, `<repo>/.grok/workflows/` for a
+project-scope pack ("Grok follows Claude", [§5.1](../04-decisions.md#51-settled)). The user scope
+runs once per machine rather than writing pack-owned content into every consuming repo — which is
+what keeps it clear of the re-vendoring [§4.6](F-git-mechanics.md) forbids. Two rules keep it honest:
 
 1. **Provenance stamp.** Every generated `.rhai` carries a header naming its source pack and version.
 2. **Drift detection.** `harness doctor --sync-drift` fails when the installed pack version differs
    from the stamp — otherwise a pack upgrade silently leaves every project's Grok half stale, and the
    parity gate keeps reporting green against last month's workflows.
-Project-scope `.grok/workflows/` is reserved for genuine per-project overrides. If Grok Build must
-work on a clone with no harness installed, commit the generated workflows there instead and accept
-per-project vendored copies — but then rule 2 is the only thing standing between you and silent
-divergence, so it is not optional.
+Synced files under project-scope `.grok/workflows/` are gitignored by pattern (the sync writes a
+`.gitignore` listing exactly the files it owns); anything else in that directory is a genuine
+per-project override and stays tracked. If Grok Build must work on a clone with no harness installed,
+commit the generated workflows there instead and accept per-project vendored copies — but then rule 2
+is the only thing standing between you and silent divergence, so it is not optional.
 
 ## Vendor tier
 

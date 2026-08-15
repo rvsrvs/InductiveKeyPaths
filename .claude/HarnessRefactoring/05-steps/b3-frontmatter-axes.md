@@ -11,15 +11,17 @@ Up: [Steps](README.md) · [Map](../README.md)
 1. Declare `tier`, `pack` and `invocation` under the existing `metadata:` block on all 71.
    Values and rationale: [Rec C](../03-recommendations/C-frontmatter-axes.md). The pack assignment is
    already derived in [Rec B](../03-recommendations/B-pack-repos.md); `invocation` is already derived
-   in [Rec D](../03-recommendations/D-command-split-and-collapse.md) (43 discovered · 17 explicit ·
-   8 both · 3 out of scope).
+   in [Rec D](../03-recommendations/D-command-split-and-collapse.md) (34 explicit · 1 both ·
+   33 discovered · 3 out of scope/deferred).
 2. **The rename sweep.** Plugin components are addressed as `<plugin>:<name>` — after
    [B7](b7-extract-core.md), `skill-review` is `meta:skill-review` and `/plan-implement` is
    `/plan-lifecycle:plan-implement`. Extraction renames the entire invocation surface, six steps
    before [B13](b13-collapse-families.md) notices that names change. Since you are already editing
    all 71 frontmatters, do it here:
    - rewrite the 25 cross-skill **prose** references to the qualified form;
-   - rewrite the `/name` signatures documented in 19 SKILL.md files;
+   - rewrite the `/name` signatures documented in 19 SKILL.md files, and any workflow named from a
+     skill or another workflow (`/plan-implement` → `/plan-lifecycle:plan-implement`; pack-shipped
+     workflows are namespaced the same way — [§8](../08-native-mechanisms.md));
    - note that the qualified form is only correct *after* extraction, so land this as a single commit
      you can revert if [B7](b7-extract-core.md) slips.
 

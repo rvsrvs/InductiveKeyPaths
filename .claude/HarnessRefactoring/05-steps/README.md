@@ -6,6 +6,20 @@ Up: [Map](../README.md)
 Every page carries the same five lines: **precondition · action · done when · back out by · size**.
 "Done when" is always a command that exits 0, so a step is never finished by feeling finished.
 
+**Conventions used in every "done when" block:** `$REPO` is the InductiveKeyPath worktree you are
+working in (`export REPO=$(git rev-parse --show-toplevel)` once per shell). The AST census is run as
+
+```bash
+# the census (once per machine: mkdir -p ~/census && cd ~/census && npm i acorn acorn-walk)
+cd ~/census && cp "$REPO/.claude/scripts/workflow-census.mjs" . \
+  && node workflow-census.mjs "$REPO/.claude/workflows" > census.txt
+```
+
+— it is not vendored, ESM resolves imports relative to the script's own location, and it takes the
+workflow directory as its only argument (defaulting to `../workflows` next to itself). Its
+`per-file eviction status` block prints one `name regex=N det=M` row per workflow, which is what the
+track-A steps grep.
+
 ## Why two tracks
 
 **A / H / I / J are the workflow-spec track** and need no repo surgery; **B / C / D / E / F / G are
@@ -23,7 +37,7 @@ graph TD
     A2["A2 · JSON Schema + spec-gate.sh"]
     A3["A3 · Write the emitters"]
     A4["A4 · Migrate the other 12 workflows"]
-    A5["A5 · Evict the remaining 154 decision sites"]
+    A5["A5 · Evict the remaining deterministic logic"]
     A0 --> A1 --> A2 --> A3 --> A4 --> A5
   end
   subgraph TB["Track B — packaging"]
@@ -33,11 +47,11 @@ graph TD
     B3["B3 · Declare axes + rename sweep"]
     B4["B4 · Repos + marketplace"]
     B5["B5 · Prove the loop"]
-    B6["B6 · harness doctor + pack split"]
+    B6["B6 · harness doctor + pack split + sync"]
     B7["B7 · Extract core"]
     B8["B8 · Migrate hooks"]
     B9["B9 · Extract knowledge"]
-    B10["B10 · Extract vcs, swift, meta, plan-lifecycle"]
+    B10["B10 · Extract standards, vcs, swift, meta, plan-lifecycle"]
     B11["B11 · Fork + harden the vendor tier"]
     B12["B12 · Split commands"]
     B13["B13 · Collapse families"]
@@ -51,12 +65,12 @@ graph TD
 
 | Step | Title | Size | Delivers |
 |---|---|---|---|
-| [A0](a0-freeze-grammar.md) | Freeze the primitive set and the expression grammar | half a day | closes [§5.2 open #1](../04-decisions.md#52-open) |
+| [A0](a0-freeze-grammar.md) | Freeze the primitive set and the expression grammar | half a day | the closed production list [Rec H](../03-recommendations/H-spec-format-and-grammar.md) promises |
 | [A1](a1-pilot-eviction.md) | Pilot: evict `issue-compliance-check`, in place | ~1 day | closes a live defect |
 | [A2](a2-schema-and-gate.md) | JSON Schema, `WorkflowSpec` skeleton, `spec-gate.sh` | 2–3 days | four feedback channels |
 | [A3](a3-emitters.md) | Write `emitters/claude.sh` and `emitters/grok.sh` | 3–5 days | **the plan's thesis** |
 | [A4](a4-migrate-workflows.md) | Migrate the other 12 workflows; retire the parity gate | 1–2 weeks | one source, N dialects |
-| [A5](a5-evict-remaining.md) | Evict the remaining 154 decision sites | 2–3 weeks | interleaves with B9/B10 |
+| [A5](a5-evict-remaining.md) | Evict the remaining deterministic logic (154 member-call sites, 20 regex literals corpus-wide) | 2–3 weeks | interleaves with B9/B10 |
 
 ## Track B — packaging
 
@@ -68,11 +82,11 @@ graph TD
 | [B3](b3-frontmatter-axes.md) | Declare `tier`/`pack`/`invocation`; rename sweep | 1–2 days | |
 | [B4](b4-repos-and-marketplace.md) | Create both repos and the marketplace | half a day | |
 | [B5](b5-prove-the-loop.md) | Prove the loop with two throwaway packs | half a day | **de-risks B7–B10** |
-| [B6](b6-doctor-and-split.md) | `harness doctor` + `harness pack split` | 3–5 days | |
+| [B6](b6-doctor-and-split.md) | `harness doctor` + `harness pack split` + `harness sync` | 3–5 days | B8/B9 call `sync` |
 | [B7](b7-extract-core.md) | Extract `core`, pinned by `ref` + `sha` | 1–2 days | |
-| [B8](b8-migrate-hooks.md) | Migrate the 5 hooks + the executable index | 1–2 days | |
+| [B8](b8-migrate-hooks.md) | Migrate the 8 hook handlers, the 2 git hooks, and the executable index | 2–3 days | |
 | [B9](b9-extract-knowledge.md) | Extract `knowledge` | 1 day | joins track A |
-| [B10](b10-extract-remaining-packs.md) | Extract `vcs`, `swift`, `meta`, `plan-lifecycle` | 1 week | |
+| [B10](b10-extract-remaining-packs.md) | Extract `standards`, `vcs`, `swift`, `meta`, `plan-lifecycle` | 1 week | |
 | [B11](b11-vendor-tier.md) | Fork and harden the 20 `pfw-*` skills | 1 week | |
 | [B12](b12-split-commands.md) | Split commands out of skills, per pack | 2–3 days | |
 | [B13](b13-collapse-families.md) | Collapse families | 2–3 days | |

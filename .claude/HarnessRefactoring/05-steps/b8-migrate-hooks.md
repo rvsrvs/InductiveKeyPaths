@@ -4,7 +4,10 @@
 
 **Precondition** — [B7](b7-extract-core.md), and enough of
 [B10](b10-extract-remaining-packs.md) that each hook's owning pack exists. In practice this step
-interleaves with B10 rather than strictly preceding it: a pack takes its hooks with it.
+interleaves with B10 rather than strictly preceding it: a pack takes its hooks with it. Concretely:
+`core`'s three handlers, the inline-handler extraction, the executable-index rework and the git-hook
+work happen **now**, right after B7; `vcs`, `swift`, `standards` and `plan-lifecycle` each take
+their handler in their own B10 commit. The "done when" below is checked once at the end of B10.
 
 ## The inventory — count handlers, not groups
 
@@ -103,7 +106,12 @@ moving parts break at once: `build-executable-index.sh` walks directories that w
 take the installed pack set as input; the catalog must become pack-set-relative or it advertises
 tooling the project does not have; and `surface-executable-index.sh` resolves `${CLAUDE_PROJECT_DIR}`
 to find an index that cannot live under `${CLAUDE_PLUGIN_ROOT}`. The hook and its data source move
-together, or SessionStart silently surfaces nothing.
+together, or SessionStart silently surfaces nothing. Concretely: each pack gains an `index.yaml`
+(`name`, `kind`, `whenToUse` per executable), `harness sync` merges them into
+`<repo>/.claude/scripts/INDEX.md` in pack-dependency order, and the hook reads that file via
+`${CLAUDE_PROJECT_DIR}` — which is *correct* here, because the index is a project-scope sync artifact.
+Workflow entries are written qualified (`/meta:stop-review-sweep`), because that is the name the
+harness answers to after extraction.
 
 ## Done when
 
@@ -113,7 +121,7 @@ python3 -c "import json;print(json.load(open('.claude/settings.json')).get('hook
 git ls-files --error-unmatch .claude/settings.local.json 2>/dev/null && echo "STILL TRACKED"
 
 # all 8 handlers are files, spread across five packs
-find <packs> -name hooks.json | wc -l                     # 5
+find ~/Development/rvs-harness/packs ~/Development/rvs-harness-core -name hooks.json | wc -l   # 5
 
 # guards fire exactly once — trip one deliberately and count the output
 

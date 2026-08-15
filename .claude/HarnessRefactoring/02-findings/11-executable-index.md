@@ -39,7 +39,12 @@ or SessionStart silently surfaces nothing.
 
 ---
 
-**Leads to:** [Open question 2 — index emit format](../04-decisions.md#52-open) ·
+**Note on names after extraction:** a pack-shipped workflow runs as `/<pack>:<name>`
+([§8](../08-native-mechanisms.md)), so each `index.yaml` entry records the *unqualified* name and the
+merge qualifies it with the pack — otherwise the surfaced catalog advertises `/stop-review-sweep`
+while the harness only answers to `/meta:stop-review-sweep`.
+
+**Leads to:** [Decisions — executable index](../04-decisions.md#51-settled) ·
 [Step B8](../05-steps/b8-migrate-hooks.md) ·
 [Rec E — `harness sync`](../03-recommendations/E-harness-cli.md)
 **Audit:** [H4 — the full write-up](../audit/02-design-holes.md#h4--the-executable-index-does-not-survive-extraction-found-while-checking-c6) ·
