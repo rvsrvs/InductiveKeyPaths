@@ -392,10 +392,11 @@ disappear into scripts.
 | `meta` | meta | 12 | 4 | core |
 | `vcs` | pack | 7 | 0 | core |
 | `plan-lifecycle` | pack | 15 | 8 | core, vcs |
-| `swift` | pack | 14 | 0 | core |
+| `swift` | pack | 13 | 0 | core |
 | `knowledge` | pack | 12 | 1 | core, vcs |
 | `vendor` | vendor | 20 (pfw) | 0 | — |
 | *project-local* | project | 3 | 0 | all |
+| *deferred* | — | 1 (`xcode-build-expert`) | 0 | — |
 
 Skills total 71 ✓ (the earlier table summed to 69), workflows 13 ✓. Full assignment:
 
@@ -405,9 +406,10 @@ Skills total 71 ✓ (the earlier table summed to 69), workflows 13 ✓. Full ass
 | `meta` | context-review · learning-capture · portable-pack · session-audit · session-refine · skill-creator · skill-graph · skill-optimize · skill-review · workflow-create · workflow-promote · workflow-review |
 | `vcs` | gh-pr-create · gh-pr-merge · gh-pr-review · git-commit · git-push · git-worktree · land-branch |
 | `plan-lifecycle` | issue-create · issue-fix · issue-fix-sweep · issue-review · issue-triage · phase-implement · phase-ledger · phase-review · pipeline-map · plan-archive · plan-brainstorm · plan-create · plan-implement · plan-lifecycle · plan-review |
-| `swift` | code-review · coding-standards · package-standards-review · project-add · project-create · project-distribute · project-review · swift-compiler-expert · swift-macro-expert · swift-ownership-expert · swift-project-rules · swift-syntax-expert · swift-testing-pro · xcode-build-expert |
+| `swift` | code-review · coding-standards · package-standards-review · project-add · project-create · project-distribute · project-review · swift-compiler-expert · swift-macro-expert · swift-ownership-expert · swift-project-rules · swift-syntax-expert · swift-testing-pro |
 | `knowledge` | markdown-review · mermaid-diagram · obsidian-cli · obsidian-defuddle · obsidian-markdown · wiki-audit · wiki-ingest · wiki-lint · wiki-maintenance · wiki-query · wiki-standards · x-reader |
-| *project-local* | inductive-keypath · law-verify · vision-consistency-review |
+| *project-local* | inductive-keypath · law-verify · vision-consistency-review — stay in `.claude/`, never extracted |
+| *deferred* | xcode-build-expert — not ported; expected to be subsumed by Xcode's built-in MCP services |
 
 Only three skills are genuinely project-bound (they name InductiveKeyPath or optics); the earlier
 count of 5 swept in `package-standards-review` and `x-reader`, which reference neither.
@@ -559,6 +561,30 @@ domain experts (`xcode-build-expert`, `swift-testing-pro`), which is the populat
 to be discovered-only, since nothing calls them by name and nobody types them.
 
 Reproduce with the loop in §2 plus the `argument-hint` frontmatter check.
+
+**Residue resolved.** 13 of the 16 are `discovered`; 3 leave the initial scope:
+
+| Skill | Verdict | Reason |
+|---|---|---|
+| `bash-length` · `context-review` · `for-each` · `gh-pr-merge` · `obsidian-cli` · `obsidian-defuddle` · `obsidian-markdown` · `parallel-agents` · `phase-ledger` · `pipeline-map` · `plan-brainstorm` · `scout` · `swift-testing-pro` | `discovered` | Nothing calls them by name and nobody types them |
+| `inductive-keypath` · `law-verify` | **out of initial scope** | Deeply project-specific; stay in `.claude/` and are not extracted |
+| `xcode-build-expert` | **deferred** | Likely subsumed by Xcode's built-in MCP services; do not port it, revisit after |
+
+Final tally: **43 discovered · 17 explicit · 8 both · 3 out of scope** = 71.
+
+Two consequences worth carrying into the sequence:
+
+- **Deferring `xcode-build-expert` leaves two prose cross-references** — `swift-macro-expert:33` and
+  `swift-syntax-expert:30` both say "see `xcode-build-expert`". Prose, not executable, so nothing
+  breaks at runtime, but `harness doctor`'s dangling-reference sweep will flag them. Rewrite both to
+  point at the MCP path, or the sweep produces two permanent false positives. Its own two scripts
+  (`detect-build-environment.sh`, `list-schemes.sh`, with bats coverage) have no external callers, so
+  they leave with it cleanly. `swift` drops from 14 skills to 13.
+- **"Out of scope" is not "untouched."** `law-verify` and `vision-consistency-review` both call
+  `.claude/scripts/session-subagent-audit.sh` through `git rev-parse --show-toplevel` — a **`core`**
+  script. They still need the §3.10 rewrite to `harness exec` in step 2, or they break the moment
+  `core` moves out of the repo. Staying in `.claude/` exempts a skill from *extraction*, never from
+  *relocatability*.
 
 **Family collapse**, keyed on `invocation:`:
 
@@ -781,7 +807,10 @@ the container is adequate. The schema plus the bounded grammar of §4.8 is what 
 | `stop-review-sweep` | Live — reached via the executable index | §3.11; a fourth invocation path |
 | Spec expression grammar | Rhai-emittable only, **plus arithmetic and string concat** | §4.8; the line is parsing vs producing — compose a string, never decompose one |
 | Spec authoring tooling | JSON Schema + taplo + `spec-gate.sh` + `harness workflow` subcommands | §4.9; one new dep (taplo); gate modeled on `js-syntax-gate.sh` |
-| `invocation` derivation | Mechanical rule; 16 residue skills need judgment | §4.4; 45 of 71 decided without inventing verdicts |
+| `invocation` derivation | Complete: 43 discovered · 17 explicit · 8 both · 3 out of scope | §4.4 |
+| Spec runner location | **In-fork for now**, extraction left open | Revisit if the `swift-acp` boundary rule starts to bite; nothing in the sequence depends on it |
+| `inductive-keypath`, `law-verify` | Out of initial scope — stay in `.claude/` | Still need the step-2 `harness exec` rewrite; exempt from extraction, not from relocatability |
+| `xcode-build-expert` | Deferred — likely subsumed by Xcode's built-in MCP | `swift` drops to 13 skills; 2 prose cross-refs to rewrite |
 
 ### 5.2 Open
 
@@ -789,14 +818,7 @@ the container is adequate. The schema plus the bounded grammar of §4.8 is what 
    original was grep-derived and listed `complete`, which does not exist. §4.1's table is now
    AST-derived; it needs one read-through before the spec language is frozen. `fragment` resolves to
    *include* — 9 helpers exist, though 8 evict into scripts and only `stopWithTriage` survives.
-2. **Does the spec runner live in the fork or a `swift-workflow-spec` package?** The `swift-acp`
-   boundary rule argues for eventual extraction; the plan's own sequencing argues in-fork first.
-3. **The 16 residue skills' `invocation` class.** §4.4's mechanical rule decided 45 of 71 and the
-   family verdicts a further 10; these 16 have no signal either way and need your call:
-   `bash-length`, `context-review`, `for-each`, `gh-pr-merge`, `inductive-keypath`, `law-verify`,
-   `obsidian-cli`, `obsidian-defuddle`, `obsidian-markdown`, `parallel-agents`, `phase-ledger`,
-   `pipeline-map`, `plan-brainstorm`, `scout`, `swift-testing-pro`, `xcode-build-expert`.
-4. **How does the executable index survive extraction?** §3.11 — it must become a `harness sync`
+2. **How does the executable index survive extraction?** §3.11 — it must become a `harness sync`
    artifact generated from the installed pack set. Mechanism agreed; the emit format and the
    per-pack `whenToUse` merge order are not yet specified.
 

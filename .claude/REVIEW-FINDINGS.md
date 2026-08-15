@@ -233,23 +233,39 @@ Each workflow has one owning pack, but callers cross boundaries: `plan-implement
 | Spec authoring tooling | JSON Schema + taplo + `spec-gate.sh` + `harness workflow` subcommands |
 | `invocation` derivation | Mechanical rule, ambiguous cases flagged rather than guessed |
 | Xcode / ACP | **Confirmed** — Xcode supports ACP explicitly; free client, no shim |
+| Spec runner location | In-fork for now; extraction to a `swift-workflow-spec` package left open |
+| 16 residue skills | 13 `discovered`; `inductive-keypath`/`law-verify` out of scope; `xcode-build-expert` deferred |
 
 ### The `invocation` derivation, in full
 
 Rule: documented `/name` signature or `argument-hint` → explicit; referenced by another skill →
 discovered; both → both; neither → flag. Result: **25 discovered, 12 explicit, 8 both, 26 flagged**.
 §4.4's existing family verdicts (`wiki-*`/`skill-*` explicit; `git-*`/`swift-*-expert` discovered)
-resolve 10 of the flagged, leaving 16 requiring judgment — listed in plan §5.2 #4. The residue skews
-toward `core` primitives and domain experts, which is the population you would expect to be
-discovered-only: nothing calls them by name and nobody types them.
+resolve 10 of the flagged, leaving 16 for judgment. Of those, 13 came back `discovered` — the
+residue skewed toward `core` primitives and domain experts, exactly the population nothing calls by
+name and nobody types. The other 3 left scope: `inductive-keypath` and `law-verify` are too
+project-specific to extract, and `xcode-build-expert` is deferred pending Xcode's built-in MCP
+services.
+
+**Final: 43 discovered · 17 explicit · 8 both · 3 out of scope = 71.**
+
+Two consequences the decision carries, both recorded in plan §4.4:
+
+- Deferring `xcode-build-expert` orphans two *prose* cross-references (`swift-macro-expert:33`,
+  `swift-syntax-expert:30`). Nothing breaks at runtime, but `harness doctor`'s dangling-reference
+  sweep will flag them permanently unless they are rewritten. Its own scripts have no external
+  callers. `swift` drops 14 → 13.
+- Out-of-scope ≠ untouched. `law-verify` and `vision-consistency-review` both reach
+  `.claude/scripts/session-subagent-audit.sh` — a `core` script — through `git rev-parse
+  --show-toplevel`. They still need the step-2 `harness exec` rewrite or they break when `core`
+  leaves the repo.
 
 ## 6. Still open
 
 Every design premise is now settled or confirmed. What remains is specification detail, not
 uncertainty about whether the architecture works.
 
-- **The 16 residue skills' invocation class** (plan §5.2 #3).
 - **Primitive set read-through** — §4.1's table is AST-derived and correct, but wants one review
   before the spec language is frozen (plan §5.2 #1).
-- **Index emit format** (H4). Mechanism agreed; the per-pack `whenToUse` merge order is unspecified.
-- **Spec runner location** — in-fork versus a `swift-workflow-spec` package (plan §5.2 #2).
+- **Index emit format** (H4). Mechanism agreed; the per-pack `whenToUse` merge order is unspecified
+  (plan §5.2 #2).
