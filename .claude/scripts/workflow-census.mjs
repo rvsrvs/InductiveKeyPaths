@@ -2,8 +2,10 @@
 //
 // Counts host primitives (phase/agent/parallel/pipeline/log), control flow, deterministic
 // member-call sites, regex literals, and locally-declared helper functions. Replaces the
-// grep-based census that mis-reported the primitive set — see HARNESS-REFACTOR-PLAN.md §4.1
-// and REVIEW-FINDINGS.md §3/C1. grep -c counts lines, not occurrences; this does not.
+// grep-based census that mis-reported the primitive set — see
+// HarnessRefactoring/recommendations/A-workflows-orchestrate.md and
+// HarnessRefactoring/audit/03-corrected-facts.md (C1).
+// grep -c counts lines, not occurrences; this does not.
 //
 // acorn is not vendored. Run from a scratch dir:
 //   mkdir -p /tmp/census && cd /tmp/census && npm i acorn acorn-walk
