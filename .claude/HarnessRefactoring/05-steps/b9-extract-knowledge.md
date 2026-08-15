@@ -51,4 +51,4 @@ And in a Claude Code session, `/knowledge:` offers `wiki-audit`; in Grok Build (
 
 **Reads:** [Rec B](../03-recommendations/B-pack-repos.md) ·
 [A3 — the emitters](a3-emitters.md) ·
-[H3 — sync re-vendors, and the three rules that keep it honest](../audit/02-design-holes.md#h3--grok-delivery-re-vendors-pack-content-per-project)
+[H3 — sync re-vendors, and the two rules that keep it honest](../audit/02-design-holes.md#h3--grok-delivery-re-vendors-pack-content-per-project)

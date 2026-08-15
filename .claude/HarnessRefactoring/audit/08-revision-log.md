@@ -118,6 +118,93 @@ That also settles a placement made one revision earlier: `check-coding-standards
 to `knowledge`, which was right without a standards pack and wrong with one. It creates no cross-pack
 edge now, so F9's edge set stays at nine.
 
+## Rev 8 — the third review: toolchain re-probed, plan made implementable end to end
+
+**Reviewed:** 2026-08-15 · **Against:** `claude` 2.1.223 (live session `PATH`, `claude plugin
+--help`, `claude plugin validate --strict`, `claude --plugin-dir … plugin details`), `grok` 1.0.3 and
+its bundled docs, the published Claude Code docs (`plugins`, `plugins-reference`, `skills`,
+`workflows`, `hooks`), and the tree (workflow list, hook inventory, the AST census re-run).
+**Brief:** read the package as the person about to implement it, with little sysadmin background;
+find anything that would strand the migration or send them to a command that does not work.
+**Outcome:** the architecture holds. Five toolchain facts were wrong or incomplete — two of them
+change delivery mechanics — and the numbers had drifted between pages after rev 5–7. All applied.
+
+### A · Toolchain facts corrected
+
+| Was | Is | Evidence |
+|---|---|---|
+| "`<pack>/bin` is **prepended** to `PATH`; empirical" | On `PATH` is **documented** ("executables added to the Bash tool's `PATH` while the plugin is enabled"); the order is **appended** — positions 36–40 of 40 in a live session, after `~/.local/bin` at 34. The `~/.local/bin` symlink is therefore the primary route on this machine and `core/bin` the fallback | `echo "$PATH" \| tr ':' '\n' \| grep -n plugins`; docs `plugins.md` |
+| "a plugin — in either host — does **not** carry workflows; `harness sync` delivers them" | **Claude Code plugins ship `workflows/`**, namespaced `/<plugin>:<meta.name>`; `~/.claude/workflows/` is a documented user scope. Only Grok lacks a plugin workflow surface. Claude-side sync is deleted; the pack's `workflows/` holds spec + generated `.js`, `generated/grok/` holds the `.rhai` | docs `workflows.md` § "Distribute a workflow in a plugin"; Grok `09-plugins.md` component list has no workflows |
+| "`commands/wiki/lint.md` → `/wiki:lint`, verified" | `→ /<pack>:wiki:lint`; **every** `.md` under `commands/` becomes an entry with `:`-joined path segments; `claude plugin details` does not list nested commands (or workflows), so `validate`/`details` are not evidence of loading — a live session is | this session's own skill list contains `create-plan:references:phase-gate` from `~/.claude/commands/create-plan/references/phase-gate.md`; `--plugin-dir` probe: flat command counted, nested one not |
+| "`dependencies` transitivity is unverified" | Documented: "auto-installs required plugins and enables them transitively". Still to be *observed* in B5. Grok has no such field, so `doctor` keeps a Grok-side check | docs `plugins-reference.md` |
+| (unstated) `enabledPlugins` behaviour | Documented: it enables an installed plugin, does **not** install (as of 2.1.195). `harness new` must script `marketplace add` + `install` | docs `discover-plugins.md` |
+| "`hide-from-slash-command-tool` — documented" | Present in the shipped marketplace corpus, absent from the docs → *corpus only* | docs `skills.md` frontmatter reference |
+| `--strict` requirements | `plugin.json` needs `author`; `marketplace.json` needs `description`, or `--strict` fails | validator probe |
+
+### B · Design gaps closed
+
+- **The workflow tooling had no home.** `emitters/`, `schemas/`, the Swift front end and the golden
+  tests were drawn at the *monorepo root* — outside every installable pack, unreachable by `harness`
+  in the plugin cache, and undelivered to any second machine. Now: `rvs-harness-core/{emitters,schemas,WorkflowSpec}/`;
+  `.claude/{emitters,schemas,WorkflowSpec}/` during track A; moved in B7. `sync` builds
+  `workflow-emit` on demand ([Rec G](../03-recommendations/G-repo-and-marketplace-topology.md),
+  [Rec J](../03-recommendations/J-emitter-implementation.md)).
+- **`harness sync` was needed at B8/B9 and built at B14.** Now built in B6 with `doctor` and `split`;
+  B14 only retires the `portable-pack` skill.
+- **Same-pack cross-skill refs were to be rewritten to `${CLAUDE_PLUGIN_ROOT}` in B2** — which is
+  unset until a pack is a plugin (B7+), so the tree would have been broken for weeks, the exact
+  stranding SR-B2 fixed for the cross-pack class. Now `harness exec` for both classes;
+  `${CLAUDE_SKILL_DIR}` for own-resource; `${CLAUDE_PLUGIN_ROOT}` only in `hooks.json`.
+- **The `~/.local/bin` symlink pointed at the worktree copy of `bin/harness` forever.** B7 repoints it
+  at the `rvs-harness-core` clone; `doctor` checks version agreement.
+- **`standards` was in no extraction step.** B10 now extracts it first.
+- **Hyphenated step ids** (`write-label.ok`) are ambiguous once `-` is subtraction. Ids and arg names
+  are identifiers; §7.5 fixed; schema and gate enforce it (Rec H, A0, A2).
+- **B4 asked three questions §5.1 had already answered** and gave no `gh`/SSH/org instructions.
+  Rewritten as a step-by-step page with preflight checks; the `gh` active account and the SSH
+  identity on this machine are recorded so the org-membership check is not a surprise.
+- **`.grok/workflows/` "gitignored"** would have ignored per-project overrides too. Sync now writes a
+  `.gitignore` listing exactly the files it owns.
+
+### C · Commands in "done when" blocks that did not work
+
+- `workflow-census.mjs` had a hardcoded worktree path, could not be run from the repo (acorn is not
+  vendored and ESM resolves imports from the script's location), took no flags — A1/A5 invoked
+  `--regex-literals` / `--member-calls`, which do not exist — and **counted 0 regex literals** because
+  it visited a node type acorn does not emit (`RegExpLiteral`; acorn uses `Literal` with `regex`).
+  Fixed: argv path, correct visitor, a per-file `regex=N det=M` block; re-run confirms 154 / 20.
+  Every step now uses the same documented invocation (steps index).
+- A0's "done when" greps passed on the untouched tree; now they test for the `## Productions` and
+  `## Excluded` sections that do not yet exist.
+- `swift run workflow-emit` needs `--package-path`; A2/A3 paths made explicit.
+- B7 installed core with an `https://…/<you>/` URL; now the SSH `computecycles` form, with the tag
+  pushed first.
+
+### D · Numbers reconciled
+
+| Item | Was (somewhere) | Is (everywhere) |
+|---|---|---|
+| workflows per pack | plan-lifecycle 8 / meta 4 (Rec B, §5.1) | **7 / 5** (tree; §9.4 was already right) |
+| Rec B row sum | "92" | **91** |
+| `invocation` tally | 43 discovered · 17 explicit · 8 both (Rec D §"Residue", B3, §9.8 "25 command files") | **34 explicit · 1 both · 33 discovered · 3 out**; **35** command files |
+| `swift` pack size | "14 → 13" | 14 → 13 → **12** (after `coding-standards` → `standards`) |
+| hooks | "5 hooks" (steps index, §9.10) | 5 groups · **8 handlers** · 2 git hooks |
+| cross-pack call sites | "44 skills" (Rec G) | **~26 skill-instances** |
+| Rec F "three rules" | — | **two** |
+| Rec E/README "A through I" / "Node front end" | — | A through **J**; **Swift** front end |
+| Rec B `Depends on` column | omitted `standards` | every pack but `core`/`vendor` depends on `standards`, matching the mermaid |
+| Rec D family table | `wiki-*`/`skill-*`/`issue-*`/`workflow-*` "explicit" | mixed; only the explicit members are namespaced |
+| §5.2 / audit §6 pointers to "open #1/#2/#4" | stale | repointed |
+
+### E · What is right, and was checked again
+
+`git-filter-repo`, `yq` v4 (mikefarah), `bats`, `gh` (authenticated), SSH to GitHub, `grok` with a
+plugin/marketplace CLI that reads `.claude-plugin/`, `~/.grok/workflows/` as a documented user scope,
+`claude plugin init|tag|prune|validate|marketplace`, `--scope user|project|local`,
+`installed_plugins.json` `"version": 2` and the `cache/<marketplace>/<plugin>/<version>/` layout,
+`${CLAUDE_SKILL_DIR}` (documented, used by 9 skills), the F6 bash-5 preamble, 25 cross-skill edges,
+19 `/name` signatures, 44 `rev-parse` users, 71 / 13 / 13 / 61 / 44.
+
 ---
 
 **See also:** [§7 — the second review](07-second-review.md) ·

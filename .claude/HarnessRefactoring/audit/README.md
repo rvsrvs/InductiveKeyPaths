@@ -21,15 +21,15 @@ sections for what to do, read here for what was checked, what was wrong, and how
 | [§5 — Interview resolutions](05-interview-resolutions.md) | Provenance of every settled decision; the `invocation` derivation in full |
 | [§6 — Still open](06-still-open.md) | Two specification details, no open premises |
 | [**§7 — Second review**](07-second-review.md) | **Probed the toolchain rather than the corpus. Two factual errors (`dependencies` exists; `<pack>/bin` is on `PATH`), three sequencing holes** |
-| [**§8 — Revision log**](08-revision-log.md) | **Every correction since, with its evidence. The design pages state what is true; this records what they used to say** |
+| [**§8 — Revision log**](08-revision-log.md) | **Every correction since, with its evidence. The design pages state what is true; this records what they used to say. Rev 8 is the third review — toolchain re-probed, five facts corrected, every stale number reconciled** |
 
 ## Where each hole landed in the design
 
 | Hole | Became | Changed |
 |---|---|---|
 | H1 | [F10](../02-findings/10-plugin-root-insufficient.md) | [Rec E](../03-recommendations/E-harness-cli.md) — `harness exec` precedes extraction |
-| H2 | [F9](../02-findings/09-not-a-dag.md) | [step B2](../05-steps/b2-relocatability.md) inserted |
-| H3 | mitigation in [Rec B](../03-recommendations/B-pack-repos.md) | three sync rules |
+| H2 | [F9](../02-findings/09-not-a-dag.md) | [step B1](../05-steps/b1-break-edges.md) inserted |
+| H3 | mitigation in [Rec B](../03-recommendations/B-pack-repos.md) | two sync rules; largely dissolved by user-scope sync (rev 5) |
 | H4 | [F11](../02-findings/11-executable-index.md) | [step B8](../05-steps/b8-migrate-hooks.md) widened |
 
 ## What the second review changed

@@ -18,7 +18,7 @@ Four of these (F9–F11 plus the correction inside F3) were found during
 | [F8](08-third-party-skills.md) | Third-party skills arrive under-engineered | 20 pfw skills: 4,767 prose lines, 0 executables, all symlinks | motivates `vendor` tier |
 | [F9](09-not-a-dag.md) | **The packs are not a DAG** | 9 cross-pack edges, 3 cycles, `core →` two packs above it | **blocker** |
 | [F10](10-plugin-root-insufficient.md) | **`${CLAUDE_PLUGIN_ROOT}` doesn't reach across packs** | ~26 call sites need a cross-pack ref; no variable exists | **blocker** |
-| [F11](11-executable-index.md) | The executable index doesn't survive extraction | generated 76-entry catalog + SessionStart hook, all three parts break | blocker for step 8 |
+| [F11](11-executable-index.md) | The executable index doesn't survive extraction | generated 76-entry catalog + SessionStart hook, all three parts break | blocker for [B8](../05-steps/b8-migrate-hooks.md) |
 
 ## Reading order if you only read three
 

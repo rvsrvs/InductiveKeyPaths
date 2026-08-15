@@ -216,7 +216,7 @@ anywhere.
 
 Grok discovers workflows from **`<repo>/.grok/workflows/` (project)** and **`~/.grok/workflows/`
 (user)**, with built-ins winning over project and project over user. That user scope is the
-important one: `harness sync --grok` can write **once per machine** to `~/.grok/workflows/` instead
+important one: `harness sync` can write **once per machine** to `~/.grok/workflows/` instead
 of into every consuming repo.
 
 **Grok scope follows Claude:** a pack installed at user scope syncs its workflows to
@@ -344,10 +344,10 @@ graph TB
 
 | Path | State | Notes |
 |---|---|---|
-| `config.toml` | **~** | `[plugins] enabled = [...]` — packs are **off by default** in Grok |
+| `config.toml` | **~** | `[plugins] enabled = [...]` — packs are **off by default** in Grok, and Grok has no `dependencies` field, so enabling `plan-lifecycle` means also listing `core`, `standards`, `vcs`; `harness doctor` checks that the enabled set is closed under [Rec B](03-recommendations/B-pack-repos.md)'s graph |
 | `settings.json` | **~** | or reuse `~/.claude/settings.json`; Grok accepts either |
 | `plugins/` | **+** | auto-trusted by Grok (project `.grok/plugins/` is not) |
-| `workflows/*.rhai` | **+** | **13 files, `harness sync --grok`.** The user-scope option in [§9.5](#95-workflows--the-one-component-that-still-needs-sync) |
+| `workflows/*.rhai` | **+** | **`harness sync` writes here for every user-scope pack.** The user-scope option in [§9.5](#95-workflows--the-one-component-that-still-needs-sync) |
 | `bin/`, `bundled/`, `vendor/` | **=** | Grok's own; nothing of yours goes here |
 
 ### `<repo>/.claude/` — project scope, checked in

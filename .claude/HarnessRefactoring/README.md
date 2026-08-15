@@ -2,8 +2,8 @@
 
 **Subject:** reorganising `.claude/` + `.grok/` in InductiveKeyPath into reusable, versioned packs
 **Status:** design agreed, **not started**
-**Last updated:** 2026-08-15 (rev 7) — revision history in
-[audit §8](audit/08-revision-log.md)
+**Last updated:** 2026-08-15 (rev 8 — third adversarial review, toolchain re-probed) — revision
+history in [audit §8](audit/08-revision-log.md#rev-8--the-third-review-toolchain-re-probed-plan-made-implementable-end-to-end)
 
 This is a **map, not a manual.** Nothing below is the content; everything below tells you which
 file holds it and why you would open that one. Every page is small enough to read whole, and every
@@ -38,6 +38,7 @@ find the system described, not an argument with a previous version of it.
 | **Copy a schema** | [reference schemas](06-reference-schemas.md) |
 | **Know what a word means here** | [terminology](07-terminology-and-runtimes.md) |
 | **Know what is still unresolved** | [decisions §5.2](04-decisions.md#52-open) |
+| **Know what the third review changed, before you start** | [audit §8, rev 8](audit/08-revision-log.md#rev-8--the-third-review-toolchain-re-probed-plan-made-implementable-end-to-end) — five toolchain facts and every stale number |
 
 ## The whole package
 
@@ -94,15 +95,16 @@ it was checked*, not for what to do.
 
 1. `.claude/` and `.grok/` are one multi-runtime system, and the Rhai half has silently diverged
    because the parity gate compares names, not behaviour ([F1](02-findings/01-multi-runtime.md),
-   [F2](02-findings/02-divergent-hand-ports.md)). Both hosts read the *same* packs, so only workflows
-   need syncing ([§9.1](09-target-state.md#91-one-pack-both-hosts)).
+   [F2](02-findings/02-divergent-hand-ports.md)). Both hosts read the *same* packs — Claude Code even
+   loads workflows from them — so only Grok's workflows need syncing
+   ([§9.1](09-target-state.md#91-one-pack-both-hosts)).
 2. The fix is to put nothing in the workflow layer but orchestration, author one spec, and generate
    every dialect ([Rec A](03-recommendations/A-workflows-orchestrate.md)) — which means building the
    emitters ([Rec J](03-recommendations/J-emitter-implementation.md)) in
    [A3](05-steps/a3-emitters.md).
-3. Separately, 71 skills want to become 7 versioned packs
-   ([Rec B](03-recommendations/B-pack-repos.md)) — but they are not yet a DAG, and `core` calls out to
-   two packs above it ([F9](02-findings/09-not-a-dag.md)).
+3. Separately, 71 skills want to become 7 versioned packs (plus 20 forked third-party skills in an
+   eighth, `vendor`) ([Rec B](03-recommendations/B-pack-repos.md)) — but they are not yet a DAG, and
+   `core` calls out to two packs above it ([F9](02-findings/09-not-a-dag.md)).
 4. No plugin variable can express a cross-pack reference, and ~26 call sites need one, so `core` must
    ship a `harness` shim before anything can be extracted
    ([F10](02-findings/10-plugin-root-insufficient.md), [Rec E](03-recommendations/E-harness-cli.md)).
@@ -111,7 +113,8 @@ it was checked*, not for what to do.
    ([B0](05-steps/b0-harness-exec.md)).
 6. So the work splits: a spec track that delivers behaviour from day one, and a packaging track that
    delivers nothing observable until it finishes ([steps](05-steps/README.md)).
-7. Every premise is settled bar two that need a citation
+7. Every design decision is settled; what remains is one probe ([B5](05-steps/b5-prove-the-loop.md)
+   watches `dependencies` install transitively) and one deliberate per-pack deferral
    ([decisions §5.2](04-decisions.md#52-open)).
 
 ---

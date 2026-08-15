@@ -145,24 +145,22 @@ All **61 of 61** scripts carry a hardcoded shebang today, so `check-scripting-la
 first action of [B0](05-steps/b0-harness-exec.md), before anything else, or that commit is rejected
 by your own gate.
 
-### The open conflict: what language is the emitter
+### The conflict that was open: what language is the emitter — resolved, Swift
 
-The emitter is a tree walk, and the obvious reach is Node — the repo already runs it for
+The emitter is a tree walk, and the obvious reach was Node — the repo already runs it for
 `workflow-census.mjs`. But JS is interop-tier and allowlisted only under `.claude/workflows/`; `.mjs`
 slips the check, which is precisely *how* `workflow-census.mjs` exists, and that is a loophole rather
-than permission. Three ways to resolve it deliberately
-([§5.2 open](04-decisions.md#52-open)):
+than permission. Three options were weighed — bash 5 + `yq`, an explicit `.mjs` amendment, or Swift —
+and [§5.1](04-decisions.md#51-settled) settled on **Swift**: genuinely first-party, and the only
+option under which the emitter and QuillCode's spec runner are one program instead of two
+([Rec J](03-recommendations/J-emitter-implementation.md)). The `WorkflowSpec` package lives at
+`.claude/WorkflowSpec/` during track A and in `core` from [B7](05-steps/b7-extract-core.md).
 
-1. **Write the emitter in bash 5 + `yq`.** Consistent with the policy and with the mechanism layer,
-   and `yq` handles the spec and the JSON alike. Costs ergonomics on tree-walking.
-2. **Amend the policy** to allow `.mjs` under an emitters path, as a first-party exception. Honest,
-   and the array is designed to be edited — but it puts JavaScript in the authoring tier, which is
-   the thing this page exists to resist.
-3. **Write it in Swift.** Genuinely first-party, and the only option that also serves QuillCode's
-   in-fork spec runner ([§5.1](04-decisions.md#51-settled)) rather than duplicating it.
-
-Option 1 is the default; option 3 is the one worth thinking about, because the emitter and the spec
-runner are the same tree walk and building it twice is the waste.
+**What that leaves of the loophole.** `workflow-census.mjs` is a one-off analysis tool, run from a
+scratch directory with acorn installed, and is not shipped in any pack; the same goes for the
+script-assignment census [§9.6](09-target-state.md#96-scripts--the-derived-assignment) asks for. Neither
+belongs in `core/scripts/`. If you want them to survive the refactor, they are small enough to
+rewrite in Swift on top of `WorkflowSpec`'s parser — otherwise let them go with the tree they measured.
 
 ## 10.5 How to add a language
 
