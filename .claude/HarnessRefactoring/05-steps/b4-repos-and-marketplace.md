@@ -16,7 +16,7 @@ They are not decidable later, and the plan currently leaves all three implicit.
    needs git credentials, and the `https://…` form in
    [§7.1](../06-reference-schemas.md#71-marketplacejson--at-repoclaude-pluginmarketplacejson) will
    prompt. If private, settle SSH-vs-token now.
-2. **Is `rvs` your GitHub handle?** `https://github.com/rvs/rvs-harness-core.git` appears in §7.1 and
+2. **Is `rvs` your GitHub handle?** `https://github.com/computecycles/rvs-harness-core.git` appears in §7.1 and
    [Rec G](../03-recommendations/G-repo-and-marketplace-topology.md) as though settled. Confirm it or
    mark it a placeholder.
 3. **Install scope** — `user`, `project` or `local`.

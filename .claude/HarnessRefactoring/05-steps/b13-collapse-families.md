@@ -14,9 +14,8 @@ compete, and flat multi-command families are idiomatic (`hookify` ships 4, `ralp
 the first is forced.** The verdicts are in
 [Rec D](../03-recommendations/D-command-split-and-collapse.md#family-collapse).
 
-**The third option the plan does not consider.** For `explicit` families you now have a native middle
-path: keep the separate entry points *and* stop them cluttering one flat menu, by namespacing them
-into a subdirectory:
+**`explicit` families are namespaced.** Keep the separate entry points *and* stop them cluttering one
+flat menu, by moving them into a subdirectory:
 
 ```text
 packs/knowledge/commands/wiki/{lint,audit,query,ingest,standards,maintenance}.md
@@ -24,11 +23,11 @@ packs/knowledge/commands/wiki/{lint,audit,query,ingest,standards,maintenance}.md
 ```
 
 That is a `git mv`, it preserves six distinct entry points, and it gets the grouping that collapsing
-into a router was reaching for. For the six `wiki-*`, four `project-*`, five `issue-*` and three
-`workflow-*` families — all `explicit` — this is very likely better than merging.
+into a router was reaching for. Applies to the six `wiki-*`, four `project-*`, five `issue-*`, four
+`skill-*`, three `workflow-*` and two `session-*` — all `explicit`.
 
-Reserve actual collapse for the `discovered` families where descriptions genuinely compete, and for
-`obsidian-*` (merge 2, keep `defuddle`).
+Actual collapse is reserved for the `discovered` families, where descriptions genuinely compete, and
+for `obsidian-*` (merge 2, keep `defuddle`).
 
 **Done when**
 

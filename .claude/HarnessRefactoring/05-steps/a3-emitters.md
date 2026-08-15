@@ -19,19 +19,22 @@ tree rather than defending itself.
 
 **Action**
 
-1. Build the shared front end (parse + validate + resolve step ids) once, per
-   [Rec J](../03-recommendations/J-emitter-implementation.md#the-shape-one-front-end-two-back-ends).
-2. Write `emitters/claude.sh`; make it reproduce [A1](a1-pilot-eviction.md)'s hand-cut JS.
-3. Write `emitters/grok.sh`; make it reproduce A1's hand-ported Rhai, including the
+1. Create the `WorkflowSpec` SwiftPM package and build the library once — parse, validate, grammar
+   check, resolve step ids
+   ([Rec J](../03-recommendations/J-emitter-implementation.md#the-language-is-swift)). The same
+   library becomes QuillCode's spec runner, so this is not emitter-only code.
+2. Add the `workflow-emit` executable, with `--host claude|grok`.
+3. Write `emitters/claude.sh`; make it reproduce [A1](a1-pilot-eviction.md)'s hand-cut JS.
+4. Write `emitters/grok.sh`; make it reproduce A1's hand-ported Rhai, including the
    `pipeline → sequential` degradation note in the generated header.
-4. Golden-file both: `tests/golden/issue-compliance-check.{js,rhai}`.
+5. Golden-file both: `tests/golden/issue-compliance-check.{js,rhai}`.
 
 **Done when**
 
 ```bash
-bash emitters/claude.sh workflows/issue-compliance-check.workflow.toml \
+bash emitters/claude.sh workflows/issue-compliance-check.workflow.yaml \
   | diff - tests/golden/issue-compliance-check.js      # empty
-bash emitters/grok.sh   workflows/issue-compliance-check.workflow.toml \
+bash emitters/grok.sh   workflows/issue-compliance-check.workflow.yaml \
   | diff - tests/golden/issue-compliance-check.rhai    # empty
 bats tests/emitters.bats
 ```

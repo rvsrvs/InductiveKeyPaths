@@ -7,18 +7,20 @@
 // HarnessRefactoring/audit/03-corrected-facts.md (C1).
 // grep -c counts lines, not occurrences; this does not.
 //
-// acorn is not vendored. Run from a scratch dir:
+// acorn is not vendored, and ESM resolves imports relative to the *script's* location, so copy the
+// script into a scratch dir that has acorn installed and pass the workflow dir explicitly:
 //   mkdir -p /tmp/census && cd /tmp/census && npm i acorn acorn-walk
-//   cp <repo>/.claude/scripts/workflow-census.mjs . && node workflow-census.mjs
+//   cp <repo>/.claude/scripts/workflow-census.mjs . && node workflow-census.mjs <repo>/.claude/workflows
 //
-// The workflow directory is hardcoded in `dir` below — edit if the worktree moves.
+// The workflow directory defaults to ../workflows relative to this file; argv[2] overrides it.
 
 import * as acorn from 'acorn'
 import * as walk from 'acorn-walk'
 import { readFileSync, readdirSync } from 'node:fs'
-import { join, basename } from 'node:path'
+import { join, basename, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const dir = '/Users/rvs/tmp/Typesafety/InductiveKeyPath/.worktrees/slot3/.claude/workflows'
+const dir = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'workflows')
 const files = readdirSync(dir).filter(f => f.endsWith('.js')).sort()
 
 const HOOKS = ['phase', 'agent', 'parallel', 'pipeline', 'log', 'complete', 'workflow', 'fragment']
@@ -74,7 +76,9 @@ for (const file of files) {
     CallExpression(n) {
       if (n.callee.type === 'MemberExpression' && n.callee.property.type === 'Identifier' && DET.has(n.callee.property.name)) bump(f, 'det:' + n.callee.property.name)
     },
-    RegExpLiteral() { bump(f, 'regexLiteral') },
+    // acorn has no RegExpLiteral node type — a regex is a Literal carrying a `regex` property.
+    Literal(n) { if (n.regex) bump(f, 'regexLiteral') },
+    NewExpression(n) { if (n.callee.type === 'Identifier' && n.callee.name === 'RegExp') bump(f, 'regexLiteral') },
   })
 }
 
@@ -91,6 +95,13 @@ for (const k of ['if', 'ternary', 'switchCase', 'for', 'forOf', 'forIn', 'return
 
 console.log('\n=== deterministic member ops (total ' + Object.entries(totals).filter(([k]) => k.startsWith('det:')).reduce((a, [, v]) => a + v, 0) + ') ===')
 console.log(Object.entries(totals).filter(([k]) => k.startsWith('det:')).sort((a, b) => b[1] - a[1]).map(([k, v]) => k.slice(4) + '=' + v).join(' '))
+
+// per-file eviction status — the row a step's "done when" greps: `<name> regex=0 det=0` means clean
+console.log('\n=== per-file eviction status (regex literals, deterministic member ops) ===')
+for (const f of files.map(x => basename(x, '.js'))) {
+  const det = Object.entries(perFile[f]).filter(([k]) => k.startsWith('det:')).reduce((a, [, v]) => a + v, 0)
+  console.log(f.padEnd(24), 'regex=' + (perFile[f].regexLiteral ?? 0), 'det=' + det)
+}
 
 console.log('\n=== helper functions defined locally, and their call counts ===')
 for (const f of files.map(x => basename(x, '.js'))) {

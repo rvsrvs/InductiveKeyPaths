@@ -11,7 +11,7 @@ A marketplace `source` supports three forms — the second makes this topology f
 ```jsonc
 "source": "./packs/plan-lifecycle"            // same repo
 "source": { "source": "git-subdir",           // another repo, pinned
-            "url": "https://github.com/rvs/rvs-harness-core.git",
+            "url": "https://github.com/computecycles/rvs-harness-core.git",
             "path": ".", "ref": "v1.0.0", "sha": "…" }
 "source": { "source": "url", "url": "…", "sha": "…" }   // whole external repo
 ```
@@ -39,7 +39,7 @@ rvs-harness/                       # monorepo + marketplace
       commands/        # explicit — .md files; subdirs namespace them (commands/wiki/lint.md → /wiki:lint)
       scripts/         # bash 5 mechanism — serves BOTH
       hooks/hooks.json  hooks-handlers/
-      workflows/*.workflow.toml + generated/{claude,grok}/
+      workflows/*.workflow.yaml + generated/{claude,grok}/
     meta/ vcs/ swift/ knowledge/ vendor/
   emitters/claude.sh  emitters/grok.sh
   bin/harness

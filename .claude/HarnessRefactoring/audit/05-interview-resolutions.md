@@ -12,7 +12,7 @@ arrived at.
 | Hooks | All 5 into `core/hooks/hooks.json`; project declarations deleted in the same commit |
 | Frontmatter axes | Nested under `metadata:`; emit native `disable-model-invocation` on conversion |
 | Eviction sequencing | `issue-compliance-check` promoted to a step-0 pilot, in place |
-| Spec origin | **Authored** — `*.workflow.toml` canonical; JS and Rhai both generated |
+| Spec origin | **Authored** — `*.workflow.yaml` canonical; JS and Rhai both generated |
 | bash lookup | Probe `/opt/homebrew` then `/usr/local`, then fail 78 — survives a stripped `PATH` |
 | Rules ownership | `core` ships defaults, project appends; `harness sync` concatenates in that order |
 | `stop-review-sweep` | Live via the executable index (C6/H4) |

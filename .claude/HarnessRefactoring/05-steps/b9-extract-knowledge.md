@@ -15,7 +15,7 @@ dialect pair; if it moves as two hand-written files, you have exported
 1. Do `knowledge`'s share of [A5](a5-evict-remaining.md) *first* — evict its deterministic logic,
    then extract. Every extraction step should ship a behaviour improvement alongside its structural
    churn.
-2. `harness pack split` the 12 skills, `scripts/wiki-*.sh`, and `workflows/wiki-audit.workflow.toml`
+2. `harness pack split` the 12 skills, `scripts/wiki-*.sh`, and `workflows/wiki-audit.workflow.yaml`
    into `packs/knowledge/` in the monorepo.
 3. Marketplace entry uses the **relative path** form — `"source": "./packs/knowledge"` — which is the
    whole reason `core` went into a separate repo and everything else did not.

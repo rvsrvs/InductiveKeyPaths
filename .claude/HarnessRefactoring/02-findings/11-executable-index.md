@@ -25,10 +25,15 @@ Extraction breaks it in three places at once:
    `core/hooks/hooks.json` per [step B8](../05-steps/b8-migrate-hooks.md),
    `${CLAUDE_PLUGIN_ROOT}` points at core's cache, where a project-specific index cannot live.
 
-**Fix:** `harness doctor` gains index regeneration, or `harness sync` emits
-`.claude/scripts/INDEX.md` from the installed pack set as it already will for `.grok/`. Either way
-the index becomes a **sync artifact**, not a repo artifact, and `build-executable-index.sh` moves to
-`core` and takes the pack set as input rather than scanning a tree. Add this to
+**Fix: each pack declares its own entries.** A pack ships `index.yaml` — one record per executable,
+carrying `name`, `kind` and `whenToUse` — and `harness sync` merges the installed set and renders
+`.claude/scripts/INDEX.md`. The index becomes a **sync artifact**, not a repo artifact.
+
+Declaring beats scanning here. Today's `build-executable-index.sh` parses `meta.whenToUse` out of
+each executable's header, which is the fragile part; a pack that owns its own `index.yaml` keeps its
+entries intact through extraction, and the merge becomes data rather than a tree walk. Merge order is
+**pack dependency order, then name within a pack** — `core` first, so the substrate reads before the
+things built on it. Add this to
 [step B8](../05-steps/b8-migrate-hooks.md) — the hook and its data source have to move together,
 or SessionStart silently surfaces nothing.
 

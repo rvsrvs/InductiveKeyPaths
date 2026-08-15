@@ -28,31 +28,63 @@ the split happens *after* extraction.
 
 ## Mechanical derivation of `invocation` across all 71
 
-Rule: a documented `/name` signature or an `argument-hint` → **explicit**; referenced by another
-skill → **discovered**; both signals → **both**; neither → needs judgment.
+Rule: a documented `/name` signature or an `argument-hint`/`$ARGUMENTS` → **explicit**; referenced by
+another skill through a `.claude/skills/<name>` path → **discovered**; both signals → **both**;
+neither → needs judgment.
+
+Run over the tree, that rule gives:
 
 | Verdict | Count |
 |---|---|
-| `discovered` | 25 |
-| `explicit` | 12 |
-| `both` | 8 |
-| needs judgment | 26 |
+| `explicit` | 19 |
+| `discovered` | 12 |
+| `both` | 1 |
+| needs judgment | 39 |
 
-Applying the family verdicts this section already reaches (`wiki-*`/`skill-*` explicit, `git-*` and
-`swift-*-expert` discovered) resolves 10 more, leaving **16 that genuinely need your call**:
+The 19 matches [F7](../02-findings/07-commands-as-skills.md)'s independently verified "19 of 71
+document a `/name` signature", which is the check that the signal is being read correctly.
 
-```text
-bash-length  context-review  for-each  gh-pr-merge  inductive-keypath  law-verify
-obsidian-cli  obsidian-defuddle  obsidian-markdown  parallel-agents  phase-ledger
-pipeline-map  plan-brainstorm  scout  swift-testing-pro  xcode-build-expert
+Layering on the [family verdicts](#family-collapse) and the residue resolution below leaves **five**
+that the signals cannot settle. The full per-skill assignment:
+
+| Class | Skills |
+|---|---|
+| `explicit` (19, by signal) | learning-capture · markdown-review · mermaid-diagram · package-standards-review · phase-review · plan-create · plan-implement · plan-lifecycle · portable-pack · project-add · project-create · project-distribute · project-review · script-review · session-audit · session-refine · skill-graph · verify · x-reader |
+| `explicit` (12, by family) | issue-fix · issue-fix-sweep · issue-review · issue-triage · skill-creator · skill-optimize · wiki-audit · wiki-ingest · wiki-query · wiki-standards · workflow-promote · workflow-review |
+| `both` (1) | swift-project-rules |
+| `discovered` (12, by signal) | code-review · coding-standards · gh-pr-create · git-commit · issue-create · phase-implement · plan-archive · route-verify · skill-review · wiki-lint · wiki-maintenance · workflow-create |
+| `discovered` (6, by family) | git-push · git-worktree · swift-compiler-expert · swift-macro-expert · swift-ownership-expert · swift-syntax-expert |
+| `discovered` (13, residue) | bash-length · context-review · for-each · gh-pr-merge · obsidian-cli · obsidian-defuddle · obsidian-markdown · parallel-agents · phase-ledger · pipeline-map · plan-brainstorm · scout · swift-testing-pro |
+| out of scope (2) | inductive-keypath · law-verify |
+| deferred (1) | xcode-build-expert |
+| `explicit` (3, by call) | gh-pr-review · plan-review · vision-consistency-review |
+| `discovered` (2, by call) | land-branch · script-extract |
+
+The last two rows are the five the signals could not settle. The line drawn through them: **"review
+X" is something you invoke deliberately on a target**, so the three reviews are explicit;
+`land-branch` and `script-extract` are *delegated* by other skills — `phase-implement` hands off the
+final-phase landing, and `skill-review` triggers extraction — so they are discovered.
+
+**Totals: 34 explicit · 1 both · 33 discovered · 3 out of scope/deferred = 71.** So
+[B12](../05-steps/b12-split-commands.md) writes **35** command files.
+
+The residue is exactly where the signals are silent, and its shape is what you would expect: `core`
+primitives (`for-each`, `scout`, `parallel-agents`, `bash-length`) and domain experts, the population
+nothing calls by name and nobody types.
+
+> **A caution about the earlier tally.** A previous count of 43 discovered · 17 explicit · 8 both is
+> recorded in places, and it is **not reproducible from the rule above** — re-deriving gives the
+> table shown here. The likely cause is that "referenced by another skill" was read as any prose
+> mention rather than a `.claude/skills/<name>` path. Prefer this table; it is regenerable, and the
+> command below reproduces it.
+
+```bash
+cd .claude/skills
+# explicit signal — matches F7's verified 19
+for d in */; do n="${d%/}"; grep -qE "^\s*/$n( |$)" "$n/SKILL.md" && echo "$n"; done
+# discovered signal
+grep -rohE '\.claude/skills/[a-z0-9-]+' */SKILL.md | sed 's|.*/||' | sort -u
 ```
-
-The rule invents no judgments — the residue is exactly the set where the signals are silent. Note
-its shape: most are `core` primitives (`for-each`, `scout`, `parallel-agents`, `bash-length`) and
-domain experts (`xcode-build-expert`, `swift-testing-pro`), which is the population you would expect
-to be discovered-only, since nothing calls them by name and nobody types them.
-
-Reproduce with the loop in [§2](../01-current-state.md) plus the `argument-hint` frontmatter check.
 
 ## Residue resolved
 
@@ -102,11 +134,12 @@ Collapsing `explicit` families is a **maintenance** call (flat multi-command fam
 `hookify` ships 4, `ralph-wiggum` 3; menu entries do not compete). Collapsing `discovered` families is
 a **correctness** call, because their descriptions do compete. Only the second is forced.
 
-**A third option for the `explicit` families.** Namespace them instead of merging them:
-`commands/wiki/{lint,audit,query,…}.md` gives `/wiki:lint`, `/wiki:audit`, `/wiki:query` — six
-distinct entry points, one menu group, and the change is a `git mv`. For `wiki-*`, `project-*`,
-`issue-*`, `skill-*`, `workflow-*` and `session-*` this is very likely better than collapsing into a
-router. See [B13](../05-steps/b13-collapse-families.md).
+**The `explicit` families are namespaced, not collapsed.** `commands/wiki/{lint,audit,query,…}.md`
+gives `/wiki:lint`, `/wiki:audit`, `/wiki:query` — every entry point stays distinct, they group in the
+menu, and the change is a `git mv` rather than writing dispatch prose the harness does for free.
+Applies to `wiki-*`, `project-*`, `issue-*`, `skill-*`, `workflow-*` and `session-*`. Collapse is
+reserved for the `discovered` families, where descriptions genuinely compete, and for `obsidian-*`
+(merge 2, keep `defuddle`). See [B13](../05-steps/b13-collapse-families.md).
 
 ---
 

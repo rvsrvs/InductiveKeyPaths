@@ -86,7 +86,7 @@ implemented.
 
 **Facets (b) and (b2) are path allowlists because those files are currently authored.** After
 [A4](05-steps/a4-migrate-workflows.md) the `.js` and `.rhai` are emitted from
-`*.workflow.toml`, so they become generated output and belong in `PRUNE_PREFIXES` instead. **The
+`*.workflow.yaml`, so they become generated output and belong in `PRUNE_PREFIXES` instead. **The
 policy gets simpler as the refactor lands** — two allowlists collapse into one prune rule. That is a
 good check that the refactor is going the right way.
 

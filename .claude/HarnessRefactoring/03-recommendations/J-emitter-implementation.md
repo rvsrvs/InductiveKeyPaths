@@ -4,7 +4,7 @@
 Depends on: [Rec A, Move 2](A-workflows-orchestrate.md) · [Rec H — the bounded grammar](H-spec-format-and-grammar.md)
 Answers: [SR-B3 — no emitter appeared in the sequence](../audit/07-second-review.md#b3--no-emitter-appears-anywhere-in-the-sequence-largest-incompleteness)
 
-[§5.1](../04-decisions.md#51-settled) settles that `*.workflow.toml` is canonical and **both** JS and
+[§5.1](../04-decisions.md#51-settled) settles that `*.workflow.yaml` is canonical and **both** JS and
 Rhai are generated. This is how those generators get built.
 
 The whole argument for this refactor is [F2](../02-findings/02-divergent-hand-ports.md): two
@@ -25,9 +25,9 @@ emitter. That rule is the emitter's entire design discipline.
 ## The shape: one front end, two back ends
 
 ```text
-workflows/<name>.workflow.toml
+workflows/<name>.workflow.yaml
         │
-        ├─ 1. parse            (taplo / a TOML lib — never a hand-written parser)
+        ├─ 1. parse            (Yams — never a hand-written parser)
         ├─ 2. validate         (the Rec I JSON Schema — structure)
         ├─ 3. check grammar    (Rec H's closed operator set — every expression string)
         ├─ 4. resolve          (step ids → their results; arg refs; detect forward references)
@@ -42,29 +42,47 @@ the same tree. Note that steps 2–3 are **exactly `spec-gate.sh`** from
 [Rec I](I-authoring-tooling.md) — build the gate first
 ([A2](../05-steps/a2-schema-and-gate.md)) and the emitter inherits it rather than re-validating.
 
-## What language — open
+## The language is Swift
 
-A tree walk wants Node, but JavaScript is interop-tier: `check-scripting-language-policy.sh` permits
-a tracked `.js` **only** under `.claude/workflows/`, and `.mjs` slips the check by accident rather
-than by permission ([§10.4](../10-language-policy.md#104-the-bash-5-guarantee-and-one-open-conflict)).
-So this is [§5.2 open](../04-decisions.md#52-open), with three candidates to settle before
-[A3](../05-steps/a3-emitters.md):
+Swift is first-party ([§10](../10-language-policy.md)), which rules out the obvious reach for Node —
+JavaScript is interop-tier and `check-scripting-language-policy.sh` permits a tracked `.js` only
+under `.claude/workflows/`. But the decisive argument is not the policy:
 
-| Option | For | Against |
-|---|---|---|
-| **bash 5 + `jq`** *(default)* | Consistent with the policy and the whole mechanism layer; `jq` is already a dependency of 16 scripts; no amendment needed | Tree-walking and string-building in bash is the least pleasant of the three |
-| **`.mjs` under an emitters path, policy amended** | Best ergonomics for a tree walk; the `EXTRA_INTERP` array is built to be edited | Puts JavaScript in the *authoring* tier — the thing [§10](../10-language-policy.md) exists to resist |
-| **Swift** | Genuinely first-party; **the same tree walk QuillCode's in-fork spec runner needs** ([§5.1](../04-decisions.md#51-settled)) | Heaviest to start; no Swift harness tooling exists yet to copy |
+**The emitter and QuillCode's spec runner are the same program.** Both parse a spec, validate it
+against the schema, check the expression grammar, resolve step ids, and walk the resulting tree. The
+runner *executes* the walk; the emitter *prints* it. Written in different languages that is two
+implementations of one grammar, and they will drift — which is
+[F2](../02-findings/02-divergent-hand-ports.md) again, one level up.
 
-The third deserves more thought than it first appears: the emitter and the spec runner are the same
-parse-validate-resolve-walk over the same grammar. Building them in different languages means
-building them twice, and the runner is already slated for Swift.
+So: one Swift package, one library, two thin executables.
 
-Whatever wins, the *shape* below is unchanged — it is a front end and two printers regardless.
+```text
+WorkflowSpec/                        a SwiftPM package
+  Sources/WorkflowSpec/              the library — parse · validate · grammar · resolve
+  Sources/workflow-emit/             executable: --host claude|grok  → prints a dialect
+  Sources/workflow-run/              executable: runs the tree (QuillCode's runner)
+  Tests/                             goldens + the stub-agent suite
+emitters/claude.sh  emitters/grok.sh bash 5 wrappers over workflow-emit, so Rec G's tree
+                                     and every call site stay exactly as written
+```
 
-Keep `emitters/claude.sh` and `emitters/grok.sh` as the entry points regardless — bash 5 wrappers
-over whatever the front end turns out to be — so [Rec G](G-repo-and-marketplace-topology.md)'s tree
-and every call site stay as written, and the language decision stays swappable behind them.
+This also points [§5.1](../04-decisions.md#51-settled)'s "spec runner location: in-fork for now" in a
+useful direction — the library is the natural extraction unit if the `swift-acp` boundary rule ever
+starts to bite, and until then it costs nothing to keep in-fork.
+
+### Parsing the spec from Swift
+
+Swift's standard library decodes JSON and nothing else, so the container carries a dependency. The
+spec is **YAML**, decoded with **[Yams](https://github.com/jpsim/Yams)** into `Codable` types.
+
+Yams is one SwiftPM dependency — the alternative, shelling out to `yq -o json` and decoding with
+`JSONDecoder`, needs none, but it makes `WorkflowSpec` depend on an external binary at parse time,
+which is the wrong seam for a library that QuillCode's runner also links. Parsing should be in
+process; `yq` stays a tool of the *mechanism* layer, not of the spec library.
+
+Decoding into `Codable` structs rather than a generic tree is what makes the rest of this cheap:
+step ids, phases and the `[return]` block become typed values, and the schema check in
+[A2](../05-steps/a2-schema-and-gate.md) catches shape errors before the emitter ever runs.
 
 ## Per-primitive emission
 
@@ -96,7 +114,7 @@ Every generated file opens with it. It is what makes "these are build outputs" e
 aspirational, and it is what [`harness doctor --sync-drift`](E-harness-cli.md) reads.
 
 ```text
-// GENERATED FROM issue-compliance-check.workflow.toml — DO NOT EDIT
+// GENERATED FROM issue-compliance-check.workflow.yaml — DO NOT EDIT
 // emitter: grok.sh 0.1.0   pack: plan-lifecycle@1.2.0   spec sha: 8f3a1c2
 // degraded: pipeline → sequential (Rhai has no pipeline primitive)
 ```

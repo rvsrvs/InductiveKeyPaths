@@ -6,7 +6,7 @@
 
 **Action**
 
-1. For each of the remaining 12 workflows, author the `.workflow.toml` and regenerate both dialects.
+1. For each of the remaining 12 workflows, author the `.workflow.yaml` and regenerate both dialects.
    Take them in ascending order of divergence, so the cheap ones build confidence:
    `issue-compliance-check` (done in A1) → `wiki-audit` → … → `plan-implement` (400 JS lines vs 68
    Rhai) and `issue-triage` (520 vs 170) last.
@@ -24,7 +24,7 @@
 **Done when**
 
 ```bash
-ls .claude/workflows/*.workflow.toml | wc -l            # 13
+ls .claude/workflows/*.workflow.yaml | wc -l            # 13
 grep -L 'GENERATED FROM' .claude/workflows/*.js         # empty — every dialect is stamped
 grep -L 'GENERATED FROM' .grok/workflows/*.rhai         # empty
 bash .claude/scripts/check-workflow-parity.sh           # now regenerate-and-diff, exits 0

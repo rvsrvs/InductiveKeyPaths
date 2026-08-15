@@ -17,7 +17,7 @@ All verified against `~/.claude/plugins/marketplaces/` on 2026-08-15 — see
   "plugins": [
     { "name": "core", "description": "Shared mechanism layer", "category": "development",
       "source": { "source": "git-subdir",
-                  "url": "https://github.com/rvs/rvs-harness-core.git",
+                  "url": "https://github.com/computecycles/rvs-harness-core.git",
                   "path": ".", "ref": "v0.1.0",
                   "sha": "30287f5e3f122a646d1ac5ca3ab96e130c52a3ad" } },
     { "name": "plan-lifecycle", "description": "Plan/phase/issue methodology",
@@ -92,47 +92,55 @@ same commit or every guard fires twice.
 
 Source of truth, authored:
 
-```toml
-# issue-compliance-check.workflow.toml
-[meta]
-name        = "issue-compliance-check"
-description = "Check one open bug for actionability compliance."
-pack        = "plan-lifecycle"
+```yaml
+# issue-compliance-check.workflow.yaml
+meta:
+  name: issue-compliance-check
+  description: Check one open bug for actionability compliance.
+  pack: plan-lifecycle
 
-[[args]]
-name     = "bugId"
-type     = "string"
-required = true
+args:
+  - name: bugId
+    type: string
+    required: true
 
-[[phases]]
-title = "Check"
+phases:
+  - title: Check
 
-# Step 1 — the deterministic half. No model involved.
-[[steps]]
-id         = "evaluate"
-phase      = "Check"
-kind       = "script"
-run        = "scripts/issue-compliance-eval.sh ${args.bugId}"
-capability = "read"
-emits      = "json"
+steps:
+  # Step 1 — the deterministic half. No model involved.
+  - id: evaluate
+    phase: Check
+    kind: script
+    run: "scripts/issue-compliance-eval.sh ${args.bugId}"
+    capability: read
+    emits: json
+    branch:
+      - when: "evaluate.state == 'already-flagged'"
+        return:
+          bugId: "${args.bugId}"
+          action: already-flagged
+          reason: "${evaluate.reason}"
 
-[[steps.branch]]
-when   = "evaluate.state == 'already-flagged'"
-return = { bugId = "${args.bugId}", action = "already-flagged", reason = "${evaluate.reason}" }
+  # Step 2 — the only part that needs an agent.
+  - id: write-label
+    phase: Check
+    kind: agent
+    capability: execute
+    prompt: >-
+      Run exactly this command …
+      ${evaluate.state == 'compliant' ? 'compliance-ok' : 'needs-actionability'}
 
-# Step 2 — the only part that needs an agent.
-[[steps]]
-id         = "write-label"
-phase      = "Check"
-kind       = "agent"
-capability = "execute"
-prompt     = "Run exactly this command … ${evaluate.state == 'compliant' ? 'compliance-ok' : 'needs-actionability'}"
-
-[return]
-bugId = "${args.bugId}"
-action = "${evaluate.state == 'compliant' ? 'compliant' : 'flagged'}"
-labelWritten = "${write-label.ok}"
+return:
+  bugId: "${args.bugId}"
+  action: "${evaluate.state == 'compliant' ? 'compliant' : 'flagged'}"
+  labelWritten: "${write-label.ok}"
 ```
+
+**Quote every `${…}` value.** A ternary contains a colon-space, which YAML reads as a mapping separator in a
+plain scalar — the example above is invalid without the quotes. This is the one ergonomic cost of
+YAML over TOML, where every value is quoted already, and it is worth a `spec-gate.sh` check that
+rejects an unquoted expression rather than letting the parser produce a confusing error.
 
 Companion script `scripts/issue-compliance-eval.sh` emits one JSON object:
 `{ bugId, state, hasOwner, hasResolution, hasHorizon, missing, reason }` where `state` is

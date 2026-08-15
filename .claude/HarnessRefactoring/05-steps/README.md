@@ -53,7 +53,7 @@ graph TD
 |---|---|---|---|
 | [A0](a0-freeze-grammar.md) | Freeze the primitive set and the expression grammar | half a day | closes [§5.2 open #1](../04-decisions.md#52-open) |
 | [A1](a1-pilot-eviction.md) | Pilot: evict `issue-compliance-check`, in place | ~1 day | closes a live defect |
-| [A2](a2-schema-and-gate.md) | JSON Schema, taplo, `spec-gate.sh` | 1–2 days | four feedback channels |
+| [A2](a2-schema-and-gate.md) | JSON Schema, `WorkflowSpec` skeleton, `spec-gate.sh` | 2–3 days | four feedback channels |
 | [A3](a3-emitters.md) | Write `emitters/claude.sh` and `emitters/grok.sh` | 3–5 days | **the plan's thesis** |
 | [A4](a4-migrate-workflows.md) | Migrate the other 12 workflows; retire the parity gate | 1–2 weeks | one source, N dialects |
 | [A5](a5-evict-remaining.md) | Evict the remaining 154 decision sites | 2–3 weeks | interleaves with B9/B10 |

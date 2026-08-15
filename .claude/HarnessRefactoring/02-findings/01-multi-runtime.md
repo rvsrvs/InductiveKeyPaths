@@ -13,11 +13,16 @@ Three artifact classes, not one:
 - **workflows** — dialect-paired (`.js` / `.rhai`)
 - **rules** — runtime-specific (`CLAUDE.md` vs `.grok/rules/*.md`, 5 files)
 
-**Constraint:** a plugin — in *either* host — carries `skills/`, `commands/`, `agents/`,
-`hooks/hooks.json` and `.mcp.json`. It does **not** carry workflows. Grok Build discovers those from
-`<repo>/.grok/workflows/` and `~/.grok/workflows/`; Claude Code reads `.claude/workflows/`. So the
-packaging layer covers every artifact class except the one that is dialect-paired, and workflows need
-a delivery mechanism of their own.
+**Constraint — and it is asymmetric.** A plugin in either host carries `skills/`, `commands/`,
+`agents/`, `hooks/hooks.json` and `.mcp.json`. **A Claude Code plugin additionally carries
+`workflows/`** — documented: "place the script in a `workflows/` directory at the plugin root", and it
+runs namespaced as `/<plugin>:<meta.name>` ([§8](../08-native-mechanisms.md)). Claude Code also
+discovers workflows from `<repo>/.claude/workflows/` (project) and `~/.claude/workflows/` (user).
+**A Grok Build plugin does not carry workflows**; Grok discovers them only from
+`<repo>/.grok/workflows/` and `~/.grok/workflows/`. So the packaging layer covers every artifact
+class on the Claude side, and on the Grok side every class except the dialect-paired one — which is
+the single component that needs a delivery mechanism of its own
+([§9.5](../09-target-state.md#95-workflows--the-one-component-that-still-needs-sync)).
 
 Both hosts read the same pack. Grok Build has its own plugin and marketplace system that accepts
 Claude's manifests — `grok plugin validate` takes a `.claude-plugin/plugin.json`, and

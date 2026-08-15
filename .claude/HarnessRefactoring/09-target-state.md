@@ -16,7 +16,7 @@ where each of the six component kinds lives. Read it before starting
 | **→** | exists today, moves — the step that moves it is named |
 | **~** | exists today, needs rewriting before it moves |
 | **+** | does not exist; must be written |
-| **?** | **needs your decision** — collected in [§9.9](#99-what-still-needs-your-call) |
+| **?** | **needs your decision** — collected in [§9.9](#99-what-is-still-unsettled) |
 
 Counts are derived, and the derivation is recorded. Where a number here disagrees with an earlier
 page, this page is newer and says so explicitly.
@@ -171,7 +171,7 @@ packs/<name>/
   skills/<skill>/SKILL.md        → discovered; may own references/ assets/ tests/
   commands/<name>.md             + explicit; flat, OR namespaced in a subdir (B13)
   scripts/  scripts/lib/         → mechanism; serves both skills and commands
-  workflows/<name>.workflow.toml + A4 authors these; the .js/.rhai are build output
+  workflows/<name>.workflow.yaml + A4 authors these; the .js/.rhai are build output
   hooks/hooks.json               (only core has any today)
 ```
 
@@ -186,7 +186,7 @@ packs/<name>/
 
 ```mermaid
 graph LR
-  SPEC["packs/&lt;pack&gt;/workflows/<br/><b>*.workflow.toml</b><br/>the only authored artifact"]
+  SPEC["packs/&lt;pack&gt;/workflows/<br/><b>*.workflow.yaml</b><br/>the only authored artifact"]
   EC["emitters/claude.sh"]
   EG["emitters/grok.sh"]
   JS[".claude/workflows/*.js<br/>generated, stamped"]
@@ -204,10 +204,13 @@ Grok discovers workflows from **`<repo>/.grok/workflows/` (project)** and **`~/.
 important one: `harness sync --grok` can write **once per machine** to `~/.grok/workflows/` instead
 of into every consuming repo.
 
-Two rules keep that honest: every generated `.rhai` carries a provenance header naming its source
-pack and version, and `harness doctor --sync-drift` fails when the installed pack version differs
-from the stamp. Reserve project-scope `.grok/workflows/` for genuine per-project overrides. **?**
-Confirm you want user scope as the default.
+**Grok scope follows Claude:** a pack installed at user scope syncs its workflows to
+`~/.grok/workflows/`; one installed at project scope syncs to `<repo>/.grok/workflows/`. So this is
+not a separate decision — it falls out of the install scope you choose per pack.
+
+Two rules keep it honest: every generated `.rhai` carries a provenance header naming its source pack
+and version, and `harness doctor --sync-drift` fails when the installed pack version differs from the
+stamp.
 
 ---
 
@@ -372,7 +375,7 @@ Nothing below exists today. This is the true scope of new work, separate from th
 | `schemas/workflow.json` | mono root | [A2](05-steps/a2-schema-and-gate.md) | 1 d |
 | `spec-gate.sh` | `core/scripts/` | [A2](05-steps/a2-schema-and-gate.md) | 1 d |
 | emitter front end + `emitters/{claude,grok}.sh` | mono root | [A3](05-steps/a3-emitters.md) | 3–5 d |
-| 13 × `*.workflow.toml` | per pack | [A1](05-steps/a1-pilot-eviction.md) + [A4](05-steps/a4-migrate-workflows.md) | 1–2 wk |
+| 13 × `*.workflow.yaml` | per pack | [A1](05-steps/a1-pilot-eviction.md) + [A4](05-steps/a4-migrate-workflows.md) | 1–2 wk |
 | ~154 eviction scripts + bats | per pack | [A5](05-steps/a5-evict-remaining.md) | 2–3 wk |
 | 25 command files (17 explicit + 8 both) | per pack `commands/` | [B12](05-steps/b12-split-commands.md) | 2–3 d |
 | 7 × `plugin.json` | per pack | [B4](05-steps/b4-repos-and-marketplace.md), [B7](05-steps/b7-extract-core.md) | — |
@@ -384,17 +387,18 @@ Nothing below exists today. This is the true scope of new work, separate from th
 | `archetypes/*.yaml` | mono root | [B14](05-steps/b14-archetypes.md) | 3–5 d |
 | `script-assign.mjs` (reproduces [§9.6](#96-scripts--the-derived-assignment)) | `core/scripts/` | [B6](05-steps/b6-doctor-and-split.md) | — |
 
-## 9.9 What still needs your call
+## 9.9 What is still unsettled
 
-| # | Decision | Blocks |
+**Every design decision is made.** What remains is one probe and one deliberate deferral — full
+statement in [§5.2](04-decisions.md#52-open).
+
+| | Item | Resolved at |
 |---|---|---|
-| ~~1~~ | ~~7 unassigned scripts~~ — **resolved 2026-08-15**, see [§9.6](#96-scripts--the-derived-assignment). All 105 are assigned; one is retired | — |
-| 2 | **Grok workflow scope** — `~/.grok/workflows/` (once per machine, kills H3) or `<repo>/.grok/workflows/` (per project, keeps it) | [B9](05-steps/b9-extract-knowledge.md) |
-| 3 | **Which 25 skills become commands** — the tally is settled, the per-skill mapping is not published | [B12](05-steps/b12-split-commands.md) |
-| 4 | The three from [B4](05-steps/b4-repos-and-marketplace.md): repo visibility · GitHub handle · install scope per pack | [B4](05-steps/b4-repos-and-marketplace.md) |
-| 5 | The two unsourced premises in [§5.2](04-decisions.md#52-open) — Xcode ACP, `xcode-build-expert` | [B10](05-steps/b10-extract-remaining-packs.md) |
+| probe | Is `dependencies` install genuinely transitive? The answer decides how much of `harness doctor` still needs writing | [B5](05-steps/b5-prove-the-loop.md) |
+| deferred | Install scope per pack — `--scope` is a per-install flag, so nothing is blocked; Grok follows Claude | each install |
 
----
+**Nothing blocks starting.** [A0](05-steps/a0-freeze-grammar.md), [A1](05-steps/a1-pilot-eviction.md)
+and [B0](05-steps/b0-harness-exec.md) need none of it.
 
 ## 9.10 Now → target, in one picture
 
@@ -410,7 +414,7 @@ graph LR
   end
   subgraph TGT["Target"]
     T1["68 skills in 7 packs<br/>+ 3 project-local"]
-    T2["13 *.workflow.toml<br/>+ generated dialects"]
+    T2["13 *.workflow.yaml<br/>+ generated dialects"]
     T3["105 files across 7 packs<br/>core: 20"]
     T4["core/hooks/hooks.json"]
     T5["core/rules/{claude,grok,quill}.md"]

@@ -3,13 +3,14 @@
 *Plan §4.8.* Up: [Recommendations index](README.md) · [Map](../README.md)
 Depends on: [Rec A — the primitive set](A-workflows-orchestrate.md)
 
-The container choice (`*.workflow.toml`) is close to arbitrary and is not where the risk lives.
+The container is YAML — the format everything else we author uses ([§10](../10-language-policy.md)) —
+and that choice is close to arbitrary. It is not where the risk lives.
 [§7.5](../06-reference-schemas.md#75-worked-example--a-workflow-spec)'s worked example already
 smuggles a second language into string values:
 
-```toml
-when   = "evaluate.state == 'already-flagged'"
-prompt = "… ${evaluate.state == 'compliant' ? 'compliance-ok' : 'needs-actionability'}"
+```yaml
+when: "evaluate.state == 'already-flagged'"
+prompt: "… ${evaluate.state == 'compliant' ? 'compliance-ok' : 'needs-actionability'}"
 ```
 
 That is an expression grammar, a scoping rule (step `id` → its result) and a string-interpolation

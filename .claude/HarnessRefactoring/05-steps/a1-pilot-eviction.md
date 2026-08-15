@@ -20,7 +20,7 @@ survives.
 3. Cut `workflows/issue-compliance-check.js` from 4 agent calls to 2; it calls the script.
 4. Re-port `.grok/workflows/issue-compliance-check.rhai` **against the same script** — 1 agent call
    becomes 2, and the 20 lines of prose rules become 1.
-5. Write `workflows/issue-compliance-check.workflow.toml` alongside them. Nothing consumes it yet —
+5. Write `workflows/issue-compliance-check.workflow.yaml` alongside them. Nothing consumes it yet —
    [A3](a3-emitters.md) will, and it is the fixture A3 is tested against.
 
 **Done when**

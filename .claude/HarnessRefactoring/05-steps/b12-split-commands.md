@@ -11,9 +11,9 @@ Apply [Rec D's table](../03-recommendations/D-command-split-and-collapse.md), pa
 
 | `metadata.invocation` | Becomes | Native fields emitted |
 |---|---|---|
-| `explicit` (17) | `commands/<name>.md` | `argument-hint`, `allowed-tools`, `disable-model-invocation: true` |
-| `discovered` (43) | stays a skill | — |
-| `both` (8) | skill **and** thin command | `argument-hint`, `allowed-tools`; **no** `disable-model-invocation` |
+| `explicit` (34) | `commands/<name>.md`, or `commands/<family>/<name>.md` | `argument-hint`, `allowed-tools`, `disable-model-invocation: true` |
+| `discovered` (33) | stays a skill | — |
+| `both` (1) | skill **and** thin command | `argument-hint`, `allowed-tools`; **no** `disable-model-invocation` |
 
 `disable-model-invocation: true` *is* `invocation: explicit`, enforced by the harness rather than by
 convention — emit it, or `metadata.invocation` is documentation nothing checks.
@@ -26,8 +26,8 @@ a namespacing subdirectory (`commands/wiki/lint.md` → `/wiki:lint`). See
 
 ```bash
 # every explicit skill has become a command, and says so
-grep -l 'disable-model-invocation: true' packs/*/commands/*.md | wc -l   # 17
-grep -rL 'argument-hint' packs/*/commands/*.md                           # empty
+grep -rl 'disable-model-invocation: true' packs/*/commands/ | wc -l      # 34
+grep -rL 'argument-hint' packs/*/commands/                               # empty
 harness doctor                                                           # invocation check green
 ```
 
