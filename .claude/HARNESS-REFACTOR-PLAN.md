@@ -766,7 +766,7 @@ the container is adequate. The schema plus the bounded grammar of §4.8 is what 
 | `plan-lifecycle` scope | Ships with every project | First-class pack: 15 skills + 8 specs |
 | Runtime strategy | Multi-runtime, open-ended, ACP-based | 3 runtimes / 2 emitters; clients are free |
 | QuillCode workflow surface | Authorable, greenfield | Reference implementation; spec targets the ceiling |
-| Primary client | Xcode | Free if it speaks ACP; small shim if not |
+| Primary client | Xcode — **confirmed ACP support** | Free client, no shim. Removes the last unverified premise under Move 3 |
 | Repo layout | `core` separate, rest mono | Native via `git-subdir` pinning |
 | Third-party skills | Fork and harden | `vendor` tier with `upstream.lock` + delta |
 | Platform | macOS + Homebrew assumed | §3.6 reduced to the prefix fix |
@@ -791,15 +791,12 @@ the container is adequate. The schema plus the bounded grammar of §4.8 is what 
    *include* — 9 helpers exist, though 8 evict into scripts and only `stopWithTriage` survives.
 2. **Does the spec runner live in the fork or a `swift-workflow-spec` package?** The `swift-acp`
    boundary rule argues for eventual extraction; the plan's own sequencing argues in-fork first.
-3. **Does Xcode speak ACP?** Unverified, and it is the primary surface. Decides free-client vs shim.
-   §5.1 settles "Primary client: Xcode" *on this premise* — answer it before step 1, since Move 3
-   (QuillCode as reference implementation) rests on it. **Awaiting your answer.**
-4. **The 16 residue skills' `invocation` class.** §4.4's mechanical rule decided 45 of 71 and the
+3. **The 16 residue skills' `invocation` class.** §4.4's mechanical rule decided 45 of 71 and the
    family verdicts a further 10; these 16 have no signal either way and need your call:
    `bash-length`, `context-review`, `for-each`, `gh-pr-merge`, `inductive-keypath`, `law-verify`,
    `obsidian-cli`, `obsidian-defuddle`, `obsidian-markdown`, `parallel-agents`, `phase-ledger`,
    `pipeline-map`, `plan-brainstorm`, `scout`, `swift-testing-pro`, `xcode-build-expert`.
-5. **How does the executable index survive extraction?** §3.11 — it must become a `harness sync`
+4. **How does the executable index survive extraction?** §3.11 — it must become a `harness sync`
    artifact generated from the installed pack set. Mechanism agreed; the emit format and the
    per-pack `whenToUse` merge order are not yet specified.
 
@@ -1045,7 +1042,7 @@ graph LR
     QC["QuillCode agent<br/>spec, native"]
   end
   subgraph C["ACP clients — cost nothing"]
-    XC["Xcode<br/>primary surface"]
+    XC["Xcode<br/>primary surface<br/>ACP confirmed"]
     Z["Zed"]
     T["TUI / web"]
     X["Cursor / pi.dev / dsh"]
@@ -1060,3 +1057,9 @@ graph LR
 phases, fan-out or pipelines. What it decides is *which component* runs workflows. Anything speaking
 ACP to your agent is a **client** and costs nothing; only something shipping its own agent loop *and*
 workflow language is a **runtime**.
+
+**Xcode's ACP support is confirmed**, which closes the last unverified premise in the plan. The
+consequence is larger than "no shim needed": the primary surface reaches QuillCode over a standard
+seam, so QuillCode-as-reference-implementation (§4.1 Move 3) is a real target rather than an
+aspiration, and the client row genuinely costs nothing. Every remaining open item is now about
+*emitting* the spec, not about whether anything can consume it.

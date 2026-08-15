@@ -232,6 +232,7 @@ Each workflow has one owning pack, but callers cross boundaries: `plan-implement
 | Spec expression grammar | Rhai-emittable, plus arithmetic and string concat; parsing stays in scripts |
 | Spec authoring tooling | JSON Schema + taplo + `spec-gate.sh` + `harness workflow` subcommands |
 | `invocation` derivation | Mechanical rule, ambiguous cases flagged rather than guessed |
+| Xcode / ACP | **Confirmed** — Xcode supports ACP explicitly; free client, no shim |
 
 ### The `invocation` derivation, in full
 
@@ -244,8 +245,11 @@ discovered-only: nothing calls them by name and nobody types them.
 
 ## 6. Still open
 
-- **Does Xcode speak ACP?** §5.1 settles "Primary client: Xcode" on this unverified premise, and
-  Move 3 (QuillCode as reference implementation) leans on it. Answer pending from the user.
-- **The 16 residue skills' invocation class** (plan §5.2 #4).
+Every design premise is now settled or confirmed. What remains is specification detail, not
+uncertainty about whether the architecture works.
+
+- **The 16 residue skills' invocation class** (plan §5.2 #3).
+- **Primitive set read-through** — §4.1's table is AST-derived and correct, but wants one review
+  before the spec language is frozen (plan §5.2 #1).
 - **Index emit format** (H4). Mechanism agreed; the per-pack `whenToUse` merge order is unspecified.
-- **Spec runner location** — in-fork versus a `swift-workflow-spec` package.
+- **Spec runner location** — in-fork versus a `swift-workflow-spec` package (plan §5.2 #2).
