@@ -1,17 +1,14 @@
 ---
 name: issue-fix
-description: This skill should be used when asked to fix, diagnose, or close a specific bug entry in the git-bug store by its ID, or when an automated sweep delegates a single-bug fix task.
+description: This skill should be used when asked to fix, diagnose, or close a specific bug entry in the git-bug store by its ID, when a bug fix needs build and test verification before close, or when an automated sweep delegates a single-bug fix task.
+allowed-tools: [Bash, Skill]
 ---
 
 # Issue Fix
 
-Assess a single `kind:bug` entry and either close it (stale or not applicable) or attempt
-a targeted fix — writing and running tests to verify the change — then record the outcome
-via a comment.
-
-> **Precondition:** Xcode must be running. Build and test steps use `BuildProject` and
-> `RunAllTests` from the Xcode MCP (`xcode-tools`). Raw `swift build` / `xcodebuild` are
-> blocked by `block-raw-build.sh`.
+Assess a single `kind:bug` entry and either close it (stale or not applicable)
+or attempt a targeted fix — writing and running tests to verify the change —
+then record the outcome via a comment.
 
 Implemented by the `issue-fix` workflow. Dual-dispatch (`.grok/workflows/README.md`):
 
@@ -20,15 +17,26 @@ Implemented by the `issue-fix` workflow. Dual-dispatch (`.grok/workflows/README.
 | `claude` | `.claude/workflows/issue-fix.js` | Claude `Workflow` `name: issue-fix` |
 | `grok` | `.grok/workflows/issue-fix.rhai` | Grok `workflow` `name: issue-fix` |
 
+Build and test inside the workflow follow the active host: Xcode MCP
+(`BuildProject` / `RunAllTests`) on Claude; `swift build` / `swift test` on
+Grok (see `.grok/rules/01-tooling.md`).
+
 ---
 
 ## Invocation
 
-Invoke the `issue-fix` workflow via the Workflow tool with `args: { bugId: "<id>" }`.
+```bash
+HARNESS_SCRIPT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/detect-agent-harness.sh"
+HARNESS=$( [[ -f "$HARNESS_SCRIPT" ]] && /opt/homebrew/bin/bash "$HARNESS_SCRIPT" --print || echo "claude" )
+```
+
+Missing file for the host → fail-closed.
 
 | Argument | Type | Description |
 |---|---|---|
-| `bugId` | string | The git-bug ID of the `kind:bug` entry to assess |
+| `bugId` | string | git-bug ID of the `kind:bug` entry to assess |
+| `skillDir` | string | `${CLAUDE_SKILL_DIR}` — this skill's directory |
+| `projectDir` | string | `${CLAUDE_PROJECT_DIR}` — subject-repo root |
 
 The workflow returns:
 
@@ -53,14 +61,14 @@ The workflow returns:
 
 ## Fix Protocol
 
-See `references/fix-protocol.md` — the workflow executes these phases internally.
+See `${CLAUDE_SKILL_DIR}/references/fix-protocol.md` — the workflow executes these phases internally.
 
 ---
 
 ## Outcomes
 
-The workflow closes resolved bugs with a rationale comment and leaves failed fixes open.
-All recording is handled by the host workflow via `issue-review.sh`.
+The workflow closes resolved bugs with a rationale comment and leaves failed
+fixes open. Recording goes through `issue-review.sh`.
 
 | Result | Outcome |
 |---|---|
@@ -75,7 +83,7 @@ All recording is handled by the host workflow via `issue-review.sh`.
 - `/issue-review` — inspect, annotate, label, or close a specific bug
 - `/issue-triage` — enumerate and prioritize all open bugs
 - `/issue-create` — create a new `kind:bug` entry
-- `/issue-fix-sweep` — run an unattended serial sweep over all open bugs
+- `/issue-fix-sweep` — unattended serial sweep over all open tagged bugs
 
 ---
 

@@ -3,29 +3,32 @@ flowchart LR
     issue-fix["Issue Fix"]:::util
     issue-review["Issue Review"]:::util
     issue-triage["Issue Triage"]:::util
+    skill-creator["Skill Creator"]:::orch
     issue-create["Issue Create"]:::util
-    git-commit["Git Commit"]:::gitpr
-    markdown-review["Markdown Review"]:::review
-    script-review["Script Review"]:::review
-    skill-review["Skill Review"]:::orch
-    workflow-review["Workflow Review"]:::orch
-    code-review["Code Review"]:::review
-    learning-capture["Learning Capture"]:::util
-    route-verify["Route Verify"]:::review
     script-extract["Script Extract"]:::orch
+    sdo-audit["Sdo Audit"]:::orch
+    skill-review["Skill Review"]:::orch
+    verification-loop["Verification Loop"]:::orch
     workflow-promote["Workflow Promote"]:::orch
-    workflow-create["Workflow Create"]:::orch
     context-review["Context Review"]:::util
+    verify["Verify"]:::review
+    code-review["Code Review"]:::review
+    markdown-review["Markdown Review"]:::review
+    parallel-agents["Parallel Agents"]:::orch
+    phase-review["Phase Review"]:::phase
+    vision-consistency-review["Vision Consistency Review"]:::util
+    workflow-create["Workflow Create"]:::orch
+    workflow-review["Workflow Review"]:::orch
+    learning-capture["Learning Capture"]:::util
+    script-review["Script Review"]:::review
+    phase-ledger["Phase Ledger"]:::phase
+    route-verify["Route Verify"]:::util
+    for-each["For Each"]:::orch
 
     code-review --> issue-create
     code-review --> learning-capture
-    git-commit --> markdown-review
-    git-commit --> script-review
-    git-commit --> skill-review
-    git-commit --> workflow-review
     issue-create --> issue-review
     issue-create --> issue-triage
-    issue-fix --> git-commit
     issue-fix --> issue-create
     issue-fix --> issue-fix-sweep
     issue-fix --> issue-review
@@ -33,7 +36,9 @@ flowchart LR
     issue-fix-sweep --> issue-fix
     issue-fix-sweep --> issue-review
     issue-fix-sweep --> issue-triage
+    issue-fix-sweep --> skill-creator
     issue-triage --> issue-create
+    issue-triage --> issue-fix-sweep
     issue-triage --> issue-review
     learning-capture --> context-review
     learning-capture --> script-extract
@@ -41,15 +46,33 @@ flowchart LR
     markdown-review --> issue-create
     markdown-review --> learning-capture
     markdown-review --> script-review
+    parallel-agents --> code-review
+    parallel-agents --> phase-ledger
     script-extract --> script-review
     script-extract --> skill-review
     script-extract --> workflow-promote
     script-review --> code-review
     script-review --> route-verify
+    sdo-audit --> for-each
+    sdo-audit --> skill-creator
+    skill-creator --> script-extract
+    skill-creator --> sdo-audit
+    skill-creator --> skill-review
+    skill-creator --> verification-loop
+    skill-creator --> workflow-promote
     skill-review --> script-extract
     skill-review --> workflow-promote
+    verification-loop --> context-review
+    verification-loop --> skill-creator
+    verification-loop --> verify
+    verification-loop --> workflow-promote
+    verify --> code-review
+    verify --> issue-create
+    verify --> markdown-review
+    verify --> parallel-agents
+    verify --> phase-review
+    verify --> vision-consistency-review
     workflow-create --> workflow-promote
-    workflow-create --> workflow-review
     workflow-promote --> script-extract
     workflow-promote --> skill-review
     workflow-promote --> workflow-create

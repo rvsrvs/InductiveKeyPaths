@@ -101,58 +101,42 @@ run_tests_pr_prelanded() {
 
 run_tests_issue_sweep() {
     IS="$REPO/.claude/workflows/issue-fix-sweep.js"
-    
-    echo "== issue-fix-sweep.js structural contracts =="
-    
-    # Contract A: the enumerate agent must use awk match() for comma-safe priority extraction.
-    # Before PR #210 the approach split on whitespace only, silently finding zero tagged bugs
-    # because git-bug label columns are comma-separated ("kind:bug,priority:P2").
-    # The current implementation uses awk match($3, /priority:(P[0-3])/) which is comma-safe.
-    if ! grep -qF 'match($3, /priority:(P[0-3])/)' "$IS"; then
-    	echo "FAIL: issue-fix-sweep.js enumerate agent does not use awk match() for priority extraction — comma-separated labels will not be parsed and all bugs will appear untagged (PR #210 regression)" >&2
+    ENUM="$REPO/.claude/skills/issue-fix-sweep/scripts/enumerate-bugs.sh"
+
+    echo "== issue-fix-sweep: workflow retired; enumerator script contracts =="
+
+    # The enumerate-only workflow was retired; the skill loops via enumerate-bugs.sh.
+    if [[ -e "$IS" ]]; then
+    	echo "FAIL: issue-fix-sweep.js still exists — enumerate-only workflow was retired" >&2
     	exit 1
     fi
-    echo "ok: enumerate agent uses awk match() for comma-safe priority:P* extraction — comma-separated labels handled correctly"
-    
-    # Contract B: every return path must carry a 'bugs' key (not the old 'report'/'results' shape).
-    # The calling skill reads result.bugs to drive its loop; if any return regresses to the
-    # old shape the skill silently gets undefined and the sweep appears to complete with 0 fixes.
-    total_returns="$(grep -c "return {" "$IS" || true)"
-    bugs_returns="$(grep -c "bugs:" "$IS" || true)"
-    if [[ "$bugs_returns" -lt "$total_returns" ]]; then
-    	echo "FAIL: issue-fix-sweep.js has $total_returns return object(s) but only $bugs_returns 'bugs:' field(s) — all return paths must carry a 'bugs' array for the skill to consume" >&2
+    if [[ ! -f "$ENUM" ]]; then
+    	echo "FAIL: issue-fix-sweep/scripts/enumerate-bugs.sh is missing" >&2
     	exit 1
     fi
-    if grep -qE "^[[:space:]]+report:" "$IS"; then
-    	echo "FAIL: issue-fix-sweep.js still has a 'report:' key in a return — this is the pre-PR#210 shape; the skill reads 'bugs:' not 'report:'" >&2
-    	exit 1
-    fi
-    echo "ok: all return paths carry 'bugs:' key; legacy 'report:' key absent"
+    echo "ok: issue-fix-sweep.js absent; enumerate-bugs.sh present"
     run_tests_issue_sweep_priority_and_kind
 }
 
 run_tests_issue_sweep_priority_and_kind() {
-    # Contract C: priority filter must read args.priority (not a hard-coded tier).
-    # The filter enables parallel sweeps across worktrees; if it regresses to absent or
-    # reads a different field, worktrees will process each other's bugs.
-    if ! grep -qF "args.priority" "$IS"; then
-    	echo "FAIL: issue-fix-sweep.js does not read args.priority — the priority-filter path that enables per-worktree parallel sweeps is absent" >&2
-    	exit 1
-    fi
-    echo "ok: args.priority filter path present"
+    ENUM="$REPO/.claude/skills/issue-fix-sweep/scripts/enumerate-bugs.sh"
 
-    # Contract D: enumerate agent must invoke plan-bug-enumerate.sh with --kind bug.
-    # Without '--kind bug' the script returns all git-bug entries including kind:plan
-    # records, polluting the sweep with non-actionable entries.
-    if ! grep -qF "plan-bug-enumerate.sh" "$IS"; then
-    	echo "FAIL: issue-fix-sweep.js enumerate agent does not invoke plan-bug-enumerate.sh — enumeration will break" >&2
+    # Priority filter and kind:bug stay on the enumerator.
+    if ! grep -qF -- "--priority" "$ENUM"; then
+    	echo "FAIL: enumerate-bugs.sh does not accept --priority — per-worktree sweeps cannot filter a tier" >&2
     	exit 1
     fi
-    if ! grep -qF -- "--kind bug" "$IS"; then
-    	echo "FAIL: issue-fix-sweep.js does not pass '--kind bug' to plan-bug-enumerate.sh — kind:plan entries will pollute the sweep" >&2
+    echo "ok: enumerate-bugs.sh accepts --priority"
+
+    if ! grep -qF "plan-bug-enumerate.sh" "$ENUM"; then
+    	echo "FAIL: enumerate-bugs.sh does not invoke plan-bug-enumerate.sh" >&2
     	exit 1
     fi
-    echo "ok: enumerate agent invokes plan-bug-enumerate.sh --kind bug"
+    if ! grep -qF -- "--kind bug" "$ENUM"; then
+    	echo "FAIL: enumerate-bugs.sh does not pass '--kind bug' — kind:plan entries will pollute the sweep" >&2
+    	exit 1
+    fi
+    echo "ok: enumerate-bugs.sh invokes plan-bug-enumerate.sh --kind bug"
 }
 
 run_tests_issue_fix() {
@@ -174,7 +158,8 @@ run_tests_issue_fix() {
     	exit 1
     fi
     echo "ok: args.bugId entry guard present with action:'error' return"
-    
+    run_tests_issue_fix_dirs
+
     # Contract B: every return path carries bugId.
     # issue-fix-sweep reads result.bugId to correlate results and result.success to
     # decide whether to proceed. A return missing these fields silently breaks sweep
@@ -187,6 +172,23 @@ run_tests_issue_fix() {
     fi
     echo "ok: all $total_returns return paths carry bugId"
     run_tests_issue_fix_success_and_close
+}
+
+run_tests_issue_fix_dirs() {
+    # Workflow-args resolution: own-resource and subject-repo paths come from args.
+    if ! grep -qF "args.skillDir" "$IF"; then
+    	echo "FAIL: issue-fix.js does not read args.skillDir — own-resource paths must not be reconstructed via git rev-parse" >&2
+    	exit 1
+    fi
+    if ! grep -qF "args.projectDir" "$IF"; then
+    	echo "FAIL: issue-fix.js does not read args.projectDir — subject-repo scripts must come from args" >&2
+    	exit 1
+    fi
+    if grep -qF 'git rev-parse --show-toplevel' "$IF"; then
+    	echo "FAIL: issue-fix.js still reconstructs paths via git rev-parse --show-toplevel" >&2
+    	exit 1
+    fi
+    echo "ok: args.skillDir and args.projectDir required; no in-workflow git rev-parse"
 }
 
 run_tests_issue_fix_success_and_close() {

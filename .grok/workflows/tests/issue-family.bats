@@ -2,7 +2,7 @@
 # Isolation: child scripts inherit BATS_TEST_FILENAME; require a fixture root.
 export PROJECT_ROOT="${PROJECT_ROOT:-${BATS_TEST_TMPDIR:-${BATS_FILE_TMPDIR:-/tmp/ikp-bats-isolation}}}"
 # Source contracts for issue-fix, issue-triage, issue-compliance-check,
-# issue-fix-sweep, stop-review-sweep (mirrors JS run-tests.sh greps).
+# stop-review-sweep (mirrors JS run-tests.sh greps).
 
 load 'lib/rhai-assert.bash'
 
@@ -12,6 +12,14 @@ load 'lib/rhai-assert.bash'
     assert_contains "$f" "args.bugId"
     assert_contains "$f" 'action: "error"'
     assert_contains "$f" "No bugId provided in args"
+}
+
+@test "issue-fix: skillDir and projectDir required; no git rev-parse paths" {
+    local f
+    f="$(rhai_file issue-fix)"
+    assert_contains "$f" "args.skillDir"
+    assert_contains "$f" "args.projectDir"
+    assert_lacks "$f" "git rev-parse --show-toplevel"
 }
 
 @test "issue-fix: fix success requires build, tests, and commit" {
@@ -71,17 +79,6 @@ load 'lib/rhai-assert.bash'
     assert_contains "$f" "already-flagged"
     assert_contains "$f" "already-ok"
     assert_contains "$f" "gitbug-store-lock.sh"
-}
-
-@test "issue-fix-sweep: comma-safe awk, --kind bug, args.priority, bugs return" {
-    local f
-    f="$(rhai_file issue-fix-sweep)"
-    assert_contains "$f" 'match($3, /priority:(P[0-3])/'
-    assert_contains "$f" "plan-bug-enumerate.sh"
-    assert_contains "$f" "--kind bug"
-    assert_contains "$f" "args.priority"
-    assert_contains "$f" "bugs:"
-    assert_lacks "$f" "report:"
 }
 
 @test "stop-review-sweep: completeness only, gate, close vs needs-review" {
