@@ -4,7 +4,7 @@
 
 ## C1 — `complete` is not a primitive; the census was grep-derived
 
-→ corrected table now lives in [Rec A](../recommendations/A-workflows-orchestrate.md)
+→ corrected table now lives in [Rec A](../03-recommendations/A-workflows-orchestrate.md)
 
 AST pass over all 13 JS workflows (acorn, `ecmaVersion: latest`), counting `CallExpression` with an
 `Identifier` callee and separating locally-declared functions from host primitives:
@@ -35,7 +35,7 @@ Census script: `.claude/scripts/workflow-census.mjs` (acorn + acorn-walk).
 
 ## C2 — §3.3's example was half wrong
 
-→ [F3](../findings/03-portability-classifier.md)
+→ [F3](../02-findings/03-portability-classifier.md)
 
 `check-portability.sh` reports `project-create` as `SCOPE=portable FINDINGS=none`, not `project`.
 `xcode-build-expert` → project ✓ and `inductive-keypath` → portable ✓. The argument stands; the
@@ -43,7 +43,7 @@ example did not.
 
 ## C3 — §3.5's fan-in table under-counts
 
-→ corrected table now lives in [F5](../findings/05-shared-script-layer.md)
+→ corrected table now lives in [F5](../02-findings/05-shared-script-layer.md)
 
 Counting distinct skill directories mentioning each script:
 
@@ -64,13 +64,13 @@ cd .claude/skills && grep -rlE '(\.claude/)?scripts/[a-z0-9-]+\.sh' */SKILL.md |
 
 ## C4 — The pack table was short two skills
 
-→ full assignment now in [Rec B](../recommendations/B-pack-repos.md)
+→ full assignment now in [Rec B](../03-recommendations/B-pack-repos.md)
 
 8+10+7+15+13+11+5 = 69, not 71. Full assignment derived and applied to §4.2.
 
 ## C5 — "No workflow straddles a pack" is false
 
-→ [Rec B, cross-pack workflow callers](../recommendations/B-pack-repos.md#cross-pack-workflow-callers)
+→ [Rec B, cross-pack workflow callers](../03-recommendations/B-pack-repos.md#cross-pack-workflow-callers)
 
 Each workflow has one owning pack, but callers cross boundaries: `plan-implement` is referenced by
 `gh-pr-create` (vcs), `script-review` (core) and four `meta` skills; `skill-review` by `git-commit`
@@ -80,7 +80,7 @@ Each workflow has one owning pack, but callers cross boundaries: `plan-implement
 
 ## C6 — One dead reference, and one false alarm I raised
 
-→ [F9](../findings/09-not-a-dag.md) · [F11](../findings/11-executable-index.md)
+→ [F9](../02-findings/09-not-a-dag.md) · [F11](../02-findings/11-executable-index.md)
 
 - `skill-creator/SKILL.md` references `.claude/skills/skill-name`, which does not exist. Genuinely
   dangling.

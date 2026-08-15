@@ -25,11 +25,11 @@ arrived at.
 
 ## The `invocation` derivation, in full
 
-→ applied in [Rec D](../recommendations/D-command-split-and-collapse.md)
+→ applied in [Rec D](../03-recommendations/D-command-split-and-collapse.md)
 
 Rule: documented `/name` signature or `argument-hint` → explicit; referenced by another skill →
 discovered; both → both; neither → flag. Result: **25 discovered, 12 explicit, 8 both, 26 flagged**.
-[§4.4](../recommendations/D-command-split-and-collapse.md)'s existing family verdicts
+[§4.4](../03-recommendations/D-command-split-and-collapse.md)'s existing family verdicts
 (`wiki-*`/`skill-*` explicit; `git-*`/`swift-*-expert` discovered) resolve 10 of the flagged, leaving
 16 for judgment. Of those, 13 came back `discovered` — the residue skewed toward `core` primitives
 and domain experts, exactly the population nothing calls by name and nobody types. The other 3 left
@@ -46,5 +46,5 @@ Two consequences the decision carries, both recorded in plan §4.4:
   callers. `swift` drops 14 → 13.
 - Out-of-scope ≠ untouched. `law-verify` and `vision-consistency-review` both reach
   `.claude/scripts/session-subagent-audit.sh` — a `core` script — through `git rev-parse
-  --show-toplevel`. They still need the [step-2](../05-migration-sequence.md) `harness exec` rewrite
+  --show-toplevel`. They still need the [step B2](../05-steps/b2-relocatability.md) `harness exec` rewrite
   or they break when `core` leaves the repo.

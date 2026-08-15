@@ -15,7 +15,7 @@
 | Skills documenting a `/name <args>` signature | 19 of 71 |
 | Third-party pfw skills | 20 (4,767 prose lines, 0 scripts) |
 | Skills reaching resources via `$(git rev-parse --show-toplevel)` | 44 of 71 |
-| Cross-skill references | 25 edges, **9 of them cross-pack** ([F9](findings/09-not-a-dag.md)) |
+| Cross-skill references | 25 edges, **9 of them cross-pack** ([F9](02-findings/09-not-a-dag.md)) |
 | Deterministic member-call sites in JS workflows | 154 |
 | Regex literals in JS workflows / in Rhai | 20 / **0** |
 
@@ -59,7 +59,7 @@ cd ~/.pfw/skills && wc -l */SKILL.md | tail -1 && find . -name '*.sh' -o -name '
 
 | What it derives | Where |
 |---|---|
-| 49 skills referencing a shared script; 44 via `git rev-parse` | [F5](findings/05-shared-script-layer.md) · [C3](audit/03-corrected-facts.md#c3--35s-fan-in-table-under-counts) |
-| The AST census (primitives, decision sites, regex literals) | [Rec A](recommendations/A-workflows-orchestrate.md) · [C1](audit/03-corrected-facts.md#c1--complete-is-not-a-primitive-the-census-was-grep-derived) |
-| `invocation` derivation across all 71 | [Rec D](recommendations/D-command-split-and-collapse.md) |
+| 49 skills referencing a shared script; 44 via `git rev-parse` | [F5](02-findings/05-shared-script-layer.md) · [C3](audit/03-corrected-facts.md#c3--35s-fan-in-table-under-counts) |
+| The AST census (primitives, decision sites, regex literals) | [Rec A](03-recommendations/A-workflows-orchestrate.md) · [C1](audit/03-corrected-facts.md#c1--complete-is-not-a-primitive-the-census-was-grep-derived) |
+| `invocation` derivation across all 71 | [Rec D](03-recommendations/D-command-split-and-collapse.md) |
 | Marketplace/plugin schema checks | [audit §1](audit/01-verified-claims.md) · [§7](06-reference-schemas.md) |

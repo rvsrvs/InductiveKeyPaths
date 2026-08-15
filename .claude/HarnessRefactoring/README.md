@@ -1,15 +1,18 @@
 # Harness Refactoring — the map
 
 **Subject:** reorganising `.claude/` + `.grok/` in InductiveKeyPath into reusable, versioned packs
-**Status:** design agreed, corrected after adversarial review, **not started**
-**Last updated:** 2026-08-15 (rev 3 — split from two monolithic files into this package)
+**Status:** design agreed, corrected after **two** adversarial reviews, **not started**
+**Last updated:** 2026-08-15 (rev 4 — second review applied; the sequence became
+[two tracks of one-page steps](05-steps/README.md))
 
 This is a **map, not a manual.** Nothing below is the content; everything below tells you which
 file holds it and why you would open that one. Every page is small enough to read whole, and every
 page links back here.
 
 **Ground rule carried from `~/.claude/CLAUDE.md`:** where this document conflicts with a skill's
-prose, verify against the live toolchain and trust what the tool actually does.
+prose, verify against the live toolchain and trust what the tool actually does. Rev 4 exists because
+that rule was applied to this document, and two "verified" facts did not survive it — see
+[§8](08-native-mechanisms.md).
 
 ---
 
@@ -17,15 +20,17 @@ prose, verify against the live toolchain and trust what the tool actually does.
 
 | If you want to… | Open |
 |---|---|
-| **Resume work in a new session** | this page, then [the sequence](05-migration-sequence.md) — it names the next action |
-| **Do the next thing** | [step 0 — the pilot](05-migration-sequence.md) · [F2](findings/02-divergent-hand-ports.md) is why · [§7.5](06-reference-schemas.md#75-worked-example--a-workflow-spec) is the target shape |
-| **Understand why this refactor exists** | [F2](findings/02-divergent-hand-ports.md), [F9](findings/09-not-a-dag.md), [F10](findings/10-plugin-root-insufficient.md) — in that order |
+| **Resume work in a new session** | this page, then [the steps index](05-steps/README.md) — it names the next action |
+| **Do the next thing** | [A0 — freeze the grammar](05-steps/a0-freeze-grammar.md), then [A1 — the pilot](05-steps/a1-pilot-eviction.md) · [F2](02-findings/02-divergent-hand-ports.md) is why |
+| **Start the packaging track instead** | [B0 — build `harness exec`](05-steps/b0-harness-exec.md). Nothing else in track B is safe first |
+| **Understand why this refactor exists** | [F2](02-findings/02-divergent-hand-ports.md), [F9](02-findings/09-not-a-dag.md), [F10](02-findings/10-plugin-root-insufficient.md) — in that order |
+| **Know what the harness already does for you** | [§8 — native mechanisms](08-native-mechanisms.md). Read this before building anything |
 | **Know what was already decided** | [decision matrix](04-decisions.md); provenance in [audit §5](audit/05-interview-resolutions.md) |
-| **Check a number** | [current state](01-current-state.md) has the counts and the commands; [audit §1](audit/01-verified-claims.md) says which were verified |
+| **Check a number** | [current state](01-current-state.md) has the counts and the commands; [audit §1](audit/01-verified-claims.md) says which were verified, [audit §7](audit/07-second-review.md) which did not survive |
 | **Find a file on disk** | [source locations](00-sources.md) |
 | **Copy a schema** | [reference schemas](06-reference-schemas.md) |
 | **Know what a word means here** | [terminology](07-terminology-and-runtimes.md) |
-| **Know what is still unresolved** | [decisions §5.2](04-decisions.md#52-open) — exactly two items |
+| **Know what is still unresolved** | [decisions §5.2](04-decisions.md#52-open) |
 
 ## The whole package
 
@@ -34,60 +39,77 @@ HarnessRefactoring/
   README.md ...................... you are here — the map
   00-sources.md .................. where every artifact lives on disk
   01-current-state.md ............ the counts, and the commands that re-derive them
-  findings/ ...................... what the tree actually looks like (F1–F11)
-  recommendations/ ............... the design (A–I)
-  04-decisions.md ................ settled vs open
-  05-migration-sequence.md ....... 15 ordered steps
+  02-findings/ ................... what the tree actually looks like (F1–F11)
+  03-recommendations/ ............ the design (A–J)
+  04-decisions.md ................ settled vs open, with how each was verified
+  05-steps/ ...................... two tracks, one page per step
   06-reference-schemas.md ........ verified marketplace / plugin / hooks / spec shapes
   07-terminology-and-runtimes.md . vocabulary + the runtime/client distinction
-  audit/ ......................... the adversarial review that corrected all of the above
+  08-native-mechanisms.md ........ what Claude Code supplies vs what `harness` must
+  audit/ ......................... the two adversarial reviews that corrected all of the above
 ```
 
-### [Findings](findings/README.md) — 11 files, one per finding
+**On the numbering:** flat files are numbered *old plan § minus 1*, and `02`/`03` are the two
+directories — `02-findings/` is old §3, `03-recommendations/` is old §4. Nothing is skipped. (Rev 4
+renamed them from `findings/` and `recommendations/` so the rule is visible rather than inferred.)
 
-The three that matter: [F9 — the packs are not a DAG](findings/09-not-a-dag.md) ·
-[F10 — `${CLAUDE_PLUGIN_ROOT}` doesn't reach across packs](findings/10-plugin-root-insufficient.md) ·
-[F2 — the hand-ports diverged and the gate can't see it](findings/02-divergent-hand-ports.md).
+### [Findings](02-findings/README.md) — 11 files, one per finding
+
+The three that matter: [F9 — the packs are not a DAG](02-findings/09-not-a-dag.md) ·
+[F10 — `${CLAUDE_PLUGIN_ROOT}` doesn't reach across packs](02-findings/10-plugin-root-insufficient.md) ·
+[F2 — the hand-ports diverged and the gate can't see it](02-findings/02-divergent-hand-ports.md).
 The first two are blockers; the third is the live defect the design exists to close.
-The [index](findings/README.md) has a one-line summary of all eleven.
+The [index](02-findings/README.md) has a one-line summary of all eleven.
 
-### [Recommendations](recommendations/README.md) — 9 files, A through I
+### [Recommendations](03-recommendations/README.md) — 10 files, A through J
 
-Two independent tracks. **A / H / I** are the workflow-spec track and need no repo surgery.
+Two independent tracks. **A / H / I / J** are the workflow-spec track and need no repo surgery.
 **B / C / D / E / F / G** are the packaging track, all blocked on
-[Rec E — `harness exec`](recommendations/E-harness-cli.md).
-The [index](recommendations/README.md) states each claim in one line.
+[Rec E — `harness exec`](03-recommendations/E-harness-cli.md).
+The [index](03-recommendations/README.md) states each claim in one line.
 
-### [Audit](audit/README.md) — 6 files
+### [Steps](05-steps/README.md) — 21 pages, two tracks
 
-Not superseded background: it is the evidence layer. Every count in the design links back to it, and
-its four design holes (H1–H4) are the reason the sequence looks the way it does. Corrections are
-already applied to the design — read the audit for *how it was checked*, not for what to do.
+Every page carries **precondition · action · done when · back out by · size**, and "done when" is
+always a command that exits 0. Track A (A0–A5) is the behaviour change; track B (B0–B14) is
+structure. They share exactly one join.
 
-## The argument in six sentences
+### [Audit](audit/README.md) — 7 files
+
+Not superseded background: it is the evidence layer. Every count in the design links back to it.
+[§2](audit/02-design-holes.md)'s four design holes are why the steps look the way they do, and
+[§7](audit/07-second-review.md) is the second review — which found that two of §1's ✅ verifications
+were false negatives. Read the audit for *how it was checked*, not for what to do.
+
+## The argument in seven sentences
 
 1. `.claude/` and `.grok/` are one multi-runtime system, and the Rhai half has silently diverged
-   because the parity gate compares names, not behaviour ([F1](findings/01-multi-runtime.md),
-   [F2](findings/02-divergent-hand-ports.md)).
+   because the parity gate compares names, not behaviour ([F1](02-findings/01-multi-runtime.md),
+   [F2](02-findings/02-divergent-hand-ports.md)).
 2. The fix is to put nothing in the workflow layer but orchestration, author one spec, and generate
-   every dialect ([Rec A](recommendations/A-workflows-orchestrate.md)).
+   every dialect ([Rec A](03-recommendations/A-workflows-orchestrate.md)) — which means someone has to
+   write the emitters ([Rec J](03-recommendations/J-emitter-implementation.md)), and until rev 4 no
+   step did.
 3. Separately, 71 skills want to become 7 versioned packs
-   ([Rec B](recommendations/B-pack-repos.md)) — but they are not yet a DAG, and `core` calls out to
-   two packs above it ([F9](findings/09-not-a-dag.md)).
-4. No plugin variable can express a cross-pack reference, and 44 skills need one, so `core` must
-   install a `harness` shim before anything can be extracted
-   ([F10](findings/10-plugin-root-insufficient.md), [Rec E](recommendations/E-harness-cli.md)).
-5. The sequence therefore starts with a one-day pilot that changes no structure and closes a real
-   defect, then three prerequisite steps, then extraction
-   ([sequence](05-migration-sequence.md)).
-6. Every premise is settled; two specification details remain
+   ([Rec B](03-recommendations/B-pack-repos.md)) — but they are not yet a DAG, and `core` calls out to
+   two packs above it ([F9](02-findings/09-not-a-dag.md)).
+4. No plugin variable can express a cross-pack reference, and ~26 call sites need one, so `core` must
+   ship a `harness` shim before anything can be extracted
+   ([F10](02-findings/10-plugin-root-insufficient.md), [Rec E](03-recommendations/E-harness-cli.md)).
+5. That shim needs **two** resolution modes — working tree and installed pack set — or the weeks
+   between rewriting the call sites and extracting `core` leave the tree unusable
+   ([B0](05-steps/b0-harness-exec.md)).
+6. So the work splits: a spec track that delivers behaviour from day one, and a packaging track that
+   delivers nothing observable until it finishes ([steps](05-steps/README.md)).
+7. Every premise is settled bar two that need a citation
    ([decisions §5.2](04-decisions.md#52-open)).
 
 ---
 
 ## Provenance — where the old files went
 
-Nothing was dropped. The two originals map onto this package as follows.
+Nothing was dropped. Both originals are still on disk at `.claude/HARNESS-REFACTOR-PLAN.md` and
+`.claude/REVIEW-FINDINGS.md`, so this is checkable by diff rather than by trust.
 
 **`HARNESS-REFACTOR-PLAN.md`** (1,087 lines):
 
@@ -96,10 +118,10 @@ Nothing was dropped. The two originals map onto this package as follows.
 | §0 How to use | this page |
 | §1 Source locations | [00-sources.md](00-sources.md) |
 | §2 Current state + commands | [01-current-state.md](01-current-state.md) |
-| §3.1 – §3.11 Findings | [findings/01](findings/01-multi-runtime.md) … [findings/11](findings/11-executable-index.md) |
-| §4.1 – §4.9 Recommendations A–I | [recommendations/A](recommendations/A-workflows-orchestrate.md) … [I](recommendations/I-authoring-tooling.md) |
+| §3.1 – §3.11 Findings | [02-findings/01](02-findings/01-multi-runtime.md) … [02-findings/11](02-findings/11-executable-index.md) |
+| §4.1 – §4.9 Recommendations A–I | [03-recommendations/A](03-recommendations/A-workflows-orchestrate.md) … [I](03-recommendations/I-authoring-tooling.md) |
 | §5 Decision matrix | [04-decisions.md](04-decisions.md) |
-| §6 Migration sequence | [05-migration-sequence.md](05-migration-sequence.md) |
+| §6 Migration sequence | [05-steps/](05-steps/README.md) — 15 steps became 21, in two tracks; the [provenance table](05-steps/README.md#provenance--the-old-fifteen) maps each one |
 | §7.1 – §7.5 Schemas | [06-reference-schemas.md](06-reference-schemas.md) |
 | §8 Terminology + runtime topology | [07-terminology-and-runtimes.md](07-terminology-and-runtimes.md) |
 
@@ -115,5 +137,9 @@ Nothing was dropped. The two originals map onto this package as follows.
 | §5 Interview resolutions | [audit/05](audit/05-interview-resolutions.md) |
 | §6 Still open | [audit/06](audit/06-still-open.md) |
 
+**New in rev 4:** [audit/07 — the second review](audit/07-second-review.md),
+[03-recommendations/J — the emitters](03-recommendations/J-emitter-implementation.md),
+[08-native-mechanisms.md](08-native-mechanisms.md), and the [05-steps/](05-steps/README.md) tree.
+
 Section numbers from the old files are preserved as citations at the top of every page, so a
-reference to "plan §3.9" or "H2" still resolves.
+reference to "plan §3.9", "H2" or "SR-B3" still resolves.
