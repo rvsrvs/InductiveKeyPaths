@@ -4,7 +4,7 @@
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "issue-fix",
-    description: "Assess a single bug: close stale/not-applicable with rationale, or fix with tests + build verify + commit, then record the outcome. When NOT to use: invoke /issue-review directly when you only need to inspect, annotate, or label a bug without attempting a fix.",
+    description: "Assess a single bug: close stale/not-applicable with rationale, or fix with tests + build verify + commit, then record the outcome. When NOT to use: invoke /plan-lifecycle:issue-review directly when you only need to inspect, annotate, or label a bug without attempting a fix.",
     phases: [
         #{ title: "Read", detail: "load full bug record via issue-review.sh --id" },
         #{ title: "Assess", detail: "classify as close-stale, close-notapplicable, or fix" },
