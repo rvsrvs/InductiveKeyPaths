@@ -86,22 +86,29 @@ run_tests_issue_triage() {
 
 run_tests_issue_compliance() {
     IC="$REPO/.claude/workflows/issue-compliance-check.js"
-    
-    echo "== issue-compliance-check.js compliance sweep contracts (2026-08-10-actionable-bug-filing Phase 7) =="
-    
+    # The three compliance rules were evicted from both dialects into one bash decision site
+    # (HarnessRefactoring step A1, Rec A) — assert them where they now live.
+    ICE="$REPO/.claude/scripts/issue-compliance-eval.sh"
+
+    echo "== issue-compliance-check compliance sweep contracts (2026-08-10-actionable-bug-filing Phase 7) =="
+
     # judge: issue_triage_compliance_flags_missing_owner
-    # The compliance check must evaluate a bug body for a line matching /^Owner:/m.
-    # Logic lives in issue-compliance-check.js (called per-bug by the issue-triage skill).
-    if ! grep -qF "/^Owner:/m" "$IC"; then
-    	echo "FAIL: issue_triage_compliance_flags_missing_owner — issue-compliance-check.js does not check for /^Owner:/m — bugs lacking Owner: will not be flagged needs-actionability" >&2
+    # The compliance check must evaluate a bug body for a line starting with Owner:.
+    # Logic lives in issue-compliance-eval.sh, called by both the JS and the Rhai port.
+    if [[ ! -f "$ICE" ]]; then
+    	echo "FAIL: issue_triage_compliance_flags_missing_owner — $ICE is missing — neither dialect can evaluate compliance deterministically" >&2
     	exit 1
     fi
-    echo "ok: issue_triage_compliance_flags_missing_owner — /^Owner:/m check present"
-    
+    if ! grep -qF 'has_line "$BODY" "Owner:"' "$ICE"; then
+    	echo "FAIL: issue_triage_compliance_flags_missing_owner — issue-compliance-eval.sh does not check for an Owner: body line — bugs lacking Owner: will not be flagged needs-actionability" >&2
+    	exit 1
+    fi
+    echo "ok: issue_triage_compliance_flags_missing_owner — Owner: body-line check present in issue-compliance-eval.sh"
+
     # judge: issue_triage_compliance_flags_missing_horizon
-    # The compliance check must test that a bug carries at least one horizon:* label.
-    if ! grep -qF "horizon:" "$IC"; then
-    	echo "FAIL: issue_triage_compliance_flags_missing_horizon — issue-compliance-check.js does not check for horizon:* labels — bugs lacking horizon will not be flagged needs-actionability" >&2
+    # The compliance check must test that a bug carries at least one horizon:<value> label.
+    if ! grep -qF "horizon:" "$ICE"; then
+    	echo "FAIL: issue_triage_compliance_flags_missing_horizon — issue-compliance-eval.sh does not check for horizon:* labels — bugs lacking horizon will not be flagged needs-actionability" >&2
     	exit 1
     fi
     # Also assert needs-actionability label is written for non-compliant bugs.

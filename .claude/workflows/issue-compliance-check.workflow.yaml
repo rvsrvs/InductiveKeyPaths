@@ -1,0 +1,72 @@
+# issue-compliance-check.workflow.yaml
+#
+# The authored source of truth for the two hand-emitted dialects that sit beside it —
+# .claude/workflows/issue-compliance-check.js and .grok/workflows/issue-compliance-check.rhai.
+# Nothing consumes this file yet: it is the fixture A3's emitters are tested against
+# (HarnessRefactoring step A1 action 5, §7.5). Every expression below is inside the closed
+# grammar of Rec H, and every ${…}-bearing value is a quoted or block scalar.
+
+meta:
+  name: issue-compliance-check
+  description: "Check one open bug for actionability compliance (Owner: body line, Resolution: body line, horizon:* label). Writes needs-actionability if non-compliant, compliance-ok if compliant. Returns { bugId, action, reason }."
+  whenToUse: "Called per-bug by the issue-triage skill compliance sweep. Pass args.bugId (full or 7-char prefix)."
+  pack: plan-lifecycle
+
+args:
+  - name: bugId
+    type: string
+    required: true
+
+phases:
+  - title: Check
+    detail: evaluate compliance deterministically via issue-compliance-eval.sh, then write the appropriate label under store lock
+
+steps:
+  # Step 1 — the deterministic half. No model decides anything here; the script does.
+  - id: evaluate
+    phase: Check
+    kind: script
+    run: "scripts/issue-compliance-eval.sh ${args.bugId}"
+    capability: read
+    emits: json
+    # The script's contract: state ∈ already-flagged | already-ok | compliant | non-compliant | error.
+    on_null:
+      return:
+        bugId: "${args.bugId}"
+        action: error
+        reason: could not read bug data
+    branch:
+      - when: "evaluate.state == 'error'"
+        return:
+          bugId: "${args.bugId}"
+          action: error
+          reason: "${evaluate.reason}"
+      - when: "evaluate.state == 'already-flagged'"
+        return:
+          bugId: "${args.bugId}"
+          action: already-flagged
+          reason: "${evaluate.reason}"
+      - when: "evaluate.state == 'already-ok'"
+        return:
+          bugId: "${args.bugId}"
+          action: already-ok
+          reason: "${evaluate.reason}"
+
+  # Step 2 — the only part that needs an agent. Ids are identifiers — no hyphens (Rec H).
+  - id: write_label
+    phase: Check
+    kind: agent
+    capability: execute
+    label: "${evaluate.state == 'compliant' ? 'compliance-ok' : 'needs-actionability'}:${args.bugId}"
+    prompt: |-
+      Run this command and report the outcome:
+      /opt/homebrew/bin/bash -c 'source "$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh" && with_gitbug_lock git bug bug label new "${args.bugId}" ${evaluate.state == 'compliant' ? 'compliance-ok' : 'needs-actionability'}'
+
+      If it exits with code 0, return ok=true. If it fails, return ok=false. Do not retry.
+    emits: json
+
+return:
+  bugId: "${args.bugId}"
+  action: "${evaluate.state == 'compliant' ? 'compliant' : 'flagged'}"
+  reason: "${evaluate.reason}"
+  labelWritten: "${write_label.ok}"

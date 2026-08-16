@@ -1,22 +1,34 @@
 // Mirror of .claude/workflows/issue-compliance-check.js — Grok Rhai port.
-// Field evaluation + label write run in agents (no regex in Rhai).
+// Orchestration only: the compliance rules live in .claude/scripts/issue-compliance-eval.sh,
+// which both dialects call, so Rhai's lack of regex no longer forces the rule into prose.
 // Contract: .grok/workflows/README.md
 let meta = #{
     name: "issue-compliance-check",
     description: "Check one open bug for actionability compliance (Owner: body line, Resolution: body line, horizon:* label). Writes needs-actionability if non-compliant, compliance-ok if compliant. Returns { bugId, action, reason }.",
     phases: [
-        #{ title: "Check", detail: "read bug body + labels, evaluate three compliance fields, write appropriate label under store lock" },
+        #{ title: "Check", detail: "evaluate compliance deterministically via issue-compliance-eval.sh, then write the appropriate label under store lock" },
     ],
 };
 
-let result_schema = #{
+// The script's §7.5 contract. state ∈ already-flagged | already-ok | compliant | non-compliant | error.
+let eval_schema = #{
     "type": "object",
-    "required": ["action", "reason"],
+    "required": ["bugId", "state", "hasOwner", "hasResolution", "hasHorizon", "missing", "reason"],
     "properties": #{
-        "action": #{ "type": "string" },
+        "bugId": #{ "type": "string" },
+        "state": #{ "type": "string" },
+        "hasOwner": #{ "type": "boolean" },
+        "hasResolution": #{ "type": "boolean" },
+        "hasHorizon": #{ "type": "boolean" },
+        "missing": #{ "type": "string" },
         "reason": #{ "type": "string" },
-        "labelWritten": #{ "type": "boolean" },
     },
+};
+
+let label_schema = #{
+    "type": "object",
+    "required": ["ok"],
+    "properties": #{ "ok": #{ "type": "boolean" } },
 };
 
 let bug_id = if args == () { () } else { args.bugId };
@@ -26,40 +38,50 @@ if bug_id == () || bug_id == "" {
 
 phase("Check");
 
-let p = "";
-p += "Check actionability compliance for git-bug id " + bug_id + ".\n";
-p += "Use tools. Do not invent body or labels.\n\n";
-p += "1. Read body and labels:\n";
-p += "   git bug bug show --field body \"" + bug_id + "\" 2>/dev/null || echo \"\"\n";
-p += "   git bug bug show --field labels \"" + bug_id + "\" 2>/dev/null || echo \"\"\n\n";
-p += "2. If labels already include needs-actionability, return action=already-flagged,\n";
-p += "   reason='already carries needs-actionability'. Do not write labels.\n";
-p += "3. If labels already include compliance-ok, return action=already-ok,\n";
-p += "   reason='already carries compliance-ok'. Do not write labels.\n";
-p += "4. Compliant iff body has a line starting with Owner: AND a line starting with\n";
-p += "   Resolution: AND labels include a horizon:<value> token (value non-empty).\n";
-p += "5. If compliant, under store lock add label compliance-ok:\n";
-p += "   source \"$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh\"\n";
-p += "   with_gitbug_lock git bug bug label new \"" + bug_id + "\" compliance-ok\n";
-p += "   Return action=compliant, reason='Owner:true Resolution:true horizon:true',\n";
-p += "   labelWritten=true on exit 0.\n";
-p += "6. If non-compliant, add needs-actionability the same way.\n";
-p += "   Return action=flagged, reason='missing: <Owner, Resolution, and/or horizon>',\n";
-p += "   labelWritten=true on exit 0.\n";
-p += "If the bug cannot be read, return action=error, reason='could not read bug data'.";
+// Step 1 — the deterministic half. The agent is a shell, not a judge.
+let eval_cmd = "/opt/homebrew/bin/bash -c '\"$(git rev-parse --show-toplevel)/.claude/scripts/issue-compliance-eval.sh\" \"" + bug_id + "\"'";
+let eval_p = "Run exactly this command:\n" + eval_cmd + "\n\n";
+eval_p += "It prints one JSON object on stdout. Return that object unchanged. Do not decide ";
+eval_p += "compliance yourself, do not re-read the bug, and do not repair or reinterpret any field.";
 
-let r = agent(p, #{
-    label: "check:" + bug_id,
+let e = agent(eval_p, #{
+    label: "evaluate:" + bug_id,
     phase: "Check",
     capability_mode: "execute",
-    output_schema: result_schema,
+    output_schema: eval_schema,
 });
 
-if r == () || !r.success || r.output == () {
+if e == () || !e.success || e.output == () {
     complete(#{ bugId: bug_id, action: "error", reason: "could not read bug data" });
 }
 
-let action_s = if r.output.action != () { r.output.action } else { "error" };
-let reason_s = if r.output.reason != () { r.output.reason } else { "" };
-let written = r.output.labelWritten == true;
-complete(#{ bugId: bug_id, action: action_s, reason: reason_s, labelWritten: written });
+let state = e.output.state;
+let reason = if e.output.reason != () { e.output.reason } else { "" };
+
+if state == "error" {
+    complete(#{ bugId: bug_id, action: "error", reason: reason });
+}
+if state == "already-flagged" {
+    complete(#{ bugId: bug_id, action: "already-flagged", reason: reason });
+}
+if state == "already-ok" {
+    complete(#{ bugId: bug_id, action: "already-ok", reason: reason });
+}
+
+// Step 2 — the only part that needs an agent: one label write under the store lock.
+let label = if state == "compliant" { "compliance-ok" } else { "needs-actionability" };
+let lock = "source \"$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh\"";
+let write_cmd = "/opt/homebrew/bin/bash -c '" + lock + " && with_gitbug_lock git bug bug label new \"" + bug_id + "\" " + label + "'";
+let write_p = "Run this command and report the outcome:\n" + write_cmd + "\n\n";
+write_p += "If it exits with code 0, return ok=true. If it fails, return ok=false. Do not retry.";
+
+let w = agent(write_p, #{
+    label: label + ":" + bug_id,
+    phase: "Check",
+    capability_mode: "execute",
+    output_schema: label_schema,
+});
+
+let written = w != () && w.success && w.output != () && w.output.ok == true;
+let action = if state == "compliant" { "compliant" } else { "flagged" };
+complete(#{ bugId: bug_id, action: action, reason: reason, labelWritten: written });
