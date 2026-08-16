@@ -92,9 +92,6 @@ entries:
   - name: plan-tag-on-merge.sh
     kind: script
     whenToUse: the maintainer has told you a plan-final PR is merged and the bot must run its post-merge land step — assert actual==prospective version, push the annotated tag ref (with `plan:` trailer) on the master merge commit, and ensure the landing plan is in the git-bug store. Never merges or pushes master.
-  - name: retrofit-plan-names.sh
-    kind: script
-    whenToUse: a one-time cleanup — rename any historical plans/Plan<ID>.md file to its date-slug label (dry-run by default; --apply to git-mv). Tags are never touched; reach for this only when migrating legacy Dewey plan filenames.
   - name: triage-cache-read.sh
     kind: script
     whenToUse: you need to read a persisted triage priority for a kind:bug entry — JSONL-cache-first with fallback to git-bug priority:P* labels.

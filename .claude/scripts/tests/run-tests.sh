@@ -30,7 +30,6 @@ exec bats "$@" \
     "$TESTS_DIR/parse-test-log.bats" \
     "$TESTS_DIR/check-plan-structure.bats" \
     "$TESTS_DIR/plan-bug-verify.bats" \
-    "$TESTS_DIR/retrofit-plan-names.bats" \
     "$TESTS_DIR/plan-labels.bats" \
     "$TESTS_DIR/plan-bug.bats" \
     "$TESTS_DIR/plan-bug-cmd-import.bats" \

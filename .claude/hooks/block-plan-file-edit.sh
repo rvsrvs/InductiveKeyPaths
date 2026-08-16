@@ -14,7 +14,7 @@
 #   - plan-create's first-time file creation — a Write to a plans/*.md path that
 #     does not yet exist is the plan-create skill authoring a brand-new plan and
 #     is allowed (see the file-existence check below).
-#   - migration tooling (plan-cutover.sh, plan-migrate.sh, retrofit-plan-names.sh)
+#   - migration tooling (plan-cutover.sh, plan-migrate.sh)
 #     — these mutate plans/*.md via raw file I/O (sed, git mv, `>`) run through
 #     the Bash tool, never through Edit/Write/MultiEdit, so this Edit|Write|MultiEdit-
 #     scoped hook never sees them at all.
