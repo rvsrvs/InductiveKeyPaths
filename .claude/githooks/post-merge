@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# post-merge — warn when plans/INDEX.md has drifted from the git tags it projects.
+# Runs after every `git merge` and `git pull`. Non-fatal: it never blocks the merge.
+#
+# THIS IS A GIT HOOK, NOT A CLAUDE HOOK — a fourth artifact class. A plugin cannot install
+# one: `.git/hooks/` is neither version-controlled nor a plugin surface. So the pack owns
+# this file and `harness sync` materialises it into `<repo>/.githooks/`, which
+# `core.hooksPath` points git at. It belongs to plan-lifecycle (it is about `plans/`), and
+# it lives in the working tree until B10 extracts that pack.
+#
+# WHY THE LEFTHOOK TAIL. `core.hooksPath` REPLACES `.git/hooks` wholesale rather than adding
+# to it, so the moment it is set, a repo that installed hooks with lefthook loses every one
+# of them. Delegating here keeps both: this hook is the pack's, and lefthook still runs the
+# project's own `post-merge` commands. It is guarded on lefthook.yml being present, so a
+# project that does not use lefthook pays nothing.
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
+set -uo pipefail
+
+REPO="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+
+warn_on_plan_index_drift() {
+    [ -f "$REPO/plans/INDEX.md" ] || return 0
+    command -v harness >/dev/null 2>&1 || return 0
+    harness exec plan-index.sh check >/dev/null 2>&1 && return 0
+    printf '\n  ⚠  plans/INDEX.md may be out of sync with git tags.\n'
+    printf '     Preview:  harness exec plan-index.sh check\n'
+    printf '     Repair:   harness exec plan-index.sh repair\n\n'
+}
+
+delegate_to_lefthook() {
+    [ -f "$REPO/lefthook.yml" ] || return 0
+    command -v lefthook >/dev/null 2>&1 || return 0
+    LEFTHOOK_QUIET="${LEFTHOOK_QUIET:-meta,summary}" lefthook run post-merge "$@" || true
+}
+
+warn_on_plan_index_drift
+delegate_to_lefthook "$@"
+exit 0

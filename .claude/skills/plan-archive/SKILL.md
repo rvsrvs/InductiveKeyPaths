@@ -211,11 +211,19 @@ plan-archive-bundled script.
 
 ## Hook setup (one-time, per developer)
 
-To activate the post-merge and post-rebase drift warnings:
+To activate the `post-merge` and `post-rewrite` drift warnings:
 
 ```bash
-git config core.hooksPath .claude/hooks
-chmod +x .claude/hooks/post-merge .claude/hooks/post-rebase
+harness sync --apply
 ```
 
-This affects the local repo only. Each developer sets it once.
+`sync` copies this pack's `githooks/` sources into `<repo>/.githooks/` and points git at them
+by setting `core.hooksPath` — worktree-scoped in a linked worktree, since `.githooks/` is
+resolved per worktree. It leaves an existing `core.hooksPath` alone.
+
+Two corrections to what this section used to say. It named **`post-rebase`**, which is not a
+git hook — git has `pre-rebase` and `post-rewrite` — so the file it told you to install had
+never fired. And `core.hooksPath` **replaces** `.git/hooks` rather than adding to it, so
+setting it by hand disables everything lefthook installed there; the shipped hooks delegate to
+`lefthook run` for exactly that reason. `harness doctor --git-hooks` reports anything left
+stranded in `.git/hooks`.
