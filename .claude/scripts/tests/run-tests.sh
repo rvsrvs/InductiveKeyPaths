@@ -18,7 +18,7 @@ fi
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-script="$here/../scripts/consistency-greps.sh"
+script="$here/../consistency-greps.sh"
 
 pass=0
 failc=0
