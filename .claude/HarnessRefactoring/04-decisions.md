@@ -57,6 +57,7 @@ belief, so anything asserted without one belongs in [§5.2](#52-open) until it h
 | Spec runner location | **With the emitter, in `WorkflowSpec/`**; QuillCode links it as a local package; own repo left open | judgment | Revisit if the `swift-acp` boundary rule bites; no step depends on it ([Rec J](03-recommendations/J-emitter-implementation.md)) |
 | `inductive-keypath`, `law-verify` | Out of initial scope — stay in `.claude/` | judgment | Still need the [B2](05-steps/b2-relocatability.md) `harness exec` rewrite |
 | **Primitive set** | **Closed, AST-derived; `complete` does not exist** | count | [A0](05-steps/a0-freeze-grammar.md) is the half-day read-through that closes it |
+| **Expression grammar** | **Frozen — the closed production list in [Rec H](03-recommendations/H-spec-format-and-grammar.md#productions)** | judgment | 27 productions, 14 operators + field access, enumerated as a closed set; the [Excluded](03-recommendations/H-spec-format-and-grammar.md#excluded) table is the anti-accretion artifact. Adding an operator is an edit to Rec H + the schema + both printers ([A0](05-steps/a0-freeze-grammar.md)) |
 
 ## 5.2 Open
 
