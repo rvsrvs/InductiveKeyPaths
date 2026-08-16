@@ -24,8 +24,8 @@ Examples (Dewey — legacy form, still resolves):
 Parse the arguments by running:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/parse-args.sh" <args>
-# e.g. bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/parse-args.sh" 2026-08-08-session-stats-1
+bash "${CLAUDE_SKILL_DIR}/scripts/parse-args.sh" <args>
+# e.g. bash "${CLAUDE_SKILL_DIR}/scripts/parse-args.sh" 2026-08-08-session-stats-1
 # outputs: PLAN=2026-08-08-session-stats  PHASE=1
 ```
 
@@ -42,7 +42,7 @@ Before anything else, run the branch-discipline pre-flight gate. `--rebase` also
 worktree branch onto the latest `origin/master` so work never starts from a stale base:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+harness exec enforce-worktree-branch.sh --preflight --rebase
 ```
 
 If it exits non-zero, **HALT immediately and await instructions** — do not read, edit, build,
@@ -85,7 +85,7 @@ delineation contract, D6; `git bug ls`'s bleve index is stale/incomplete on git-
 0.10.1 and is never used for a listing):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug
+harness exec plan-bug-enumerate.sh --kind bug
 ```
 
 Include the open bug list in the pre-flight summary so any relevant deferred issues are visible before implementation begins. Do not fix out-of-scope bugs — note them only.
@@ -93,7 +93,7 @@ Include the open bug list in the pre-flight summary so any relevant deferred iss
 ### 2. Verify plan file is on this branch
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/phase-implement/scripts/check-plan-file.sh" "${PLAN}"
+bash "${CLAUDE_SKILL_DIR}/scripts/check-plan-file.sh" "${PLAN}"
 ```
 
 If it exits non-zero, stop immediately. The missing plan file means this session is on the wrong branch. Report the mismatch and tell the user to invoke `/phase-implement` from the session whose branch owns the plan file for `${PLAN}`. Do not proceed, create the file, or copy it from another branch.
@@ -195,8 +195,7 @@ After writing each Swift file:
    before the expensive code-review agent dispatch:
 
    ```bash
-   swift run --package-path "$(git rev-parse --show-toplevel)/.claude/skills/swift-project-rules/SwiftProjectRules" \
-     SwiftProjectRules <path/to/the/file.swift>
+   harness exec run-project-rules.sh <path/to/the/file.swift>
    ```
 
    Fix all violations immediately. A file with linter output must not proceed to code-review.
@@ -252,7 +251,7 @@ acknowledgement.
 Any out-of-scope findings from the code-review report must be filed as bugs before continuing. For each:
 
 ```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+harness exec issue-create.sh \
   --kind bug \
   --title "<SHORT TITLE>" \
   --body "Noticed during Plan $PLAN Phase $PHASE.\n\nFile: <file:line>\nIssue: <description>" \

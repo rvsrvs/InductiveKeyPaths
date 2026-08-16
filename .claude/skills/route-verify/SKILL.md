@@ -104,8 +104,7 @@ A route helper that fails any of these is a `workflow-review` **Should fix**.
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

@@ -11,7 +11,7 @@ Before anything else, run the branch-discipline gate with `--rebase` so the new 
 authored on a branch that is current with `origin/master`:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+harness exec enforce-worktree-branch.sh --preflight --rebase
 ```
 
 Non-zero → **HALT**. Do not parse args, interview, or create any file. A non-zero exit means
@@ -29,8 +29,7 @@ failure). Do not attempt to resolve it yourself.
 Parse args (mint date-slug, `FILE`, `RELEASE`):
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/plan-create/scripts/parse-args.sh" \
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/parse-args.sh" \
   "<plan title>" ["description"] [--release <kind>]
 ```
 
@@ -107,8 +106,7 @@ After committing, import the new plan into the live DAG so it is immediately
 available to `plan-implement` and `phase-ledger`:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-import.sh" import --file "plans/$FILE"
+harness exec plan-import.sh import --file "plans/$FILE"
 ```
 
 This import is idempotent per slug — a re-run is a no-op if the entry already

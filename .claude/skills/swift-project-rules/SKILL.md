@@ -100,7 +100,7 @@ Add a runner entry:
 Test against a synthetic violating file and a known-clean file:
 
 ```bash
-RULES="$(git rev-parse --show-toplevel)/.claude/skills/swift-project-rules/SwiftProjectRules"
+RULES="${CLAUDE_SKILL_DIR}/SwiftProjectRules"
 
 # Must exit nonzero (violation detected):
 swift run --package-path "$RULES" SwiftProjectRules /tmp/violating-snippet.swift
@@ -122,8 +122,8 @@ section.
 ### Step 1 — Run against the full source tree
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/run-project-rules.sh" \
-  $(git -C "$(git rev-parse --show-toplevel)" ls-files 'Sources/**/*.swift')
+harness exec run-project-rules.sh \
+  $(git -C "${CLAUDE_PROJECT_DIR}" ls-files 'Sources/**/*.swift')
 ```
 
 ### Step 2 — Check each rule for correctness

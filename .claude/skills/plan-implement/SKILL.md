@@ -23,7 +23,7 @@ Before parsing args or launching the workflow, run the branch-discipline gate. `
 also rebases the worktree branch onto the latest `origin/master`:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+harness exec enforce-worktree-branch.sh --preflight --rebase
 ```
 
 If it exits non-zero, **HALT immediately and await instructions** — do not parse args,
@@ -38,7 +38,7 @@ the gate reports N/A and passes.)
 Inspect the parsed values:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-implement/scripts/parse-args.sh" <args>
+bash "${CLAUDE_SKILL_DIR}/scripts/parse-args.sh" <args>
 ```
 
 Outputs (one shell-quoted variable per line): `PLAN`, `PLAN_FILE`,
@@ -56,7 +56,7 @@ bug view, never a plan view — the delineation contract, D6; `git bug ls`'s ble
 index is stale/incomplete on git-bug 0.10.1, so it is never used for a listing):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" --kind bug
+harness exec plan-bug-enumerate.sh --kind bug
 ```
 
 Report any open bugs to the user as context. Open bugs do not block plan-implement — they are informational orientation for what is known-but-deferred as this plan begins.
@@ -66,8 +66,7 @@ Report any open bugs to the user as context. Open bugs do not block plan-impleme
 Load the variables:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-eval "$(bash "$REPO/.claude/skills/plan-implement/scripts/parse-args.sh" <args>)"
+eval "$(bash "${CLAUDE_SKILL_DIR}/scripts/parse-args.sh" <args>)"
 ```
 
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
@@ -143,8 +142,7 @@ invocation, stop-message template, and bug-enumerate note are in `references/lan
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

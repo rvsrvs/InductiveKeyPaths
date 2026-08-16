@@ -89,8 +89,8 @@ MACRO_FILES=$(bash .claude/skills/phase-review/scripts/find-macro-impl-files.sh)
 ```
 
 If `$MACRO_FILES` is empty, skip. Otherwise spawn a single Agent using the brief at
-`.claude/skills/phase-review/references/macro-review-brief.md`, substituting `$REPO`
-(`git rev-parse --show-toplevel`) and `$MACRO_FILES` for their placeholder values.
+`${CLAUDE_SKILL_DIR}/references/macro-review-brief.md`, substituting `$REPO`
+(`${CLAUDE_PROJECT_DIR}`) and `$MACRO_FILES` for their placeholder values.
 
 Append every finding the Agent returns into the main `findings` array.
 
@@ -137,8 +137,7 @@ The check list is a living catalogue. New checks receive the next sequential num
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

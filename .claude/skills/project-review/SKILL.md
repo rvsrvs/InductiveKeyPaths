@@ -233,10 +233,8 @@ first; if the target is missing, **skip silently** (or note it) rather than erro
   exists in the current repo. Guard before running:
 
 ```bash
-root="$(git rev-parse --show-toplevel 2>/dev/null)" || root=""
-rules="$root/.claude/skills/swift-project-rules/SwiftProjectRules"
-if [[ -n "$root" && -d "$rules" ]]; then
-  swift run --package-path "$rules" SwiftProjectRules <path/to/source/file.swift>
+if harness exec --path run-project-rules.sh >/dev/null 2>&1; then
+  harness exec run-project-rules.sh <path/to/source/file.swift>
 else
   echo "swift-project-rules not present in this repo — skipping AST lint."
 fi

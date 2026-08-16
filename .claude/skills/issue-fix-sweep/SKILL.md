@@ -53,14 +53,12 @@ No position index. No state file. Resume by re-invoking the skill — closed bug
 Run both Bash commands:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-
 # 1. Total open bugs (all, including untagged)
-TOTAL=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-bug-enumerate.sh" --kind bug \
+TOTAL=$(harness exec plan-bug-enumerate.sh --kind bug \
   | wc -l | tr -d ' ')
 
 # 2. Tagged bugs sorted P0→P3 (one line per bug: id<TAB>priority)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-bug-enumerate.sh" --kind bug \
+harness exec plan-bug-enumerate.sh --kind bug \
   | awk -F'\t' 'match($3, /priority:(P[0-3])/) { print $1 "\t" substr($3, RSTART+9, 2) }' \
   | sort -t$'\t' -k2,2
 ```

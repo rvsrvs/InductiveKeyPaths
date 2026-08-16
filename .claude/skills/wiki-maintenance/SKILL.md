@@ -10,8 +10,7 @@ Invoke as `/wiki-maintenance`. Operates only on this wiki repo (no Swift tooling
 **Path discipline:** resolve the vault root via `wiki-root.sh` (works from any slot worktree):
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)   # worktree root — for .claude/ paths only
-source "$REPO/.claude/scripts/lib/wiki-root.sh"
+source "$(harness exec --path lib/wiki-root.sh)"
 # $WIKI_ROOT — vault path (.worktrees/wiki), correct from any context
 # $MAIN_ROOT — main repo root
 ```

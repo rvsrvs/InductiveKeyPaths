@@ -14,8 +14,7 @@ exactly the format (and sub-format) it needs. Consult the map below to find your
 Before applying conditional rules, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/coding-standards/scripts/detect-project-capabilities.sh"
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/detect-project-capabilities.sh"
 # EMBEDDED=true|false
 # MACROS=true|false
 ```

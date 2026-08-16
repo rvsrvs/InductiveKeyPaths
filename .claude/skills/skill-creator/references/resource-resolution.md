@@ -87,12 +87,28 @@ source "${REPO}/.claude/skills/<name>/scripts/util.sh"
 **Artifact kind:** A skill or script that depends on a _different_ skill in the same `.claude/`
 installation.
 
-**Correct mechanism:** Navigate from `${CLAUDE_SKILL_DIR}` (skill markdown) or
-`${SCRIPT_DIR}/..` (script) up one level, then descend into the sibling:
+**Correct mechanism — skill markdown:** `harness exec <script>`. It resolves the script to the
+pack that owns it through four arms ($HARNESS_DEV_ROOT, the enclosing worktree, the installed
+pack set, then a failure naming the owning pack), so the same call site works in the working
+tree, in a `@skills-dir` pack, and in the plugin cache:
 
 ```text
-${CLAUDE_SKILL_DIR}/../<other-skill>/scripts/foo.sh
+harness exec foo.sh <args>
 ```
+
+Do **not** use `${CLAUDE_PLUGIN_ROOT}` for this. It expands to the _calling_ pack's cache
+directory and is unset until the pack is installed as a plugin; the only artifact that may use
+it is `hooks/hooks.json`, which exists only once a pack is a plugin.
+
+A library that is _sourced_ rather than run takes the path-only form:
+
+```bash
+source "$(harness exec --path lib/wiki-root.sh)"
+```
+
+**Correct mechanism — bundled script:** navigate from `${SCRIPT_DIR}/..` up one level, then
+descend into the sibling (`${CLAUDE_SKILL_DIR}` is a markdown-only substitution and must never
+appear inside a `.sh`):
 
 ```bash
 SIBLING_DIR="$(cd "${SCRIPT_DIR}/../../<other-skill>/scripts" && pwd)"
@@ -116,26 +132,20 @@ $(git rev-parse --show-toplevel)/.claude/skills/<other-skill>/scripts/foo.sh
 **Artifact kind:** A skill or workflow that calls a script from `.claude/scripts/` (the shared
 scripts directory), not from its own bundled `scripts/`.
 
-**Correct mechanism:** Portable callers must locate shared scripts portably. Two options:
-
-**Option A — caller-scoped env var (recommended):**
+**Correct mechanism:** `harness exec <script>` — the same command as Bucket 3, for the same
+reason. It is the one form that resolves a script the caller does not own, whether the callee is
+still in `.claude/scripts/` in the working tree or has been extracted into an installed pack:
 
 ```bash
-CLAUDE_SCRIPTS="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts"
-"${CLAUDE_SCRIPTS}/detect-agent-harness.sh"
+harness exec detect-agent-harness.sh
 ```
 
-**Option B — absolute `scriptPath` in workflow `args`:**
+A **workflow** does not run `harness exec` itself: it receives an absolute `scriptPath` in
+`args` from the invoking skill, which resolves it (see the Workflow `args` Variant below).
 
-```json
-{ "scriptPath": "${CLAUDE_SKILL_DIR}/../scripts/detect-agent-harness.sh" }
-```
-
-The key `CLAUDE_CONFIG_DIR` is the standard env var pointing to the active Claude Code config
-root (defaults to `$HOME/.claude`). Skills that call shared infrastructure are therefore
-`project-bound` unless they use one of the two patterns above and the shared script itself
-declares `# portability: any` (Bucket 4 rule: the portability of a chain is the minimum of all
-its links).
+Bucket 4 rule: the portability of a chain is the minimum of all its links — a caller reaching
+`.claude/scripts/foo.sh` through `harness exec` is portable only if `foo.sh` itself declares
+`# portability: any`.
 
 **Anti-pattern:**
 
@@ -145,30 +155,37 @@ REPO=$(git rev-parse --show-toplevel)
 ```
 
 **Degrade-if-absent pattern:** Portable callers that optionally use shared infrastructure must
-guard against absence so the skill works even when the shared script is not installed:
+guard against absence so the skill works even when the owning pack is not installed:
 
 ```bash
-HARNESS_SCRIPT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/detect-agent-harness.sh"
-if [[ -f "${HARNESS_SCRIPT}" ]]; then
-  "${HARNESS_SCRIPT}"
+if harness exec --path detect-agent-harness.sh >/dev/null 2>&1; then
+  harness exec detect-agent-harness.sh
 fi
 ```
+
+Without the guard, `harness exec` still fails loudly and names the pack that owns the script and
+the install command for it — which is the right default when the call is not optional.
 
 ### Bucket 5 — Subject Repository
 
 **Artifact kind:** A skill that operates on the _user's project_ (the repo the agent is helping
 with). Examples: `git-commit`, `gh-pr-create`, `phase-implement`, `issue-fix`.
 
-**Correct mechanism:** `${CLAUDE_PROJECT_DIR}` or `git rev-parse --show-toplevel`.
+**Correct mechanism:** `${CLAUDE_PROJECT_DIR}` in skill markdown; `git rev-parse --show-toplevel`
+inside a `.sh`, where no substitution happens.
+
+```text
+git -C "${CLAUDE_PROJECT_DIR}" status
+```
 
 ```bash
 PROJECT_ROOT=$(git rev-parse --show-toplevel)
 git -C "${PROJECT_ROOT}" status
 ```
 
-```text
-${CLAUDE_PROJECT_DIR}/.claude/scripts/plan-bug-enumerate.sh
-```
+Bucket 5 covers the _files_ of the user's project — `Sources/`, `plans/`, `.build/`. It does
+**not** cover `.claude/` artifacts: a script under `.claude/scripts/` is Bucket 4 and is reached
+with `harness exec plan-bug-enumerate.sh`, never as `${CLAUDE_PROJECT_DIR}/.claude/scripts/…`.
 
 **This bucket is never flagged by the portability classifier.** Resolution that navigates to the
 user's project root is correct by design — these skills are inherently project-bound and do not

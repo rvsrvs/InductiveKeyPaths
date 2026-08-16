@@ -41,7 +41,7 @@ If this fails, stop: "GitHub CLI is not authenticated. Run `gh auth login` and t
 Then assert the active identity is the non-admin bot (it must not be able to reach `master`):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
+harness exec assert-bot-identity.sh
 ```
 
 `assert-bot-identity.sh` still HALTs if the bot cannot be activated or is admin. **Auth and
@@ -81,7 +81,7 @@ Run this **only when told the merge is done** — the bot does not poll GitHub a
 baked into the squash, pushes **only** the annotated tag ref, and ignites the store:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-tag-on-merge.sh" \
+harness exec plan-tag-on-merge.sh \
     --plan <PLAN_LABEL> --prospective <X.Y.Z>
 ```
 
@@ -130,7 +130,7 @@ Reconcile path instead.
 Otherwise, after the tag is confirmed on origin, immediately run:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/post-merge-sync.sh"
+harness exec post-merge-sync.sh
 ```
 
 (`post-merge-sync.sh` is owned by the `gh-pr-create` skill. If the path is not found, `gh-pr-create` is not installed — stop and report before proceeding.)

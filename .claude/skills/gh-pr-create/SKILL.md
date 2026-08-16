@@ -16,7 +16,7 @@ If this fails, stop and report: "GitHub CLI is not authenticated. Run `gh auth l
 **PRs must be owned by the non-admin bot** (`rvsrvs-reduced`). Assert the active identity:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/assert-bot-identity.sh"
+harness exec assert-bot-identity.sh
 ```
 
 Non-zero → **HALT**. Do not create a PR under the maintainer or any admin identity. If the
@@ -32,7 +32,7 @@ base branch, computes rebase-freshness, checks for an **open** PR on this head, 
 commit material to draft from:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/pr-preflight.sh"
+bash "${CLAUDE_SKILL_DIR}/scripts/pr-preflight.sh"
 ```
 
 Read the `KEY=value` verdict block and act on its gates before continuing:
@@ -47,7 +47,7 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
   any newer commits on top), rebases onto `origin/master`, and pushes:
 
   ```bash
-  bash "$(git rev-parse --show-toplevel)/.claude/skills/gh-pr-create/scripts/post-merge-sync.sh"
+  bash "${CLAUDE_SKILL_DIR}/scripts/post-merge-sync.sh"
   ```
 
   Non-zero exit with "PR head not in branch history" → `post-merge-sync.sh` cannot identify

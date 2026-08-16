@@ -75,7 +75,7 @@ Always run the cycle pass on the reviewed set (D5 — review-only unless the liv
 graph is clean enough to promote to `git-commit`):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-doc-links.sh" --cycles [<file.md> ...]
+harness exec check-doc-links.sh --cycles [<file.md> ...]
 ```
 
 A `CYCLE:` line is **Must fix** for the reviewed files.
@@ -83,7 +83,7 @@ A `CYCLE:` line is **Must fix** for the reviewed files.
 Then run the section/file size gate (review-only; not a `git-commit` gate):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-md-structure.sh" [<file.md> ...]
+harness exec check-md-structure.sh [<file.md> ...]
 ```
 
 A `SECTION:` or `FILE:` line is **Must fix** for the reviewed files (defaults 200 / 800,

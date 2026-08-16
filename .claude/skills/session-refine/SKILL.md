@@ -39,7 +39,7 @@ the recurrence loop that currently requires manual escalation.
 ## Pre-flight — verify the worktree branch
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+harness exec enforce-worktree-branch.sh --preflight --rebase
 ```
 
 If it exits non-zero, **HALT immediately and await instructions** — do not proceed.
@@ -51,7 +51,6 @@ If it exits non-zero, **HALT immediately and await instructions** — do not pro
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
 # --print returns the bare 'claude' or 'grok' token (not 'HARNESS=…').
 HARNESS=$(harness exec detect-agent-harness --print) \
   || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
@@ -136,8 +135,7 @@ Report which agent failed (`status.failedAgent`: `gather` or `synthesis`). Both 
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

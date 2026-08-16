@@ -15,7 +15,7 @@ Capture the current state before touching anything:
 
 ```bash
 git rev-parse --abbrev-ref HEAD          # current branch name
-git rev-parse --show-toplevel            # package root
+echo "${CLAUDE_PROJECT_DIR}"             # package root
 git log --oneline origin/HEAD..HEAD      # commits not yet on remote
 ```
 
@@ -106,7 +106,7 @@ Step 6 would conflict on those stale commits. Detect this state and push directl
 (run in default push mode — do not pass `--detect-only`):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/post-squash-push.sh"
+harness exec post-squash-push.sh
 ```
 
 If the script exits non-zero (e.g. force-with-lease rejected), **stop and report the error**.
@@ -153,7 +153,7 @@ The CLI-runnable subset — examples, `swiftformat`, `swiftlint` — is the same
 `git-commit` runs; both invoke the shared script:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/cli-preflight.sh"
+harness exec cli-preflight.sh
 ```
 
 A non-zero exit is a hard stop (an example crashed or swiftlint reported a violation). The

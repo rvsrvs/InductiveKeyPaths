@@ -43,7 +43,7 @@ projection before advancing — fail-fast on the first wedge, resumable on re-ru
 `round-trip` report as the store-wide acceptance gate:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-cutover.sh" migrate
+harness exec plan-cutover.sh migrate
 ```
 
 Exit 0 (every plan imported, verified, and `round-trip` clean) → the gate is passed; the tooling
@@ -88,7 +88,7 @@ The caller supplies:
 ## Step 1 — Confirm working directory
 
 ```bash
-git rev-parse --show-toplevel   # confirm repo root
+echo "${CLAUDE_PROJECT_DIR}"    # confirm repo root
 git rev-parse --abbrev-ref HEAD # note the current branch — you stay on it
 ```
 
@@ -99,7 +99,7 @@ Run repairs on the current worktree branch; do not switch to `master`.
 ## Step 2 — Ensure plans/INDEX.md exists
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-archive/scripts/plan-index.sh" init
+bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" init
 ```
 
 `scripts/plan-index.sh` delegates audit-log entries to `scripts/plan-log.sh`; callers do not invoke `plan-log.sh` directly.
@@ -109,8 +109,7 @@ bash "$(git rev-parse --show-toplevel)/.claude/skills/plan-archive/scripts/plan-
 ## Step 3 — Mark the plan complete
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
+bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" \
     complete <plan-id> <tag-url>
 ```
 
@@ -120,7 +119,7 @@ release kind and leaves the version pending (`complete` fills it from the tag UR
 back-compat literal-version form is retained for manual rows:
 
 ```bash
-bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
+bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" \
     add <plan-id> "<Plan Title>" --release <major|minor|patch>
 # or, back-compat: add <plan-id> "<Plan Title>" <version>
 ```
@@ -168,13 +167,11 @@ If `plans/INDEX.md` falls out of sync with git tags (e.g. after a rebase or a mi
 `plan-archive` run), use the repair command:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-
 # Preview what would change
-bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" check
+bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" check
 
 # Apply fixes
-bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" repair
+bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" repair
 ```
 
 Then commit with `/git-commit plans/INDEX.md` and a title of
@@ -186,13 +183,12 @@ If two branches both touched `plans/INDEX.md` (transition period or accidental d
 edit), union the rows without a whole-file regen:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
 # Two sides as files:
-bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" \
+bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" \
     merge-resolve --ours /path/ours/INDEX.md --theirs /path/theirs/INDEX.md \
-    --out "$REPO/plans/INDEX.md"
+    --out "${CLAUDE_PROJECT_DIR}/plans/INDEX.md"
 # Or a conflicted working-tree INDEX.md (conflict markers stripped, both sides kept):
-bash "$REPO/.claude/skills/plan-archive/scripts/plan-index.sh" merge-resolve
+bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" merge-resolve
 ```
 
 Same-slug rows prefer **complete + semver** over pending; residual sort uses the usual

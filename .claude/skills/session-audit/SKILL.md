@@ -34,14 +34,13 @@ Execution runs in the `session-audit` workflow: six gather agents run concurrent
 To list available sessions (newest-first with UUID prefix, timestamp, and title):
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-context-growth.sh" --list
+harness exec session-context-growth.sh --list
 ```
 
 ## Pre-flight — verify the worktree branch
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+harness exec enforce-worktree-branch.sh --preflight --rebase
 ```
 
 If it exits non-zero, **HALT immediately and await instructions** — do not proceed.
@@ -53,7 +52,6 @@ Parse the `--since` and `--transcript` flags from the user's invocation (accept 
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
 HARNESS=$(harness exec detect-agent-harness --print) \
   || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
@@ -103,7 +101,7 @@ out-of-scope issue, or non-obvious lesson surfaced without a corresponding `/iss
 or `/learning-capture`. File them now if so, using the required actionability fields:
 
 ```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+harness exec issue-create.sh \
   --kind bug \
   --title "<SHORT TITLE>" \
   --body "<what was noticed, where, why deferred>" \

@@ -71,7 +71,7 @@ optional bool, default false) from the user's request. Detect harness and invoke
 - **Resolve directories through `args`, not `git rev-parse` inside the workflow.** For a skill's
   own resources pass `args.skillDir` (the invoking skill supplies `${CLAUDE_SKILL_DIR}`); for
   project files pass `args.projectDir` (`${CLAUDE_PROJECT_DIR}`). An in-workflow
-  `$(git rev-parse --show-toplevel)/.claude/skills…` reconstruction is the portability
+  `.claude/skills…` path reconstructed from the git toplevel is the portability
   anti-pattern `workflow-review` flags **Must-fix** — see `coding-standards` →
   `references/workflow/01-WorkflowRouteDiscipline.md` §17.8 and the Workflow `args` Variant in
   `skill-creator/references/resource-resolution.md`.

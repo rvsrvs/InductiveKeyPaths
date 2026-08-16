@@ -30,8 +30,7 @@ greppable as an L3 fallback and re-promotable on the next query hit.
 Resolve the vault root via `wiki-root.sh` before invoking any script (works from any slot worktree):
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)   # worktree root — for .claude/ paths only
-source "$REPO/.claude/scripts/lib/wiki-root.sh"
+source "$(harness exec --path lib/wiki-root.sh)"
 # $WIKI_ROOT — vault path (.worktrees/wiki), correct from any context
 ```
 
@@ -51,9 +50,8 @@ Run against the vault root (pass `$WIKI_ROOT` as the argument, or `cd` into it f
 ### lint
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-source "$REPO/.claude/scripts/lib/wiki-root.sh"
-/opt/homebrew/bin/bash "$REPO/.claude/skills/wiki-lint/scripts/lint-scan.sh" "$WIKI_ROOT"
+source "$(harness exec --path lib/wiki-root.sh)"
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/lint-scan.sh" "$WIKI_ROOT"
 ```
 
 Each finding is `SEVERITY\tCHECK\tPAGE\tdetail` (`critical` / `warning` / `info`).
@@ -85,9 +83,8 @@ Never fix by deleting a page. After fixes, hand publishing to
 ### prune
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-source "$REPO/.claude/scripts/lib/wiki-root.sh"
-/opt/homebrew/bin/bash "$REPO/.claude/skills/wiki-lint/scripts/prune-lru.sh" [--months N] "$WIKI_ROOT"
+source "$(harness exec --path lib/wiki-root.sh)"
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/prune-lru.sh" [--months N] "$WIKI_ROOT"
 ```
 
 The script parses `Reference/Access-Log` (format in
@@ -110,9 +107,8 @@ Then commit the structural change (hub index + page frontmatter).
 ### status
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-source "$REPO/.claude/scripts/lib/wiki-root.sh"
-/opt/homebrew/bin/bash "$REPO/.claude/skills/wiki-lint/scripts/status-metrics.sh" "$WIKI_ROOT"
+source "$(harness exec --path lib/wiki-root.sh)"
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/status-metrics.sh" "$WIKI_ROOT"
 ```
 
 Emits `METRIC\tkey\tvalue` lines: total pages, per-namespace and per-type

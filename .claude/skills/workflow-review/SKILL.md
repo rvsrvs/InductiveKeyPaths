@@ -19,7 +19,7 @@ accepts them as-authored. First resolve the argument to a path — a bare name l
 Arguments):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/js-syntax-gate.sh" <resolved-workflow-path>
+harness exec js-syntax-gate.sh <resolved-workflow-path>
 ```
 
 If it exits non-zero, **HALT and report the parse failure** — do not dispatch the review
@@ -31,7 +31,7 @@ required dependency (see CLAUDE.md first-time setup).
 Before dispatching the review, run the meta shape validator on the target workflow:
 
 ```bash
-/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/validate-workflow-meta.sh" \
+harness exec validate-workflow-meta.sh \
   <resolved-workflow-path>
 ```
 
@@ -44,7 +44,7 @@ Use the Agent tool with this prompt:
 > You are an independent workflow reviewer. Assume nothing about the script's quality
 > until you have read it.
 >
-> Run `git rev-parse --show-toplevel` to establish `ROOT`. Use absolute paths for all
+> Take `ROOT` from `${CLAUDE_PROJECT_DIR}`. Use absolute paths for all
 > reads below, prefixing each with `ROOT`.
 >
 > **Step 1 — Load references**
@@ -114,7 +114,7 @@ Use the Agent tool with this prompt:
 > |---|---|
 > | Forbidden APIs | No `Date.now()`, `Math.random()`, argless `new Date()`; no filesystem/Node APIs; no TypeScript syntax. Any occurrence is a **Must fix**. |
 > | Isolation cost | `isolation: 'worktree'` appears only where agents mutate files in parallel. Needless isolation is a **Should fix**. |
-> | In-workflow `git rev-parse --show-toplevel` followed by `/.claude/skills` or `.claude/scripts` | Own-resource toplevel reconstruction — **Must fix**: replace with `args.skillDir` / `args.projectDir` passed by the invoking skill (see `coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` §17.8 and `skill-creator/references/resource-resolution.md` Workflow `args` Variant). |
+> | In-workflow git-toplevel lookup followed by `/.claude/skills` or `.claude/scripts` | Own-resource toplevel reconstruction — **Must fix**: replace with `args.skillDir` / `args.projectDir` passed by the invoking skill (see `coding-standards/references/workflow/01-WorkflowRouteDiscipline.md` §17.8 and `skill-creator/references/resource-resolution.md` Workflow `args` Variant). |
 > | `args.skillDir` / `args.projectDir` present in the workflow body | Verify the invoking skill passes `${CLAUDE_SKILL_DIR}` / `${CLAUDE_PROJECT_DIR}` in its `args` block. If the workflow uses these fields but no invoker passes them, flag as **Should fix**. |
 > | `git rev-parse` without `/.claude/skills` or `/.claude/scripts` suffix | Subject-repo resolution — not flagged (Bucket 5 by design). |
 >
@@ -137,7 +137,7 @@ Use the Agent tool with this prompt:
 > Run:
 >
 > ```bash
-> bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-workflow-parity.sh"
+> harness exec check-workflow-parity.sh
 > ```
 >
 > A divergence is a **Must fix**. Skip this command and mark Step 8 as N/A if the caller
@@ -180,8 +180,7 @@ forbidden APIs + portability (6) → altitude (7) → Rhai mirror (8) → verdic
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

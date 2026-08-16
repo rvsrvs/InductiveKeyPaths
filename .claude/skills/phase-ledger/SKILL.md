@@ -37,10 +37,9 @@ Resolve the plan-bug and read the ready/blocked partition. Any phase already
 `complete` is in git; resume at the first not-complete phase in dependency order:
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
-eval "$(bash "$REPO/.claude/scripts/plan-resolve.sh" "<plan-id>")"   # SOURCE, PLAN_BUG_ID
+eval "$(harness exec plan-resolve.sh "<plan-id>")"   # SOURCE, PLAN_BUG_ID
 if [[ "$SOURCE" == "gitbug" ]]; then
-  bash "$REPO/.claude/scripts/plan-project.sh" ready "$PLAN_BUG_ID"  # READY / BLOCKED
+  harness exec plan-project.sh ready "$PLAN_BUG_ID"  # READY / BLOCKED
 else
   echo "(no plan-bug — file fallback; read plans/$PLAN_FILE checklist markers)"
 fi
@@ -58,7 +57,7 @@ op — conflict-free with a concurrent flip on a different phase, D4) AND regene
 cannot land out of order or leave the file stale after a failed write (bug cdc688b item 6):
 
 ```bash
-bash "$REPO/.claude/scripts/plan-sync-and-project.sh" phase-status \
+harness exec plan-sync-and-project.sh phase-status \
   --plan "$PLAN_BUG_ID" --node "<phase-slug>" --state complete
 ```
 

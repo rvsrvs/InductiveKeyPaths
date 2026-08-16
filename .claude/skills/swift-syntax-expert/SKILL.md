@@ -39,7 +39,7 @@ Before writing visitor code, verify the actual API:
 
 ```bash
 # Inspect the checked-out SwiftSyntax source shipped with the current toolchain:
-find "$(git rev-parse --show-toplevel)/.build/checkouts/swift-syntax" -name "*.swift" \
+find "${CLAUDE_PROJECT_DIR}/.build/checkouts/swift-syntax" -name "*.swift" \
   -path "*/SwiftSyntax/*" | head -20
 ```
 

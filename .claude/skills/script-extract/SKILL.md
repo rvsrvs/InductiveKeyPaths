@@ -61,9 +61,10 @@ prose.
    semantics the prose had. A script wrapping a consent/judgment gate is report-only (emits a
    verdict; the skill acts on it). **Resolve paths by role (portability, Bucket 2):** locate the
    script's *own* peer scripts/resources with `BASH_SOURCE`
-   (`SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"`), **never** by rebuilding
-   `$(git rev-parse --show-toplevel)/.claude/skills…`. Use `git rev-parse --show-toplevel` **only**
-   when the repo itself is the script's *subject* (Bucket 5). `${CLAUDE_SKILL_DIR}` is a
+   (`SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"`), **never** by reconstructing
+   a `.claude/skills…` path from the git toplevel. Reach *another* pack's script through
+   `harness exec <script>`; reach the repo as the script's *subject* through
+   `${CLAUDE_PROJECT_DIR}` (Bucket 5). `${CLAUDE_SKILL_DIR}` is a
    markdown-only substitution — never write it inside a `.sh`. See `coding-standards` →
    `references/bash/01-ScriptDevelopment.md` (Bucket 2) and `skill-creator/references/resource-resolution.md`.
 4. **Trim the skill body** to a single invocation of the script plus a one-line description of

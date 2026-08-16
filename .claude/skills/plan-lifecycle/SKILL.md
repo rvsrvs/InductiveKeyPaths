@@ -31,8 +31,7 @@ Example:
 0. Classify the plan state.
 
    ```bash
-   REPO=$(git rev-parse --show-toplevel)
-   STATE=$(bash "$REPO/.claude/skills/plan-lifecycle/scripts/detect-plan-state.sh" "<PLAN_NUMBER>")
+   STATE=$(bash "${CLAUDE_SKILL_DIR}/scripts/detect-plan-state.sh" "<PLAN_NUMBER>")
    ```
 
 1. Route based on state.

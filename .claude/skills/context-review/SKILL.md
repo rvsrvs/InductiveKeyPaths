@@ -19,7 +19,7 @@ Every token in CLAUDE.md, every skill description, and every memory entry loads 
 ## Step 1 — Establish the project root
 
 ```bash
-git rev-parse --show-toplevel
+echo "${CLAUDE_PROJECT_DIR}"
 ```
 
 Use this result as `<root>` for all agent prompts. Never derive `.claude/` paths from the main repo path when running in a worktree.
@@ -101,8 +101,7 @@ Rank by estimated token saving and answer: *"if forced to cut 80% of standing co
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

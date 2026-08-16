@@ -48,10 +48,14 @@ RESOLVED_ARM=""
 
 usage() {
     cat <<'USAGE'
-usage: harness exec [--which] <script> [args…]
+usage: harness exec [--which|--path] <script> [args…]
 
-  <script>    a script name, with or without the .sh suffix
+  <script>    a script name, with or without the .sh suffix; may carry a
+              subdirectory (e.g. lib/wiki-root.sh) for a library that is
+              sourced rather than run
   --which     print the resolved path and the arm that produced it, and do not run it
+  --path      print the resolved path alone, and do not run it — the form a
+              caller substitutes into `source "$(harness exec --path lib/x.sh)"`
 USAGE
 }
 
@@ -156,13 +160,27 @@ fail_unresolved() {
     return 1
 }
 
+# Hand off to the resolved script. Not every checked-in script carries the execute bit
+# (a pack ships files, not modes), so fall back to the bash 5 this process is already
+# running under rather than failing with "Permission denied" on a runnable script.
+run_resolved() {
+    if [ -x "$RESOLVED" ]; then
+        exec "$RESOLVED" "$@"
+    fi
+    exec "${BASH:-/usr/bin/env bash}" "$RESOLVED" "$@"
+}
+
 main() {
-    local which=0 name
+    local which=0 path_only=0 name
 
     while [ $# -gt 0 ]; do
         case "$1" in
             --which)
                 which=1
+                shift
+                ;;
+            --path)
+                path_only=1
                 shift
                 ;;
             --help | -h)
@@ -186,18 +204,16 @@ main() {
 
     resolve "$name" || fail_unresolved "$name" || return 1
 
-    if [ "$which" -eq 1 ]; then
+    [ "$which" -eq 1 ] && {
         echo "$RESOLVED  (arm $RESOLVED_ARM)"
         return 0
-    fi
+    }
+    [ "$path_only" -eq 1 ] && {
+        echo "$RESOLVED"
+        return 0
+    }
 
-    # Not every checked-in script carries the execute bit (a pack ships files, not
-    # modes), so fall back to the bash 5 this process is already running under rather
-    # than failing with "Permission denied" on a script that is perfectly runnable.
-    if [ -x "$RESOLVED" ]; then
-        exec "$RESOLVED" "$@"
-    fi
-    exec "${BASH:-/usr/bin/env bash}" "$RESOLVED" "$@"
+    run_resolved "$@"
 }
 
 main "$@"

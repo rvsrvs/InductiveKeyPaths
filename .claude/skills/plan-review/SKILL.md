@@ -11,7 +11,7 @@ Before anything else, run the branch-discipline gate with `--rebase` so the revi
 branch that is current with `origin/master`:
 
 ```bash
-/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+harness exec enforce-worktree-branch.sh --preflight --rebase
 ```
 
 Non-zero → **HALT**. Do not resolve the plan target, launch the workflow, or touch any file.
@@ -25,7 +25,7 @@ Before dimension fan-out, run the cheap structure grep. Non-zero is **Must fix**
 do not launch agents until it is clean:
 
 ```bash
-/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-plan-structure.sh" "$PLAN_ABS"
+harness exec check-plan-structure.sh "$PLAN_ABS"
 ```
 
 ## Overview

@@ -125,7 +125,7 @@ After receiving all agent reports, file each out-of-scope finding that has full 
 review report's OUT-OF-SCOPE section as informational notes only — do not file.
 
 ```bash
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+harness exec issue-create.sh \
   --kind bug \
   --title "<SHORT TITLE>" \
   --body "Noticed during code review.\n\nFile: <file:line>\nIssue: <description>" \
@@ -150,8 +150,7 @@ One-off violations need no capture: fix them and move on.
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

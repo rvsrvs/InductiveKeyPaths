@@ -32,8 +32,7 @@ For creating new issues, use `issue-create`. For enumerating and prioritizing op
 Display the full bug record (title, status, labels, comments) via a single locked read.
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-review/scripts/issue-review.sh" \
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/issue-review.sh" \
   --id <bug-id>
 ```
 
@@ -42,8 +41,7 @@ REPO="$(git rev-parse --show-toplevel)"
 Add one or more labels to a bug (≤2 CLIs; short critical section).
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-review/scripts/issue-review.sh" \
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/issue-review.sh" \
   --id <bug-id> \
   --label-add priority:high \
   --label-add deferred
@@ -54,8 +52,7 @@ REPO="$(git rev-parse --show-toplevel)"
 Remove one or more labels from a bug.
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-review/scripts/issue-review.sh" \
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/issue-review.sh" \
   --id <bug-id> \
   --label-rm priority:med
 ```
@@ -65,8 +62,7 @@ REPO="$(git rev-parse --show-toplevel)"
 Annotate a bug with a comment. Common uses: recording a deferral rationale, re-confirming an accepted residual, linking a related plan.
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-review/scripts/issue-review.sh" \
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/issue-review.sh" \
   --id <bug-id> \
   --comment "Accepted residual per 2026-08-03-git-bug-import-batching-and-issue-skill-foundation; no upstream fix for git-bug 0.10.1 deadlock class."
 ```
@@ -76,8 +72,7 @@ REPO="$(git rev-parse --show-toplevel)"
 Mark the bug closed. Cannot be combined with any other mutation flag.
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-review/scripts/issue-review.sh" \
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/issue-review.sh" \
   --id <bug-id> \
   --close
 ```
@@ -85,8 +80,7 @@ REPO="$(git rev-parse --show-toplevel)"
 After closing, verify via the refs path — **not** `git bug ls`:
 
 ```bash
-REPO="$(git rev-parse --show-toplevel)"
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-bug-enumerate.sh" --kind bug \
+harness exec plan-bug-enumerate.sh --kind bug \
   | grep "<bug-id-prefix>"
 ```
 

@@ -143,9 +143,8 @@ bash .claude/skills/wiki-lint/scripts/markdown-lint-all.sh
   clean. Resolve `$WIKI_ROOT` first, then invoke from any worktree:
 
   ```bash
-  REPO=$(git rev-parse --show-toplevel)
-  source "$REPO/.claude/scripts/lib/wiki-root.sh"
-  /opt/homebrew/bin/bash "$REPO/.claude/skills/wiki-maintenance/scripts/sync-github-wiki-slugs.sh"
+  source "$(harness exec --path lib/wiki-root.sh)"
+  harness exec sync-github-wiki-slugs.sh
   # default: regenerates root aliases under $WIKI_ROOT, then hides them from the working tree
   ```
 

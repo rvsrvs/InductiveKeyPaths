@@ -18,12 +18,10 @@ For the enumerate/update/close lifecycle after creation, use the companion skill
 
 ## Invocation
 
-> Set `REPO="$(git rev-parse --show-toplevel)"` once before calling.
-
 ### Create a bug (`kind:bug`)
 
 ```text
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/issue-create.sh" \
   --kind bug --title TEXT \
   --owner OWNER --resolution-path PATH --defer-horizon HORIZON \
   [--body TEXT] [--label LABEL]... [--priority LEVEL]
@@ -76,7 +74,7 @@ Use these labels when filing out-of-scope findings noticed during a phase, revie
 ### Create a plan (`kind:plan`)
 
 ```text
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-create/scripts/issue-create.sh" \
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/issue-create.sh" \
   --kind plan --slug SLUG --phases-file PATH --release KIND --type TYPE \
   [--plan-title TEXT] [--body-file PATH]
 ```

@@ -149,12 +149,12 @@ to satisfy `/skill-review`'s test-coverage gate.
 Skills belong in the **project-local** `.claude/skills/` directory, not in `~/.claude/skills/`. Project-local skills are under version control, auditable, and evolvable with the codebase.
 
 **Resource resolution (portability).** Every reference to a bundled file must use the correct
-mechanism for its artifact kind — see `${CLAUDE_SKILL_DIR}/../references/resource-resolution.md`
+mechanism for its artifact kind — see `${CLAUDE_SKILL_DIR}/references/resource-resolution.md`
 for the five resolution buckets, the derived-scope algorithm, and the declared-contract semantics.
 The short form: own resources in `SKILL.md` / `allowed-tools` → `${CLAUDE_SKILL_DIR}/…`;
-own resources in bundled `.sh` → `BASH_SOURCE` self-location (Bucket 2). Never use
-the `git rev-parse --show-toplevel` toplevel form with a `/.claude/skills/<name>/…` suffix
-to locate own resources — it resolves to the _consuming_ project, not the skill's own directory.
+own resources in bundled `.sh` → `BASH_SOURCE` self-location (Bucket 2); *another* pack's
+script → `harness exec <script>`. Never reconstruct a `/.claude/skills/<name>/…` path from the
+git toplevel — it resolves to the *consuming* project, not the skill's own directory.
 
 ### Step 4 — Write SKILL.md
 

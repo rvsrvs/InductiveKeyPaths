@@ -63,8 +63,8 @@ continue.
 Run the 300-line file / 50-line function gate on each reviewed script:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-length.sh" <script.sh>
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-hazards.sh" <script.sh>
+harness exec check-bash-length.sh <script.sh>
+harness exec check-bash-hazards.sh <script.sh>
 ```
 
 A non-zero exit from the length gate is a **Must fix**. There is no grandfathering: split an oversized file
@@ -83,7 +83,7 @@ For each script, verify structural requirements:
 | Brew bash-5 shebang | Line 1 must be exactly `#!/opt/homebrew/bin/bash`. Stock macOS `/bin/bash` is 3.2 and `#!/usr/bin/env bash` resolves to it under a bare `PATH`, so both `#!/bin/bash` and `#!/usr/bin/env bash` are flagged (see `CLAUDE.md` → "Bash-5 everywhere") | Must fix |
 | `set -euo pipefail` | Must appear within the first 5 lines | Must fix |
 | Error messages to stderr | All `echo "Error:..."` or `echo "ERROR:..."` lines use `>&2` | Must fix |
-| `REPO=$(git rev-parse --show-toplevel)` | Scripts that use `$REPO` must derive it this way, not from a hardcoded path | Must fix |
+| Subject-repo variable | A script that uses `$REPO` must derive it from `${CLAUDE_PROJECT_DIR}` or the git toplevel, not from a hardcoded path | Must fix |
 | No bare `cd` without restore | Any `cd` must be inside a subshell `(cd ... && ...)`, use `git -C`, or save/restore `$PWD` | Should fix |
 | No embedded interpreters | Scripts must not embed Python, Ruby, Perl, or other runtimes via heredocs — use awk for column text work instead | Must fix |
 
@@ -98,13 +98,13 @@ canonical rulebook is `skill-creator/references/resource-resolution.md`):
 
 | Finding | Severity |
 |---|---|
-| Own-resource `$(git rev-parse --show-toplevel)/.claude/skills` or `.claude/scripts` reference in a `# portability: any`-declared shared script | **Must fix** — declared portable but derived project-bound |
+| Own-resource `.claude/skills` or `.claude/scripts` path reconstructed from the git toplevel in a `# portability: any`-declared shared script | **Must fix** — declared portable but derived project-bound; use `BASH_SOURCE` for own resources, `harness exec` for another pack's |
 | `${CLAUDE_SKILL_DIR}` inside a `.sh` file (not an env var at shell runtime) | **Must fix** |
 | Own-resource toplevel ref in an undeclared shared script (no `# portability: any`) | **Should fix** |
 | Closure violation — portable-declared script depends on a project-bound script | **Must fix** |
 
-Subject-repo resolution (`git rev-parse --show-toplevel` without a `/.claude/skills` or
-`/.claude/scripts` suffix) is never flagged — Bucket 5 by design.
+Subject-repo resolution (a git-toplevel lookup with no `/.claude/skills` or `/.claude/scripts`
+suffix) is never flagged — Bucket 5 by design.
 
 ---
 
@@ -156,8 +156,7 @@ Read each script in full and evaluate these categories. Report findings as
 - Does the script behave correctly when run from an unexpected working directory?
   (All file paths should be absolute, derived from `$REPO`.)
 - Are all external commands checked for availability before use?
-- Does the script handle the case where `git rev-parse --show-toplevel` fails
-  (not in a git repo)?
+- Does the script handle the case where the subject-repo lookup fails (not in a git repo)?
 
 ### Idempotency
 

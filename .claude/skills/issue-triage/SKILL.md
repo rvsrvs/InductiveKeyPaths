@@ -76,13 +76,11 @@ Post the full triage report from the notification result, then proceed to Phase 
 #### A. Enumerate
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-
 # Compliance queue (respects args.all scope; outputs one bug ID per line)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/issue-triage/scripts/enumerate-compliance-queue.sh" ${ARGS_ALL:+--all}
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/enumerate-compliance-queue.sh" ${ARGS_ALL:+--all}
 
 # Total open bugs (for the count line)
-TOTAL=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/plan-bug-enumerate.sh" --kind bug | wc -l | tr -d ' ')
+TOTAL=$(harness exec plan-bug-enumerate.sh --kind bug | wc -l | tr -d ' ')
 ```
 
 #### B. If a `<task-notification>` just arrived (compliance check result)

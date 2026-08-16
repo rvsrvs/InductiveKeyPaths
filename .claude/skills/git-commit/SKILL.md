@@ -61,7 +61,7 @@ Before staging anything, run the branch-discipline pre-flight gate to confirm th
 lands on the current worktree's assigned branch:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight
+harness exec enforce-worktree-branch.sh --preflight
 ```
 
 If it exits non-zero, **HALT immediately** — do not stage or commit. Report to the user and
@@ -79,12 +79,11 @@ this and produces an "Unverified" signature on GitHub (the SSH signing key is re
 the bot's noreply email, not the maintainer's personal email).
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-LOCAL_EMAIL=$(git -C "$REPO" config --local user.email 2>/dev/null || true)
+LOCAL_EMAIL=$(git -C "${CLAUDE_PROJECT_DIR}" config --local user.email 2>/dev/null || true)
 # Must match the <uid>+rvsrvs-reduced@users.noreply.github.com pattern
 if [[ "$LOCAL_EMAIL" != *"+rvsrvs-reduced@users.noreply.github.com" ]]; then
     echo "HALT: repo-local user.email ($LOCAL_EMAIL) is not the bot noreply form."
-    echo "Run: bash $REPO/.claude/scripts/assert-bot-identity.sh"
+    echo "Run: harness exec assert-bot-identity.sh"
 fi
 ```
 
@@ -111,7 +110,7 @@ executables listed in `README.md` § Example Executables (each must exit 0), `sw
 in place), then `swiftlint` (zero violations) — lives in one shared script:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/cli-preflight.sh"
+harness exec cli-preflight.sh
 ```
 
 A non-zero exit aborts the commit: an example crashed or swiftlint reported a violation.
@@ -128,7 +127,7 @@ Trigger this step when the staged set includes any file matching
 **Tests** — For each affected skill that has a `tests/run-tests.sh`:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/<skill>/tests/run-tests.sh"
+bash "${CLAUDE_PROJECT_DIR}/.claude/skills/<skill>/tests/run-tests.sh"
 ```
 
 Require zero test failures. A failing test suite blocks the commit — fix the script or
@@ -149,7 +148,7 @@ both the Swift and non-Swift paths — a stray non-harness `.js` or `.py` can ap
 commit:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-scripting-language-policy.sh" \
+harness exec check-scripting-language-policy.sh \
   $(git diff --cached --name-only --diff-filter=ACM)
 ```
 
@@ -171,8 +170,8 @@ backlog. A non-zero exit aborts the commit; there is no grandfathering.
 ```bash
 mapfile -t staged_sh < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.sh$|\.bash$' || true)
 if [ "${#staged_sh[@]}" -gt 0 ]; then
-  bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-length.sh" "${staged_sh[@]}"
-  bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-bash-hazards.sh" "${staged_sh[@]}"
+  harness exec check-bash-length.sh "${staged_sh[@]}"
+  harness exec check-bash-hazards.sh "${staged_sh[@]}"
 fi
 ```
 
@@ -190,7 +189,7 @@ top-level `return`/`await` and harness-injected globals); `node --check` accepts
 as-authored and is the parse gate:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/js-syntax-gate.sh"
+harness exec js-syntax-gate.sh
 ```
 
 With no arguments it gates the staged `.claude/workflows/*.js` set. A non-zero exit aborts
@@ -206,7 +205,7 @@ Then invoke `/workflow-review` on each staged `.claude/workflows/*.js` file. Req
 ### 8b. Rhai workflow contract suite (when `.grok/workflows/*.rhai` is staged)
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.grok/workflows/tests/run-tests.sh"
+bash "${CLAUDE_PROJECT_DIR}/.grok/workflows/tests/run-tests.sh"
 ```
 
 A non-zero exit aborts the commit. These are source-contract bats (parity, no-stub, per-workflow greps), not live agent runs.
@@ -257,7 +256,7 @@ fail-closed structure check (config `.markdownlint.json`, runner ignores
 `.vale/styles/InductiveKeyPath/`) — lives in one tested script:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/git-commit/scripts/markdown-gate.sh"
+bash "${CLAUDE_SKILL_DIR}/scripts/markdown-gate.sh"
 ```
 
 With no arguments the script gates the staged ACM markdown set. It auto-repairs and
@@ -270,7 +269,7 @@ commit.
 Then run the link-integrity check on the staged markdown set:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-doc-links.sh" \
+harness exec check-doc-links.sh \
   $(git diff --cached --name-only --diff-filter=ACM | grep '\.md$')
 ```
 
@@ -291,7 +290,7 @@ defense the `block-plan-file-edit.sh` PreToolUse hook doesn't cover — that hoo
 after some other route (e.g. a merge, a stash pop, or an editor outside Claude Code):
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-projection-staleness-gate.sh"
+harness exec plan-projection-staleness-gate.sh
 ```
 
 With no arguments the script gates the staged `plans/*.md`/`plans/INDEX.md` set (via

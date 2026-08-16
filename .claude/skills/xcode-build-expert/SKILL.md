@@ -43,8 +43,7 @@ module setup). For project scaffolding and layout see `project-create`.
 Before choosing a build command, run the environment detector:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/xcode-build-expert/scripts/detect-build-environment.sh"
+/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/detect-build-environment.sh"
 # OUTPUT: BUILD_ENV=mcp|xcodebuild|unavailable
 ```
 
