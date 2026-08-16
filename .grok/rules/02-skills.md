@@ -49,7 +49,7 @@ Project workflows are dual-runtime. Contract: `.grok/workflows/README.md`.
 | Claude Code | `.claude/workflows/<name>.js` | Claude `Workflow` |
 | Grok Build | `.grok/workflows/<name>.rhai` | Grok `workflow` |
 
-Detect: `.claude/scripts/detect-agent-harness.sh` (or `AGENT_HARNESS=claude|grok`).
+Detect: `harness exec detect-agent-harness --print` (or `AGENT_HARNESS=claude|grok`).
 
 Named ports: `plan-review`, `plan-implement`, `skill-review`, `wiki-audit` (same `meta.name`).
 

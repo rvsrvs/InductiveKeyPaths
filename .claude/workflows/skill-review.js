@@ -80,7 +80,7 @@ const [signalsResult, preambleResult] = await parallel([
   () =>
     agent(
       `Run this command and return its stdout verbatim, nothing else:\n` +
-        `/opt/homebrew/bin/bash "${skillDir}/scripts/skill-signals.sh" "${target}"`,
+        `harness exec skill-signals.sh "${target}"`,
       { schema: STRING_SCHEMA, label: 'signals', phase: 'Signals' }
     ).then((r) => { log(`signals: ${r?.content ? 'ok' : 'FAILED'}`); return r }),
   () =>

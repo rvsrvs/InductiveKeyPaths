@@ -37,7 +37,7 @@ and the case where the simpler form is better:
 - **When the simpler form wins:** the work runs a single agent or a serial chain with no
   per-item concurrency — a skill is simpler and correct. Promote to a workflow only when work
   genuinely fans out. A `keep` recommendation from the decision-signal detector
-  (`skill-review/scripts/decision-signals.sh`) belongs here.
+  (`harness exec decision-signals.sh`) belongs here.
 
 ## Pre-flight
 

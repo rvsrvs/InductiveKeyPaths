@@ -16,7 +16,7 @@ fi
 [[ -n "${_SKILL_SIGNALS_LIB_SOURCED:-}" ]] && return 0
 _SKILL_SIGNALS_LIB_SOURCED=1
 # Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
-_iso_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/lib" 2>/dev/null && pwd)" || _iso_dir=""
+_iso_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || _iso_dir=""
 if [[ -n "$_iso_dir" && -f "$_iso_dir/test-isolation.sh" ]]; then
     # shellcheck source=/dev/null
     source "$_iso_dir/test-isolation.sh"
@@ -112,7 +112,10 @@ emit_workflow_signals() {
         resource_count=$((resource_count + n))
     done
     echo "RESOURCE_COUNT=$resource_count"
-    edges=$(/opt/homebrew/bin/bash "${SCRIPT_DIR}/../../skill-graph/scripts/find-edges.sh" 2>/dev/null) || edges=""
+    # find-edges.sh belongs to the skill-graph skill (the `meta` pack). This lib is shared
+    # substrate (`core`), so it reaches it through `harness exec` instead of a sibling path,
+    # and reports a fanout of 0 when meta is not installed.
+    edges=$(harness exec find-edges.sh 2>/dev/null) || edges=""
     fanout=$(printf '%s\n' "$edges" | grep "^${SKILL} --> " | sort -u | wc -l | tr -d ' ' || true)
     echo "INVOCATION_FANOUT=$fanout"
 }

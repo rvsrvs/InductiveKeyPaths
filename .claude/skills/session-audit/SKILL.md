@@ -54,7 +54,7 @@ Parse the `--since` and `--transcript` flags from the user's invocation (accept 
 
 ```bash
 REPO=$(git rev-parse --show-toplevel)
-HARNESS=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-agent-harness.sh" --print) \
+HARNESS=$(harness exec detect-agent-harness --print) \
   || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 

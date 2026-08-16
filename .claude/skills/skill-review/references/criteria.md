@@ -26,7 +26,7 @@ Then read the target `SKILL.md` and every file under its `references/`, `scripts
 ## Signals key reference
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" <name-or-path>
+harness exec skill-signals.sh <name-or-path>
 ```
 
 | Keys | Rule family |

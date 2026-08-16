@@ -116,7 +116,7 @@ shared markdown gate — markdownlint-cli2 `--fix` (structure, re-staged) then v
 error-level (prose); a blocking finding aborts the ingest. From vault root:
 
 ```bash
-bash .claude/skills/git-commit/scripts/markdown-gate.sh <changed-page.md> [more.md …]
+harness exec markdown-gate.sh <changed-page.md> [more.md …]
 ```
 
 Then confirm:

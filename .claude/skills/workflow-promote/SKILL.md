@@ -23,7 +23,7 @@ value is its prose knowledge is **not** a candidate — leave it a skill.
 Run the advisory decision-signal detector and quote its output in the assessment:
 
 ```bash
-bash .claude/skills/skill-review/scripts/decision-signals.sh <skill-name>
+harness exec decision-signals.sh <skill-name>
 ```
 
 The detector scans for the five decision signals of

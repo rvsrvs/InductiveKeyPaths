@@ -114,8 +114,8 @@ as the script.
 ### Step 3 — Create Structure
 
 ```bash
-mkdir -p .claude/skills/skill-name/{references,scripts,assets,tests/lib}
-touch .claude/skills/skill-name/SKILL.md
+mkdir -p .claude/skills/<skill-name>/{references,scripts,assets,tests/lib}
+touch .claude/skills/<skill-name>/SKILL.md
 ```
 
 When any script is planned, generate these files immediately:

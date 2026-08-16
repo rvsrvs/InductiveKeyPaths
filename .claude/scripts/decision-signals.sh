@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+# when: you are deciding whether a skill should stay a skill, be promoted to a workflow, or have
+#   mechanism extracted into a script, and want the five objective decision signals rather than a
+#   judgement call; also run directly to inspect one skill's signal values.
+# usage: decision-signals.sh <skill-name-or-path>
+# portability: any
+# approved: yes
 # Emit the five advisory decision signals for one skill and a promote|extract|keep
 # recommendation. Advisory only (D3): prints matched signals + a recommendation and
 # exits 0 — it never blocks a build or a commit, mirroring skill-signals.sh.
@@ -31,7 +37,7 @@ set -euo pipefail
 
 arg=${1:?Usage: decision-signals.sh SKILL_NAME|PATH}
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKILLS_DIR="${SCRIPT_DIR}/../.."
+SKILLS_DIR="${SCRIPT_DIR}/../skills"
 
 # Derive the skill directory from a name or a path.
 arg=${arg%/}                          # drop any trailing slash

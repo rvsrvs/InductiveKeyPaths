@@ -4,6 +4,7 @@
 # usage: skill-signals.sh <skill-name-or-path>
 #   skill-name-or-path — bare skill name (e.g. plan-review), a path to the skill dir,
 #                        or a path to the SKILL.md file
+# portability: any
 # approved: yes
 # Emit deterministic skill-review signals for one skill as KEY=VALUE lines.
 # The enforceable rule families in references/criteria.md consume these objective facts;
@@ -34,7 +35,7 @@ source "$SCRIPT_DIR/lib/skill-signals-lib.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/skill-signals-more-lib.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/lib/skill-signals-more-lib.sh"
-SKILLS_DIR="${SCRIPT_DIR}/../.."
+SKILLS_DIR="${SCRIPT_DIR}/../skills"
 
 # Derive the skill directory from a name or a path.
 arg=${arg%/}                          # drop any trailing slash
@@ -181,4 +182,11 @@ emit_scripts_without_tests
 emit_tests_runner_signals
 
 # --- Prose (vale) ----------------------------------------------------------
-/opt/homebrew/bin/bash "${SCRIPT_DIR}/vale-signals.sh" "$1"
+# vale-signals.sh belongs to the skill-review skill (the `meta` pack); this script is shared
+# substrate (`core`). Reaching it by sibling path would reinstate the core -> meta edge B1
+# removed, so it is resolved through `harness exec` and degrades when meta is not installed.
+if command -v harness >/dev/null 2>&1 && harness exec --which vale-signals.sh >/dev/null 2>&1; then
+    harness exec vale-signals.sh "$1"
+else
+    echo "VALE_AVAILABLE=no"
+fi

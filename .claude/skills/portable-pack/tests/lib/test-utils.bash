@@ -21,9 +21,9 @@ _PORTABLE_PACK_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
 # shellcheck disable=SC2034
 DEPLOY_SH="${_PORTABLE_PACK_DIR}/scripts/deploy.sh"
 
-# Path to the check-portability.sh script (skill-review sibling).
+# Path to the check-portability.sh script (shared .claude/scripts/, moved there by B1).
 # Resolve by walking up from this skill to the shared .claude/ root.
 _CLAUDE_DIR="$(cd "${_PORTABLE_PACK_DIR}/../.." && pwd)"
 # Consumed by deploy.bats via `load`; shellcheck can't see the cross-file use.
 # shellcheck disable=SC2034
-CHECK_PORTABILITY="${_CLAUDE_DIR}/skills/skill-review/scripts/check-portability.sh"
+CHECK_PORTABILITY="${_CLAUDE_DIR}/scripts/check-portability.sh"

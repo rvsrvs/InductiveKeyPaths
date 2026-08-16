@@ -26,8 +26,8 @@ node-construction factory methods, and trivia handling. It does **not** cover:
 - Macro expansion context (`MacroExpansionContext`, `context.diagnose()`) → see
   `swift-macro-expert`.
 - Ownership / non-escapable types on syntax nodes → see `swift-ownership-expert`.
-- Build commands and compiler flags for the `SwiftSyntax` SPM dependency → see
-  `xcode-build-expert`.
+- Build commands and compiler flags for the `SwiftSyntax` SPM dependency → use the Xcode MCP
+  build tools.
 
 ---
 

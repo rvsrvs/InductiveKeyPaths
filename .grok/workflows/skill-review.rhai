@@ -61,8 +61,8 @@ if target == () || target == "" {
 phase("Signals");
 let init_jobs = [
     #{
-        prompt: "Run skill-signals for target '" + target + "' if the script exists under "
-            + ".claude/skills/skill-review/scripts/ (or project equivalent). "
+        prompt: "Run `harness exec skill-signals.sh` for target '" + target + "' if the "
+            + "command resolves (it is the shared core script). "
             + "Summarize decision signals / graphiness / scriptability. Return {summary}. "
             + "Use tools; do not invent paths.",
         label: "signals",

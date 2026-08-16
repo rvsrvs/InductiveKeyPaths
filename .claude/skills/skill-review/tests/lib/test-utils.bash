@@ -16,12 +16,15 @@ if ((BASH_VERSINFO[0] < 5)); then
     exit 78
 fi
 _SKILL_REVIEW_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
+# The shared .claude/ root — check-portability.sh, skill-signals.sh and decision-signals.sh
+# live in its scripts/ since B1 moved them out of this skill (they are core substrate).
+_CLAUDE_DIR="$(cd "${_SKILL_REVIEW_DIR}/../.." && pwd)"
 # Consumed by skill-signals.bats via `load`; shellcheck can't see the cross-file use.
 # shellcheck disable=SC2034
-SKILL_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/skill-signals.sh"
+SKILL_SIGNALS="${_CLAUDE_DIR}/scripts/skill-signals.sh"
 # Consumed by decision-signals.bats via `load`; shellcheck can't see the cross-file use.
 # shellcheck disable=SC2034
-DECISION_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/decision-signals.sh"
+DECISION_SIGNALS="${_CLAUDE_DIR}/scripts/decision-signals.sh"
 # Consumed by vale-signals.bats via `load`; shellcheck can't see the cross-file use.
 # shellcheck disable=SC2034
 VALE_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/vale-signals.sh"
@@ -45,13 +48,16 @@ setup_fixture() {
     git -C "$FIXTURE_ROOT" config user.email "test@test.local"
     git -C "$FIXTURE_ROOT" config user.name "Test Suite"
 
-    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib"
-    cp "$SKILL_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh"
-    cp "${_SKILL_REVIEW_DIR}/scripts/lib/skill-signals-lib.sh" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib/skill-signals-lib.sh"
-    cp "${_SKILL_REVIEW_DIR}/scripts/lib/skill-signals-more-lib.sh" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib/skill-signals-more-lib.sh"
-    cp "$DECISION_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
+    mkdir -p "$FIXTURE_ROOT/.claude/scripts/lib"
+    cp "${_CLAUDE_DIR}/scripts/lib/test-isolation.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/lib/test-isolation.sh"
+    cp "$SKILL_SIGNALS" "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh"
+    cp "${_CLAUDE_DIR}/scripts/lib/skill-signals-lib.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/lib/skill-signals-lib.sh"
+    cp "${_CLAUDE_DIR}/scripts/lib/skill-signals-more-lib.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/lib/skill-signals-more-lib.sh"
+    cp "$DECISION_SIGNALS" "$FIXTURE_ROOT/.claude/scripts/decision-signals.sh"
     cp "$VALE_SIGNALS" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/vale-signals.sh"
 
     cd "$FIXTURE_ROOT" || return 1
@@ -84,7 +90,7 @@ install_fixture() {
 # ---------------------------------------------------------------------------
 scriptability_run() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^SCRIPTABILITY_RUN=//p'
 }
 
@@ -96,7 +102,7 @@ scriptability_run() {
 # ---------------------------------------------------------------------------
 agent_determinism_hints() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^AGENT_DETERMINISM_HINTS=//p'
 }
 
@@ -108,7 +114,7 @@ agent_determinism_hints() {
 # ---------------------------------------------------------------------------
 numbered_list_maxrun() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^NUMBERED_LIST_MAXRUN=//p'
 }
 
@@ -120,7 +126,7 @@ numbered_list_maxrun() {
 # ---------------------------------------------------------------------------
 portability_self_toplevel_refs() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^PORTABILITY_SELF_TOPLEVEL_REFS=//p'
 }
 
@@ -132,7 +138,7 @@ portability_self_toplevel_refs() {
 # ---------------------------------------------------------------------------
 portability_skilldir_in_script() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^PORTABILITY_SKILLDIR_IN_SCRIPT=//p'
 }
 
@@ -144,7 +150,7 @@ portability_skilldir_in_script() {
 # ---------------------------------------------------------------------------
 description_trigger_density() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^DESCRIPTION_TRIGGER_DENSITY=//p'
 }
 
@@ -169,7 +175,7 @@ install_fixture_full() {
 # ---------------------------------------------------------------------------
 tests_runner_exists() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^TESTS_RUNNER_EXISTS=//p'
 }
 
@@ -181,7 +187,7 @@ tests_runner_exists() {
 # ---------------------------------------------------------------------------
 tests_pass() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^TESTS_PASS=//p'
 }
 
@@ -193,7 +199,7 @@ tests_pass() {
 # ---------------------------------------------------------------------------
 scripts_without_tests() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^SCRIPTS_WITHOUT_TESTS=//p'
 }
 
@@ -205,7 +211,7 @@ scripts_without_tests() {
 # ---------------------------------------------------------------------------
 plan_projection_direct_write() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^PLAN_PROJECTION_DIRECT_WRITE_HITS=//p'
 }
 
@@ -217,7 +223,7 @@ plan_projection_direct_write() {
 # ---------------------------------------------------------------------------
 plan_projection_regen_hits() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^PLAN_PROJECTION_REGEN_HITS=//p'
 }
 
@@ -229,7 +235,7 @@ plan_projection_regen_hits() {
 # ---------------------------------------------------------------------------
 plan_projection_sync_hits() {
     local name="$1"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/skill-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/skill-signals.sh" "$name" |
         sed -n 's/^PLAN_PROJECTION_SYNC_HITS=//p'
 }
 
@@ -241,6 +247,6 @@ plan_projection_sync_hits() {
 # ---------------------------------------------------------------------------
 decision_field() {
     local name="$1" key="$2"
-    bash "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh" "$name" |
+    bash "$FIXTURE_ROOT/.claude/scripts/decision-signals.sh" "$name" |
         sed -n "s/^${key}=//p"
 }

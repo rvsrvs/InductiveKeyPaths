@@ -9,7 +9,7 @@ load 'lib/test-utils.bash'
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 _FIXTURES_DIR_PORTABILITY="${_SKILL_REVIEW_DIR}/tests/fixtures"
-CHECK_PORTABILITY="${_SKILL_REVIEW_DIR}/scripts/check-portability.sh"
+CHECK_PORTABILITY="${_CLAUDE_DIR}/scripts/check-portability.sh"
 
 # ---------------------------------------------------------------------------
 # Fixture setup: isolated git repo wired like setup_fixture but also copies
@@ -22,15 +22,14 @@ setup() {
     git init -q "$FIXTURE_ROOT"
     git -C "$FIXTURE_ROOT" config user.email "test@test.local"
     git -C "$FIXTURE_ROOT" config user.name "Test Suite"
-    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib"
-    mkdir -p "$FIXTURE_ROOT/.claude/scripts"
+    mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
+    mkdir -p "$FIXTURE_ROOT/.claude/scripts/lib"
     if [[ -f "$CHECK_PORTABILITY" ]]; then
         cp "$CHECK_PORTABILITY" \
-            "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh"
+            "$FIXTURE_ROOT/.claude/scripts/check-portability.sh"
         cp "$(dirname "$CHECK_PORTABILITY")/lib/check-portability-lib.sh" \
-            "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/lib/check-portability-lib.sh"
-        mkdir -p "$FIXTURE_ROOT/.claude/scripts/lib"
-        cp "$(git rev-parse --show-toplevel)/.claude/scripts/lib/test-isolation.sh" \
+            "$FIXTURE_ROOT/.claude/scripts/lib/check-portability-lib.sh"
+        cp "$(dirname "$CHECK_PORTABILITY")/lib/test-isolation.sh" \
             "$FIXTURE_ROOT/.claude/scripts/lib/test-isolation.sh"
     fi
     cd "$FIXTURE_ROOT" || return 1
@@ -87,7 +86,7 @@ bash "${REPO}/.claude/skills/portability-negative/scripts/helper.sh"
 ```
 EOF
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/skills/portability-negative"
     [ "$status" -ne 0 ]
     printf '%s\n' "$output" | grep -q 'OWN_RESOURCE_TOPLEVEL_REF\|SCOPE=project'
@@ -100,7 +99,7 @@ EOF
 @test "det-positive: skill with CLAUDE_SKILL_DIR reference exits zero" {
     install_skill_fixture "portability-positive"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/skills/portability-positive"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q 'SCOPE=portable'
@@ -113,7 +112,7 @@ EOF
 @test "subject-repo: bare git rev-parse toplevel (no /.claude suffix) is not flagged" {
     install_skill_fixture "portability-subject-repo"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/skills/portability-subject-repo"
     [ "$status" -eq 0 ]
     # Must not emit the anti-pattern finding
@@ -124,7 +123,7 @@ EOF
 @test "subject-repo: SCOPE output does not contain project (or is portable)" {
     install_skill_fixture "portability-subject-repo"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/skills/portability-subject-repo"
     [ "$status" -eq 0 ]
 }
@@ -138,7 +137,7 @@ EOF
     # Install the project-bound shared script (no portability: any)
     install_shared_script_fixture "portability-closure-script" "portability-closure-script.sh"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/skills/portability-closure-portable"
     [ "$status" -ne 0 ]
     printf '%s\n' "$output" | grep -q 'CLOSURE_VIOLATION\|SCOPE=project'
@@ -151,7 +150,7 @@ EOF
 @test "output format: always includes SCOPE= and KIND= lines" {
     install_skill_fixture "portability-positive"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/skills/portability-positive"
     printf '%s\n' "$output" | grep -q '^SCOPE='
     printf '%s\n' "$output" | grep -q '^KIND='
@@ -170,7 +169,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 echo "hello from ${SCRIPT_DIR}"
 EOF
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/scripts/portable-helper.sh"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q 'SCOPE=portable'
@@ -187,7 +186,7 @@ EOF
 bash "${CLAUDE_SKILL_DIR}/scripts/helper.sh"
 EOF
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/scripts/bad-script.sh"
     [ "$status" -ne 0 ]
     printf '%s\n' "$output" | grep -q 'SKILLDIR_IN_SCRIPT\|SCOPE=project'
@@ -205,7 +204,7 @@ REPO=`git rev-parse --show-toplevel`
 bash "${REPO}/.claude/scripts/helper.sh"
 SCRIPTEOF
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/scripts/backtick-form.sh"
     # Should detect OWN_RESOURCE_TOPLEVEL_REF and report SCOPE=project
     [ "$status" -ne 0 ]
@@ -218,7 +217,7 @@ SCRIPTEOF
 
 @test "--list-portable without a claude-dir exits non-zero" {
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable
     [ "$status" -ne 0 ]
     [[ "$output" == *"--list-portable"* ]]
@@ -234,7 +233,7 @@ echo "hello from ${SCRIPT_DIR}"
 EOF
     mkdir -p "$FIXTURE_ROOT/.claude/workflows"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q $'skill\t'
@@ -245,7 +244,7 @@ EOF
 
 @test "no args prints Usage and exits non-zero" {
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh"
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh"
     [ "$status" -ne 0 ]
     [[ "$output" == *"Usage: check-portability.sh"* ]]
 }
@@ -253,7 +252,7 @@ EOF
 @test "directory without SKILL.md exits 2" {
     mkdir -p "$FIXTURE_ROOT/.claude/skills/empty-dir"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/skills/empty-dir"
     [ "$status" -eq 2 ]
     [[ "$output" == *"does not contain SKILL.md"* ]]
@@ -262,7 +261,7 @@ EOF
 @test "unknown artifact kind exits 2" {
     echo not-a-script >"$FIXTURE_ROOT/.claude/scripts/notes.txt"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/scripts/notes.txt"
     [ "$status" -eq 2 ]
     [[ "$output" == *"cannot determine artifact kind"* ]]
@@ -273,7 +272,7 @@ EOF
     printf '%s\n' 'export const meta = { name: "fixture" };' \
         >"$FIXTURE_ROOT/.claude/workflows/fixture.js"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         "$FIXTURE_ROOT/.claude/workflows/fixture.js"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q 'KIND=workflow'
@@ -294,7 +293,7 @@ portable: true
 # Hidden
 EOF
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
     ! printf '%s\n' "$output" | grep -q 'pfw-hidden'

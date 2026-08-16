@@ -16,7 +16,7 @@ Contract: `.grok/workflows/README.md`.
 REPO=$(git rev-parse --show-toplevel)   # worktree root — for .claude/ paths only
 source "$REPO/.claude/scripts/lib/wiki-root.sh"
 # $WIKI_ROOT — vault path (correct from any slot worktree); use for all wiki file ops
-HARNESS=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-agent-harness.sh" --print) \
+HARNESS=$(harness exec detect-agent-harness --print) \
   || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 

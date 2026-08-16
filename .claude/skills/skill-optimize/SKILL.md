@@ -104,7 +104,7 @@ After scoring, run `prune-traces.sh` to keep disk bounded:
 Before selection, run `skill-review` on the candidate `SKILL.md`:
 
 ```bash
-/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/../skill-review/scripts/skill-signals.sh" <skill-name>
+harness exec skill-signals.sh <skill-name>
 ```
 
 Point `skill-signals.sh` at the scratch candidate path when checking an in-progress candidate.

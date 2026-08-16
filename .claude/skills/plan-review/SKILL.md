@@ -68,7 +68,7 @@ If the argument is omitted, use the most recent un-landed plan in `plans/INDEX.m
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
 ```bash
-HARNESS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/detect-agent-harness.sh" --print) \
+HARNESS=$(harness exec detect-agent-harness --print) \
   || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 

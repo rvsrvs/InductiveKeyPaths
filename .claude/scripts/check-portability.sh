@@ -4,6 +4,7 @@
 #   depend on project-bound resources (transitive closure check).
 # usage: check-portability.sh <skill-dir | workflow.js | shared-script.sh>
 #        check-portability.sh --list-portable <claude-dir>
+# portability: any
 # approved: yes
 # Classify the portability scope of a skill directory, workflow .js, or shared script .sh.
 #

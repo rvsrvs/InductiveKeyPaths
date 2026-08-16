@@ -16,7 +16,7 @@ fi
 [[ -n "${_SKILL_SIGNALS_MORE_LIB_SOURCED:-}" ]] && return 0
 _SKILL_SIGNALS_MORE_LIB_SOURCED=1
 # Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
-_iso_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/lib" 2>/dev/null && pwd)" || _iso_dir=""
+_iso_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || _iso_dir=""
 if [[ -n "$_iso_dir" && -f "$_iso_dir/test-isolation.sh" ]]; then
     # shellcheck source=/dev/null
     source "$_iso_dir/test-isolation.sh"

@@ -143,7 +143,7 @@ SOURCE_DIR="$(cd "$SOURCE_DIR" && pwd)"
 # ---------------------------------------------------------------------------
 _SKILL_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 _CLAUDE_ROOT="$(cd "$_SKILL_ROOT/../.." && pwd)"
-CHECK_PORTABILITY="$_CLAUDE_ROOT/skills/skill-review/scripts/check-portability.sh"
+CHECK_PORTABILITY="$_CLAUDE_ROOT/scripts/check-portability.sh"
 
 if [[ ! -f "$CHECK_PORTABILITY" ]]; then
 	printf 'Error: check-portability.sh not found at %s\n' "$CHECK_PORTABILITY" >&2

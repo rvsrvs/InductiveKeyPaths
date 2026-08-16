@@ -14,3 +14,13 @@ owners:
   enforce-worktree-branch.sh: core
   resolve-coding-standard.sh: standards
   plan-index.sh: plan-lifecycle
+  # B1 moved these three out of meta/skill-review into core/scripts, which is what
+  # breaks the two core -> meta inversions (F9, F3).
+  check-portability.sh: core
+  decision-signals.sh: core
+  skill-signals.sh: core
+  # The remaining B1 rewrites: legitimate upward or sibling calls, now reached by name.
+  assert-route.sh: core
+  markdown-gate.sh: vcs
+  vale-signals.sh: meta
+  find-edges.sh: meta

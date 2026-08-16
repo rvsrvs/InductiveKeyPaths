@@ -15,7 +15,7 @@ load 'lib/test-utils.bash'
 BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 
 _FIXTURES_DIR_LP="${_SKILL_REVIEW_DIR}/tests/fixtures"
-CHECK_PORTABILITY="${_SKILL_REVIEW_DIR}/scripts/check-portability.sh"
+CHECK_PORTABILITY="${_CLAUDE_DIR}/scripts/check-portability.sh"
 
 # ---------------------------------------------------------------------------
 # setup / teardown — isolated git repo with a .claude/ tree
@@ -29,11 +29,15 @@ setup() {
     git -C "$FIXTURE_ROOT" config user.name "Test Suite"
     mkdir -p "$FIXTURE_ROOT/.claude/skills/skill-review/scripts"
     mkdir -p "$FIXTURE_ROOT/.claude/skills"
-    mkdir -p "$FIXTURE_ROOT/.claude/scripts"
+    mkdir -p "$FIXTURE_ROOT/.claude/scripts/lib"
     mkdir -p "$FIXTURE_ROOT/.claude/workflows"
     if [[ -f "$CHECK_PORTABILITY" ]]; then
         cp "$CHECK_PORTABILITY" \
-            "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh"
+            "$FIXTURE_ROOT/.claude/scripts/check-portability.sh"
+        cp "$(dirname "$CHECK_PORTABILITY")/lib/check-portability-lib.sh" \
+            "$FIXTURE_ROOT/.claude/scripts/lib/check-portability-lib.sh"
+        cp "$(dirname "$CHECK_PORTABILITY")/lib/test-isolation.sh" \
+            "$FIXTURE_ROOT/.claude/scripts/lib/test-isolation.sh"
     fi
     cd "$FIXTURE_ROOT" || return 1
 }
@@ -96,7 +100,7 @@ WFEOF
 @test "list-portable: portable skill appears in manifest" {
     install_skill_fixture "lp-portable-skill"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
@@ -111,7 +115,7 @@ WFEOF
 @test "list-portable: project-bound skill excluded from manifest" {
     install_skill_fixture "lp-project-skill"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     # lp-project-skill has no portable: true so must not appear
@@ -125,7 +129,7 @@ WFEOF
 @test "list-portable: pfw-* skill excluded even when declared portable: true" {
     install_skill_fixture "pfw-vendor-skill"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
@@ -140,7 +144,7 @@ WFEOF
 @test "list-portable: portable shared script appears in manifest" {
     install_portable_shared_script "lp-portable.sh"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
@@ -154,7 +158,7 @@ WFEOF
 @test "list-portable: project-bound shared script excluded from manifest" {
     install_project_shared_script "lp-project.sh"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
@@ -169,7 +173,7 @@ WFEOF
 @test "list-portable: skill row has kind=skill and target contains skills/" {
     install_skill_fixture "lp-portable-skill"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
@@ -185,7 +189,7 @@ WFEOF
 @test "list-portable: shared-script row has kind=shared-script and target contains scripts/" {
     install_portable_shared_script "lp-portable.sh"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
@@ -200,7 +204,7 @@ WFEOF
 @test "list-portable: manifest rows are tab-separated with three fields (kind, source, target)" {
     install_skill_fixture "lp-portable-skill"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
@@ -223,7 +227,7 @@ WFEOF
     install_portable_shared_script "lp-portable.sh"
     install_project_shared_script "lp-project.sh"
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable \
         "$FIXTURE_ROOT/.claude"
     [ "$status" -eq 0 ]
@@ -242,7 +246,7 @@ WFEOF
 
 @test "list-portable: requires a .claude directory argument" {
     run "$BREW_BASH" \
-        "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/check-portability.sh" \
+        "$FIXTURE_ROOT/.claude/scripts/check-portability.sh" \
         --list-portable
     # Without an argument, must exit non-zero with a usage error
     [ "$status" -ne 0 ]

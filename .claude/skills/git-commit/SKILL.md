@@ -224,7 +224,7 @@ For each affected `SKILL.md`, run `skill-signals.sh` and exit non-zero when **an
 these signals indicate a violation:
 
 ```bash
-SIGNALS=$(/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/skill-signals.sh" <name-or-path>)
+SIGNALS=$(harness exec skill-signals.sh <name-or-path>)
 ```
 
 Block the commit when:

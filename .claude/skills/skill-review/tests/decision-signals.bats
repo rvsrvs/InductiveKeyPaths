@@ -17,13 +17,13 @@ teardown() { teardown_fixture; }
 
 @test "advisory: signal-rich fixture exits 0 (never blocks)" {
     install_fixture "signal-rich-skill"
-    run "$BREW_BASH" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh" "signal-rich-skill"
+    run "$BREW_BASH" "$FIXTURE_ROOT/.claude/scripts/decision-signals.sh" "signal-rich-skill"
     [ "$status" -eq 0 ]
 }
 
 @test "advisory: signal-poor fixture exits 0 (never blocks)" {
     install_fixture "signal-poor-skill"
-    run "$BREW_BASH" "$FIXTURE_ROOT/.claude/skills/skill-review/scripts/decision-signals.sh" "signal-poor-skill"
+    run "$BREW_BASH" "$FIXTURE_ROOT/.claude/scripts/decision-signals.sh" "signal-poor-skill"
     [ "$status" -eq 0 ]
 }
 

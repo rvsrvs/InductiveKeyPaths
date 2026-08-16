@@ -19,7 +19,7 @@ teardown() { teardown_fixture; }
 
 @test "extracted git-commit reports clean scriptability (0)" {
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
-    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/skills/skill-review/scripts/skill-signals.sh git-commit"
+    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/scripts/skill-signals.sh git-commit"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=0$'
 }
@@ -39,7 +39,7 @@ teardown() { teardown_fixture; }
     # scriptability extraction candidates but do NOT drive this signal — the algorithm
     # exempts .claude/scripts/*.sh and skills/*/scripts/*.sh calls from the count.
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
-    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/skills/skill-review/scripts/skill-signals.sh gh-pr-merge"
+    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/scripts/skill-signals.sh gh-pr-merge"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^SCRIPTABILITY_RUN=1$'
 }
@@ -50,7 +50,7 @@ teardown() { teardown_fixture; }
     # after extraction — verifying that the references/ scan path works.
     # To fix: shorten the checklist or split into shorter sub-lists.
     REPO="$(cd "$_SKILL_REVIEW_DIR" && git rev-parse --show-toplevel)"
-    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/skills/skill-review/scripts/skill-signals.sh plan-brainstorm"
+    run "$BREW_BASH" -c "cd '$REPO' && $BREW_BASH .claude/scripts/skill-signals.sh plan-brainstorm"
     [ "$status" -eq 0 ]
     printf '%s\n' "$output" | grep -q '^NUMBERED_LIST_MAXRUN=8$'
 }

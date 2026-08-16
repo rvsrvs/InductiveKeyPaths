@@ -73,7 +73,7 @@ eval "$(bash "$REPO/.claude/skills/plan-implement/scripts/parse-args.sh" <args>)
 **Dual-dispatch (Claude vs Grok)** — contract: `.grok/workflows/README.md`.
 
 ```bash
-HARNESS=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-agent-harness.sh" --print) \
+HARNESS=$(harness exec detect-agent-harness --print) \
   || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 

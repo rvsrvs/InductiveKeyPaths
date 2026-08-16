@@ -248,9 +248,9 @@ teardown() {
 		--commit "$TEST_COMMIT" \
 		--timestamp "$TEST_TIMESTAMP"
 
-	# skill-review must be in the deploy set (it is a portable skill)
-	local deployed_signals="$DEPLOY_DIR/skills/skill-review/scripts/skill-signals.sh"
-	[ -f "$deployed_signals" ] || skip "skill-review not in portable set"
+	# skill-signals.sh is a portable shared script (moved to .claude/scripts/ by B1)
+	local deployed_signals="$DEPLOY_DIR/scripts/skill-signals.sh"
+	[ -f "$deployed_signals" ] || skip "skill-signals.sh not in portable set"
 
 	# Run skill-signals.sh from the deployed location
 	# skill-signals.sh needs a skill name and BATS_TEST_DIRNAME is not available here,

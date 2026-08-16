@@ -90,7 +90,7 @@ For each script, verify structural requirements:
 Then run the portability classifier:
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/.claude/skills/skill-review/scripts/check-portability.sh" <script.sh>
+harness exec check-portability.sh <script.sh>
 ```
 
 Evaluate output against `skill-review/references/rules/portability.md` thresholds (the
@@ -134,7 +134,7 @@ route/state-transition contract must be verified with `route-verify`. Invoke `/r
 against the script and its contract fixture:
 
 ```bash
-bash .claude/skills/route-verify/scripts/assert-route.sh <script.sh> <fixture-file>
+harness exec assert-route.sh <script.sh> <fixture-file>
 ```
 
 - A missing contract fixture for a decision function is a **Should fix** gap — the route
@@ -209,7 +209,7 @@ index-freshness check is suppressed.
 ## Reporting format
 
 ```text
-Script: .claude/skills/plan-archive/scripts/plan-index.sh
+Script: .claude/scripts/check-doc-links.sh
 shellcheck: PASS (0 errors, 2 style notes — see below)
 Structural: PASS
 Tests: PASS (52/52)

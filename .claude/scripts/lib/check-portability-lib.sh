@@ -16,7 +16,8 @@ if ((BASH_VERSINFO[0] < 5)); then
 fi
 [[ -n "${_CHECK_PORTABILITY_LIB_SOURCED:-}" ]] && return 0
 _CHECK_PORTABILITY_LIB_SOURCED=1
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../../scripts/lib/test-isolation.sh"
+# shellcheck source-path=SCRIPTDIR source=test-isolation.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
 require_test_isolation "check-portability-lib.sh" || {
     unset _CHECK_PORTABILITY_LIB_SOURCED
     return 1

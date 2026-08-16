@@ -8,7 +8,7 @@ portable: true
 # skill-review
 
 Review a skill against `references/criteria.md` **enforceable rules**. The same
-`scripts/skill-signals.sh` signal gate and per-family rule files in `references/rules/`
+`harness exec skill-signals.sh` signal gate and per-family rule files in `references/rules/`
 underpin every review — neither restates the rules.
 
 **Vocabulary (do not conflate):**
@@ -28,14 +28,13 @@ Run the signals script, then invoke the `skill-review` workflow:
 1. Capture signals:
 
    ```bash
-   SIGNALS=$(/opt/homebrew/bin/bash "${CLAUDE_SKILL_DIR}/scripts/skill-signals.sh" <name-or-path>)
+   SIGNALS=$(harness exec skill-signals.sh <name-or-path>)
    ```
 
 2. Detect the active harness and dispatch the workflow:
 
    ```bash
-   HARNESS_SCRIPT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/detect-agent-harness.sh"
-   HARNESS=$( [[ -f "$HARNESS_SCRIPT" ]] && /opt/homebrew/bin/bash "$HARNESS_SCRIPT" --print || echo "claude" )
+   HARNESS=$(harness exec detect-agent-harness --print 2>/dev/null || echo "claude")
    ```
 
    | Host | Require | Invoke |
@@ -94,7 +93,7 @@ Rule families live one file each under `references/rules/`:
 | Test coverage | `references/rules/test-coverage.md` |
 | Plan-projection sync | `references/rules/plan-projection-sync.md` |
 
-`scripts/skill-signals.sh` (Vale probe delegated to `scripts/vale-signals.sh`) supplies
+`harness exec skill-signals.sh` (Vale probe delegated to `scripts/vale-signals.sh`) supplies
 deterministic signals the workflow consumes. The Complexity **rule** reports both directions a
 skill can over-mechanize: graphy-ness recommends `/workflow-promote`, its dual scriptability
 (`SCRIPTABILITY_RUN`) recommends `/script-extract`.
@@ -105,14 +104,14 @@ To change any rule threshold, edit the target file under `references/rules/`. Ke
 
 The **portability** rule (`references/portability.md`) enforces that portable skills
 resolve own resources via `${CLAUDE_SKILL_DIR}` (markdown) or `BASH_SOURCE` (scripts)
-rather than reconstructing a repo-root path. The classifier `scripts/check-portability.sh`
+rather than reconstructing a repo-root path. The classifier `harness exec check-portability.sh`
 derives `SCOPE=portable|project` for any skill directory, workflow `.js`, or shared script.
 
 The four **quality dimensions** (discoverability, usability, token efficiency, improvability)
 remain in `skill-creator` as design trade-offs — not restated as gates here.
 
-The sibling `scripts/decision-signals.sh` is the advisory transform-direction detector this
-skill owns: it scans a skill body for the five workflow-route signals of
+The shared `harness exec decision-signals.sh` is the advisory transform-direction detector whose
+rules this skill states: it scans a skill body for the five workflow-route signals of
 `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.2 and emits a
 `RECOMMENDATION` of `promote` / `extract` / `keep`. It is consumed by `/workflow-promote`
 and `/script-extract` (each quotes it to confirm its own candidate) rather than by the

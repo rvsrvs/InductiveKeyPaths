@@ -53,7 +53,7 @@ If it exits non-zero, **HALT immediately and await instructions** — do not pro
 ```bash
 REPO=$(git rev-parse --show-toplevel)
 # --print returns the bare 'claude' or 'grok' token (not 'HARNESS=…').
-HARNESS=$(/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-agent-harness.sh" --print) \
+HARNESS=$(harness exec detect-agent-harness --print) \
   || { echo "Set AGENT_HARNESS=claude|grok"; exit 2; }
 ```
 
@@ -115,8 +115,7 @@ After all apply operations complete, run `skill-signals.sh` for every skill whos
 `description:` was touched (SDO_FIX) or newly created (NEW_SKILL):
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/skills/skill-review/scripts/skill-signals.sh" <skill-name>
+harness exec skill-signals.sh <skill-name>
 ```
 
 Report what was applied and any items that were skipped or deferred.
