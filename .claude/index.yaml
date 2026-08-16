@@ -14,6 +14,9 @@ entries:
   - name: issue-compliance-eval.sh
     kind: script
     whenToUse: a workflow (or a person) must decide whether one git-bug entry meets the actionability contract — an `Owner:` body line, a `Resolution:` body line and a non-empty `horizon:*` label — and needs that verdict as data rather than as a model's reading of prose; the deterministic half of the `issue-compliance-check` workflow in both dialects.
+  - name: issue-sweep-enumerate.sh
+    kind: script
+    whenToUse: the issue-fix-sweep workflow needs the open kind:bug list sorted P0→P3, or you want that list on the command line — enumerate open bugs, read each one's priority:P* label, optionally keep one tier, sort, and print the set as one JSON object.
   - name: parse-test-log.sh
     kind: script
     whenToUse: you have an Xcode or swift test log and need KEY=value totals without scraping MCP
@@ -77,6 +80,9 @@ entries:
   - name: plan-resolve.sh
     kind: script
     whenToUse: a plan-tracking consumer must decide whether a plan's state comes from git-bug or the file fallback — `eval` this to get SOURCE (gitbug|file), PLAN_BUG_ID, and PLAN_FILE from one place, so every consumer branches identically instead of re-implementing the routing.
+  - name: plan-review-file-design-bug.sh
+    kind: script
+    whenToUse: plan-review surfaced a design concern that must be tracked as a kind:bug entry — file it with the standard title, body and label, under the git-bug store lock.
   - name: plan-stop-triage.sh
     kind: script
     whenToUse: the plan-implement workflow STOPped on a genuine failure and its stop-cause must become a prioritized, de-duplicated kind:bug — the judgment-free triage step the workflow invokes once per STOP (never on clean completion).
