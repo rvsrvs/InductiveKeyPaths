@@ -35,7 +35,7 @@ rewritten later. The primitive table is already AST-derived and settled
 cd "$REPO/.claude/HarnessRefactoring"
 # the grammar is a numbered, closed list under a heading of its own — Rec H has no such heading today
 grep -q '^## Productions' 03-recommendations/H-spec-format-and-grammar.md
-awk '/^## Productions/,/^## /' 03-recommendations/H-spec-format-and-grammar.md | grep -cE '^ *[0-9]+\.' # ≥ 20
+awk '/^## Productions/{f=1;next} /^## /{f=0} f' 03-recommendations/H-spec-format-and-grammar.md | grep -cE '^ *[0-9]+\.' # ≥ 20
 grep -q '^## Excluded' 03-recommendations/H-spec-format-and-grammar.md
 grep -q 'Expression grammar' 04-decisions.md
 ```
