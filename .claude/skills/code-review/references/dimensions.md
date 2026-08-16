@@ -2,7 +2,7 @@
 
 The 10 review dimensions dispatched at **full effort**. Each dimension is scoped to a target type;
 supply a dimension agent only the changed files in its scope (see the pre-filter in `SKILL.md`).
-Reference paths are relative to `.claude/skills/coding-standards/references/`.
+Reference paths are relative to the `standards:coding-standards` skill's `references/` directory.
 
 | Dimension | Scope | Reference |
 |---|---|---|

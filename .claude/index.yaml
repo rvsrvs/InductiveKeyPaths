@@ -11,9 +11,6 @@ entries:
   - name: branch-swift-files.sh
     kind: script
     whenToUse: you need the Swift files changed in a branch diff (not staged files) — typically to pass to a code-review or vision-consistency-review agent during a PR review where no files are staged (post-push context).
-  - name: check-coding-standards-index.sh
-    kind: script
-    whenToUse: verifying that every NN-*.md leaf under coding-standards/references/ hierarchy roots is linked from its parent README.md — typically during a commit gate or CI check.
   - name: check-gitbug-cs-budget.sh
     kind: script
     whenToUse: you need to gate git-bug critical-section wait/hold p95 budgets (on-demand, PR checklist, or after CS changes) against CS JSONL or a short bench run.
@@ -107,9 +104,6 @@ entries:
   - name: post-squash-push.sh
     kind: script
     whenToUse: a wt/* branch was squash-committed by plan-land-prep and the remote tracking ref still carries pre-squash phase commits — the rebase in git-push Step 6 would conflict on those stale commits; use this to detect the post-squash state and push --force-with-lease instead of attempting the rebase.
-  - name: resolve-coding-standard.sh
-    kind: script
-    whenToUse: you need to find which coding-standards file actually defines the rule for a topic (e.g. "static builder functions", "temporal comments") before flagging a violation, instead of hand-walking SKILL.md -> per-format README.md -> numbered file -> sub-file across several Read calls per lookup.
   - name: resync-worktree-after-squash.sh
     kind: script
     whenToUse: a worktree branch's PR was squash-merged and a plain rebase onto origin/master conflicts on the intermediate commits — use this to safely realign the branch onto the squashed base (force-with-lease only when fully contained), instead of hand-resolving the replay conflicts.

@@ -4,7 +4,7 @@ Do not produce any other text.
 
 ## Step 1 — Load standards
 
-Read each of the following files from `$REPO/.claude/skills/coding-standards/references/`:
+Read each of the following files from the `standards:coding-standards` skill's `references/` directory:
 
 - `04-MacroDevelopment.md`
 - `04-MacroDevelopment/01-MacroBasics.md`
