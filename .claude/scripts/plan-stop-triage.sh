@@ -2,7 +2,7 @@
 # when: the plan-implement workflow STOPped on a genuine failure and its stop-cause must become a
 #   prioritized, de-duplicated kind:bug — the judgment-free triage step the workflow invokes once
 #   per STOP (never on clean completion).
-# usage: plan-stop-triage.sh --plan <label> --phase <N> --class <cause> {--handoff <text>|--handoff-file <path>}
+# usage: plan-stop-triage.sh --plan <label> --phase <N> --class <cause> {--handoff <text>|--handoff-file <path>|--handoff-stdin}
 # portability: any
 # approved: yes
 # plan-stop-triage.sh — auto-triage a plan-implement STOP into a prioritized,
@@ -38,7 +38,7 @@
 # Usage
 # -----
 #   plan-stop-triage.sh --plan <label> --phase <id> --class <category> \
-#                       [--handoff <text> | --handoff-file <path>]
+#                       [--handoff <text> | --handoff-file <path> | --handoff-stdin]
 #       → files (or, if a matching open bug exists, skips) the triage bug.
 #         Prints one of:
 #           FILED=<bug-id>            a new bug was filed
@@ -167,7 +167,7 @@ _valid_stop_code() {
 }
 
 cmd_triage() {
-    local plan="" phase="" class="" handoff="" handoff_file="" code=""
+    local plan="" phase="" class="" handoff="" handoff_file="" code="" handoff_stdin=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --plan) plan="${2:-}" && shift 2 ;;
@@ -180,6 +180,10 @@ cmd_triage() {
                 ;;
             --handoff) handoff="${2:-}" && shift 2 ;;
             --handoff-file) handoff_file="${2:-}" && shift 2 ;;
+            # B10: the workflow feeds the handoff on stdin rather than writing it to a temp file
+            # first. A handoff is an agent's free text and may contain anything, including the
+            # apostrophe that would end the quoting of an emitted `bash -c '…'`.
+            --handoff-stdin) handoff_stdin=true && shift ;;
             *) die "unknown argument '$1'" ;;
         esac
     done
@@ -192,6 +196,10 @@ cmd_triage() {
         [[ -z "$handoff" ]] || die "give only one of --handoff / --handoff-file"
         [[ -f "$handoff_file" ]] || die "--handoff-file '$handoff_file' not found"
         handoff="$(cat "$handoff_file")"
+    fi
+    if [[ "$handoff_stdin" == true ]]; then
+        [[ -z "$handoff" ]] || die "give only one of --handoff / --handoff-file / --handoff-stdin"
+        handoff="$(cat)"
     fi
     [[ -n "$handoff" ]] || handoff="(no handoff message captured)"
 
@@ -250,7 +258,7 @@ main() {
             sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
             exit 1
             ;;
-        --plan | --phase | --class | --code | --handoff | --handoff-file)
+        --plan | --phase | --class | --code | --handoff | --handoff-file | --handoff-stdin)
             cmd_triage "$@"
             ;;
         *)

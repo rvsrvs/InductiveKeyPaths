@@ -203,3 +203,33 @@ open_bug_count() {
     run "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4
     [ "$status" -eq 1 ]
 }
+
+# B10: the plan-implement workflow feeds the handoff on stdin rather than writing it to a temp
+# file first, because a handoff is agent free text and an apostrophe in it would end the quoting
+# of the emitted `bash -c '…'`.
+@test "--handoff-stdin carries the handoff, apostrophes and all" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+
+    run "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness \
+        --handoff-stdin <<<"the agent didn't commit; it's still dirty"
+    status_1="$status"
+    output_1="$output"
+    id="$(git bug bug --format json | jq -r '.[0].id')"
+    body="$(git bug bug show "$id" --format json | jq -r '.comments[0].message')"
+    teardown_repo
+
+    [ "$status_1" -eq 0 ]
+    [[ "$output_1" == FILED=* ]]
+    [[ "$body" == *"it's still dirty"* ]]
+}
+
+@test "--handoff-stdin refuses to be combined with --handoff" {
+    gitbug_available || skip "git-bug not installed"
+    setup_repo
+    run "$BREW_BASH" "$SCRIPT" --plan "$PLAN" --phase 4 --class completeness \
+        --handoff x --handoff-stdin <<<"y"
+    status_1="$status"
+    teardown_repo
+    [ "$status_1" -ne 0 ]
+}
