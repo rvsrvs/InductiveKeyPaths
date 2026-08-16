@@ -1,96 +1,135 @@
-// Mirror of .claude/workflows/wiki-audit.js — Grok Rhai port.
-// REPORT-ONLY: never write or delete wiki pages.
-// Avoid for-in over agent-returned page arrays (validate_only canned host).
-// Contract: .grok/workflows/README.md
+// GENERATED FROM wiki-audit.workflow.yaml — DO NOT EDIT
+// emitter: grok.sh 0.2.0   pack: knowledge   spec sha: 9473d93
+// degraded: pipeline → sequential (Rhai has no pipeline primitive)
 let meta = #{
     name: "wiki-audit",
-    description: "Audit the whole wiki vault against wiki-standards — fan one verifier out per page in parallel, then synthesize a structural assessment. Report-only: never writes or deletes a page.",
+    description: "Audit the whole wiki vault against wiki-standards — fan one verifier out per page, then synthesize a structural assessment. Report-only: never writes or deletes a page.",
+    whenToUse: "Called by the knowledge:wiki-audit skill. Pass args.vault — the vault root, which defaults to the current directory.",
     phases: [
-        #{ title: "Discover", detail: "enumerate vault pages" },
-        #{ title: "Verify", detail: "sample pages against wiki-standards" },
-        #{ title: "Synthesize", detail: "structural assessment report" },
+        #{ title: "Discover", detail: "enumerate every vault page deterministically, excluding generated hyphen-slug aliases" },
+        #{ title: "Verify", detail: "one agent per page returns a structured verdict against wiki-standards" },
+        #{ title: "Synthesize", detail: "one pass over all verdicts produces the structural + preservation report" },
     ],
 };
 
-let report_schema = #{
-    "type": "object", "required": ["summary", "mustFixCount"],
+let vault = if args == () || args.vault == () { "." } else { args.vault };
+
+let discover_schema = #{
     "properties": #{
-        "summary": #{ "type": "string" },
-        "mustFixCount": #{ "type": "integer" },
+        "excludedAliases": #{ "type": "integer" },
+        "pageCount": #{ "type": "integer" },
+        "pages": #{ "items": #{ "type": "string" }, "type": "array" },
+        "vault": #{ "type": "string" },
     },
+    "required": ["vault", "pages", "pageCount", "excludedAliases"],
+    "type": "object",
 };
 
-let vault = ".";
-if args != () && args.vault != () && args.vault != "" {
-    vault = args.vault;
-}
+let verify_page_schema = #{
+    "properties": #{
+        "archived": #{ "type": "boolean" },
+        "findings": #{
+            "items": #{
+                "properties": #{
+                    "detail": #{ "type": "string" },
+                    "dimension": #{
+                        "enum": ["naming", "frontmatter", "links", "tags", "type", "namespace", "routing"],
+                        "type": "string",
+                    },
+                    "severity": #{ "enum": ["Must fix", "Should fix", "Informational"], "type": "string" },
+                },
+                "required": ["dimension", "severity", "detail"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+        "namespace": #{ "type": "string" },
+        "page": #{ "type": "string" },
+        "routed": #{ "type": "boolean" },
+        "type": #{ "type": "string" },
+    },
+    "required": ["page", "namespace", "type", "routed", "archived", "findings"],
+    "type": "object",
+};
+
+let synthesize_schema = #{
+    "properties": #{
+        "contradictions": #{ "items": #{ "type": "string" }, "type": "array" },
+        "indexDrift": #{ "items": #{ "type": "string" }, "type": "array" },
+        "namespaceCoverage": #{
+            "items": #{
+                "properties": #{
+                    "hubPresent": #{ "type": "boolean" },
+                    "namespace": #{ "type": "string" },
+                    "pageCount": #{ "type": "integer" },
+                },
+                "required": ["namespace", "hubPresent", "pageCount"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+        "orphans": #{ "items": #{ "type": "string" }, "type": "array" },
+        "preservationNotes": #{ "type": "string" },
+        "preservationOk": #{ "type": "boolean" },
+        "summary": #{ "type": "string" },
+    },
+    "required": ["namespaceCoverage", "orphans", "indexDrift", "contradictions", "preservationOk", "summary"],
+    "type": "object",
+};
 
 phase("Discover");
-let disc = agent(
-    "REPORT-ONLY wiki audit. Enumerate markdown pages under vault path: " + vault + ". "
-        + "Exclude generated hyphen-slug GitHub alias stubs if any. Do NOT write or delete files. "
-        + "Return a short text list of page paths (max 40 lines).",
-    #{ label: "discover", capability_mode: "read-only" }
-);
-if disc == () || !disc.success {
-    complete(#{ summary: "Discover failed", mustFixCount: -1, vault: vault, reportOnly: true });
+
+let discover = agent("Run exactly this command:\n\n/opt/homebrew/bin/bash -c 'cd \"$(git rev-parse --show-toplevel)/.claude\" && scripts/wiki-audit-discover.sh \"" + vault + "\"'\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "discover",
+    phase: "Discover",
+    capability_mode: "read",
+    output_schema: discover_schema,
+});
+if discover == () || !discover.success || discover.output == () {
+    complete(#{ status: "DISCOVER_ERROR", vault: vault });
 }
+if discover.output.pageCount == 0 {
+    complete(#{ excludedAliases: discover.output.excludedAliases, status: "EMPTY_VAULT", vault: vault });
+}
+
+log("Auditing " + discover.output.pageCount + " page(s); excluded " + discover.output.excludedAliases + " generated alias(es).");
 
 phase("Verify");
-// Parallel fixed fan-out: shard by index ranges in prompts (no dynamic for-in on agent lists).
-let vjobs = [];
-let shard = 0;
-while shard < 4 {
-    let pr = "REPORT-ONLY. Vault=" + vault + ". Shard " + shard.to_string() + " of 4. "
-        + "From discover notes below, take roughly 1/4 of the page list (shard " + shard.to_string() + "). "
-        + "Verify those pages against wiki-standards (naming, frontmatter, links, tags, type, namespace). "
-        + "Do NOT edit. List Must fix / Should fix findings as text.\n\nDiscover notes:\n";
-    // keep prompt bounded
-    let notes = disc.output;
-    if type_of(notes) != "string" { notes = json_encode(notes); }
-    if notes.len() > 4000 {
-        notes = notes.sub_string(0, 4000);
-    }
-    pr += notes;
-    vjobs.push(#{
-        prompt: pr,
-        label: "shard-" + shard.to_string(),
-        capability_mode: "read-only",
+
+let verify_results = [];
+for page in discover.output.pages {
+    let verify_page = agent("You are an independent wiki-page verifier. Read only; never edit, move, or delete any file.\nRead the rubric — the `knowledge:wiki-standards` skill's SKILL.md and every file under its\nreferences/ directory (schema.md, hub-index-routing.md, access-log.md, github-wiki.md).\n\nTarget page (vault-relative to " + vault + "): " + page + "\nRead that page in full. Verify it against wiki-standards on these dimensions:\n- naming: Title Case navigable page, filename matches its single H1, kebab-case attachments.\n- frontmatter: required keys present (tags, created, type) plus the type-specific required\n  properties from schema.md; no unapproved keys.\n- links: internal refs use [[wikilinks]]; bare markdown links only for external URLs.\n- tags: hierarchical, lowercase, /-separated.\n- type: exactly one of the five schema types.\n- namespace: parent folder is one of the eight canonical namespaces.\n- routing: the page has a routing line in its namespace hub's ### Index (or is intentionally\n  in ### Archive with an archived:: marker). A page with neither is an orphan (routed: false).\n\nReturn {page, namespace, type, routed, archived, findings}. \"routed\" is true when a live\n### Index routing line references this page; \"archived\" is true when the page carries an\narchived:: marker or sits only in a hub ### Archive. Emit one finding object per violation\nwith {dimension, severity, detail}; return an empty findings array if the page is clean.", #{
+        label: "verify:" + page,
+        phase: "Verify",
+        capability_mode: "read",
+        output_schema: verify_page_schema,
     });
-    shard += 1;
+    if !(verify_page == () || !verify_page.success || verify_page.output == ()) {
+        verify_results.push(verify_page.output);
+    }
 }
-let results = parallel(vjobs);
+let verify = #{ results: verify_results, count: verify_results.len() };
+if verify.count == 0 {
+    complete(#{ pages: discover.output.pageCount, status: "VERIFY_ERROR", vault: vault });
+}
 
 phase("Synthesize");
-let combined = "";
-let i = 0;
-while i < results.len() {
-    let r = results[i];
-    if r != () && r.success {
-        let o = r.output;
-        if type_of(o) != "string" { o = json_encode(o); }
-        combined += o + "\n";
-    }
-    i += 1;
-}
-if combined.len() > 6000 {
-    combined = combined.sub_string(0, 6000);
-}
-let sp = "Synthesize wiki-audit REPORT-ONLY for vault=" + vault + ".\n"
-    + "Shard findings:\n" + combined + "\n"
-    + "Return {summary, mustFixCount}. Do not recommend automated deletes.";
-let synth = agent(sp, #{
-    label: "synthesize",
-    capability_mode: "read-only",
-    output_schema: report_schema,
-});
 
-if synth == () || !synth.success || synth.output == () {
-    complete(#{ summary: combined, mustFixCount: 0, vault: vault, reportOnly: true });
+let synthesize = agent("You are synthesizing a whole-wiki structural audit from per-page verdicts (JSON):\n" + to_debug(verify.results) + "\n\nThe eight canonical namespaces are: Business, Tech, Content, Projects, People, Learning,\nReference, Careers. Each must have exactly one hub page.\n\nProduce a report-only structural assessment. Do NOT propose or perform any deletion or\nrewrite — this audit reports; it never mutates a page.\n- namespaceCoverage: per canonical namespace, whether a hub page is present and how many\n  pages it holds.\n- orphans: pages with routed=false and archived=false (findable only via L3 grep).\n- indexDrift: pages whose routing status disagrees with schema expectations (e.g. an active\n  page missing from ### Index, or a routing line pointing at a page not in the verdict set).\n- contradictions: pages whose content conflicts with another page (same subject, opposing claims).\n- preservationOk: true only if no source page is missing and no archived:: page was dropped\n  from disk. Since this audit only reads, set false only if a verdict itself reports a missing\n  or unreadable archived page; explain any concern in preservationNotes.\n- summary: two or three sentences on overall wiki health.\nReturn the report object.", #{
+    label: "synthesize",
+    phase: "Synthesize",
+    capability_mode: "read",
+    output_schema: synthesize_schema,
+});
+if synthesize == () || !synthesize.success || synthesize.output == () {
+    complete(#{ pagesAudited: verify.count, status: "SYNTHESIZE_ERROR", vault: vault });
 }
+
 complete(#{
-    summary: synth.output.summary,
-    mustFixCount: synth.output.mustFixCount,
+    excludedAliases: discover.output.excludedAliases,
+    pagesAudited: verify.count,
+    report: synthesize.output,
+    status: "COMPLETE",
     vault: vault,
-    reportOnly: true,
+    verdicts: verify.results,
 });

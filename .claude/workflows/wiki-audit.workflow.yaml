@@ -1,0 +1,194 @@
+# wiki-audit.workflow.yaml
+#
+# The authored source of truth for both dialects of the wiki-audit workflow (HarnessRefactoring
+# B9 — the knowledge pack's A4 port). `harness sync` emits the Grok `.rhai` from this file; the
+# Claude `.js` ships beside it in the pack.
+#
+# Two changes from the hand-written pair this replaces, both A5 evictions — nothing a model
+# decides was moved, and nothing deterministic was left with a model:
+#
+#   1. Discovery is `scripts/wiki-audit-discover.sh`, not an agent. Enumerating *.md and dropping
+#      the generated hyphen-slug aliases is a `find` and a first-line test; the old prompt asked an
+#      agent to run exactly that and trust itself with the result.
+#   2. The per-page severity tally that the old JS computed with `.filter(…).length` is gone. The
+#      verifier already returns `findings`, the synthesizer already counts them, and a count in the
+#      middle was a second implementation of the same arithmetic — in JavaScript only, because the
+#      Rhai half never had it (F2 in miniature).
+#
+# Report-only: every prompt says so, and no step has `capability: write`.
+
+meta:
+  name: wiki-audit
+  description: "Audit the whole wiki vault against wiki-standards — fan one verifier out per page, then synthesize a structural assessment. Report-only: never writes or deletes a page."
+  whenToUse: "Called by the knowledge:wiki-audit skill. Pass args.vault — the vault root, which defaults to the current directory."
+  pack: knowledge
+
+args:
+  - name: vault
+    type: string
+    default: "."
+
+phases:
+  - title: Discover
+    detail: enumerate every vault page deterministically, excluding generated hyphen-slug aliases
+  - title: Verify
+    detail: one agent per page returns a structured verdict against wiki-standards
+  - title: Synthesize
+    detail: one pass over all verdicts produces the structural + preservation report
+
+steps:
+  # Step 1 — the deterministic half. The script is the contract; the model reads no file here.
+  - id: discover
+    phase: Discover
+    kind: script
+    run: "scripts/wiki-audit-discover.sh \"${args.vault}\""
+    capability: read
+    emits: json
+    schema:
+      type: object
+      required: [vault, pages, pageCount, excludedAliases]
+      properties:
+        vault: { type: string }
+        pages: { type: array, items: { type: string } }
+        pageCount: { type: integer }
+        excludedAliases: { type: integer }
+    on_null:
+      return:
+        status: DISCOVER_ERROR
+        vault: "${args.vault}"
+    branch:
+      - when: "discover.pageCount == 0"
+        return:
+          status: EMPTY_VAULT
+          vault: "${args.vault}"
+          excludedAliases: "${discover.excludedAliases}"
+
+  - id: announce
+    phase: Discover
+    kind: log
+    message: "Auditing ${discover.pageCount} page(s); excluded ${discover.excludedAliases} generated alias(es)."
+
+  # Step 2 — one independent verifier per discovered page. `over:` makes the fan-out dynamic; the
+  # step's own result is { results, count }, so the guard below needs no `length` operator.
+  - id: verify
+    phase: Verify
+    kind: pipeline
+    over: discover.pages
+    as: page
+    steps:
+      - id: verify_page
+        phase: Verify
+        kind: agent
+        capability: read
+        label: "verify:${page}"
+        prompt: |-
+          You are an independent wiki-page verifier. Read only; never edit, move, or delete any file.
+          Read the rubric — the `knowledge:wiki-standards` skill's SKILL.md and every file under its
+          references/ directory (schema.md, hub-index-routing.md, access-log.md, github-wiki.md).
+
+          Target page (vault-relative to ${args.vault}): ${page}
+          Read that page in full. Verify it against wiki-standards on these dimensions:
+          - naming: Title Case navigable page, filename matches its single H1, kebab-case attachments.
+          - frontmatter: required keys present (tags, created, type) plus the type-specific required
+            properties from schema.md; no unapproved keys.
+          - links: internal refs use [[wikilinks]]; bare markdown links only for external URLs.
+          - tags: hierarchical, lowercase, /-separated.
+          - type: exactly one of the five schema types.
+          - namespace: parent folder is one of the eight canonical namespaces.
+          - routing: the page has a routing line in its namespace hub's ### Index (or is intentionally
+            in ### Archive with an archived:: marker). A page with neither is an orphan (routed: false).
+
+          Return {page, namespace, type, routed, archived, findings}. "routed" is true when a live
+          ### Index routing line references this page; "archived" is true when the page carries an
+          archived:: marker or sits only in a hub ### Archive. Emit one finding object per violation
+          with {dimension, severity, detail}; return an empty findings array if the page is clean.
+        emits: json
+        schema:
+          type: object
+          required: [page, namespace, type, routed, archived, findings]
+          properties:
+            page: { type: string }
+            namespace: { type: string }
+            type: { type: string }
+            routed: { type: boolean }
+            archived: { type: boolean }
+            findings:
+              type: array
+              items:
+                type: object
+                required: [dimension, severity, detail]
+                properties:
+                  dimension:
+                    type: string
+                    enum: [naming, frontmatter, links, tags, type, namespace, routing]
+                  severity:
+                    type: string
+                    enum: ["Must fix", "Should fix", "Informational"]
+                  detail: { type: string }
+
+    # Every verifier came back empty — synthesizing from nothing would invent a report.
+    branch:
+      - when: "verify.count == 0"
+        return:
+          status: VERIFY_ERROR
+          vault: "${args.vault}"
+          pages: "${discover.pageCount}"
+
+  # Step 3 — the barrier. The structural assessment needs every verdict at once.
+  - id: synthesize
+    phase: Synthesize
+    kind: agent
+    capability: read
+    prompt: |-
+      You are synthesizing a whole-wiki structural audit from per-page verdicts (JSON):
+      ${verify.results}
+
+      The eight canonical namespaces are: Business, Tech, Content, Projects, People, Learning,
+      Reference, Careers. Each must have exactly one hub page.
+
+      Produce a report-only structural assessment. Do NOT propose or perform any deletion or
+      rewrite — this audit reports; it never mutates a page.
+      - namespaceCoverage: per canonical namespace, whether a hub page is present and how many
+        pages it holds.
+      - orphans: pages with routed=false and archived=false (findable only via L3 grep).
+      - indexDrift: pages whose routing status disagrees with schema expectations (e.g. an active
+        page missing from ### Index, or a routing line pointing at a page not in the verdict set).
+      - contradictions: pages whose content conflicts with another page (same subject, opposing claims).
+      - preservationOk: true only if no source page is missing and no archived:: page was dropped
+        from disk. Since this audit only reads, set false only if a verdict itself reports a missing
+        or unreadable archived page; explain any concern in preservationNotes.
+      - summary: two or three sentences on overall wiki health.
+      Return the report object.
+    emits: json
+    schema:
+      type: object
+      required: [namespaceCoverage, orphans, indexDrift, contradictions, preservationOk, summary]
+      properties:
+        namespaceCoverage:
+          type: array
+          items:
+            type: object
+            required: [namespace, hubPresent, pageCount]
+            properties:
+              namespace: { type: string }
+              hubPresent: { type: boolean }
+              pageCount: { type: integer }
+        orphans: { type: array, items: { type: string } }
+        indexDrift: { type: array, items: { type: string } }
+        contradictions: { type: array, items: { type: string } }
+        preservationOk: { type: boolean }
+        preservationNotes: { type: string }
+        summary: { type: string }
+    on_null:
+      return:
+        status: SYNTHESIZE_ERROR
+        vault: "${args.vault}"
+        pagesAudited: "${verify.count}"
+
+return:
+  status: COMPLETE
+  vault: "${args.vault}"
+  pagesAudited: "${verify.count}"
+  excludedAliases: "${discover.excludedAliases}"
+  report: "${synthesize}"
+  verdicts: "${verify.results}"
