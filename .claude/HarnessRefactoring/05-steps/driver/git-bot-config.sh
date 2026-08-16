@@ -7,7 +7,9 @@ repo="${1:?usage: git-bot-config.sh <repo-dir>}"
 git -C "$repo" config user.name  "$HR_BOT_NAME"
 git -C "$repo" config user.email "$HR_BOT_EMAIL"
 if [ -n "${HR_BOT_SSH_KEY:-}" ]; then
-    git -C "$repo" config core.sshCommand "ssh -i $HR_BOT_SSH_KEY -o IdentitiesOnly=yes"
+    # -F /dev/null: ignore ~/.ssh/config (its IdentityFile for github.com would be offered first);
+    # IdentitiesOnly: offer only this key. The key may be passphrase-protected — it must be in ssh-agent.
+    git -C "$repo" config core.sshCommand "ssh -F /dev/null -i $HR_BOT_SSH_KEY -o IdentitiesOnly=yes"
 fi
 if [ -n "${HR_BOT_SIGNING_KEY:-}" ]; then
     git -C "$repo" config gpg.format ssh

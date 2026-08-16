@@ -200,12 +200,14 @@ prompt. **State on this machine, 2026-08-16:** the bot is `rvsrvs-reduced`; the 
 `/Users/rvs/.ssh-reduced/rvsrvs-reduced` and is also its commit-signing key. Two things the preflight
 found and you should know:
 
-- **That key authenticates to GitHub as `rvsrvs`, not as the bot** (`ssh -T` says "Hi rvsrvs!").
-  Pushes work — `rvsrvs` owns the org — but GitHub attributes them to `rvsrvs`, and signed commits
-  verify against a key on the `rvsrvs` account. If you want the bot to *be* the pusher, add that
-  public key (`~/.ssh-reduced/rvsrvs-reduced.pub`) to the **bot's** GitHub account instead
-  (Settings → SSH and GPG keys — as both an authentication key and a signing key), and remove it
-  from `rvsrvs`. Not required for the run.
+- **The key is passphrase-protected, so it must be in `ssh-agent`** or non-interactive git cannot
+  sign with it: `ssh-add --apple-use-keychain ~/.ssh-reduced/rvsrvs-reduced` (once; the Keychain
+  remembers the passphrase across reboots). And every ssh the run makes must **ignore
+  `~/.ssh/config`** — yours names `~/.ssh/id_github` for `Host github.com`, and `IdentitiesOnly=yes`
+  does *not* exclude config-listed keys, so without `-F /dev/null` that key is offered first and
+  GitHub greets `rvsrvs`. `git-bot-config.sh` and the preflight therefore use
+  `ssh -F /dev/null -i <key> -o IdentitiesOnly=yes`. The preflight fails if the key is not in the
+  agent, and reports which GitHub account the key actually authenticates as.
 - **`gh` as `rvsrvs-reduced` cannot see the two repos (404)** — the bot is not a collaborator. Only
   `gh`-based checks care (preflight warns rather than fails); git over SSH is what the steps use. To
   clear the warning: repo → Settings → Collaborators → add `rvsrvs-reduced` with **Write**, on both.

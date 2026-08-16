@@ -51,8 +51,13 @@ check_github() {
     export GIT_TERMINAL_PROMPT=0
     if [ -n "${HR_BOT_SSH_KEY:-}" ]; then
         [ -r "$HR_BOT_SSH_KEY" ] && ok "bot SSH key readable: $HR_BOT_SSH_KEY" || fail "HR_BOT_SSH_KEY not readable: $HR_BOT_SSH_KEY (§6.1)"
-        export GIT_SSH_COMMAND="ssh -i $HR_BOT_SSH_KEY -o IdentitiesOnly=yes"
-        warn "that key authenticates to GitHub as: $(ssh -i "$HR_BOT_SSH_KEY" -o IdentitiesOnly=yes -T git@github.com 2>&1 | sed -n 's/^Hi \([^!]*\)!.*/\1/p')  (should be the bot; if it is you, pushes still work but are attributed to you)"
+        export GIT_SSH_COMMAND="ssh -F /dev/null -i $HR_BOT_SSH_KEY -o IdentitiesOnly=yes"
+        local fp; fp=$(ssh-keygen -lf "$HR_BOT_SSH_KEY.pub" 2>/dev/null | awk '{print $2}')
+        ssh-add -l 2>/dev/null | grep -q "$fp" && ok "bot key is loaded in ssh-agent ($fp)" \
+            || fail "bot key is NOT in ssh-agent — it is passphrase-protected, so non-interactive git cannot use it. Run: ssh-add --apple-use-keychain $HR_BOT_SSH_KEY  (§6.1)"
+        local who; who=$(ssh -F /dev/null -i "$HR_BOT_SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -T git@github.com 2>&1 | sed -n 's/^Hi \([^!]*\)!.*/\1/p')
+        [ -n "$who" ] && ok "that key authenticates to GitHub as: $who" || fail "ssh with only the bot key failed (agent not loaded, or key not registered on GitHub) (§6.1)"
+        [ -n "$who" ] && [ "$who" != "$HR_BOT_NAME" ] && warn "GitHub greets '$who', not HR_BOT_NAME='$HR_BOT_NAME' — the key is registered on that account; pushes are attributed to it"
     fi
     if [ -n "${HR_BOT_SIGNING_KEY:-}" ] && [ ! -r "$HR_BOT_SIGNING_KEY" ]; then fail "HR_BOT_SIGNING_KEY not readable (§6.1)"; fi
     local r url
