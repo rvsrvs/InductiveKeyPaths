@@ -19,6 +19,8 @@ usage: workflow-emit --host claude|grok <spec.workflow.yaml> [--schema <workflow
   --schema <path>     the JSON Schema to validate against. Defaults to $HARNESS_WORKFLOW_SCHEMA,
                       else schemas/workflow.json found by walking up from this binary.
   --selftest          run the built-in accept/reject corpus for the closed grammar.
+  --version           print the emitter's version and exit. `harness doctor --emitter`
+                      runs this to prove the binary builds before `harness sync` needs it.
 """
 
 /// Locate `schemas/workflow.json`. The wrappers pass `--schema` explicitly; the search exists so
@@ -85,6 +87,12 @@ while !arguments.isEmpty {
             }
             hostName = arguments.removeFirst()
             specPath = arguments.removeFirst()
+        case "-V", "--version":
+            // `harness doctor --emitter` asserts this: `harness sync` shells out to the
+            // emitter, so "it builds, and it says which one it is" is the precondition
+            // sync has no way to check for itself once it is mid-run (Rec J, B6).
+            print("workflow-emit \(WorkflowSpec.version)")
+            exit(0)
         case "-h", "--help":
             print(usage)
             exit(0)

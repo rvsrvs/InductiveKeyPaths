@@ -3,6 +3,14 @@ import Foundation
 /// The decoded spec. Typed rather than a generic tree, so A3's printers walk named fields and the
 /// schema check (which runs first) is what catches shape errors.
 public struct WorkflowSpec: Sendable, Decodable, Equatable {
+    /// The emitter's own version, printed by `workflow-emit --version`.
+    ///
+    /// It is the *printer's* version, not the schema's: `harness sync` regenerates every
+    /// `.rhai` from the specs, so a printer change with no spec change still changes the
+    /// generated tree, and `harness doctor --emitter` is where that becomes visible.
+    /// Bump it whenever `Emit/` changes what it prints.
+    public static let version = "0.1.0"
+
     public let meta: Meta
     public let args: [Argument]
     public let phases: [Phase]

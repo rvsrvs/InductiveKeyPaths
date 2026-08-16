@@ -1,0 +1,30 @@
+# The declared pack DAG — read by `harness doctor --cycles` (Rec E, B6).
+#
+# Each key is a pack; its list is the packs it is ALLOWED to depend on, directly.
+# The transitive closure of that list is what `--cycles` enforces: an observed
+# cross-pack edge `src -> dst` is an INVERSION when `dst` depends (transitively)
+# on `src`, because that edge closes a cycle with the declared graph. Sibling
+# edges — neither pack below the other — are legitimate and are not findings
+# (F9 calls the six that remain after B1 "legitimate upward or sibling calls").
+#
+# Transcribed from Rec B's target graph (03-recommendations/B-pack-repos.md).
+# The mermaid there draws arrows downstream (`core --> std` = "std sits on
+# core"), so these lists are that graph reversed: dependent -> dependency.
+#
+# YAML because it is a config file we invented (§10.1); read with mikefarah `yq`.
+
+packs:
+  core: []
+  standards: [core]
+  meta: [core, standards]
+  vcs: [core, standards]
+  swift: [core, standards]
+  plan-lifecycle: [core, standards, vcs]
+  knowledge: [core, standards, vcs]
+  # `vendor` is faithful forks of third-party skills; it depends on nothing of
+  # ours and nothing of ours may depend on it.
+  vendor: []
+  # `project` is not a pack in the marketplace sense — it is the consuming
+  # repo's own skills. It sits above everything, so no edge out of it can ever
+  # be an inversion, and no edge into it is legal.
+  project: [core, standards, vcs, meta, swift, plan-lifecycle, knowledge, vendor]

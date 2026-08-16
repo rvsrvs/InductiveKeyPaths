@@ -22,10 +22,10 @@ set -euo pipefail
 # One dispatcher, one file per verb under ../libexec/harness-<verb>.sh, so no file
 # exceeds the 300-line gate and a verb can be added without touching this file.
 #
-# B0 ships exactly one verb — `exec` — because every other verb in Rec E is blocked
-# on machinery that does not exist yet (`doctor`, `pack split`, `sync` land in B6).
-# `exec` is the load-bearing one: it is what lets a cross-pack call site be written
-# before the packs exist (F10).
+# B0 shipped exactly one verb — `exec` — because every other verb in Rec E was blocked
+# on machinery that did not exist yet. B6 adds the three the extraction steps need:
+# `doctor`, `pack split` and `sync`. `exec` is still the load-bearing one: it is what
+# lets a cross-pack call site be written before the packs exist (F10).
 #
 # EXEMPTION, written down deliberately: this file uses `git rev-parse --show-toplevel`.
 # That call *is* resolution arm 2 — the enclosing worktree — so the B6 `doctor` rule
@@ -42,11 +42,18 @@ verbs:
   exec <script> [args…]     resolve <script> to the pack that owns it and run it
   exec --which <script>     print the resolved path and which arm produced it
 
+  doctor [--<check>…]       relocatability, parity, invocation, dangling refs,
+                            the pack DAG, and the §8 mechanism assertions
+  doctor --cycles           cross-pack edge set; fails on an inverted edge
+  doctor --sync-drift       installed pack version vs the stamp in .grok/
+  pack split <glob>… <dir>  extract paths, with history, into a new pack repo
+  sync [--dry-run]          Grok workflows, rules, INDEX.md, .githooks/
+
   --version                 print the harness version
   --help                    this text
 
-Rec E lists the rest of the surface (new, pack, sync, graph, link, vendor, doctor);
-they land in B6 and later. An unknown verb fails loudly rather than silently.
+Rec E lists the rest of the surface (new, pack add|rm|list, graph, link, vendor);
+they land in B14 and later. An unknown verb fails loudly rather than silently.
 USAGE
 }
 
