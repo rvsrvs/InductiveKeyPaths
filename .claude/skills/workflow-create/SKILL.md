@@ -33,7 +33,7 @@ never fans out is a mis-modelled skill.
 ## When NOT to use (mandatory output section)
 
 Every workflow the authoring loop produces must ship with a **When NOT to use** section
-(rec #6, `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.6) — in the
+(rec #6, `standards:coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.6) — in the
 `meta.description` or the wrapping skill body. Name the simpler alternative the workflow beats
 and the case where the simpler form is better:
 
@@ -70,31 +70,31 @@ optional bool, default false) from the user's request. Detect harness and invoke
 
 - Scripts live in `.claude/workflows/`; the file base name must equal `meta.name`.
 - A workflow is invoked by name through the `Workflow` tool. The trigger skill — not the
-  workflow — runs the worktree pre-flight gate before launching (see `plan-implement`).
+  workflow — runs the worktree pre-flight gate before launching (see `plan-lifecycle:plan-implement`).
 - Pass parameters through `args`; never read ambient state a resume cannot reproduce.
 - **Resolve directories through `args`, not `git rev-parse` inside the workflow.** For a skill's
   own resources pass `args.skillDir` (the invoking skill supplies `${CLAUDE_SKILL_DIR}`); for
   project files pass `args.projectDir` (`${CLAUDE_PROJECT_DIR}`). An in-workflow
   `.claude/skills…` path reconstructed from the git toplevel is the portability
-  anti-pattern `workflow-review` flags **Must-fix** — see `coding-standards` →
+  anti-pattern `meta:workflow-review` flags **Must-fix** — see `standards:coding-standards` →
   `references/workflow/01-WorkflowRouteDiscipline.md` §17.8 and the Workflow `args` Variant in
   `skill-creator/references/resource-resolution.md`.
 
-**Checkpoint/resume discipline** (`coding-standards` →
+**Checkpoint/resume discipline** (`standards:coding-standards` →
 `references/workflow/01-WorkflowRouteDiscipline.md`): persist every route-relevant field in durable state
-(the workflow journal, or a committed artifact like the `phase-ledger` trace) so a resumed run
+(the workflow journal, or a committed artifact like the `plan-lifecycle:phase-ledger` trace) so a resumed run
 reconstructs its position without re-running agents. Forbidden non-deterministic APIs
 (`Date.now`, `Math.random`, argless `new Date`) break this — see the authoring checklist.
-`plan-implement` is the exemplar: its per-phase review gate is a human-in-the-loop interrupt and
+`plan-lifecycle:plan-implement` is the exemplar: its per-phase review gate is a human-in-the-loop interrupt and
 its commit + ledger line is the durable checkpoint a resume reads.
 
 ## Wrapping a workflow in a trigger skill
 
 A workflow is not discoverable on its own. To fire it from user intent, pair it with a
 thin skill whose body invokes the `Workflow` tool by name and handles the returned status
-object. `plan-implement` is the canonical exemplar: SDO trigger → pre-flight gate →
+object. `plan-lifecycle:plan-implement` is the canonical exemplar: SDO trigger → pre-flight gate →
 `Workflow({name, args})` → status handling → post-flight. To convert an existing skill
-into this shape, use `/workflow-promote`.
+into this shape, use `/meta:workflow-promote`.
 
 ## References
 

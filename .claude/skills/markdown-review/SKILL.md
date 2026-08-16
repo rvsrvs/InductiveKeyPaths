@@ -10,18 +10,18 @@ metadata:
 # Markdown Review
 
 Reviews markdown files for style, terminology, link integrity, and prose quality.
-Analogous to `/code-review` for Swift and `/script-review` for bash — two
+Analogous to `/swift:code-review` for Swift and `/core:script-review` for bash — two
 deterministic linters (structure, then prose), then a focused LLM pass.
 
 The structural linter (`markdownlint-cli2`) also runs automatically in the
-`git-commit` pre-flight, so nothing commits with style violations. The prose
+`vcs:git-commit` pre-flight, so nothing commits with style violations. The prose
 linter (`vale`) is not yet in the commit gate — run it here. Invoke this skill
 for the deeper terminology/link/prose pass: after writing docs, and before a PR.
 
 ## Invocation
 
 ```text
-/markdown-review [<path> ...]
+/knowledge:markdown-review [<path> ...]
 ```
 
 With no paths, the deterministic linters (Step 1) default to the staged `.md`
@@ -76,7 +76,7 @@ exact replacement. Apply substitutions directly; there is no `--fix`.
 ## Step 3 — Link and reference integrity
 
 Always run the cycle pass on the reviewed set (D5 — review-only unless the live
-graph is clean enough to promote to `git-commit`):
+graph is clean enough to promote to `vcs:git-commit`):
 
 ```bash
 harness exec check-doc-links.sh --cycles [<file.md> ...]
@@ -84,7 +84,7 @@ harness exec check-doc-links.sh --cycles [<file.md> ...]
 
 A `CYCLE:` line is **Must fix** for the reviewed files.
 
-Then run the section/file size gate (review-only; not a `git-commit` gate):
+Then run the section/file size gate (review-only; not a `vcs:git-commit` gate):
 
 ```bash
 harness exec check-md-structure.sh [<file.md> ...]
@@ -171,14 +171,14 @@ RESOLUTION: <how to fix — prose>
 HORIZON: next-session|next-plan|next-minor|next-major|open|unknown
 ```
 
-File each finding that has full actionability via `/issue-create` with `--owner`, `--resolution-path`,
+File each finding that has full actionability via `/plan-lifecycle:issue-create` with `--owner`, `--resolution-path`,
 and `--defer-horizon`. If OWNER, RESOLUTION, or HORIZON is `unknown`, include the finding in the
 report as an informational note only — do not file it as a bug. Do not silently drop findings.
 
 ## Capture recurring corrections
 
 If a finding here repeats one already corrected in an earlier review or session,
-capture the underlying rule with `/learning-capture` so it stops recurring.
+capture the underlying rule with `/meta:learning-capture` so it stops recurring.
 
 ## Portability
 

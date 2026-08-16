@@ -48,7 +48,7 @@ defuddle parse <url> -p domain
 
 ## Wiki ingest workflow (canonical)
 
-When ingesting a URL via `wiki-ingest` Phase 1, run three metadata calls before the full content fetch — these feed directly into wiki page frontmatter:
+When ingesting a URL via `knowledge:wiki-ingest` Phase 1, run three metadata calls before the full content fetch — these feed directly into wiki page frontmatter:
 
 ```bash
 TITLE=$(defuddle parse <url> -p title)

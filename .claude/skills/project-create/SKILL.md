@@ -15,12 +15,12 @@ Scaffold a new Swift project from one of six canonical archetypes using the two-
 ## Invocation
 
 ```text
-/project-create macro MyMacro --platforms macos ios
-/project-create library MyLib --platforms macos ios watchos tvos visionos
-/project-create embedded MyEmbedded
-/project-create plugin MyPlugin
-/project-create swiftui-app MyApp --platforms ios macos
-/project-create swiftui-app-with-packages MyApp --platforms ios
+/swift:project-create macro MyMacro --platforms macos ios
+/swift:project-create library MyLib --platforms macos ios watchos tvos visionos
+/swift:project-create embedded MyEmbedded
+/swift:project-create plugin MyPlugin
+/swift:project-create swiftui-app MyApp --platforms ios macos
+/swift:project-create swiftui-app-with-packages MyApp --platforms ios
 ```
 
 Arguments:
@@ -32,7 +32,7 @@ Arguments:
 
 ## Two-track detection
 
-The correct track for any future `project-add` / `project-review` invocation is detected from
+The correct track for any future `swift:project-add` / `swift:project-review` invocation is detected from
 the presence of the manifest at the project root:
 
 | Detection file | Track | Toolchain |
@@ -177,7 +177,7 @@ Print a short summary:
 
 1. How to open the project in Xcode (Package track: `open Package.swift`; App track:
    `tuist generate && open *.xcworkspace`).
-2. The first `project-add` command to try (e.g. `project-add dependency`).
+2. The first `swift:project-add` command to try (e.g. `swift:project-add dependency`).
 3. Which files to commit (Package track: all except `.build/`; App track: exclude `.xcworkspace`
    and `.xcodeproj`).
 
@@ -192,7 +192,7 @@ The final output of this skill is a structured summary with three sections:
 <command>
 
 ### First project-add command
-/project-add <suggestion>
+/swift:project-add <suggestion>
 
 ### Commit these files
 <list>

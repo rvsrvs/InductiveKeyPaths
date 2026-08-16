@@ -9,7 +9,7 @@ metadata:
 
 # Git Push
 
-Invoke as `/git-push`. No arguments required — operates on the current branch.
+Invoke as `/vcs:git-push`. No arguments required — operates on the current branch.
 
 ---
 
@@ -52,7 +52,7 @@ Skip this step entirely if the current branch does not match `wt/*`.
 
 `wt/*` branches are private to their worktree; `origin/master` advances independently as
 other branches land. Absorbing those advances before pushing prevents `BEHIND_BASE` failures
-in `gh-pr-create` and keeps the worktree current with the project. This sync is the
+in `vcs:gh-pr-create` and keeps the worktree current with the project. This sync is the
 standard hygiene step for every push from a worktree.
 
 **Pre-check — clean working tree required.** Before rebasing, confirm the tree is clean:
@@ -62,7 +62,7 @@ git status --porcelain
 ```
 
 If there is any output (staged, unstaged, or untracked changes), **stop**. Report the
-affected files and ask the caller to commit or stash them first, then retry `/git-push`.
+affected files and ask the caller to commit or stash them first, then retry `/vcs:git-push`.
 
 **Check how far behind master the branch is:**
 
@@ -132,7 +132,7 @@ git rebase origin/$(git rev-parse --abbrev-ref HEAD)
 1. Run `git rebase --abort` to restore the pre-rebase state.
 2. Report the conflicting files (from `git status`).
 3. **Stop.** Do not attempt to resolve conflicts automatically. Wait for the user to
-   resolve them manually, then ask them to invoke `/git-push` again.
+   resolve them manually, then ask them to invoke `/vcs:git-push` again.
 
 Do not use `--force`, `--autostash`, or `--autosquash` unless the caller explicitly
 requested them.
@@ -154,7 +154,7 @@ The MCP-backed build and test steps stay here as prose (bash cannot invoke them)
 2. **Tests** — `RunAllTests`. Zero failures required.
 
 The CLI-runnable subset — examples, `swiftformat`, `swiftlint` — is the same gate
-`git-commit` runs; both invoke the shared script:
+`vcs:git-commit` runs; both invoke the shared script:
 
 ```bash
 harness exec cli-preflight.sh
@@ -210,7 +210,7 @@ git log --oneline origin/$(git rev-parse --abbrev-ref HEAD) -5
 
 Verify the pushed commits appear in the remote log. Report the pushed SHA(s).
 
-**Worktree branches (`wt/*`):** After confirming the push, remind the user to open a PR to `master` via `/gh-pr-create` when the work is ready to land.
+**Worktree branches (`wt/*`):** After confirming the push, remind the user to open a PR to `master` via `/vcs:gh-pr-create` when the work is ready to land.
 
 ---
 

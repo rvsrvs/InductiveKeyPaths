@@ -14,14 +14,14 @@ Cross-session harness synthesis: reads the persistent record and session context
 proposes targeted CRUD operations to memory and skill layers, and applies the
 top confirmed items.
 
-Distinct from `session-audit` (one-session behavior gaps) and `learning-capture`
+Distinct from `meta:session-audit` (one-session behavior gaps) and `meta:learning-capture`
 (reactive single-lesson capture). This skill synthesizes across sessions to close
 the recurrence loop that currently requires manual escalation.
 
 ## Invocation
 
 ```text
-/session-refine [<session brief>] [--transcript <path>]
+/meta:session-refine [<session brief>] [--transcript <path>]
                 [--session-id <uuid>] [--most-recent]
 ```
 
@@ -108,11 +108,11 @@ Match each confirmed proposal's `op` to its handler and invoke it:
 
 | `op` | Handler |
 |---|---|
-| `CAPTURE` | Invoke `/learning-capture "<content>" [tag]` |
+| `CAPTURE` | Invoke `/meta:learning-capture "<content>" [tag]` |
 | `NEW_MEMORY` | Write `memory/<slug>.md` with the structured content; append a pointer line to `memory/MEMORY.md` (both paths relative to git worktree root — skip if `memory/` is absent) |
-| `NEW_SKILL` | Invoke `/skill-creator <skill-name>` with the use-case description as context |
+| `NEW_SKILL` | Invoke `/meta:skill-creator <skill-name>` with the use-case description as context |
 | `SDO_FIX` | Edit the `description:` field in the skill's `SKILL.md` — triggering conditions only (SDO rule) |
-| `LANG_GATE` | Invoke `/issue-create` with the gate-gap description from `content`; pass `--owner maintainer`, `--resolution-path "Extend language-gate hook: <description>"`, `--defer-horizon next-session`; note which hook file to extend |
+| `LANG_GATE` | Invoke `/plan-lifecycle:issue-create` with the gate-gap description from `content`; pass `--owner maintainer`, `--resolution-path "Extend language-gate hook: <description>"`, `--defer-horizon next-session`; note which hook file to extend |
 
 After all apply operations complete, run `skill-signals.sh` for every skill whose
 `description:` was touched (SDO_FIX) or newly created (NEW_SKILL):

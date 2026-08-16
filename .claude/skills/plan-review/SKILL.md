@@ -158,7 +158,7 @@ new-plan detection, and additive INDEX.md update.
 Must-fix findings by the workflow (Phase 2 of `2026-08-10-actionable-bug-filing`) — they
 never reach the bug-filing step. Only fully-populated concerns are filed as design bugs.
 
-Invoke **`/learning-capture`** if the review reveals a project-wide rule gap not yet in
+Invoke **`/meta:learning-capture`** if the review reveals a project-wide rule gap not yet in
 CLAUDE.md or learnings.md.
 
 ---

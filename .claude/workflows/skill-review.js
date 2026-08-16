@@ -1,7 +1,7 @@
 export const meta = {
   name: 'skill-review',
   description: 'Deep skill review — compute signals, fan each enforceable rule family out to its own agent, then synthesize a verdict',
-  whenToUse: 'When asked to review, audit, or check a skill against enforced rules; invoked by /skill-review after capturing signals.',
+  whenToUse: 'When asked to review, audit, or check a skill against enforced rules; invoked by /meta:skill-review after capturing signals.',
   phases: [
     { title: 'Signals', detail: 'run skill-signals.sh once; read criteria.md preamble once' },
     { title: 'Review', detail: 'one agent per enforceable rule family, in parallel' },

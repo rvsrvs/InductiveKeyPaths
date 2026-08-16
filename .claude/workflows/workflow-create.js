@@ -1,10 +1,10 @@
 export const meta = {
   name: 'workflow-create',
   description: 'Author a new .claude/workflows/*.js script from a stated orchestration intent. When NOT to use: write the script directly in a single-agent session when the script is short or its shape is immediately obvious — this workflow adds value only when the author→review boundary benefits from checkpointing and structured output.',
-  whenToUse: 'When asked to create or scaffold a new workflow script and the intent is non-trivial. Invoke via /workflow-create; do not call directly.',
+  whenToUse: 'When asked to create or scaffold a new workflow script and the intent is non-trivial. Invoke via /meta:workflow-create; do not call directly.',
   phases: [
     { title: 'Author', detail: 'confirm workflow shape, draft meta/schemas, write script body' },
-    { title: 'Review', detail: 'run /workflow-review on the new script and fix findings' },
+    { title: 'Review', detail: 'run /meta:workflow-review on the new script and fix findings' },
     { title: 'Wrap', detail: 'create a trigger skill wrapper (only when args.wrap is true)' },
   ],
 }
@@ -72,7 +72,7 @@ log(`Script authored: ${authorResult.scriptPath} (${authorResult.controlFlow}, $
 
 phase('Review')
 const reviewResult = await agent(
-  `Run /workflow-review on ${authorResult.scriptPath}. Fix all findings before returning. Report whether it passes and how many findings were fixed.`,
+  `Run /meta:workflow-review on ${authorResult.scriptPath}. Fix all findings before returning. Report whether it passes and how many findings were fixed.`,
   { schema: REVIEW_SCHEMA }
 )
 

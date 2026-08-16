@@ -18,7 +18,7 @@ bugs are still open.
 >
 > - Xcode must be running (build and test steps require the Xcode MCP).
 > - The git-bug store must be accessible (standard worktree setup; no lock contention).
-> - Open bugs must already carry `priority:P*` labels. Run `/issue-triage` first if any bugs
+> - Open bugs must already carry `priority:P*` labels. Run `/plan-lifecycle:issue-triage` first if any bugs
 >   are untagged — untagged bugs are **skipped** by the sweep (not classified inline).
 
 ---
@@ -101,7 +101,7 @@ Workflow({ name: 'issue-fix', args: { bugId: '<id>' } })
 
 **Do not write any more text. Do not call any more tools. End your response here.**
 
-The `<task-notification>` will arrive when `issue-fix` completes. That notification will
+The `<task-notification>` will arrive when `plan-lifecycle:issue-fix` completes. That notification will
 trigger your next response — at that point, go back to step A.
 
 > **Why you must stop:** `Workflow()` returns a task ID immediately — the result is NOT
@@ -113,16 +113,16 @@ trigger your next response — at that point, go back to step A.
 
 ## Per-Bug Handling
 
-Each bug is assessed, fixed or closed, and recorded by `/issue-fix`. See that skill for
+Each bug is assessed, fixed or closed, and recorded by `/plan-lifecycle:issue-fix`. See that skill for
 the full protocol.
 
 ---
 
 ## Related Skills
 
-- `/issue-fix` — fix or close a single bug by ID
-- `/issue-triage` — classify and label open bugs by severity; run this first
-- `/issue-review` — inspect, annotate, label, or close a specific bug
+- `/plan-lifecycle:issue-fix` — fix or close a single bug by ID
+- `/plan-lifecycle:issue-triage` — classify and label open bugs by severity; run this first
+- `/plan-lifecycle:issue-review` — inspect, annotate, label, or close a specific bug
 
 ---
 

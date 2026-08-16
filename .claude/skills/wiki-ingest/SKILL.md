@@ -12,7 +12,7 @@ metadata:
 The content-in operation of the `wiki-*` suite: take a source (a URL, a file, or a
 note) and distribute its knowledge across wiki pages, maintaining cross-references
 and hub routing lines so the new knowledge is findable. All page schema, routing,
-and format rules live in [`wiki-standards`](../wiki-standards/SKILL.md) — this skill
+and format rules live in [`knowledge:wiki-standards`](../wiki-standards/SKILL.md) — this skill
 navigates there rather than restating them.
 
 Obsidian vault (authoring) + GitHub wiki (publishing) only; no Logseq.
@@ -22,7 +22,7 @@ Obsidian vault (authoring) + GitHub wiki (publishing) only; no Logseq.
 The wiki preserves every piece of knowledge it gathers — nothing is ever deleted,
 and ingest **never overwrites** an existing content block; it only appends. The
 canonical statement of the invariant lives once in
-[`wiki-standards`](../wiki-standards/SKILL.md).
+[`knowledge:wiki-standards`](../wiki-standards/SKILL.md).
 
 ## L1/L2 routing (where knowledge lands)
 
@@ -57,13 +57,13 @@ prefixes (`[[TypeTheory/…]]`, `[[Tooling/…]]`, `[[Brain/…]]`, `[[IKP/…]]
 
 ## Ingest (single source)
 
-Five phases, at map altitude. Format details are in the `wiki-standards`
+Five phases, at map altitude. Format details are in the `knowledge:wiki-standards`
 references named at each step.
 
 ### Phase 1 — Analyze
 
 - Identify the source type: URL → delegate the fetch to
-  [`obsidian-defuddle`](../obsidian-defuddle/SKILL.md); file path → read it; raw
+  [`knowledge:obsidian-defuddle`](../obsidian-defuddle/SKILL.md); file path → read it; raw
   text → parse it directly.
 - Extract entities, facts, relationships, dates, and decisions.
 - Assign forest destination (above) then a page `type` and namespace per
@@ -89,7 +89,7 @@ references named at each step.
 
 - **Create** new pages with every required property for their `type` (per
   [schema.md](../wiki-standards/references/schema.md)) and Obsidian syntax per
-  [`obsidian-markdown`](../obsidian-markdown/SKILL.md).
+  [`knowledge:obsidian-markdown`](../obsidian-markdown/SKILL.md).
 - **Update** existing pages by **appending** new facts as new blocks — never
   overwrite existing content. Set the `updated` frontmatter date on every modified
   page; never touch `created`.
@@ -132,7 +132,7 @@ Then confirm:
 - Page-touch count is sane (warn if < 5 or > 20 touches for one ingest).
 
 For a vault-wide health check (all content, not just this ingest's pages), run
-the report-only full pass — see [`wiki-lint`](../wiki-lint/SKILL.md):
+the report-only full pass — see [`knowledge:wiki-lint`](../wiki-lint/SKILL.md):
 
 ```bash
 bash .claude/skills/wiki-lint/scripts/markdown-lint-all.sh
@@ -152,7 +152,7 @@ bash .claude/skills/wiki-lint/scripts/markdown-lint-all.sh
   # default: regenerates root aliases under $WIKI_ROOT, then hides them from the working tree
   ```
 
-  Invoke [`wiki-maintenance`](../wiki-maintenance/SKILL.md) to run
+  Invoke [`knowledge:wiki-maintenance`](../wiki-maintenance/SKILL.md) to run
   `sync-github-wiki-slugs.sh`; never hand-copy aliases or invent a publish path. Folder→slug mechanics:
   [`github-wiki.md`](../wiki-standards/references/github-wiki.md).
 
@@ -186,7 +186,7 @@ contract applied to many files at once, not a second workflow:
 3. **Convert** — write each as a flat-markdown Obsidian page with required
    properties and `[[cross-references]]`; create the namespace `hub` pages first,
    then the content pages, then set each hub `### Index` routing line.
-4. **Verify** — run `wiki-lint` over the imported set, report pages imported and
+4. **Verify** — run `knowledge:wiki-lint` over the imported set, report pages imported and
    issues found, then run the Phase-5 slug-sync (**including post-sync hide**).
    Confirm zero generated root `Namespace-*.md` aliases remain on disk before
    reporting done.
@@ -211,7 +211,7 @@ Full procedure: [references/history-archives.md](references/history-archives.md)
 
 Everything else — page types, routing-line format, cross-reference rules, GitHub
 slug flattening — is defined once in
-[`wiki-standards`](../wiki-standards/SKILL.md) and its references; consult them
+[`knowledge:wiki-standards`](../wiki-standards/SKILL.md) and its references; consult them
 rather than re-deriving.
 
 ---

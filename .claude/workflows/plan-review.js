@@ -1,7 +1,7 @@
 export const meta = {
   name: 'plan-review',
   description: 'Deep plan review — fan six evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict',
-  whenToUse: 'When a plan file needs a go/no-go verdict before implementation begins — invoked by /plan-review and by plan-implement at the start of Phase 1.',
+  whenToUse: 'When a plan file needs a go/no-go verdict before implementation begins — invoked by /plan-lifecycle:plan-review and by plan-implement at the start of Phase 1.',
   phases: [
     { title: 'Review', detail: 'one agent per evaluation dimension (structure, gates, code, interfaces, traceability, pre-landed), in parallel' },
     { title: 'Verify', detail: 'adversarially refute each Must-fix finding against actual repo state' },
@@ -150,7 +150,7 @@ const DIMENSIONS = [
       `Flag every phase missing any gate category.\n` +
       `Then verify the "Exports, Docs, CHANGELOG" phase checklist includes ALL of: all new public symbols have doc comments; ` +
       `key reference documents in CLAUDE.md's overview table updated to reflect current API; new skills created (skill-creator) with CLAUDE.md updated if needed; ` +
-      `/context-review run with all Must-fix items resolved; stale skill references removed from CLAUDE.md; ` +
+      `/meta:context-review run with all Must-fix items resolved; stale skill references removed from CLAUDE.md; ` +
       `CHANGELOG entries verified for all prior phases with missing entries added; any overall-progress tables in CHANGELOG.md updated; format/lint/code-review gate items. ` +
       `An item legitimately N/A for this plan (e.g. no Swift symbols) is acceptable if the plan says so — note it rather than flag it Must fix.`,
   },

@@ -25,13 +25,13 @@ pass all required flags (see "Invoking deploy.sh directly" below).
 
 ```bash
 # Deploy (default): copy the manifest set, write provenance
-/portable-pack deploy [--config-dir <path>] [--source-dir <path>]
+/meta:portable-pack deploy [--config-dir <path>] [--source-dir <path>]
 
 # Preview without writing anything
-/portable-pack deploy --dry-run [--config-dir <path>]
+/meta:portable-pack deploy --dry-run [--config-dir <path>]
 
 # Diff deployed set against source; exit non-zero on drift or staleness
-/portable-pack deploy --verify [--config-dir <path>]
+/meta:portable-pack deploy --verify [--config-dir <path>]
 ```
 
 ## What gets deployed
@@ -83,8 +83,8 @@ a second authoring home. The canonical workflow is:
 
 1. Edit the artifact in `.claude/skills/`, `.claude/scripts/`, or `.claude/workflows/`
    in the InductiveKeyPath repository.
-2. Re-run `/portable-pack deploy` to push the updated artifact to user scope.
-3. Run `/portable-pack deploy --verify` to confirm no divergence.
+2. Re-run `/meta:portable-pack deploy` to push the updated artifact to user scope.
+3. Run `/meta:portable-pack deploy --verify` to confirm no divergence.
 
 **Drift vs staleness — two distinct problems, distinguished by `--verify`:**
 

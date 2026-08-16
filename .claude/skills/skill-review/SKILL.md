@@ -19,11 +19,11 @@ underpin every review — neither restates the rules.
 
 | Term | What it is | Where defined |
 |---|---|---|
-| **Quality dimensions** | Four **trade-offs** used when authoring: discoverability, usability, token efficiency, improvability | `skill-creator` |
+| **Quality dimensions** | Four **trade-offs** used when authoring: discoverability, usability, token efficiency, improvability | `meta:skill-creator` |
 | **Enforceable rules** | Threshold/conformance checks (structure, SDO, body style, body content, interface over examples, resource focus & altitude, workflow shape, complexity, verification-trigger reliability) | `references/criteria.md` (thin index); rule content: `references/rules/` |
 
 This skill **gates rules**. It does not score the four dimensions; those are design judgment
-in `skill-creator`. Calling a rule family a "dimension" blurs the trade-off language.
+in `meta:skill-creator`. Calling a rule family a "dimension" blurs the trade-off language.
 
 ## Invocation
 
@@ -99,8 +99,8 @@ Rule families live one file each under `references/rules/`:
 
 `harness exec skill-signals.sh` (Vale probe delegated to `scripts/vale-signals.sh`) supplies
 deterministic signals the workflow consumes. The Complexity **rule** reports both directions a
-skill can over-mechanize: graphy-ness recommends `/workflow-promote`, its dual scriptability
-(`SCRIPTABILITY_RUN`) recommends `/script-extract`.
+skill can over-mechanize: graphy-ness recommends `/meta:workflow-promote`, its dual scriptability
+(`SCRIPTABILITY_RUN`) recommends `/core:script-extract`.
 
 To change any rule threshold, edit the target file under `references/rules/`. Keep workflow
 `RULE_FAMILIES` / `rules` lists in lockstep with the filenames in `references/rules/`
@@ -112,13 +112,13 @@ rather than reconstructing a repo-root path. The classifier `harness exec check-
 derives `SCOPE=portable|project` for any skill directory, workflow `.js`, or shared script.
 
 The four **quality dimensions** (discoverability, usability, token efficiency, improvability)
-remain in `skill-creator` as design trade-offs — not restated as gates here.
+remain in `meta:skill-creator` as design trade-offs — not restated as gates here.
 
 The shared `harness exec decision-signals.sh` is the advisory transform-direction detector whose
 rules this skill states: it scans a skill body for the five workflow-route signals of
-`coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.2 and emits a
-`RECOMMENDATION` of `promote` / `extract` / `keep`. It is consumed by `/workflow-promote`
-and `/script-extract` (each quotes it to confirm its own candidate) rather than by the
+`standards:coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.2 and emits a
+`RECOMMENDATION` of `promote` / `extract` / `keep`. It is consumed by `/meta:workflow-promote`
+and `/core:script-extract` (each quotes it to confirm its own candidate) rather than by the
 review workflow above; it is advisory only and never blocks.
 
 ---

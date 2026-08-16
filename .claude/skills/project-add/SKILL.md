@@ -16,15 +16,15 @@ pre-existing projects. Additive only: renaming and removing targets are out of s
 ## Invocation
 
 ```text
-/project-add target --type library --name MyNewLib
-/project-add target --type executable --name MyTool
-/project-add target --type test --name MyLibTests
-/project-add target --type macro --name MyNewMacro
-/project-add target --type playground --name Examples
-/project-add package --name MyCore [--archetype library]
-/project-add dependency --url https://github.com/owner/repo --from 1.0.0
-/project-add dependency --local ../MyOtherPackage
-/project-add playground --name Examples
+/swift:project-add target --type library --name MyNewLib
+/swift:project-add target --type executable --name MyTool
+/swift:project-add target --type test --name MyLibTests
+/swift:project-add target --type macro --name MyNewMacro
+/swift:project-add target --type playground --name Examples
+/swift:project-add package --name MyCore [--archetype library]
+/swift:project-add dependency --url https://github.com/owner/repo --from 1.0.0
+/swift:project-add dependency --local ../MyOtherPackage
+/swift:project-add playground --name Examples
 ```
 
 Arguments:
@@ -142,7 +142,7 @@ After editing, prove the wiring: `tuist generate` (preceded by `tuist install` i
 remote dep) must succeed and produce `<Name>.xcworkspace`.
 
 To scaffold a *new* colocated package (not just reference an existing one), use
-`/project-add package --name <N>` — see Step 6.
+`/swift:project-add package --name <N>` — see Step 6.
 
 ## Step 4 — `playground` type special handling
 
@@ -254,7 +254,7 @@ absolute path; local paths must be repo-relative (`../<Repo>`).
 
 ## Step 6 — `package` op (scaffold a colocated package, App/Tuist track only)
 
-`/project-add package --name <N> [--archetype library]` is the primary workflow for growing a
+`/swift:project-add package --name <N> [--archetype library]` is the primary workflow for growing a
 `swiftui-app-with-packages` project. It scaffolds a new colocated SPM package **and** wires it
 into the app in one step. Reject it on Package-track projects (there is no `Project.swift` to
 wire into — add a target instead).
@@ -292,7 +292,7 @@ wire into — add a target instead).
 4. **Wire** it into the chosen target's `dependencies:` with `.package(product: "<N>")`
    (default target: the app target).
 5. **Prove** it: `tuist generate` must succeed and produce `<AppName>.xcworkspace`. (No
-   `tuist install` — local packages resolve without it.) Then run `/project-review` and confirm
+   `tuist install` — local packages resolve without it.) Then run `/swift:project-review` and confirm
    zero App-track wiring errors.
 
 Do **not** add the package to `Tuist/Package.swift`, and do **not** use `.project(target:path:)`.

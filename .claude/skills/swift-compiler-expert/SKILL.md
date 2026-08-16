@@ -11,21 +11,21 @@ metadata:
 
 # Swift Compiler Expert
 
-Advisory reference for Swift compiler internals not covered by `swift-ownership-expert`:
+Advisory reference for Swift compiler internals not covered by `swift:swift-ownership-expert`:
 generics, ABI stability, Swift Evolution proposals, standard library protocols, and
 compiler error diagnosis patterns. This skill supplies **semantics and citations** — the
-*why* and the *authoritative source*. It is the companion to `coding-standards`, which
+*why* and the *authoritative source*. It is the companion to `standards:coding-standards`, which
 supplies the enforced *rules*. It does not police or rewrite code; it explains, routes,
 and shows correct patterns.
 
-Sibling to `swift-ownership-expert`, `swift-syntax-expert`, and `swift-macro-expert`:
+Sibling to `swift:swift-ownership-expert`, `swift:swift-syntax-expert`, and `swift:swift-macro-expert`:
 language-expertise, not a lint gate.
 
 ---
 
-## Scope boundary with `swift-ownership-expert`
+## Scope boundary with `swift:swift-ownership-expert`
 
-`swift-ownership-expert` owns the ownership and lifetime frontier. Consult it — not this
+`swift:swift-ownership-expert` owns the ownership and lifetime frontier. Consult it — not this
 skill — for:
 
 - `~Copyable` (move-only / affine types)
@@ -77,9 +77,9 @@ and violates the repeatable-process principle.
 
 ## Interaction with project rules
 
-- `coding-standards` §06-Protocols is the **enforced** rule set for protocol conformance
+- `standards:coding-standards` §06-Protocols is the **enforced** rule set for protocol conformance
   patterns. This skill is the semantic companion — cite it to explain *why* a rule holds.
-- `swift-ownership-expert` owns `~Copyable`, `~Escapable`, `@lifetime`, and `Span`.
+- `swift:swift-ownership-expert` owns `~Copyable`, `~Escapable`, `@lifetime`, and `Span`.
   Consult it for any ownership or lifetime question before applying patterns from this
   skill.
 - On review, check `@frozen` usage against the ABI stability reference to confirm the

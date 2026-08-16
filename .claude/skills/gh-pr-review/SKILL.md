@@ -30,7 +30,7 @@ If this fails, stop and report: "GitHub CLI is not authenticated. Run `gh auth l
 gh pr view --json number,title,url,state,headRefName
 ```
 
-If no PR exists for this branch, stop: "No open PR found for this branch. Run `/gh-pr-create` first."
+If no PR exists for this branch, stop: "No open PR found for this branch. Run `/vcs:gh-pr-create` first."
 
 If the PR state is not `OPEN`, report the current state and stop.
 
@@ -45,20 +45,20 @@ gh pr checks
 Report each check by name and status.
 
 - **Any check failing:** list the failing checks; report "CI is not green — see failing checks above." Do not proceed.
-- **Any check still running:** report and stop. Advise re-running `/gh-pr-review` once CI completes.
+- **Any check still running:** report and stop. Advise re-running `/vcs:gh-pr-review` once CI completes.
 - **All checks pass:** continue to Step 4.
 
 ---
 
 ## Step 4 — Verification
 
-Invoke `/verify --effort low --branch`.
+Invoke `/core:verify --effort low --branch`.
 
-`--branch` is required here because gh-pr-review is always invoked post-push: files are already committed and pushed, nothing is staged locally. Without `--branch`, `/verify` hard-stops with "no staged files, no --phase commit, and no --branch diff to inspect."
+`--branch` is required here because gh-pr-review is always invoked post-push: files are already committed and pushed, nothing is staged locally. Without `--branch`, `/core:verify` hard-stops with "no staged files, no --phase commit, and no --branch diff to inspect."
 
-Forward any effort override the caller supplied (e.g. if the caller passed `--effort full`, invoke `/verify --effort full --branch`).
+Forward any effort override the caller supplied (e.g. if the caller passed `--effort full`, invoke `/core:verify --effort full --branch`).
 
-If `/verify` returns NO-GO, stop: "Verification returned NO-GO — fix the Must-fix findings before merging."
+If `/core:verify` returns NO-GO, stop: "Verification returned NO-GO — fix the Must-fix findings before merging."
 
 ---
 

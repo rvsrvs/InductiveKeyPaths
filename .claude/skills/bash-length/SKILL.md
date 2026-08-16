@@ -1,6 +1,6 @@
 ---
 name: bash-length
-description: This skill should be used when the user asks to report bash file or function length hits, propose a driver/lib extract sketch, audit 300/50 leftovers, or invoke /bash-length.
+description: This skill should be used when the user asks to report bash file or function length hits, propose a driver/lib extract sketch, audit 300/50 leftovers, or invoke /core:bash-length.
 metadata:
   tier: core
   pack: core

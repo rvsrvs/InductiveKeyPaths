@@ -79,7 +79,7 @@ Use the Agent tool with this prompt:
 >
 > Beyond the presence checks above, assess whether the `meta` triggering text reads as
 > **WHEN to reach for this workflow**, not a capability list — the workflow analog of
-> `skill-review`'s Description (SDO) bar and the shared executable-header `# when:` bar
+> `meta:skill-review`'s Description (SDO) bar and the shared executable-header `# when:` bar
 > (`<ROOT>/.claude/scripts/lib/executable-header.md`). This is what surfaces the workflow in
 > `.claude/scripts/INDEX.md`, whose WHEN summary is `meta.whenToUse` when present, else
 > `meta.description`.
@@ -89,7 +89,7 @@ Use the Agent tool with this prompt:
 > | WHEN-shaped triggers | The surfaced summary (`meta.whenToUse` if set, else `meta.description`) states the conditions under which to invoke the workflow — triggering situations, not a paraphrase of what it does ("fans four dimensions out and synthesizes"). | **Should fix** if it reads as a capability list |
 > | `whenToUse` when description is capability-shaped | If `meta.description` is unavoidably a capability blurb, a dedicated `meta.whenToUse` should carry the crisp WHEN triggers so the index summary is discoverable. | **Should fix** if a capability-only `description` has no `whenToUse` to complement it |
 >
-> This mirrors `skill-review`'s SDO severity: discoverability quality is a **Should fix**
+> This mirrors `meta:skill-review`'s SDO severity: discoverability quality is a **Should fix**
 > judgment, never a **Must fix** — a present-but-imperfect trigger still surfaces the workflow.
 >
 > **Step 4 — Control flow**
@@ -99,7 +99,7 @@ Use the Agent tool with this prompt:
 > | Barrier justification | Every `parallel()` between stages must need all prior results at once (dedup/merge, count early-exit, cross-item comparison). A `parallel → transform → parallel` where the transform has no cross-item dependency is a pipeline; flag as **Should fix**. |
 > | Pipeline default | Multi-stage per-item work should use `pipeline()`; a hand-rolled barrier chain is **Should fix**. |
 > | Route functions stay small | Every route helper (the branch decision that selects the next step from state) must be small, pure, and free of embedded judgment — deterministic branching in code, judgment in agents (`harness exec resolve-coding-standard.sh "workflow route discipline"` → §17.1). A route helper carrying judgment (scoring, content heuristics) is a **Should fix**. |
-> | Route rubric (JS) | Apply the `route-verify` JS route rubric to every route helper (D5 — `.js` route helpers get no JS test harness by the bash-only mandate): **pure** (a function of its state argument only — no `Date.now()`, `Math.random()`, I/O, or hidden mutation), **small** (a handful of branches, no embedded judgment), and **fixture-documented** (each branch reachable from a documented state). Any facet unmet is a **Should fix**. |
+> | Route rubric (JS) | Apply the `core:route-verify` JS route rubric to every route helper (D5 — `.js` route helpers get no JS test harness by the bash-only mandate): **pure** (a function of its state argument only — no `Date.now()`, `Math.random()`, I/O, or hidden mutation), **small** (a handful of branches, no embedded judgment), and **fixture-documented** (each branch reachable from a documented state). Any facet unmet is a **Should fix**. |
 > | Orchestration vs. domain logic | The workflow body carries orchestration only (phases, fan-out, route helpers, schemas). Domain logic — heuristics, scoring, content transforms, any judgment — must be delegated to an `agent()` call or an extracted script, not embedded inline (`harness exec resolve-coding-standard.sh "workflow route discipline"` → §17.5). Inline domain logic is a **Should fix**. |
 >
 > **Step 5 — Robustness**
@@ -167,7 +167,7 @@ Pass a workflow name or path: e.g. `plan-implement` or `.claude/workflows/plan-i
 If omitted, ask which workflow to review.
 
 Pass `--no-parity-check` to skip the `check-workflow-parity.sh` global scan in Step 8.
-Use this flag when workflow-review is invoked as a per-phase gate (e.g. from `plan-implement`)
+Use this flag when workflow-review is invoked as a per-phase gate (e.g. from `plan-lifecycle:plan-implement`)
 where parity is a pre-commit responsibility, not a per-phase one. Per-file structural and
 control-flow checks (Steps 1–7) still run.
 

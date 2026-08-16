@@ -51,7 +51,7 @@ Keep SKILL.md lean. Move detailed patterns, API references, and advanced techniq
 
 When creating or improving a skill, weigh these **four design dimensions**. They pull against
 each other: improving one often costs another. They are **judgment aids for authoring**, not
-checklist gates and not the same thing as `skill-review` thresholds.
+checklist gates and not the same thing as `meta:skill-review` thresholds.
 
 | Dimension | Question | Typical tension |
 |---|---|---|
@@ -68,7 +68,7 @@ Examples of the trade-off (not rules):
 
 **Enforceable rules** (structure, SDO form, body style, body content, resource focus & altitude,
 workflow shape, complexity/scriptability) do **not** trade off. They are conformance checks in
-`skill-review` → `references/criteria.md`. After drafting, run `/skill-review` against those
+`meta:skill-review` → `references/criteria.md`. After drafting, run `/meta:skill-review` against those
 rules. Do not call the rule families "the four dimensions."
 
 ---
@@ -142,13 +142,13 @@ When any script is planned, generate these files immediately:
 ```
 
 The `false` stub makes the suite fail from birth. Replace it with a real assertion
-to satisfy `/skill-review`'s test-coverage gate.
+to satisfy `/meta:skill-review`'s test-coverage gate.
 
 > **Naming rule (hard):** The main skill file is always **`SKILL.md`** (all caps). The
 > directory name is always **lowercase-kebab** (e.g. `issue-fix/`). `skill.md` (lowercase)
 > is wrong — on macOS the case-insensitive filesystem silently accepts it, but the signals
 > script, Vale, and skill-review all expect `SKILL.md`. Creating `skill.md` will cause
-> false-clean CI results and confusing `skill-review` findings.
+> false-clean CI results and confusing `meta:skill-review` findings.
 
 Skills belong in the **project-local** `.claude/skills/` directory, not in `~/.claude/skills/`. Project-local skills are under version control, auditable, and evolvable with the codebase.
 
@@ -168,11 +168,11 @@ Enumerate the planned steps. Apply this gate before writing any step content:
 
 | Signal | Threshold | Action |
 |---|---|---|
-| Sequential steps, all pure mechanism (no LLM judgment at any step) | ≥ 3 | Invoke `/script-extract` — the agent adds no value at each step |
-| Sequential steps, any step requires LLM judgment | ≥ 3 | Invoke `/workflow-promote` — mechanism steps call scripts; judgment steps reason; mixing both in one workflow is correct |
-| Fan-out over ≥ 3 independent items | Any count | Invoke `/workflow-promote` |
+| Sequential steps, all pure mechanism (no LLM judgment at any step) | ≥ 3 | Invoke `/core:script-extract` — the agent adds no value at each step |
+| Sequential steps, any step requires LLM judgment | ≥ 3 | Invoke `/meta:workflow-promote` — mechanism steps call scripts; judgment steps reason; mixing both in one workflow is correct |
+| Fan-out over ≥ 3 independent items | Any count | Invoke `/meta:workflow-promote` |
 
-A sequential gate chain of ≥ 3 steps costs N × (full skill load) in agent context every invocation. A workflow dispatches a minimal-context subagent per step and eliminates that cost. Invoke `/workflow-promote` or `/script-extract` (per the table above) before writing any body content; do not proceed with skill authoring until the workflow-shape check clears.
+A sequential gate chain of ≥ 3 steps costs N × (full skill load) in agent context every invocation. A workflow dispatches a minimal-context subagent per step and eliminates that cost. Invoke `/meta:workflow-promote` or `/core:script-extract` (per the table above) before writing any body content; do not proceed with skill authoring until the workflow-shape check clears.
 
 ---
 
@@ -182,7 +182,7 @@ A sequential gate chain of ≥ 3 steps costs N × (full skill load) in agent con
 
 **Body content:** Core concepts, essential workflow steps, quick-reference tables, and pointers to `references/`. Keep the body under 2,000 words. Move detailed content to `references/`. When referencing bundled resources in the body, use `${CLAUDE_SKILL_DIR}/…` (see `references/resource-resolution.md`).
 
-**Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `coding-standards` → `references/context/01-ContextEngineering.md` §18.6.
+**Prefer interface over examples:** An expressive `description:` and clear parameter/field naming guide a newer model better than embedded usage-example blocks that must be maintained in lockstep. Keep an example only when it conveys non-redundant structure the interface cannot express. This is a preference signal, not a ban — see `standards:coding-standards` → `references/context/01-ContextEngineering.md` §18.6.
 
 ### Step 5 — Validate
 
@@ -192,8 +192,8 @@ Two passes before finalising — do not merge into one "quality score":
 trade-offs were accepted (e.g. "lean body over exhaustive examples"). No checklist boxes;
 this is judgment.
 
-**B. Enforceable rules (conformance)** — run `/skill-review`. Full thresholds and severity
-live in `skill-review` → `references/criteria.md`. The workflow fans each rule family to its
+**B. Enforceable rules (conformance)** — run `/meta:skill-review`. Full thresholds and severity
+live in `meta:skill-review` → `references/criteria.md`. The workflow fans each rule family to its
 own agent and returns a structured verdict with prioritised findings.
 
 ### Step 6 — Iterate
@@ -204,7 +204,7 @@ dimension when possible):
 - Strengthen trigger phrases in description (**discoverability**)
 - Move long sections from SKILL.md to `references/` (**token efficiency**, **improvability**)
 - Remove nuance clauses; restructure as conditionals instead (**usability**, SDO rule)
-- Re-run `/skill-review` after material edits (**enforceable rules**)
+- Re-run `/meta:skill-review` after material edits (**enforceable rules**)
 
 ---
 
@@ -215,22 +215,22 @@ keeps re-running by hand — decide its placement deliberately and confirm it is
 
 **Taxonomy placement lens.** Choose the skill's deployment pattern (standalone / embedded /
 chained / PR-wide) before writing it, picking the narrowest pattern that fits. Do not restate the
-patterns here — see `coding-standards` → `references/context/02-VerificationLoops.md` §19.1.
+patterns here — see `standards:coding-standards` → `references/context/02-VerificationLoops.md` §19.1.
 
-**`/verify`-first anti-proliferation nudge.** Before authoring a new verification skill, confirm the
-built-in `/verify` (or an existing review skill) does not already cover the check. Prefer reusing
+**`/core:verify`-first anti-proliferation nudge.** Before authoring a new verification skill, confirm the
+built-in `/core:verify` (or an existing review skill) does not already cover the check. Prefer reusing
 the built-in over writing another skill, mirroring the anti-proliferation intent of
-`context-review`.
+`meta:context-review`.
 
 **Loop-creation checklist.** Once a new loop is warranted, work these five steps:
 
 1. Identify the most frequent manual follow-up that keeps being re-run.
-2. Try the built-in `/verify` first — write a new skill only if it does not cover the check.
+2. Try the built-in `/core:verify` first — write a new skill only if it does not cover the check.
 3. Write the check procedure in plain English.
 4. Implement it via this skill (`skill-creator`) or a hand-authored `SKILL.md`.
 5. Invoke and iterate, then consider chaining it into an existing sequence.
 
-See `coding-standards` → `references/context/02-VerificationLoops.md` for the deployment-pattern taxonomy
+See `standards:coding-standards` → `references/context/02-VerificationLoops.md` for the deployment-pattern taxonomy
 and the escalation signal that says a manual check has earned a permanent home.
 
 ---
@@ -258,7 +258,7 @@ See `references/failure-type-matching.md` for the failure-type matching table, w
 - **`references/sdo.md`** — Full SDO examples and character budget guidance
 - **`references/failure-type-matching.md`** — The failure-type/guidance-form matching table
 - **`references/resource-resolution.md`** — Canonical rulebook for the five resolution buckets, derived-scope algorithm, and declared-contract semantics; cite here instead of restating
-- **`skill-review`** → `references/criteria.md` — Enforceable rule families and thresholds (not the four quality dimensions)
+- **`meta:skill-review`** → `references/criteria.md` — Enforceable rule families and thresholds (not the four quality dimensions)
 
 ---
 

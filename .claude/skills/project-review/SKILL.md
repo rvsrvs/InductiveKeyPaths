@@ -16,8 +16,8 @@ folder-structure deviations to errors.
 ## Invocation
 
 ```text
-/project-review
-/project-review --strict
+/swift:project-review
+/swift:project-review --strict
 ```
 
 Arguments:
@@ -230,10 +230,10 @@ At explicit user request only (not by default). These delegations target **proje
 infrastructure that may be absent — this pack is portable and must not assume it exists. Probe
 first; if the target is missing, **skip silently** (or note it) rather than erroring:
 
-- **`package-standards-review`** — deeper code quality audit beyond manifest hygiene. Only if a
+- **`swift:package-standards-review`** — deeper code quality audit beyond manifest hygiene. Only if a
   skill by that name is available in the current session. Invoke as
-  `/package-standards-review --low` (quick) or `--full` (comprehensive).
-- **`swift-project-rules` AST lint** — static analysis of Swift source files. Only if the tool
+  `/swift:package-standards-review --low` (quick) or `--full` (comprehensive).
+- **`swift:swift-project-rules` AST lint** — static analysis of Swift source files. Only if the tool
   exists in the current repo. Guard before running:
 
 ```bash
@@ -254,10 +254,10 @@ This skill is **read-only**. It audits and reports; it does not modify any files
 
 Explicitly out of scope:
 
-- Fixing manifest or folder issues (use `project-add` for additive changes)
+- Fixing manifest or folder issues (use `swift:project-add` for additive changes)
 - Renaming or removing targets
 - Migrating from Package track to App track
-- Full code quality review (delegate to `package-standards-review`)
+- Full code quality review (delegate to `swift:package-standards-review`)
 
 ## References
 

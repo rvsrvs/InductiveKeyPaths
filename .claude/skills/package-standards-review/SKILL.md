@@ -58,13 +58,13 @@ Report the agent's verdict to the user.
 
 ## Purpose
 
-Review every Swift source file in the package against the project's `coding-standards` skill. This is a whole-package audit, not a diff-scoped check. Use it for periodic health checks or before tagging a release.
+Review every Swift source file in the package against the project's `standards:coding-standards` skill. This is a whole-package audit, not a diff-scoped check. Use it for periodic health checks or before tagging a release.
 
 ## Invocation
 
 ```text
-/package-standards-review --low
-/package-standards-review --full
+/swift:package-standards-review --low
+/swift:package-standards-review --full
 ```
 
 If no effort flag is provided, ask before proceeding:
@@ -75,7 +75,7 @@ If no effort flag is provided, ask before proceeding:
 
 ## Step 1 — Identify targets and exemptions
 
-Read `Package.swift` to enumerate all targets. Identify which targets are **macro implementation targets** — these are exempt from `coding-standards` (macro code necessarily uses constructs prohibited in production Swift).
+Read `Package.swift` to enumerate all targets. Identify which targets are **macro implementation targets** — these are exempt from `standards:coding-standards` (macro code necessarily uses constructs prohibited in production Swift).
 
 Heuristics for identifying a macro implementation target:
 
@@ -108,22 +108,22 @@ find Sources Tests -name "*.swift" | sort
 
 ## Step 3 — Dispatch parallel review agents, each iterating its files
 
-Spawn one review agent per target using the `parallel-agents` skill. Each agent receives:
+Spawn one review agent per target using the `core:parallel-agents` skill. Each agent receives:
 
 - The list of `.swift` files for that target
 - The effort level (`--low` or `--full`)
 - The target name (for labelling violations in the report)
 
-Each agent uses the `for-each` skill to iterate over its files one at a time, accumulating violations across the loop:
+Each agent uses the `core:for-each` skill to iterate over its files one at a time, accumulating violations across the loop:
 
-1. For each file: read it with `XcodeRead`, apply `coding-standards` rules at the specified effort level
+1. For each file: read it with `XcodeRead`, apply `standards:coding-standards` rules at the specified effort level
 2. Record any violations found before moving to the next file
 3. After all files: return a structured list of all violations (or "No violations" if clean)
 
 Effort level reference for each agent:
 
 - **Low effort:** top violations from the quick-reference table + migration constraints (no `deinit`, no `weak self` in stored closures, no inheritance)
-- **Full effort:** all rules in `coding-standards`, including ownership defaults (`borrowing`/`consuming`/`inout`), `~Copyable` defaults, `async` defaults, and all test rules
+- **Full effort:** all rules in `standards:coding-standards`, including ownership defaults (`borrowing`/`consuming`/`inout`), `~Copyable` defaults, `async` defaults, and all test rules
 
 ---
 
@@ -178,8 +178,8 @@ All N files across M targets: no violations found.
 
 ## Notes
 
-- This skill delegates rule knowledge entirely to `coding-standards`. It does not duplicate rule content. When `coding-standards` is updated, this skill automatically benefits.
-- Test targets are reviewable by default. Test-specific rules (from `coding-standards` references `references/swift/testing/01-General.md` and `references/swift/testing/02-MacroTesting.md`) apply to test files at full effort.
+- This skill delegates rule knowledge entirely to `standards:coding-standards`. It does not duplicate rule content. When `standards:coding-standards` is updated, this skill automatically benefits.
+- Test targets are reviewable by default. Test-specific rules (from `standards:coding-standards` references `references/swift/testing/01-General.md` and `references/swift/testing/02-MacroTesting.md`) apply to test files at full effort.
 - Generated files (e.g. DocC output, `.build/`) are never in the Xcode project tree and are never listed by `XcodeGlob` — no explicit exclusion is needed.
 - If a target's source directory cannot be found, report it as a warning in the summary rather than silently skipping it.
 

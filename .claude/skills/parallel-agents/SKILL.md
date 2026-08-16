@@ -26,7 +26,7 @@ That's the entire mechanic. This skill is about when to apply it and how to writ
 **Review / audit** — checking multiple files against the same criteria:
 
 - Running the project's fast-diagnostics tool on three recently modified source files simultaneously
-- Checking five files for `code-review` violations simultaneously
+- Checking five files for `swift:code-review` violations simultaneously
 
 **Design alternatives** — exploring two competing approaches before committing:
 
@@ -35,7 +35,7 @@ That's the entire mechanic. This skill is about when to apply it and how to writ
 ## When to use parallel-agents vs. alternatives
 
 - If there is only 1 item to process, dispatch it directly without this skill.
-- If item N+1's work depends on item N's results, use `for-each` instead.
+- If item N+1's work depends on item N's results, use `core:for-each` instead.
 - If a build error in one file might be causing errors in another, investigate with a single agent — parallel agents will chase symptoms rather than root causes.
 - If two agents would edit the same file, run them sequentially — their changes will conflict.
 - If the task is simple enough to fit in one response, answer directly.
@@ -115,9 +115,9 @@ Do NOT edit any files.
 
 ## What this is not
 
-This skill does not replace the `phase-ledger` skill (progress tracking), the `code-review` skill (structured review), or the project's build command (authoritative build). It is a dispatch pattern — use it to run those tools on independent targets simultaneously.
+This skill does not replace the `plan-lifecycle:phase-ledger` skill (progress tracking), the `swift:code-review` skill (structured review), or the project's build command (authoritative build). It is a dispatch pattern — use it to run those tools on independent targets simultaneously.
 
-When the orchestrator needs to *distill* multiple large reference documents into a compact brief before dispatch — rather than distribute independent analysis — use the `scout` pattern instead. Scout is for information gathering; parallel-agents is for work distribution.
+When the orchestrator needs to *distill* multiple large reference documents into a compact brief before dispatch — rather than distribute independent analysis — use the `core:scout` pattern instead. Scout is for information gathering; parallel-agents is for work distribution.
 
 ## Post-completion audit (optional)
 

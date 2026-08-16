@@ -71,7 +71,7 @@ const untaggedCount = (enumResult.untaggedCount !== undefined)
   : (enumResult.totalOpen - enumResult.bugs.length)
 
 if (untaggedCount > 0) {
-  log('Warning: ' + untaggedCount + ' bug(s) have no priority:P* label and were skipped. Run /issue-triage.')
+  log('Warning: ' + untaggedCount + ' bug(s) have no priority:P* label and were skipped. Run /plan-lifecycle:issue-triage.')
 }
 if (priorityFilter) {
   log('Priority filter: ' + priorityFilter + ' — ' + sorted.length + ' bug(s).')

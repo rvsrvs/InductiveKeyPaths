@@ -10,7 +10,7 @@ metadata:
 
 # session-audit
 
-> **Discoverability note:** If `/session-audit` is not recognized as a slash command, start a
+> **Discoverability note:** If `/meta:session-audit` is not recognized as a slash command, start a
 > new session. The Xcode extension snapshots the skill catalog at session start; skills added
 > during the session (e.g. via a merged PR) are not visible until the next session.
 
@@ -26,7 +26,7 @@ Execution runs in the `session-audit` workflow: six gather agents run concurrent
 ## Arguments
 
 ```text
-/session-audit [--since <tag-or-sha>] [--transcript <path>]
+/meta:session-audit [--since <tag-or-sha>] [--transcript <path>]
                [--session-id <uuid>] [--most-recent]
 ```
 
@@ -92,17 +92,17 @@ For each confirmed top-recommendation gap:
 
 | Finding type | Handoff |
 |---|---|
-| New script warranted | Invoke `/script-extract` with the recurring pattern as input |
-| New skill warranted | Invoke `/skill-creator` with the use-case description |
+| New script warranted | Invoke `/core:script-extract` with the recurring pattern as input |
+| New skill warranted | Invoke `/meta:skill-creator` with the use-case description |
 | Existing skill description too narrow | Edit the `description:` field in the skill's `SKILL.md` |
 | Language violation | File an issue if no gate covers the violation type |
-| `INTERRUPTED_APPROVED` ≥ 2 occurrences | Run `session-allowlist-update.sh "<pattern>"` for `ALLOWLIST_CANDIDATE`; `/script-extract` for `SCRIPT_CANDIDATE` |
-| `INTERRUPTED_DENIED` | Investigate what was denied; consider `/script-extract` if pattern is safe to automate |
+| `INTERRUPTED_APPROVED` ≥ 2 occurrences | Run `session-allowlist-update.sh "<pattern>"` for `ALLOWLIST_CANDIDATE`; `/core:script-extract` for `SCRIPT_CANDIDATE` |
+| `INTERRUPTED_DENIED` | Investigate what was denied; consider `/core:script-extract` if pattern is safe to automate |
 | `UNLISTED_FAST` ≥ 5 occurrences | `ALLOWLIST_CANDIDATE` → run `session-allowlist-update.sh "<pattern>"` |
 
 Before closing the audit, run a deferred-work sweep: check whether any regression,
-out-of-scope issue, or non-obvious lesson surfaced without a corresponding `/issue-create`
-or `/learning-capture`. File them now if so, using the required actionability fields:
+out-of-scope issue, or non-obvious lesson surfaced without a corresponding `/plan-lifecycle:issue-create`
+or `/meta:learning-capture`. File them now if so, using the required actionability fields:
 
 ```bash
 harness exec issue-create.sh \
@@ -110,7 +110,7 @@ harness exec issue-create.sh \
   --title "<SHORT TITLE>" \
   --body "<what was noticed, where, why deferred>" \
   --owner "maintainer" \
-  --resolution-path "<specific action: run /issue-fix, create plan for X, etc.>" \
+  --resolution-path "<specific action: run /plan-lifecycle:issue-fix, create plan for X, etc.>" \
   --defer-horizon next-session \
   --force-create
 ```

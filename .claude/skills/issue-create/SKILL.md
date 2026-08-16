@@ -15,8 +15,8 @@ Canonical create path for both `kind:bug` and `kind:plan` entries in the CRDT st
 
 For the enumerate/update/close lifecycle after creation, use the companion skills:
 
-- `/issue-triage` — enumerate open bugs, classify by severity (P0–P3), produce a priority report
-- `/issue-review` — show, annotate, label, or close a specific bug
+- `/plan-lifecycle:issue-triage` — enumerate open bugs, classify by severity (P0–P3), produce a priority report
+- `/plan-lifecycle:issue-review` — show, annotate, label, or close a specific bug
 
 ---
 
@@ -130,7 +130,7 @@ control this:
 
 ### Automated callers
 
-Automated callers (e.g. `issue-fix` filing a follow-up bug, `phase-implement` filing a
+Automated callers (e.g. `plan-lifecycle:issue-fix` filing a follow-up bug, `plan-lifecycle:phase-implement` filing a
 deferred finding) that have already determined the new bug is novel SHOULD pass
 `--force-create` to skip the duplicate check. This avoids false-positive LLM blocks in
 scripted pipelines where the caller has context the LLM does not.

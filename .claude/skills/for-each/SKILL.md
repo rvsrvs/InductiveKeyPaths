@@ -26,7 +26,7 @@ That's the entire mechanic. This skill is about when to apply it and how to stru
 
 **Per-file review** — applying the same check to each file in a target:
 
-- Checking every `.swift` file in a target against `coding-standards`, one file per subagent
+- Checking every `.swift` file in a target against `standards:coding-standards`, one file per subagent
 
 **Per-item processing where order matters** — when a later item's handling may depend on what an earlier subagent revealed:
 
@@ -223,7 +223,7 @@ Checkpoint left in place for resumption after fix.
 
 ## What this is not
 
-This skill does not replace `parallel-agents` (concurrent dispatch), `code-review` (structured review criteria), `coding-standards` (rule content), or the `scout` pattern (distilling multiple reference documents into a brief before dispatch). It is a sequential dispatch pattern — use it to apply those tools to a list of items one subagent at a time.
+This skill does not replace `core:parallel-agents` (concurrent dispatch), `swift:code-review` (structured review criteria), `standards:coding-standards` (rule content), or the `core:scout` pattern (distilling multiple reference documents into a brief before dispatch). It is a sequential dispatch pattern — use it to apply those tools to a list of items one subagent at a time.
 
 ## Post-completion audit (optional)
 

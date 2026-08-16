@@ -15,7 +15,7 @@ Show or mutate a single `kind:bug` entry in the git-bug CRDT store (Decision D7,
 >
 > **Verification note:** After `--close`, read back via `plan-bug-enumerate.sh --kind bug` (the refs path). Do not use bare `git bug ls` — the bleve index may be stale under git-bug 0.10.1.
 
-For creating new issues, use `issue-create`. For enumerating and prioritizing open bugs, use `issue-triage`.
+For creating new issues, use `plan-lifecycle:issue-create`. For enumerating and prioritizing open bugs, use `plan-lifecycle:issue-triage`.
 
 ---
 
@@ -94,8 +94,8 @@ A closed bug will no longer appear in the open-bug enumeration output.
 
 ## Related Skills
 
-- `issue-create` — create a new `kind:bug` or `kind:plan` entry
-- `issue-triage` — enumerate all open bugs, classify by severity (P0–P3), produce a priority report
+- `plan-lifecycle:issue-create` — create a new `kind:bug` or `kind:plan` entry
+- `plan-lifecycle:issue-triage` — enumerate all open bugs, classify by severity (P0–P3), produce a priority report
 
 ---
 

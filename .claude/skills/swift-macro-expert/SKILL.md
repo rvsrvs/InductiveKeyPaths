@@ -14,12 +14,12 @@ metadata:
 Advisory reference for Swift macros: macro roles, expansion entry points, diagnostics
 emission, and the multi-target `@CompilerPlugin` module layout. This skill supplies
 **semantics and patterns** — the *why* and the *how* for authoring correct macro
-implementations. It is the companion to `coding-standards` (enforced rules) and
-`swift-syntax-expert` (AST traversal and node construction).
+implementations. It is the companion to `standards:coding-standards` (enforced rules) and
+`swift:swift-syntax-expert` (AST traversal and node construction).
 
 It does not police or rewrite code; it explains, routes, and shows correct patterns.
 
-Sibling to `swift-syntax-expert` and `swift-ownership-expert`: language-expertise, not a
+Sibling to `swift:swift-syntax-expert` and `swift:swift-ownership-expert`: language-expertise, not a
 lint gate.
 
 ---
@@ -30,11 +30,11 @@ This skill covers the Swift macro system: `@freestanding`, `@attached`, protocol
 (`ExpressionMacro`, `DeclarationMacro`, etc.), `MacroExpansionContext`, and diagnostics
 emission via `context.diagnose()`. It does **not** cover:
 
-- SwiftSyntax AST traversal and node construction → see `swift-syntax-expert`.
+- SwiftSyntax AST traversal and node construction → see `swift:swift-syntax-expert`.
 - Module layout (folder tree, `Package.swift` target structure) → see
   `project-create/references/canonical-layouts.md` § macro.
 - Xcode build commands, schemes, and archiving → use the Xcode MCP build tools.
-- Ownership / non-escapable types → see `swift-ownership-expert`.
+- Ownership / non-escapable types → see `swift:swift-ownership-expert`.
 
 ---
 

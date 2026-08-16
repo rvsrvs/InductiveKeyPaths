@@ -132,7 +132,7 @@ bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" \
 
 ## Step 4 — Commit the INDEX.md update
 
-Use `/git-commit` with:
+Use `/vcs:git-commit` with:
 
 - **Files:** `plans/INDEX.md`
 - **Title:** `plans/INDEX.md: repair Plan <N> row`
@@ -149,8 +149,8 @@ A repair is an ordinary change — push the worktree branch and open a PR to `ma
 push `plans/INDEX.md` to `master` directly, and do not check out `master` from a worktree.
 
 ```bash
-/git-push
-/gh-pr-create
+/vcs:git-push
+/vcs:gh-pr-create
 ```
 
 ---
@@ -178,7 +178,7 @@ bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" check
 bash "${CLAUDE_SKILL_DIR}/scripts/plan-index.sh" repair
 ```
 
-Then commit with `/git-commit plans/INDEX.md` and a title of
+Then commit with `/vcs:git-commit plans/INDEX.md` and a title of
 `plans/INDEX.md: repair stale entries`.
 
 ### Conflict / dual-edit recovery (`merge-resolve`)

@@ -12,7 +12,7 @@ metadata:
 The upkeep operation of the `wiki-*` suite: check the wiki's health, report its
 metrics, and demote cold pages from routing — never deleting anything. All page
 schema, routing, and access-log formats live in
-[`wiki-standards`](../wiki-standards/SKILL.md); this skill navigates there rather
+[`knowledge:wiki-standards`](../wiki-standards/SKILL.md); this skill navigates there rather
 than restating them. Obsidian vault (authoring) + GitHub wiki (publishing) only;
 no Logseq.
 
@@ -23,7 +23,7 @@ confirm). The scans stay in the scripts; the decisions stay here.
 ## Preservation invariant
 
 `prune` **demotes only — it never deletes.** The canonical statement lives once in
-[`wiki-standards`](../wiki-standards/SKILL.md): nothing in the wiki is ever
+[`knowledge:wiki-standards`](../wiki-standards/SKILL.md): nothing in the wiki is ever
 deleted. `scripts/prune-lru.sh` contains no `rm`; a demotion moves a page's routing
 line from a hub's `### Index` into its `### Archive` and sets an `archived::`
 marker, leaving the file, its content, and its incoming `[[links]]` in place —
@@ -82,7 +82,7 @@ On `--fix`, apply judgment-backed backfills — do not automate them blindly:
   publish). Never “fix” by deleting the page.
 
 Never fix by deleting a page. After fixes, hand publishing to
-[`wiki-maintenance`](../wiki-maintenance/SKILL.md) and commit the structural change.
+[`knowledge:wiki-maintenance`](../wiki-maintenance/SKILL.md) and commit the structural change.
 
 ### prune
 
@@ -133,8 +133,8 @@ respecting `.markdownlint-cli2.jsonc` ignores) and vale error-level over
 `.claude/skills/**` (prose; content pages are vale-ungated per `.vale.ini`). It
 never `--fix`es and never stages — present the findings as a backlog to triage,
 then fix per page and hand publishing to
-[`wiki-maintenance`](../wiki-maintenance/SKILL.md). Structure config is
-`.markdownlint.json`; prose styles are `.vale/styles/InductiveKeyPath/`. `wiki-ingest`
+[`knowledge:wiki-maintenance`](../wiki-maintenance/SKILL.md). Structure config is
+`.markdownlint.json`; prose styles are `.vale/styles/InductiveKeyPath/`. `knowledge:wiki-ingest`
 Phase 4 runs the changed-file gate; this mode is the whole-vault sweep.
 
 ## Fixture

@@ -13,12 +13,12 @@ metadata:
 
 Advisory reference for Xcode build commands, IDE vs headless routing, Apple platform
 constraints, and diagnostic interpretation. This skill supplies **how to build, when to use
-which tool, and what errors mean** — the companion to `coding-standards`, which owns the
+which tool, and what errors mean** — the companion to `standards:coding-standards`, which owns the
 enforced rules. It does not police or rewrite code; it explains, routes, and shows correct
 build patterns.
 
-Companion to `swift-ownership-expert` (language semantics) and `swift-macro-expert` (macro
-module setup). For project scaffolding and layout see `project-create`.
+Companion to `swift:swift-ownership-expert` (language semantics) and `swift:swift-macro-expert` (macro
+module setup). For project scaffolding and layout see `swift:project-create`.
 
 ---
 
@@ -97,7 +97,7 @@ cascade, and suppressing warnings correctly without violating zero-warnings poli
 - **MCP first:** use `BuildProject` / `RunAllTests` when Xcode IDE is running. See
   `references/xcode-mcp/01-MCPTools.md` for the full tool list.
 - **Zero warnings is mandatory:** `Package.swift` treats warnings as errors. Do not
-  suppress with `#warning` or `-suppress-warnings` unless `coding-standards` explicitly
+  suppress with `#warning` or `-suppress-warnings` unless `standards:coding-standards` explicitly
   allows it.
 - **Block-raw-build policy:** `block-raw-build.sh` will abort raw `swift build` /
   `xcodebuild` when the IDE is running. This is enforced; do not route around it.

@@ -16,8 +16,8 @@ called on an App/Tuist track project.
 ## Invocation
 
 ```text
-/project-distribute --platforms macos ios
-/project-distribute --all-platforms
+/swift:project-distribute --platforms macos ios
+/swift:project-distribute --all-platforms
 ```
 
 Arguments:

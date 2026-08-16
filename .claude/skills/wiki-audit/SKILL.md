@@ -33,4 +33,4 @@ HARNESS=$(harness exec detect-agent-harness --print) \
 ## On completion
 
 Present the summary and must-fix counts. Do **not** apply fixes unless the user explicitly
-asks for a separate non-audit skill (`wiki-lint`, `wiki-standards`, etc.).
+asks for a separate non-audit skill (`knowledge:wiki-lint`, `knowledge:wiki-standards`, etc.).

@@ -12,7 +12,7 @@ metadata:
 The content-out operation of the `wiki-*` suite: answer a question from wiki
 knowledge by routing through hub indexes to the few relevant pages, reading only
 those, and synthesizing a cited answer. All routing, access-log, and format rules
-live in [`wiki-standards`](../wiki-standards/SKILL.md) — this skill navigates there
+live in [`knowledge:wiki-standards`](../wiki-standards/SKILL.md) — this skill navigates there
 rather than restating them. Obsidian vault (authoring) + GitHub wiki (publishing)
 only; no Logseq.
 
@@ -25,13 +25,13 @@ The full contract is in
 
 Before touching the wiki (L2), check whether the answer is already in the existing
 `MEMORY.md` file-memory (L1) — the quick rules and identity facts that load every
-session. `wiki-ingest` routes dangerous-if-wrong knowledge there (decision D4). If
+session. `knowledge:wiki-ingest` routes dangerous-if-wrong knowledge there (decision D4). If
 `MEMORY.md` already answers the question completely, cite it and stop; only fall
 through to the wiki for deep, inconvenient-if-wrong knowledge (L2).
 
 ## Query flow
 
-Four stages, at map altitude. Format details are in the `wiki-standards` references
+Four stages, at map altitude. Format details are in the `knowledge:wiki-standards` references
 named at each step.
 
 ### Phase 0 — Route (cheap)
@@ -70,7 +70,7 @@ with the next prune/lint/ingest commit rather than its own commit.
   a query is also a contradiction detector.
 - Optional write-back: if the query surfaced a new fact, a resolved contradiction,
   or a missing cross-reference, that is an ingest, not a query — hand it to
-  [`wiki-ingest`](../wiki-ingest/SKILL.md) (append-only, never overwrite). Do not
+  [`knowledge:wiki-ingest`](../wiki-ingest/SKILL.md) (append-only, never overwrite). Do not
   edit page content from this skill beyond the access-log append and any routing-line
   re-promotion below.
 
@@ -80,7 +80,7 @@ When routing yields nothing useful — namespace unclear, hub index missing or e
 or no routing line matches — fall back to a plain grep across all pages and take the
 top 3–5, then resume at Phase 1. This is the slow backing-store scan: the exception,
 not the default. It is also how demoted pages stay reachable — the preservation
-invariant is stated once in [`wiki-standards`](../wiki-standards/SKILL.md).
+invariant is stated once in [`knowledge:wiki-standards`](../wiki-standards/SKILL.md).
 
 **Re-promote on hit:** if the fallback hits a page whose routing line sits in a hub's
 `### Archive` (`archived::` set), move that line back into the hub's `### Index` and

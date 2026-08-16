@@ -21,13 +21,13 @@ four states.
 ## Invocation
 
 ```text
-/plan-lifecycle <PLAN_NUMBER>
+/plan-lifecycle:plan-lifecycle <PLAN_NUMBER>
 ```
 
 Example:
 
 ```text
-/plan-lifecycle 2.12
+/plan-lifecycle:plan-lifecycle 2.12
 ```
 
 ## Steps
@@ -43,8 +43,8 @@ Example:
    | State | Action |
    |---|---|
    | `MISSING` | Hard stop: report "Plan <N> does not exist. Create plans/Plan<N>.md first." |
-   | `UNREVIEWED` | Invoke `/plan-review <PLAN_NUMBER>` |
-   | `IN_PROGRESS` | Invoke `/plan-implement <PLAN_NUMBER>` (resumes from first incomplete phase) |
+   | `UNREVIEWED` | Invoke `/plan-lifecycle:plan-review <PLAN_NUMBER>` |
+   | `IN_PROGRESS` | Invoke `/plan-lifecycle:plan-implement <PLAN_NUMBER>` (resumes from first incomplete phase) |
    | `COMPLETE` | Report: "Plan <N> is complete." Include the version tag if one is associated (check `git tag --list "0.<N>*"`). |
 
    For `COMPLETE`, run the tag lookup:

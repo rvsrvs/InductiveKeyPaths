@@ -15,10 +15,10 @@ Diamond orchestrator — fans out three review dimensions in parallel, synthesis
 ## Arguments
 
 ```text
-/verify [--effort low|full] [--phase PLAN-PHASE] [--branch [BASE_REF]]
+/core:verify [--effort low|full] [--phase PLAN-PHASE] [--branch [BASE_REF]]
 ```
 
-- `--effort low|full` — passed through to `code-review` (default: `low`)
+- `--effort low|full` — passed through to `swift:code-review` (default: `low`)
 - `--phase PLAN-PHASE` — e.g. `--phase 2026-07-28-my-plan/2`; enables the phase-review dimension and scopes the diff context to that phase's commit
 - `--branch [BASE_REF]` — review all files changed in `BASE_REF..HEAD` (default base: `origin/master`). Use this when files are already pushed and nothing is staged — the standard post-push PR review context.
 
@@ -58,11 +58,11 @@ Hard-stop message for condition 2: "Plan file plans/YYYY-MM-DD-kebab-title.md no
 
 1. Fan out three review dimensions in parallel.
 
-   Dispatch all applicable dimensions simultaneously using the `parallel-agents` skill or equivalent. Do not wait for one dimension to complete before starting another.
+   Dispatch all applicable dimensions simultaneously using the `core:parallel-agents` skill or equivalent. Do not wait for one dimension to complete before starting another.
 
    **Dimension A — code-review**
 
-   Invoke `/code-review --effort <effort>` on the files identified in Step 0.
+   Invoke `/swift:code-review --effort <effort>` on the files identified in Step 0.
 
    **Dimension B — vision-consistency-review**
 
@@ -70,7 +70,7 @@ Hard-stop message for condition 2: "Plan file plans/YYYY-MM-DD-kebab-title.md no
 
    **Dimension C — phase-review** (conditional)
 
-   - When `--phase` is supplied: invoke `/phase-review <PLAN-PHASE>`.
+   - When `--phase` is supplied: invoke `/plan-lifecycle:phase-review <PLAN-PHASE>`.
    - When `--phase` is absent: skip this dimension. Note explicitly in the report: "Dimension C (phase-review) skipped — no --phase argument supplied."
 
    Do not skip silently — the report must always state whether Dimension C ran or was skipped and why.
@@ -91,7 +91,7 @@ Hard-stop message for condition 2: "Plan file plans/YYYY-MM-DD-kebab-title.md no
 
    For each Should-fix finding:
    - Apply the fix to the affected file(s).
-   - Re-invoke the affected standalone skill (e.g. `/code-review` or `/vision-consistency-review`) on the changed file to confirm the fix resolves the finding. When the fix edits one or more `.md` files, also invoke `/markdown-review` on those files to verify prose quality.
+   - Re-invoke the affected standalone skill (e.g. `/swift:code-review` or `/vision-consistency-review`) on the changed file to confirm the fix resolves the finding. When the fix edits one or more `.md` files, also invoke `/knowledge:markdown-review` on those files to verify prose quality.
    - If the re-invoke returns clean: mark the item resolved.
    - If the re-invoke returns a new violation: escalate to Must-fix and add to the blocking list.
 
@@ -100,11 +100,11 @@ Hard-stop message for condition 2: "Plan file plans/YYYY-MM-DD-kebab-title.md no
    fix → re-review cycle, do not keep retrying and do not soft-pass it: escalate the finding to
    Must-fix (verdict NO-GO) and record "retry budget exhausted" in its blocking entry. An
    exhausted loop terminates in an explicit blocking verdict, never a fabricated success — see
-   `coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4.
+   `standards:coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4.
 
 4. File Informational findings as bugs.
 
-   For each Informational finding, invoke `/issue-create` with:
+   For each Informational finding, invoke `/plan-lifecycle:issue-create` with:
    - Title: short description of the finding
    - Body: file and line, description, noticed during Plan M Phase N
 

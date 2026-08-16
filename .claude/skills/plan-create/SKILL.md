@@ -1,6 +1,6 @@
 ---
 name: plan-create
-description: This skill should be used when the user asks to create or draft a new plan file, date-slug plan under plans/, or a PlanN.md for this project; ends with a mandatory /plan-review step before implementation.
+description: This skill should be used when the user asks to create or draft a new plan file, date-slug plan under plans/, or a PlanN.md for this project; ends with a mandatory /plan-lifecycle:plan-review step before implementation.
 metadata:
   tier: pack
   pack: plan-lifecycle
@@ -27,7 +27,7 @@ failure). Do not attempt to resolve it yourself.
 ## Invocation
 
 ```text
-/plan-create "<plan title>" "<one-line description>" [--release major|minor|patch] [--allow-dewey]
+/plan-lifecycle:plan-create "<plan title>" "<one-line description>" [--release major|minor|patch] [--allow-dewey]
 ```
 
 Parse args (mint date-slug, `FILE`, `RELEASE`):
@@ -50,7 +50,7 @@ Dispatch a Project Scout **before** reading project documents in the authoring c
 from `parse-args.sh`, and pass that brief to the scout agent.
 
 Use the scout summary exclusively during the interview — do not accumulate the raw reference
-corpus. Canonical scout pattern: `scout` skill.
+corpus. Canonical scout pattern: `core:scout` skill.
 
 **Fallback:** If the scout cannot read `README.md`, proceed with the reference documents read
 directly in order: `VisionSupplement.md`, `Vision.md`, `GeneralizedAlgebraicDataTypes.md`, and
@@ -96,7 +96,7 @@ Do **not** hard-code a version; land assigns it from the release kind.
 
 Write-checklist hint: after drafting, run
 `check-plan-structure.sh plans/<file>` so Release / Judge / checklist greps
-are clean before `/plan-review` Step 0.
+are clean before `/plan-lifecycle:plan-review` Step 0.
 
 ---
 
@@ -107,21 +107,21 @@ Feature branches never stage `plans/INDEX.md` (Plan
 `plan-index.sh add`. INDEX gains the row post-merge on the land path.
 
 After committing, import the new plan into the live DAG so it is immediately
-available to `plan-implement` and `phase-ledger`:
+available to `plan-lifecycle:plan-implement` and `plan-lifecycle:phase-ledger`:
 
 ```bash
 harness exec plan-import.sh import --file "plans/$FILE"
 ```
 
 This import is idempotent per slug — a re-run is a no-op if the entry already
-exists. `plan-review` **does not** re-import; plan-create is the one and only
+exists. `plan-lifecycle:plan-review` **does not** re-import; plan-create is the one and only
 import point for a new plan.
 
 ---
 
 ## Step 6 — After writing
 
-Tell the user to run `/plan-review` against the new plan file before Phase 1. Do not begin
+Tell the user to run `/plan-lifecycle:plan-review` against the new plan file before Phase 1. Do not begin
 implementation.
 
 ## Bundled references

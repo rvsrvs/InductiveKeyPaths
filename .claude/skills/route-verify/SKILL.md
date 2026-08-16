@@ -17,7 +17,7 @@ the workflow/script implementation.
 
 It asserts the deterministic routing decision, **not** the quality of any agent's answer
 (D4). A route function is testable precisely because it is small and pure: state in, label
-out, no judgment (`coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.1).
+out, no judgment (`standards:coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.1).
 
 ## When to use — and when not to
 
@@ -30,8 +30,8 @@ Use `route-verify` when:
 
 Do **not** use `route-verify` for:
 
-- Bash correctness, safety, or formatting review — that is `script-review`.
-- A multi-dimensional phase verdict over a committed change — that is `verify`.
+- Bash correctness, safety, or formatting review — that is `core:script-review`.
+- A multi-dimensional phase verdict over a committed change — that is `core:verify`.
 - Judging an agent's *answer* quality — route contracts assert labels, not content (D4).
 
 ## Bash harness
@@ -82,7 +82,7 @@ passes, a wrong expected label fails.
 ## JS route rubric (workflows)
 
 `.claude/workflows/*.js` route helpers are orchestration, not mechanism scripting, so they
-get **no** JS test harness (D5 — the bash-only mandate). Instead, `workflow-review` applies
+get **no** JS test harness (D5 — the bash-only mandate). Instead, `meta:workflow-review` applies
 this rubric to every route helper (the branch decision that selects the next step from
 state):
 
@@ -93,13 +93,13 @@ state):
 - **Fixture-documented** — each branch is reachable from a documented state, so a reader can
   see which state yields which label.
 
-A route helper that fails any of these is a `workflow-review` **Should fix**.
+A route helper that fails any of these is a `meta:workflow-review` **Should fix**.
 
 ## Wiring
 
-- `script-review` invokes `route-verify` whenever a changed `scripts/*.sh` contains a
+- `core:script-review` invokes `route-verify` whenever a changed `scripts/*.sh` contains a
   decision function (a `route_after_*`-shaped function): run its route-contract fixture.
-- `workflow-review` applies the JS route rubric above to every route helper in a reviewed
+- `meta:workflow-review` applies the JS route rubric above to every route helper in a reviewed
   `.claude/workflows/*.js`.
 
 ## Post-completion audit (optional)

@@ -23,8 +23,8 @@ adding new rules and auditing the existing rule set.
 ## Invocation
 
 ```text
-/swift-project-rules create   # add a new AST lint rule
-/swift-project-rules review   # audit existing rules for correctness and coverage
+/swift:swift-project-rules create   # add a new AST lint rule
+/swift:swift-project-rules review   # audit existing rules for correctness and coverage
 ```
 
 ---

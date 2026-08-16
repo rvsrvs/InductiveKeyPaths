@@ -17,8 +17,8 @@ Compliance results appear as conversation text — not hidden in workflow logs.
 > is stale on git-bug 0.10.1 and the `--kind bug` flag excludes `kind:plan` entries from the
 > sweep.
 
-For creating new issues, use `/issue-create`. For updating or closing a specific bug after
-triage, use `/issue-review`.
+For creating new issues, use `/plan-lifecycle:issue-create`. For updating or closing a specific bug after
+triage, use `/plan-lifecycle:issue-review`.
 
 ---
 
@@ -54,7 +54,7 @@ existing `priority:*` label before writing the new one (idempotent, atomic under
 | `compliance-ok` | Bug passed the compliance check (Owner, Resolution, horizon all present) |
 | `needs-actionability` | Bug is non-compliant — missing Owner, Resolution, or horizon |
 
-These labels are written by the `issue-compliance-check` workflow, one bug at a time.
+These labels are written by the `plan-lifecycle:issue-compliance-check` workflow, one bug at a time.
 Both labels are used by `scripts/enumerate-compliance-queue.sh` to skip already-decided bugs
 on subsequent runs.
 
@@ -139,13 +139,13 @@ A bug is compliant when all three are present:
 | `Resolution:` | Bug body contains a line matching `/^Resolution:/m` |
 | `horizon:*` | Bug carries at least one `horizon:<value>` label |
 
-Non-compliant bugs get `needs-actionability`. They are NOT auto-closed — run `/issue-review`
+Non-compliant bugs get `needs-actionability`. They are NOT auto-closed — run `/plan-lifecycle:issue-review`
 to add the missing fields or close manually.
 
 ---
 
 ## Related Skills
 
-- `/issue-create` — create a new `kind:bug` or `kind:plan` entry
-- `/issue-review` — show, annotate, label, or close a specific bug after triage
-- `/issue-fix-sweep` — fix or close all open bugs in priority order (requires pre-triaged bugs)
+- `/plan-lifecycle:issue-create` — create a new `kind:bug` or `kind:plan` entry
+- `/plan-lifecycle:issue-review` — show, annotate, label, or close a specific bug after triage
+- `/plan-lifecycle:issue-fix-sweep` — fix or close all open bugs in priority order (requires pre-triaged bugs)

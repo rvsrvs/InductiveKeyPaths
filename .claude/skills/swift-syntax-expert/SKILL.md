@@ -14,10 +14,10 @@ metadata:
 Advisory reference for SwiftSyntax: AST node types, visitor/walker patterns, mutating
 rewriters, node construction factories, and trivia handling. This skill supplies **semantics
 and patterns** — the *why* and the *how* for source-level transformations. It is the companion
-to `coding-standards` (enforced rules) and `swift-macro-expert` (macro expansion context).
+to `standards:coding-standards` (enforced rules) and `swift:swift-macro-expert` (macro expansion context).
 It does not police or rewrite code; it explains, routes, and shows correct patterns.
 
-Sibling to `swift-ownership-expert` and `swift-macro-expert`: language-expertise, not a lint gate.
+Sibling to `swift:swift-ownership-expert` and `swift:swift-macro-expert`: language-expertise, not a lint gate.
 
 ---
 
@@ -27,8 +27,8 @@ This skill covers the public SwiftSyntax API: `SyntaxVisitor`, `SyntaxRewriter`,
 node-construction factory methods, and trivia handling. It does **not** cover:
 
 - Macro expansion context (`MacroExpansionContext`, `context.diagnose()`) → see
-  `swift-macro-expert`.
-- Ownership / non-escapable types on syntax nodes → see `swift-ownership-expert`.
+  `swift:swift-macro-expert`.
+- Ownership / non-escapable types on syntax nodes → see `swift:swift-ownership-expert`.
 - Build commands and compiler flags for the `SwiftSyntax` SPM dependency → use the Xcode MCP
   build tools.
 

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'plan-implement',
   description: 'Run all remaining phases of a plan unattended with per-phase review gate',
-  whenToUse: 'When a PlanN.md plan has remaining phases to implement end-to-end and unattended serial execution with per-phase review gates is required. Invoke via /plan-implement; do not call directly.',
+  whenToUse: 'When a PlanN.md plan has remaining phases to implement end-to-end and unattended serial execution with per-phase review gates is required. Invoke via /plan-lifecycle:plan-implement; do not call directly.',
   phases: [
     { title: 'Discover', detail: 'read plan-file checklist + phase list to find remaining phases' },
     { title: 'Implement', detail: 'phase-implement subagent for each phase' },
@@ -271,7 +271,7 @@ for (const p of remaining) {
     `Either way, state in the commit body which stash you found, whether you applied or discarded it, and why. If no matching stash exists, proceed normally.\n` +
     `\n` +
     `IMPORTANT: You MUST complete through Step 13 (Commit) before returning. The workflow verifies your commit and ledger entry immediately after you return. Do not return early — if a build or review step fails, fix it and continue.\n` +
-    `CRITICAL FAILURE MODE — do not return a gate result as final output: if your last action was running /code-review, /workflow-review, /script-review, /markdown-review, SwiftProjectRules, swiftlint, shfmt, markdownlint, or ANY lint/format/review check and it returned PASS, Ready, or clean, you have NOT finished the phase. Gate pass ≠ phase complete. /workflow-review returning "Ready" is especially dangerous — it is a pre-flight gate inside the git-commit skill, not the commit itself. You must continue to Steps 11 (mark every checklist item [x]), 12 (update CHANGELOG.md), and 13 (git commit via the git-commit skill). Returning a "passed", "clean", "Ready", or "no violations" gate report as your final text without having committed is always an error.\n` +
+    `CRITICAL FAILURE MODE — do not return a gate result as final output: if your last action was running /swift:code-review, /meta:workflow-review, /core:script-review, /knowledge:markdown-review, SwiftProjectRules, swiftlint, shfmt, markdownlint, or ANY lint/format/review check and it returned PASS, Ready, or clean, you have NOT finished the phase. Gate pass ≠ phase complete. /meta:workflow-review returning "Ready" is especially dangerous — it is a pre-flight gate inside the git-commit skill, not the commit itself. You must continue to Steps 11 (mark every checklist item [x]), 12 (update CHANGELOG.md), and 13 (git commit via the git-commit skill). Returning a "passed", "clean", "Ready", or "no violations" gate report as your final text without having committed is always an error.\n` +
     `\n` +
     `Plan: ${args.plan}  Phase: ${p.id}`,
     { label: `impl:${p.id}` }
@@ -314,8 +314,8 @@ for (const p of remaining) {
     `  b) .claude/workflows/*.js\n` +
     `Run: git show --name-only HEAD --format=''\n` +
     `For each category present:\n` +
-    `  a) Invoke /script-review --no-index-check on the .sh files\n` +
-    `  b) Invoke /workflow-review --no-parity-check on the .js files\n` +
+    `  a) Invoke /core:script-review --no-index-check on the .sh files\n` +
+    `  b) Invoke /meta:workflow-review --no-parity-check on the .js files\n` +
     `The --no-index-check and --no-parity-check flags suppress global ecosystem checks\n` +
     `(build-executable-index.sh --check and check-workflow-parity.sh) — these are\n` +
     `pre-commit responsibilities, not per-phase ones. Per-file checks still run.\n` +

@@ -18,16 +18,16 @@ generates and renders a Mermaid flowchart of the complete skill dependency graph
 Does **not** score skill quality. Vocabulary for skill quality (owned elsewhere):
 
 - **Four quality dimensions** (trade-offs) — discoverability, usability, token efficiency,
-  improvability — `skill-creator`
+  improvability — `meta:skill-creator`
 - **Enforceable rules** — structure, SDO, body style, body content, interface over examples,
-  resources, workflow shape, complexity, verification-trigger — `skill-review`
+  resources, workflow shape, complexity, verification-trigger — `meta:skill-review`
 
 ## Invocation
 
 ```text
-/skill-graph                              # full graph
-/skill-graph --focus plan-implement       # subgraph reachable from one skill
-/skill-graph --output path/to/output.md  # override default output path
+/meta:skill-graph                              # full graph
+/meta:skill-graph --focus plan-implement       # subgraph reachable from one skill
+/meta:skill-graph --output path/to/output.md  # override default output path
 ```
 
 **Local focus graph (skill-review post-step / single-skill refresh):** do not reimplement
@@ -146,7 +146,7 @@ Determine the output path:
 The three output files for the default path are `references/skill-graph.md` (human-readable),
 `references/skill-graph.mmd` (raw Mermaid source), and `references/skill-graph.png` (rendered PNG).
 
-When invoked from `skill-review` for a local skill graph, `--output` will be
+When invoked from `meta:skill-review` for a local skill graph, `--output` will be
 `.claude/skills/SKILL/assets/graph.mmd`. Derive `.png` from that stem.
 
 Create the directory if needed:

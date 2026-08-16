@@ -9,7 +9,7 @@ metadata:
 
 # Git Commit
 
-Invoke as `/git-commit`. The caller supplies the files to stage and the commit message.
+Invoke as `/vcs:git-commit`. The caller supplies the files to stage and the commit message.
 
 ---
 
@@ -109,7 +109,7 @@ Run `RunAllTests`. Require zero failures.
 
 ### 5. CLI pre-flight — examples, format, lint
 
-The deterministic CLI-runnable subset shared with `git-push` — run the example
+The deterministic CLI-runnable subset shared with `vcs:git-push` — run the example
 executables listed in `README.md` § Example Executables (each must exit 0), `swiftformat .` (rewrites
 in place), then `swiftlint` (zero violations) — lives in one shared script:
 
@@ -138,7 +138,7 @@ Require zero test failures. A failing test suite blocks the commit — fix the s
 the test before proceeding. If no `tests/run-tests.sh` exists, note the gap but do
 not block.
 
-**Script review** — Invoke `/script-review` on all staged `.sh` files. Require
+**Script review** — Invoke `/core:script-review` on all staged `.sh` files. Require
 zero **Must fix** findings before proceeding. **Should fix** findings are surfaced but
 do not block.
 
@@ -160,7 +160,7 @@ A non-zero exit aborts the commit: a shell script is missing the `#!/usr/bin/env
 the bash-5 guard preamble that must precede its first executable line, a `.js` was authored outside
 `.claude/workflows/`, or a `.py`/`.pl` was staged. A
 genuinely required exception goes through the documented `governance/` path (see
-`coding-standards` → `references/governance/`), not around the gate. A companion `PreToolUse`
+`standards:coding-standards` → `references/governance/`), not around the gate. A companion `PreToolUse`
 hook (`.claude/hooks/block-scripting-language-policy.sh`) blocks the same violations at
 authoring time.
 
@@ -201,7 +201,7 @@ the commit: a workflow failed `node --check`, or `node` is unavailable. This gat
 **blocking, not degrade-to-advisory** — `node` is a required dependency (see CLAUDE.md
 first-time setup).
 
-Then invoke `/workflow-review` on each staged `.claude/workflows/*.js` file. Require zero
+Then invoke `/meta:workflow-review` on each staged `.claude/workflows/*.js` file. Require zero
 **Must fix** findings before proceeding. **Should fix** findings are surfaced but do not block.
 
 **After workflow-review returns with no Must-fix findings, proceed immediately to the Staging and commit section.** "Ready" from workflow-review means the pre-flight cleared — it does NOT mean the commit is done. Returning "Ready" as your final output without having run `git commit` is always wrong.
@@ -247,7 +247,7 @@ Block the commit when:
 
 A non-zero exit or any blocking signal aborts the commit. This is a deterministic
 structural gate — deep rule-family review (threshold violations, interface quality,
-complexity) runs at PR time via the `/skill-review` workflow.
+complexity) runs at PR time via the `/meta:skill-review` workflow.
 
 **After skill signals check passes, proceed immediately to the Staging and commit section.**
 
@@ -279,7 +279,7 @@ harness exec check-doc-links.sh \
 
 A non-zero exit aborts the commit: a relative `.md` link or `#fragment` in a staged file
 points at a nonexistent target. Missing `check-doc-links.sh` degrades to a **Should fix**
-advisory and does not block. For a deeper link/prose pass, invoke `/markdown-review`.
+advisory and does not block. For a deeper link/prose pass, invoke `/knowledge:markdown-review`.
 
 ### 11. Plan-projection staleness gate (when a plans/*.md or plans/INDEX.md is staged)
 

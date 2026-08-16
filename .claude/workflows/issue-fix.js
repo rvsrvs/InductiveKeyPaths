@@ -1,6 +1,6 @@
 export const meta = {
   name: 'issue-fix',
-  description: 'Assess a single bug: close stale/not-applicable with rationale, or fix with tests + build verify + commit, then record the outcome. When NOT to use: invoke /issue-review directly when you only need to inspect, annotate, or label a bug without attempting a fix.',
+  description: 'Assess a single bug: close stale/not-applicable with rationale, or fix with tests + build verify + commit, then record the outcome. When NOT to use: invoke /plan-lifecycle:issue-review directly when you only need to inspect, annotate, or label a bug without attempting a fix.',
   whenToUse: 'When asked to fix or close a specific git-bug entry by ID. Also called by issue-fix-sweep for each bug in a serial sweep.',
   phases: [
     { title: 'Read',   detail: 'load full bug record via issue-review.sh --id' },

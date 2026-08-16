@@ -10,7 +10,7 @@ metadata:
 # Wiki Standards
 
 The substrate for the `wiki-*` suite: the wiki's page schema and shared format
-specs live here, so `wiki-ingest`, `wiki-query`, and `wiki-lint` navigate to this
+specs live here, so `knowledge:wiki-ingest`, `knowledge:wiki-query`, and `knowledge:wiki-lint` navigate to this
 one skill rather than each restating conventions. Obsidian vault (authoring) +
 GitHub wiki (publishing) only; no Logseq.
 
@@ -87,10 +87,10 @@ grep).
 
 ## Scope
 
-All `.md` files in the wiki vault. Shell scripts (`wiki-maintenance` scripts and
+All `.md` files in the wiki vault. Shell scripts (`knowledge:wiki-maintenance` scripts and
 wrappers) and config files are exempt. Obsidian-specific mechanics (backlinks,
-embeds, canvas) delegate to `obsidian-markdown`; publishing to the GitHub wiki
-delegates to `wiki-maintenance`.
+embeds, canvas) delegate to `knowledge:obsidian-markdown`; publishing to the GitHub wiki
+delegates to `knowledge:wiki-maintenance`.
 
 ---
 

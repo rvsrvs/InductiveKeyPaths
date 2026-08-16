@@ -31,9 +31,9 @@ sessions on one worktree read/write it without contending on the tree.
 Together with the phase commit it records, each `phase/<slug>:complete` label is a
 checkpoint: it persists the route-relevant fact "this phase is done" so a resumed run —
 after compaction, a crash, or a fresh session — reconstructs progress and skips completed
-phases without re-running any agent (`coding-standards` →
+phases without re-running any agent (`standards:coding-standards` →
 `references/workflow/01-WorkflowRouteDiscipline.md`, checkpoint/resume discipline). See
-`plan-implement` → Checkpoint/resume discipline for how the run consumes this trace.
+`plan-lifecycle:plan-implement` → Checkpoint/resume discipline for how the run consumes this trace.
 
 ## On plan start — check before doing anything
 

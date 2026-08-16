@@ -59,8 +59,8 @@ Fetch and return the content of an X post or article from a URL or post ID.
 Pass an X post URL or bare post ID:
 
 ```text
-/x-reader https://x.com/0xCodez/status/2079165300625330317
-/x-reader 2079165300625330317
+/knowledge:x-reader https://x.com/0xCodez/status/2079165300625330317
+/knowledge:x-reader 2079165300625330317
 ```
 
 ## References

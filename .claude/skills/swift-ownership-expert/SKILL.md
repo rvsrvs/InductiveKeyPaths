@@ -15,10 +15,10 @@ Advisory reference for the ownership/lifetime frontier of Swift: non-escapable
 and non-copyable types, `@lifetime` dependencies, the `Span` family, and
 `borrowing`/`consuming` parameter ownership. This skill supplies **semantics and
 citations** — the *why* and the *authoritative source*. It is the companion to
-`coding-standards`, which supplies the enforced *rules*. It does not police or
+`standards:coding-standards`, which supplies the enforced *rules*. It does not police or
 rewrite code; it explains, cites, and shows correct patterns.
 
-Sibling to `swift-testing-pro`: language-expertise, not a lint gate.
+Sibling to `swift:swift-testing-pro`: language-expertise, not a lint gate.
 
 ## When this matters here
 
@@ -119,12 +119,12 @@ cite the matching SE proposal from the index.
 
 ## Interaction with project rules
 
-- `coding-standards` §07-MemoryManagement is the **enforced** rule set for
+- `standards:coding-standards` §07-MemoryManagement is the **enforced** rule set for
   `~Copyable` / `borrowing` / `consuming` / `inout`. This skill is the semantic
   companion — cite it when explaining *why* a rule holds, not to override it.
 - `@BorrowedWitness` `~Copyable, ~Escapable` witnesses: use only inside the scoped
   entry-point closure. See the confined-existential and `~Escapable` notes in
-  `coding-standards`.
+  `standards:coding-standards`.
 - On review, check generated `~Escapable` / `@lifetime` code against the diagnostic
   table above and confirm each borrow has a declared source.
 

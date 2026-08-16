@@ -10,7 +10,7 @@ metadata:
 
 # skill-optimize
 
-Invoke as `/skill-optimize <skill-name> [--rounds R] [--samples N]`.
+Invoke as `/meta:skill-optimize <skill-name> [--rounds R] [--samples N]`.
 
 Defaults: `R=3`, `N=3`, held-out set capped at ~5 items.
 
@@ -105,7 +105,7 @@ After scoring, run `prune-traces.sh` to keep disk bounded:
 
 ## Step 4 — Admissibility Gate (D5 — Fail-Closed Assert)
 
-Before selection, run `skill-review` on the candidate `SKILL.md`:
+Before selection, run `meta:skill-review` on the candidate `SKILL.md`:
 
 ```bash
 harness exec skill-signals.sh <skill-name>
@@ -113,8 +113,8 @@ harness exec skill-signals.sh <skill-name>
 
 Point `skill-signals.sh` at the scratch candidate path when checking an in-progress candidate.
 
-`skill-review` is a **fail-closed Assert**, not a metric term. A candidate that raises the
-held-out pass-rate but fails `skill-review`'s enforceable-rule check is **rejected outright**.
+`meta:skill-review` is a **fail-closed Assert**, not a metric term. A candidate that raises the
+held-out pass-rate but fails `meta:skill-review`'s enforceable-rule check is **rejected outright**.
 Admissibility failure is not averaged into the score and is not overridable by a large score
 gain.
 

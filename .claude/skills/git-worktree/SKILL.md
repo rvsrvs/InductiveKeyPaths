@@ -163,7 +163,7 @@ git rebase master
 
 Never run `git merge master` in a worktree. Rebase keeps history linear and avoids merge commits on worktree branches.
 
-**Contribute back:** When work on a worktree branch is ready, push and open a PR to `master` via `/gh-pr-create`. Do not merge directly.
+**Contribute back:** When work on a worktree branch is ready, push and open a PR to `master` via `/vcs:gh-pr-create`. Do not merge directly.
 
 ---
 
@@ -177,7 +177,7 @@ The invariant: one session, one branch, one worktree. All commits, file edits, a
 
 If the current branch is not the session's assigned branch, stop immediately. Do not stash-and-switch — switching branches from within a session violates isolation. Report to the user and ask them to run the work from the correct session.
 
-Common violation: running `/phase-implement` or `/git-commit` from a session whose branch does not match the branch where the plan's commits live. As the first action of ANY work in a worktree, run the branch-discipline pre-flight gate (with `--rebase` to also rebase onto the latest `origin/master`) and proceed only when it prints `✅`:
+Common violation: running `/plan-lifecycle:phase-implement` or `/vcs:git-commit` from a session whose branch does not match the branch where the plan's commits live. As the first action of ANY work in a worktree, run the branch-discipline pre-flight gate (with `--rebase` to also rebase onto the latest `origin/master`) and proceed only when it prints `✅`:
 
 ```bash
 harness exec enforce-worktree-branch.sh --preflight --rebase
@@ -209,7 +209,7 @@ A non-zero exit means the tree is detached, on the wrong branch, or the rebase o
 - Treat a failing baseline build as acceptable — report it and get explicit permission
 - Commit files intended for another session's branch
 - Switch branches within a running session
-- Run `/phase-implement` when the plan file is absent from the current branch
+- Run `/plan-lifecycle:phase-implement` when the plan file is absent from the current branch
 
 **Always:**
 

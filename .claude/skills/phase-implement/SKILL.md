@@ -9,21 +9,21 @@ metadata:
 
 # Phase Implement
 
-> For running multiple phases unattended, prefer `/plan-implement`. This skill handles single phases only.
+> For running multiple phases unattended, prefer `/plan-lifecycle:plan-implement`. This skill handles single phases only.
 
-Invoke as `/phase-implement PLAN-PHASE` where PLAN is a date-slug label or a legacy Dewey-decimal
+Invoke as `/plan-lifecycle:phase-implement PLAN-PHASE` where PLAN is a date-slug label or a legacy Dewey-decimal
 label, and PHASE is a Dewey-decimal ordinal. Both single-arg and two-arg forms are accepted.
 
 Examples (date-slug — primary form):
 
-- `/phase-implement 2026-08-08-session-stats-1` → Phase 1 of plan `2026-08-08-session-stats`
-- `/phase-implement 2026-08-08-session-stats 1` → same, two-arg form
-- `/phase-implement 2026-08-08-session-stats 1.2` → Phase 1.2 of plan `2026-08-08-session-stats`
+- `/plan-lifecycle:phase-implement 2026-08-08-session-stats-1` → Phase 1 of plan `2026-08-08-session-stats`
+- `/plan-lifecycle:phase-implement 2026-08-08-session-stats 1` → same, two-arg form
+- `/plan-lifecycle:phase-implement 2026-08-08-session-stats 1.2` → Phase 1.2 of plan `2026-08-08-session-stats`
 
 Examples (Dewey — legacy form, still resolves):
 
-- `/phase-implement 2-1` → Phase 1 of Plan 2
-- `/phase-implement 2.1-1.2` → Phase 1.2 of Plan 2.1
+- `/plan-lifecycle:phase-implement 2-1` → Phase 1 of Plan 2
+- `/plan-lifecycle:phase-implement 2.1-1.2` → Phase 1.2 of Plan 2.1
 
 Parse the arguments by running:
 
@@ -80,7 +80,7 @@ commit — nothing may be left over.
 
 ### 1. Consult open bugs
 
-**Unattended runs (invoked by `plan-implement`):** Skip this step entirely — `plan-implement`
+**Unattended runs (invoked by `plan-lifecycle:plan-implement`):** Skip this step entirely — `plan-lifecycle:plan-implement`
 already ran the bug enumeration at pre-launch; re-scanning the full store once per phase adds
 O(phases) latency for no new signal (bug `1110ef3` class).
 
@@ -100,30 +100,30 @@ Include the open bug list in the pre-flight summary so any relevant deferred iss
 bash "${CLAUDE_SKILL_DIR}/scripts/check-plan-file.sh" "${PLAN}"
 ```
 
-If it exits non-zero, stop immediately. The missing plan file means this session is on the wrong branch. Report the mismatch and tell the user to invoke `/phase-implement` from the session whose branch owns the plan file for `${PLAN}`. Do not proceed, create the file, or copy it from another branch.
+If it exits non-zero, stop immediately. The missing plan file means this session is on the wrong branch. Report the mismatch and tell the user to invoke `/plan-lifecycle:phase-implement` from the session whose branch owns the plan file for `${PLAN}`. Do not proceed, create the file, or copy it from another branch.
 
 ### 3. Check the ledger
 
-Invoke the `phase-ledger` skill. The ledger is the **git-bug graph** (Plan
+Invoke the `plan-lifecycle:phase-ledger` skill. The ledger is the **git-bug graph** (Plan
 `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, Phase 5): any phase whose
 `phase/<slug>:<state>` label is already `complete` is in git — skip it. Resume at the
-first not-complete phase in dependency order (the `phase-ledger` skill shows the
+first not-complete phase in dependency order (the `plan-lifecycle:phase-ledger` skill shows the
 `plan-project.sh ready` read). The `.claude/progress/*` file ledger is retired.
 
 ### 4. Dispatch the Phase Scout
 
-**Unattended runs (invoked by `plan-implement`):** The workflow pre-dispatches the scout and
+**Unattended runs (invoked by `plan-lifecycle:plan-implement`):** The workflow pre-dispatches the scout and
 injects the brief directly into your prompt between `--- BEGIN BRIEF ---` and `--- END BRIEF ---`
 markers. Skip this step entirely — the brief is already in your context. **The brief is YOUR
 INPUT, not your output. Do not return it. Continue immediately to Step 5.**
 
-**Interactive runs only (invoked directly via `/phase-implement`):**
+**Interactive runs only (invoked directly via `/plan-lifecycle:phase-implement`):**
 
 Dispatch a Phase Scout agent before reading any documents yourself. The scout reads the full orientation corpus and returns a compact phase brief. The orchestrating agent uses the brief exclusively — do not accumulate the raw reference documents in your own context.
 
 The Phase Scout prompt is in `references/scout-brief-spec.md`. Read it and substitute `[PLAN]` and `[PHASE]` with the values parsed from the arguments.
 
-After the scout returns, use only the brief for all subsequent steps. Do not read CLAUDE.md, Plan[PLAN].md, or any reference document yourself. (This implements the Scout pattern — see the `scout` skill for the canonical template and brief field design rules.)
+After the scout returns, use only the brief for all subsequent steps. Do not read CLAUDE.md, Plan[PLAN].md, or any reference document yourself. (This implements the Scout pattern — see the `core:scout` skill for the canonical template and brief field design rules.)
 
 **In both modes:** the scout brief is input to your implementation — not your output. Returning
 the scout brief as your final text is always wrong. The workflow verifies a commit, not a brief.
@@ -148,7 +148,7 @@ Before writing any code, ask the user about anything in Phase N that is:
 
 One targeted question beats proceeding on a wrong assumption.
 
-**Unattended runs (invoked by `plan-implement`):** Skip this step entirely. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous. Note each assumption in the commit message body.
+**Unattended runs (invoked by `plan-lifecycle:plan-implement`):** Skip this step entirely. Proceed with the most conservative reasonable interpretation of anything unspecified or ambiguous. Note each assumption in the commit message body.
 
 ### 6.5. Write failing judge tests *(judged phases only; skip when JUDGE_PRESENT is exempt)*
 
@@ -244,7 +244,7 @@ Fixing the first error and immediately rebuilding spends a full rollout per erro
 
 ### 8. Code review
 
-Invoke the `code-review` skill at **low effort** against every file changed by this phase.
+Invoke the `swift:code-review` skill at **low effort** against every file changed by this phase.
 Fix all violations before proceeding — apply the reflect-before-fix rule from Step 7:
 diagnose the shared cause across the findings, then fix them together. When code-review
 returns "No violations found," continue immediately to Step 10 — do not wait for user
@@ -274,7 +274,7 @@ Suggested defaults:
 
 Also, if any deliberate scope decisions were made during implementation — consciously choosing not to fix something to stay in scope — file each as a `deferred` bug now using the same template, substituting `--label deferred` and `--defer-horizon next-session`. Do not carry these forward silently.
 
-If a correction recurred during this phase — a mistake you also hit in an earlier phase, or a repeat of user feedback — capture the underlying rule with `/learning-capture "<lesson>" [tag]` so the next phase starts sharper. Capture the rule, not one-off facts or historical state.
+If a correction recurred during this phase — a mistake you also hit in an earlier phase, or a repeat of user feedback — capture the underlying rule with `/meta:learning-capture "<lesson>" [tag]` so the next phase starts sharper. Capture the rule, not one-off facts or historical state.
 
 ### 10. Format and lint
 
@@ -286,7 +286,7 @@ commit — do not let formatting changes bleed into the next phase.
 
 Post-cutover the phase checklist is a **projection** of the phase's status label, not
 hand-edited state (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, D6). The
-`phase-ledger` skill (Step 13) flips the `phase/<slug>:complete` label and regenerates
+`plan-lifecycle:phase-ledger` skill (Step 13) flips the `phase/<slug>:complete` label and regenerates
 `plans/<slug>.md`, so the `[x]` marker appears there automatically — do **not** hand-edit
 the projected file.
 
@@ -308,7 +308,7 @@ working-tree file changes from the implementation steps, you MUST still produce 
 required phase artifacts — stage and commit them. A phase with zero staged files is never
 a valid completion state; it always means a step was skipped.
 
-Invoke the `git-commit` skill with:
+Invoke the `vcs:git-commit` skill with:
 
 - the files changed by this phase (plus `plans/<PLAN_FILE>` and `CHANGELOG.md` from Steps 11–12)
 - title: `Plan <PLAN> · Phase <PHASE> — <Phase Title>`
@@ -328,7 +328,7 @@ Any file that was created or modified during the phase but not in the explicit f
 is out-of-scope work — commit it under its correct phase or delete it. Do not proceed
 to the ledger step until the tree is clean.
 
-Then invoke the `phase-ledger` skill to record completion. It flips the phase's
+Then invoke the `plan-lifecycle:phase-ledger` skill to record completion. It flips the phase's
 `phase/<slug>:complete` status label in git-bug and regenerates the projected
 `plans/<slug>.md` (Plan `2026-07-28-plans-as-a-git-bug-backed-crdt-dag`, D4/D6) — the
 durable, cross-session resume trace. If that regeneration changed the projected file,
@@ -338,12 +338,12 @@ include it in this phase's commit (amend or fold it in) so the tree stays clean.
 
 Do **not** create a local tag here, do **not** merge, and do **not** push `master`. Claude's
 landing path ends at a merge-ready PR; the maintainer merges, and only then does the bot push
-the annotated tag ref on the master merge commit (`plan-tag-on-merge.sh`, `gh-pr-merge` Step 4).
+the annotated tag ref on the master merge commit (`plan-tag-on-merge.sh`, `vcs:gh-pr-merge` Step 4).
 
-After recording the phase-ledger entry, invoke `/land-branch`:
+After recording the phase-ledger entry, invoke `/vcs:land-branch`:
 
 ```text
-/land-branch [flags]
+/vcs:land-branch [flags]
 ```
 
 Pass flags derived from the arguments supplied to this phase-implement invocation:
@@ -352,11 +352,11 @@ Pass flags derived from the arguments supplied to this phase-implement invocatio
 - `--pr-title TEXT` — if a custom PR title was requested
 - `--pr-body TEXT` — if a custom PR body was requested
 
-(`--pause-before-merge` has been retired: `/land-branch` no longer merges, so it always STOPs at
-a merge-ready PR — the natural stop that flag once requested. If it is supplied, `/land-branch`
+(`--pause-before-merge` has been retired: `/vcs:land-branch` no longer merges, so it always STOPs at
+a merge-ready PR — the natural stop that flag once requested. If it is supplied, `/vcs:land-branch`
 reports the removal notice and continues.)
 
-`/land-branch` handles the pipeline: git-push → gh-pr-create → gh-pr-review → **STOP at a
+`/vcs:land-branch` handles the pipeline: git-push → gh-pr-create → gh-pr-review → **STOP at a
 merge-ready PR**. It does not merge and does not push `master`.
 
 ### 15. Stop
@@ -369,11 +369,11 @@ Do **not** proceed to Phase N+1. Report completion and wait for the next instruc
 
 This skill depends only on:
 
-- `phase-ledger` skill — progress bookkeeping
-- `code-review` skill — post-implementation review
-- `land-branch` skill — final-phase branch landing pipeline
-- `git-commit` skill — pre-flight checks and commit
-- A plan file that follows the `plan-create` template (Prerequisites, Goal, Steps, Checklist sections)
+- `plan-lifecycle:phase-ledger` skill — progress bookkeeping
+- `swift:code-review` skill — post-implementation review
+- `vcs:land-branch` skill — final-phase branch landing pipeline
+- `vcs:git-commit` skill — pre-flight checks and commit
+- A plan file that follows the `plan-lifecycle:plan-create` template (Prerequisites, Goal, Steps, Checklist sections)
 - `CHANGELOG.md` at the repo root
 - CLAUDE.md for project-specific build/lint commands and key reference documents
 

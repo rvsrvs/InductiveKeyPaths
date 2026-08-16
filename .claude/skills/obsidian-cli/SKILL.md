@@ -96,11 +96,11 @@ obsidian vault="InductiveKeyPath" search query="profunctor" limit=10
 obsidian vault="InductiveKeyPath" search query="tag:#optics/lens" limit=20
 ```
 
-Use this in place of the L3 grep fallback in `wiki-query` when Obsidian is running. Grep remains the fallback when Obsidian is closed.
+Use this in place of the L3 grep fallback in `knowledge:wiki-query` when Obsidian is running. Grep remains the fallback when Obsidian is closed.
 
 ## Wiki integration hooks
 
-When Obsidian is available, use the CLI to navigate to pages after `wiki-ingest` creates or updates them — the user sees the page open immediately in Obsidian:
+When Obsidian is available, use the CLI to navigate to pages after `knowledge:wiki-ingest` creates or updates them — the user sees the page open immediately in Obsidian:
 
 ```bash
 # Open a newly created page (use silent=false to let it open)

@@ -11,17 +11,17 @@ metadata:
 
 Reviews bash scripts — both skill-local `.claude/skills/*/scripts/` and the shared
 `.claude/scripts/` corpus — for correctness, safety, and maintainability. Analogous to
-`/code-review` for Swift — automated linters (`shellcheck` for correctness, `shfmt` for
+`/swift:code-review` for Swift — automated linters (`shellcheck` for correctness, `shfmt` for
 formatting) first, then a focused LLM pass.
 
 ## Invocation
 
 ```text
-/script-review [--no-index-check] [<path> ...]
+/core:script-review [--no-index-check] [<path> ...]
 ```
 
 `--no-index-check` — skip the `build-executable-index.sh --check` validation in Step 5.
-Use this flag when script-review is invoked as a per-phase gate (e.g. from `plan-implement`)
+Use this flag when script-review is invoked as a per-phase gate (e.g. from `plan-lifecycle:plan-implement`)
 where global index freshness is a pre-commit responsibility, not a per-phase one.
 
 If no paths are provided, review all staged `.sh` files:
@@ -129,12 +129,12 @@ bash .claude/skills/<skill>/tests/run-tests.sh
 ```
 
 **If no test file exists:** report as a **Should fix** gap. New scripts should ship with
-tests in the same commit (per `git-commit` pre-flight Step 6).
+tests in the same commit (per `vcs:git-commit` pre-flight Step 6).
 
 If a changed script contains a **decision function** — a small pure route function of state
 that emits a branch label (a `route_after_*`-shaped function; see
-`coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.1) — its
-route/state-transition contract must be verified with `route-verify`. Invoke `/route-verify`
+`standards:coding-standards` → `references/workflow/01-WorkflowRouteDiscipline.md` §17.1) — its
+route/state-transition contract must be verified with `core:route-verify`. Invoke `/core:route-verify`
 against the script and its contract fixture:
 
 ```bash
@@ -186,7 +186,7 @@ Read each script in full and evaluate these categories. Report findings as
 
 ## Step 5 — Discoverability (SDO)
 
-The demand-side discoverability check — the script analog of `skill-review`'s Description
+The demand-side discoverability check — the script analog of `meta:skill-review`'s Description
 (SDO) dimension. A script that no one can find is re-authored ad hoc; the executable header
 is what makes it discoverable via `.claude/scripts/INDEX.md`. The header convention is
 `.claude/scripts/lib/executable-header.md` — the **single source of truth** for the bar.

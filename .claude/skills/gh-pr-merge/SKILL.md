@@ -57,7 +57,7 @@ session on the bot (rare; prefer the restore-safe wrapper), use `ensure-bot-gh.s
 
 ## Step 2 — Gate the PR to merge-ready
 
-Run `/gh-pr-review` and require a clean verdict (all CI checks green, no Must-fix violations).
+Run `/vcs:gh-pr-review` and require a clean verdict (all CI checks green, no Must-fix violations).
 
 If the verdict is NO-GO, stop: "PR review returned NO-GO — fix the Must-fix findings before
 this PR is merge-ready." Do not proceed.
@@ -137,7 +137,7 @@ Otherwise, after the tag is confirmed on origin, immediately run:
 harness exec post-merge-sync.sh
 ```
 
-(`post-merge-sync.sh` is owned by the `gh-pr-create` skill. If the path is not found, `gh-pr-create` is not installed — stop and report before proceeding.)
+(`post-merge-sync.sh` is owned by the `vcs:gh-pr-create` skill. If the path is not found, `vcs:gh-pr-create` is not installed — stop and report before proceeding.)
 
 All PRs in this repo use squash-merge. The branch still carries the original pre-squash
 commits; a raw `git rebase origin/master` would conflict trying to re-apply them.

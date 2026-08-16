@@ -59,7 +59,7 @@ Use the Agent tool with this prompt, substituting `<LAWS_FILE>` with the selecte
 > retry budget of 3 attempts to fix a transient setup error such as a missing import or wrong
 > type substitution), report that law as FAIL with the failure noted under "Likely cause" —
 > never report PASS for a law whose snippet did not execute. Absent positive proof, the
-> verdict is FAIL, not silence (see `coding-standards` →
+> verdict is FAIL, not silence (see `standards:coding-standards` →
 > `references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4).
 
 Report the agent's verdict to the user.

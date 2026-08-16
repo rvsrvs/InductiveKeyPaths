@@ -42,7 +42,7 @@ bash "${CLAUDE_SKILL_DIR}/scripts/pr-preflight.sh"
 Read the `KEY=value` verdict block and act on its gates before continuing:
 
 - `REMOTE_EXISTS=false`, or `UNPUSHED` greater than 0 → stop: "Branch has unpushed commits. Run
-  `/git-push` first, then retry." Pushing is the `git-push` skill's responsibility — never push here.
+  `/vcs:git-push` first, then retry." Pushing is the `vcs:git-push` skill's responsibility — never push here.
 - `EXISTING_PR=true` → an **OPEN** PR already exists for this head; report `EXISTING_PR_URL` and
   `EXISTING_PR_STATE`, then stop. Do not create a duplicate. (MERGED/CLOSED PRs on long-lived
   `wt/*` branches do **not** set `EXISTING_PR`.)
@@ -70,10 +70,10 @@ Read the `KEY=value` verdict block and act on its gates before continuing:
 - All clear (`UNPUSHED=0`, `EXISTING_PR=false`, `BEHIND_BASE=0`, `CONTENT_EMPTY=false`) → carry `BASE` forward to Step 4.
 
 **`.claude/`-only PRs (no Swift changes):** When the staged set contains only `.claude/`
-files, invoke `/markdown-review` on every changed `.md` file before drafting the PR body
+files, invoke `/knowledge:markdown-review` on every changed `.md` file before drafting the PR body
 (catches dangling cross-references and prose issues the git-commit markdown gate may have
-missed). After creating the PR (Step 4), invoke `/gh-pr-review` before stopping — it runs
-CI status and `/verify`. For plan-final PRs this is handled by `plan-implement`; for ad-hoc
+missed). After creating the PR (Step 4), invoke `/vcs:gh-pr-review` before stopping — it runs
+CI status and `/core:verify`. For plan-final PRs this is handled by `plan-lifecycle:plan-implement`; for ad-hoc
 tooling PRs it must be run explicitly.
 
 ---

@@ -181,7 +181,7 @@ graph TD
 ```
 ````
 
-Note: DocC does not render Mermaid. Use `/mermaid-diagram` skill for wiki `.md` files; use static images for `.docc` files.
+Note: DocC does not render Mermaid. Use `/knowledge:mermaid-diagram` skill for wiki `.md` files; use static images for `.docc` files.
 
 ## References
 

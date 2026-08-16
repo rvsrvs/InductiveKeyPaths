@@ -76,10 +76,10 @@ All recording is handled by the host workflow via `issue-review.sh`.
 
 ## Related Skills
 
-- `/issue-review` — inspect, annotate, label, or close a specific bug
-- `/issue-triage` — enumerate and prioritize all open bugs
-- `/issue-create` — create a new `kind:bug` entry
-- `/issue-fix-sweep` — run an unattended serial sweep over all open bugs
+- `/plan-lifecycle:issue-review` — inspect, annotate, label, or close a specific bug
+- `/plan-lifecycle:issue-triage` — enumerate and prioritize all open bugs
+- `/plan-lifecycle:issue-create` — create a new `kind:bug` entry
+- `/plan-lifecycle:issue-fix-sweep` — run an unattended serial sweep over all open bugs
 
 ---
 

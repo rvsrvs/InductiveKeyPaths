@@ -9,7 +9,7 @@ metadata:
 
 # Wiki Maintenance
 
-Invoke as `/wiki-maintenance`. Operates only on this wiki repo (no Swift tooling).
+Invoke as `/knowledge:wiki-maintenance`. Operates only on this wiki repo (no Swift tooling).
 
 **Path discipline:** resolve the vault root via `wiki-root.sh` (works from any slot worktree):
 
@@ -43,12 +43,12 @@ defer those to the operation skills:
 
 | Need | Skill |
 | --- | --- |
-| Page conventions (naming, frontmatter, links, types, namespaces) | `wiki-standards` |
-| Ingest a URL / file / note; batch import | `wiki-ingest` |
-| Answer a question from wiki knowledge | `wiki-query` |
-| Lint, prune, or health-check the wiki | `wiki-lint` |
-| Obsidian syntax | `obsidian-markdown` |
-| Local commit without publishing | `git-commit` (wiki: skip Swift steps) |
+| Page conventions (naming, frontmatter, links, types, namespaces) | `knowledge:wiki-standards` |
+| Ingest a URL / file / note; batch import | `knowledge:wiki-ingest` |
+| Answer a question from wiki knowledge | `knowledge:wiki-query` |
+| Lint, prune, or health-check the wiki | `knowledge:wiki-lint` |
+| Obsidian syntax | `knowledge:obsidian-markdown` |
+| Local commit without publishing | `vcs:git-commit` (wiki: skip Swift steps) |
 
 ---
 
@@ -244,7 +244,7 @@ looks empty or 404 while content “exists” in the vault:
 
 When creating or moving nested pages in this session:
 
-1. Write nested page(s); update hubs / `Home.md` (root catalog) / `log.md` per `wiki-ingest`
+1. Write nested page(s); update hubs / `Home.md` (root catalog) / `log.md` per `knowledge:wiki-ingest`
 2. Run **Check** (or rely on Publish’s built-in Sync)
 3. If publishing → **Publish** with a real message
 4. Do not commit generated root aliases alone without nested source changes

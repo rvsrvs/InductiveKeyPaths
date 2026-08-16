@@ -21,7 +21,7 @@ All three conditions must be true:
 
 **If only one or two documents are involved**, the overhead of a scout exceeds the benefit — read them directly.
 
-**When N independent things need analysis**, use `parallel-agents` instead. The Scout is for information *distillation*, not parallel *distribution*.
+**When N independent things need analysis**, use `core:parallel-agents` instead. The Scout is for information *distillation*, not parallel *distribution*.
 
 **If the brief would be as long as the source**, the pattern doesn't help — the documents cannot be meaningfully distilled.
 
@@ -89,8 +89,8 @@ If the orchestrator won't act on a field, don't put it in the brief.
 
 | Scout | Skill | Reads | Brief highlights |
 |---|---|---|---|
-| Phase Scout | `phase-implement` | CLAUDE.md, reference docs, plan, CHANGELOG | STEPS (verbatim), CHECKLIST, PREREQUISITES, BUILD_COMMAND |
-| Project Scout | `plan-create` | README.md, all reference docs, last plan, CHANGELOG | NAMING_CONVENTIONS, HARD_CONSTRAINTS, CURRENT_API_SURFACE |
+| Phase Scout | `plan-lifecycle:phase-implement` | CLAUDE.md, reference docs, plan, CHANGELOG | STEPS (verbatim), CHECKLIST, PREREQUISITES, BUILD_COMMAND |
+| Project Scout | `plan-lifecycle:plan-create` | README.md, all reference docs, last plan, CHANGELOG | NAMING_CONVENTIONS, HARD_CONSTRAINTS, CURRENT_API_SURFACE |
 
 Both scouts are embedded in their orchestrating skill. The brief format is defined by the orchestrating skill based on what its downstream steps need — there is no universal brief schema.
 
@@ -99,7 +99,7 @@ Both scouts are embedded in their orchestrating skill. The brief format is defin
 ## What this is not
 
 - **Not a runtime executor** — the scout agent prompt lives inside the orchestrating skill. This skill documents the pattern; it does not dispatch scouts on your behalf.
-- **Not a replacement for `parallel-agents`** — parallel agents distribute analysis; a scout distills information. A skill can use both: a scout to gather context, then parallel agents to analyze it.
+- **Not a replacement for `core:parallel-agents`** — parallel agents distribute analysis; a scout distills information. A skill can use both: a scout to gather context, then parallel agents to analyze it.
 - **Not needed for single-file reads** — if the orchestrator reads one document, read it directly.
 
 ---

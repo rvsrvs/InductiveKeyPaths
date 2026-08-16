@@ -12,13 +12,13 @@ metadata:
 ## Invocation
 
 ```text
-/plan-implement <PLAN> [--end-phase N] [--pause-before-pr] [--resume wf_ID]
+/plan-lifecycle:plan-implement <PLAN> [--end-phase N] [--pause-before-pr] [--resume wf_ID]
 ```
 
 Example:
 
 ```text
-/plan-implement 2.5 --resume wf_abc123        # resume from workflow journal
+/plan-lifecycle:plan-implement 2.5 --resume wf_abc123        # resume from workflow journal
 ```
 
 ## Pre-flight — verify the worktree branch
@@ -111,24 +111,24 @@ The workflow returns a status object. Handle each `status` value per
 
 ## Checkpoint/resume discipline
 
-Plan-implement is a checkpoint/resume process (`coding-standards` →
+Plan-implement is a checkpoint/resume process (`standards:coding-standards` →
 `references/workflow/01-WorkflowRouteDiscipline.md`). Route-relevant progress is persisted in durable
 state so a resumed run reconstructs without re-running agents:
 
 - **Per-phase review gate = HITL interrupt.** Each phase's post-flight review is a
   human-in-the-loop checkpoint: the `STOPPED` handler pauses the run for a verdict rather than
   routing past a blocked phase. Resume continues from the interrupt, not the plan start.
-- **Commit + `phase-ledger` = the durable audit/resume trace.** A committed phase plus its
+- **Commit + `plan-lifecycle:phase-ledger` = the durable audit/resume trace.** A committed phase plus its
   ledger line is the checkpoint. Both cross-session resume (ledger auto-skip) and same-session
   resume (workflow journal) read this trace; neither re-implements a committed phase. See the
-  `phase-ledger` skill for the trace format.
+  `plan-lifecycle:phase-ledger` skill for the trace format.
 
 ## Resume
 
-**Cross-session:** Re-run `/plan-implement PLAN`. The ledger auto-skips every phase
+**Cross-session:** Re-run `/plan-lifecycle:plan-implement PLAN`. The ledger auto-skips every phase
 already committed — the run picks up at the first incomplete phase.
 
-**Same-session:** Re-run `/plan-implement PLAN --resume wf_ID`, where `wf_ID` is the
+**Same-session:** Re-run `/plan-lifecycle:plan-implement PLAN --resume wf_ID`, where `wf_ID` is the
 run ID printed at launch. The workflow journal replays completed agent calls instantly,
 then runs only the remaining work live.
 

@@ -58,7 +58,7 @@ Report the agent's verdict to the user.
 These are **mandatory, non-optional** invocations:
 
 - **After writing or modifying any Swift source file** — invoke before marking a phase complete
-  (Step 8 of `phase-implement` post-flight; must not be skipped even when changes seem trivial)
+  (Step 8 of `plan-lifecycle:phase-implement` post-flight; must not be skipped even when changes seem trivial)
 - **Before creating a PR** — always at full effort
 
 Soft trigger (invoke when explicitly requested):
@@ -70,7 +70,7 @@ Soft trigger (invoke when explicitly requested):
 **Low effort** (default for phase gates):
 
 - Migration constraints
-- Top violations from `coding-standards` quick reference
+- Top violations from `standards:coding-standards` quick reference
 - Surgical-changes check
 
 Run as a single sequential pass. No parallel dispatch needed.
@@ -84,9 +84,9 @@ Dispatch strategy depends on the size of the changed-file set:
 
 | File count | Strategy |
 |---|---|
-| ≤ 10 files | `parallel-agents` — one agent per applicable dimension, all start simultaneously |
-| > 10 files | `for-each` — iterate over files; each file-agent checks all applicable dimensions |
-| > 10 files + max coverage | Hybrid — `parallel-agents` for dimensions; each dimension agent uses `for-each` over files |
+| ≤ 10 files | `core:parallel-agents` — one agent per applicable dimension, all start simultaneously |
+| > 10 files | `core:for-each` — iterate over files; each file-agent checks all applicable dimensions |
+| > 10 files + max coverage | Hybrid — `core:parallel-agents` for dimensions; each dimension agent uses `core:for-each` over files |
 
 For each dimension agent, supply:
 
@@ -125,7 +125,7 @@ HORIZON: next-session|next-plan|next-minor|next-major|open|unknown
 ```
 
 After receiving all agent reports, file each out-of-scope finding that has full actionability via
-`/issue-create`. For findings where OWNER, RESOLUTION, or HORIZON is `unknown`, include them in the
+`/plan-lifecycle:issue-create`. For findings where OWNER, RESOLUTION, or HORIZON is `unknown`, include them in the
 review report's OUT-OF-SCOPE section as informational notes only — do not file.
 
 ```bash
@@ -145,7 +145,7 @@ Do not silently drop findings — either file them or include them as informatio
 ## Capture recurring corrections
 
 If a violation found here repeats one already corrected in an earlier review or
-session, capture the underlying rule with `/learning-capture` so it stops
+session, capture the underlying rule with `/meta:learning-capture` so it stops
 recurring — a repeated violation is a missing standing rule, not just a bug.
 One-off violations need no capture: fix them and move on.
 

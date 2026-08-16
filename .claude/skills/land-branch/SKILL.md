@@ -14,7 +14,7 @@ merge-ready PR**. Claude never merges and never pushes to `master` — merging i
 action, after which the bot pushes only the annotated tag ref (`plan-tag-on-merge.sh`). Accepts
 pause/resume flags to support interrupted runs.
 
-Invoke as `/land-branch [flags]`.
+Invoke as `/vcs:land-branch [flags]`.
 
 ---
 
@@ -24,15 +24,15 @@ Invoke as `/land-branch [flags]`.
 |---|---|
 | `--pause-before-pr` | Stop after push; report "Paused before PR creation. Re-invoke with `--resume-after-push`." |
 | `--resume-after-push` | Skip push; resume from the PR-create step |
-| `--pr-title TEXT` | Title forwarded to `/gh-pr-create` |
-| `--pr-body TEXT` | Body forwarded to `/gh-pr-create` |
+| `--pr-title TEXT` | Title forwarded to `/vcs:gh-pr-create` |
+| `--pr-body TEXT` | Body forwarded to `/vcs:gh-pr-create` |
 
-`--dry-run` is intentionally absent: `phase-implement`'s inline path does not use it.
+`--dry-run` is intentionally absent: `plan-lifecycle:phase-implement`'s inline path does not use it.
 
 `--pause-before-merge` and `--resume-after-review` are **removed**: this pipeline no longer
 merges, so it always ends at a merge-ready PR (the natural stop that `--pause-before-merge` once
 requested) and there is no post-review merge step to resume into. If either flag is supplied,
-report "This flag was removed — `/land-branch` no longer merges; it stops at a merge-ready PR for
+report "This flag was removed — `/vcs:land-branch` no longer merges; it stops at a merge-ready PR for
 the maintainer." and continue (do not fail).
 
 ---
@@ -59,9 +59,9 @@ supplied together, stop with: "Conflicting flags: cannot combine `--pause-before
 
 Skip this step if `RESUME_AFTER_PUSH` is true.
 
-Invoke `/git-push`.
+Invoke `/vcs:git-push`.
 
-If `/git-push` fails, stop and report the failure. Do not proceed to PR creation.
+If `/vcs:git-push` fails, stop and report the failure. Do not proceed to PR creation.
 
 If `PAUSE_BEFORE_PR` is true: stop and report:
 
@@ -71,24 +71,24 @@ If `PAUSE_BEFORE_PR` is true: stop and report:
 
 ## Step 2 — Create PR
 
-Invoke `/gh-pr-create`.
+Invoke `/vcs:gh-pr-create`.
 
-If `PR_TITLE` is non-empty, pass the title to `/gh-pr-create`.
-If `PR_BODY` is non-empty, pass the body to `/gh-pr-create`.
+If `PR_TITLE` is non-empty, pass the title to `/vcs:gh-pr-create`.
+If `PR_BODY` is non-empty, pass the body to `/vcs:gh-pr-create`.
 
-If `/gh-pr-create` reports that a PR already exists, capture the existing PR URL and continue.
-If `/gh-pr-create` fails for any other reason, stop and report the outcome.
+If `/vcs:gh-pr-create` reports that a PR already exists, capture the existing PR URL and continue.
+If `/vcs:gh-pr-create` fails for any other reason, stop and report the outcome.
 Do not proceed unless a PR URL is confirmed.
 
 ---
 
 ## Step 3 — Review PR
 
-Invoke `/gh-pr-review`.
+Invoke `/vcs:gh-pr-review`.
 
-`/gh-pr-review` calls `/verify --effort low` internally. If the verdict is NO-GO, stop:
+`/vcs:gh-pr-review` calls `/core:verify --effort low` internally. If the verdict is NO-GO, stop:
 
-> PR review returned NO-GO. Fix the Must-fix findings, run `/git-push` to push the fixes, then re-invoke `/land-branch --resume-after-push`. (Step 2 will detect the existing PR and continue without creating a duplicate.)
+> PR review returned NO-GO. Fix the Must-fix findings, run `/vcs:git-push` to push the fixes, then re-invoke `/vcs:land-branch --resume-after-push`. (Step 2 will detect the existing PR and continue without creating a duplicate.)
 
 ---
 
@@ -109,7 +109,7 @@ Then stop.
 
 ## Portability
 
-This skill delegates all git and GitHub operations to the constituent skills (`git-push`,
-`gh-pr-create`, `gh-pr-review`). It adds no project-specific logic — portability is inherited
+This skill delegates all git and GitHub operations to the constituent skills (`vcs:git-push`,
+`vcs:gh-pr-create`, `vcs:gh-pr-review`). It adds no project-specific logic — portability is inherited
 from those skills. It intentionally does **not** invoke a merge: the maintainer merges, and the
 post-merge tag ref is pushed separately by the bot.

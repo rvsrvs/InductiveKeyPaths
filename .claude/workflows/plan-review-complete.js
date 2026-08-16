@@ -1,7 +1,7 @@
 export const meta = {
   name: 'plan-review-complete',
   description: 'Post-review completion: file design-concern bugs in parallel then (optionally) apply findings, sync to git-bug, import/reimport, and commit',
-  whenToUse: 'Invoked by /plan-review after the user answers the consent gate (or automatically when --approve is set). Runs regardless of Yes/No: always files design bugs; applies findings only when apply:true.',
+  whenToUse: 'Invoked by /plan-lifecycle:plan-review after the user answers the consent gate (or automatically when --approve is set). Runs regardless of Yes/No: always files design bugs; applies findings only when apply:true.',
   phases: [
     { title: 'File', detail: 'file a design bug per designConcern (parallel fan-out)' },
     { title: 'Apply', detail: 'apply findings to the plan file, import/reimport into git-bug, update INDEX.md if new, and commit' },
@@ -83,7 +83,7 @@ if (!applyFindings) {
 }
 
 // findings may be empty when the caller already applied the fixes manually
-// (e.g. the /plan-review skill made all edits before invoking this workflow).
+// (e.g. the /plan-lifecycle:plan-review skill made all edits before invoking this workflow).
 // In that case skip the edit step but still run git-bug sync + commit.
 const editStep = findings.length > 0
   ? `Apply the following findings to the plan file "${planFile}":\n\n` +
@@ -118,7 +118,7 @@ const applyResult = await agent(
   `     printf '| [${plan}](${plan}.md) | %s | — (pending) | in-progress | — |\\n' "$TITLE" >> "$REPO/plans/INDEX.md"\n` +
   `     git diff --stat "$REPO/plans/INDEX.md"  # must show exactly 1 insertion\n` +
   `   fi\n\n` +
-  `3. Commit via /git-commit:\n` +
+  `3. Commit via /vcs:git-commit:\n` +
   `   Files: ${planFile} (plus plans/INDEX.md if a new row was added)\n` +
   `   Title: "${commitTitle}"\n` +
   `   Body: list the findings applied (or note they were pre-applied) and whether the plan was newly imported or reimported\n\n` +
