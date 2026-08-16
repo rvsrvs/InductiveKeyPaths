@@ -1,14 +1,27 @@
 #!/usr/bin/env bash
 # when: you need to show, annotate, label, or close a specific bug in the git-bug store.
 # usage: issue-review.sh --id <id>
+#        issue-review.sh --id <id> --json
 #        issue-review.sh --id <id> --label-add <label>...
 #        issue-review.sh --id <id> --label-rm  <label>...
 #        issue-review.sh --id <id> --close
 #        issue-review.sh --id <id> --comment <text>
+#        issue-review.sh --id <id> --comment-stdin   (comment text on standard input)
 # approved: yes
 #
 # Show or mutate a single git-bug entry (Decision D7, Plan
 # 2026-08-03-git-bug-import-batching-and-issue-skill-foundation).
+#
+# --json prints the record as one JSON object — { id, title, status, labels, body, comments } —
+# which is what a workflow reads. Before B10 the issue-fix workflow ran the show path and had an
+# AGENT parse the human-readable output back into those six fields: a parse, in a model, of a
+# format this script controls. `git bug bug show --format json` already has the record; the only
+# work is naming the first comment `body` and the rest `comments`, which is what git-bug's own
+# default rendering does.
+#
+# --comment-stdin exists because a comment's text is written by an agent and may contain an
+# apostrophe, and a workflow's emitted command is `bash -c '…'` — where the first apostrophe in
+# an argv word ends the quoting. Standard input has no such hazard.
 #
 # One-mutation-per-call: --close is mutually exclusive with --label-add,
 # --label-rm, and --comment. Each mutation is an independent agent decision;
@@ -40,7 +53,6 @@ if ((BASH_VERSINFO[0] < 5)); then
 fi
 set -euo pipefail
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The lock helper is `core`'s since B7, so it is reached by name (B10), memoized per process
 # tree so a chain of scripts resolves it once.
 LOCK_LIB="${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
@@ -63,12 +75,22 @@ LABELS_ADD=()
 LABELS_RM=()
 CLOSE=false
 COMMENT=""
+COMMENT_STDIN=false
+JSON=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --id)
             ID="${2:?}"
             shift 2
+            ;;
+        --json)
+            JSON=true
+            shift
+            ;;
+        --comment-stdin)
+            COMMENT_STDIN=true
+            shift
             ;;
         --label-add)
             LABELS_ADD+=("${2:?}")
@@ -98,6 +120,20 @@ done
 
 [[ -n "$ID" ]] || die "--id is required"
 
+# --comment-stdin is the same mutation as --comment, spelled so the text never has to survive a
+# shell quoting round-trip. Reading it here keeps every downstream check ignorant of which spelling
+# the caller used.
+if [[ "$COMMENT_STDIN" == true ]]; then
+    [[ -z "$COMMENT" ]] || die "--comment-stdin is mutually exclusive with --comment"
+    COMMENT="$(cat)"
+    [[ -n "${COMMENT//[[:space:]]/}" ]] || die "--comment-stdin got an empty comment on stdin"
+fi
+
+if [[ "$JSON" == true ]]; then
+    [[ "$CLOSE" == false && ${#LABELS_ADD[@]} -eq 0 && ${#LABELS_RM[@]} -eq 0 && -z "$COMMENT" ]] ||
+        die "--json is a show mode; it cannot be combined with a mutation"
+fi
+
 # Mutual-exclusion enforcement (Decision D7) ---------------------------------
 # --close must not be combined with any mutation flag.
 if [[ "$CLOSE" == true ]]; then
@@ -112,7 +148,25 @@ fi
 # Dispatch -------------------------------------------------------------------
 # show (no mutation flags)
 if [[ "$CLOSE" == false && ${#LABELS_ADD[@]} -eq 0 && ${#LABELS_RM[@]} -eq 0 && -z "$COMMENT" ]]; then
-    with_store_lock git bug bug show "$ID"
+    if [[ "$JSON" == false ]]; then
+        with_store_lock git bug bug show "$ID"
+        exit 0
+    fi
+    command -v yq >/dev/null 2>&1 || die "yq is not installed (brew install yq)"
+    # git-bug's own default rendering treats comment 0 as the description and the rest as
+    # comments; the reshape here says the same thing in field names. `// ""` throughout: a bug
+    # with no comments at all must still produce all six fields, or a consumer's schema fails on
+    # a record that is merely sparse.
+    raw="$(with_store_lock git bug bug show --format json "$ID")"
+    printf '%s' "$raw" | yq -p=json -o=json '
+        {
+          "id": (.id // ""),
+          "title": (.title // ""),
+          "status": (.status // ""),
+          "labels": (.labels // []),
+          "body": (.comments // [] | .[0].message // ""),
+          "comments": [.comments // [] | to_entries | .[] | select(.key > 0) | .value.message]
+        }'
     exit 0
 fi
 

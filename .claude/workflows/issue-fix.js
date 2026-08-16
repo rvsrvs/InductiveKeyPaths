@@ -1,347 +1,307 @@
+// GENERATED FROM issue-fix.workflow.yaml — DO NOT EDIT
+// emitter: claude.sh 0.3.0   pack: plan-lifecycle   spec sha: 545f09e
 export const meta = {
   name: 'issue-fix',
   description: 'Assess a single bug: close stale/not-applicable with rationale, or fix with tests + build verify + commit, then record the outcome. When NOT to use: invoke /plan-lifecycle:issue-review directly when you only need to inspect, annotate, or label a bug without attempting a fix.',
   whenToUse: 'When asked to fix or close a specific git-bug entry by ID. Also called by issue-fix-sweep for each bug in a serial sweep.',
   phases: [
-    { title: 'Read',   detail: 'load full bug record via issue-review.sh --id' },
+    { title: 'Read', detail: 'load the full bug record as JSON' },
     { title: 'Assess', detail: 'classify as close-stale, close-notapplicable, or fix' },
-    { title: 'Fix',    detail: 'implement minimal fix + write tests; build + run tests + commit' },
+    { title: 'Fix', detail: 'implement minimal fix + write tests; build + run tests + commit' },
     { title: 'Record', detail: 'comment + close (fixed/dismissed) or comment only (failed, left open)' },
   ],
 }
 
-// ─── Schemas ─────────────────────────────────────────────────────────────────
+const bugId = args && args.bugId
+if (!bugId) return { error: 'args.bugId is required' }
 
-const BUG_DETAIL_SCHEMA = {
-  type: 'object',
+const READ_SCHEMA = {
   properties: {
-    id:       { type: 'string' },
-    title:    { type: 'string' },
-    status:   { type: 'string' },
-    labels:   { type: 'array', items: { type: 'string' } },
-    body:     { type: 'string' },
-    comments: { type: 'array', items: { type: 'string' } },
+    body: { type: 'string' },
+    comments: { items: { type: 'string' }, type: 'array' },
+    id: { type: 'string' },
+    labels: { items: { type: 'string' }, type: 'array' },
+    status: { type: 'string' },
+    title: { type: 'string' },
   },
-  required: ['id', 'title', 'status'],
+  required: ['id', 'title', 'status', 'labels', 'body', 'comments'],
+  type: 'object',
 }
 
 const ASSESS_SCHEMA = {
-  type: 'object',
   properties: {
-    action: { type: 'string', enum: ['close-stale', 'close-notapplicable', 'fix'] },
+    action: { enum: ['close-stale', 'close-notapplicable', 'fix'], type: 'string' },
     reason: { type: 'string' },
   },
   required: ['action', 'reason'],
+  type: 'object',
 }
 
-const IMPL_SCHEMA = {
-  type: 'object',
+const DISMISS_SCHEMA = {
   properties: {
-    implemented:     { type: 'boolean' },
-    filesChanged:    { type: 'array', items: { type: 'string' } },
-    fixDescription:  { type: 'string' },
+    attempts: { type: 'integer' },
+    closed: { type: 'boolean' },
+    commented: { type: 'boolean' },
+    id: { type: 'string' },
+  },
+  required: ['id', 'commented', 'closed', 'attempts'],
+  type: 'object',
+}
+
+const IMPLEMENT_SCHEMA = {
+  properties: {
+    blocker: { type: 'string' },
+    filesChanged: { items: { type: 'string' }, type: 'array' },
+    fixDescription: { type: 'string' },
+    implemented: { type: 'boolean' },
     testDescription: { type: 'string' },
-    blocker:         { type: 'string' },
   },
   required: ['implemented', 'fixDescription'],
+  type: 'object',
 }
 
 const VERIFY_SCHEMA = {
-  type: 'object',
   properties: {
-    buildPassed:   { type: 'boolean' },
-    testsPassed:   { type: 'boolean' },
-    committed:     { type: 'boolean' },
-    commitSha:     { type: 'string' },
+    buildPassed: { type: 'boolean' },
+    commitSha: { type: 'string' },
+    committed: { type: 'boolean' },
     failureDetail: { type: 'string' },
+    testsPassed: { type: 'boolean' },
   },
   required: ['buildPassed', 'testsPassed', 'committed'],
+  type: 'object',
 }
 
-// ─── Entry-point guard ────────────────────────────────────────────────────────
-
-const bugId = args && args.bugId
-if (!bugId) {
-  log('ERROR: args.bugId is required')
-  return { bugId: null, action: 'error', success: false, summary: 'No bugId provided in args' }
+const CLOSE_FIXED_SCHEMA = {
+  properties: {
+    attempts: { type: 'integer' },
+    closed: { type: 'boolean' },
+    commented: { type: 'boolean' },
+    id: { type: 'string' },
+  },
+  required: ['id', 'commented', 'closed', 'attempts'],
+  type: 'object',
 }
-
-// ─── Phase 1: Read ────────────────────────────────────────────────────────────
 
 phase('Read')
 
-const bugDetail = await agent(
-  'Run the following command and parse its output to return the full bug record:\n\n' +
-  '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-  '  --id ' + bugId + '\n\n' +
-  'Return:\n' +
-  '  id       — the bug ID string\n' +
-  '  title    — the bug title\n' +
-  '  status   — "open" or "closed"\n' +
-  '  labels   — array of label strings (one per label)\n' +
-  '  body     — the main description text\n' +
-  '  comments — array of strings, one per comment\n\n' +
-  'If the command fails or the bug is not found, return:\n' +
-  '  { "id": "' + bugId + '", "title": "(not found)", "status": "error", "labels": [], "body": "", "comments": [] }',
-  { label: 'read:' + bugId, phase: 'Read', schema: BUG_DETAIL_SCHEMA }
+const read = await agent(
+  `Run exactly this command:
+
+/opt/homebrew/bin/bash -c 'harness exec issue-review.sh --id ${bugId} --json'
+
+It prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.`,
+  { label: 'read', phase: 'Read', schema: READ_SCHEMA }
 )
+if (!read) return { action: 'error', bugId: bugId, success: false, summary: `Could not read bug ${bugId}` }
+if (bugId === '') return { action: 'error', bugId: '', success: false, summary: 'No bugId provided in args' }
 
-if (!bugDetail || bugDetail.status === 'error') {
-  log('ERROR: could not read bug ' + bugId)
-  return { bugId, action: 'error', success: false, summary: 'Could not read bug ' + bugId }
-}
-
-const labelsDisplay = (bugDetail.labels || []).join(', ') || 'none'
-log('Read: "' + bugDetail.title + '" (' + bugDetail.status + ') — labels: ' + labelsDisplay)
-
-// ─── Phase 2: Assess ──────────────────────────────────────────────────────────
+log(`Read: "${read.title}" (${read.status}) — labels: ${JSON.stringify(read.labels, null, 2)}`)
 
 phase('Assess')
 
-const commentsSection = (bugDetail.comments || []).length > 0
-  ? '\nPrior comments:\n' + bugDetail.comments.join('\n---\n')
-  : ''
+const assess = await agent(
+  `You are assessing a bug in the InductiveKeyPath Swift package — a library providing
+inductive key paths and case paths for type-safe, composable traversal of Swift types.
 
-const assessment = await agent(
-  'You are assessing a bug in the InductiveKeyPath Swift package — a library providing\n' +
-  'inductive key paths and case paths for type-safe, composable traversal of Swift types.\n\n' +
-  'Bug ' + bugId + ':\n' +
-  '  Title:  ' + bugDetail.title + '\n' +
-  '  Status: ' + bugDetail.status + '\n' +
-  '  Labels: ' + labelsDisplay + '\n' +
-  '  Body:\n' + (bugDetail.body || '(no body)') + commentsSection + '\n\n' +
-  'Choose exactly one action:\n\n' +
-  '  "close-stale"         — The referenced code, API, or condition no longer exists.\n' +
-  '                          The bug is obsolete or was already resolved but never closed.\n\n' +
-  '  "close-notapplicable" — A design decision renders it moot; it is a duplicate; it\n' +
-  '                          describes intentional behaviour; it is a feature request; or\n' +
-  '                          it is out of scope for this package.\n\n' +
-  '  "fix"                 — A real, reproducible defect whose root cause is identifiable\n' +
-  '                          in the current codebase and addressable without a new plan.\n\n' +
-  'Return the chosen action and a clear one-paragraph reason.',
-  { label: 'assess:' + bugId, phase: 'Assess', schema: ASSESS_SCHEMA }
+Bug ${bugId}:
+  Title:  ${read.title}
+  Status: ${read.status}
+  Labels: ${JSON.stringify(read.labels, null, 2)}
+  Body:
+${read.body}
+
+Prior comments:
+${JSON.stringify(read.comments, null, 2)}
+
+Choose exactly one action:
+
+  "close-stale"         — The referenced code, API, or condition no longer exists.
+                          The bug is obsolete or was already resolved but never closed.
+
+  "close-notapplicable" — A design decision renders it moot; it is a duplicate; it
+                          describes intentional behaviour; it is a feature request; or
+                          it is out of scope for this package.
+
+  "fix"                 — A real, reproducible defect whose root cause is identifiable
+                          in the current codebase and addressable without a new plan.
+
+Return the chosen action and a clear one-paragraph reason.`,
+  { label: `assess:${bugId}`, phase: 'Assess', schema: ASSESS_SCHEMA }
 )
-
-if (!assessment) {
-  log('ERROR: assessment returned null for ' + bugId)
-  return { bugId, action: 'error', success: false, summary: 'Assessment agent returned null' }
-}
-
-log('Assess: ' + assessment.action + ' — ' + assessment.reason.slice(0, 100))
-
-// ─── Close path ───────────────────────────────────────────────────────────────
-
-if (assessment.action === 'close-stale' || assessment.action === 'close-notapplicable') {
+if (!assess) return { action: 'error', bugId: bugId, success: false, summary: 'Assessment agent returned null' }
+if (assess.action !== 'fix') {
   phase('Record')
 
-  const closeLabel = assessment.action === 'close-stale' ? 'Stale' : 'Not applicable'
-  // Sanitise reason: remove any embedded double-quotes so the shell argument is safe.
-  const safeReason = assessment.reason.replace(/"/g, "'")
-  const commentText = closeLabel + ' — automated assessment (issue-fix): ' + safeReason
+  const dismiss = await agent(
+    `Run exactly this command, feeding it the here-document that follows on standard input:
 
-  await agent(
-    'Run these two commands in sequence. The one-mutation-per-call rule requires\n' +
-    'separate calls for --comment and --close.\n\n' +
-    'Step 1 — add a comment:\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-    '  --id ' + bugId + ' \\\n' +
-    '  --comment "' + commentText + '"\n\n' +
-    'Step 2 — close the bug:\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-    '  --id ' + bugId + ' \\\n' +
-    '  --close\n\n' +
-    'Wait for each to succeed before running the next. Report any error output.',
-    { label: 'close:' + bugId, phase: 'Record' }
+  /opt/homebrew/bin/bash -c 'harness exec issue-close.sh --id ${bugId} --comment-stdin' <<'HARNESS_STDIN'
+  ${assess.action === 'close-stale' ? 'Stale' : 'Not applicable'} — automated assessment (issue-fix): ${assess.reason}
+  HARNESS_STDIN
+
+  It prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.`,
+    { label: 'dismiss', phase: 'Record', schema: DISMISS_SCHEMA }
   )
-
-  // Verify the close took effect. issue-review.sh requires plan-bug-enumerate.sh
-  // (refs path) for post-close checks — git bug ls is stale on git-bug 0.10.1.
-  const closeVerify1 = await agent(
-    'Verify that bug ' + bugId + ' is now closed. Run:\n\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" \\\n' +
-    '  --kind bug --status closed 2>/dev/null | grep -c "^' + bugId + '" || echo "0"\n\n' +
-    'Return { closed: true } if the output is "1", { closed: false } if the output is "0".\n' +
-    'If the enumerate script itself fails (non-zero exit or error on stderr), return { closed: false }.',
-    {
-      label: 'verify-close:' + bugId,
-      phase: 'Record',
-      schema: {
-        type: 'object',
-        properties: { closed: { type: 'boolean' } },
-        required: ['closed'],
-      },
+  if (!dismiss) {
+    return {
+      action: 'error',
+      bugId: bugId,
+      success: false,
+      summary: `Could not comment or close bug ${bugId}`,
     }
-  )
-  if (!closeVerify1 || !closeVerify1.closed) {
-    log('WARNING: --close did not take effect for ' + bugId + ' — retrying once')
-    await agent(
-      'The previous --close command did not take effect. Run it again:\n\n' +
-      '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-      '  --id ' + bugId + ' --close\n\n' +
-      'Report any error output.',
-      { label: 'retry-close:' + bugId, phase: 'Record' }
-    )
   }
-
-  const action = assessment.action === 'close-stale' ? 'closed-stale' : 'closed-notapplicable'
-  log('Closed ' + bugId + ' as ' + action)
-  return { bugId, action, success: true, summary: assessment.reason }
+  if (dismiss.closed) {
+    return {
+      action: assess.action === 'close-stale' ? 'closed-stale' : 'closed-notapplicable',
+      bugId: bugId,
+      success: true,
+      summary: assess.reason,
+    }
+  }
+  if (!dismiss.closed) {
+    return {
+      action: 'failed',
+      bugId: bugId,
+      success: false,
+      summary: `The bug was commented but ${dismiss.attempts} close attempt(s) did not take effect — left open for manual follow-up.`,
+    }
+  }
 }
-
-// ─── Phase 3: Fix — implement ────────────────────────────────────────────────
 
 phase('Fix')
 
-const impl = await agent(
-  'Implement a targeted fix for this bug in the InductiveKeyPath Swift package.\n\n' +
-  'Bug ' + bugId + ': ' + bugDetail.title + '\n' +
-  'Root cause (from assessment): ' + assessment.reason + '\n' +
-  'Body: ' + (bugDetail.body || '(none)') + '\n\n' +
-  'Follow these steps exactly:\n\n' +
-  '1. LOCATE — Use XcodeGrep and XcodeRead (or XcodeGlob) to find the file(s) responsible\n' +
-  '   for the defect. Read the relevant source and test files before making any changes.\n\n' +
-  '2. FIX — Apply the minimal targeted change to address the root cause. Do not refactor,\n' +
-  '   rename, or clean up unrelated code. Do not add features.\n\n' +
-  '3. TEST — Write a new @Test function (import Testing — use the Swift Testing framework)\n' +
-  '   that reproduces the bug on the unfixed code (note this in a comment) and passes\n' +
-  '   after the fix. Place it in the most appropriate existing test file.\n' +
-  '   If a unit test genuinely cannot be written (external state, pure build issue),\n' +
-  '   explain why in the "blocker" field but still set implemented=true.\n\n' +
-  'Return:\n' +
-  '  implemented     — true if code edits were made; false if nothing could be changed\n' +
-  '  filesChanged    — paths of edited files (relative to repo root)\n' +
-  '  fixDescription  — what was changed and why it fixes the root cause (1-2 sentences)\n' +
-  '  testDescription — what the new test covers (1 sentence), or why one could not be written\n' +
-  '  blocker         — only when implemented=false: what prevented the fix',
-  { label: 'implement:' + bugId, phase: 'Fix', schema: IMPL_SCHEMA }
+const implement = await agent(
+  `Implement a targeted fix for this bug in the InductiveKeyPath Swift package.
+
+Bug ${bugId}: ${read.title}
+Root cause (from assessment): ${assess.reason}
+Body:
+${read.body}
+
+Follow these steps exactly:
+
+1. LOCATE — Use XcodeGrep and XcodeRead (or XcodeGlob) to find the file(s) responsible
+   for the defect. Read the relevant source and test files before making any changes.
+
+2. FIX — Apply the minimal targeted change to address the root cause. Do not refactor,
+   rename, or clean up unrelated code. Do not add features.
+
+3. TEST — Write a new @Test function (import Testing — use the Swift Testing framework)
+   that reproduces the bug on the unfixed code (note this in a comment) and passes
+   after the fix. Place it in the most appropriate existing test file.
+   If a unit test genuinely cannot be written (external state, pure build issue),
+   explain why in the "blocker" field but still set implemented=true.
+
+Return:
+  implemented     — true if code edits were made; false if nothing could be changed
+  filesChanged    — paths of edited files (relative to repo root)
+  fixDescription  — what was changed and why it fixes the root cause (1-2 sentences)
+  testDescription — what the new test covers (1 sentence), or why one could not be written
+  blocker         — only when implemented=false: what prevented the fix`,
+  { label: `implement:${bugId}`, phase: 'Fix', schema: IMPLEMENT_SCHEMA }
 )
-
-if (!impl || !impl.implemented) {
-  const blocker = (impl && impl.blocker)
-    ? impl.blocker
-    : 'Implementation agent returned null or made no changes'
-  log('Fix blocked for ' + bugId + ': ' + blocker)
-
+if (!implement) {
+  return {
+    action: 'failed',
+    bugId: bugId,
+    success: false,
+    summary: 'Implementation agent returned no result',
+  }
+}
+if (!implement.implemented) {
   phase('Record')
-  const safeBlocker = blocker.replace(/"/g, "'")
-  await agent(
-    'Add a comment to bug ' + bugId + ' explaining the failed attempt. Do NOT close it.\n\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-    '  --id ' + bugId + ' \\\n' +
-    '  --comment "Automated fix attempt (issue-fix): implementation could not proceed. ' + safeBlocker + ' — left open for manual follow-up."',
-    { label: 'comment-impl-failed:' + bugId, phase: 'Record' }
+
+  const record_blocked = await agent(
+    `Run exactly this command, feeding it the here-document that follows on standard input:
+
+  /opt/homebrew/bin/bash -c 'harness exec issue-review.sh --id ${bugId} --comment-stdin' <<'HARNESS_STDIN'
+  Automated fix attempt (issue-fix): implementation could not proceed. ${implement.blocker} — left open for manual follow-up.
+  HARNESS_STDIN
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'record_blocked', phase: 'Record' }
   )
-  return { bugId, action: 'failed', success: false, summary: blocker }
+  if (true) return { action: 'failed', bugId: bugId, success: false, summary: implement.blocker }
 }
 
-const filesLabel = (impl.filesChanged || []).length + ' file(s)'
-log('Implement: changed ' + filesLabel + ' — ' + impl.fixDescription.slice(0, 80))
+phase('Fix')
 
-// ─── Phase 3: Fix — verify + commit ──────────────────────────────────────────
-
-const filesArg = JSON.stringify(impl.filesChanged || [])
-const commitTitle = 'fix(' + bugId + '): ' + (bugDetail.title || 'fix').replace(/"/g, "'")
-const commitBody = impl.fixDescription + (impl.testDescription ? ' ' + impl.testDescription : '')
+log(`Implement: changed ${JSON.stringify(implement.filesChanged, null, 2)} — ${implement.fixDescription}`)
 
 const verify = await agent(
-  'Verify the fix for bug ' + bugId + ' and commit it if build and tests pass.\n\n' +
-  'Changed files: ' + (impl.filesChanged || []).join(', ') + '\n' +
-  'Fix: ' + impl.fixDescription + '\n' +
-  'Test: ' + (impl.testDescription || '(none written)') + '\n\n' +
-  'Steps:\n\n' +
-  '1. BUILD — Run BuildProject via the Xcode MCP tool. Zero warnings required (project\n' +
-  '   treats warnings as errors). If it fails, collect ALL diagnostics, fix every issue\n' +
-  '   in one pass, then rebuild once. If still failing, set buildPassed=false.\n\n' +
-  '2. TEST — Run RunAllTests (or RunSomeTests for the affected suite). If tests fail,\n' +
-  '   fix them in one repair pass, then re-run once. If still failing, set testsPassed=false.\n\n' +
-  '3. COMMIT — Only if buildPassed=true AND testsPassed=true:\n' +
-  '   Use the Skill tool to invoke the "git-commit" skill.\n' +
-  '   Files to stage: ' + filesArg + '\n' +
-  '   Title: "' + commitTitle + '"\n' +
-  '   Body: "' + commitBody.replace(/"/g, "'") + '"\n\n' +
-  'Return: buildPassed, testsPassed, committed (true only if git-commit succeeded),\n' +
-  'commitSha (if available), failureDetail (non-empty only on failure).',
-  { label: 'verify:' + bugId, phase: 'Fix', schema: VERIFY_SCHEMA }
+  `Verify the fix for bug ${bugId} and commit it if build and tests pass.
+
+Changed files: ${JSON.stringify(implement.filesChanged, null, 2)}
+Fix: ${implement.fixDescription}
+Test: ${implement.testDescription}
+
+Steps:
+
+1. BUILD — Run BuildProject via the Xcode MCP tool. Zero warnings required (project
+   treats warnings as errors). If it fails, collect ALL diagnostics, fix every issue
+   in one pass, then rebuild once. If still failing, set buildPassed=false.
+
+2. TEST — Run RunAllTests (or RunSomeTests for the affected suite). If tests fail,
+   fix them in one repair pass, then re-run once. If still failing, set testsPassed=false.
+
+3. COMMIT — Only if buildPassed=true AND testsPassed=true:
+   Use the Skill tool to invoke the "vcs:git-commit" skill.
+   Files to stage: ${JSON.stringify(implement.filesChanged, null, 2)}
+   Title: fix(${bugId}): ${read.title}
+   Body: ${implement.fixDescription} ${implement.testDescription}
+
+Return: buildPassed, testsPassed, committed (true only if git-commit succeeded),
+commitSha (if available), failureDetail (non-empty only on failure).`,
+  { label: `verify:${bugId}`, phase: 'Fix', schema: VERIFY_SCHEMA }
 )
+if (!verify) return { action: 'failed', bugId: bugId, success: false, summary: 'Verify agent returned no result' }
+if (verify.buildPassed && verify.testsPassed && verify.committed) {
+  phase('Record')
 
-// ─── Phase 4: Record ─────────────────────────────────────────────────────────
+  const close_fixed = await agent(
+    `Run exactly this command, feeding it the here-document that follows on standard input:
 
-phase('Record')
+  /opt/homebrew/bin/bash -c 'harness exec issue-close.sh --id ${bugId} --comment-stdin' <<'HARNESS_STDIN'
+  Fixed by automated issue-fix sweep. ${implement.fixDescription} Test: ${implement.testDescription} Commit: ${verify.commitSha}
+  HARNESS_STDIN
 
-const fixSucceeded = verify && verify.buildPassed && verify.testsPassed && verify.committed
-
-if (fixSucceeded) {
-  const parts = [
-    'Fixed by automated issue-fix sweep.',
-    impl.fixDescription,
-    impl.testDescription ? 'Test: ' + impl.testDescription : '',
-    verify.commitSha ? 'Commit: ' + verify.commitSha : '',
-  ]
-  const successComment = parts.filter(Boolean).join(' ').replace(/"/g, "'")
-
-  await agent(
-    'Run these two commands in sequence (one-mutation-per-call rule):\n\n' +
-    'Step 1 — add a comment:\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-    '  --id ' + bugId + ' \\\n' +
-    '  --comment "' + successComment + '"\n\n' +
-    'Step 2 — close the bug:\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-    '  --id ' + bugId + ' \\\n' +
-    '  --close\n\n' +
-    'Wait for each to succeed.',
-    { label: 'close-fixed:' + bugId, phase: 'Record' }
+  It prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.`,
+    { label: 'close_fixed', phase: 'Record', schema: CLOSE_FIXED_SCHEMA }
   )
-
-  // Verify the close took effect (same refs-path check as the close-stale path above).
-  const closeVerify2 = await agent(
-    'Verify that bug ' + bugId + ' is now closed. Run:\n\n' +
-    '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh" \\\n' +
-    '  --kind bug --status closed 2>/dev/null | grep -c "^' + bugId + '" || echo "0"\n\n' +
-    'Return { closed: true } if the output is "1", { closed: false } if the output is "0".\n' +
-    'If the enumerate script itself fails (non-zero exit or error on stderr), return { closed: false }.',
-    {
-      label: 'verify-close:' + bugId,
-      phase: 'Record',
-      schema: {
-        type: 'object',
-        properties: { closed: { type: 'boolean' } },
-        required: ['closed'],
-      },
+  if (!close_fixed) {
+    return {
+      action: 'fixed',
+      bugId: bugId,
+      success: true,
+      summary: `${implement.fixDescription} (the bug could not be closed — close it by hand)`,
     }
-  )
-  if (!closeVerify2 || !closeVerify2.closed) {
-    log('WARNING: --close did not take effect for ' + bugId + ' — retrying once')
-    await agent(
-      'The previous --close command did not take effect. Run it again:\n\n' +
-      '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-      '  --id ' + bugId + ' --close\n\n' +
-      'Report any error output.',
-      { label: 'retry-close:' + bugId, phase: 'Record' }
-    )
   }
-
-  log('Fixed and closed ' + bugId)
-  return { bugId, action: 'fixed', success: true, summary: impl.fixDescription }
+  if (close_fixed.closed) return { action: 'fixed', bugId: bugId, success: true, summary: implement.fixDescription }
+  if (!close_fixed.closed) {
+    return {
+      action: 'fixed',
+      bugId: bugId,
+      success: true,
+      summary: `${implement.fixDescription} — the fix landed but ${close_fixed.attempts} close attempt(s) did not take effect; close the bug by hand.`,
+    }
+  }
 }
 
-// Fix failed — comment but leave open
-const failureDetail = verify
-  ? (verify.failureDetail || (!verify.buildPassed ? 'Build failed' : 'Tests failed'))
-  : 'Verify agent returned null'
+const record_failed = await agent(
+  `Run exactly this command, feeding it the here-document that follows on standard input:
 
-const safeFixDesc   = impl.fixDescription.replace(/"/g, "'")
-const safeFailure   = failureDetail.replace(/"/g, "'")
-const failedComment = 'Automated fix attempt (issue-fix): ' + safeFixDesc +
-                      ' — blocked by: ' + safeFailure + '. Left open for manual follow-up.'
+/opt/homebrew/bin/bash -c 'harness exec issue-review.sh --id ${bugId} --comment-stdin' <<'HARNESS_STDIN'
+Automated fix attempt (issue-fix): ${implement.fixDescription} — blocked by: ${verify.failureDetail !== '' ? verify.failureDetail : (verify.buildPassed ? 'Tests failed' : 'Build failed')}. Left open for manual follow-up.
+HARNESS_STDIN
 
-await agent(
-  'Add a comment to bug ' + bugId + ' documenting the failed fix attempt. Do NOT close it.\n\n' +
-  '/opt/homebrew/bin/bash "$(git rev-parse --show-toplevel)/.claude/skills/issue-review/scripts/issue-review.sh" \\\n' +
-  '  --id ' + bugId + ' \\\n' +
-  '  --comment "' + failedComment + '"',
-  { label: 'comment-verify-failed:' + bugId, phase: 'Record' }
+Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+  { label: 'record_failed', phase: 'Record' }
 )
 
-log('Fix failed for ' + bugId + ': ' + failureDetail)
-return { bugId, action: 'failed', success: false, summary: failureDetail }
+return {
+  action: 'failed',
+  bugId: bugId,
+  success: false,
+  summary: verify.failureDetail !== '' ? verify.failureDetail : (verify.buildPassed ? 'Tests failed' : 'Build failed'),
+}
