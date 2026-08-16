@@ -18,8 +18,9 @@ FIXTURES="$(cd "$(dirname "$BATS_TEST_FILENAME")/fixtures" && pwd)"
 	[ -x "$SCRIPT" ]
 }
 
-@test "shebang is brew bash-5" {
-	head -1 "$SCRIPT" | grep -qF "#!/opt/homebrew/bin/bash"
+@test "shebang is env bash plus the bash-5 guard preamble" {
+	head -1 "$SCRIPT" | grep -qF "#!/usr/bin/env bash"
+	grep -qF 'if ((BASH_VERSINFO[0] < 5)); then' "$SCRIPT"
 }
 
 @test "header has 'when:' discoverability field" {

@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: you need to split a phase-implement invocation argument into PLAN and PHASE identifiers
 #   before reading a plan file or invoking phase-implement steps; handles both date-slug and
 #   legacy Dewey-decimal plan labels.
@@ -27,6 +27,17 @@
 # Prints:  PLAN=...  then  PHASE=...
 # Exits 0 on success, 1 on parse failure.
 
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 DEWEY='^[0-9]+(\.[0-9]+)*$'
 
 usage() {

@@ -10,14 +10,20 @@ This file is the **single source of truth** both the generator and `script-revie
 ## The block
 
 The three fields appear, in this exact order, as the first comment lines immediately after the
-shebang:
+shebang — **before** the bash-5 guard preamble, which is the script's first *executable* line:
 
 ```bash
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: <WHEN-only triggers — the script analog of a skill description:>
 # usage: <invocation signature, e.g. build-executable-index.sh [--check]>
 # approved: <yes|no — whether an allow-list entry lets it run without a fresh prompt>
+# … bash-5 guard preamble, verbatim (coding-standards → bash/01-ScriptDevelopment.md §5.1.5.1) …
 ```
+
+The order matters mechanically, not only stylistically: `parse_header_field` in
+`build-executable-index.sh` scans only the top-of-file comment block and stops at the first
+non-comment line, and `check-portability.sh` reads `# portability:` out of the file's first ten
+lines. Put the guard above the header and both stop seeing it.
 
 ## Field semantics
 
@@ -42,9 +48,10 @@ shebang:
 ## Example
 
 ```bash
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: you are about to author a shared .claude/scripts/*.sh or a workflow and want to see what
 #   approved executables already exist; or you need to regenerate the discovery index after adding one.
 # usage: build-executable-index.sh [--check]
 # approved: yes
+# … bash-5 guard preamble, verbatim (coding-standards → bash/01-ScriptDevelopment.md §5.1.5.1) …
 ```

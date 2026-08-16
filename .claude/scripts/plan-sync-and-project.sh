@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: you need to mutate a phase's status/body or stamp a plan-bug's land state AND have
 #   plans/<slug>.md reflect it immediately — any caller that would otherwise run plan-bug.sh
 #   then a separate plan-project.sh call can get the ordering wrong (skip the reproject,
@@ -38,6 +38,17 @@
 # Exit: 0 on a successful write + reproject; the underlying plan-bug.sh's exit code on a
 #       write failure; 1 on a usage error.
 
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

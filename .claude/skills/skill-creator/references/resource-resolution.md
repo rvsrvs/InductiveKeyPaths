@@ -61,7 +61,8 @@ every user-scope install and cross-repo invocation.
 **Correct mechanism:** `BASH_SOURCE` self-location.
 
 ```bash
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
+# … bash-5 guard preamble, verbatim (coding-standards → bash/01-ScriptDevelopment.md §5.1.5.1) …
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # reach a sibling script:
 source "${SCRIPT_DIR}/util.sh"
@@ -229,9 +230,11 @@ independently by `check-portability.sh` and must declare its portability explici
 it is portable:
 
 ```bash
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # portability: any
 # ^ Declares this script is portable (no project-bound deps, no git rev-parse for own resources).
+# … then the bash-5 guard preamble, verbatim (coding-standards → bash/01-ScriptDevelopment.md
+#   §5.1.5.1) — the header comment block comes first so the classifier still reads it …
 ```
 
 A shared script that lacks this comment is treated as `project-bound` (derive-and-report only;

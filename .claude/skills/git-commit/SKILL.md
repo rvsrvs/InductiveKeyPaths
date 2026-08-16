@@ -143,7 +143,7 @@ do not block.
 
 ### 7. Scripting-language policy gate (always)
 
-The scripting-language policy (bash-5 shebang on every shell script; JavaScript
+The scripting-language policy (`#!/usr/bin/env bash` + the bash-5 guard preamble on every shell script; JavaScript
 harness-only; no Python/Perl) is enforced deterministically over the staged set. It runs on
 both the Swift and non-Swift paths — a stray non-harness `.js` or `.py` can appear in any
 commit:
@@ -153,8 +153,9 @@ bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-scripting-language-
   $(git diff --cached --name-only --diff-filter=ACM)
 ```
 
-A non-zero exit aborts the commit: a shell script is missing the `#!/opt/homebrew/bin/bash`
-shebang, a `.js` was authored outside `.claude/workflows/`, or a `.py`/`.pl` was staged. A
+A non-zero exit aborts the commit: a shell script is missing the `#!/usr/bin/env bash` shebang or
+the bash-5 guard preamble that must precede its first executable line, a `.js` was authored outside
+`.claude/workflows/`, or a `.py`/`.pl` was staged. A
 genuinely required exception goes through the documented `governance/` path (see
 `coding-standards` → `references/governance/`), not around the gate. A companion `PreToolUse`
 hook (`.claude/hooks/block-scripting-language-policy.sh`) blocks the same violations at

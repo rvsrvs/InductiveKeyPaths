@@ -1,8 +1,19 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # Emit VALE_* signals for one skill as KEY=VALUE lines.
 # Accepts a bare skill name or a path to the skill directory or its SKILL.md.
 # Degrades gracefully to VALE_AVAILABLE=no when vale or jq is absent.
 # Called by skill-signals.sh; can also be invoked independently.
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 
 arg=${1:?Usage: vale-signals.sh SKILL_NAME|PATH}

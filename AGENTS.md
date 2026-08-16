@@ -71,9 +71,12 @@ handle repetition. Decision order: (1) use an existing brew-installable CLI if a
 (2) otherwise write a script in `scripts/`.
 
 **Scripting-language policy (deterministically enforced):** one policy, four facets —
-(1) brew bash-5 only (`#!/opt/homebrew/bin/bash`; **never** zsh, stock `/bin/bash` 3.2, or bare
-`bash` for project logic — the agent tool shell may *start* in zsh; re-enter brew bash 5
-immediately); (2) JavaScript is harness-only (`.claude/workflows/*.js`); (3) no Python/Perl or
+(1) bash-5 only — every tracked shell script starts with `#!/usr/bin/env bash` **plus the bash-5
+guard preamble, before any other executable line** (it re-execs under whatever bash 5 it can find
+and exits 78 if there is none, so the version is asserted at runtime rather than inferred from an
+interpreter path); **never** zsh, stock `/bin/bash` 3.2, or bare `bash` for project logic — the
+agent tool shell may *start* in zsh; re-enter brew bash 5 immediately;
+(2) JavaScript is harness-only (`.claude/workflows/*.js`); (3) no Python/Perl or
 other interpreters for scripting or ad-hoc commands; (4) no `mapfile`/`readarray` in the raw
 agent tool shell (wrap under `/opt/homebrew/bin/bash -c` or a script). Guard:
 `.claude/scripts/check-scripting-language-policy.sh` (git-commit) and

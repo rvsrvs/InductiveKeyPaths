@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: you want to scan session commits for LLM-as-script anti-patterns — agent dispatches
 #   whose task description is fully deterministic (no reasoning required) — and surface
 #   candidates for replacement with a script or brew CLI call. Invoked by /session-audit Step 5.
@@ -13,6 +13,17 @@
 #   1. DETERMINISTIC_PROMPT — commit text has deterministic-task language, no judgment keywords.
 #   2. IDENTICAL_SCHEMA     — a KEY= prefix repeats across multiple commit bodies (for-loop signal).
 #   3. THRESHOLD_COMPARISON — commit text describes a number-vs-threshold verdict, no judgment.
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 
 REPO=$(git rev-parse --show-toplevel)

@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # Emit an advisory standing-context size estimate for one file or line range.
 # Rightsizing (coding-standards -> references/context/01-ContextEngineering.md, §18.4) needs a
 # per-item cost estimate ("removing this saves ~N lines / ~M tokens") to rank cut
@@ -16,6 +16,17 @@
 #   context-size.sh CLAUDE.md            -> "CLAUDE.md: 128 lines, ~1400 tokens (est.)"
 #   context-size.sh .claude/skills/foo/SKILL.md 1 40
 
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -uo pipefail
 
 TOKEN_DIVISOR=4 # chars per token, rough heuristic; see 18-ContextEngineering.md §18.4

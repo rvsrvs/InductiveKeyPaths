@@ -1,9 +1,20 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: you need to set the priority label (P0–P3) on a kind:bug entry in the git-bug store —
 #   removes all existing priority:* labels and writes the single authoritative priority:P<n> label.
 # usage: plan-bug-set-priority.sh <bugId> <P0|P1|P2|P3>
 # portability: any
 # approved: yes
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 # plan-bug-set-priority.sh — idempotent priority-label writer for kind:bug entries
 # (Plan 2026-08-09-issue-triage-persistence-design, Phase 1).

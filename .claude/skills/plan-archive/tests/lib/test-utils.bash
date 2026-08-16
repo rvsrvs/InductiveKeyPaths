@@ -1,15 +1,28 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # Shared fixture helpers for plan-archive test suites.
 # Loaded via:  load 'lib/test-utils.bash'  inside each .bats file.
 
 # Absolute paths to the scripts under test, resolved relative to the
 # directory containing this file (tests/lib/ → scripts/).
-# shellcheck disable=SC2034  # PLAN_INDEX/PLAN_LOG/PARSE_ARGS are consumed by sourcing .bats suites
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 _ARCHIVE_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)" || return 1
+# shellcheck disable=SC2034  # consumed by the sourcing .bats suites
 PLAN_INDEX="${_ARCHIVE_DIR}/scripts/plan-index.sh"
+# shellcheck disable=SC2034  # consumed by the sourcing .bats suites
 PLAN_LOG="${_ARCHIVE_DIR}/scripts/plan-log.sh"
 
 _PLAN_CREATE_DIR="$(cd "${_ARCHIVE_DIR}/../plan-create" && pwd)" || return 1
+# shellcheck disable=SC2034  # consumed by the sourcing .bats suites
 PARSE_ARGS="${_PLAN_CREATE_DIR}/scripts/parse-args.sh"
 
 # The shared dual-form resolver (Plan 3.8). plan-log.sh resolves its plan file

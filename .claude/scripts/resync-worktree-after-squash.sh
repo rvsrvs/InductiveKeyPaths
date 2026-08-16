@@ -1,10 +1,21 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: a worktree branch's PR was squash-merged and a plain rebase onto origin/master conflicts
 #   on the intermediate commits — use this to safely realign the branch onto the squashed base
 #   (force-with-lease only when fully contained), instead of hand-resolving the replay conflicts.
 # usage: resync-worktree-after-squash.sh [--remote origin] [--base master]
 # portability: any
 # approved: yes
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 # resync-worktree-after-squash.sh — realign a worktree branch onto origin/master
 # after its PR has been squash-merged.

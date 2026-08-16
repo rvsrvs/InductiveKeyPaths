@@ -39,7 +39,8 @@ Each script MUST have a single, well-defined purpose. Scripts should not combine
 ✅ **ALLOWED:**
 
 ```bash
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
+# … bash-5 guard preamble, verbatim (§5.1.5.1) …
 # Script builds and runs all tests with coverage
 source "$(dirname "$0")/error-handling-utils.sh"
 # ... test execution logic ...
@@ -48,7 +49,8 @@ source "$(dirname "$0")/error-handling-utils.sh"
 ❌ **PROHIBITED:**
 
 ```bash
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
+# … bash-5 guard preamble, verbatim (§5.1.5.1) …
 # Script builds, tests, generates docs, and deploys (too many responsibilities)
 # ... multiple unrelated operations ...
 ```
@@ -71,13 +73,19 @@ the route-discipline vocabulary this mandate supports.
 
 **Hard rule.** One policy, four facets, applied to every script and ad-hoc command:
 
-1. **Brew bash-5 only — never zsh, never stock macOS bash 3.2.** Every shell script MUST start
-   with `#!/opt/homebrew/bin/bash`. Invoke scripts as `/opt/homebrew/bin/bash path/to/script.sh`
-   or `./script.sh` (shebang). **Forbidden:** zsh (including using the agent tool’s default
-   shell as the execution environment for project logic), stock `/bin/bash` (3.2), bare `bash`
-   (PATH may resolve to 3.2), and any assumption that the agent `Bash` / `run_terminal_command`
-   tool is bash 5. The agent shell often **starts** in zsh — treat it as an untrusted launcher
-   and re-enter brew bash 5 immediately (`/opt/homebrew/bin/bash -c '…'` or a checked-in script).
+1. **bash-5 only — never zsh, never stock macOS bash 3.2.** Every shell script MUST start with
+   `#!/usr/bin/env bash` **and carry the bash-5 guard preamble before any other executable line**
+   (§5.1.5.1). The shebang alone is not enough: a hook or MCP server can run with a reduced
+   `PATH` that has no `/opt/homebrew/bin` on it, and Apple's `/bin/bash` is 3.2. The preamble
+   re-execs under whatever bash 5 it can find — `PATH` first, then both Homebrew prefixes — and
+   exits **78** if there is none, so the version is *asserted at runtime* rather than inferred
+   from an interpreter path. Invoke scripts as `./script.sh` (the shebang plus the guard does the
+   rest) or `/opt/homebrew/bin/bash path/to/script.sh`. **Forbidden:** zsh (including using the
+   agent tool’s default shell as the execution environment for project logic), stock `/bin/bash`
+   (3.2), bare `bash` (PATH may resolve to 3.2), and any assumption that the agent `Bash` /
+   `run_terminal_command` tool is bash 5. The agent shell often **starts** in zsh — treat it as an
+   untrusted launcher and re-enter brew bash 5 immediately (`/opt/homebrew/bin/bash -c '…'` or a
+   checked-in script).
 2. **No bash-5-only builtins in the raw agent tool shell.** `mapfile` / `readarray` (and other
    bash-5-only features) MUST run under `/opt/homebrew/bin/bash`, never inline in the raw tool
    shell. In zsh, `mapfile` is missing and can yield a silent empty array; expanding it then
@@ -89,10 +97,46 @@ the route-discipline vocabulary this mandate supports.
 4. **No other interpreters.** Python, Perl, and other interpreters are not used for scripting
    or ad-hoc terminal commands.
 
+#### 5.1.5.1 The bash-5 guard preamble
+
+This block is the *only* accepted form. It goes after the shebang and after the `# when:` header
+comment block, and before every other executable line — `set -euo pipefail` included:
+
+```bash
+#!/usr/bin/env bash
+# when: …
+# usage: …
+# approved: yes
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
+set -euo pipefail
+```
+
+Three properties are load-bearing, and the gate checks all three:
+
+- **The `exec` forwards `"$@"`.** Drop it and every script silently loses its arguments on the
+  re-exec path — a quiet failure replacing a loud one.
+- **The preamble is itself bash-3.2-parseable and comes before any other executable line.** It
+  runs under 3.2 for the few milliseconds before the `exec`, so it uses no `declare -A`, no
+  `${x,,}` — and bash reads the file in blocks, so bash-5-only *syntax* appearing earlier could be
+  parsed before control reaches the guard.
+- **It is copied verbatim.** The gate compares the block character for character; an
+  "improvement" to it is a policy violation, because the invariant is that every line after the
+  guard runs under bash 5 or the script does not run at all.
+
 This policy is enforced deterministically by:
 
-- `.claude/scripts/check-scripting-language-policy.sh` — commit-gate shebang / file-set check
-  (`git-commit` non-Swift gate Step 6b)
+- `.claude/scripts/check-scripting-language-policy.sh` — commit-gate shebang + guard-preamble /
+  file-set check (`git-commit` non-Swift gate Step 6b)
 - `.claude/hooks/block-scripting-language-policy.sh` — `PreToolUse` deny for non-harness `.js`,
   `python`/`perl`, bare `bash`, `/bin/bash`, `zsh`, and unwrapped `mapfile`/`readarray`
 
@@ -112,7 +156,8 @@ Every `.sh` file bundled inside `<skill>/scripts/` must locate its own directory
 `BASH_SOURCE`, never with `git rev-parse --show-toplevel`:
 
 ```bash
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
+# … bash-5 guard preamble, verbatim (§5.1.5.1) …
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # reach a sibling script:
 source "${SCRIPT_DIR}/util.sh"
@@ -129,7 +174,7 @@ source "${REPO}/.claude/skills/<name>/scripts/util.sh"   # ← anti-pattern: own
 
 `${BASH_SOURCE[0]}` resolves to the script's own path regardless of working directory or
 repository location. It is portable across every project that bundles the skill; the `git
-rev-parse` form resolves to the _consuming_ project's root and silently misfires at user scope.
+rev-parse` form resolves to the *consuming* project's root and silently misfires at user scope.
 
 **Note:** `${CLAUDE_SKILL_DIR}` is a harness-side substitution in skill markdown (`SKILL.md`
 body and `allowed-tools`); it is **not** exported into the shell environment when a `.sh` runs.
@@ -141,7 +186,7 @@ A script in `.claude/scripts/` (the shared directory) is classified independentl
 `check-portability.sh`. If it is intended to be portable:
 
 1. Declare `# portability: any` as the first comment line after the shebang.
-2. Locate _its own_ peer scripts with `BASH_SOURCE` (Bucket 2 rule above).
+2. Locate *its own* peer scripts with `BASH_SOURCE` (Bucket 2 rule above).
 3. Do **not** use `git rev-parse --show-toplevel` to locate `.claude/scripts/` resources.
 
 A shared script that declares `# portability: any` but uses the anti-pattern is a
@@ -370,7 +415,8 @@ All scripts MUST include:
 ✅ **ALLOWED:**
 
 ```bash
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
+# … bash-5 guard preamble, verbatim (§5.1.5.1) …
 #
 # Script: run-coverage.sh
 # Purpose: Orchestrates the complete code coverage workflow

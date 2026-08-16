@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: you need to gate git-bug critical-section wait/hold p95 budgets (on-demand,
 #   PR checklist, or after CS changes) against CS JSONL or a short bench run.
 # usage: check-gitbug-cs-budget.sh [--jsonl PATH] [--iters N] [--skip-bench]
@@ -19,6 +19,17 @@
 #
 # Exit: 0 budgets ok; 1 breach or bad args; 2 git-bug/store unavailable (bench path).
 
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 
 readonly PROG_NAME="check-gitbug-cs-budget"

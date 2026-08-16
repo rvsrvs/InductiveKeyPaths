@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # block-raw-build.sh — Claude Code PreToolUse(Bash) guardrail.
 #
 # Denies raw command-line builds/tests (`xcodebuild`, `swift build`, `swift test`)
@@ -10,6 +10,17 @@
 # Snapshot re-recording needs no exception: it runs through the MCP RunAllTests
 # tool (the suite records missing snapshots by default; MACRO_TESTING_RECORD
 # forces full/never modes) — never a raw `xcodebuild`. See 10-Recording.md §10.5.
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 
 input="$(cat)"

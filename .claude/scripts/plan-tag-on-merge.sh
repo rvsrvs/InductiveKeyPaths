@@ -1,10 +1,21 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: the maintainer has told you a plan-final PR is merged and the bot must run its post-merge
 #   land step — assert actual==prospective version, push the annotated tag ref (with `plan:`
 #   trailer) on the master merge commit, and ensure the landing plan is in the git-bug store. Never merges or pushes master.
 # usage: plan-tag-on-merge.sh --plan <label> --prospective <X.Y.Z> [--release <kind>] [--pr <n|url>] [--current X.Y.Z] [--no-cutover] [--index-fill] [--no-index-fill]
 #        plan-tag-on-merge.sh --no-plan --release <kind> --prospective <X.Y.Z> [--pr <n|url>] [--current X.Y.Z] [--no-cutover]
 # approved: yes
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 # plan-tag-on-merge.sh — the bot's post-merge land step (master-safe land, D5/D6).
 #

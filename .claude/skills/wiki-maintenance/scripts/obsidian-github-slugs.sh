@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: you need to hide generated GitHub root aliases from Obsidian File Explorer, or
 #   restore them before a slug-sync or publish; called by push-wiki.sh automatically
 # usage: obsidian-github-slugs.sh {hide|restore}
@@ -7,6 +7,17 @@
 # hide    — remove generated root aliases from the working tree and mark
 #           skip-worktree (git still tracks them; remote unchanged).
 # restore — clear skip-worktree and check out aliases from HEAD (for publish/sync).
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 
 REPO=$(git rev-parse --show-toplevel) # worktree root (for .claude/ skill-local paths)

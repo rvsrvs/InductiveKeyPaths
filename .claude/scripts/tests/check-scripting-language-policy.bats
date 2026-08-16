@@ -5,13 +5,36 @@ BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 # Tests for .claude/scripts/check-scripting-language-policy.sh — the deterministic
 # scripting-language-policy guard (Plan 2026-07-30-coding-standards-split, Phase 11).
 # Asserts the guard FAILS on a planted `.js` outside `.claude/workflows/`, a planted
-# `.py`/`.pl`, and a shell script missing the bash-5 shebang; and PASSES on a clean
-# tree (design doc criterion 5). Each case passes an explicit file list so the test
+# `.py`/`.pl`, and a shell script missing the shebang or the bash-5 guard preamble; and
+# PASSES on a clean tree (design doc criterion 5). Facet (a)'s three clauses each get a
+# negative case. Each case passes an explicit file list so the test
 # is hermetic and does not depend on the repo's tracked set.
 
 setup() {
     SCRIPT="$(git rev-parse --show-toplevel)/.claude/scripts/check-scripting-language-policy.sh"
     TMP="$BATS_TEST_TMPDIR"
+}
+
+# Write a policy-clean shell file: the required shebang, then the bash-5 guard
+# preamble verbatim, then a body. Facet (a) is three clauses and every positive case
+# below needs all three, so they are produced in one place.
+write_guarded() {
+    local path="$1"
+    cat >"$path" <<'GUARDED'
+#!/usr/bin/env bash
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
+echo hi
+GUARDED
 }
 
 @test "a .js outside .claude/workflows/ fails" {
@@ -45,28 +68,70 @@ setup() {
     [[ "$output" == *"Interpreter not permitted"* ]]
 }
 
-@test "a .sh missing the bash-5 shebang fails" {
+@test "a .sh with the wrong shebang fails (clause a1)" {
     printf '#!/bin/bash\necho hi\n' >"$TMP/bad.sh"
     run "$BREW_BASH" "$SCRIPT" "$TMP/bad.sh"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"bash-5 shebang"* ]]
+    [[ "$output" == *"Wrong shebang"* ]]
 }
 
-@test "a .sh with the correct bash-5 shebang passes" {
-    printf '#!/opt/homebrew/bin/bash\necho hi\n' >"$TMP/good.sh"
+@test "the old hardcoded brew shebang now fails (clause a1)" {
+    printf '#!/opt/homebrew/bin/bash\necho hi\n' >"$TMP/old.sh"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/old.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Wrong shebang"* ]]
+}
+
+@test "the right shebang with no guard preamble fails (clause a2)" {
+    printf '#!/usr/bin/env bash\nset -euo pipefail\necho hi\n' >"$TMP/noguard.sh"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/noguard.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"guard preamble does not precede the first executable line"* ]]
+}
+
+@test "an altered guard preamble fails (clause a2)" {
+    write_guarded "$TMP/tampered.sh"
+    # One character of the guard changed: the gate compares it verbatim.
+    "$BREW_BASH" -c "sed -i '' 's/exit 78/exit 79/' '$TMP/tampered.sh'"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/tampered.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"guard preamble differs"* ]]
+}
+
+@test "a guard preceded by an executable line fails (clause a3)" {
+    write_guarded "$TMP/late.sh"
+    "$BREW_BASH" -c "sed -i '' '1a\\
+set -e
+' '$TMP/late.sh'"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/late.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"does not precede the first executable line"* ]]
+}
+
+@test "a guard preceded only by the header comment block passes (clause a3)" {
+    write_guarded "$TMP/headered.sh"
+    "$BREW_BASH" -c "sed -i '' '1a\\
+# when: a header comment block may precede the guard
+' '$TMP/headered.sh'"
+    run "$BREW_BASH" "$SCRIPT" "$TMP/headered.sh"
+    [ "$status" -eq 0 ]
+}
+
+@test "a .sh with the shebang and the guard preamble passes" {
+    write_guarded "$TMP/good.sh"
     run "$BREW_BASH" "$SCRIPT" "$TMP/good.sh"
     [ "$status" -eq 0 ]
 }
 
-@test "an extension-less shell script missing the shebang fails" {
+@test "an extension-less shell script missing the guard fails" {
     printf '#!/bin/bash\necho hi\n' >"$TMP/runner"
     run "$BREW_BASH" "$SCRIPT" "$TMP/runner"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"bash-5 shebang"* ]]
+    [[ "$output" == *"Wrong shebang"* ]]
 }
 
 @test "a clean file set passes" {
-    printf '#!/opt/homebrew/bin/bash\necho hi\n' >"$TMP/a.sh"
+    write_guarded "$TMP/a.sh"
     printf '# doc\n' >"$TMP/b.md"
     REPO="$(git rev-parse --show-toplevel)"
     harness="$(cd "$REPO" && ls .claude/workflows/*.js | head -1)"

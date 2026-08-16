@@ -1,9 +1,20 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # when: you want to structurally validate that every shipped .claude/workflows/*.js file
 #   carries a well-formed export const meta block (name, description, phases) before
 #   committing or running workflow-review; run after editing any workflow's meta.
 # usage: validate-workflow-meta.sh <workflow.js> [<workflow.js> ...]
 # approved: yes
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 
 if [[ $# -eq 0 ]]; then

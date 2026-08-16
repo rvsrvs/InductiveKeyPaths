@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # run-steps.sh — the autonomous-run driver (autonomous-run.md §5, §7).
 # One headless Claude Code session per step, in the order of steps.tsv, halting on the first step
 # that does not end in DONE. The OUTER interactive session (LAUNCH-PROMPT.md) calls this in a loop
@@ -11,6 +11,17 @@
 #   run-steps.sh <env-file> --skip <id> "why" mark a step SKIPPED and move on
 #   run-steps.sh <env-file> --reset <id>      forget a step's state (re-run from scratch)
 #   run-steps.sh <env-file> --dry-run <id>    print the prompt a step would get; run nothing
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -uo pipefail
 
 # --- re-exec from a copy: B0 rewrites this file's shebang while a run may be in progress (§4 rule 2)
