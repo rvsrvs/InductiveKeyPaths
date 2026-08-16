@@ -1,219 +1,296 @@
-// Mirror of .claude/workflows/plan-review.js — Grok Rhai port.
-// Contract: .grok/workflows/README.md
+// GENERATED FROM plan-review.workflow.yaml — DO NOT EDIT
+// emitter: grok.sh 0.3.0   pack: plan-lifecycle   spec sha: 731ee0f
+// degraded: parallel → sequential (Rhai has no parallel primitive)
+// degraded: parallel → sequential (Rhai has no parallel primitive)
 let meta = #{
     name: "plan-review",
     description: "Deep plan review — fan six evaluation dimensions out in parallel, adversarially verify each Must-fix, then synthesize a verdict",
+    whenToUse: "When a plan file needs a go/no-go verdict before implementation begins — invoked by /plan-lifecycle:plan-review and by plan-implement at the start of Phase 1.",
     phases: [
-        #{ title: "Review", detail: "one agent per evaluation dimension" },
-        #{ title: "Verify", detail: "adversarially refute each Must-fix" },
-        #{ title: "Synthesize", detail: "dedupe findings and assign a verdict" },
+        #{ title: "Review", detail: "one agent per evaluation dimension (structure, gates, code, interfaces, traceability, pre-landed), in parallel" },
+        #{ title: "Verify", detail: "adversarially refute each Must-fix finding against actual repo state" },
+        #{ title: "Synthesize", detail: "dedupe findings, drop refuted Must-fixes, assign a verdict" },
     ],
 };
 
-let findings_schema = #{
-    "type": "object", "required": ["findings"],
-    "properties": #{
-        "findings": #{ "type": "array", "items": #{
-            "type": "object", "required": ["priority", "item", "location"],
-            "properties": #{
-                "priority": #{ "type": "string" },
-                "item": #{ "type": "string" },
-                "location": #{ "type": "string" },
-            },
-        }},
-    },
-};
-
-let verify_schema = #{
-    "type": "object", "required": ["refuted", "reason", "revisedPriority"],
-    "properties": #{
-        "refuted": #{ "type": "boolean" },
-        "reason": #{ "type": "string" },
-        "revisedPriority": #{ "type": "string" },
-    },
-};
-
-let synth_schema = #{
-    "type": "object", "required": ["verdict", "findings", "designConcerns"],
-    "properties": #{
-        "verdict": #{ "type": "string" },
-        "findings": #{ "type": "array", "items": #{
-            "type": "object", "required": ["priority", "item", "location"],
-            "properties": #{
-                "priority": #{ "type": "string" },
-                "item": #{ "type": "string" },
-                "location": #{ "type": "string" },
-            },
-        }},
-        "designConcerns": #{ "type": "array", "items": #{
-            "type": "object", "required": ["item", "rationale", "owner", "resolutionPath", "deferHorizon"],
-            "properties": #{
-                "item": #{ "type": "string" },
-                "rationale": #{ "type": "string" },
-                "owner": #{ "type": "string" },
-                "resolutionPath": #{ "type": "string" },
-                "deferHorizon": #{ "type": "string" },
-            },
-        }},
-    },
-};
-
-let plan_file = if args == () { () } else { args.planFile };
-let plan = if args == () { () } else { args.plan };
-if plan_file == () || plan_file == "" {
-    log("plan-review: planFile argument is absent — halting");
-    complete(#{ status: "DISCOVER_ERROR", verdict: "Needs revision", findings: [], designConcerns: [], plan: plan });
+let planFile = if args == () { () } else { args.planFile };
+if planFile == () {
+    complete(#{ error: "args.planFile is required" });
 }
 
-let verify_preamble = "If any finding depends on repository state, confirm it with the actual tool (Read, Grep) before flagging. Do not assume; verify.\nNEVER bare-invoke `git bug` — concurrent unserialized git-bug reads deadlock the shared store (this hangs the whole review). If you need to run a bare `git bug <subcommand>` yourself, wrap ONLY that command in the shared store lock:\n  source \"$(git rev-parse --show-toplevel)/.claude/scripts/lib/gitbug-store-lock.sh\" && with_store_lock git bug <subcommand> …\nTo resolve a plan's git-bug identity/state, call .claude/scripts/plan-resolve.sh DIRECTLY and UNWRAPPED — e.g. `/opt/homebrew/bin/bash .claude/scripts/plan-resolve.sh <plan-id>`. This script and its siblings (plan-bug-enumerate.sh, plan-project.sh) already acquire the store lock internally. NEVER wrap one of these helper scripts in `with_store_lock` yourself — nesting a second with_store_lock around a script that already takes the lock is a self-deadlock (the outer lock never releases because it is waiting on the inner call, which is waiting on the outer lock) and does not resolve on its own; it will stall this dimension for the rest of its turn budget. with_store_lock is for a bare `git bug` subcommand ONLY, never for a script.\n\n";
+let plan = if args == () || args.plan == () { "" } else { args.plan };
+
+let context_schema = #{
+    "properties": #{
+        "dimensionCount": #{ "type": "integer" },
+        "dimensionDir": #{ "type": "string" },
+        "dimensions": #{ "items": #{ "type": "string" }, "type": "array" },
+        "preamble": #{ "type": "string" },
+    },
+    "required": ["dimensionDir", "preamble", "dimensions", "dimensionCount"],
+    "type": "object",
+};
+
+let review_dimension_schema = #{
+    "properties": #{
+        "findings": #{
+            "items": #{
+                "properties": #{
+                    "item": #{ "type": "string" },
+                    "location": #{ "type": "string" },
+                    "priority": #{ "enum": ["Must fix", "Should fix", "Informational"], "type": "string" },
+                },
+                "required": ["priority", "item", "location"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+    },
+    "required": ["findings"],
+    "type": "object",
+};
+
+let triage_schema = #{
+    "properties": #{
+        "allCount": #{ "type": "integer" },
+        "allFindings": #{ "items": #{ "type": "object" }, "type": "array" },
+        "capped": #{ "type": "boolean" },
+        "dedupedCount": #{ "type": "integer" },
+        "mustFix": #{ "items": #{ "type": "object" }, "type": "array" },
+        "mustFixCount": #{ "type": "integer" },
+    },
+    "required": ["allFindings", "allCount", "mustFix", "mustFixCount", "dedupedCount", "capped"],
+    "type": "object",
+};
+
+let verify_finding_schema = #{
+    "properties": #{
+        "item": #{ "type": "string" },
+        "location": #{ "type": "string" },
+        "reason": #{ "type": "string" },
+        "refuted": #{ "type": "boolean" },
+        "revisedPriority": #{ "enum": ["Must fix", "Should fix", "Informational", "drop"], "type": "string" },
+    },
+    "required": ["refuted", "reason", "revisedPriority", "item", "location"],
+    "type": "object",
+};
+
+let adjust_schema = #{
+    "properties": #{
+        "count": #{ "type": "integer" },
+        "findings": #{ "items": #{ "type": "object" }, "type": "array" },
+        "heuristicVerdict": #{ "type": "string" },
+    },
+    "required": ["findings", "count", "heuristicVerdict"],
+    "type": "object",
+};
+
+let synthesize_schema = #{
+    "properties": #{
+        "designConcerns": #{
+            "items": #{
+                "properties": #{
+                    "deferHorizon": #{ "enum": ["next-session", "next-plan", "next-minor", "next-major", "open", ""], "type": "string" },
+                    "item": #{ "type": "string" },
+                    "owner": #{ "type": "string" },
+                    "rationale": #{ "type": "string" },
+                    "resolutionPath": #{ "type": "string" },
+                },
+                "required": ["item", "rationale", "owner", "resolutionPath", "deferHorizon"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+        "findings": #{
+            "items": #{
+                "properties": #{
+                    "item": #{ "type": "string" },
+                    "location": #{ "type": "string" },
+                    "priority": #{ "enum": ["Must fix", "Should fix", "Informational"], "type": "string" },
+                },
+                "required": ["priority", "item", "location"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+        "verdict": #{
+            "enum": ["Ready to implement", "Needs fixes before implementation", "Needs revision"],
+            "type": "string",
+        },
+    },
+    "required": ["verdict", "findings", "designConcerns"],
+    "type": "object",
+};
+
+let gate_schema = #{
+    "properties": #{
+        "designConcerns": #{ "items": #{ "type": "object" }, "type": "array" },
+        "findings": #{ "items": #{ "type": "object" }, "type": "array" },
+        "promoted": #{ "type": "boolean" },
+        "promotedCount": #{ "type": "integer" },
+        "verdict": #{ "type": "string" },
+    },
+    "required": ["verdict", "findings", "designConcerns", "promoted", "promotedCount"],
+    "type": "object",
+};
 
 phase("Review");
-let dim_jobs = [];
-let dims = [
-    #{ key: "structure", title: "Structure + Rule consistency",
-       extra: "Read plan-create SKILL, plan-template, README.md, and the plan. Check required sections. Judge presence by CONTENT, not literal headings — plan files are plan-project.sh-generated projections. Do not open plan-project.sh or read sibling plans to infer heading conventions; that is out of scope. Return findings {priority,item,location}." },
-    #{ key: "gates", title: "Phase gates + Exports phase",
-       extra: "Read phase-gate.md and the plan. Verify code-writing phases have gates; docs may N/A Swift cats. Return findings." },
-    #{ key: "code", title: "Code examples",
-       extra: "Check every fenced code block for temporal comments, compilability, naming, prohibited constructs. Return findings." },
-    #{ key: "interfaces", title: "Interfaces + placeholders",
-       extra: "Placeholder scan (TBD/TODO=Must fix). Interface Consumes/Produces consistency. Return findings." },
-    #{ key: "traceability", title: "Traceability",
-       extra: "Check whether the plan includes a Traceability section mapping each goal to phase(s), key tasks, and verification method. If present and populated: empty findings. If absent/empty/placeholder-only: return ONE Informational finding. Never produce Must fix or Should fix for this dimension." },
-];
-for d in dims {
-    let p = "You are an independent plan reviewer. Do not edit any files.\n\n";
-    p += "Plan file: " + plan_file + "\n";
-    p += "Dimension: " + d.title + "\n\n";
-    p += d.extra + "\n\n";
-    p += verify_preamble;
-    p += "Return findings as {priority, item, location} with priority Must fix|Should fix|Informational. Empty array if clean.";
-    dim_jobs.push(#{
-        prompt: p,
-        label: "review:" + d.key,
-        capability_mode: "read-only",
-        output_schema: findings_schema,
+
+let context = agent("Run exactly this command:\n\n/opt/homebrew/bin/bash -c 'harness exec plan-review-context.sh'\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "context",
+    phase: "Review",
+    capability_mode: "read",
+    output_schema: context_schema,
+});
+if context == () || !context.success || context.output == () {
+    complete(#{
+        error: "could not read the plan-review dimension briefs",
+        plan: plan,
+        planFile: planFile,
+        status: "DISCOVER_ERROR",
+        verdict: "Needs revision",
     });
 }
-let reviews = parallel(dim_jobs);
-
-let all_findings = [];
-for r in reviews {
-    if r != () && r.success && r.output != () && r.output.findings != () {
-        for f in r.output.findings { all_findings.push(f); }
-    }
+if planFile == "" {
+    complete(#{
+        error: "planFile argument is absent — cannot locate the plan",
+        plan: plan,
+        planFile: "",
+        status: "DISCOVER_ERROR",
+        verdict: "Needs revision",
+    });
+}
+if context.output.dimensionCount == 0 {
+    complete(#{
+        error: "no evaluation dimensions found",
+        plan: plan,
+        planFile: planFile,
+        status: "DISCOVER_ERROR",
+        verdict: "Needs revision",
+    });
 }
 
-// Collect Must-fix for verify
-let must_fix = [];
-for f in all_findings {
-    if f.priority == "Must fix" { must_fix.push(f); }
+log("Reviewing plan " + plan + " across " + context.output.dimensionCount + " dimension(s)…");
+
+let review_results = [];
+for dimension in context.output.dimensions {
+    let review_dimension = agent("You are an independent plan reviewer evaluating ONE dimension of a plan.\n\nThe plan file is plans/" + planFile + ".\n\nRead " + context.output.dimensionDir + "/" + dimension + ".md. Its H1 names the dimension you are\nevaluating and its body is your review brief — follow it exactly, and evaluate ONLY\nthat dimension. Where the brief says \"the plan file named in your prompt\", it means\nplans/" + planFile + ".\n\n" + context.output.preamble + "\n\nReturn findings as objects of {priority, item, location} (priority one of \"Must fix\",\n\"Should fix\", \"Informational\"); return an empty array if this dimension is clean.", #{
+        label: "review:" + dimension,
+        phase: "Review",
+        capability_mode: "read",
+        output_schema: review_dimension_schema,
+    });
+    if !(review_dimension == () || !review_dimension.success || review_dimension.output == ()) {
+        review_results.push(review_dimension.output);
+    }
+}
+let review = #{ results: review_results, count: review_results.len() };
+if review.count == 0 {
+    complete(#{
+        error: "every dimension agent returned nothing",
+        plan: plan,
+        planFile: planFile,
+        status: "AGENT_ERROR",
+        verdict: "Needs revision",
+    });
 }
 
 phase("Verify");
-let adjusted = [];
-if must_fix.len() == 0 {
-    for f in all_findings { adjusted.push(f); }
-} else {
-    let vjobs = [];
-    for f in must_fix {
-        let vp = "You are adversarially verifying ONE Must fix finding. Try to REFUTE it. Do not edit files.\n\n";
-        vp += "Plan: " + plan_file + "\n";
-        vp += "Finding: " + f.item + "\nLocation: " + f.location + "\n\n";
-        vp += verify_preamble;
-        vp += "Set refuted=true if false/already satisfied. revisedPriority: Must fix|Should fix|Informational|drop.";
-        vjobs.push(#{
-            prompt: vp,
-            label: "verify",
-            capability_mode: "read-only",
-            output_schema: verify_schema,
-        });
-    }
-    let verdicts = parallel(vjobs);
-    // Non-must pass through; must apply verify results by index order
-    let mi = 0;
-    for f in all_findings {
-        if f.priority != "Must fix" {
-            adjusted.push(f);
-        } else {
-            let v = verdicts[mi];
-            mi += 1;
-            if v == () || !v.success || v.output == () {
-                adjusted.push(f);
-            } else if v.output.refuted == true {
-                if v.output.revisedPriority != "drop" {
-                    adjusted.push(#{ priority: v.output.revisedPriority, item: f.item, location: f.location });
-                }
-            } else {
-                adjusted.push(f);
-            }
-        }
-    }
-}
 
-phase("Synthesize");
-let synth_prompt = "Synthesize a plan review from adjusted findings (JSON below). Deduplicate. Assign verdict: Ready to implement (no Must/Should), Needs fixes before implementation, or Needs revision. Extract designConcerns that cannot be fixed by editing this plan as {item, rationale, owner, resolutionPath, deferHorizon}.\n\n";
-synth_prompt += "For each design concern supply: owner (person/role/plan-slug; empty string if unknown), resolutionPath (how to fix; empty string if unknown), deferHorizon (next-session|next-plan|next-minor|next-major|open|''; empty if unknown). The workflow will promote empty-field concerns to Must-fix findings.\n\n";
-synth_prompt += "Findings JSON (summary — use judgment):\n";
-// Cap size: list count only + first few
-synth_prompt += "Count=" + all_findings.len().to_string() + " adjusted=" + adjusted.len().to_string() + "\n";
-let listed = 0;
-for f in adjusted {
-    if listed >= 40 { break; }
-    synth_prompt += "- [" + f.priority + "] " + f.item + " @ " + f.location + "\n";
-    listed += 1;
-}
-synth_prompt += "\nReturn {verdict, findings, designConcerns}.";
-
-let synth = agent(synth_prompt, #{
-    label: "synthesize",
-    capability_mode: "read-only",
-    output_schema: synth_schema,
+let triage = agent("Run exactly this command, feeding it the here-document that follows on standard input:\n\n/opt/homebrew/bin/bash -c 'harness exec plan-review-findings.sh' <<'HARNESS_STDIN'\n" + json_encode(review.results) + "\nHARNESS_STDIN\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "triage",
+    phase: "Verify",
+    capability_mode: "read",
+    output_schema: triage_schema,
 });
-
-if synth == () || !synth.success || synth.output == () {
-    let has_blocking = false;
-    for f in adjusted {
-        if f.priority == "Must fix" || f.priority == "Should fix" { has_blocking = true; }
-    }
-    let v = if has_blocking { "Needs fixes before implementation" } else { "Ready to implement" };
+if triage == () || !triage.success || triage.output == () {
     complete(#{
-        status: "COMPLETE",
-        verdict: v,
-        findings: adjusted,
-        designConcerns: [],
+        error: "the finding set could not be deduped",
         plan: plan,
-        planFile: plan_file,
+        planFile: planFile,
+        status: "TRIAGE_ERROR",
+        verdict: "Needs revision",
     });
 }
 
-// Actionability gate: promote design concerns with empty fields to Must-fix.
-let resolved_concerns = [];
-let promoted_findings = synth.output.findings;
-let promoted = false;
-for concern in synth.output.designConcerns {
-    if concern.owner == "" || concern.resolutionPath == "" || concern.deferHorizon == "" {
-        promoted_findings.push(#{
-            priority: "Must fix",
-            item: "Design concern \"" + concern.item + "\" cannot be actionably filed — supply owner, resolution path, and defer horizon before this plan can proceed.",
-            location: "plan-review: actionability gate",
-        });
-        promoted = true;
-    } else {
-        resolved_concerns.push(concern);
+log(triage.output.dedupedCount + " deduped Must-fix finding(s); verifying " + triage.output.mustFixCount + ". capped=" + triage.output.capped + " — a capped run verifies the first " + triage.output.mustFixCount + " and the rest need a re-run.");
+
+let verify_results = [];
+for finding in triage.output.mustFix {
+    let verify_finding = agent("You are adversarially verifying ONE \"Must fix\" finding from a plan review. Your default\nposture is skepticism: try to REFUTE it. Do not edit any files.\n\nRun `git rev-parse --show-toplevel` for ROOT. The plan file is plans/" + planFile + ".\n\nFinding: " + finding.item + "\nLocation: " + finding.location + "\n\n" + context.output.preamble + "\n\nRead the cited location in the plan and confirm every repository-state claim with the\nactual tool. Decide: is this finding real and correctly rated Must fix? Set\nrefuted=true if it is false, already satisfied, or based on a mistaken assumption. Set\nrevisedPriority to the correct priority (\"Must fix\" if it stands; \"Should\nfix\"/\"Informational\" if it is real but over-rated; \"drop\" if it is a false positive).\nGive a one-sentence reason grounded in what you verified.\n\nReturn `item` and `location` EXACTLY as given above — they are how your verdict is\nmatched back to the finding it judges.", #{
+        label: "verify:" + finding.location,
+        phase: "Verify",
+        capability_mode: "read",
+        output_schema: verify_finding_schema,
+    });
+    if !(verify_finding == () || !verify_finding.success || verify_finding.output == ()) {
+        verify_results.push(verify_finding.output);
     }
 }
-let final_verdict = if promoted && synth.output.verdict == "Ready to implement" {
-    "Needs fixes before implementation"
-} else {
-    synth.output.verdict
-};
+let verify = #{ results: verify_results, count: verify_results.len() };
+
+phase("Synthesize");
+
+let adjust = agent("Run exactly this command, feeding it the here-document that follows on standard input:\n\n/opt/homebrew/bin/bash -c 'harness exec plan-review-adjust.sh' <<'HARNESS_STDIN'\n{ \"findings\": " + json_encode(triage.output.allFindings) + ", \"verdicts\": " + json_encode(verify.results) + " }\nHARNESS_STDIN\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "adjust",
+    phase: "Synthesize",
+    capability_mode: "read",
+    output_schema: adjust_schema,
+});
+if adjust == () || !adjust.success || adjust.output == () {
+    complete(#{
+        error: "the verify verdicts could not be applied",
+        plan: plan,
+        planFile: planFile,
+        status: "ADJUST_ERROR",
+        verdict: "Needs revision",
+    });
+}
+
+log("Synthesizing " + adjust.output.count + " adjusted finding(s)…");
+
+let synthesize = agent("You are synthesizing a plan review from per-dimension findings, already adjusted by an\nadversarial verify pass (JSON):\n" + to_debug(adjust.output.findings) + "\n\nDeduplicate findings that describe the same issue across dimensions (keep the\nhighest-priority instance). Assign a verdict:\n- \"Needs revision\" — structural problems that require plan-level redesign.\n- \"Needs fixes before implementation\" — at least one Must fix OR Should fix remains, but no\n  redesign is warranted.\n- \"Ready to implement\" — NO Must-fix AND NO Should-fix findings remain (Informational\n  findings do not block; a plan is ready only when every actionable finding is resolved).\n\nSeparately, extract any finding that is a structural concern which CANNOT be fixed by\nediting the current plan (a gap in the overall plan sequence, a design decision that will\ncomplicate future plans) into designConcerns as\n{item, rationale, owner, resolutionPath, deferHorizon} — these are observations for future\nplanning, not Must-fix items for this plan; remove them from findings.\n\nFor each design concern, also supply:\n- owner: who is responsible (person, role, or plan slug); empty string if genuinely unknown\n- resolutionPath: how this gets fixed (prose, e.g. \"file a follow-on plan for X\"); empty\n  string if unknown\n- deferHorizon: one of next-session|next-plan|next-minor|next-major|open|'' (empty if\n  unknown)\n\nIf any of these cannot be determined from the plan context, leave them as empty strings —\nthe workflow promotes that concern to a Must-fix finding requiring author clarification.\n\nReturn {verdict, findings, designConcerns}, where findings is the consolidated\nrecommendation table as {priority, item, location} objects.", #{
+    label: "synthesize",
+    phase: "Synthesize",
+    capability_mode: "read",
+    output_schema: synthesize_schema,
+});
+if synthesize == () || !synthesize.success || synthesize.output == () {
+    complete(#{
+        designConcerns: "[]",
+        findings: adjust.output.findings,
+        plan: plan,
+        planFile: planFile,
+        status: "COMPLETE",
+        verdict: adjust.output.heuristicVerdict,
+    });
+}
+
+let gate = agent("Run exactly this command, feeding it the here-document that follows on standard input:\n\n/opt/homebrew/bin/bash -c 'harness exec plan-review-gate.sh' <<'HARNESS_STDIN'\n{ \"verdict\": \"" + synthesize.output.verdict + "\", \"findings\": " + json_encode(synthesize.output.findings) + ", \"designConcerns\": " + json_encode(synthesize.output.designConcerns) + " }\nHARNESS_STDIN\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "gate",
+    phase: "Synthesize",
+    capability_mode: "read",
+    output_schema: gate_schema,
+});
+if gate == () || !gate.success || gate.output == () {
+    complete(#{
+        designConcerns: synthesize.output.designConcerns,
+        error: "the actionability gate could not run; findings and concerns are ungated",
+        findings: synthesize.output.findings,
+        plan: plan,
+        planFile: planFile,
+        status: "GATE_ERROR",
+        verdict: synthesize.output.verdict,
+    });
+}
+
+log("Actionability gate: " + gate.output.promotedCount + " design concern(s) promoted to Must fix. Verdict: " + gate.output.verdict + ".");
 
 complete(#{
-    status: "COMPLETE",
-    verdict: final_verdict,
-    findings: promoted_findings,
-    designConcerns: resolved_concerns,
+    designConcerns: gate.output.designConcerns,
+    findings: gate.output.findings,
     plan: plan,
-    planFile: plan_file,
+    planFile: planFile,
+    status: "COMPLETE",
+    verdict: gate.output.verdict,
 });
