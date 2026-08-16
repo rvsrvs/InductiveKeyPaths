@@ -14,8 +14,8 @@ package at `.claude/skills/swift-project-rules/SwiftProjectRules/`. These rules 
 the community `swiftlint` layer and enforce project-specific constraints that swiftlint
 cannot express (no-Any, no-@escaping, no-untyped-throws, no-DispatchQueue, etc.).
 
-**Running the rules** is a deterministic step handled by `.claude/scripts/run-project-rules.sh`
-and the pre-commit gate (`cli-preflight.sh`). This skill covers the judgment-heavy work:
+**Running the rules** is a deterministic step handled by `harness exec run-project-rules.sh`
+and the pre-commit gate (`harness exec cli-preflight.sh`). This skill covers the judgment-heavy work:
 adding new rules and auditing the existing rule set.
 
 ---
@@ -153,7 +153,7 @@ but are not yet encoded are **Should add** gaps.
 
 | File | Role |
 |---|---|
-| `.claude/scripts/run-project-rules.sh` | Runs the package on explicit or staged Swift files |
-| `.claude/scripts/cli-preflight.sh` | Invokes `run-project-rules.sh` as part of the pre-commit gate |
+| `harness exec run-project-rules.sh` | Runs the package on explicit or staged Swift files |
+| `harness exec cli-preflight.sh` | Invokes `run-project-rules.sh` as part of the pre-commit gate |
 | `.claude/skills/code-review/references/agent-brief.md` | Runs the linter as Step 1 before LLM review |
 | `.claude/skills/phase-implement/SKILL.md` | Runs the linter per-file during implementation |

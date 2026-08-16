@@ -94,7 +94,7 @@ Use the Agent tool with this prompt:
 > Beyond the presence checks above, assess whether the `meta` triggering text reads as
 > **WHEN to reach for this workflow**, not a capability list — the workflow analog of
 > `meta:skill-review`'s Description (SDO) bar and the shared executable-header `# when:` bar
-> (`<ROOT>/.claude/scripts/lib/executable-header.md`). This is what surfaces the workflow in
+> (`harness exec --path lib/executable-header.md`). This is what surfaces the workflow in
 > `.claude/scripts/INDEX.md`, whose WHEN summary is `meta.whenToUse` when present, else
 > `meta.description`.
 >

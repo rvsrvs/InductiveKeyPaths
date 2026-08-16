@@ -1,7 +1,9 @@
 post-checkout:
   commands:
     enforce-worktree-branch:
-      run: bash .claude/scripts/enforce-worktree-branch.sh {1} {2} {3}
+      # B7: the script ships in the `core` pack now; `harness exec` resolves it from the
+      # working tree while a pack is under development and from the installed pack otherwise.
+      run: harness exec enforce-worktree-branch.sh {1} {2} {3}
 
 post-merge:
   commands:
