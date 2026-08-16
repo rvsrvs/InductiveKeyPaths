@@ -39,7 +39,9 @@ setup() {
 }
 
 @test "an unquoted plain scalar carrying an interpolation is rejected (lexical rule)" {
-    sed 's|run: "scripts/issue-compliance-eval.sh ${args.bugId}"|run: scripts/issue-compliance-eval.sh ${args.bugId}|' \
+    # Match the whole `run:` line rather than its current text: A3 added shell quoting inside it,
+    # and the rule under test is about the YAML scalar style, not about what the command says.
+    sed 's|^    run: .*|    run: scripts/issue-compliance-eval.sh ${args.bugId}|' \
         "$SPEC" > "$TMP/plain.yaml"
     run "$BREW_BASH" "$SCRIPT" "$TMP/plain.yaml"
     [ "$status" -ne 0 ]
