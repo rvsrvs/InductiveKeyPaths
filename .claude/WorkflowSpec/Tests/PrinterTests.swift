@@ -58,54 +58,58 @@ struct PrinterTests {
 
     // MARK: - Primitives
 
+    private static let loopSpec = """
+    steps:
+      - id: items
+        phase: Check
+        kind: script
+        run: "scripts/list.sh"
+        emits: json
+      - id: loop
+        phase: Check
+        kind: foreach
+        over: "items.rows"
+        as: row
+        steps:
+          - id: say
+            phase: Check
+            kind: log
+            message: "row ${row.id}"
+    return:
+      ok: "done"
+    """
+
     @Test
     func logAndForeachEmitOnBothHosts() throws {
-        let body = """
-        steps:
-          - id: items
-            phase: Check
-            kind: script
-            run: "scripts/list.sh"
-            emits: json
-          - id: loop
-            phase: Check
-            kind: foreach
-            over: "items.rows"
-            as: row
-            steps:
-              - id: say
-                phase: Check
-                kind: log
-                message: "row ${row.id}"
-        return:
-          ok: "done"
-        """
+        let body = Self.loopSpec
         #expect(try Fixtures.emit(body, host: .claude).contains("for (const row of items.rows) {"))
         #expect(try Fixtures.emit(body, host: .grok).contains("for row in items.output.rows {"))
         #expect(try Fixtures.emit(body, host: .claude).contains("log(`row ${row.id}`)"))
         #expect(try Fixtures.emit(body, host: .grok).contains("log(\"row \" + row.id);"))
     }
 
+    private static let fanOutSpec = """
+    steps:
+      - id: fan
+        phase: Check
+        kind: parallel
+        steps:
+          - id: one
+            phase: Check
+            kind: agent
+            prompt: "first"
+          - id: two
+            phase: Check
+            kind: agent
+            prompt: "second"
+    return:
+      ok: "done"
+    """
+
     /// The one degradation Rec J names. It must be in the header, by name, and only on Grok.
     @Test
     func parallelDegradesOnGrokAndSaysSo() throws {
-        let body = """
-        steps:
-          - id: fan
-            phase: Check
-            kind: parallel
-            steps:
-              - id: one
-                phase: Check
-                kind: agent
-                prompt: "first"
-              - id: two
-                phase: Check
-                kind: agent
-                prompt: "second"
-        return:
-          ok: "done"
-        """
+        let body = Self.fanOutSpec
         let rhai = try Fixtures.emit(body, host: .grok)
         #expect(rhai.contains("// degraded: parallel → sequential (Rhai has no parallel primitive)"))
         #expect(rhai.contains("let fan = [one, two];"))
@@ -177,29 +181,33 @@ struct PrinterTests {
 
     // MARK: - Arguments
 
+    private static let defaultedMeta = """
+    meta:
+      name: fixture
+      description: "A spec with a defaulted argument."
+    args:
+      - name: vault
+        type: string
+        default: "."
+    phases:
+      - title: Check
+    """
+
+    private static let saySpec = """
+    steps:
+      - id: say
+        phase: Check
+        kind: log
+        message: "at ${args.vault}"
+    return:
+      ok: "done"
+    """
+
     @Test
     func anArgumentDefaultIsEmittedAsAHostLiteral() throws {
-        let meta = """
-        meta:
-          name: fixture
-          description: "A spec with a defaulted argument."
-        args:
-          - name: vault
-            type: string
-            default: "."
-        phases:
-          - title: Check
-        """
-        let body = """
-        steps:
-          - id: say
-            phase: Check
-            kind: log
-            message: "at ${args.vault}"
-        return:
-          ok: "done"
-        """
-        #expect(try Fixtures.emit(body, host: .claude, meta: meta).contains("const vault = (args && args.vault) ?? '.'"))
+        let (body, meta) = (Self.saySpec, Self.defaultedMeta)
+        #expect(try Fixtures.emit(body, host: .claude, meta: meta)
+            .contains("const vault = (args && args.vault) ?? '.'"))
         #expect(try Fixtures.emit(body, host: .grok, meta: meta)
             .contains("let vault = if args == () || args.vault == () { \".\" } else { args.vault };"))
     }
