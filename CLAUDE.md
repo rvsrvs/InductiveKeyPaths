@@ -89,9 +89,9 @@ Run `/coding-standards` for rules and the exception process.
 
 ## Portability enforcement
 
-`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: `.claude/skills/skill-creator/references/resource-resolution.md`. Classifier: `harness exec check-portability.sh` (`.claude/scripts/check-portability.sh`). Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
+`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: the `meta:skill-creator` skill's `references/resource-resolution.md`. Classifier: `harness exec check-portability.sh` (`.claude/scripts/check-portability.sh`). Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
 
-**Deploying portable artifacts to user scope:** use `/portable-pack deploy` (copies manifest set to `~/.claude`); `/portable-pack deploy --dry-run` (preview); `/portable-pack deploy --verify` (drift/staleness check). See `.claude/skills/portable-pack/SKILL.md`.
+**Deploying portable artifacts to user scope:** use `/portable-pack deploy` (copies manifest set to `~/.claude`); `/portable-pack deploy --dry-run` (preview); `/portable-pack deploy --verify` (drift/staleness check). See the `meta:portable-pack` skill.
 
 ## Plan and phase numbering
 

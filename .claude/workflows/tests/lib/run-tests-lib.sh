@@ -25,7 +25,7 @@ run_tests_parse_and_meta() {
     /opt/homebrew/bin/bash "$REPO/.claude/scripts/js-syntax-gate.sh" "$REPO"/.claude/workflows/*.js
     
     echo "== workflow meta structural validation =="
-    /opt/homebrew/bin/bash "$REPO/.claude/scripts/validate-workflow-meta.sh" \
+    harness exec validate-workflow-meta.sh \
       "$REPO"/.claude/workflows/*.js
 }
 
@@ -251,7 +251,7 @@ run_tests_fixture() {
     echo "== workflow parse gate (fixture) =="
     if [[ ${#js_files[@]} -gt 0 ]]; then
         /opt/homebrew/bin/bash "$REPO/.claude/scripts/js-syntax-gate.sh" "${js_files[@]}"
-        /opt/homebrew/bin/bash "$REPO/.claude/scripts/validate-workflow-meta.sh" "${js_files[@]}"
+        harness exec validate-workflow-meta.sh "${js_files[@]}"
     else
         echo "ok: fixture has no .js files"
     fi

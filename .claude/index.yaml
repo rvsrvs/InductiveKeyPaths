@@ -11,9 +11,6 @@ entries:
   - name: check-plan-structure.sh
     kind: script
     whenToUse: you are about to fan out plan-review and need a cheap Judge/Release/checklist grep first
-  - name: detect-deterministic-llm.sh
-    kind: script
-    whenToUse: you want to scan session commits for LLM-as-script anti-patterns — agent dispatches whose task description is fully deterministic (no reasoning required) — and surface candidates for replacement with a script or brew CLI call. Invoked by /session-audit Step 5.
   - name: issue-compliance-eval.sh
     kind: script
     whenToUse: a workflow (or a person) must decide whether one git-bug entry meets the actionability contract — an `Owner:` body line, a `Resolution:` body line and a non-empty `horizon:*` label — and needs that verdict as data rather than as a model's reading of prose; the deterministic half of the `issue-compliance-check` workflow in both dialects.
@@ -92,27 +89,6 @@ entries:
   - name: retrofit-plan-names.sh
     kind: script
     whenToUse: a one-time cleanup — rename any historical plans/Plan<ID>.md file to its date-slug label (dry-run by default; --apply to git-mv). Tags are never touched; reach for this only when migrating legacy Dewey plan filenames.
-  - name: session-allowlist-update.sh
-    kind: script
-    whenToUse: session-audit handoff — append one or more allowlist patterns to settings.json .permissions.allow[]. Skips patterns already present. Accepts patterns as positional arguments or one-per-line on stdin.
-  - name: session-context-growth.sh
-    kind: script
-    whenToUse: 'session-audit Step 0 — analyse a Claude session transcript and emit 9 signal sections: session-duration (wall-clock span), session-header (turn/token overview), context-growth-table (per-turn token growth), context-growth-summary (peak/final stats), tool-name-counts (call-frequency table), tool-histogram (large-call breakdown), scriptability-scoring (inline-script extraction candidates), blast-radius (file-access breadth), repeated-calls (duplicate-call detection), and subagent-summary (cross-sidechain agent-population overview). Detects sessions where context ballooned, permissions were elevated, or long inline scripts should be extracted. With --sidechains: also analyse Agent-tool sidechain populations, grouped by contiguous blocks, so subagent context growth is visible alongside the main chain. With --since-minutes N: discover workflow-spawned JSONL files in the same project dir modified within the last N minutes and run the analysis on each. With --session-id <uuid>: resolve a specific session by UUID from Claude project dirs. With --most-recent: select the next-newest session, skipping the current session. With --list: list available sessions newest-first (UUID-prefix, mtime, title).'
-  - name: session-skill-audit.sh
-    kind: script
-    whenToUse: at the end of a session (or on demand) to audit which skills were available vs. which were actually invoked — surfaces missed skills and raw git/bash patterns that should have been routed through an existing script.
-  - name: session-subagent-audit.sh
-    kind: script
-    whenToUse: after a plan-implement, skill-review, wiki-audit, or other workflow-driven skill completes — aggregates context growth and scriptability findings across all spawned subagent sessions
-  - name: stop-review-enumerate.sh
-    kind: script
-    whenToUse: the stop-review-sweep workflow needs the completeness-class STOP bugs to sweep, or you want that list on the command line — resolve either an explicit bug-id list or every open kind:bug whose title carries both "STOP" and "(completeness)", read each body's stop-cause line, and print the set as one JSON object.
-  - name: stop-review-gate.sh
-    kind: script
-    whenToUse: the stop-review-sweep workflow must gate one completeness STOP bug — run phase-commit-gate.sh for that bug's plan label and phase id and report the verdict, the confirming commit and the raw gate output as one JSON object keyed by the bug id.
-  - name: stop-review-record.sh
-    kind: script
-    whenToUse: the stop-review-sweep workflow has a gate verdict for one completeness STOP bug and must record it — close the bug with the confirming commit when the gate passed, or label it needs-review with an explanatory comment when it did not.
   - name: triage-cache-read.sh
     kind: script
     whenToUse: you need to read a persisted triage priority for a kind:bug entry — JSONL-cache-first with fallback to git-bug priority:P* labels.
@@ -122,9 +98,6 @@ entries:
   - name: triage-dedup-check.sh
     kind: script
     whenToUse: you are about to file a new kind:bug entry via issue-create.sh and want to detect near-duplicate titles before filing — set TRIAGE_DEDUP_BUGS_JSON to a JSON array of {id,title} objects to bypass plan-bug-enumerate.sh (useful in tests).
-  - name: validate-workflow-meta.sh
-    kind: script
-    whenToUse: you want to structurally validate that every shipped .claude/workflows/*.js file carries a well-formed export const meta block (name, description, phases) before committing or running workflow-review; run after editing any workflow's meta.
   - name: issue-compliance-check
     kind: workflow
     whenToUse: Called per-bug by the issue-triage skill compliance sweep. Pass args.bugId (full or 7-char prefix).
@@ -146,18 +119,3 @@ entries:
   - name: plan-review
     kind: workflow
     whenToUse: When a plan file needs a go/no-go verdict before implementation begins — invoked by /plan-lifecycle:plan-review and by plan-implement at the start of Phase 1.
-  - name: session-audit
-    kind: workflow
-    whenToUse: When a session is winding down and you want to surface missed skill invocations, script gaps, permission prompts signaling candidate scripts, or language-policy violations in files generated this session.
-  - name: session-refine
-    kind: workflow
-    whenToUse: When the user asks to improve or tune the harness, after a plan phase completes and recurring friction was felt, or when learnings.md has grown and has not been pruned in a while.
-  - name: skill-review
-    kind: workflow
-    whenToUse: When asked to review, audit, or check a skill against enforced rules; invoked by /meta:skill-review after capturing signals.
-  - name: stop-review-sweep
-    kind: workflow
-    whenToUse: When open kind:bug entries whose titles contain "STOP" and "(completeness)" have accumulated and need triage. Pass args.bugIds (a space-separated id list) to target specific bugs, or omit to sweep all matching open bugs.
-  - name: workflow-create
-    kind: workflow
-    whenToUse: When asked to create or scaffold a new workflow script and the intent is non-trivial. Invoke via /meta:workflow-create; do not call directly.

@@ -156,7 +156,7 @@ not skip the gate:
 ## Skill map
 
 Skills grouped by category (canonical groupings in
-`.claude/skills/skill-graph/references/categories.md`).
+the `meta:skill-graph` skill's `references/categories.md`).
 
 ### plan — Plan Lifecycle
 
