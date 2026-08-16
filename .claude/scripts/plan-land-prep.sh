@@ -74,8 +74,10 @@ set -euo pipefail
 
 REPO="$(git rev-parse --show-toplevel)"
 SCRIPTS="$REPO/.claude/scripts"
-NEXT_VERSION="$REPO/.claude/skills/gh-pr-merge/scripts/next-version.sh"
-FINAL_TAG="$REPO/.claude/skills/gh-pr-merge/scripts/plan-final-tag.sh"
+# Land-time versioning lives with gh-pr-merge, which is the `vcs` pack — a cross-pack
+# call, so it resolves by name rather than by path (B10; F10, Rec E).
+NEXT_VERSION="$(harness exec --path next-version.sh)"
+FINAL_TAG="$(harness exec --path plan-final-tag.sh)"
 PLAN_LOG="$REPO/.claude/skills/plan-archive/scripts/plan-log.sh"
 
 usage() {

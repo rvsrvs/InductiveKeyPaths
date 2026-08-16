@@ -27,8 +27,6 @@ fi
 
 exec bats "$@" \
     "$TESTS_DIR/tool-resolver.bats" \
-    "$TESTS_DIR/ensure-bot-gh.bats" \
-    "$TESTS_DIR/resync-worktree-after-squash.bats" \
     "$TESTS_DIR/parse-test-log.bats" \
     "$TESTS_DIR/check-plan-structure.bats" \
     "$TESTS_DIR/plan-bug-verify.bats" \
@@ -52,7 +50,6 @@ exec bats "$@" \
     "$TESTS_DIR/plan-stop-triage.bats" \
     "$TESTS_DIR/plan-review-complete.bats" \
     "$TESTS_DIR/block-scripting-language-policy.bats" \
-    "$TESTS_DIR/assert-bot-identity.bats" \
     "$TESTS_DIR/block-master-push.bats" \
     "$TESTS_DIR/block-zsh-hazards.bats" \
     "$TESTS_DIR/plan-land-prep.bats" \

@@ -104,10 +104,11 @@ source "$SCRIPT_DIR/lib/plan-tag-on-merge-args-lib.sh"
 export REPO
 REPO="$(git rev-parse --show-toplevel)"
 export SCRIPTS="$SCRIPT_DIR"
-GHPRM="$(cd "$SCRIPT_DIR/../skills/gh-pr-merge/scripts" && pwd)"
-export NEXT_VERSION="$GHPRM/next-version.sh"
-export TAG_RELEASE="$GHPRM/tag-release.sh"
-export FINAL_TAG="$GHPRM/plan-final-tag.sh"
+# gh-pr-merge is the `vcs` pack — cross-pack, so these three resolve by name (B10).
+export NEXT_VERSION TAG_RELEASE FINAL_TAG
+NEXT_VERSION="$(harness exec --path next-version.sh)"
+TAG_RELEASE="$(harness exec --path tag-release.sh)"
+FINAL_TAG="$(harness exec --path plan-final-tag.sh)"
 export INDEX_FILL="$SCRIPTS/plan-index-fill-on-land.sh"
 export PLANBUG="$SCRIPTS/plan-bug.sh"
 export RESOLVE="$SCRIPTS/plan-resolve.sh"

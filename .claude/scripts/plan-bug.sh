@@ -102,8 +102,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="$SCRIPT_DIR"
 declare -rx LABELS="$DIR/plan-labels.sh"
-# Land-time versioning lives with gh-pr-merge (reused, not re-implemented).
-declare -rx TAG_RELEASE="$DIR/../skills/gh-pr-merge/scripts/tag-release.sh"
+# Land-time versioning lives with gh-pr-merge, which is the `vcs` pack (reused, not
+# re-implemented) — a cross-pack call, so it resolves by name (B10; F10, Rec E).
+declare -rx TAG_RELEASE="$(harness exec --path tag-release.sh)"
 # Reliable slug-existence source for cmd_import (see _reliable_existing_plan_id).
 declare -rx ENUMERATE="$DIR/plan-bug-enumerate.sh"
 

@@ -40,9 +40,6 @@ fi
 # cannot see the cross-file use.
 # shellcheck disable=SC2034
 CLI_PREFLIGHT="${_SCRIPTS_DIR}/cli-preflight.sh"
-# Consumed by resync-worktree-after-squash.bats via `load`; cross-file use.
-# shellcheck disable=SC2034
-RESYNC_SCRIPT="${_SCRIPTS_DIR}/resync-worktree-after-squash.sh"
 
 # ---------------------------------------------------------------------------
 # setup_fixture / teardown_fixture
