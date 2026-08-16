@@ -70,7 +70,7 @@ Run `/coding-standards` for rules and the exception process.
 ## Tuist package wiring (App-track) — VERIFIED Tuist 4.203 / Swift 6.4 / Xcode 27
 
 > **HARD.** Three dependency kinds, one correct wiring each — reproduced on the live rig
-> (the `swift:project-create` skill's `scripts/integration-test.sh` is the regression guard).
+> (the `swift:project:create` command's `scripts/integration-test.sh` is the regression guard).
 
 | Kind | Declare in | Target reference | `tuist install`? |
 |---|---|---|---|
@@ -89,7 +89,7 @@ Run `/coding-standards` for rules and the exception process.
 
 ## Portability enforcement
 
-`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: the `meta:skill-creator` skill's `references/resource-resolution.md`. Classifier: `harness exec check-portability.sh` (`.claude/scripts/check-portability.sh`). Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
+`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: the `meta:skill:creator` command's `references/resource-resolution.md`. Classifier: `harness exec check-portability.sh` (`.claude/scripts/check-portability.sh`). Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
 
 **Deploying portable artifacts to user scope:** use `/portable-pack deploy` (copies manifest set to `~/.claude`); `/portable-pack deploy --dry-run` (preview); `/portable-pack deploy --verify` (drift/staleness check). See the `meta:portable-pack` skill.
 
@@ -103,4 +103,4 @@ Plan labels are date-slugs (`plans/YYYY-MM-DD-kebab-title.md`); phases are Dewey
 - Verifiable goals before implementing.
 - Read `.claude/learnings.md` at implementation start; capture recurring lessons with `/learning-capture`.
 
-**Repeatable-process:** deterministic steps → scripts/CLIs; judgment → agents. See `coding-standards` → `context/01-ContextEngineering.md` and `workflow/01-WorkflowRouteDiscipline.md`. Too graphy → `/workflow-promote`; too deterministic → `/script-extract`.
+**Repeatable-process:** deterministic steps → scripts/CLIs; judgment → agents. See `coding-standards` → `context/01-ContextEngineering.md` and `workflow/01-WorkflowRouteDiscipline.md`. Too graphy → `/meta:workflow:promote`; too deterministic → `/script-extract`.

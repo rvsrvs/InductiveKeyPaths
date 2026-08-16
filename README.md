@@ -9,7 +9,7 @@ never "done"; each plan builds on the last.
 ## For Agents and Contributors
 
 This file is the entry point for both humans and AI agents. Deep process content is in the
-wiki — access it with `/wiki-query <topic>` in an agent session.
+wiki — access it with `/knowledge:wiki:query <topic>` in an agent session.
 
 ## Reference Documents
 

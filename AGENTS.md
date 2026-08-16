@@ -156,7 +156,7 @@ not skip the gate:
 ## Skill map
 
 Skills grouped by category (canonical groupings in
-the `meta:skill-graph` skill's `references/categories.md`).
+the `meta:skill:graph` command's `references/categories.md`).
 
 ### plan — Plan Lifecycle
 
@@ -184,9 +184,8 @@ the `meta:skill-graph` skill's `references/categories.md`).
 | `git-commit` | Pre-flight and create a commit (after code-review passes) |
 | `git-push` | Push commits to origin with divergence check |
 | `git-worktree` | Create/manage isolated worktrees for parallel work |
-| `gh-pr-create` | Open a pull request |
+| `gh-pr` | Open a pull request; gate a plan-final PR to merge-ready then STOP (Claude never merges); post-merge, push only the annotated tag ref on the master merge commit |
 | `gh-pr-review` | Gate CI status and code quality before merge |
-| `gh-pr-merge` | Gate a plan-final PR to merge-ready then STOP (Claude never merges); post-merge, the bot pushes only the annotated tag ref on the master merge commit |
 | `land-branch` | Push → PR → review → STOP at a merge-ready PR (final-phase landing; Claude never merges or pushes `master`) |
 
 ### issues — Bug / Issue Tracking
@@ -194,8 +193,8 @@ the `meta:skill-graph` skill's `references/categories.md`).
 | Skill | When to invoke |
 |---|---|
 | `issue-create` | Create a kind:bug or kind:plan entry in the git-bug store |
-| `issue-review` | Show, annotate, label, or close a specific bug in the git-bug store |
-| `issue-triage` | Prioritize, categorize, or report on outstanding bugs at session start or after a land |
+| `issue:review` | Show, annotate, label, or close a specific bug in the git-bug store |
+| `issue:triage` | Prioritize, categorize, or report on outstanding bugs at session start or after a land |
 
 ### review — Verification
 
@@ -216,10 +215,10 @@ the `meta:skill-graph` skill's `references/categories.md`).
 
 | Skill | When to invoke |
 |---|---|
-| `project-create` | Scaffold a new Swift project from an archetype (macro, library, embedded, plugin, SwiftUI app) |
-| `project-add` | Add a target, dependency, or playground to an existing Package-track or App-track project |
-| `project-review` | Audit a project's folder structure and manifest hygiene against the canonical layout |
-| `project-distribute` | Build an XCFramework, compute its checksum, and emit a binary-distribution Package.swift snippet |
+| `project:create` | Scaffold a new Swift project from an archetype (macro, library, embedded, plugin, SwiftUI app) |
+| `project:add` | Add a target, dependency, or playground to an existing Package-track or App-track project |
+| `project:review` | Audit a project's folder structure and manifest hygiene against the canonical layout |
+| `project:distribute` | Build an XCFramework, compute its checksum, and emit a binary-distribution Package.swift snippet |
 
 ### orch — Orchestration
 
@@ -229,16 +228,16 @@ the `meta:skill-graph` skill's `references/categories.md`).
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
 | `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
 | `for-each` | Process a list one item at a time with fail-fast/resume |
-| `skill-creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
+| `skill:creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
 | `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
-| `skill-graph` | Visualize/render the skill invocation graph |
+| `skill:graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
-| `session-audit` | Review skill and script usage at session end; identify missed skill invocations |
-| `session-refine` | Cross-session harness synthesis; propose and apply CRUD ops to memory and skill layers based on recurrence signals |
+| `session:audit` | Review skill and script usage at session end; identify missed skill invocations |
+| `session:refine` | Cross-session harness synthesis; propose and apply CRUD ops to memory and skill layers based on recurrence signals |
 | `workflow-create` | Scaffold a new `.claude/workflows/*.js` orchestration script |
-| `workflow-promote` | Promote a workflow-shaped skill to a workflow script |
+| `workflow:promote` | Promote a workflow-shaped skill to a workflow script |
 | `script-extract` | Extract a deterministic step-flow from a skill body into a script (dual of `workflow-promote`) |
-| `workflow-review` | Review a `.claude/workflows/*.js` script for correctness |
+| `workflow:review` | Review a `.claude/workflows/*.js` script for correctness |
 
 ### workflows — Orchestration scripts (`.claude/workflows/*.js`)
 
@@ -266,13 +265,12 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `bash-length` | Report bash 300/50 file or function hits, or propose a driver/lib extract sketch |
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
-| `wiki-standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |
-| `wiki-ingest` | Ingest a URL/file/note into the wiki, or import existing notes into it |
-| `wiki-query` | Answer a question from wiki knowledge via two-stage hub-index routing |
+| `wiki:standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |
+| `wiki:ingest` | Ingest a URL/file/note into the wiki, or import existing notes into it |
+| `wiki:query` | Answer a question from wiki knowledge via two-stage hub-index routing |
 | `wiki-lint` | Lint, prune, health-check, or report status of the wiki |
 | `wiki-maintenance` | Publish/push the wiki to GitHub; sync GitHub root hyphen slugs |
-| `obsidian-markdown` | Create/edit Obsidian-flavoured markdown |
-| `obsidian-cli` | Interact with an Obsidian vault from the CLI |
+| `obsidian` | Create/edit Obsidian-flavoured markdown; interact with a running Obsidian vault from the CLI |
 | `obsidian-defuddle` | Fetch/read/summarise a web page from a URL |
 | `x-reader` | Fetch and summarise an X (Twitter) post or article |
 
