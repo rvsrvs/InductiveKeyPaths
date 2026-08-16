@@ -1,89 +1,77 @@
-// Mirror of .claude/workflows/session-refine.js — Grok Rhai port.
-// Contract: .grok/workflows/README.md
-//
-// Host N/A: Gather and Synthesize run sequentially (Grok has no concurrency primitive;
-// Synthesize depends on Gather output anyway — pipeline ordering is preserved).
-// validate_only: N/A — no validate_only path; dry-run residual is manual (invoke with a
-// minimal sessionBrief and no memory/ directory to exercise the gather→synthesize chain
-// without applying any changes).
+// GENERATED FROM session-refine.workflow.yaml — DO NOT EDIT
+// emitter: grok.sh 0.3.0   pack: meta   spec sha: 5d5870f
+// degraded: parallel → sequential (Rhai has no parallel primitive)
 let meta = #{
     name: "session-refine",
     description: "Gather persistent record and synthesize CRUD proposals for memory and skill layer improvements",
     whenToUse: "When the user asks to improve or tune the harness, after a plan phase completes and recurring friction was felt, or when learnings.md has grown and has not been pruned in a while.",
     phases: [
-        #{ title: "Gather",    detail: "run session-refine-context.sh — learnings, recurrence table, memory index, skill descriptions" },
-        #{ title: "Synthesize", detail: "synthesis agent proposes CRUD operations from persistent record and session brief" },
+        #{ title: "Gather", detail: "run session-refine-context.sh (persistent record) and session-context-growth.sh (session stats) in parallel" },
+        #{ title: "Synthesize", detail: "one agent proposes CRUD operations from the persistent record, the session stats and the session brief" },
     ],
 };
 
-let context_schema = #{
-    "type": "object", "required": ["output"],
-    "properties": #{ "output": #{ "type": "string" } },
-};
+let sessionBrief = if args == () || args.sessionBrief == () { "" } else { args.sessionBrief };
 
-let proposals_schema = #{
-    "type": "object",
-    "required": ["proposals"],
+let transcript = if args == () || args.transcript == () { "" } else { args.transcript };
+
+let sessionId = if args == () || args.sessionId == () { "" } else { args.sessionId };
+
+let mostRecent = if args == () || args.mostRecent == () { false } else { args.mostRecent };
+
+let synthesize_schema = #{
     "properties": #{
         "proposals": #{
-            "type": "array",
             "items": #{
-                "type": "object",
-                "required": ["op", "target", "content", "citation", "confidence"],
                 "properties": #{
-                    "op":         #{ "type": "string", "enum": ["CAPTURE", "NEW_MEMORY", "NEW_SKILL", "SDO_FIX", "LANG_GATE"] },
-                    "target":     #{ "type": "string" },
-                    "content":    #{ "type": "string" },
-                    "citation":   #{ "type": "string" },
-                    "confidence": #{ "type": "string", "enum": ["high", "med"] },
+                    "citation": #{ "type": "string" },
+                    "confidence": #{ "enum": ["high", "med"], "type": "string" },
+                    "content": #{ "type": "string" },
+                    "op": #{ "enum": ["CAPTURE", "NEW_MEMORY", "NEW_SKILL", "SDO_FIX", "LANG_GATE"], "type": "string" },
+                    "target": #{ "type": "string" },
                 },
+                "required": ["op", "target", "content", "citation", "confidence"],
+                "type": "object",
             },
+            "type": "array",
         },
     },
+    "required": ["proposals"],
+    "type": "object",
 };
-
-let session_brief = if args != () && args.sessionBrief != () { args.sessionBrief } else { "" };
 
 phase("Gather");
 
-let ctx_result = agent(
-    "Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\nREPO=\"$(git rev-parse --show-toplevel)\"\n/opt/homebrew/bin/bash \"$REPO/.claude/skills/session-refine/scripts/session-refine-context.sh\"",
-    #{ label: "gather", output_schema: context_schema }
-);
-
-if ctx_result == () || !ctx_result.success || ctx_result.output == () {
-    complete(#{ status: "AGENT_ERROR", failedAgent: "gather" });
-}
-
-let persistent_record = ctx_result.output.output;
+let select_1 = if mostRecent { "--most-recent" } else { "" };
+let select_2 = if sessionId != "" { "--session-id \"" + sessionId + "\"" } else { select_1 };
+let select_3 = if transcript != "" { "--transcript \"" + transcript + "\"" } else { select_2 };
+let record = agent("Run exactly this command:\n\n/opt/homebrew/bin/bash -c 'harness exec session-refine-context.sh'\n\nReturn its output unchanged. Do not decide anything yourself and do not reinterpret it.", #{
+    label: "gather:persistent-record",
+    phase: "Gather",
+    capability_mode: "read",
+});
+let stats = agent("Run exactly this command:\n\n/opt/homebrew/bin/bash -c 'harness exec session-context-growth.sh " + select_3 + "'\n\nReturn its output unchanged. Do not decide anything yourself and do not reinterpret it.", #{
+    label: "gather:session-stats",
+    phase: "Gather",
+    capability_mode: "read",
+});
+let gather = [record, stats];
 
 phase("Synthesize");
 
-let brief_section = if session_brief != "" {
-    "SESSION BRIEF:\n" + session_brief
-} else {
-    "(No session brief provided — synthesize from persistent record only.)"
-};
-
-let prompt = "You are a harness synthesis agent. Propose CRUD operations to improve memory and skill layers.\n\n";
-prompt += "op enum: CAPTURE | NEW_MEMORY | NEW_SKILL | SDO_FIX | LANG_GATE. ";
-prompt += "Required fields: op, target, content, citation, confidence (high|med). ";
-prompt += "Confidence: high requires a direct citation (RECURRING tag, user correction, session brief verbatim). ";
-prompt += "med = inferred from patterns. Below med = drop silently.\n\n";
-prompt += "CAPTURE vs NEW_MEMORY: one-liner ≤120 chars → CAPTURE; structured body with Why/How-to-apply → NEW_MEMORY.\n\n";
-prompt += "Language compliance sweep: scan LEARNINGS and MEMORY INDEX for banned languages (Python, zsh, bash3, Perl, wrong workflow extension). ";
-prompt += "Once → CAPTURE; 2+ sessions or recurs after CAPTURE → LANG_GATE with gate recommendation.\n\n";
-prompt += "Include only high and med confidence proposals. Order by confidence descending, then by actionability. Be concrete and evidence-based — do not propose an operation unless the citation supports it.\n\n";
-prompt += "---\nPERSISTENT RECORD:\n" + persistent_record + "\n\n" + brief_section;
-
-let props_result = agent(prompt, #{ label: "synthesis", output_schema: proposals_schema });
-
-if props_result == () || !props_result.success || props_result.output == () {
-    complete(#{ status: "AGENT_ERROR", failedAgent: "synthesis" });
+let select_4 = if sessionBrief != "" { sessionBrief } else { "(No session brief provided — synthesize from persistent record only.)" };
+let synthesize = agent("You are a harness synthesis agent. Your job is to propose CRUD operations that improve the\nproject's memory and skill layers based on recurring patterns, friction signals, and the\npersistent record below.\n\n**CRUD schema** — propose only operations from this table:\n\n| op | Target | When to propose |\n|---|---|---|\n| CAPTURE | learnings.md (one-liner lesson) | A non-obvious lesson or correction recurred |\n| NEW_MEMORY | memory/<slug>.md + MEMORY.md pointer | A structured observation with Why/How-to-apply; too long for a one-liner |\n| NEW_SKILL | New skill stub via skill-creator | A recurring judgment task has no skill covering it |\n| SDO_FIX | description: field in an existing skill | A skill description contains a workflow summary, capability list, or nuance clause |\n| LANG_GATE | Issue + gate recommendation | A banned language (Python, zsh, bash3, Perl) appeared in generated scripts or workflow files more than once across sessions |\n\n**Required output fields per proposal:** op, target, content, citation, confidence.\n\n**Confidence assignment rule:**\n- high — requires a direct citation: a RECURRING tag in the recurrence table, an explicit\n  user correction, or a verbatim lesson from the session brief. No citation = not high.\n- med — plausible from context but no direct citation; inference from patterns.\n- Below med — silently drop; do not include.\n\n**CAPTURE vs NEW_MEMORY decision rule:**\n- One-liner (single action-oriented sentence, no longer than 120 characters, no\n  Why/How-to-apply body needed) → CAPTURE (goes into learnings.md)\n- Structured body (needs a Why section, a How-to-apply section, or is longer than one\n  sentence) → NEW_MEMORY (goes into memory/<slug>.md with a MEMORY.md pointer)\n\n**Language compliance sweep** — scan the LEARNINGS and MEMORY INDEX for any mention of\nbanned language violations: Python scripts, zsh scripts, bash3 (#!/bin/bash) shebangs,\nPerl scripts, or workflow files with wrong extensions. For each violation pattern found:\n- If it appears once → CAPTURE (one-liner reminder in learnings.md).\n- If it appears in 2 or more sessions or recurs despite a prior CAPTURE → LANG_GATE: propose\n  filing an issue to tighten the matching pre-commit hook (block-zsh-hazards.sh for\n  zsh/bash3, the scripting-language-policy guard for Python/Perl, a new gate for workflow\n  extensions). Include the specific gate recommendation in content.\n- Assign confidence: high when the citation is a RECURRING tag; med when inferred from a\n  single learning entry.\n\nInclude only confidence: high and confidence: med proposals. Order by confidence descending,\nthen by actionability. Be concrete and evidence-based — do not propose an operation unless\nthe citation supports it.\n\n---\n\nPERSISTENT RECORD:\n" + record.output + "\n\nSESSION STATS (from session-context-growth.sh):\n" + stats.output + "\n\nSESSION BRIEF:\n" + select_4, #{
+    label: "synthesis",
+    phase: "Synthesize",
+    capability_mode: "read",
+    output_schema: synthesize_schema,
+});
+if synthesize == () || !synthesize.success || synthesize.output == () {
+    complete(#{ failedAgent: "synthesis", status: "AGENT_ERROR" });
 }
 
 complete(#{
-    status:          "PROPOSALS_READY",
-    persistentRecord: persistent_record,
-    proposals:       props_result.output.proposals,
+    persistentRecord: record.output,
+    proposals: synthesize.output.proposals,
+    status: "PROPOSALS_READY",
 });

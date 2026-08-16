@@ -14,7 +14,7 @@ set -euo pipefail
 # when: during /session-audit Step 2 to extract per-invocation elapsed times for
 #       .claude/ script calls from the session transcript; surfaces unexpectedly slow
 #       scripts so the analysis agent can flag them as candidates for optimisation
-# usage: session-timing-audit.sh --transcript <session.jsonl>
+# usage: session-timing-audit.sh [--transcript <session.jsonl>]
 # approved: no
 #
 # Parses the Claude Code session JSONL: matches each Bash tool_use (assistant message)
@@ -28,11 +28,16 @@ set -euo pipefail
 #   SLOW_SCRIPTS=none               # or a list of scripts exceeding their threshold
 #
 # Exit codes:
-#   0 — normal (table emitted; SLOW_SCRIPTS may be populated)
-#   1 — argument error or transcript file missing
+#   0 — normal (table emitted; SLOW_SCRIPTS may be populated), or no transcript supplied
+#   1 — argument error or the supplied transcript is missing
+#
+# `--transcript` is OPTIONAL. Without it the script says so on stdout and exits 0, because
+# "is a transcript available?" is a question about the inputs and belongs here rather than in
+# the caller: the session-audit workflow used to answer it in JavaScript and substitute an
+# `echo`, which is a second implementation of this file's own contract (A5).
 
 usage() {
-    echo "Usage: session-timing-audit.sh --transcript <session.jsonl>" >&2
+    echo "Usage: session-timing-audit.sh [--transcript <session.jsonl>]" >&2
     exit 1
 }
 
@@ -52,8 +57,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$TRANSCRIPT" ]] || {
-    echo "Error: --transcript is required." >&2
-    usage
+    echo "SCRIPT_INVOCATIONS=0"
+    echo "(timing not available — transcript not supplied)"
+    echo "SLOW_SCRIPTS=none"
+    exit 0
 }
 [[ -f "$TRANSCRIPT" ]] || {
     echo "Error: transcript not found: $TRANSCRIPT" >&2

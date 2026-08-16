@@ -27,8 +27,9 @@ BREW_BASH="/opt/homebrew/bin/bash"
 _SCRIPTS_DIR="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
 # Isolation helpers. Locate via this file (scripts/tests/lib/), not BATS_TEST_DIRNAME
 # — skill suites also load this helper from a different tests/ directory.
-# shellcheck source=../../lib/test-isolation.sh
-_ISO_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/lib/test-isolation.sh"
+# test-isolation.sh is `core`'s (B7), so it is reached by name rather than by path.
+# shellcheck disable=SC1090
+_ISO_LIB="$(harness exec --path lib/test-isolation.sh)"
 source "${_ISO_LIB}"
 unset _ISO_LIB
 # Default fixture root so child scripts that source retrofitted libs do not

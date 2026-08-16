@@ -39,9 +39,9 @@ readonly PLAN_BUG="$DIR/plan-bug.sh"
 readonly PLAN_PROJECT="$DIR/plan-project.sh"
 readonly LABELS="$DIR/plan-labels.sh"
 readonly ENUMERATE="$DIR/plan-bug-enumerate.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 die() {
     echo "plan-reimport: error: $*" >&2

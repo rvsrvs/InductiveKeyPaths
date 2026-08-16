@@ -13,7 +13,7 @@ setup() {
     ISSUE_SKILL="$ROOT/.claude/skills/issue-create/SKILL.md"
     PROJECT="$SCRIPTS/plan-project.sh"
     BUG="$SCRIPTS/plan-bug.sh"
-    HELPER="$SCRIPTS/lib/gitbug-store-lock.sh"
+    HELPER="$(harness exec --path lib/gitbug-store-lock.sh)"
 }
 
 @test "file-bug.sh exists under issue-create and sources the shared store lock" {

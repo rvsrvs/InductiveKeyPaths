@@ -16,10 +16,10 @@ fi
 [[ -n "${_DEPLOY_LIB_SOURCED:-}" ]] && return 0
 _DEPLOY_LIB_SOURCED=1
 # Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
-_iso_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/lib" 2>/dev/null && pwd)" || _iso_dir=""
-if [[ -n "$_iso_dir" && -f "$_iso_dir/test-isolation.sh" ]]; then
+_iso_lib="$(harness exec --path lib/test-isolation.sh 2>/dev/null)" || _iso_lib=""
+if [[ -n "$_iso_lib" && -f "$_iso_lib" ]]; then
     # shellcheck source=/dev/null
-    source "$_iso_dir/test-isolation.sh"
+    source "$(harness exec --path lib/test-isolation.sh)"
 else
     require_test_isolation() {
         local lib_name="${1:-unknown library}"
@@ -30,7 +30,7 @@ else
         return 0
     }
 fi
-unset _iso_dir
+unset _iso_lib
 require_test_isolation "deploy-lib.sh" || {
     unset _DEPLOY_LIB_SOURCED
     return 1

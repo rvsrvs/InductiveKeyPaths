@@ -115,12 +115,12 @@ declare -rx ENUMERATE="$DIR/plan-bug-enumerate.sh"
 : "${LAND_CLOSE_TIMEOUT:=120}"
 
 # The store lock and snapshot live in shared libs (sourced after DIR is set).
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091
-source "$DIR/lib/gitbug-store-lock.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-snapshot.sh
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 # shellcheck disable=SC1091
-source "$DIR/lib/gitbug-snapshot.sh"
+source "${HARNESS_LIB_GITBUG_SNAPSHOT:=$(harness exec --path lib/gitbug-snapshot.sh)}"
+export HARNESS_LIB_GITBUG_SNAPSHOT
 # shellcheck source-path=SCRIPTDIR source=lib/plan-bug-lib.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/lib/plan-bug-lib.sh"

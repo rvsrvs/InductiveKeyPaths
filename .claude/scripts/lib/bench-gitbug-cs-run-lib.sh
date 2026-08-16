@@ -16,7 +16,8 @@ if ((BASH_VERSINFO[0] < 5)); then
 fi
 [[ -n "${_BENCH_GITBUG_CS_RUN_LIB_SOURCED:-}" ]] && return 0
 _BENCH_GITBUG_CS_RUN_LIB_SOURCED=1
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+source "${HARNESS_LIB_TEST_ISOLATION:=$(harness exec --path lib/test-isolation.sh)}"
+export HARNESS_LIB_TEST_ISOLATION
 require_test_isolation "bench-gitbug-cs-run-lib.sh" || {
     unset _BENCH_GITBUG_CS_RUN_LIB_SOURCED
     return 1
@@ -29,7 +30,7 @@ bench_worker() {
         line_file="$(mktemp)"
         if tmo env GITBUG_CS_TRACE_FILE="$line_file" GITBUG_CS_TRACE=0 \
             /opt/homebrew/bin/bash -c "
-          source '$DIR/lib/gitbug-store-lock.sh'
+          source '$HARNESS_LIB_GITBUG_STORE_LOCK'
           with_store_lock git bug bug show '$SAMPLE_ID' >/dev/null
         "; then
             if [[ -s "$line_file" ]]; then
@@ -185,7 +186,7 @@ bench_run_multi_fresh() {
     while ((j < MULTI)); do
         j=$((j + 1))
         if tmo /opt/homebrew/bin/bash -c "
-    source '$DIR/lib/gitbug-store-lock.sh'
+    source '$HARNESS_LIB_GITBUG_STORE_LOCK'
     with_store_lock git bug bug show '$SAMPLE_ID' >/dev/null
   "; then
             fresh_ok=$((fresh_ok + 1))

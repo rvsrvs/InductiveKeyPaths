@@ -1,0 +1,316 @@
+# session-audit.workflow.yaml
+#
+# The authored source of truth for both dialects (HarnessRefactoring B10 — the meta pack's
+# A4 ports).
+#
+# The A5 evictions here are the whole point of the file. The old JS wrapped nine shell
+# invocations in seven agents whose entire prompt was "run this and give me stdout verbatim",
+# and then did three things in JavaScript that no model and no orchestrator should be doing:
+#
+#   1. `sqEscape = v => v.replace(/'/g, "'\\''")` — the workflow's one regex literal, hand-built
+#      shell quoting. Gone: every interpolated value is double-quoted in `run:`, which is the
+#      convention the pilot spec already set.
+#   2. A JavaScript ternary substituting `echo "(timing not available — transcript not
+#      supplied)"` for `session-timing-audit.sh`. That is the script's own contract, so the
+#      script now answers it: `--transcript` is optional and its absence is a normal exit.
+#   3. Seven `? x.output : '(… unavailable)'` fallbacks. Those are `on_null` with a `value:`,
+#      which is Rec A's one step modifier and exists precisely so a spec never needs `??`.
+#
+# The three multi-command slots (inventory ran three scripts, llm-detection ran two) are now
+# one step per script. A `run:` is one command line; concatenating several behind one agent was
+# what made the timing substitution look like a workflow's business in the first place.
+
+meta:
+  name: session-audit
+  description: "Parallel session-signal gather, then synthesis into prioritized gap findings."
+  whenToUse: "When a session is winding down and you want to surface missed skill invocations, script gaps, permission prompts signaling candidate scripts, or language-policy violations in files generated this session."
+  pack: meta
+
+args:
+  - name: since
+    type: string
+    default: ""
+  - name: transcript
+    type: string
+    default: ""
+  - name: sessionId
+    type: string
+    default: ""
+  - name: mostRecent
+    type: boolean
+    default: false
+
+phases:
+  - title: Gather
+    detail: "parallel: context growth, permission gaps, subagent audit, inventory, language compliance, LLM-as-script detection, interrupt audit"
+  - title: Analyze
+    detail: synthesis agent produces structured gap findings from all gathered signals
+
+steps:
+  # Every collector runs concurrently and every one of them declares its own fallback, so a
+  # collector that yields nothing degrades that section of the brief instead of the whole run.
+  # The exception is `inventory`: the analysis is not meaningful without it.
+  - id: gather
+    phase: Gather
+    kind: parallel
+    steps:
+      # Priority for the session selector is transcript > session-id > most-recent > auto-detect.
+      - id: context_growth
+        phase: Gather
+        kind: script
+        capability: read
+        label: context-growth
+        run: "session-context-growth.sh ${args.transcript != '' ? '--transcript \"' + args.transcript + '\"' : args.sessionId != '' ? '--session-id \"' + args.sessionId + '\"' : args.mostRecent ? '--most-recent' : ''}"
+        emits: text
+        on_null:
+          value: "(context growth unavailable)"
+
+      - id: permission_gaps
+        phase: Gather
+        kind: script
+        capability: read
+        label: permission-gaps
+        run: "session-permission-gaps.sh ${args.transcript != '' ? '--transcript \"' + args.transcript + '\"' : args.sessionId != '' ? '--session-id \"' + args.sessionId + '\"' : args.mostRecent ? '--most-recent' : ''}"
+        emits: text
+        on_null:
+          value: "(permission gaps unavailable)"
+
+      - id: subagent_audit
+        phase: Gather
+        kind: script
+        capability: read
+        label: subagent-audit
+        run: "session-subagent-audit.sh --since-minutes 90 --sidechains"
+        emits: text
+        on_null:
+          value: "(subagent audit unavailable)"
+
+      - id: skill_audit
+        phase: Gather
+        kind: script
+        capability: read
+        label: "inventory:skills"
+        run: "session-skill-audit.sh ${args.since != '' ? '--since \"' + args.since + '\"' : ''}"
+        emits: text
+        on_null:
+          value: "(skill inventory unavailable)"
+
+      - id: work_surface
+        phase: Gather
+        kind: script
+        capability: read
+        label: "inventory:work-surface"
+        run: "session-work-surface.sh"
+        emits: text
+        on_null:
+          value: "(work surface unavailable)"
+
+      - id: timing
+        phase: Gather
+        kind: script
+        capability: read
+        label: "inventory:timing"
+        run: "session-timing-audit.sh ${args.transcript != '' ? '--transcript \"' + args.transcript + '\"' : ''}"
+        emits: text
+        on_null:
+          value: "(timing audit unavailable)"
+
+      - id: language_compliance
+        phase: Gather
+        kind: script
+        capability: read
+        label: language-compliance
+        run: "session-language-compliance.sh"
+        emits: text
+        on_null:
+          value: "(language compliance scan unavailable)"
+
+      - id: llm_detection
+        phase: Gather
+        kind: script
+        capability: read
+        label: llm-detection
+        run: "detect-deterministic-llm.sh"
+        emits: text
+        on_null:
+          value: "(LLM-as-script detection unavailable)"
+
+      - id: interrupt_audit
+        phase: Gather
+        kind: script
+        capability: read
+        label: interrupt-audit
+        run: "session-interrupt-audit.sh ${args.transcript != '' ? '--transcript \"' + args.transcript + '\"' : args.sessionId != '' ? '--session-id \"' + args.sessionId + '\"' : args.mostRecent ? '--most-recent' : ''}"
+        emits: text
+        on_null:
+          value: "(interrupt audit unavailable)"
+
+  - id: analyze
+    phase: Analyze
+    kind: agent
+    capability: read
+    label: analysis
+    prompt: |-
+      You are auditing a work session to find gaps in skill and script usage. Be concrete and
+      evidence-based — do not report a gap unless the evidence supports it. Mark ambiguous cases
+      as "possible".
+
+      **Category 1 — Skill bypass gaps.** For each available skill (from INVENTORY), ask: does its
+      trigger description match work in the commit log that was likely done without invoking the
+      skill? Evidence: commit subjects describe an action the skill handles; that skill's
+      /skill-name does not appear in SKILL INVOCATIONS. Verdict must be one of:
+      missed-invocation, discoverability-issue, possible.
+
+      **Category 2 — Script bypass gaps.** For each script in the INDEX (from INVENTORY), ask:
+      does its "when:" header match a pattern in the commit log that was done with raw commands
+      instead? Also scan for recurring raw git/gh/bash patterns lacking a matching script.
+
+      **Category 3 — Slow scripts.** Scan the SLOW_SCRIPTS section of TIMING. Report each flagged
+      script with its elapsed time, threshold, and likely cause.
+
+      **Category 4 — Interrupt exposure gaps.** From INTERRUPT AUDIT, identify calls classified
+      as INTERRUPTED_APPROVED or UNLISTED_FAST with count >= 2. Classify each as
+      SCRIPT_CANDIDATE (multi-line or deterministic/reusable) or ALLOWLIST_CANDIDATE
+      (short, simple, safe to pre-approve). INTERRUPTED_DENIED entries are noted but classified
+      as INVESTIGATE. Use PERMISSION GAPS as a complementary signal for calls that were unlisted
+      regardless of interrupt status.
+
+      **Category 5 — Language compliance violations.** From LANGUAGE COMPLIANCE, report every
+      violation with the gate that should have caught it (block-zsh-hazards.sh for zsh/env-bash;
+      the scripting-language-policy guard for Python/Perl; neither for workflow extension
+      violations).
+
+      **Top recommendations:** exactly the top 1–2 highest-value improvements, ranked:
+      language violations > permission SCRIPT_CANDIDATEs > skill gaps > script gaps > slow scripts.
+
+      **Closed this session:** list any new scripts or skills that appear in the work surface as
+      already-closed gaps. Do not report these as open gaps.
+
+      ---
+
+      CONTEXT GROWTH:
+      ${context_growth}
+
+      INVENTORY — SKILLS AND SCRIPTS:
+      ${skill_audit}
+
+      INVENTORY — WORK SURFACE:
+      ${work_surface}
+
+      TIMING:
+      ${timing}
+
+      PERMISSION GAPS:
+      ${permission_gaps}
+
+      INTERRUPT AUDIT:
+      ${interrupt_audit}
+
+      LANGUAGE COMPLIANCE:
+      ${language_compliance}
+
+      COULD_BE_SCRIPTED DETECTION:
+      ${llm_detection}
+
+      SUBAGENT AUDIT:
+      ${subagent_audit}
+    emits: json
+    schema:
+      type: object
+      required:
+        [skillGaps, scriptGaps, slowScripts, permissionGaps, languageViolations,
+         interruptedCalls, topRecommendations, closedThisSession]
+      properties:
+        skillGaps:
+          type: array
+          items:
+            type: object
+            required: [skill, evidence, verdict, recommendation]
+            properties:
+              skill: { type: string }
+              evidence: { type: string }
+              verdict:
+                type: string
+                enum: [missed-invocation, discoverability-issue, possible]
+              recommendation: { type: string }
+        scriptGaps:
+          type: array
+          items:
+            type: object
+            required: [script, pattern, recommendation]
+            properties:
+              script: { type: string }
+              pattern: { type: string }
+              recommendation: { type: string }
+        slowScripts:
+          type: array
+          items:
+            type: object
+            required: [script, elapsed, threshold, cause]
+            properties:
+              script: { type: string }
+              elapsed: { type: string }
+              threshold: { type: string }
+              cause: { type: string }
+        permissionGaps:
+          type: array
+          items:
+            type: object
+            required: [command, count, classification, recommendedFix]
+            properties:
+              command: { type: string }
+              count: { type: number }
+              classification:
+                type: string
+                enum: [SCRIPT_CANDIDATE, ALLOWLIST_CANDIDATE, ALLOWED]
+              recommendedFix: { type: string }
+        languageViolations:
+          type: array
+          items:
+            type: object
+            required: [file, violationType, requiredForm, gate]
+            properties:
+              file: { type: string }
+              violationType: { type: string }
+              requiredForm: { type: string }
+              gate: { type: string }
+        interruptedCalls:
+          type: array
+          items:
+            type: object
+            required: [toolName, command, classification, count, recommendedFix]
+            properties:
+              toolName: { type: string }
+              command: { type: string }
+              classification:
+                type: string
+                enum:
+                  [INTERRUPTED_APPROVED, INTERRUPTED_DENIED, UNLISTED_FAST,
+                   ALLOWLISTED, BYPASS, UNKNOWN_TIMING]
+              count: { type: number }
+              deltaMsAvg: { type: number }
+              recommendedFix: { type: string }
+        topRecommendations:
+          type: array
+          maxItems: 2
+          items: { type: string }
+        closedThisSession:
+          type: array
+          items: { type: string }
+    on_null:
+      return:
+        status: AGENT_ERROR
+        failedAgent: analysis
+
+return:
+  status: COMPLETE
+  contextGrowth: "${context_growth}"
+  permissionGaps: "${permission_gaps}"
+  interruptAudit: "${interrupt_audit}"
+  subagentAudit: "${subagent_audit}"
+  skillAudit: "${skill_audit}"
+  workSurface: "${work_surface}"
+  timing: "${timing}"
+  languageCompliance: "${language_compliance}"
+  couldBeScripted: "${llm_detection}"
+  findings: "${analyze}"

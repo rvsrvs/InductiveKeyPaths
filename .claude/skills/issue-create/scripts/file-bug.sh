@@ -32,7 +32,8 @@ REPO="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 SCRIPTS="$REPO/.claude/scripts"
 LABELS="$SCRIPTS/plan-labels.sh"
 # shellcheck source=../../../scripts/lib/gitbug-store-lock.sh disable=SC1091
-source "$SCRIPTS/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 die() {
     echo "Error: $1" >&2

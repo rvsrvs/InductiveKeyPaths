@@ -90,9 +90,9 @@ die() {
 
 # Sourced AFTER die so the helper keeps this script's own die. Provides
 # with_store_lock for the two direct git-bug reads (resume check + JSON verify).
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 # Single-source DATE_SLUG_RE for is_schedulable_label (Plan
 # 2026-07-30-land-path-hardening Phase 6 / 2b206ff). Sourced for the grammar

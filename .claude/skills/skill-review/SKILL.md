@@ -102,9 +102,9 @@ deterministic signals the workflow consumes. The Complexity **rule** reports bot
 skill can over-mechanize: graphy-ness recommends `/meta:workflow-promote`, its dual scriptability
 (`SCRIPTABILITY_RUN`) recommends `/core:script-extract`.
 
-To change any rule threshold, edit the target file under `references/rules/`. Keep workflow
-`RULE_FAMILIES` / `rules` lists in lockstep with the filenames in `references/rules/`
-(verified by `scripts/check-rule-families-sync.sh`).
+To change any rule threshold, edit the target file under `references/rules/`. To add or remove a
+rule family, add or remove the file — that directory is the only list there is, and
+`scripts/skill-review-context.sh` reads it at run time.
 
 The **portability** rule (`references/portability.md`) enforces that portable skills
 resolve own resources via `${CLAUDE_SKILL_DIR}` (markdown) or `BASH_SOURCE` (scripts)

@@ -54,9 +54,9 @@ die() {
     exit 1
 }
 
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 gitbug_available() {
     command -v git-bug >/dev/null 2>&1 ||

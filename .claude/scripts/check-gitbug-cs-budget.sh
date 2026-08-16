@@ -183,7 +183,8 @@ fi
 # Sample N single-op locked shows into JSONL for p95 scoring.
 # (bench's own --trace-file path is not used: run_one_show uses a private temp line.)
 # shellcheck source=lib/gitbug-store-lock.sh disable=SC1091
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 SAMPLE_ID=""
 while IFS= read -r ref; do
     [[ -n "$ref" ]] || continue

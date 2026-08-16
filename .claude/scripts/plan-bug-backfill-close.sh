@@ -81,9 +81,9 @@ die() {
 
 # Sourced AFTER die so the helper keeps this script's own die. Provides
 # with_store_lock / with_gitbug_lock for the store reads and the close write.
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 # gitbug_available — true iff a git-bug the scripts can drive is present. The
 # back-fill cannot close bugs in a store it cannot reach; absence is a hard error.

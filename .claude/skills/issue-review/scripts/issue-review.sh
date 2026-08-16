@@ -41,7 +41,10 @@ fi
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOCK_LIB="$DIR/../../../scripts/lib/gitbug-store-lock.sh"
+# The lock helper is `core`'s since B7, so it is reached by name (B10), memoized per process
+# tree so a chain of scripts resolves it once.
+LOCK_LIB="${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 die() {
     echo "Error: $1" >&2

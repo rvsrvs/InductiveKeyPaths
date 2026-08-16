@@ -61,6 +61,6 @@ require reading the rule family they map to.
 | Portability | `references/rules/portability.md` |
 | Test coverage | `references/rules/test-coverage.md` |
 
-To change any rule threshold, edit the target rule file under `references/rules/`.
-Keep `RULE_FAMILIES` in `skill-review.js` and `skill-review.rhai` in lockstep with the
-filenames here (verified by `scripts/check-rule-families-sync.sh`).
+To change any rule threshold, edit the target rule file under `references/rules/`. To add or
+remove a rule family, add or remove the file: `scripts/skill-review-context.sh` enumerates this
+directory at run time, so there is no second list to keep in step with it.

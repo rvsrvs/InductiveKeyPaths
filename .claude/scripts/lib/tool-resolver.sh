@@ -19,7 +19,8 @@ fi
 [[ -n "${TOOL_RESOLVER_LIB_SOURCED:-}" ]] && return 0
 TOOL_RESOLVER_LIB_SOURCED=1
 # Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+source "${HARNESS_LIB_TEST_ISOLATION:=$(harness exec --path lib/test-isolation.sh)}"
+export HARNESS_LIB_TEST_ISOLATION
 require_test_isolation "tool-resolver.sh" || {
     unset TOOL_RESOLVER_LIB_SOURCED
     return 1

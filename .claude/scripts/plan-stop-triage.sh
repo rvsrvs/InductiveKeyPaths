@@ -78,9 +78,9 @@ die() {
 
 # Sourced AFTER die so the helper keeps this script's own die. Provides
 # with_store_lock / with_gitbug_lock for the de-dup read and the filing writes.
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 # priority_for_class <category> — the D3 stop-cause CLASS → priority mapping. Pure;
 # no store access. A blocking gate class is high, a scope drift is med, else low.

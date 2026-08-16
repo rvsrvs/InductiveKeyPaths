@@ -16,7 +16,8 @@ if ((BASH_VERSINFO[0] < 5)); then
 fi
 [[ -n "${_BENCH_GITBUG_CS_LIB_SOURCED:-}" ]] && return 0
 _BENCH_GITBUG_CS_LIB_SOURCED=1
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+source "${HARNESS_LIB_TEST_ISOLATION:=$(harness exec --path lib/test-isolation.sh)}"
+export HARNESS_LIB_TEST_ISOLATION
 require_test_isolation "bench-gitbug-cs-lib.sh" || {
     unset _BENCH_GITBUG_CS_LIB_SOURCED
     return 1

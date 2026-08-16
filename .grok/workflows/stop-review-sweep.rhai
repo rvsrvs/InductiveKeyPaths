@@ -1,84 +1,108 @@
-// Mirror of .claude/workflows/stop-review-sweep.js — Grok Rhai port.
-// Gate + close run in one agent each (no pipeline / no for-in over agent arrays).
-// Contract: .grok/workflows/README.md
+// GENERATED FROM stop-review-sweep.workflow.yaml — DO NOT EDIT
+// emitter: grok.sh 0.3.0   pack: meta   spec sha: 3196508
+// degraded: pipeline → sequential (Rhai has no pipeline primitive)
+// degraded: pipeline → sequential (Rhai has no pipeline primitive)
 let meta = #{
     name: "stop-review-sweep",
     description: "Enumerate false-positive STOP bugs (completeness class), run phase-commit-gate.sh against each, close confirmed false-positives, and label ambiguous cases needs-review. When NOT to use: for non-completeness STOP bugs (scope, test-validity, test-failure) — those require manual review and this workflow will not close them.",
+    whenToUse: "When open kind:bug entries whose titles contain \"STOP\" and \"(completeness)\" have accumulated and need triage. Pass args.bugIds (a space-separated id list) to target specific bugs, or omit to sweep all matching open bugs.",
     phases: [
-        #{ title: "Enumerate", detail: "collect target bug IDs from args.bugIds or open-bug default; parse plan-label + phase-id from each body" },
-        #{ title: "Gate", detail: "pipeline: run phase-commit-gate.sh per bug via agent; return { bug, commit, passed }" },
-        #{ title: "Close", detail: "close PASS bugs with SHA comment; label FAIL bugs needs-review" },
+        #{ title: "Enumerate", detail: "resolve the target bug set and read each one's stop-cause plan label and phase id" },
+        #{ title: "Gate", detail: "run phase-commit-gate.sh per bug" },
+        #{ title: "Close", detail: "close PASS bugs with the confirming SHA; label FAIL bugs needs-review" },
     ],
 };
 
-let sweep_schema = #{
-    "type": "object",
-    "required": ["status", "swept", "closed", "labelled", "errors"],
+let bugIds = if args == () || args.bugIds == () { "" } else { args.bugIds };
+
+let enumerate_schema = #{
     "properties": #{
-        "status": #{ "type": "string" },
-        "swept": #{ "type": "number" },
-        "closed": #{ "type": "number" },
-        "labelled": #{ "type": "number" },
-        "errors": #{ "type": "number" },
-        "report": #{ "type": "string" },
+        "bugCount": #{ "type": "integer" },
+        "bugs": #{
+            "items": #{
+                "properties": #{
+                    "id": #{ "type": "string" },
+                    "phaseId": #{ "type": "string" },
+                    "planLabel": #{ "type": "string" },
+                    "title": #{ "type": "string" },
+                },
+                "required": ["id", "title", "planLabel", "phaseId"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+        "skipped": #{ "items": #{ "type": "string" }, "type": "array" },
     },
+    "required": ["bugs", "bugCount", "skipped"],
+    "type": "object",
 };
 
-let ids_text = "";
-let have_ids = false;
-if args != () && args.bugIds != () && type_of(args.bugIds) == "array" && args.bugIds.len() > 0 {
-    have_ids = true;
-    let i = 0;
-    while i < args.bugIds.len() {
-        ids_text += args.bugIds[i] + "\n";
-        i += 1;
-    }
-}
+let gate_bug_schema = #{
+    "properties": #{
+        "bugId": #{ "type": "string" },
+        "commit": #{ "type": "string" },
+        "output": #{ "type": "string" },
+        "passed": #{ "type": "boolean" },
+    },
+    "required": ["bugId", "passed", "commit", "output"],
+    "type": "object",
+};
 
 phase("Enumerate");
+
+let enumerate = agent("Run exactly this command:\n\n/opt/homebrew/bin/bash -c 'harness exec stop-review-enumerate.sh " + bugIds + "'\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "enumerate",
+    phase: "Enumerate",
+    capability_mode: "read",
+    output_schema: enumerate_schema,
+});
+if enumerate == () || !enumerate.success || enumerate.output == () {
+    complete(#{ status: "ENUMERATE_ERROR", swept: "0" });
+}
+if enumerate.output.bugCount == 0 {
+    complete(#{ skipped: enumerate.output.skipped, status: "COMPLETE", swept: "0" });
+}
+
+log("Enumerate: " + enumerate.output.bugCount + " completeness STOP bug(s) to gate; " + enumerate.output.skipped + " skipped for want of a stop-cause line.");
+
 phase("Gate");
+
+let gate_results = [];
+for bug in enumerate.output.bugs {
+    let gate_bug = agent("Run exactly this command:\n\n/opt/homebrew/bin/bash -c 'harness exec stop-review-gate.sh --bug \"" + bug.id + "\" --plan \"" + bug.planLabel + "\" --phase \"" + bug.phaseId + "\"'\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+        label: "gate:" + bug.id,
+        phase: "Gate",
+        capability_mode: "read",
+        output_schema: gate_bug_schema,
+    });
+    if !(gate_bug == () || !gate_bug.success || gate_bug.output == ()) {
+        gate_results.push(gate_bug.output);
+    }
+}
+let gate = #{ results: gate_results, count: gate_results.len() };
+if gate.count == 0 {
+    complete(#{ status: "GATE_ERROR", swept: enumerate.output.bugCount });
+}
+
 phase("Close");
 
-let p = "";
-p += "Sweep false-positive completeness STOP bugs. Use brew bash 5 and tools.\n";
-p += "Do not close scope/test-validity/test-failure STOP bugs.\n\n";
-if have_ids {
-    p += "Target these bug IDs only:\n" + ids_text + "\n";
-    p += "For each, git bug bug show <id>. Parse stop-cause: plan=<planLabel> phase=<phaseId> class=completeness.\n";
-    p += "Omit any bug whose body lacks that line.\n";
-} else {
-    p += "Enumerate: /opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh\" --kind bug\n";
-    p += "Keep rows whose title contains both STOP and (completeness).\n";
-    p += "For each match, git bug bug show <id> and parse stop-cause: plan=<planLabel> phase=<phaseId> class=completeness.\n";
+let record_results = [];
+for verdict in gate.results {
+    let record_bug = agent("Run exactly this command:\n\n/opt/homebrew/bin/bash -c 'harness exec stop-review-record.sh --bug \"" + verdict.bugId + "\" --passed " + verdict.passed + " --commit \"" + verdict.commit + "\"'\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+        label: "record:" + verdict.bugId,
+        phase: "Close",
+        capability_mode: "write",
+    });
+    if !(record_bug == () || !record_bug.success || record_bug.output == ()) {
+        record_results.push(record_bug.output);
+    }
 }
-p += "If none remain, return status=COMPLETE, swept=0, closed=0, labelled=0, errors=0.\n\n";
-p += "For each remaining bug run:\n";
-p += "  /opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/scripts/phase-commit-gate.sh\" '<planLabel>' '<phaseId>'\n";
-p += "passed=true iff exit 0. Capture COMMIT=<sha> when present.\n\n";
-p += "Then, sourcing lib/gitbug-store-lock.sh:\n";
-p += "- If passed: with_store_lock comment 'false-positive confirmed; commit at <sha> — phase-commit-gate.sh exits 0'\n";
-p += "  then with_store_lock git bug bug status close <id>. Count closed.\n";
-p += "- If failed: with_store_lock label needs-review and comment that COMMIT=MISSING.\n";
-p += "  Count labelled. Do not close FAIL bugs.\n";
-p += "Count errors on agent/command failure.\n";
-p += "Return status=COMPLETE, swept, closed, labelled, errors, and a short report string.";
-
-let r = agent(p, #{
-    label: "sweep",
-    capability_mode: "execute",
-    output_schema: sweep_schema,
-});
-
-if r == () || !r.success || r.output == () {
-    complete(#{ status: "COMPLETE", swept: 0, closed: 0, labelled: 0, errors: 1, results: [] });
-}
+let record = #{ results: record_results, count: record_results.len() };
 
 complete(#{
+    recorded: record.count,
+    results: record.results,
+    skipped: enumerate.output.skipped,
     status: "COMPLETE",
-    swept: r.output.swept,
-    closed: r.output.closed,
-    labelled: r.output.labelled,
-    errors: r.output.errors,
-    results: [],
-    report: r.output.report,
+    swept: enumerate.output.bugCount,
 });

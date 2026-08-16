@@ -47,7 +47,8 @@ fi
 [[ -n "${PLAN_PROJECTION_GUARD_LIB_SOURCED:-}" ]] && return 0
 PLAN_PROJECTION_GUARD_LIB_SOURCED=1
 # Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+source "${HARNESS_LIB_TEST_ISOLATION:=$(harness exec --path lib/test-isolation.sh)}"
+export HARNESS_LIB_TEST_ISOLATION
 require_test_isolation "plan-projection-guard.sh" || {
     unset PLAN_PROJECTION_GUARD_LIB_SOURCED
     return 1

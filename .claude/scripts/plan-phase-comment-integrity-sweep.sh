@@ -81,9 +81,9 @@ die() {
 # with_store_lock only (NOT plan-project.sh: it and plan-import.sh both
 # `readonly`-declare LABELS to the same path, and sourcing both in one process
 # crashes under set -e on the second declaration).
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 # Source plan-import.sh for phase_numbers/phase_node_slug/phase_block — its
 # BASH_SOURCE guard means sourcing never runs its main().

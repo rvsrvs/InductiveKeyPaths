@@ -95,9 +95,9 @@ die() {
 # The snapshot lib sources gitbug-store-lock.sh so with_store_lock is still
 # available (used by plan-bug.sh's write path which is separate). Sourced AFTER
 # die so the helper keeps this script's own die.
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-snapshot.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-snapshot.sh"
+source "${HARNESS_LIB_GITBUG_SNAPSHOT:=$(harness exec --path lib/gitbug-snapshot.sh)}"
+export HARNESS_LIB_GITBUG_SNAPSHOT
 
 # Sourced for backward-compat: all_bug_ids and _read_bug_json are still defined for
 # callers / bats tests that source plan-project.sh. enumerate's main is guarded.

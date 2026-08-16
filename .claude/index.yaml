@@ -104,6 +104,15 @@ entries:
   - name: session-subagent-audit.sh
     kind: script
     whenToUse: after a plan-implement, skill-review, wiki-audit, or other workflow-driven skill completes — aggregates context growth and scriptability findings across all spawned subagent sessions
+  - name: stop-review-enumerate.sh
+    kind: script
+    whenToUse: the stop-review-sweep workflow needs the completeness-class STOP bugs to sweep, or you want that list on the command line — resolve either an explicit bug-id list or every open kind:bug whose title carries both "STOP" and "(completeness)", read each body's stop-cause line, and print the set as one JSON object.
+  - name: stop-review-gate.sh
+    kind: script
+    whenToUse: the stop-review-sweep workflow must gate one completeness STOP bug — run phase-commit-gate.sh for that bug's plan label and phase id and report the verdict, the confirming commit and the raw gate output as one JSON object keyed by the bug id.
+  - name: stop-review-record.sh
+    kind: script
+    whenToUse: the stop-review-sweep workflow has a gate verdict for one completeness STOP bug and must record it — close the bug with the confirming commit when the gate passed, or label it needs-review with an explanatory comment when it did not.
   - name: triage-cache-read.sh
     kind: script
     whenToUse: you need to read a persisted triage priority for a kind:bug entry — JSONL-cache-first with fallback to git-bug priority:P* labels.
@@ -148,7 +157,7 @@ entries:
     whenToUse: When asked to review, audit, or check a skill against enforced rules; invoked by /meta:skill-review after capturing signals.
   - name: stop-review-sweep
     kind: workflow
-    whenToUse: When open kind:bug entries whose titles contain "STOP" and "(completeness)" have accumulated and need triage. Pass args.bugIds (array of id strings) to target specific bugs, or omit to sweep all matching open bugs.
+    whenToUse: When open kind:bug entries whose titles contain "STOP" and "(completeness)" have accumulated and need triage. Pass args.bugIds (a space-separated id list) to target specific bugs, or omit to sweep all matching open bugs.
   - name: workflow-create
     kind: workflow
     whenToUse: When asked to create or scaffold a new workflow script and the intent is non-trivial. Invoke via /meta:workflow-create; do not call directly.

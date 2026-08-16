@@ -75,7 +75,8 @@ PROJECT="$REPO/.claude/scripts/plan-project.sh"
 _PLAN_INDEX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../../scripts/lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$_PLAN_INDEX_DIR/../../../scripts/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 # DATE_SLUG_RE from the single grammar source (plan-labels.sh).
 # shellcheck source-path=SCRIPTDIR source=../../../scripts/plan-labels.sh

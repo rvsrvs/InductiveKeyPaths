@@ -58,9 +58,9 @@ readonly PARSE_PLAN_ID="$DIR/parse-plan-id.sh"
 # session instead of one git bug bug show per bug. The snapshot lib sources
 # gitbug-store-lock.sh, so with_store_lock is available even though this script
 # no longer calls it directly.
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-snapshot.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-snapshot.sh"
+source "${HARNESS_LIB_GITBUG_SNAPSHOT:=$(harness exec --path lib/gitbug-snapshot.sh)}"
+export HARNESS_LIB_GITBUG_SNAPSHOT
 
 # Sourced for backward-compat only: callers / bats tests that source plan-resolve.sh
 # and use all_bug_ids or _read_bug_json still find them. enumerate's `main` is

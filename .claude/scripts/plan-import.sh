@@ -79,9 +79,9 @@ die() {
 }
 
 # Every DIRECT git-bug access this script makes runs under the shared store lock.
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 # shellcheck source-path=SCRIPTDIR source=lib/plan-import-parse-lib.sh
 source "$DIR/lib/plan-import-parse-lib.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/plan-import-import-lib.sh

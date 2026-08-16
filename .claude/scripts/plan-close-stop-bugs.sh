@@ -70,9 +70,9 @@ die() {
 
 # Sourced AFTER die so the helper keeps this script's own die. Provides
 # with_store_lock / with_gitbug_lock for store reads and writes.
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 
 # gitbug_available — true iff a git-bug the script can drive is present.
 gitbug_available() {

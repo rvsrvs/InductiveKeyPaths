@@ -114,9 +114,9 @@ declare -rx MIGRATE="$DIR/plan-migrate.sh"
 # assigns when unset, so a caller/test that pre-set it is respected.
 : "${CUTOVER_PLAN_TIMEOUT:=120}"
 
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 # shellcheck source-path=SCRIPTDIR source=plan-labels.sh
 # shellcheck disable=SC1091
 source "$DIR/plan-labels.sh"

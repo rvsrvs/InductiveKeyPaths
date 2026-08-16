@@ -17,7 +17,8 @@ fi
 [[ -n "${_PLAN_BUG_LIB_SOURCED:-}" ]] && return 0
 _PLAN_BUG_LIB_SOURCED=1
 # Isolation: refuse live-tree resolution under BATS without PROJECT_ROOT.
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+source "${HARNESS_LIB_TEST_ISOLATION:=$(harness exec --path lib/test-isolation.sh)}"
+export HARNESS_LIB_TEST_ISOLATION
 require_test_isolation "plan-bug-lib.sh" || {
     unset _PLAN_BUG_LIB_SOURCED
     return 1
@@ -187,7 +188,7 @@ close_plan_bug() {
             set -euo pipefail
             source "$1"
             with_gitbug_lock git bug bug status close "$2"
-        ' _ "$DIR/lib/gitbug-store-lock.sh" "$id" || rc=$?
+        ' _ "$HARNESS_LIB_GITBUG_STORE_LOCK" "$id" || rc=$?
     else
         with_gitbug_lock git bug bug status close "$id" || rc=$?
     fi

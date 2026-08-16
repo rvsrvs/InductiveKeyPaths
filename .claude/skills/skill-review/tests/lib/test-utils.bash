@@ -28,9 +28,6 @@ DECISION_SIGNALS="${_CLAUDE_DIR}/scripts/decision-signals.sh"
 # Consumed by vale-signals.bats via `load`; shellcheck can't see the cross-file use.
 # shellcheck disable=SC2034
 VALE_SIGNALS="${_SKILL_REVIEW_DIR}/scripts/vale-signals.sh"
-# Consumed by check-rule-families-sync.bats via `load`; shellcheck can't see the cross-file use.
-# shellcheck disable=SC2034
-CHECK_SYNC="${_SKILL_REVIEW_DIR}/scripts/check-rule-families-sync.sh"
 _FIXTURES_DIR="${_SKILL_REVIEW_DIR}/tests/fixtures"
 
 # ---------------------------------------------------------------------------

@@ -10,7 +10,7 @@ setup() {
     ROOT="$(git rev-parse --show-toplevel)"
     SCRIPTS="$ROOT/.claude/scripts"
     CHECK="$SCRIPTS/check-gitbug-cs-budget.sh"
-    HELPER="$SCRIPTS/lib/gitbug-store-lock.sh"
+    HELPER="$(harness exec --path lib/gitbug-store-lock.sh)"
 }
 
 @test "check-gitbug-cs-budget.sh has executable header" {

@@ -1,100 +1,106 @@
-// Mirror of .claude/workflows/workflow-create.js — Grok Rhai port.
-// Contract: .grok/workflows/README.md
-// Host N/A: pipeline() not available — sequential agents used instead.
+// GENERATED FROM workflow-create.workflow.yaml — DO NOT EDIT
+// emitter: grok.sh 0.3.0   pack: meta   spec sha: f725aa3
 let meta = #{
     name: "workflow-create",
-    description: "Author a new .claude/workflows/*.js script from a stated orchestration intent. When NOT to use: write the script directly in a single-agent session when the script is short or its shape is immediately obvious — this workflow adds value only when the author→review boundary benefits from checkpointing and structured output.",
-    whenToUse: "When asked to create or scaffold a new workflow script and the intent is non-trivial.",
+    description: "Author a new workflow spec from a stated orchestration intent. When NOT to use: write the script directly in a single-agent session when the script is short or its shape is immediately obvious — this workflow adds value only when the author→review boundary benefits from checkpointing and structured output.",
+    whenToUse: "When asked to create or scaffold a new workflow script and the intent is non-trivial. Invoke via /meta:workflow-create; do not call directly.",
     phases: [
         #{ title: "Author", detail: "confirm workflow shape, draft meta/schemas, write script body" },
-        #{ title: "Review", detail: "run /workflow-review on the new script and fix findings" },
+        #{ title: "Review", detail: "run /meta:workflow-review on the new script and fix findings" },
         #{ title: "Wrap", detail: "create a trigger skill wrapper (only when args.wrap is true)" },
     ],
 };
 
+let intent = if args == () { () } else { args.intent };
+if intent == () {
+    complete(#{ error: "args.intent is required" });
+}
+
+let wrap = if args == () || args.wrap == () { false } else { args.wrap };
+
 let author_schema = #{
-    "type": "object",
-    "required": ["isWorkflowShaped", "reason"],
     "properties": #{
-        "isWorkflowShaped": #{ "type": "boolean" },
-        "reason": #{ "type": "string" },
-        "workflowName": #{ "type": "string" },
-        "scriptPath": #{ "type": "string" },
-        "phasesCount": #{ "type": "integer" },
         "controlFlow": #{ "type": "string" },
+        "isWorkflowShaped": #{ "type": "boolean" },
+        "phasesCount": #{ "type": "integer" },
+        "reason": #{ "type": "string" },
+        "scriptPath": #{ "type": "string" },
+        "workflowName": #{ "type": "string" },
     },
+    "required": ["isWorkflowShaped", "reason"],
+    "type": "object",
 };
 
 let review_schema = #{
-    "type": "object",
-    "required": ["pass"],
     "properties": #{
-        "pass": #{ "type": "boolean" },
         "findingsFixed": #{ "type": "integer" },
-        "remainingFindings": #{ "type": "array", "items": #{ "type": "string" } },
+        "pass": #{ "type": "boolean" },
+        "remainingFindings": #{ "items": #{ "type": "string" }, "type": "array" },
     },
-};
-
-let wrap_schema = #{
+    "required": ["pass", "findingsFixed", "remainingFindings"],
     "type": "object",
-    "required": ["wrapped"],
-    "properties": #{
-        "wrapped": #{ "type": "boolean" },
-        "skillPath": #{ "type": "string" },
-    },
 };
 
-let intent = if args == () { () } else { args.intent };
-let wrap = if args == () { false } else if args.wrap == () { false } else { args.wrap };
-
-if intent == () || intent == "" {
-    pause("verification", "Pass args.intent — description of the orchestration to build");
-}
+let wrap_skill_schema = #{
+    "properties": #{ "skillPath": #{ "type": "string" }, "wrapped": #{ "type": "boolean" } },
+    "required": ["wrapped"],
+    "type": "object",
+};
 
 phase("Author");
-let author_result = agent(
-    "Author a new .claude/workflows/*.js script for the following intent:\n\n\"" + intent + "\"\n\nSteps:\n1. Assess whether the work is genuinely workflow-shaped (fan-out over independent items, find->verify->synthesize, loop-until-dry). If not, set isWorkflowShaped=false and explain in reason.\n2. Draft the meta literal: name, description (must include a When-NOT-to-use clause), optional whenToUse, and phases array. Pure literal — no variables, spreads, or function calls.\n3. Pick control-flow shape: pipeline() by default; parallel() only when a barrier is genuinely needed.\n4. Define a JSON Schema for every agent() call whose result is consumed as structured data.\n5. Write the complete script body to .claude/workflows/<name>.js following all rules in .claude/skills/workflow-create/references/authoring-rules.md.\n\nReturn your assessment including the path where the script was written.",
-    #{ label: "author", output_schema: author_schema }
-);
 
-if author_result == () || !author_result.success || author_result.output == () {
-    complete(#{ status: "AGENT_ERROR", phase: "Author" });
+let author = agent("Author a new workflow script for the following intent:\n\n\"" + intent + "\"\n\nSteps:\n1. Assess whether the work is genuinely workflow-shaped (fan-out over independent items,\n   find→verify→synthesize, loop-until-dry). If not, set isWorkflowShaped=false and explain\n   in reason.\n2. Draft the meta literal: name, description (must include a When-NOT-to-use clause),\n   optional whenToUse, and phases array. Pure literal — no variables, spreads, or function\n   calls.\n3. Pick control-flow shape: pipeline() by default; parallel() only when a barrier is\n   genuinely needed.\n4. Define a JSON Schema for every agent() call whose result is consumed as structured data.\n5. Write the complete script body, following every rule in the `meta:workflow-create`\n   skill's references/authoring-rules.md.\n\nReturn your assessment including the path where the script was written.", #{
+    label: "author",
+    phase: "Author",
+    capability_mode: "write",
+    output_schema: author_schema,
+});
+if author == () || !author.success || author.output == () {
+    complete(#{ phase: "Author", status: "AGENT_ERROR" });
 }
-let ar = author_result.output;
+if !author.output.isWorkflowShaped {
+    complete(#{ reason: author.output.reason, status: "NOT_WORKFLOW_SHAPED" });
+}
 
-if !ar.isWorkflowShaped {
-    complete(#{ status: "NOT_WORKFLOW_SHAPED", reason: ar.reason });
-}
+log("Script authored: " + author.output.scriptPath + " (" + author.output.controlFlow + ", " + author.output.phasesCount + " phase(s))");
 
 phase("Review");
-let review_result = agent(
-    "Run /workflow-review on " + ar.scriptPath + ". Fix all findings before returning. Report whether it passes and how many findings were fixed.",
-    #{ label: "review", output_schema: review_schema }
-);
 
-if review_result == () || !review_result.success || review_result.output == () {
-    complete(#{ status: "AGENT_ERROR", phase: "Review" });
+let review = agent("Run /meta:workflow-review on " + author.output.scriptPath + ". Fix all findings before returning. Report whether it passes, how many findings were fixed, and list any that remain (an empty list when none do).", #{
+    label: "review",
+    phase: "Review",
+    capability_mode: "write",
+    output_schema: review_schema,
+});
+if review == () || !review.success || review.output == () {
+    complete(#{ phase: "Review", status: "AGENT_ERROR" });
 }
-let rr = review_result.output;
-
-if !rr.pass {
-    let remaining = if rr.remainingFindings == () { [] } else { rr.remainingFindings };
-    complete(#{ status: "REVIEW_FAILED", findings: remaining });
+if !review.output.pass {
+    complete(#{ findings: review.output.remainingFindings, status: "REVIEW_FAILED" });
 }
-
 if !wrap {
-    complete(#{ status: "COMPLETE", scriptPath: ar.scriptPath });
+    complete(#{ scriptPath: author.output.scriptPath, status: "COMPLETE" });
 }
+
+log("Review: pass (" + review.output.findingsFixed + " finding(s) fixed)");
 
 phase("Wrap");
-let wrap_result = agent(
-    "Create a thin trigger skill for the workflow at " + ar.scriptPath + ". Follow the wrap recipe at .claude/skills/workflow-promote/references/wrap-recipe.md. The skill must: (1) run the pre-flight gate, (2) parse any args, (3) invoke the Workflow tool by name with those args, (4) handle the returned status object. Return whether the skill was created and its path.",
-    #{ label: "wrap", output_schema: wrap_schema }
-);
 
-if wrap_result == () || !wrap_result.success || wrap_result.output == () {
-    complete(#{ status: "AGENT_ERROR", phase: "Wrap" });
+let wrap_skill = agent("Create a thin trigger skill for the workflow at " + author.output.scriptPath + ". Follow the wrap recipe\nin the `meta:workflow-promote` skill's references/wrap-recipe.md. The skill must: (1) run the\npre-flight gate, (2) parse any args, (3) invoke the Workflow tool by name with those args,\n(4) handle the returned status object. Return whether the skill was created and its path.", #{
+    label: "wrap_skill",
+    phase: "Wrap",
+    capability_mode: "write",
+    output_schema: wrap_skill_schema,
+});
+if wrap_skill == () || !wrap_skill.success || wrap_skill.output == () {
+    complete(#{ phase: "Wrap", status: "AGENT_ERROR" });
 }
-let wr = wrap_result.output;
 
-complete(#{ status: "COMPLETE", scriptPath: ar.scriptPath, skillPath: wr.skillPath });
+let select_1 = if wrap_skill.output.wrapped { wrap_skill.output.skillPath } else { "skipped" };
+log("Skill wrapper written: " + select_1);
+
+complete(#{
+    scriptPath: author.output.scriptPath,
+    skillPath: wrap_skill.output.skillPath,
+    status: "COMPLETE",
+});

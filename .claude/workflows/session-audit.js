@@ -1,3 +1,5 @@
+// GENERATED FROM session-audit.workflow.yaml — DO NOT EDIT
+// emitter: claude.sh 0.3.0   pack: meta   spec sha: 610447f
 export const meta = {
   name: 'session-audit',
   description: 'Parallel session-signal gather, then synthesis into prioritized gap findings.',
@@ -8,298 +10,284 @@ export const meta = {
   ],
 }
 
-// ── Schemas ──────────────────────────────────────────────────────────────────
+const since = (args && args.since) ?? ''
 
-const GATHER_SCHEMA = {
-  type: 'object',
-  properties: { output: { type: 'string' } },
-  required: ['output'],
-}
+const transcript = (args && args.transcript) ?? ''
 
-const FINDINGS_SCHEMA = {
-  type: 'object',
+const sessionId = (args && args.sessionId) ?? ''
+
+const mostRecent = (args && args.mostRecent) ?? false
+
+const ANALYZE_SCHEMA = {
   properties: {
-    skillGaps: {
-      type: 'array',
+    closedThisSession: { items: { type: 'string' }, type: 'array' },
+    interruptedCalls: {
       items: {
-        type: 'object',
         properties: {
-          skill:           { type: 'string' },
-          evidence:        { type: 'string' },
-          verdict:         { type: 'string', enum: ['missed-invocation', 'discoverability-issue', 'possible'] },
-          recommendation:  { type: 'string' },
+          classification: {
+            enum: [
+              'INTERRUPTED_APPROVED',
+              'INTERRUPTED_DENIED',
+              'UNLISTED_FAST',
+              'ALLOWLISTED',
+              'BYPASS',
+              'UNKNOWN_TIMING',
+            ],
+            type: 'string',
+          },
+          command: { type: 'string' },
+          count: { type: 'number' },
+          deltaMsAvg: { type: 'number' },
+          recommendedFix: { type: 'string' },
+          toolName: { type: 'string' },
         },
-        required: ['skill', 'evidence', 'verdict', 'recommendation'],
+        required: ['toolName', 'command', 'classification', 'count', 'recommendedFix'],
+        type: 'object',
       },
+      type: 'array',
     },
-    scriptGaps: {
-      type: 'array',
+    languageViolations: {
       items: {
-        type: 'object',
         properties: {
-          script:         { type: 'string' },
-          pattern:        { type: 'string' },
-          recommendation: { type: 'string' },
+          file: { type: 'string' },
+          gate: { type: 'string' },
+          requiredForm: { type: 'string' },
+          violationType: { type: 'string' },
         },
-        required: ['script', 'pattern', 'recommendation'],
+        required: ['file', 'violationType', 'requiredForm', 'gate'],
+        type: 'object',
       },
-    },
-    slowScripts: {
       type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          script:    { type: 'string' },
-          elapsed:   { type: 'string' },
-          threshold: { type: 'string' },
-          cause:     { type: 'string' },
-        },
-        required: ['script', 'elapsed', 'threshold', 'cause'],
-      },
     },
     permissionGaps: {
-      type: 'array',
       items: {
-        type: 'object',
         properties: {
-          command:        { type: 'string' },
-          count:          { type: 'number' },
-          classification: { type: 'string', enum: ['SCRIPT_CANDIDATE', 'ALLOWLIST_CANDIDATE', 'ALLOWED'] },
+          classification: { enum: ['SCRIPT_CANDIDATE', 'ALLOWLIST_CANDIDATE', 'ALLOWED'], type: 'string' },
+          command: { type: 'string' },
+          count: { type: 'number' },
           recommendedFix: { type: 'string' },
         },
         required: ['command', 'count', 'classification', 'recommendedFix'],
-      },
-    },
-    languageViolations: {
-      type: 'array',
-      items: {
         type: 'object',
-        properties: {
-          file:          { type: 'string' },
-          violationType: { type: 'string' },
-          requiredForm:  { type: 'string' },
-          gate:          { type: 'string' },
-        },
-        required: ['file', 'violationType', 'requiredForm', 'gate'],
       },
-    },
-    interruptedCalls: {
       type: 'array',
+    },
+    scriptGaps: {
       items: {
+        properties: { pattern: { type: 'string' }, recommendation: { type: 'string' }, script: { type: 'string' } },
+        required: ['script', 'pattern', 'recommendation'],
         type: 'object',
-        properties: {
-          toolName:        { type: 'string' },
-          command:         { type: 'string' },
-          classification:  { type: 'string', enum: [
-            'INTERRUPTED_APPROVED', 'INTERRUPTED_DENIED',
-            'UNLISTED_FAST', 'ALLOWLISTED', 'BYPASS', 'UNKNOWN_TIMING'
-          ]},
-          count:           { type: 'number' },
-          deltaMsAvg:      { type: 'number' },
-          recommendedFix:  { type: 'string' },
-        },
-        required: ['toolName', 'command', 'classification', 'count', 'recommendedFix'],
       },
-    },
-    topRecommendations: {
       type: 'array',
-      items: { type: 'string' },
-      maxItems: 2,
     },
-    closedThisSession: {
+    skillGaps: {
+      items: {
+        properties: {
+          evidence: { type: 'string' },
+          recommendation: { type: 'string' },
+          skill: { type: 'string' },
+          verdict: { enum: ['missed-invocation', 'discoverability-issue', 'possible'], type: 'string' },
+        },
+        required: ['skill', 'evidence', 'verdict', 'recommendation'],
+        type: 'object',
+      },
       type: 'array',
-      items: { type: 'string' },
     },
+    slowScripts: {
+      items: {
+        properties: {
+          cause: { type: 'string' },
+          elapsed: { type: 'string' },
+          script: { type: 'string' },
+          threshold: { type: 'string' },
+        },
+        required: ['script', 'elapsed', 'threshold', 'cause'],
+        type: 'object',
+      },
+      type: 'array',
+    },
+    topRecommendations: { items: { type: 'string' }, maxItems: 2, type: 'array' },
   },
   required: [
-    'skillGaps', 'scriptGaps', 'slowScripts',
-    'permissionGaps', 'languageViolations', 'interruptedCalls',
-    'topRecommendations', 'closedThisSession',
+    'skillGaps',
+    'scriptGaps',
+    'slowScripts',
+    'permissionGaps',
+    'languageViolations',
+    'interruptedCalls',
+    'topRecommendations',
+    'closedThisSession',
   ],
+  type: 'object',
 }
-
-// ── Args ─────────────────────────────────────────────────────────────────────
-
-// args: { since?: string, transcript?: string, sessionId?: string, mostRecent?: boolean }
-const since      = (args && args.since)      ? String(args.since)      : ''
-const transcript = (args && args.transcript) ? String(args.transcript) : ''
-const sessionId  = (args && args.sessionId)  ? String(args.sessionId)  : ''
-const mostRecent = (args && args.mostRecent) ? Boolean(args.mostRecent) : false
-
-// Resolve the effective transcript path:
-// --session-id and --most-recent are forwarded directly to session-context-growth.sh
-// which resolves them to a file; the resolved path is then used for other scripts.
-// For session-id / most-recent, we pass the flag to context-growth and accept that
-// other scripts (permission-gaps, timing-audit) receive the same resolved transcript
-// only if transcript was explicitly provided. This is conservative: the new flags
-// are forwarded to session-context-growth.sh; other gather scripts continue to
-// require an explicit --transcript path.
-// Escape embedded single quotes so the values are safe inside single-quoted
-// shell strings (e.g. a path like "Rob's Work" → "Rob'\''s Work").
-const sqEscape = v => v.replace(/'/g, "'\\''")
-const sinceFlag          = since      ? `--since '${sqEscape(since)}'`           : ''
-const transcriptFlag     = transcript ? `--transcript '${sqEscape(transcript)}'` : ''
-const sessionIdFlag      = sessionId  ? `--session-id '${sqEscape(sessionId)}'`  : ''
-const mostRecentFlag     = mostRecent ? '--most-recent'                 : ''
-
-// The session-context-growth invocation uses the most specific flag available.
-// Priority: explicit transcript > session-id > most-recent > auto-detect.
-const contextGrowthFlag =
-  transcript ? transcriptFlag :
-  sessionId  ? sessionIdFlag  :
-  mostRecent ? mostRecentFlag :
-  ''
-
-// ── Phase: Gather (all seven collectors run in parallel) ─────────────────────
 
 phase('Gather')
 
-const gathered = await parallel([
-
-  // 1. Context growth — per-turn context size, scriptability scoring
+let [context_growth, permission_gaps, subagent_audit, skill_audit, work_surface, timing, language_compliance, llm_detection, interrupt_audit] = await parallel([
   () => agent(
-    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
-    `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-context-growth.sh" ${contextGrowthFlag}`,
-    { schema: GATHER_SCHEMA, label: 'context-growth', phase: 'Gather' }
-  ).then(r => { log('context-growth: done'); return r }),
+    `Run exactly this command:
 
-  // 2. Permission gaps — runs unconditionally with auto-detect
+  /opt/homebrew/bin/bash -c 'harness exec session-context-growth.sh ${transcript !== '' ? '--transcript "' + transcript + '"' : sessionId !== '' ? '--session-id "' + sessionId + '"' : mostRecent ? '--most-recent' : ''}'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'context-growth', phase: 'Gather' }
+  ),
   () => agent(
-    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
-    `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-permission-gaps.sh" ${contextGrowthFlag} 2>&1 || true`,
-    { schema: GATHER_SCHEMA, label: 'permission-gaps', phase: 'Gather' }
-  ).then(r => { log('permission-gaps: done'); return r }),
+    `Run exactly this command:
 
-  // 3. Subagent audit — context growth across workflow-spawned agents
+  /opt/homebrew/bin/bash -c 'harness exec session-permission-gaps.sh ${transcript !== '' ? '--transcript "' + transcript + '"' : sessionId !== '' ? '--session-id "' + sessionId + '"' : mostRecent ? '--most-recent' : ''}'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'permission-gaps', phase: 'Gather' }
+  ),
   () => agent(
-    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
-    `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" --since-minutes 90 --sidechains`,
-    { schema: GATHER_SCHEMA, label: 'subagent-audit', phase: 'Gather' }
-  ).then(r => { log('subagent-audit: done'); return r }),
+    `Run exactly this command:
 
-  // 4. Inventory — available skills, scripts in INDEX, recent commits, work surface, timing
+  /opt/homebrew/bin/bash -c 'harness exec session-subagent-audit.sh --since-minutes 90 --sidechains'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'subagent-audit', phase: 'Gather' }
+  ),
   () => agent(
-    `Run all of these with /opt/homebrew/bin/bash and return the combined raw stdout as the output field:\n\n` +
-    `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-skill-audit.sh" ${sinceFlag}\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-work-surface.sh"\n` +
-    (transcript
-      ? `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-timing-audit.sh" ${transcriptFlag}`
-      : `echo "(timing not available — transcript not supplied)"`),
-    { schema: GATHER_SCHEMA, label: 'inventory', phase: 'Gather' }
-  ).then(r => { log('inventory: done'); return r }),
+    `Run exactly this command:
 
-  // 5. Language compliance — shebang violations, banned interpreters, wrong workflow extension
+  /opt/homebrew/bin/bash -c 'harness exec session-skill-audit.sh ${since !== '' ? '--since "' + since + '"' : ''}'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'inventory:skills', phase: 'Gather' }
+  ),
   () => agent(
-    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
-    `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-language-compliance.sh"`,
-    { schema: GATHER_SCHEMA, label: 'language-compliance', phase: 'Gather' }
-  ).then(r => { log('language-compliance: done'); return r }),
+    `Run exactly this command:
 
-  // 6. LLM-as-script detection — fully deterministic agent dispatches
+  /opt/homebrew/bin/bash -c 'harness exec session-work-surface.sh'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'inventory:work-surface', phase: 'Gather' }
+  ),
   () => agent(
-    `Run these with /opt/homebrew/bin/bash and return the combined raw stdout as the output field:\n\n` +
-    `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/scripts/detect-deterministic-llm.sh"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/tests/run-tests.sh"`,
-    { schema: GATHER_SCHEMA, label: 'llm-detection', phase: 'Gather' }
-  ).then(r => { log('llm-detection: done'); return r }),
+    `Run exactly this command:
 
-  // 7. Interrupt audit — per-call permissionMode + timestamp delta classification
+  /opt/homebrew/bin/bash -c 'harness exec session-timing-audit.sh ${transcript !== '' ? '--transcript "' + transcript + '"' : ''}'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'inventory:timing', phase: 'Gather' }
+  ),
   () => agent(
-    `Run this with /opt/homebrew/bin/bash and return ONLY the raw stdout as the output field:\n\n` +
-    `REPO="$(git rev-parse --show-toplevel)"\n` +
-    `/opt/homebrew/bin/bash "$REPO/.claude/skills/session-audit/scripts/session-interrupt-audit.sh" ${contextGrowthFlag} 2>&1 || true`,
-    { schema: GATHER_SCHEMA, label: 'interrupt-audit', phase: 'Gather' }
-  ).then(r => { log('interrupt-audit: done'); return r }),
+    `Run exactly this command:
 
+  /opt/homebrew/bin/bash -c 'harness exec session-language-compliance.sh'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'language-compliance', phase: 'Gather' }
+  ),
+  () => agent(
+    `Run exactly this command:
+
+  /opt/homebrew/bin/bash -c 'harness exec detect-deterministic-llm.sh'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'llm-detection', phase: 'Gather' }
+  ),
+  () => agent(
+    `Run exactly this command:
+
+  /opt/homebrew/bin/bash -c 'harness exec session-interrupt-audit.sh ${transcript !== '' ? '--transcript "' + transcript + '"' : sessionId !== '' ? '--session-id "' + sessionId + '"' : mostRecent ? '--most-recent' : ''}'
+
+  Return its output unchanged. Do not decide anything yourself and do not reinterpret it.`,
+    { label: 'interrupt-audit', phase: 'Gather' }
+  ),
 ])
-
-// Per-slot null checks below instead of .filter(Boolean): parallel() preserves positional
-// indices, and each of the seven results is consumed by name — filtering would shift indices.
-const [ctxResult, permResult, subResult, invResult, langResult, llmResult, intResult] = gathered
-
-// Inventory is load-bearing for the analysis agent — fail fast if it returned null
-if (!invResult) {
-  log('AGENT_ERROR: inventory agent returned null')
-  return { status: 'AGENT_ERROR', failedAgent: 'inventory' }
-}
-
-const contextGrowth      = ctxResult  ? ctxResult.output  : '(context growth unavailable)'
-const permissionGaps     = permResult ? permResult.output  : '(permission gaps unavailable)'
-const subagentAudit      = subResult  ? subResult.output  : '(subagent audit unavailable)'
-const inventory          = invResult.output
-const languageCompliance = langResult ? langResult.output  : '(language compliance scan unavailable)'
-const couldBeScripted    = llmResult  ? llmResult.output   : '(LLM-as-script detection unavailable)'
-const interruptAudit     = intResult  ? intResult.output   : '(interrupt audit unavailable)'
-
-// ── Phase: Analyze ────────────────────────────────────────────────────────────
-
-const ANALYSIS_CRITERIA =
-  `You are auditing a work session to find gaps in skill and script usage. Be concrete and ` +
-  `evidence-based — do not report a gap unless the evidence supports it. Mark ambiguous cases as "possible".\n\n` +
-
-  `**Category 1 — Skill bypass gaps.** For each available skill (from INVENTORY), ask: does its ` +
-  `trigger description match work in the commit log that was likely done without invoking the skill? ` +
-  `Evidence: commit subjects describe an action the skill handles; that skill's /skill-name does not ` +
-  `appear in SKILL INVOCATIONS. Verdict must be one of: missed-invocation, discoverability-issue, possible.\n\n` +
-
-  `**Category 2 — Script bypass gaps.** For each script in the INDEX (from INVENTORY), ask: does ` +
-  `its "when:" header match a pattern in the commit log that was done with raw commands instead? ` +
-  `Also scan for recurring raw git/gh/bash patterns lacking a matching script.\n\n` +
-
-  `**Category 3 — Slow scripts.** Scan the SLOW_SCRIPTS section of INVENTORY. Report each flagged ` +
-  `script with its elapsed time, threshold, and likely cause.\n\n` +
-
-  `**Category 4 — Interrupt exposure gaps.** From INTERRUPT AUDIT, identify calls classified ` +
-  `as INTERRUPTED_APPROVED or UNLISTED_FAST with count >= 2. Classify each as ` +
-  `SCRIPT_CANDIDATE (multi-line or deterministic/reusable) or ALLOWLIST_CANDIDATE ` +
-  `(short, simple, safe to pre-approve). INTERRUPTED_DENIED entries are noted but classified ` +
-  `as INVESTIGATE. Use PERMISSION GAPS as a complementary signal for calls that were unlisted ` +
-  `regardless of interrupt status.\n\n` +
-
-  `**Category 5 — Language compliance violations.** From LANGUAGE COMPLIANCE, report every violation ` +
-  `with the gate that should have caught it (block-zsh-hazards.sh for zsh/env-bash; ` +
-  `scripting-language-policy guard for Python/Perl; neither for workflow extension violations).\n\n` +
-
-  `**Top recommendations:** exactly the top 1–2 highest-value improvements, ranked: ` +
-  `language violations > permission SCRIPT_CANDIDATEs > skill gaps > script gaps > slow scripts.\n\n` +
-
-  `**Closed this session:** list any new .claude/ scripts or skills that appear in the INVENTORY ` +
-  `work surface as already-closed gaps. Do not report these as open gaps.`
+const gather = [context_growth, permission_gaps, subagent_audit, skill_audit, work_surface, timing, language_compliance, llm_detection, interrupt_audit]
+if (!context_growth) context_growth = '(context growth unavailable)'
+if (!permission_gaps) permission_gaps = '(permission gaps unavailable)'
+if (!subagent_audit) subagent_audit = '(subagent audit unavailable)'
+if (!skill_audit) skill_audit = '(skill inventory unavailable)'
+if (!work_surface) work_surface = '(work surface unavailable)'
+if (!timing) timing = '(timing audit unavailable)'
+if (!language_compliance) language_compliance = '(language compliance scan unavailable)'
+if (!llm_detection) llm_detection = '(LLM-as-script detection unavailable)'
+if (!interrupt_audit) interrupt_audit = '(interrupt audit unavailable)'
 
 phase('Analyze')
 
-const findings = await agent(
-  ANALYSIS_CRITERIA +
-  `\n\n---\n\n` +
-  `CONTEXT GROWTH:\n${contextGrowth}\n\n` +
-  `INVENTORY (skills, scripts, commits, work surface, timing):\n${inventory}\n\n` +
-  `PERMISSION GAPS:\n${permissionGaps}\n\n` +
-  `INTERRUPT AUDIT:\n${interruptAudit}\n\n` +
-  `LANGUAGE COMPLIANCE:\n${languageCompliance}\n\n` +
-  `COULD_BE_SCRIPTED DETECTION:\n${couldBeScripted}\n\n` +
-  `SUBAGENT AUDIT:\n${subagentAudit}`,
-  { schema: FINDINGS_SCHEMA, label: 'analysis', phase: 'Analyze' }
-)
+const analyze = await agent(
+  `You are auditing a work session to find gaps in skill and script usage. Be concrete and
+evidence-based — do not report a gap unless the evidence supports it. Mark ambiguous cases
+as "possible".
 
-if (!findings) {
-  log('AGENT_ERROR: analysis agent returned null')
-  return { status: 'AGENT_ERROR', failedAgent: 'analysis' }
-}
+**Category 1 — Skill bypass gaps.** For each available skill (from INVENTORY), ask: does its
+trigger description match work in the commit log that was likely done without invoking the
+skill? Evidence: commit subjects describe an action the skill handles; that skill's
+/skill-name does not appear in SKILL INVOCATIONS. Verdict must be one of:
+missed-invocation, discoverability-issue, possible.
+
+**Category 2 — Script bypass gaps.** For each script in the INDEX (from INVENTORY), ask:
+does its "when:" header match a pattern in the commit log that was done with raw commands
+instead? Also scan for recurring raw git/gh/bash patterns lacking a matching script.
+
+**Category 3 — Slow scripts.** Scan the SLOW_SCRIPTS section of TIMING. Report each flagged
+script with its elapsed time, threshold, and likely cause.
+
+**Category 4 — Interrupt exposure gaps.** From INTERRUPT AUDIT, identify calls classified
+as INTERRUPTED_APPROVED or UNLISTED_FAST with count >= 2. Classify each as
+SCRIPT_CANDIDATE (multi-line or deterministic/reusable) or ALLOWLIST_CANDIDATE
+(short, simple, safe to pre-approve). INTERRUPTED_DENIED entries are noted but classified
+as INVESTIGATE. Use PERMISSION GAPS as a complementary signal for calls that were unlisted
+regardless of interrupt status.
+
+**Category 5 — Language compliance violations.** From LANGUAGE COMPLIANCE, report every
+violation with the gate that should have caught it (block-zsh-hazards.sh for zsh/env-bash;
+the scripting-language-policy guard for Python/Perl; neither for workflow extension
+violations).
+
+**Top recommendations:** exactly the top 1–2 highest-value improvements, ranked:
+language violations > permission SCRIPT_CANDIDATEs > skill gaps > script gaps > slow scripts.
+
+**Closed this session:** list any new scripts or skills that appear in the work surface as
+already-closed gaps. Do not report these as open gaps.
+
+---
+
+CONTEXT GROWTH:
+${context_growth}
+
+INVENTORY — SKILLS AND SCRIPTS:
+${skill_audit}
+
+INVENTORY — WORK SURFACE:
+${work_surface}
+
+TIMING:
+${timing}
+
+PERMISSION GAPS:
+${permission_gaps}
+
+INTERRUPT AUDIT:
+${interrupt_audit}
+
+LANGUAGE COMPLIANCE:
+${language_compliance}
+
+COULD_BE_SCRIPTED DETECTION:
+${llm_detection}
+
+SUBAGENT AUDIT:
+${subagent_audit}`,
+  { label: 'analysis', phase: 'Analyze', schema: ANALYZE_SCHEMA }
+)
+if (!analyze) return { failedAgent: 'analysis', status: 'AGENT_ERROR' }
 
 return {
+  contextGrowth: context_growth,
+  couldBeScripted: llm_detection,
+  findings: analyze,
+  interruptAudit: interrupt_audit,
+  languageCompliance: language_compliance,
+  permissionGaps: permission_gaps,
+  skillAudit: skill_audit,
   status: 'COMPLETE',
-  contextGrowth,
-  permissionGaps,
-  interruptAudit,
-  subagentAudit,
-  inventory,
-  languageCompliance,
-  couldBeScripted,
-  findings,
+  subagentAudit: subagent_audit,
+  timing: timing,
+  workSurface: work_surface,
 }

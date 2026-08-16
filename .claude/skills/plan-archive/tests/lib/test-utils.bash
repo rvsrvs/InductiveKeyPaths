@@ -69,7 +69,9 @@ setup_fixture() {
     mkdir -p "$FIXTURE_ROOT/.claude/scripts/lib"
     cp "$PARSE_PLAN_ID" "$FIXTURE_ROOT/.claude/scripts/parse-plan-id.sh"
     cp "$(dirname "$PARSE_PLAN_ID")/plan-resolve.sh" "$FIXTURE_ROOT/.claude/scripts/plan-resolve.sh"
-    cp "$(dirname "$PARSE_PLAN_ID")/lib/gitbug-store-lock.sh" \
+    # The lock helper is `core`'s since B7, so the fixture copies the resolved file
+    # rather than a sibling that is no longer there (B10).
+    cp "$(harness exec --path lib/gitbug-store-lock.sh)" \
         "$FIXTURE_ROOT/.claude/scripts/lib/gitbug-store-lock.sh"
 
     cd "$FIXTURE_ROOT" || return 1

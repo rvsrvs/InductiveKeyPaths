@@ -10,7 +10,7 @@ setup() {
     ROOT="$(git rev-parse --show-toplevel)"
     SCRIPTS="$ROOT/.claude/scripts"
     BENCH="$SCRIPTS/bench-gitbug-cs.sh"
-    HELPER="$SCRIPTS/lib/gitbug-store-lock.sh"
+    HELPER="$(harness exec --path lib/gitbug-store-lock.sh)"
 }
 
 @test "bench usage documents --parallel" {

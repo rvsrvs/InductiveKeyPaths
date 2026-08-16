@@ -16,7 +16,8 @@ if ((BASH_VERSINFO[0] < 5)); then
 fi
 [[ -n "${_PLAN_IMPORT_PARSE_LIB_SOURCED:-}" ]] && return 0
 _PLAN_IMPORT_PARSE_LIB_SOURCED=1
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+source "${HARNESS_LIB_TEST_ISOLATION:=$(harness exec --path lib/test-isolation.sh)}"
+export HARNESS_LIB_TEST_ISOLATION
 require_test_isolation "plan-import-parse-lib.sh" || {
     unset _PLAN_IMPORT_PARSE_LIB_SOURCED
     return 1

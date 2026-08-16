@@ -38,9 +38,9 @@ fi
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-store-lock.sh
 # shellcheck disable=SC1091
-source "$DIR/lib/gitbug-store-lock.sh"
+source "${HARNESS_LIB_GITBUG_STORE_LOCK:=$(harness exec --path lib/gitbug-store-lock.sh)}"
+export HARNESS_LIB_GITBUG_STORE_LOCK
 # shellcheck source-path=SCRIPTDIR source=lib/bench-gitbug-cs-lib.sh
 source "$DIR/lib/bench-gitbug-cs-lib.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/bench-gitbug-cs-run-lib.sh

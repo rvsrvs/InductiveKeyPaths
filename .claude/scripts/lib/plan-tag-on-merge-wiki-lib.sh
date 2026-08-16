@@ -16,7 +16,8 @@ if ((BASH_VERSINFO[0] < 5)); then
 fi
 [[ -n "${_PLAN_TAG_ON_MERGE_WIKI_LIB_SOURCED:-}" ]] && return 0
 _PLAN_TAG_ON_MERGE_WIKI_LIB_SOURCED=1
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-isolation.sh"
+source "${HARNESS_LIB_TEST_ISOLATION:=$(harness exec --path lib/test-isolation.sh)}"
+export HARNESS_LIB_TEST_ISOLATION
 require_test_isolation "plan-tag-on-merge-wiki-lib.sh" || {
     unset _PLAN_TAG_ON_MERGE_WIKI_LIB_SOURCED
     return 1

@@ -48,9 +48,9 @@ die() {
     exit 1
 }
 
-# shellcheck source-path=SCRIPTDIR source=lib/gitbug-snapshot.sh
 # shellcheck disable=SC1091  # sourced helper is followed under -x; plain gate cannot open it
-source "$DIR/lib/gitbug-snapshot.sh"
+source "${HARNESS_LIB_GITBUG_SNAPSHOT:=$(harness exec --path lib/gitbug-snapshot.sh)}"
+export HARNESS_LIB_GITBUG_SNAPSHOT
 
 gitbug_available() {
     command -v git-bug >/dev/null 2>&1 ||
@@ -94,13 +94,14 @@ cmd_tool() {
     fi
 }
 
+# Both helpers are `core`'s since B7, so presence is a resolution question, not a path test.
 cmd_snapshot() {
-    [[ -f "$DIR/lib/gitbug-snapshot.sh" ]] || die "snapshot helper missing"
+    harness exec --path lib/gitbug-snapshot.sh >/dev/null 2>&1 || die "snapshot helper missing"
     echo "# plan-bug-verify: snapshot helper readable"
 }
 
 cmd_lock() {
-    [[ -f "$DIR/lib/gitbug-store-lock.sh" ]] || die "lock helper missing"
+    harness exec --path lib/gitbug-store-lock.sh >/dev/null 2>&1 || die "lock helper missing"
     echo "# plan-bug-verify: lock helper sourceable"
 }
 

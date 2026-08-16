@@ -29,7 +29,7 @@ exec bats "$@" \
     "$TESTS_DIR/skill-signals.bats" \
     "$TESTS_DIR/decision-signals.bats" \
     "$TESTS_DIR/vale-signals.bats" \
-    "$TESTS_DIR/check-rule-families-sync.bats" \
+    "$TESTS_DIR/skill-review-context.bats" \
     "$TESTS_DIR/check-portability.bats" \
     "$TESTS_DIR/list-portable.bats" \
     "$TESTS_DIR/refresh-graph.bats"

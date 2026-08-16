@@ -22,7 +22,7 @@ BREW_BASH="${BREW_BASH:-/opt/homebrew/bin/bash}"
 setup() {
     ROOT="$(git rev-parse --show-toplevel)"
     SCRIPTS="$ROOT/.claude/scripts"
-    HELPER="$SCRIPTS/lib/gitbug-store-lock.sh"
+    HELPER="$(harness exec --path lib/gitbug-store-lock.sh)"
     BUG="$SCRIPTS/plan-bug.sh"
     PROJECT="$SCRIPTS/plan-project.sh"
     SLUG="2026-07-28-a-lock-fixture"
@@ -110,8 +110,9 @@ teardown_repo() {
     # sourcing lib/gitbug-snapshot.sh, which itself sources gitbug-store-lock.sh
     # (verified separately in gitbug-snapshot.bats) — a deliberate architectural
     # choice, not a gap, so accept either path.
+    # Both helpers are `core`'s since B7, so both are reached by name (B10), not by path.
     for f in plan-bug.sh plan-project.sh plan-resolve.sh plan-import.sh; do
-        grep -q 'source "\$DIR/lib/gitbug-store-lock.sh"' "$SCRIPTS/$f" ||
+        grep -q 'harness exec --path lib/gitbug-store-lock.sh' "$SCRIPTS/$f" ||
             grep -q 'gitbug-snapshot.sh' "$SCRIPTS/$f"
     done
 }

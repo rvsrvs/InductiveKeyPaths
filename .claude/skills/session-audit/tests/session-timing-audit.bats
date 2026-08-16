@@ -40,10 +40,20 @@ make_transcript() {
 # Error handling
 # ---------------------------------------------------------------------------
 
-@test "error: missing --transcript exits 1" {
+# Not an error: "no transcript" is an answer this script owns, so the caller does not have to
+# substitute one (A5 — the session-audit workflow used to do exactly that in JavaScript).
+@test "no --transcript: reports unavailability and exits 0" {
     run "$BREW_BASH" "$TIMING_SCRIPT"
+    [ "$status" -eq 0 ]
+    printf '%s\n' "$output" | grep -q 'SCRIPT_INVOCATIONS=0'
+    printf '%s\n' "$output" | grep -q 'timing not available'
+    printf '%s\n' "$output" | grep -q 'SLOW_SCRIPTS=none'
+}
+
+@test "error: an unknown argument still exits 1" {
+    run "$BREW_BASH" "$TIMING_SCRIPT" --nope
     [ "$status" -eq 1 ]
-    printf '%s\n' "$output" "$stderr" | grep -qiE 'required|usage'
+    printf '%s\n' "$output" "$stderr" | grep -qiE 'unknown|usage'
 }
 
 @test "error: non-existent transcript exits 1" {
