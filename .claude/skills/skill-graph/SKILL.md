@@ -4,6 +4,10 @@ description: This skill should be used when the user wants to visualize skill de
 argument-hint: "[--focus SKILL] [--output PATH]"
 allowed-tools: [Bash, Read, Write, Edit]
 portable: true
+metadata:
+  tier: meta
+  pack: meta
+  invocation: explicit
 ---
 
 # Skill Graph

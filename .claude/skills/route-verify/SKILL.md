@@ -3,6 +3,9 @@ name: route-verify
 description: This skill should be used when a workflow's routing logic or an extracted script's decision function has been added or changed and its route/state-transition contracts need verifying against fixtures — asserting which branch runs for a given state, not the quality of any agent's answer.
 metadata:
   type: skill
+  tier: core
+  pack: core
+  invocation: discovered
 ---
 
 # Route Verify

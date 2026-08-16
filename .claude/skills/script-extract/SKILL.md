@@ -2,6 +2,10 @@
 name: script-extract
 description: This skill should be used when a skill's prose contains a deterministic step-flow that should move into a script, when skill-review flags a scriptability finding, or when asked to extract mechanism out of a skill body into scripts/.
 allowed-tools: [Read, Write, Edit, Bash, Skill]
+metadata:
+  tier: core
+  pack: core
+  invocation: discovered
 ---
 
 # script-extract

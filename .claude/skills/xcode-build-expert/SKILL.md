@@ -4,6 +4,9 @@ description: This skill should be used when invoking Xcode builds (Package or Ap
 metadata:
   type: reference
   role: advisory build-expertise (not enforcement)
+  tier: project
+  pack: project
+  invocation: discovered
 ---
 
 # Build + Xcode Expert

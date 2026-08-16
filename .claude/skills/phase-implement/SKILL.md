@@ -1,6 +1,10 @@
 ---
 name: phase-implement
 description: This skill should be used when the user asks to implement a single phase of a plan file end-to-end; accepts both date-slug labels (primary) and legacy Dewey-decimal labels.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: discovered
 ---
 
 # Phase Implement

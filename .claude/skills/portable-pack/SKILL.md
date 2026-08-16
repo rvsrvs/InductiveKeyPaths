@@ -2,6 +2,10 @@
 name: portable-pack
 description: This skill should be used when the user asks to deploy portable skills, scripts, or workflows from this repository to user scope (~/.claude), or when verifying the deployed set matches the source, or when previewing what would be deployed (dry-run).
 portable: false
+metadata:
+  tier: meta
+  pack: meta
+  invocation: explicit
 ---
 
 # portable-pack

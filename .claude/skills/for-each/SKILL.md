@@ -1,6 +1,10 @@
 ---
 name: for-each
 description: This skill should be used when the user asks to process a list of items — files, targets, or phases — one at a time.
+metadata:
+  tier: core
+  pack: core
+  invocation: discovered
 ---
 
 # For-Each

@@ -1,6 +1,10 @@
 ---
 name: plan-brainstorm
 description: This skill should be used when the user is exploring a feature, new Swift type, or protocol-structure design not yet specified in a PlanN.md, before a plan is drafted.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: discovered
 ---
 
 # Brainstorming Ideas Into Designs

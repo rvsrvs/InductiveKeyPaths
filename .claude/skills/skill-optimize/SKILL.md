@@ -2,6 +2,10 @@
 name: skill-optimize
 description: This skill should be used when the user asks to optimize a skill, improve a skill's SKILL.md using held-out corpus items, run the validation-gated skill optimizer, or when the user says "run skill-optimize on <skill-name>".
 portable: true
+metadata:
+  tier: meta
+  pack: meta
+  invocation: explicit
 ---
 
 # skill-optimize

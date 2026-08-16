@@ -1,6 +1,10 @@
 ---
 name: land-branch
 description: This skill should be used when asked to land a branch on the remote, or when phase-implement delegates its final-phase branch landing.
+metadata:
+  tier: pack
+  pack: vcs
+  invocation: discovered
 ---
 
 # land-branch

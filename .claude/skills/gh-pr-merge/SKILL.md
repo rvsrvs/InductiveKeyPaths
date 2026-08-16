@@ -1,6 +1,10 @@
 ---
 name: gh-pr-merge
 description: This skill should be used when a plan-final PR needs to be gated to merge-ready, or when the maintainer has merged a plan-final PR and the annotated version tag ref must be pushed on the master merge commit.
+metadata:
+  tier: pack
+  pack: vcs
+  invocation: discovered
 ---
 
 # GitHub PR Merge

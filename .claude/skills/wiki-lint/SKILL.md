@@ -1,6 +1,10 @@
 ---
 name: wiki-lint
 description: This skill should be used when asked to lint, prune, health-check, or report the status of the wiki, or to find orphan or stale pages, broken references, or index drift.
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: discovered
 ---
 
 # Wiki Lint

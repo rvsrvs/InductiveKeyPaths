@@ -2,6 +2,10 @@
 name: phase-review
 description: This skill should be used when a committed phase needs to be verified against the plan before it is recorded as done.
 allowed-tools: [Agent, Read, Bash, mcp__xcode-tools__RunAllTests]
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: explicit
 ---
 
 # Phase Review

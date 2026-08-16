@@ -1,6 +1,10 @@
 ---
 name: git-push
 description: This skill should be used when asked to push commits to the remote, or when a phase-implement or git-commit flow delegates its push step.
+metadata:
+  tier: pack
+  pack: vcs
+  invocation: discovered
 ---
 
 # Git Push

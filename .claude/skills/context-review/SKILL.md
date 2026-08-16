@@ -3,6 +3,9 @@ name: context-review
 description: This skill should be used when CLAUDE.md, a skill description, a hook, or the allow-list has been changed and the Claude setup needs a context-efficiency drift audit.
 metadata:
   type: skill
+  tier: meta
+  pack: meta
+  invocation: discovered
 allowed-tools: [Agent]
 ---
 

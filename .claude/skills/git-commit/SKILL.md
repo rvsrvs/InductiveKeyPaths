@@ -1,6 +1,10 @@
 ---
 name: git-commit
 description: This skill should be used when asked to prepare a commit, make a commit, or run pre-flight checks before committing. Also applies when phase-implement or other skills delegate their commit step.
+metadata:
+  tier: pack
+  pack: vcs
+  invocation: discovered
 ---
 
 # Git Commit

@@ -2,6 +2,10 @@
 name: x-reader
 description: This skill should be used when the user asks to fetch, read, or summarise a post or article from X (Twitter) given a URL or post ID.
 allowed-tools: [mcp__xapi__get_posts_by_id]
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: explicit
 ---
 
 # x-reader

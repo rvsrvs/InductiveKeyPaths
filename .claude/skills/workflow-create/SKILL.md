@@ -2,6 +2,10 @@
 name: workflow-create
 description: This skill should be used when asked to create, draft, or scaffold a new workflow, or to turn a multi-agent orchestration idea into a `.claude/workflows/*.js` script.
 allowed-tools: [Read, Write, Edit, Bash, Skill]
+metadata:
+  tier: meta
+  pack: meta
+  invocation: discovered
 ---
 
 # workflow-create

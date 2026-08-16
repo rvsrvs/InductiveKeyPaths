@@ -1,6 +1,10 @@
 ---
 name: wiki-ingest
 description: This skill should be used when asked to ingest, add, capture, or file a source — a URL, file, or note — into the project wiki or forest (route by concern via wiki-forest registry), or to import existing notes into it.
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: explicit
 ---
 
 # Wiki Ingest

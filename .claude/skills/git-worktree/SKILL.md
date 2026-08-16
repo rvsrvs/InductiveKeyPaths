@@ -1,6 +1,10 @@
 ---
 name: git-worktree
 description: This skill should be used when asked to set up an isolated workspace, create a worktree, or dispatch agents in parallel that need separate working directories.
+metadata:
+  tier: pack
+  pack: vcs
+  invocation: discovered
 ---
 
 # Git Worktree

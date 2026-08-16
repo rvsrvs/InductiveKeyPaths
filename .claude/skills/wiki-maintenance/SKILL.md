@@ -1,6 +1,10 @@
 ---
 name: wiki-maintenance
 description: This skill should be used when asked to publish or push the project wiki to GitHub, sync or check the GitHub root hyphen slugs for nested pages, list the nested-to-slug map, or diagnose a missing or empty /wiki/Namespace-Page URL.
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: discovered
 ---
 
 # Wiki Maintenance

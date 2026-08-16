@@ -1,6 +1,10 @@
 ---
 name: plan-implement
 description: This skill should be used when a PlanN.md plan has remaining phases to implement end-to-end.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: explicit
 ---
 
 # Plan Implement

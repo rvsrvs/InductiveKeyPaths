@@ -1,6 +1,10 @@
 ---
 name: coding-standards
 description: This skill should be used when the user asks for a coding or file-format standard in this project — Swift style/naming/comment rules (including Embedded, SwiftUI, macro, or test targets) when working on `.swift`; shell-script standards when working on `.sh`; workflow/JavaScript-harness standards for `.claude/workflows/*.js`; context-engineering/markdown standards when authoring a skill or `CLAUDE.md`; or the shared exception process behind any convention.
+metadata:
+  tier: pack
+  pack: standards
+  invocation: discovered
 ---
 
 # Coding Standards

@@ -3,6 +3,10 @@ name: skill-review
 description: This skill should be used when asked to review, audit, or check a skill for quality, SDO compliance, or conformance to skill-creator standards.
 allowed-tools: [Agent, Bash, Skill]
 portable: true
+metadata:
+  tier: meta
+  pack: meta
+  invocation: discovered
 ---
 
 # skill-review

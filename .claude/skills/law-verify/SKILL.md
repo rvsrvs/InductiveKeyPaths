@@ -3,6 +3,9 @@ name: law-verify
 description: This skill should be used when the user asks to verify optic laws (lens, prism, or algebra) against the current implementation.
 metadata:
   type: skill
+  tier: project
+  pack: project
+  invocation: discovered
 allowed-tools: [Agent]
 ---
 

@@ -1,6 +1,10 @@
 ---
 name: project-review
 description: This skill should be used when the user asks to audit a Swift project's folder structure or manifest hygiene, check whether a project matches the canonical layout, or run a project health check before distributing or reviewing a package.
+metadata:
+  tier: pack
+  pack: swift
+  invocation: explicit
 ---
 
 # project-review

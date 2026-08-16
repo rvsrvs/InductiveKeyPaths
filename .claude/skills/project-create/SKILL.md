@@ -1,6 +1,10 @@
 ---
 name: project-create
 description: This skill should be used when the user asks to create a new Swift project, scaffold a project from an archetype, or initialise a new macro, library, embedded, plugin, or SwiftUI app project.
+metadata:
+  tier: pack
+  pack: swift
+  invocation: explicit
 ---
 
 # project-create

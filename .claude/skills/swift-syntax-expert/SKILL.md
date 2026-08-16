@@ -4,6 +4,9 @@ description: This skill should be used when writing or reviewing code that trave
 metadata:
   type: reference
   role: advisory language-expertise (not enforcement)
+  tier: pack
+  pack: swift
+  invocation: discovered
 ---
 
 # Swift Syntax Expert

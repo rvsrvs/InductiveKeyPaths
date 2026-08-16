@@ -1,6 +1,10 @@
 ---
 name: plan-review
 description: This skill should be used when asked to review or evaluate a plan file before implementation begins.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: explicit
 ---
 
 # Review Plan

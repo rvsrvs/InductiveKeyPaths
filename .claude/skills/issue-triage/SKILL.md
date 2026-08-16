@@ -1,6 +1,10 @@
 ---
 name: issue-triage
 description: This skill should be used when classifying open kind:bug entries by severity, writing priority labels, and running an actionability compliance sweep — one bug at a time with visible per-bug output. Invoke before a bug-fix sweep, after a plan lands, or when asked to prioritize, categorize, or report on outstanding bugs.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: explicit
 ---
 
 # Issue Triage

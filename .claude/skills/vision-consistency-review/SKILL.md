@@ -3,6 +3,9 @@ name: vision-consistency-review
 description: This skill should be used when a phase has been committed and its types or protocol conformances need to be checked against the canonical optic design in Vision.md.
 metadata:
   type: skill
+  tier: project
+  pack: project
+  invocation: explicit
 allowed-tools: [Agent]
 ---
 

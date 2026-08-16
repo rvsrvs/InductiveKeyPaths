@@ -2,6 +2,10 @@
 name: workflow-promote
 description: This skill should be used when asked to promote a skill to a workflow, when a skill has become workflow-shaped or too "graphy", or when skill-review recommends promotion.
 allowed-tools: [Read, Write, Edit, Bash, Skill]
+metadata:
+  tier: meta
+  pack: meta
+  invocation: explicit
 ---
 
 # workflow-promote

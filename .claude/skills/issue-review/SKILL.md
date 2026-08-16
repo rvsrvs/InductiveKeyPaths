@@ -1,6 +1,10 @@
 ---
 name: issue-review
 description: This skill should be used when an agent needs to show, annotate, add or remove labels on, or close a specific bug in the git-bug store.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: explicit
 ---
 
 # Issue Review

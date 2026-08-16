@@ -1,6 +1,10 @@
 ---
 name: issue-fix-sweep
 description: This skill should be used when asked to run a bug-fix sweep, start a nightly fix run, or process all open bugs automatically in priority order.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: explicit
 ---
 
 # Issue Fix Sweep

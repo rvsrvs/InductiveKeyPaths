@@ -1,6 +1,10 @@
 ---
 name: issue-create
 description: This skill should be used when an agent needs to create a kind:bug or kind:plan entry in the git-bug store.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: discovered
 ---
 
 # Issue Create

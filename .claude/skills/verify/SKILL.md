@@ -2,6 +2,10 @@
 name: verify
 description: This skill should be used when a phase has been committed or files have been changed and a multi-dimensional review verdict is needed before proceeding.
 allowed-tools: [Agent, Bash, Skill, Read]
+metadata:
+  tier: core
+  pack: core
+  invocation: explicit
 ---
 
 # verify

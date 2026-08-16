@@ -1,6 +1,10 @@
 ---
 name: wiki-query
 description: This skill should be used when asked what the wiki says about a topic, to search or look something up in the wiki, or to answer a question from wiki knowledge.
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: explicit
 ---
 
 # Wiki Query

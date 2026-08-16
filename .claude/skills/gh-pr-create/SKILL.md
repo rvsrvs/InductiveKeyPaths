@@ -1,6 +1,10 @@
 ---
 name: gh-pr-create
 description: This skill should be used when asked to create a pull request, open a PR, or submit changes for review.
+metadata:
+  tier: pack
+  pack: vcs
+  invocation: discovered
 ---
 
 # gh-pr-create

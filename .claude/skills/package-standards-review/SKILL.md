@@ -2,6 +2,10 @@
 name: package-standards-review
 description: This skill should be used when a release tag is about to be created or a full-package style audit has been requested.
 allowed-tools: [Agent]
+metadata:
+  tier: pack
+  pack: swift
+  invocation: explicit
 ---
 
 # Package Standards Review

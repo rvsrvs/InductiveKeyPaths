@@ -3,6 +3,9 @@ name: learning-capture
 description: This skill should be used when a correction or non-obvious lesson surfaces during implementation or review that would otherwise be repeated in a later session.
 metadata:
   type: skill
+  tier: meta
+  pack: meta
+  invocation: explicit
 allowed-tools: [Bash]
 ---
 

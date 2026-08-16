@@ -1,6 +1,10 @@
 ---
 name: phase-ledger
 description: This skill should be used when the user asks which phases are complete, when starting a new plan session to orient from the ledger, or after committing a phase to record it as done.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: discovered
 ---
 
 # Phase Ledger

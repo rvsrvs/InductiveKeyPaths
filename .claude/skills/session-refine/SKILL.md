@@ -2,6 +2,10 @@
 name: session-refine
 description: This skill should be used when the user asks to improve or tune the harness, after a plan phase completes and recurring friction was felt, or when learnings.md has grown and has not been pruned in a while.
 allowed-tools: [Bash, Read, Agent, Skill, Workflow]
+metadata:
+  tier: meta
+  pack: meta
+  invocation: explicit
 ---
 
 # session-refine

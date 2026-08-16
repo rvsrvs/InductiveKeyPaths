@@ -4,6 +4,9 @@ description: This skill should be used when the user asks to add optic paths to 
 metadata:
   type: skill
   short-description: Type-safe optic paths for Swift structs and enums.
+  tier: project
+  pack: project
+  invocation: discovered
 ---
 
 # InductiveKeyPath

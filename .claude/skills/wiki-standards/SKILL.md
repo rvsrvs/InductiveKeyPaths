@@ -1,6 +1,10 @@
 ---
 name: wiki-standards
 description: This skill should be used when creating or reviewing a wiki page, or when checking a wiki page's naming, frontmatter, links, tags, page type, or namespace placement.
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: explicit
 ---
 
 # Wiki Standards

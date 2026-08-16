@@ -1,6 +1,10 @@
 ---
 name: parallel-agents
 description: This skill should be used when 2 or more research, review, or exploration tasks can run independently — questions whose answers do not depend on each other.
+metadata:
+  tier: core
+  pack: core
+  invocation: discovered
 ---
 
 # Parallel Agents

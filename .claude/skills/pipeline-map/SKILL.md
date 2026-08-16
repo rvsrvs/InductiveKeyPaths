@@ -1,6 +1,10 @@
 ---
 name: pipeline-map
 description: This skill should be used when the user asks what to do next in the development pipeline, which skill to use for a given stage, or how to route from one stage to the next in the develop→plan→implement→review→merge lifecycle.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: discovered
 ---
 
 # pipeline-map

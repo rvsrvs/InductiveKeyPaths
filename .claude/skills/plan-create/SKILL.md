@@ -1,6 +1,10 @@
 ---
 name: plan-create
 description: This skill should be used when the user asks to create or draft a new plan file, date-slug plan under plans/, or a PlanN.md for this project; ends with a mandatory /plan-review step before implementation.
+metadata:
+  tier: pack
+  pack: plan-lifecycle
+  invocation: explicit
 ---
 
 # Plan Create

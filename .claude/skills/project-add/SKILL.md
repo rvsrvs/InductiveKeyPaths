@@ -1,6 +1,10 @@
 ---
 name: project-add
 description: This skill should be used when the user asks to add a target, dependency, or playground to an existing Swift project — whether it is a Package-track (Package.swift) or App-track (Project.swift) project.
+metadata:
+  tier: pack
+  pack: swift
+  invocation: explicit
 ---
 
 # project-add

@@ -3,6 +3,10 @@ name: obsidian-markdown
 description: This skill should be used when the user is creating or editing Obsidian Flavored Markdown files.
 source: https://github.com/kepano/obsidian-skills/tree/main/skills/obsidian-markdown
 allowed-tools: Read, Write, Edit
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: discovered
 ---
 
 # obsidian-markdown

@@ -1,6 +1,10 @@
 ---
 name: scout
 description: This skill should be used when designing a skill whose orchestrator reads ≥ 3 large reference documents before dispatching subagents, or when asked to implement or explain the Scout pattern.
+metadata:
+  tier: core
+  pack: core
+  invocation: discovered
 ---
 
 # Scout

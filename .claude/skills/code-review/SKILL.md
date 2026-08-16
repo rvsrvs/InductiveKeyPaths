@@ -2,6 +2,10 @@
 name: code-review
 description: This skill should be used when Swift files have been written or modified, before marking a phase complete, or before creating a PR.
 allowed-tools: [Read, Bash, Skill, Agent]
+metadata:
+  tier: pack
+  pack: swift
+  invocation: discovered
 ---
 
 # Code Review

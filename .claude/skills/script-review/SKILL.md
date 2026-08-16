@@ -1,6 +1,10 @@
 ---
 name: script-review
 description: This skill should be used when bash scripts in .claude/skills/*/scripts/ or the shared .claude/scripts/ have been written or modified, or before marking a phase complete.
+metadata:
+  tier: core
+  pack: core
+  invocation: explicit
 ---
 
 # Script Review

@@ -1,6 +1,10 @@
 ---
 name: swift-project-rules
 description: This skill should be used when a custom Swift AST lint rule in the SwiftProjectRules package needs to be added or modified, or when the existing project-rule set is being audited for correctness or coverage.
+metadata:
+  tier: pack
+  pack: swift
+  invocation: both
 ---
 
 # Swift Project Rules

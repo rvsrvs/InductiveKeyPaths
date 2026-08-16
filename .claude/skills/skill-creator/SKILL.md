@@ -5,6 +5,10 @@ portable: true
 sources:
   - anthropics/skills (Apache-2.0)
   - obra/superpowers/writing-skills (SDO and failure-matching sections)
+metadata:
+  tier: meta
+  pack: meta
+  invocation: explicit
 ---
 
 # Skill Creator

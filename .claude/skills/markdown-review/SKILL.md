@@ -1,6 +1,10 @@
 ---
 name: markdown-review
 description: This skill should be used when markdown files (plans, skills, wiki pages, docs, CLAUDE.md) have been written or modified, before creating a PR, when an existing plan or spec needs a prose-quality audit for its decision prose (architectural notes, decision log, open questions) without a recent modification, or when a deeper documentation review than the git-commit lint gate is wanted.
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: explicit
 ---
 
 # Markdown Review

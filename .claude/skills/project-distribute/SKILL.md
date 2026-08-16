@@ -1,6 +1,10 @@
 ---
 name: project-distribute
 description: This skill should be used when the user asks to build an XCFramework, prepare a Swift package for binary distribution, compute a package checksum, or generate a Package.swift binary target snippet for hosting a library release.
+metadata:
+  tier: pack
+  pack: swift
+  invocation: explicit
 ---
 
 # project-distribute

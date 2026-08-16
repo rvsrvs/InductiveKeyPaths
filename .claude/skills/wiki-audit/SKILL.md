@@ -1,6 +1,10 @@
 ---
 name: wiki-audit
 description: This skill should be used when asked to audit the project wiki vault against wiki-standards.
+metadata:
+  tier: pack
+  pack: knowledge
+  invocation: explicit
 ---
 
 # Wiki Audit

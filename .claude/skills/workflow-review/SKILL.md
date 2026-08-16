@@ -2,6 +2,10 @@
 name: workflow-review
 description: This skill should be used when asked to review, audit, or check a `.claude/workflows/*.js` workflow script for correctness or best-practice conformance.
 allowed-tools: [Agent, Bash, Skill]
+metadata:
+  tier: meta
+  pack: meta
+  invocation: explicit
 ---
 
 # workflow-review
