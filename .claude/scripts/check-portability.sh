@@ -253,9 +253,24 @@ if [[ "$DECLARED_PORTABLE" == "yes" ]] && [[ "$SCOPE" == "project" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
+# Step 5b — Cross-pack references (F3's second defect)
+# Reported, never fatal, and never a reason to change SCOPE — see the rationale in
+# lib/check-portability-lib.sh.
+# ---------------------------------------------------------------------------
+if [[ -n "$(cross_pack_refs "$ARTIFACT_PATH" "$KIND")" ]]; then
+    FINDINGS="${FINDINGS:+$FINDINGS }CROSS_PACK_REF"
+fi
+
+# ---------------------------------------------------------------------------
 # Step 6 — Output
+#
+# RELOCATABLE is the axis F3 asks for: it is DERIVED (does this artifact resolve its
+# resources without the repo?), where domain scope is DECLARED. SCOPE is the old
+# spelling of the same verdict, still emitted because `portable-pack`'s deploy
+# machinery and 8 bats assertions read it; it goes away when they are repointed.
 # ---------------------------------------------------------------------------
 echo "SCOPE=$SCOPE"
+echo "RELOCATABLE=$([[ "$SCOPE" == "portable" ]] && echo yes || echo no)"
 echo "ARTIFACT=$ARTIFACT_PATH"
 echo "KIND=$KIND"
 echo "FINDINGS=${FINDINGS:-none}"

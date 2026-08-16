@@ -82,3 +82,46 @@ cmd_list_portable() {
     list_portable_scripts "$claude_dir/scripts" "$self"
     list_portable_workflows "$claude_dir/workflows" "$self"
 }
+
+# ---------------------------------------------------------------------------
+# CROSS_PACK_REF (F3, B6)
+#
+# The classifier's second defect: OWN_RESOURCE_TOPLEVEL_REF detects own-resource refs
+# only, and is blind to the cross-skill and cross-pack refs that are the actual
+# extraction blocker. This adds the missing finding.
+#
+# It is REPORTED, NOT FATAL, and it deliberately does not flip the derived scope.
+# Relocatability answers "does this resolve outside the repo?"; a cross-pack ref answers
+# "does this still resolve once the packs are separate repos?" — two different questions
+# on two different axes (F3's whole point). Making it flip the scope would also turn 8
+# artifacts red today, weeks before B7–B10 are due to fix them, and a gate that is red
+# for weeks is a gate that gets disabled.
+# ---------------------------------------------------------------------------
+
+# _pack_of <repo> <skill-name> — the `metadata.pack` axis B3 put on all 71 skills.
+_pack_of() {
+    local md="$1/.claude/skills/$2/SKILL.md"
+    [[ -f "$md" ]] || return 1
+    sed -n 's/^  pack:[[:space:]]*//p' "$md" | head -1
+}
+
+# cross_pack_refs <artifact-path> <kind> — print each cross-pack target skill name.
+# Empty output means none. A skill with no declared pack (or a target with none) is
+# skipped: an undeclared pack is B3's problem, and `harness doctor --invocation`
+# already reports it.
+cross_pack_refs() {
+    local artifact="$1" kind="$2" dir repo self selfpack target targetpack
+    [[ "$kind" == "skill" ]] || return 0
+    dir="$artifact"
+    self="$(basename "$dir")"
+    repo="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || return 0
+    selfpack="$(_pack_of "$repo" "$self")" || return 0
+    [[ -n "$selfpack" ]] || return 0
+    while IFS= read -r target; do
+        [[ "$target" == "$self" ]] && continue
+        targetpack="$(_pack_of "$repo" "$target")" || continue
+        [[ -n "$targetpack" && "$targetpack" != "$selfpack" ]] && printf '%s\n' "$target"
+    done < <(grep -rhoE '\.claude/skills/[a-z0-9-]+' "$dir" 2>/dev/null |
+        sed 's|.*/||' | sort -u)
+    return 0
+}
