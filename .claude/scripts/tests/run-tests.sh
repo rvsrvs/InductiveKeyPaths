@@ -29,8 +29,6 @@ exec bats "$@" \
     "$TESTS_DIR/tool-resolver.bats" \
     "$TESTS_DIR/ensure-bot-gh.bats" \
     "$TESTS_DIR/resync-worktree-after-squash.bats" \
-    "$TESTS_DIR/check-md-structure.bats" \
-    "$TESTS_DIR/wiki-audit-discover.bats" \
     "$TESTS_DIR/parse-test-log.bats" \
     "$TESTS_DIR/check-plan-structure.bats" \
     "$TESTS_DIR/plan-bug-verify.bats" \

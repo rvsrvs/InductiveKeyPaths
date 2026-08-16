@@ -83,8 +83,11 @@ wiki_archive_plan() {
         return 0
     fi
     (
+        # `lib/wiki-root.sh` belongs to the knowledge pack (B9), so it is reached by name rather
+        # than by path — the same cross-pack call this file always was, now that the callee lives
+        # somewhere else. `harness exec --path` fails loudly if knowledge is not installed.
         # shellcheck disable=SC1091
-        source "$SCRIPTS/lib/wiki-root.sh" || exit 1
+        source "$(harness exec --path lib/wiki-root.sh)" || exit 1
         wiki_copy_landed_plan "$label" || exit 1
         wiki_commit_archive "$label" || exit 1
     ) || {

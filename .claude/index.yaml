@@ -17,9 +17,6 @@ entries:
   - name: check-gitbug-cs-budget.sh
     kind: script
     whenToUse: you need to gate git-bug critical-section wait/hold p95 budgets (on-demand, PR checklist, or after CS changes) against CS JSONL or a short bench run.
-  - name: check-md-structure.sh
-    kind: script
-    whenToUse: 'you are reviewing markdown and must fail ##/### sections over 200 lines or files over 800'
   - name: check-plan-structure.sh
     kind: script
     whenToUse: you are about to fan out plan-review and need a cheap Judge/Release/checklist grep first
@@ -146,9 +143,6 @@ entries:
   - name: validate-workflow-meta.sh
     kind: script
     whenToUse: you want to structurally validate that every shipped .claude/workflows/*.js file carries a well-formed export const meta block (name, description, phases) before committing or running workflow-review; run after editing any workflow's meta.
-  - name: wiki-archive-bug.sh
-    kind: script
-    whenToUse: archive a closed kind:bug entry to the wiki Reference/Bugs/ namespace
   - name: issue-compliance-check
     kind: workflow
     whenToUse: Called per-bug by the issue-triage skill compliance sweep. Pass args.bugId (full or 7-char prefix).
@@ -182,9 +176,6 @@ entries:
   - name: stop-review-sweep
     kind: workflow
     whenToUse: When open kind:bug entries whose titles contain "STOP" and "(completeness)" have accumulated and need triage. Pass args.bugIds (array of id strings) to target specific bugs, or omit to sweep all matching open bugs.
-  - name: wiki-audit
-    kind: workflow
-    whenToUse: 'Audit the whole wiki vault against wiki-standards — fan one verifier out per page in parallel, then synthesize a structural assessment. Report-only: never writes or deletes a page.'
   - name: workflow-create
     kind: workflow
     whenToUse: When asked to create or scaffold a new workflow script and the intent is non-trivial. Invoke via /meta:workflow-create; do not call directly.
