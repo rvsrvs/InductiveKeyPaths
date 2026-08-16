@@ -70,7 +70,7 @@ Run `/coding-standards` for rules and the exception process.
 ## Tuist package wiring (App-track) — VERIFIED Tuist 4.203 / Swift 6.4 / Xcode 27
 
 > **HARD.** Three dependency kinds, one correct wiring each — reproduced on the live rig
-> (`.claude/skills/project-create/scripts/integration-test.sh` is the regression guard).
+> (the `swift:project-create` skill's `scripts/integration-test.sh` is the regression guard).
 
 | Kind | Declare in | Target reference | `tuist install`? |
 |---|---|---|---|

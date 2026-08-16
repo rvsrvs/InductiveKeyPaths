@@ -259,7 +259,6 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `inductive-keypath` | Add optic paths to a Swift struct/enum using this library |
 | `swift-testing-pro` | Write, review, or migrate Swift Testing code |
 | `swift-ownership-expert` | Write/review `~Escapable`, `~Copyable`, `@lifetime`, `Span`, borrowing/consuming; linear/affine/region APIs |
-| `xcode-build-expert` | Invoke Xcode builds, choose MCP vs xcodebuild, select schemes/destinations, archive for distribution, interpret build diagnostics, or navigate Apple platform SDK constraints |
 | `swift-syntax-expert` | Traverse a SwiftSyntax AST, implement SyntaxVisitor/SyntaxRewriter, construct syntax nodes, or preserve/modify trivia in source transformations |
 | `swift-macro-expert` | Declare a Swift macro role, implement an expansion entry point, emit diagnostics from a macro body, or set up a `@CompilerPlugin` module layout |
 | `swift-compiler-expert` | Work with Swift generics, existential/opaque types, ABI stability, symbol mangling, stdlib protocols, or diagnose generic constraint failures and missing conformances |
@@ -296,6 +295,5 @@ Used by `code-review` and other fan-out skills. Full dispatch rules live in the 
 ## Code review
 
 All code-review knowledge — the 10 review dimensions, scope tags, dispatch strategy, and the
-violation-report format — lives in the `code-review` skill. See
-`.claude/skills/code-review/SKILL.md` and its `references/dimensions.md`. Do not duplicate the
-dimension index here.
+violation-report format — lives in the `swift:code-review` skill. See its `SKILL.md` and `references/dimensions.md`.
+Do not duplicate the dimension index here.
