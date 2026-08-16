@@ -7,15 +7,18 @@ import WorkflowSpec
 // Rec H excludes). A3 adds `--host claude|grok`, printing a dialect from the same validated tree.
 
 let usage = """
-usage: workflow-emit --validate <spec.workflow.yaml> [--schema <workflow.json>]
+usage: workflow-emit --host claude|grok <spec.workflow.yaml> [--schema <workflow.json>]
+       workflow-emit --validate <spec.workflow.yaml> [--schema <workflow.json>]
        workflow-emit --selftest [--schema <workflow.json>]
 
+  --host <name>       validate one *.workflow.yaml and print the named host's dialect on stdout:
+                      `claude` prints JavaScript, `grok` prints Rhai. Exit 1 with diagnostics on
+                      stderr when the spec does not validate or the printer refuses a shape.
   --validate <spec>   parse, schema-check, grammar-check and resolve one *.workflow.yaml.
                       Exit 0 when it is clean; 1 with diagnostics on stderr when it is not.
   --schema <path>     the JSON Schema to validate against. Defaults to $HARNESS_WORKFLOW_SCHEMA,
                       else schemas/workflow.json found by walking up from this binary.
   --selftest          run the built-in accept/reject corpus for the closed grammar.
-  --host <name>       not yet implemented — the printers land in step A3.
 """
 
 /// Locate `schemas/workflow.json`. The wrappers pass `--schema` explicitly; the search exists so
@@ -52,6 +55,7 @@ var arguments = Array(CommandLine.arguments.dropFirst())
 var mode: String?
 var specPath: String?
 var schemaPath: String?
+var hostName: String?
 
 while !arguments.isEmpty {
     let argument = arguments.removeFirst()
@@ -72,8 +76,15 @@ while !arguments.isEmpty {
             }
             schemaPath = arguments.removeFirst()
         case "--host":
-            FileHandle.standardError.write(Data("workflow-emit: --host is not implemented yet (step A3)\n".utf8))
-            exit(2)
+            mode = "host"
+            guard arguments.count >= 2 else {
+                FileHandle.standardError.write(
+                    Data("workflow-emit: --host needs a host and a spec path\n\(usage)\n".utf8)
+                )
+                exit(2)
+            }
+            hostName = arguments.removeFirst()
+            specPath = arguments.removeFirst()
         case "-h", "--help":
             print(usage)
             exit(0)
@@ -101,6 +112,21 @@ switch mode {
         do {
             let result = try Validator.validate(contentsOf: URL(fileURLWithPath: specPath), schema: schemaURL)
             print("ok: \(specPath) — \(result.spec.meta.name), \(result.spec.steps.count) step(s)")
+        } catch {
+            report(error)
+        }
+    case "host":
+        guard let specPath, let hostName else { exit(2) }
+        guard let host = WorkflowHost(rawValue: hostName) else {
+            let names = WorkflowHost.allCases.map(\.rawValue).joined(separator: "|")
+            FileHandle.standardError.write(Data("workflow-emit: unknown host '\(hostName)' — expected \(names)\n".utf8))
+            exit(2)
+        }
+        do {
+            let text = try Emitter.emit(
+                contentsOf: URL(fileURLWithPath: specPath), host: host, schema: schemaURL
+            )
+            FileHandle.standardOutput.write(Data(text.utf8))
         } catch {
             report(error)
         }

@@ -36,6 +36,18 @@ cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // ""')"
 # shellcheck disable=SC2016  # backticks here are literal regex chars — the single
 # quotes are intentional; no shell expansion is wanted.
 raw_re='(^|[;&|(`]|[[:space:]])(xcodebuild|swift[[:space:]]+(build|test))([[:space:]]|[;&|)`]|$)'
+
+# One exemption: the WorkflowSpec package (.claude/WorkflowSpec — the workflow spec front end and
+# the two emitters, HarnessRefactoring Rec J). It is a separate SwiftPM package that is not in any
+# Xcode project, so BuildProject / RunAllTests cannot reach it and there is no canonical path to
+# redirect to. The exemption is keyed on an explicit --package-path naming that package, so it
+# cannot be used to build the main package by accident.
+exempt_re='--package-path[[:space:]=]+[^[:space:]]*WorkflowSpec'
+# `--` before the pattern: it starts with two dashes, which grep would otherwise read as options.
+if printf '%s' "$cmd" | grep -Eq -- "$exempt_re"; then
+    exit 0
+fi
+
 if printf '%s' "$cmd" | grep -Eq "$raw_re"; then
     reason='Raw command-line builds/tests are blocked in this project. Use the Xcode MCP tools instead: BuildProject to build, RunAllTests to run tests (see CLAUDE.md → Tools). Snapshot re-recording also runs through RunAllTests (MACRO_TESTING_RECORD controls the mode) — see 10-Recording.md §10.5.'
     jq -cn --arg r "$reason" \

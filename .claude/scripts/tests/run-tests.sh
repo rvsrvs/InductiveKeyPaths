@@ -64,6 +64,7 @@ exec bats "$@" \
     "$TESTS_DIR/plan-review-complete.bats" \
     "$TESTS_DIR/js-syntax-gate.bats" \
     "$TESTS_DIR/spec-gate.bats" \
+    "$TESTS_DIR/emitters.bats" \
     "$TESTS_DIR/check-scripting-language-policy.bats" \
     "$TESTS_DIR/block-scripting-language-policy.bats" \
     "$TESTS_DIR/assert-bot-identity.bats" \

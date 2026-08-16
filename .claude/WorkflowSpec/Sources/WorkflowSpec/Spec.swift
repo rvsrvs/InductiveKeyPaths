@@ -33,10 +33,11 @@ public struct WorkflowSpec: Sendable, Decodable, Equatable {
         public let name: String
         public let type: String
         public let required: Bool?
-        /// `default` is schema-typed as "anything", so it is not carried into the typed tree; a
-        /// printer that needs it reads the untyped value. Declared here only to keep the
-        /// `Decodable` synthesis honest about the key existing.
-        enum CodingKeys: String, CodingKey { case name, type, required }
+        /// `default` is schema-typed as "anything", so it is carried as a `JSONValue` rather than
+        /// a typed field — A3's printers emit it as a host literal and never inspect it.
+        public let `default`: JSONValue?
+
+        enum CodingKeys: String, CodingKey { case name, type, required, `default` }
     }
 
     public struct Phase: Sendable, Decodable, Equatable {
@@ -78,13 +79,14 @@ public struct WorkflowSpec: Sendable, Decodable, Equatable {
         public let emits: String?
         public let onNull: OnNull?
         public let branch: [Branch]?
+        /// An opaque JSON object handed to the host verbatim. No expression may reference it; the
+        /// printers re-print it as a host literal and never read a key out of it.
+        public let schema: JSONValue?
 
         enum CodingKeys: String, CodingKey {
             case id, kind, phase, label, run, prompt, message, workflow, with, over
-            case `as`, steps, capability, emits, branch
+            case `as`, steps, capability, emits, branch, schema
             case onNull = "on_null"
-            // `schema` is an opaque JSON object handed to the host verbatim; it is not part of the
-            // typed tree and no expression may reference it.
         }
 
         /// Templates evaluated *before* the step runs — so they may not reference the step itself.

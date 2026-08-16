@@ -26,10 +26,24 @@ steps:
   - id: evaluate
     phase: Check
     kind: script
-    run: "scripts/issue-compliance-eval.sh ${args.bugId}"
+    # The emitter prints a `run:` verbatim into the generated shell command, so shell quoting is
+    # the author's — hence the escaped double quotes around the interpolation.
+    run: "scripts/issue-compliance-eval.sh \"${args.bugId}\""
     capability: read
     emits: json
     # The script's contract: state ∈ already-flagged | already-ok | compliant | non-compliant | error.
+    # Opaque to the grammar — the printers hand it to the host verbatim and never read a key of it.
+    schema:
+      type: object
+      required: [bugId, state, hasOwner, hasResolution, hasHorizon, missing, reason]
+      properties:
+        bugId: { type: string }
+        state: { type: string }
+        hasOwner: { type: boolean }
+        hasResolution: { type: boolean }
+        hasHorizon: { type: boolean }
+        missing: { type: string }
+        reason: { type: string }
     on_null:
       return:
         bugId: "${args.bugId}"
@@ -64,6 +78,11 @@ steps:
 
       If it exits with code 0, return ok=true. If it fails, return ok=false. Do not retry.
     emits: json
+    schema:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
 
 return:
   bugId: "${args.bugId}"

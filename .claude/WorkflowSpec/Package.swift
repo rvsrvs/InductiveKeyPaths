@@ -28,5 +28,13 @@ let package = Package(
             name: "workflow-emit",
             dependencies: ["WorkflowSpec"]
         ),
+        // The golden files are data, not sources: `exclude` keeps SwiftPM from warning about
+        // them while leaving them where the emitters' "done when" diff expects to find them.
+        .testTarget(
+            name: "WorkflowSpecTests",
+            dependencies: ["WorkflowSpec"],
+            path: "Tests",
+            exclude: ["golden"]
+        ),
     ]
 )
