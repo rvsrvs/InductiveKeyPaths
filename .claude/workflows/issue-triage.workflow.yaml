@@ -1,0 +1,272 @@
+# issue-triage.workflow.yaml
+#
+# The authored source of truth for both dialects (HarnessRefactoring B10 — the plan-lifecycle
+# pack's A4 ports).
+#
+# The corpus's worst offender, and the clearest case for A5. 520 lines of JavaScript, of which
+# two things were judgement — *group these bugs by component* and *rate this bug P0–P3* — and
+# everything else was mechanism, most of it performed by a model.
+#
+# THREE A5 EVICTIONS.
+#
+#   1. `issue-triage-enumerate.sh` — an agent told to "return the complete stdout as a string,
+#      preserving tabs and newlines" (once per mode), `parseBugTsv`, a second agent told to read
+#      the JSONL triage cache and return an id→priority map, `hasPriorityLabel`,
+#      `extractPriority`, the prefix-indexed `allBugMap` that let callers pass short ids, and
+#      both filters over them.
+#   2. `issue-triage-write.sh` — ONE AGENT PER BUG whose whole prompt was "run these two shell
+#      commands and report ok if both exit 0", plus the `.trim().toLowerCase().startsWith('ok')`
+#      that read its answer, plus the `git rev-parse --show-toplevel` agent that existed only to
+#      build the two paths. `harness exec` finds them; `$?` reads them.
+#   3. `issue-triage-report.sh` — `buildGroupTable` with its priority-rank sort and its
+#      pipe-escaping regex, the `reduce` for each group's top priority, the sort of groups by it,
+#      the totals fold, the summary line, and an agent whose entire prompt was "return today's
+#      date in YYYY-MM-DD format".
+#
+# ONE SIMPLIFICATION, deliberate and worth stating. The old file was two workflows in one: mode 1
+# grouped bugs and fanned classification out per group; mode 2 skipped grouping and classified
+# everything as one "Targeted" component. They shared no code — including two copies of the
+# enumerate agent, the classify prompt and the label-writing loop, which is how they drifted (only
+# mode 1 ever wrote the triage cache). Here there is one path: the mode is a field the enumerate
+# script sets, grouping always runs, and only the report branches on it. A targeted re-triage of
+# three bugs now costs one extra agent call — the grouper, which returns one group — and buys a
+# single code path for the other five steps.
+#
+# Compliance sweeping is not here and never was: the issue-triage skill runs it after this
+# workflow returns.
+
+meta:
+  name: issue-triage
+  description: "Two-mode bug triage workflow. Mode 1 (default): classify untagged bugs (args.all=true re-evaluates all open bugs), write priority labels, synthesize a report. Compliance sweep is handled separately by the issue-triage skill after this workflow completes. Mode 2 (args.bugIds): targeted re-triage — filter to requested IDs, classify, overwrite labels, return old→new report."
+  whenToUse: "Mode 1: classify and label open kind:bug entries — e.g. before a bug-fix sweep, after a plan lands, or when the user asks what bugs are open. Pre-labeled bugs are skipped by default (near-instant second runs); pass args.all=true to re-evaluate all open bugs. Mode 2: pass args.bugIds (string[]) to re-triage specific bugs. Example: { bugIds: [\"abc1234\", \"def5678\"] }."
+  pack: plan-lifecycle
+
+args:
+  - name: bugIds
+    type: array
+    default: []
+  - name: all
+    type: boolean
+    default: false
+  - name: date
+    type: string
+    default: ""
+
+phases:
+  - title: Enumerate
+    detail: read the open kind:bug set, join it to the triage cache, and select what needs classifying
+  - title: Classify
+    detail: group by component, then one classifying agent per group
+  - title: Write Labels
+    detail: write each classified bug's priority label and cache entry
+  - title: Report
+    detail: assemble the Markdown report and the totals
+
+steps:
+  - id: enumerate
+    phase: Enumerate
+    kind: script
+    capability: read
+    run: "issue-triage-enumerate.sh ${args.all ? '--all' : ''} --ids-stdin"
+    stdin: "${args.bugIds}"
+    emits: json
+    schema:
+      type: object
+      required: [mode, bugs, totalCount, selectedCount, alreadyLabeled, notFound, notFoundCount]
+      properties:
+        mode: { type: integer }
+        bugs:
+          type: array
+          items:
+            type: object
+            required: [id, shortId, labels, priority, title]
+            properties:
+              id: { type: string }
+              shortId: { type: string }
+              status: { type: string }
+              labels: { type: string }
+              priority: { type: string }
+              title: { type: string }
+        totalCount: { type: integer }
+        selectedCount: { type: integer }
+        alreadyLabeled: { type: integer }
+        notFound: { type: array, items: { type: string } }
+        notFoundCount: { type: integer }
+    on_null:
+      return:
+        report: "## Bug Triage\n\nThe bug store could not be read."
+        totalCount: "${0}"
+    branch:
+      - when: "enumerate.totalCount == 0"
+        return:
+          report: "## Bug Triage\n\nNo open `kind:bug` entries found."
+          totalCount: "${0}"
+      - when: "enumerate.selectedCount == 0"
+        return:
+          report: "## Bug Triage\n\nAll ${enumerate.totalCount} open bug(s) already carry a priority label. Nothing to classify — no model was called."
+          totalCount: "${enumerate.totalCount}"
+          newlyLabeled: "${0}"
+
+  - id: announce_notfound
+    phase: Enumerate
+    kind: log
+    message: "${enumerate.notFoundCount} requested id(s) were not found in the open bug store: ${enumerate.notFound}"
+
+  - id: announce
+    phase: Enumerate
+    kind: log
+    message: "Mode ${enumerate.mode}: ${enumerate.selectedCount} bug(s) to classify of ${enumerate.totalCount} open (${enumerate.alreadyLabeled} already labeled)."
+
+  - id: grouper
+    phase: Classify
+    kind: agent
+    capability: read
+    label: group
+    prompt: |-
+      Group these ${enumerate.selectedCount} bugs by component into AT MOST 10 groups. Use label
+      prefixes and title keywords as heuristics. Assign each bug to exactly one group. Merge
+      small or closely related components so the total does not exceed 10. Use "Uncategorized" as
+      the catch-all for anything that does not fit elsewhere.
+
+      Bugs (JSON):
+      ${enumerate.bugs}
+
+      Return groups with a "component" name and a "bugIds" array (ids only, exactly as given).
+      Total groups must be at most 10.
+    emits: json
+    schema:
+      type: object
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            required: [component, bugIds]
+            properties:
+              component: { type: string }
+              bugIds: { type: array, items: { type: string } }
+    # Grouping is the one step with no fallback: classifying an ungrouped pile in a single call
+    # is what the old mode 2 did, and it is exactly the shape this port removed.
+    on_null:
+      return:
+        report: "## Bug Triage\n\nGrouping failed — the grouping agent returned nothing; no bug was classified or labeled."
+        totalCount: "${enumerate.totalCount}"
+
+  - id: classify
+    phase: Classify
+    kind: parallel
+    over: grouper.groups
+    as: group
+    steps:
+      - id: classify_group
+        phase: Classify
+        kind: agent
+        capability: read
+        label: "classify:${group.component}"
+        prompt: |-
+          Classify these bugs for component "${group.component}" using P0–P3 severity.
+
+          P0-P3 Severity:
+          - P0: Blocking with no workaround; data-loss risk; CI/land path broken
+          - P1: Performance regression with measured numbers; hard workflow stall
+          - P2: Design-question bug; deferred with known resolution path; soft workflow degradation
+          - P3: Out-of-scope; accepted residual; cosmetic or doc-only
+
+          The bugs in your group, by id:
+          ${group.bugIds}
+
+          The full record of every selected bug (JSON — use the entries whose id is in your
+          group, and ignore the rest):
+          ${enumerate.bugs}
+
+          Return the component name and each bug with id (exactly as given), title, priority
+          (P0/P1/P2/P3), and a brief one-line notes field.
+        emits: json
+        schema:
+          type: object
+          required: [component, classified]
+          properties:
+            component: { type: string }
+            classified:
+              type: array
+              items:
+                type: object
+                required: [id, title, priority, notes]
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+                  priority:
+                    type: string
+                    enum: [P0, P1, P2, P3]
+                  notes: { type: string }
+    branch:
+      - when: "classify.count == 0"
+        return:
+          report: "## Bug Triage\n\nClassification returned nothing for all ${grouper.groups} group(s); no bug was labeled."
+          totalCount: "${enumerate.totalCount}"
+
+  - id: write
+    phase: Write Labels
+    kind: script
+    capability: write
+    run: "issue-triage-write.sh"
+    stdin: "${classify.results}"
+    emits: json
+    schema:
+      type: object
+      required: [writeCount, writeErrors, errors]
+      properties:
+        writeCount: { type: integer }
+        writeErrors: { type: integer }
+        errors: { type: array, items: { type: object } }
+    # `on_null: value:` is not an option here: it binds a STRING on both hosts, so every
+    # `write.writeCount` after it would read undefined — the silent-wrong-field failure this
+    # whole format exists to stop. A write step that produced nothing at all is reported as
+    # exactly that.
+    on_null:
+      return:
+        report: "## Bug Triage\n\nEvery bug was classified, but the label writer produced no result — no priority label was written. Re-run to write them."
+        totalCount: "${enumerate.totalCount}"
+        newlyLabeled: "${0}"
+
+  - id: announce_writes
+    phase: Write Labels
+    kind: log
+    message: "Write Labels: ${write.writeCount} label(s) written, ${write.writeErrors} error(s) skipped."
+
+  - id: report
+    phase: Report
+    kind: script
+    capability: read
+    run: "issue-triage-report.sh --mode ${enumerate.mode} --total ${enumerate.totalCount} --newly ${enumerate.selectedCount} --write-count ${write.writeCount} --write-errors ${write.writeErrors} ${args.date != '' ? '--date ' + args.date : ''}"
+    stdin: |-
+      { "classified": ${classify.results}, "bugs": ${enumerate.bugs}, "notFound": ${enumerate.notFound} }
+    emits: json
+    schema:
+      type: object
+      required: [report, P0, P1, P2, P3, classifiedCount]
+      properties:
+        report: { type: string }
+        P0: { type: integer }
+        P1: { type: integer }
+        P2: { type: integer }
+        P3: { type: integer }
+        classifiedCount: { type: integer }
+    on_null:
+      return:
+        report: "## Bug Triage\n\nThe report could not be assembled, but ${write.writeCount} label(s) were written."
+        totalCount: "${enumerate.totalCount}"
+        newlyLabeled: "${write.writeCount}"
+
+return:
+  report: "${report.report}"
+  mode: "${enumerate.mode}"
+  totalCount: "${enumerate.totalCount}"
+  newlyLabeled: "${write.writeCount}"
+  writeErrors: "${write.writeErrors}"
+  notFound: "${enumerate.notFound}"
+  P0: "${report.P0}"
+  P1: "${report.P1}"
+  P2: "${report.P2}"
+  P3: "${report.P3}"

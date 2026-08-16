@@ -1,170 +1,220 @@
-// Mirror of .claude/workflows/issue-triage.js — Grok Rhai port.
-// Filter/classify/write run in agents (no TSV parse or for-in over agent arrays).
-// pipeline() → one classify agent per mode. Contract: .grok/workflows/README.md
+// GENERATED FROM issue-triage.workflow.yaml — DO NOT EDIT
+// emitter: grok.sh 0.3.0   pack: plan-lifecycle   spec sha: da9703c
+// degraded: parallel → sequential (Rhai has no parallel primitive)
 let meta = #{
     name: "issue-triage",
-    description: "Two-mode bug triage workflow. Mode 1 (default): classify untagged bugs (args.all=true re-evaluates all open bugs), write priority labels, synthesize a report. Compliance sweep is handled separately by the issue-triage skill after this workflow completes. Mode 2 (args.bugIds): targeted re-triage — filter to requested IDs, classify via LLM, overwrite labels, return old→new report.",
+    description: "Two-mode bug triage workflow. Mode 1 (default): classify untagged bugs (args.all=true re-evaluates all open bugs), write priority labels, synthesize a report. Compliance sweep is handled separately by the issue-triage skill after this workflow completes. Mode 2 (args.bugIds): targeted re-triage — filter to requested IDs, classify, overwrite labels, return old→new report.",
+    whenToUse: "Mode 1: classify and label open kind:bug entries — e.g. before a bug-fix sweep, after a plan lands, or when the user asks what bugs are open. Pre-labeled bugs are skipped by default (near-instant second runs); pass args.all=true to re-evaluate all open bugs. Mode 2: pass args.bugIds (string[]) to re-triage specific bugs. Example: { bugIds: [\"abc1234\", \"def5678\"] }.",
     phases: [
-        #{ title: "Mode 1 — Enumerate", detail: "run plan-bug-enumerate.sh --kind bug to list all open bugs" },
-        #{ title: "Mode 1 — Filter", detail: "read JSONL cache; pure-JS skip for pre-labeled bugs (default) or re-evaluate all when args.all=true; return immediately if nothing to classify" },
-        #{ title: "Mode 1 — Classify", detail: "pipeline: classify each untagged group then immediately format its table (no barrier)" },
-        #{ title: "Mode 1 — Write Labels", detail: "call plan-bug-set-priority.sh + triage-cache-write.sh for each classified bug; log and skip individual errors" },
-        #{ title: "Mode 1 — Synthesize", detail: "JS-only assembly: sort groups by priority, concatenate tables, add totals" },
-        #{ title: "Mode 2 — Enumerate + Filter to requested IDs", detail: "enumerate all open bugs, filter to args.bugIds; warn on IDs not found in the store" },
-        #{ title: "Mode 2 — Classify", detail: "pass the filtered bug set (no grouping) through LLM classify using P0P3_SIGNALS + CLASSIFIED_SCHEMA" },
-        #{ title: "Mode 2 — Write Labels", detail: "call plan-bug-set-priority.sh per bug; individual errors logged and skipped" },
-        #{ title: "Mode 2 — Report", detail: "return structured report of each re-classified bug with old priority → new priority" },
+        #{ title: "Enumerate", detail: "read the open kind:bug set, join it to the triage cache, and select what needs classifying" },
+        #{ title: "Classify", detail: "group by component, then one classifying agent per group" },
+        #{ title: "Write Labels", detail: "write each classified bug's priority label and cache entry" },
+        #{ title: "Report", detail: "assemble the Markdown report and the totals" },
     ],
 };
 
+let bugIds = if args == () || args.bugIds == () { [] } else { args.bugIds };
+
+let all = if args == () || args.all == () { false } else { args.all };
+
+let date = if args == () || args.date == () { "" } else { args.date };
+
+let enumerate_schema = #{
+    "properties": #{
+        "alreadyLabeled": #{ "type": "integer" },
+        "bugs": #{
+            "items": #{
+                "properties": #{
+                    "id": #{ "type": "string" },
+                    "labels": #{ "type": "string" },
+                    "priority": #{ "type": "string" },
+                    "shortId": #{ "type": "string" },
+                    "status": #{ "type": "string" },
+                    "title": #{ "type": "string" },
+                },
+                "required": ["id", "shortId", "labels", "priority", "title"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+        "mode": #{ "type": "integer" },
+        "notFound": #{ "items": #{ "type": "string" }, "type": "array" },
+        "notFoundCount": #{ "type": "integer" },
+        "selectedCount": #{ "type": "integer" },
+        "totalCount": #{ "type": "integer" },
+    },
+    "required": ["mode", "bugs", "totalCount", "selectedCount", "alreadyLabeled", "notFound", "notFoundCount"],
+    "type": "object",
+};
+
+let grouper_schema = #{
+    "properties": #{
+        "groups": #{
+            "items": #{
+                "properties": #{
+                    "bugIds": #{ "items": #{ "type": "string" }, "type": "array" },
+                    "component": #{ "type": "string" },
+                },
+                "required": ["component", "bugIds"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+    },
+    "required": ["groups"],
+    "type": "object",
+};
+
+let classify_group_schema = #{
+    "properties": #{
+        "classified": #{
+            "items": #{
+                "properties": #{
+                    "id": #{ "type": "string" },
+                    "notes": #{ "type": "string" },
+                    "priority": #{ "enum": ["P0", "P1", "P2", "P3"], "type": "string" },
+                    "title": #{ "type": "string" },
+                },
+                "required": ["id", "title", "priority", "notes"],
+                "type": "object",
+            },
+            "type": "array",
+        },
+        "component": #{ "type": "string" },
+    },
+    "required": ["component", "classified"],
+    "type": "object",
+};
+
+let write_schema = #{
+    "properties": #{
+        "errors": #{ "items": #{ "type": "object" }, "type": "array" },
+        "writeCount": #{ "type": "integer" },
+        "writeErrors": #{ "type": "integer" },
+    },
+    "required": ["writeCount", "writeErrors", "errors"],
+    "type": "object",
+};
+
 let report_schema = #{
-    "type": "object",
-    "required": ["report", "totalCount", "newlyLabeled"],
     "properties": #{
+        "P0": #{ "type": "integer" },
+        "P1": #{ "type": "integer" },
+        "P2": #{ "type": "integer" },
+        "P3": #{ "type": "integer" },
+        "classifiedCount": #{ "type": "integer" },
         "report": #{ "type": "string" },
-        "totalCount": #{ "type": "number" },
-        "newlyLabeled": #{ "type": "number" },
-        "writeCount": #{ "type": "number" },
-        "writeErrors": #{ "type": "number" },
-        "totalsP0": #{ "type": "number" },
-        "totalsP1": #{ "type": "number" },
-        "totalsP2": #{ "type": "number" },
-        "totalsP3": #{ "type": "number" },
     },
+    "required": ["report", "P0", "P1", "P2", "P3", "classifiedCount"],
+    "type": "object",
 };
 
-let mode2_schema = #{
-    "type": "object",
-    "required": ["report", "writeCount"],
-    "properties": #{
-        "report": #{ "type": "string" },
-        "writeCount": #{ "type": "number" },
-        "writeErrors": #{ "type": "number" },
-        "notFound": #{ "type": "array", "items": #{ "type": "string" } },
-    },
-};
+phase("Enumerate");
 
-let bug_ids = if args == () { () } else { args.bugIds };
-let is_mode2 = bug_ids != () && type_of(bug_ids) == "array" && bug_ids.len() > 0;
-let is_all = !is_mode2 && args != () && args.all == true;
-let date_s = if args != () && args.date != () { args.date } else { "" };
-
-let signals = "";
-signals += "P0-P3 Severity:\n";
-signals += "- P0: Blocking with no workaround; data-loss risk; CI/land path broken\n";
-signals += "- P1: Performance regression with measured numbers; hard workflow stall\n";
-signals += "- P2: Design-question bug; deferred with known resolution path; soft workflow degradation\n";
-signals += "- P3: Out-of-scope; accepted residual; cosmetic or doc-only\n";
-
-if is_mode2 {
-    phase("Mode 2 — Enumerate + Filter to requested IDs");
-    let ids_text = "";
-    let k = 0;
-    while k < bug_ids.len() {
-        ids_text += bug_ids[k] + "\n";
-        k += 1;
-    }
-    log("Mode 2: targeted re-triage");
-
-    phase("Mode 2 — Classify");
-    phase("Mode 2 — Write Labels");
-    phase("Mode 2 — Report");
-
-    let m2 = "";
-    m2 += "Targeted re-triage (Mode 2) for these bug IDs (full or 7-char prefix):\n";
-    m2 += ids_text + "\n";
-    m2 += "Use brew bash 5. Do not invent IDs.\n\n";
-    m2 += "1. Enumerate: /opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh\" --kind bug\n";
-    m2 += "   Lines are id<TAB>status<TAB>labels<TAB>title.\n";
-    m2 += "2. Match requested IDs (full or first 7 chars). List not-found IDs.\n";
-    m2 += "3. Classify each matched bug independently.\n" + signals + "\n";
-    m2 += "4. For each classified bug write the label then the cache:\n";
-    m2 += "   /opt/homebrew/bin/bash \"$ROOT/.claude/scripts/plan-bug-set-priority.sh\" <id> <P0|P1|P2|P3>\n";
-    m2 += "   /opt/homebrew/bin/bash \"$ROOT/.claude/scripts/triage-cache-write.sh\" <id> <P>\n";
-    m2 += "   Skip individual write errors; count them.\n";
-    m2 += "5. Return report as a markdown table:\n";
-    m2 += "   ## Bug Re-Triage (Mode 2)\n";
-    m2 += "   | ID | Title | Old Priority | New Priority | Notes |\n";
-    m2 += "   plus writeCount, writeErrors, notFound[].";
-
-    let r2 = agent(m2, #{
-        label: "mode2",
-        capability_mode: "execute",
-        output_schema: mode2_schema,
-    });
-    if r2 == () || !r2.success || r2.output == () {
-        complete(#{
-            mode: 2,
-            report: "## Bug Re-Triage (Mode 2)\n\nClassification failed — no results returned.",
-            requestedIds: bug_ids,
-            reclassified: [],
-            writeCount: 0,
-            writeErrors: 0,
-        });
-    }
+let select_1 = if all { "--all" } else { "" };
+let enumerate = agent("Run exactly this command, feeding it the here-document that follows on standard input:\n\n/opt/homebrew/bin/bash -c 'harness exec issue-triage-enumerate.sh " + select_1 + " --ids-stdin' <<'HARNESS_STDIN'\n" + json_encode(bugIds) + "\nHARNESS_STDIN\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "enumerate",
+    phase: "Enumerate",
+    capability_mode: "read",
+    output_schema: enumerate_schema,
+});
+if enumerate == () || !enumerate.success || enumerate.output == () {
+    complete(#{ report: "## Bug Triage\n\nThe bug store could not be read.", totalCount: 0 });
+}
+if enumerate.output.totalCount == 0 {
+    complete(#{ report: "## Bug Triage\n\nNo open `kind:bug` entries found.", totalCount: 0 });
+}
+if enumerate.output.selectedCount == 0 {
     complete(#{
-        mode: 2,
-        report: r2.output.report,
-        requestedIds: bug_ids,
-        notFound: r2.output.notFound,
-        writeCount: r2.output.writeCount,
-        writeErrors: r2.output.writeErrors,
+        newlyLabeled: 0,
+        report: "## Bug Triage\n\nAll " + enumerate.output.totalCount + " open bug(s) already carry a priority label. Nothing to classify — no model was called.",
+        totalCount: enumerate.output.totalCount,
     });
 }
 
-phase("Mode 1 — Enumerate");
-phase("Mode 1 — Filter");
-phase("Mode 1 — Classify");
-phase("Mode 1 — Write Labels");
-phase("Mode 1 — Synthesize");
+log(enumerate.output.notFoundCount + " requested id(s) were not found in the open bug store: " + to_debug(enumerate.output.notFound));
 
-let scope = if is_all { "re-evaluate ALL open bugs including those with priority:P* labels" } else { "only bugs that lack a priority:P0-P3 label AND are not already in .claude/triage-cache.jsonl" };
-let m1 = "";
-m1 += "Mode 1 bug triage. Use brew bash 5 and tools. Do not invent IDs.\n\n";
-m1 += "1. Enumerate: /opt/homebrew/bin/bash \"$(git rev-parse --show-toplevel)/.claude/scripts/plan-bug-enumerate.sh\" --kind bug\n";
-m1 += "   Lines: id<TAB>status<TAB>labels<TAB>title. totalCount = number of lines.\n";
-m1 += "2. Filter: " + scope + ".\n";
-m1 += "   A priority:P* label is exactly priority:P0, P1, P2, or P3 (not priority:high/med/low).\n";
-m1 += "   If the cache file exists, skip ids already present.\n";
-m1 += "   If nothing remains, return report='## Bug Triage\\n\\nAll N bugs already have priority labels.', totalCount=N, newlyLabeled=0.\n";
-m1 += "3. Classify remaining bugs using:\n" + signals + "\n";
-m1 += "   Group by component (at most 10 groups). Build markdown tables per group:\n";
-m1 += "   ### <component>\\n| ID | Title | Priority | Notes |\\n";
-m1 += "4. For each classified bug:\n";
-m1 += "   plan-bug-set-priority.sh <id> <P> then triage-cache-write.sh <id> <P>\n";
-m1 += "   Count writeCount / writeErrors. Do not abort on one failure.\n";
-m1 += "5. Synthesize report:\n";
-if date_s != "" {
-    m1 += "   ## Bug Triage — " + date_s + "\n";
-} else {
-    m1 += "   ## Bug Triage — <today YYYY-MM-DD>\n";
+log("Mode " + enumerate.output.mode + ": " + enumerate.output.selectedCount + " bug(s) to classify of " + enumerate.output.totalCount + " open (" + enumerate.output.alreadyLabeled + " already labeled).");
+
+phase("Classify");
+
+let grouper = agent("Group these " + enumerate.output.selectedCount + " bugs by component into AT MOST 10 groups. Use label\nprefixes and title keywords as heuristics. Assign each bug to exactly one group. Merge\nsmall or closely related components so the total does not exceed 10. Use \"Uncategorized\" as\nthe catch-all for anything that does not fit elsewhere.\n\nBugs (JSON):\n" + to_debug(enumerate.output.bugs) + "\n\nReturn groups with a \"component\" name and a \"bugIds\" array (ids only, exactly as given).\nTotal groups must be at most 10.", #{
+    label: "group",
+    phase: "Classify",
+    capability_mode: "read",
+    output_schema: grouper_schema,
+});
+if grouper == () || !grouper.success || grouper.output == () {
+    complete(#{
+        report: "## Bug Triage\n\nGrouping failed — the grouping agent returned nothing; no bug was classified or labeled.",
+        totalCount: enumerate.output.totalCount,
+    });
 }
-m1 += "   then the group tables, then a line:\n";
-m1 += "   **Total open:** N  |  **Newly labeled:** M  |  P0: a  |  P1: b  |  P2: c  |  P3: d\n";
-m1 += "Return report, totalCount, newlyLabeled, writeCount, writeErrors, totalsP0..totalsP3.";
 
-let r1 = agent(m1, #{
-    label: "mode1",
-    capability_mode: "execute",
+let classify_results = [];
+for group in grouper.output.groups {
+    let classify_group = agent("Classify these bugs for component \"" + group.component + "\" using P0–P3 severity.\n\nP0-P3 Severity:\n- P0: Blocking with no workaround; data-loss risk; CI/land path broken\n- P1: Performance regression with measured numbers; hard workflow stall\n- P2: Design-question bug; deferred with known resolution path; soft workflow degradation\n- P3: Out-of-scope; accepted residual; cosmetic or doc-only\n\nThe bugs in your group, by id:\n" + to_debug(group.bugIds) + "\n\nThe full record of every selected bug (JSON — use the entries whose id is in your\ngroup, and ignore the rest):\n" + to_debug(enumerate.output.bugs) + "\n\nReturn the component name and each bug with id (exactly as given), title, priority\n(P0/P1/P2/P3), and a brief one-line notes field.", #{
+        label: "classify:" + group.component,
+        phase: "Classify",
+        capability_mode: "read",
+        output_schema: classify_group_schema,
+    });
+    if !(classify_group == () || !classify_group.success || classify_group.output == ()) {
+        classify_results.push(classify_group.output);
+    }
+}
+let classify = #{ results: classify_results, count: classify_results.len() };
+if classify.count == 0 {
+    complete(#{
+        report: "## Bug Triage\n\nClassification returned nothing for all " + to_debug(grouper.output.groups) + " group(s); no bug was labeled.",
+        totalCount: enumerate.output.totalCount,
+    });
+}
+
+phase("Write Labels");
+
+let write = agent("Run exactly this command, feeding it the here-document that follows on standard input:\n\n/opt/homebrew/bin/bash -c 'harness exec issue-triage-write.sh' <<'HARNESS_STDIN'\n" + json_encode(classify.results) + "\nHARNESS_STDIN\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "write",
+    phase: "Write Labels",
+    capability_mode: "write",
+    output_schema: write_schema,
+});
+if write == () || !write.success || write.output == () {
+    complete(#{
+        newlyLabeled: 0,
+        report: "## Bug Triage\n\nEvery bug was classified, but the label writer produced no result — no priority label was written. Re-run to write them.",
+        totalCount: enumerate.output.totalCount,
+    });
+}
+
+log("Write Labels: " + write.output.writeCount + " label(s) written, " + write.output.writeErrors + " error(s) skipped.");
+
+phase("Report");
+
+let select_2 = if date != "" { "--date " + date } else { "" };
+let report = agent("Run exactly this command, feeding it the here-document that follows on standard input:\n\n/opt/homebrew/bin/bash -c 'harness exec issue-triage-report.sh --mode " + enumerate.output.mode + " --total " + enumerate.output.totalCount + " --newly " + enumerate.output.selectedCount + " --write-count " + write.output.writeCount + " --write-errors " + write.output.writeErrors + " " + select_2 + "' <<'HARNESS_STDIN'\n{ \"classified\": " + json_encode(classify.results) + ", \"bugs\": " + json_encode(enumerate.output.bugs) + ", \"notFound\": " + json_encode(enumerate.output.notFound) + " }\nHARNESS_STDIN\n\nIt prints one JSON object on stdout. Return that object unchanged. Do not decide anything yourself, do not re-read any source, and do not repair or reinterpret any field.", #{
+    label: "report",
+    phase: "Report",
+    capability_mode: "read",
     output_schema: report_schema,
 });
-
-if r1 == () || !r1.success || r1.output == () {
+if report == () || !report.success || report.output == () {
     complete(#{
-        report: "## Bug Triage\n\nEnumeration or classification failed.",
-        totalCount: 0,
-        newlyLabeled: 0,
+        newlyLabeled: write.output.writeCount,
+        report: "## Bug Triage\n\nThe report could not be assembled, but " + write.output.writeCount + " label(s) were written.",
+        totalCount: enumerate.output.totalCount,
     });
 }
 
-let t0 = if r1.output.totalsP0 != () { r1.output.totalsP0 } else { 0 };
-let t1 = if r1.output.totalsP1 != () { r1.output.totalsP1 } else { 0 };
-let t2 = if r1.output.totalsP2 != () { r1.output.totalsP2 } else { 0 };
-let t3 = if r1.output.totalsP3 != () { r1.output.totalsP3 } else { 0 };
-
 complete(#{
-    report: r1.output.report,
-    totalCount: r1.output.totalCount,
-    newlyLabeled: r1.output.newlyLabeled,
-    totals: #{ P0: t0, P1: t1, P2: t2, P3: t3 },
+    P0: report.output.P0,
+    P1: report.output.P1,
+    P2: report.output.P2,
+    P3: report.output.P3,
+    mode: enumerate.output.mode,
+    newlyLabeled: write.output.writeCount,
+    notFound: enumerate.output.notFound,
+    report: report.output.report,
+    totalCount: enumerate.output.totalCount,
+    writeErrors: write.output.writeErrors,
 });
