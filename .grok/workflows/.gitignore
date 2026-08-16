@@ -1,3 +1,7 @@
 issue-compliance-check.rhai
 issue-fix-sweep.rhai
+issue-fix.rhai
+issue-triage.rhai
+plan-implement.rhai
 plan-review-complete.rhai
+plan-review.rhai
