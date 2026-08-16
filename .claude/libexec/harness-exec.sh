@@ -25,14 +25,16 @@ set -euo pipefail
 #
 #   1. $HARNESS_DEV_ROOT     → <root>/.claude/scripts/, <root>/.claude/skills/*/scripts/
 #   2. the enclosing git worktree → the same two directories
-#   3. the installed pack set → each installPath in installed_plugins.json, /scripts/
+#   3. the installed pack set → each installPath in installed_plugins.json, plus every
+#      ~/.claude/skills/*/ `@skills-dir` pack, /scripts/
 #   4. fail, naming the pack that would have owned it
 #
 # Arm 3 reads ~/.claude/plugins/installed_plugins.json, which is Claude Code's own
 # internal state file — a layout, not a contract (§8). It is read with mikefarah `yq`,
 # which parses JSON natively, so no `jq` dependency is added (§10.1). B6's
 # `harness doctor` asserts the layout so a Claude Code upgrade fails loudly instead of
-# silently resolving nothing.
+# silently resolving nothing. `@skills-dir` packs are absent from that file (B5), so
+# arm 3 scans the skills directory as a second source — see search_installed.
 #
 # Ownership for arm 4's message comes from ../harness/script-owners.yaml. That map is
 # provisional until B7/B10 assign every script to a pack; a script it does not list
@@ -87,15 +89,40 @@ search_root() {
     return 1
 }
 
-# Search the installed pack set: every installPath in Claude Code's state file.
+# Search the installed pack set. Two sources, because Claude Code has two:
+#
+#   a. ~/.claude/plugins/installed_plugins.json — packs installed from a marketplace.
+#   b. ~/.claude/skills/<name>/ — `@skills-dir` packs, scaffolded by `claude plugin
+#      init` and auto-loaded with no marketplace at all. B5 established (2026-08-16)
+#      that these do NOT appear in installed_plugins.json: `claude plugin list` prints
+#      them in a separate "Skills-directory plugins" section, discovered by scanning
+#      the directory for `.claude-plugin/plugin.json`. They are the pack dev loop, so
+#      arm 3 must see them or a pack under development is invisible to every call site
+#      that was rewritten to `harness exec`.
+#
+# Marketplace installs are searched first: once a pack is really installed, that copy
+# is the one the rest of the session is running.
 search_installed() {
-    local name="$1" install_path n p
-    local state="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json"
-    [ -f "$state" ] || return 1
-    command -v yq >/dev/null 2>&1 || return 1
+    local name="$1" install_path n p manifest
+    local config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+    local state="$config/plugins/installed_plugins.json"
 
-    while IFS= read -r install_path; do
-        [ -n "$install_path" ] || continue
+    if [ -f "$state" ] && command -v yq >/dev/null 2>&1; then
+        while IFS= read -r install_path; do
+            [ -n "$install_path" ] || continue
+            while IFS= read -r n; do
+                p="$install_path/scripts/$n"
+                [ -f "$p" ] && {
+                    printf '%s\n' "$p"
+                    return 0
+                }
+            done < <(candidate_names "$name")
+        done < <(yq -r '.plugins[][].installPath // ""' "$state" 2>/dev/null)
+    fi
+
+    for manifest in "$config"/skills/*/.claude-plugin/plugin.json; do
+        [ -f "$manifest" ] || continue
+        install_path="${manifest%/.claude-plugin/plugin.json}"
         while IFS= read -r n; do
             p="$install_path/scripts/$n"
             [ -f "$p" ] && {
@@ -103,7 +130,7 @@ search_installed() {
                 return 0
             }
         done < <(candidate_names "$name")
-    done < <(yq -r '.plugins[][].installPath // ""' "$state" 2>/dev/null)
+    done
     return 1
 }
 
