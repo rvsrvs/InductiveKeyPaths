@@ -30,6 +30,20 @@ If it exits non-zero, **HALT and report the parse failure** — do not dispatch 
 agent until the workflow is `node --check` clean. This gate is blocking; `node` is a
 required dependency (see CLAUDE.md first-time setup).
 
+## Pre-flight — spec gate
+
+If the workflow has an authored spec beside it — `.claude/workflows/<name>.workflow.yaml` — that
+spec is the source of truth and the `.js` is its output, so validate the spec too:
+
+```bash
+harness exec spec-gate.sh <resolved-workflow-path>.workflow.yaml
+```
+
+Run this **whenever the spec file exists**, and when the argument names a `.workflow.yaml`
+directly, run it *instead of* the parse gate above (there is no `.js` to `node --check`). If it
+exits non-zero, **HALT and report the validation failure** — the diagnostics name the offending
+field and stage (schema, grammar, resolve). Blocking, like the parse gate.
+
 ## Pre-flight — meta structural validation
 
 Before dispatching the review, run the meta shape validator on the target workflow:
@@ -164,7 +178,8 @@ Report the agent's verdict to the user.
 ## Arguments
 
 Pass a workflow name or path: e.g. `plan-implement` or `.claude/workflows/plan-implement.js`.
-If omitted, ask which workflow to review.
+A `.workflow.yaml` path is also accepted — it selects the spec-gate pre-flight in place of the
+`node --check` parse gate. If omitted, ask which workflow to review.
 
 Pass `--no-parity-check` to skip the `check-workflow-parity.sh` global scan in Step 8.
 Use this flag when workflow-review is invoked as a per-phase gate (e.g. from `plan-lifecycle:plan-implement`)

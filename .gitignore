@@ -2,6 +2,7 @@
 /.swiftpm
 /Package.resolved
 .claude/progress/
+.claude/WorkflowSpec/.build/
 .claude/settings.local.json
 .claude/wiki-forest/staging/
 .claude/wiki-forest/rehearsal/

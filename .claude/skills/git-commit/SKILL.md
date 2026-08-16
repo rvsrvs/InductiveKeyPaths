@@ -201,6 +201,18 @@ the commit: a workflow failed `node --check`, or `node` is unavailable. This gat
 **blocking, not degrade-to-advisory** — `node` is a required dependency (see CLAUDE.md
 first-time setup).
 
+When the staged set includes any `.claude/workflows/*.workflow.yaml` spec, also run the spec
+gate. It validates *meaning*, not just parseability — JSON Schema plus the closed expression
+grammar plus resolution against the step DAG:
+
+```bash
+harness exec spec-gate.sh
+```
+
+With no arguments it gates the staged `.claude/workflows/*.workflow.yaml` set. A non-zero exit
+aborts the commit. Also **blocking, not degrade-to-advisory** — the Swift toolchain that builds
+`workflow-emit` is a required dependency.
+
 Then invoke `/meta:workflow-review` on each staged `.claude/workflows/*.js` file. Require zero
 **Must fix** findings before proceeding. **Should fix** findings are surfaced but do not block.
 
