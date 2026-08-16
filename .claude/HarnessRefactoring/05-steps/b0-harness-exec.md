@@ -70,7 +70,7 @@ harness --version
 ```
 
 The symlink target is the working-tree copy for now; [B7](b7-extract-core.md) repoints it at your
-`rvs-harness-core` clone when `bin/harness` moves there.
+`harness-core` clone when `bin/harness` moves there.
 
 **Precondition** — none. This is genuinely the first thing.
 

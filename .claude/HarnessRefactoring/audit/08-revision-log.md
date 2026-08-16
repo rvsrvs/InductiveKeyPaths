@@ -145,7 +145,7 @@ change delivery mechanics — and the numbers had drifted between pages after re
 
 - **The workflow tooling had no home.** `emitters/`, `schemas/`, the Swift front end and the golden
   tests were drawn at the *monorepo root* — outside every installable pack, unreachable by `harness`
-  in the plugin cache, and undelivered to any second machine. Now: `rvs-harness-core/{emitters,schemas,WorkflowSpec}/`;
+  in the plugin cache, and undelivered to any second machine. Now: `harness-core/{emitters,schemas,WorkflowSpec}/`;
   `.claude/{emitters,schemas,WorkflowSpec}/` during track A; moved in B7. `sync` builds
   `workflow-emit` on demand ([Rec G](../03-recommendations/G-repo-and-marketplace-topology.md),
   [Rec J](../03-recommendations/J-emitter-implementation.md)).
@@ -156,7 +156,7 @@ change delivery mechanics — and the numbers had drifted between pages after re
   stranding SR-B2 fixed for the cross-pack class. Now `harness exec` for both classes;
   `${CLAUDE_SKILL_DIR}` for own-resource; `${CLAUDE_PLUGIN_ROOT}` only in `hooks.json`.
 - **The `~/.local/bin` symlink pointed at the worktree copy of `bin/harness` forever.** B7 repoints it
-  at the `rvs-harness-core` clone; `doctor` checks version agreement.
+  at the `harness-core` clone; `doctor` checks version agreement.
 - **`standards` was in no extraction step.** B10 now extracts it first.
 - **Hyphenated step ids** (`write-label.ok`) are ambiguous once `-` is subtraction. Ids and arg names
   are identifiers; §7.5 fixed; schema and gate enforce it (Rec H, A0, A2).
@@ -177,7 +177,7 @@ change delivery mechanics — and the numbers had drifted between pages after re
 - A0's "done when" greps passed on the untouched tree; now they test for the `## Productions` and
   `## Excluded` sections that do not yet exist.
 - `swift run workflow-emit` needs `--package-path`; A2/A3 paths made explicit.
-- B7 installed core with an `https://…/<you>/` URL; now the SSH `computecycles` form, with the tag
+- B7 installed core with an `https://…/<you>/` URL; now the SSH `ComputeCycles` form, with the tag
   pushed first.
 
 ### D · Numbers reconciled
@@ -195,6 +195,18 @@ change delivery mechanics — and the numbers had drifted between pages after re
 | Rec B `Depends on` column | omitted `standards` | every pack but `core`/`vendor` depends on `standards`, matching the mermaid |
 | Rec D family table | `wiki-*`/`skill-*`/`issue-*`/`workflow-*` "explicit" | mixed; only the explicit members are namespaced |
 | §5.2 / audit §6 pointers to "open #1/#2/#4" | stale | repointed |
+
+### D2 · Added for the unattended run
+
+[05-steps/autonomous-run.md](../05-steps/autonomous-run.md) — the linear order, the defaults for
+every deferred choice, the substitute checks for the three live-session verifications, the
+self-modification guardrails, the file-handshake escalation protocol, and the once-only setup (bot
+account, `.pfw` symlink removal, env file). [05-steps/driver/](../05-steps/driver/README.md) —
+`preflight.sh`, `run-steps.sh` (one `claude -p` session per step, `DONE` / `NEEDS-HUMAN.md` /
+`FAILED` handshake), `steps.tsv`, `step-prompt.md`, `LAUNCH-PROMPT.md`. Step pages were
+parametrised on `$HR_WORK` (repos, census, sample project) and `$HR_GIT_BASE` (URL form) so the
+same pages serve a hand run and the driver. Driver mechanics smoke-tested 2026-08-15 (stdin prompt,
+stream-json transcript, `DONE` detection, unanswered-question guard, attempt history).
 
 ### E · What is right, and was checked again
 

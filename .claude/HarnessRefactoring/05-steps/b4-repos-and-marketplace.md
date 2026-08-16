@@ -12,8 +12,8 @@ to.
 
 | Question | Decision ([§5.1](../04-decisions.md#51-settled)) | What it means here |
 |---|---|---|
-| GitHub owner | **`computecycles`** | both repos are `github.com/computecycles/rvs-harness{,-core}` |
-| Visibility | **both private** | every URL in a manifest is the **SSH form** `git@github.com:computecycles/<repo>.git`, which the marketplace `source` field accepts ([§8](../08-native-mechanisms.md)); credentials are your SSH key, nothing else to configure |
+| GitHub owner | **`ComputeCycles`** | both repos are `github.com/ComputeCycles/harness{,-core}` |
+| Visibility | **both private** | every URL in a manifest is the **SSH form** `git@github.com:ComputeCycles/<repo>.git`, which the marketplace `source` field accepts ([§8](../08-native-mechanisms.md)); credentials are your SSH key, nothing else to configure. (Running under a bot account over HTTPS instead? `$HR_GIT_BASE` in the [autonomous run](autonomous-run.md) env file switches every URL on this page — the plan does not care which, only that `git ls-remote` succeeds non-interactively) |
 | Install scope | **deferred, per pack** | nothing to decide here — `--scope` is a flag on each `claude plugin install` ([B7](b7-extract-core.md), [B9](b9-extract-knowledge.md)) |
 
 One thing to know before you rely on project scope: `enabledPlugins` in a project's
@@ -28,12 +28,12 @@ of 2.1.195) — it only enables one that is already installed. So a fresh clone 
 gh --version && gh auth status              # logged in? which account is *active*?
 ssh -T git@github.com                       # "Hi <user>! You've successfully authenticated…"
 gh api user/memberships/orgs --jq '.[].organization.login'   # is computecycles listed?
-gh api orgs/computecycles/memberships/$(gh api user --jq .login) --jq .role   # admin or member?
+gh api orgs/ComputeCycles/memberships/$(gh api user --jq .login) --jq .role   # admin or member?
 claude --version                            # 2.1.2xx
 ```
 
 On 2026-08-15 this machine showed `gh` active account `rvsrvs-reduced` and SSH authenticating as
-`rvsrvs`. **They must be able to create repos in `computecycles`.** If the org membership check
+`rvsrvs`. **They must be able to create repos in `ComputeCycles`.** If the org membership check
 returns nothing, either switch `gh` to the account that is a member (`gh auth switch`) or create the
 repos in the GitHub web UI under the org and skip step 1's `gh repo create` lines — the rest of this
 page is unchanged. If SSH authenticates as a different user than `gh`, that is fine as long as *both*
@@ -41,11 +41,15 @@ can reach the org's private repos.
 
 ## 1 · Create the two repositories on GitHub
 
+**Skip this section if the repos already exist** — in the [autonomous run](autonomous-run.md) you
+create them yourself during setup (empty: no README, no `.gitignore`, no licence, or the first push
+below is rejected as non-fast-forward) and the driver's preflight confirms it can push to both.
+
 ```bash
-gh repo create computecycles/rvs-harness      --private --description "Harness packs + marketplace"
-gh repo create computecycles/rvs-harness-core --private --description "Harness core pack"
-gh repo view computecycles/rvs-harness      --json sshUrl,visibility
-gh repo view computecycles/rvs-harness-core --json sshUrl,visibility     # both PRIVATE, both git@github.com:…
+gh repo create ComputeCycles/harness      --private --description "Harness packs + marketplace"
+gh repo create ComputeCycles/harness-core --private --description "Harness core pack"
+gh repo view ComputeCycles/harness      --json sshUrl,visibility
+gh repo view ComputeCycles/harness-core --json sshUrl,visibility     # both PRIVATE, both git@github.com:…
 ```
 
 Both commands are non-interactive when given `--private` and a description; if `gh` still prompts,
@@ -54,10 +58,16 @@ answer "no" to cloning — the clones are made by hand in steps 2 and 3 so the r
 ## 2 · The monorepo that carries the marketplace
 
 ```bash
-mkdir -p ~/Development/rvs-harness/.claude-plugin ~/Development/rvs-harness/packs && cd ~/Development/rvs-harness
+mkdir -p $HR_WORK/harness/.claude-plugin $HR_WORK/harness/packs && cd $HR_WORK/harness
 git init -b main
-git remote add origin git@github.com:computecycles/rvs-harness.git
+git remote add origin ${HR_GIT_BASE:-git@github.com:ComputeCycles}/harness.git
+bash "$HR_REPO/.claude/HarnessRefactoring/05-steps/driver/git-bot-config.sh" .   # repo-local bot identity, SSH key, signing (§6.1)
 ```
+
+`git-bot-config.sh` writes `user.name`, `user.email`, and — when the env file sets them —
+`core.sshCommand` (the bot's key) and `gpg.format=ssh` + `user.signingkey` + `commit.gpgsign=true`,
+all as **repo-local** config, so nothing about your global git identity changes and every later
+`git commit`/`git push` inside the pack repos is the bot's without flags.
 
 Write `.claude-plugin/marketplace.json` — a **description is required for `--strict`**, and the
 `plugins` array is empty until [B7](b7-extract-core.md) lists `core`:
@@ -65,7 +75,7 @@ Write `.claude-plugin/marketplace.json` — a **description is required for `--s
 ```json
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
-  "name": "rvs-harness",
+  "name": "harness",
   "version": "0.1.0",
   "description": "Van Simmons's Swift project harness packs",
   "owner": { "name": "Van Simmons" },
@@ -86,9 +96,10 @@ gate to CI until B7 lists `core`, or your gate is red for the whole of B4–B7
 ## 3 · The core repo — empty manifest for now; B7 fills it
 
 ```bash
-mkdir -p ~/Development/rvs-harness-core/.claude-plugin && cd ~/Development/rvs-harness-core
+mkdir -p $HR_WORK/harness-core/.claude-plugin && cd $HR_WORK/harness-core
 git init -b main
-git remote add origin git@github.com:computecycles/rvs-harness-core.git
+git remote add origin ${HR_GIT_BASE:-git@github.com:ComputeCycles}/harness-core.git
+bash "$HR_REPO/.claude/HarnessRefactoring/05-steps/driver/git-bot-config.sh" .
 ```
 
 Write `.claude-plugin/plugin.json` — **`author` is required for `--strict`**, and `dependencies` is
@@ -112,39 +123,42 @@ git add -A && git commit -m "Core plugin manifest" && git push -u origin main
 ## 4 · Register the marketplace on this machine — from the local path, no GitHub round-trip
 
 ```bash
-claude plugin marketplace add ~/Development/rvs-harness
-claude plugin marketplace list                # rvs-harness appears
+claude plugin marketplace add $HR_WORK/harness
+claude plugin marketplace list                # harness appears
 ```
 
 Registering the *local clone* rather than the GitHub URL means every later `claude plugin install
-<pack>@rvs-harness` reads your working copy — commit-then-install with no push in the loop. When a
+<pack>@harness` reads your working copy — commit-then-install with no push in the loop. When a
 second machine needs it, the URL form is
-`claude plugin marketplace add git@github.com:computecycles/rvs-harness.git`.
+`claude plugin marketplace add ${HR_GIT_BASE:-git@github.com:ComputeCycles}/harness.git`.
 
-**Grok Build, same step:** `grok plugin marketplace add ~/Development/rvs-harness` — Grok reads the
+**Grok Build, same step:** `grok plugin marketplace add $HR_WORK/harness` — Grok reads the
 same `.claude-plugin/marketplace.json` ([§9.1](../09-target-state.md#91-one-pack-both-hosts)). Packs
 are then enabled per pack in `~/.grok/config.toml`; nothing to enable yet.
 
 ## Done when
 
 ```bash
-claude plugin marketplace list | grep -q rvs-harness
-claude plugin validate ~/Development/rvs-harness                  # loads; empty-plugins warning only
-claude plugin validate ~/Development/rvs-harness-core --strict    # clean
-gh repo view computecycles/rvs-harness-core --json visibility --jq .visibility   # PRIVATE
-git -C ~/Development/rvs-harness      remote get-url origin   # git@github.com:computecycles/rvs-harness.git
-git -C ~/Development/rvs-harness-core remote get-url origin   # git@github.com:computecycles/rvs-harness-core.git
-grok plugin marketplace list 2>/dev/null | grep -q rvs-harness  # Grok sees the same index
+claude plugin marketplace list | grep -q harness
+claude plugin validate $HR_WORK/harness                  # loads; empty-plugins warning only
+claude plugin validate $HR_WORK/harness-core --strict    # clean
+gh repo view ComputeCycles/harness-core --json visibility --jq .visibility   # PRIVATE
+git -C $HR_WORK/harness      remote get-url origin   # ${HR_GIT_BASE:-git@github.com:ComputeCycles}/harness.git
+git -C $HR_WORK/harness-core remote get-url origin   # ${HR_GIT_BASE:-git@github.com:ComputeCycles}/harness-core.git
+git -C $HR_WORK/harness      config user.email       # the bot's email
+git -C $HR_WORK/harness      log -1 --format='%an'      # the bot's name
+git -C $HR_WORK/harness      cat-file commit HEAD | grep -c '^gpgsig'   # 1 when signing is configured
+grok plugin marketplace list 2>/dev/null | grep -q harness  # Grok sees the same index
 ```
 
 ## Back out by
 
 ```bash
-claude plugin marketplace remove rvs-harness
-grok plugin marketplace remove rvs-harness 2>/dev/null
-rm -rf ~/Development/rvs-harness ~/Development/rvs-harness-core
-gh repo delete computecycles/rvs-harness --yes        # needs the delete_repo scope: gh auth refresh -s delete_repo
-gh repo delete computecycles/rvs-harness-core --yes
+claude plugin marketplace remove harness
+grok plugin marketplace remove harness 2>/dev/null
+rm -rf $HR_WORK/harness $HR_WORK/harness-core
+gh repo delete ComputeCycles/harness --yes        # needs the delete_repo scope: gh auth refresh -s delete_repo
+gh repo delete ComputeCycles/harness-core --yes
 ```
 
 **Size** — half a day.

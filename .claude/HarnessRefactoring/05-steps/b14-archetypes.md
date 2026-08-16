@@ -27,7 +27,7 @@ harness sync --dry-run                             # nothing to do — new alrea
 ```
 
 `harness new` is also where the once-per-machine bootstrap lives for a machine that has never seen
-the harness: `claude plugin marketplace add git@github.com:computecycles/rvs-harness.git`, the
+the harness: `claude plugin marketplace add git@github.com:ComputeCycles/harness.git`, the
 `~/.local/bin/harness` symlink, and `claude plugin install` for each pack the archetype names —
 because `enabledPlugins` alone does not install anything ([B4](b4-repos-and-marketplace.md)).
 

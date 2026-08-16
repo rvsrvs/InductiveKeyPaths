@@ -14,15 +14,15 @@ the pack is small — 8 skills, no workflows.
    [§9.6](../09-target-state.md#96-scripts--the-derived-assignment)), `scripts/lib/` (11),
    `rules/{claude,grok,quill}.md`, `bin/harness`, and the track-A tooling — `emitters/`, `schemas/`,
    `WorkflowSpec/` ([Rec G](../03-recommendations/G-repo-and-marketplace-topology.md)) — into
-   `rvs-harness-core`. The `.build/` directory is gitignored and rebuilt on first use.
+   `harness-core`. The `.build/` directory is gitignored and rebuilt on first use.
 3. Tag it. `claude plugin tag .` creates `core--v0.1.0` **and validates that `plugin.json` and the
    enclosing marketplace entry agree** — which is exactly the mistake this step invites.
 4. Add the entry to the marketplace, pinning **both** `ref` and `sha`:
 
 ```jsonc
 { "name": "core", "description": "Shared mechanism layer", "category": "development",
-  "source": { "source": "git-subdir", "url": "git@github.com:computecycles/rvs-harness-core.git",
-              "path": ".", "ref": "v0.1.0", "sha": "<git -C ~/Development/rvs-harness-core rev-parse HEAD>" } }
+  "source": { "source": "git-subdir", "url": "git@github.com:ComputeCycles/harness-core.git",
+              "path": ".", "ref": "v0.1.0", "sha": "<git -C $HR_WORK/harness-core rev-parse HEAD>" } }
 ```
 
 A tag can be moved; the `sha` is what makes the pin reproducible. Note the `ref`/`sha` convention is
@@ -35,7 +35,7 @@ repo is private, so the URL is the SSH form ([B4](b4-repos-and-marketplace.md));
    `~/.local/bin/harness` now dangles:
 
    ```bash
-   ln -sf ~/Development/rvs-harness-core/bin/harness ~/.local/bin/harness
+   ln -sf $HR_WORK/harness-core/bin/harness ~/.local/bin/harness
    harness --version
    ```
 
@@ -49,11 +49,11 @@ repo is private, so the URL is the SSH form ([B4](b4-repos-and-marketplace.md));
 **Done when**
 
 ```bash
-claude plugin install core@rvs-harness --scope user
+claude plugin install core@harness --scope user
 claude plugin list | grep core
 harness exec --which check-portability.sh    # arm 3 now — resolving from the plugin cache
 harness doctor                               # still green with core out of the tree
-readlink ~/.local/bin/harness                # …/rvs-harness-core/bin/harness — not the old worktree path
+readlink ~/.local/bin/harness                # …/harness-core/bin/harness — not the old worktree path
 ```
 
 Run the third command from a directory *outside* the InductiveKeyPath worktree as well: inside it,
@@ -66,7 +66,7 @@ arm 2, the old copies are still in `.claude/` and you have not actually extracte
 **Back out by**
 
 ```bash
-claude plugin uninstall core@rvs-harness
+claude plugin uninstall core@harness
 git revert <the commit that deleted core's files from .claude/>
 ```
 

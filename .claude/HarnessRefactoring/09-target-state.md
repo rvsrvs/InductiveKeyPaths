@@ -73,8 +73,8 @@ project — which is what keeps it from being a re-vendoring problem. See
 ```mermaid
 graph TB
   subgraph SRC["What you author — 2 git repos"]
-    CORE["<b>rvs-harness-core</b><br/>separate repo, strict semver<br/>24 scripts · 8 skills · 3 hooks · 3 rules · bin/harness"]
-    MONO["<b>rvs-harness</b><br/>monorepo + the marketplace index<br/>7 packs · archetypes"]
+    CORE["<b>harness-core</b><br/>separate repo, strict semver<br/>24 scripts · 8 skills · 3 hooks · 3 rules · bin/harness"]
+    MONO["<b>harness</b><br/>monorepo + the marketplace index<br/>7 packs · archetypes"]
   end
   subgraph IDX[".claude-plugin/marketplace.json — one file, read by both hosts"]
     E1["core → git-subdir, ref + sha"]
@@ -101,10 +101,10 @@ core change is a one-line `ref` bump rather than a parallel PR.
 
 ---
 
-## 9.3 `rvs-harness-core` — the separate repo
+## 9.3 `harness-core` — the separate repo
 
 ```text
-rvs-harness-core/                              24 scripts · 8 skills · 3 hooks · 3 rules · the workflow tooling
+harness-core/                              24 scripts · 8 skills · 3 hooks · 3 rules · the workflow tooling
   .claude-plugin/plugin.json                 + name, version, description, author; dependencies: []
   bin/
     harness                                  + THE shim. B0 writes it. On PATH two ways — see §9.7
@@ -148,10 +148,10 @@ that is deliberate.
 
 ---
 
-## 9.4 `rvs-harness` — the monorepo
+## 9.4 `harness` — the monorepo
 
 ```text
-rvs-harness/
+harness/
   .claude-plugin/
     marketplace.json                         + B4. Read by BOTH hosts — see §9.1
   packs/
@@ -173,7 +173,7 @@ Each pack has the same internal shape:
 
 ```text
 packs/<name>/
-  .claude-plugin/plugin.json     + incl. "dependencies": ["core@rvs-harness", …]   (native — §8)
+  .claude-plugin/plugin.json     + incl. "dependencies": ["core@harness", …]   (native — §8)
   skills/<skill>/SKILL.md        → discovered; may own references/ assets/ tests/
   commands/<name>.md             + explicit; flat, OR namespaced in a subdir (B13) — /<pack>:<sub>:<name>
   scripts/  scripts/lib/         → mechanism; serves both skills and commands
@@ -312,7 +312,7 @@ Reproduce the whole derivation:
 graph TB
   subgraph U["User scope — once per machine"]
     UC["<b>~/.claude/</b><br/>CLAUDE.md · settings.json<br/>skills/ (pfw-* → vendor pack, B11)<br/>commands/ · hooks/"]
-    UCACHE["~/.claude/plugins/cache/<br/>rvs-harness/&lt;pack&gt;/&lt;version&gt;/<br/><i>every pack lands here</i>"]
+    UCACHE["~/.claude/plugins/cache/<br/>harness/&lt;pack&gt;/&lt;version&gt;/<br/><i>every pack lands here</i>"]
     UG["<b>~/.grok/</b><br/>config.toml · settings.json<br/>plugins/ (auto-trusted)<br/><b>workflows/*.rhai</b> ← harness sync"]
     UL["~/.local/bin/harness<br/>the symlink Grok + QuillCode need"]
   end
@@ -334,7 +334,7 @@ graph TB
 |---|---|---|
 | `CLAUDE.md` | **=** | your global instructions; `core/rules/claude.md` does **not** replace it |
 | `settings.json` | **~** | gains `extraKnownMarketplaces`; Grok reads this file too |
-| `plugins/cache/rvs-harness/<pack>/<version>/` | **+** | where all 7 packs land. Internal layout — [§8](08-native-mechanisms.md) |
+| `plugins/cache/harness/<pack>/<version>/` | **+** | where all 7 packs land. Internal layout — [§8](08-native-mechanisms.md) |
 | `plugins/installed_plugins.json` | **=** | `harness exec` arm 3 reads it |
 | `workflows/` | **=** | user-scope workflows exist ([§8](08-native-mechanisms.md)); nothing here uses the scope — packs carry theirs |
 | `skills/pfw-*` (20 symlinks) | **→** | broken and replaced by the `vendor` pack in [B11](05-steps/b11-vendor-tier.md) |

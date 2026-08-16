@@ -25,6 +25,7 @@ find the system described, not an argument with a previous version of it.
 | If you want to… | Open |
 |---|---|
 | **Resume work in a new session** | this page, then [the steps index](05-steps/README.md) — it names the next action |
+| **Run the whole thing unattended** | [autonomous run](05-steps/autonomous-run.md) — one linear order, the defaults, the escalation protocol, the setup you do once, and [the driver](05-steps/driver/README.md) |
 | **Do the next thing** | [A0 — freeze the grammar](05-steps/a0-freeze-grammar.md), then [A1 — the pilot](05-steps/a1-pilot-eviction.md) · [F2](02-findings/02-divergent-hand-ports.md) is why |
 | **Start the packaging track instead** | [B0 — build `harness exec`](05-steps/b0-harness-exec.md). Nothing else in track B is safe first |
 | **Understand why this refactor exists** | [F2](02-findings/02-divergent-hand-ports.md), [F9](02-findings/09-not-a-dag.md), [F10](02-findings/10-plugin-root-insufficient.md) — in that order |
@@ -50,7 +51,7 @@ HarnessRefactoring/
   02-findings/ ................... what the tree actually looks like (F1–F11)
   03-recommendations/ ............ the design (A–J)
   04-decisions.md ................ settled vs open, with how each was verified
-  05-steps/ ...................... two tracks, one page per step
+  05-steps/ ...................... two tracks, one page per step; autonomous-run.md + driver/ run them unattended
   06-reference-schemas.md ........ verified marketplace / plugin / hooks / spec shapes
   07-terminology-and-runtimes.md . vocabulary + the runtime/client distinction
   08-native-mechanisms.md ........ what Claude Code supplies vs what `harness` must

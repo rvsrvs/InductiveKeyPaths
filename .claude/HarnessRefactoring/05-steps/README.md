@@ -7,11 +7,14 @@ Every page carries the same five lines: **precondition · action · done when ·
 "Done when" is always a command that exits 0, so a step is never finished by feeling finished.
 
 **Conventions used in every "done when" block:** `$REPO` is the InductiveKeyPath worktree you are
-working in (`export REPO=$(git rev-parse --show-toplevel)` once per shell). The AST census is run as
+working in (`export REPO=$(git rev-parse --show-toplevel)` once per shell), and `$HR_WORK` is the
+working directory *outside* that repo where the two pack repos, the census scratch dir, the sample
+project and the driver's state live (`export HR_WORK=~/Development/harness-work`, or wherever you
+choose — [autonomous-run](autonomous-run.md) fixes it once in an env file). The AST census is run as
 
 ```bash
-# the census (once per machine: mkdir -p ~/census && cd ~/census && npm i acorn acorn-walk)
-cd ~/census && cp "$REPO/.claude/scripts/workflow-census.mjs" . \
+# the census (once per machine: mkdir -p $HR_WORK/census && cd $HR_WORK/census && npm i acorn acorn-walk)
+cd $HR_WORK/census && cp "$REPO/.claude/scripts/workflow-census.mjs" . \
   && node workflow-census.mjs "$REPO/.claude/workflows" > census.txt
 ```
 
@@ -19,6 +22,11 @@ cd ~/census && cp "$REPO/.claude/scripts/workflow-census.mjs" . \
 workflow directory as its only argument (defaulting to `../workflows` next to itself). Its
 `per-file eviction status` block prints one `name regex=N det=M` row per workflow, which is what the
 track-A steps grep.
+
+**Running it unattended:** [autonomous-run.md](autonomous-run.md) fixes one linear order across both
+tracks, decides every "your call", and [driver/](driver/README.md) runs one headless session per step,
+stopping to ask you (via `AskUserQuestion` in the session you launch it from) only where a page needs
+your decision or your eyes.
 
 ## Why two tracks
 

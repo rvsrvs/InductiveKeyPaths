@@ -29,7 +29,7 @@ survives.
 bats "$REPO/.claude/scripts/tests/issue-compliance-eval.bats"
 bash "$REPO/.claude/scripts/check-workflow-parity.sh"                     # still 13/13 green
 # census (see the steps index for the one-time setup); this workflow's row must be regex=0
-cd ~/census && cp "$REPO/.claude/scripts/workflow-census.mjs" . \
+cd $HR_WORK/census && cp "$REPO/.claude/scripts/workflow-census.mjs" . \
   && node workflow-census.mjs "$REPO/.claude/workflows" | grep -E '^issue-compliance-check +regex=0 '
 ```
 

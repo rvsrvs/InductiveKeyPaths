@@ -121,7 +121,7 @@ python3 -c "import json;print(json.load(open('.claude/settings.json')).get('hook
 git ls-files --error-unmatch .claude/settings.local.json 2>/dev/null && echo "STILL TRACKED"
 
 # all 8 handlers are files, spread across five packs
-find ~/Development/rvs-harness/packs ~/Development/rvs-harness-core -name hooks.json | wc -l   # 5
+find $HR_WORK/harness/packs $HR_WORK/harness-core -name hooks.json | wc -l   # 5
 
 # guards fire exactly once — trip one deliberately and count the output
 

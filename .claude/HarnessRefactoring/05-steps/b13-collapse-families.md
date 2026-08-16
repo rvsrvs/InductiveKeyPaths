@@ -36,7 +36,7 @@ for `obsidian-*` (merge 2, keep `defuddle`).
 ```bash
 harness doctor                     # description-competition check green for discovered families
 claude plugin list                 # enabledPlugins still resolves — no pack was renamed
-ls ~/Development/rvs-harness/packs/*/commands/*/ 2>/dev/null   # namespaced families
+ls $HR_WORK/harness/packs/*/commands/*/ 2>/dev/null   # namespaced families
 ```
 
 And in a live session, `/knowledge:wiki:` offers exactly the four namespaced entries. That is the only

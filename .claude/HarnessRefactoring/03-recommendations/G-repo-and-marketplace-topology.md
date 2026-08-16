@@ -11,7 +11,7 @@ A marketplace `source` supports three forms — the second makes this topology f
 ```jsonc
 "source": "./packs/plan-lifecycle"            // same repo
 "source": { "source": "git-subdir",           // another repo, pinned
-            "url": "https://github.com/computecycles/rvs-harness-core.git",
+            "url": "https://github.com/ComputeCycles/harness-core.git",
             "path": ".", "ref": "v1.0.0", "sha": "…" }
 "source": { "source": "url", "url": "…", "sha": "…" }   // whole external repo
 ```
@@ -25,7 +25,7 @@ Two practical notes from [§8](../08-native-mechanisms.md): `sha` is the univers
 [B7](../05-steps/b7-extract-core.md) lists `core`.
 
 ```text
-rvs-harness-core/                  # SEPARATE repo — the substrate, including the workflow tooling
+harness-core/                  # SEPARATE repo — the substrate, including the workflow tooling
   .claude-plugin/plugin.json
   bin/harness                      # THE shim; on PATH via ~/.local/bin symlink (+ appended plugin bin/)
   skills/ commands/ scripts/ scripts/lib/ hooks/hooks.json hooks-handlers/
@@ -34,7 +34,7 @@ rvs-harness-core/                  # SEPARATE repo — the substrate, including 
   schemas/workflow.json                   # the JSON Schema (Rec I) — one copy, next to its consumer
   WorkflowSpec/                           # the SwiftPM package: library + workflow-emit + workflow-run
 
-rvs-harness/                       # monorepo + marketplace
+harness/                       # monorepo + marketplace
   .claude-plugin/marketplace.json
   packs/
     plan-lifecycle/

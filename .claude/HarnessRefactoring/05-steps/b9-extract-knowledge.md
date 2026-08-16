@@ -24,14 +24,14 @@ dialect pair; if it moves as two hand-written files, you have exported
    `/knowledge:wiki-audit`, and `harness sync` writes the Grok copy. Add `index.yaml`.
 3. Marketplace entry uses the **relative path** form — `"source": "./packs/knowledge"` — which is the
    whole reason `core` went into a separate repo and everything else did not.
-4. Declare `"dependencies": ["core@rvs-harness", "vcs@rvs-harness"]` in its `plugin.json`. `vcs` is
+4. Declare `"dependencies": ["core@harness", "vcs@harness"]` in its `plugin.json`. `vcs` is
    not extracted yet ([B10](b10-extract-remaining-packs.md)) — expect `harness doctor` to flag the
    unmet edge until it is, and treat that as the check working.
 
 **Done when**
 
 ```bash
-claude plugin install knowledge@rvs-harness --scope project
+claude plugin install knowledge@harness --scope project
 harness sync && ls .grok/workflows/wiki-audit.rhai         # emitted from the pack's spec (project scope → <repo>/.grok/)
 head -3 .grok/workflows/wiki-audit.rhai                     # provenance stamp names pack + version
 git check-ignore -q .grok/workflows/wiki-audit.rhai         # the synced copy is ignored, by the .gitignore sync wrote

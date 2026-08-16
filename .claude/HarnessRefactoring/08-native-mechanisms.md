@@ -52,7 +52,7 @@ Nothing in the shipped marketplaces uses this field, which makes it easy to conc
 exist. It does:
 
 ```text
-$ claude plugin validate <plugin with "dependencies": ["core@rvs-harness"]> --strict
+$ claude plugin validate <plugin with "dependencies": ["core@harness"]> --strict
 ✔ Validation passed
 
 $ claude plugin validate <plugin with "dependencies": {"core": "^1.0.0"}> --strict
@@ -105,7 +105,7 @@ Three caveats, all load-bearing:
    [F1](02-findings/01-multi-runtime.md)'s whole point is that this is a multi-runtime system. The
    dual-dispatch template (`HARNESS=$(harness exec detect-agent-harness --print)`) would fail under
    Grok. [B0](05-steps/b0-harness-exec.md) therefore installs a `~/.local/bin` symlink as the
-   **primary** route, and [B7](05-steps/b7-extract-core.md) repoints it at the `rvs-harness-core`
+   **primary** route, and [B7](05-steps/b7-extract-core.md) repoints it at the `harness-core`
    clone (not the versioned cache path, which changes on every update).
 3. Whether `@skills-dir` packs get the injection is unobserved; [B5](05-steps/b5-prove-the-loop.md)
    checks.

@@ -10,14 +10,14 @@ All verified against `~/.claude/plugins/marketplaces/` on 2026-08-15 — see
 ```jsonc
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
-  "name": "rvs-harness",
+  "name": "harness",
   "version": "1.0.0",
   "description": "Swift project harness packs",
   "owner": { "name": "Van Simmons" },
   "plugins": [
     { "name": "core", "description": "Shared mechanism layer", "category": "development",
       "source": { "source": "git-subdir",
-                  "url": "https://github.com/computecycles/rvs-harness-core.git",
+                  "url": "https://github.com/ComputeCycles/harness-core.git",
                   "path": ".", "ref": "v0.1.0",
                   "sha": "30287f5e3f122a646d1ac5ca3ab96e130c52a3ad" } },
     { "name": "plan-lifecycle", "description": "Plan/phase/issue methodology",
@@ -42,7 +42,7 @@ story claims, since a tag can be moved. The `ref` above matches the `v0.1.0` tag
   "version": "1.0.0",
   "description": "Plan, phase and issue lifecycle skills and workflows",
   "author": { "name": "Van Simmons" },
-  "dependencies": ["core@rvs-harness", "vcs@rvs-harness"]
+  "dependencies": ["core@harness", "vcs@harness"]
 }
 ```
 
@@ -62,11 +62,11 @@ validator: `author` on a `plugin.json`, and `description` on a `marketplace.json
 ```jsonc
 {
   "enabledPlugins": {
-    "core@rvs-harness": true,
-    "standards@rvs-harness": true,
-    "vcs@rvs-harness": true,
-    "swift@rvs-harness": true,
-    "plan-lifecycle@rvs-harness": true
+    "core@harness": true,
+    "standards@harness": true,
+    "vcs@harness": true,
+    "swift@harness": true,
+    "plan-lifecycle@harness": true
   }
 }
 ```

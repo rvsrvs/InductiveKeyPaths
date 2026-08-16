@@ -21,7 +21,7 @@ Answers: [F4 — six clusters](../02-findings/04-six-clusters.md) ·
 **Reading the table:** the rows sum to **91**, and the skill total is still **71**. `vendor`'s 20
 `pfw-*` live in `~/.claude/skills/pfw-*` as symlinks and are outside the 71 —
 8 + 1 + 12 + 7 + 15 + 12 + 12 + 3 + 1 = 71 ✓. Workflows 5 + 7 + 1 = 13 ✓ (the per-owner list is
-in [§9.4](../09-target-state.md#94-rvs-harness--the-monorepo); an earlier draft said 8 and 4, which
+in [§9.4](../09-target-state.md#94-harness--the-monorepo); an earlier draft said 8 and 4, which
 the tree does not support). The `Depends on` column is the target graph below, row by row — every
 pack except `core` and `vendor` depends on `standards`, because 27 skills spanning every pack read
 `coding-standards`. Full assignment:
@@ -67,7 +67,7 @@ that owns a hierarchy should own the check on it, and that is what keeps the edg
 `core` — the pack everything depends on — carries no workflow obligation.
 
 **Declare this graph natively.** The `Depends on` column goes into each pack's `plugin.json` as
-`"dependencies": ["core@rvs-harness", …]` — a real, validated field, not the `requires:` convention
+`"dependencies": ["core@harness", …]` — a real, validated field, not the `requires:` convention
 the first draft invented ([§8](../08-native-mechanisms.md)).
 
 ## Cross-pack workflow callers

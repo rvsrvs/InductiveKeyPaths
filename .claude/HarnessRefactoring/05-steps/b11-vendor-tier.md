@@ -36,7 +36,7 @@ rather than leaving it implied.
 
 ```bash
 ls -l ~/.claude/skills/ | grep pfw          # no symlinks left
-claude plugin install vendor@rvs-harness --scope user
+claude plugin install vendor@harness --scope user
 ls packs/vendor/*/upstream.lock | wc -l     # 20
 harness vendor pull vendor                  # shows a diff, changes nothing
 ```

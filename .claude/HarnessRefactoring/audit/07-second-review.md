@@ -39,7 +39,7 @@ convention, enforced by `harness doctor`", and [§1](01-verified-claims.md) mark
 "across 40 installed manifests". That verified nobody *uses* the field, not that the schema lacks it.
 
 ```text
-$ claude plugin validate <plugin with "dependencies": ["core@rvs-harness"]> --strict
+$ claude plugin validate <plugin with "dependencies": ["core@harness"]> --strict
 ✔ Validation passed
 
 $ claude plugin validate <plugin with "dependencies": {"core": "^1.0.0"}> --strict
