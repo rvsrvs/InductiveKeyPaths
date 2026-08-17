@@ -30,7 +30,7 @@ Prefer skills over MCP over Bash. Skills are project-local (`.claude/skills/`, n
 
 > **Bash-5 only (HARD).** Every tracked shell script starts with `#!/usr/bin/env bash` **plus the bash-5 guard preamble, before any other executable line** — it re-execs under whatever bash 5 it can find and exits 78 if there is none, so the version is asserted at runtime instead of inferred from an interpreter path (a hook or MCP server can carry a stripped `PATH`). Invoke a script directly (`path/to/script.sh`) or wrap `/opt/homebrew/bin/bash path/to/script.sh`. Never zsh, stock `/bin/bash` 3.2, or bare `bash` for project logic; never `mapfile`/`readarray` in the raw tool shell. Enforced by commit-gate + `block-zsh-hazards.sh`. **Scripting-language policy (deterministically enforced):** bash-5 only; JS harness-only (`.claude/workflows/*.js`); no Python/Perl; no bash-5-only builtins in the raw tool shell — see `coding-standards` → `bash/01-ScriptDevelopment.md` §5.1.5 and the policy guard/hook.
 
-**Build/test** only via Xcode MCP (`BuildProject`, `RunAllTests`). Raw `swift build` / `xcodebuild` blocked by `block-raw-build.sh`. Macro re-record: MacroTesting §10.5.
+**Build/test** only via Xcode MCP (`BuildProject`, `RunAllTests`). Raw `swift build` / `xcodebuild` blocked by the swift pack's `block-raw-build.sh`, which is opt-in per project via the `.claude/build-via-xcode-mcp` marker (present here). Macro re-record: MacroTesting §10.5.
 
 **Worktree path discipline:** `git rev-parse --show-toplevel` before any `.claude/` read/write — never use the main-repo path from a worktree.
 
