@@ -60,66 +60,6 @@
       "Workflow(plan-review)"
     ]
   },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-raw-build.sh\""
-          },
-          {
-            "type": "command",
-            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-master-push.sh\""
-          },
-          {
-            "type": "command",
-            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-zsh-hazards.sh\""
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|Write|MultiEdit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-scripting-language-policy.sh\""
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-plan-file-edit.sh\""
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/opt/homebrew/bin/bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/surface-executable-index.sh\""
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "input=$(cat); f=$(echo \"$input\" | jq -r '.tool_input.file_path // \"\"'); [[ -z \"$f\" || \"$f\" != *settings.json ]] && exit 0; jq -e 'any(.permissions.allow[]?; test(\"/Users/|/home/|/opt/|/var/\"))' \"$f\" > /dev/null 2>&1 && printf '{\"decision\":\"block\",\"reason\":\"settings.json allow rule contains an absolute path — use relative paths only.\"}' || exit 0"
-          }
-        ]
-      }
-    ]
-  },
   "enabledPlugins": {
     "plan-lifecycle@harness": true,
     "vcs@harness": true,

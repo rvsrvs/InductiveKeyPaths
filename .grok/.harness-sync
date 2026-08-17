@@ -1,8 +1,8 @@
 core=0.8.1
 knowledge=0.3.1
-standards=0.1.0
+standards=0.1.1
 vcs=0.2.0
-plan-lifecycle=0.2.0
+plan-lifecycle=0.2.1
 vendor=0.1.0
 meta=0.3.0
 swift=0.2.1
