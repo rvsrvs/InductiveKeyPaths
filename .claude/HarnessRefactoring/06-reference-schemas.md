@@ -16,9 +16,8 @@ All verified against `~/.claude/plugins/marketplaces/` on 2026-08-15 — see
   "owner": { "name": "Van Simmons" },
   "plugins": [
     { "name": "core", "description": "Shared mechanism layer", "category": "development",
-      "source": { "source": "git-subdir",
-                  "url": "https://github.com/ComputeCycles/harness-core.git",
-                  "path": ".", "ref": "v0.1.0",
+      "source": { "source": "url",
+                  "url": "git@github.com:ComputeCycles/harness-core.git",
                   "sha": "30287f5e3f122a646d1ac5ca3ab96e130c52a3ad" } },
     { "name": "plan-lifecycle", "description": "Plan/phase/issue methodology",
       "category": "development", "source": "./packs/plan-lifecycle" }
@@ -26,13 +25,16 @@ All verified against `~/.claude/plugins/marketplaces/` on 2026-08-15 — see
 }
 ```
 
-Optional top-level `renames: { "old": "new" }` is supported. **`sha` is the universal pin; `ref` is
-a `git-subdir` convention** — across the 286 plugins in `claude-plugins-official`, 82 of 83
-`git-subdir` entries carry both, while all 150 `url` entries carry `sha` alone
+Optional top-level `renames: { "old": "new" }` is supported. **`core` is a whole repository, so
+its entry is the `url` form, pinned by `sha`.** Do not use `git-subdir` with `"path": "."` for it:
+Claude Code writes the sparse-checkout pattern `/*` + `!/*/` for that path, so every directory is
+excluded and the pack installs **empty**; Grok rejects the entry outright (found in B7, logged in
+[Rev 9](audit/08-revision-log.md#rev-9--the-run-corrections)). `git-subdir` is for a pack that is a
+subdirectory of another repo — the `ref`/`sha` pair is that form's convention; the `url` form
+carries `sha` alone, which is the universal pin
 ([SR-A6](audit/07-second-review.md#a6--every-real-world-entry-pins-both-ref-and-sha-is-not-quite-true)).
-Pin both for `core` regardless: without the `sha` you do not get the reproducibility the pinned-tag
-story claims, since a tag can be moved. The `ref` above matches the `v0.1.0` tag cut in
-[B7](05-steps/b7-extract-core.md).
+The `sha` is what makes the pin reproducible (a tag can be moved); the marketplace re-pins it in a
+follow-up PR after every `core` release.
 
 ## 7.2 `plugin.json` — at `<pack>/.claude-plugin/plugin.json`
 

@@ -217,6 +217,26 @@ plugin/marketplace CLI that reads `.claude-plugin/`, `~/.grok/workflows/` as a d
 `${CLAUDE_SKILL_DIR}` (documented, used by 9 skills), the F6 bash-5 preamble, 25 cross-skill edges,
 19 `/name` signatures, 44 `rev-parse` users, 71 / 13 / 13 / 61 / 44.
 
+## Rev 9 — the run corrections
+
+The autonomous run (2026-08-16, 22/22 steps) found four places where the pages said one thing
+and the toolchain did another; the operator ruled on each on 2026-08-17. Full context:
+`$HR_WORK/VERIFY-IN-SESSION.md` and `state/<step>/DECISIONS.md`.
+
+| Was | Is | Evidence / ruling |
+|---|---|---|
+| `core` marketplace entry is `git-subdir` + `"path": "."`, pinned by `ref` + `sha` ([§7.1](../06-reference-schemas.md), [B7](../05-steps/b7-extract-core.md)) | `core` is a whole repo → `url` form, pinned by `sha` alone; `git-subdir` with `.` installs an **empty** pack and Grok rejects it | b7: Claude Code writes sparse pattern `/*` + `!/*/` for path `.`; corrected in both pages |
+| `harness sync` writes; `--dry-run` previews (usage text) — but the code defaulted to dry-run and only an undocumented `--apply` wrote | default writes (core 0.8.4); `--apply` is a no-op alias; archetype post step is bare `harness sync` | b14 flag; ruling 5a. Every other verb acts by default |
+| the merged `.claude/scripts/INDEX.md` carries an `approved` column | no `approved` column: shipping in a released pack *is* the approval; "approved-first" ordering is pack-dependency order | b8: `index.yaml` shape is `{name, kind, whenToUse}`; the 12 `approved: no` rows were not approval decisions. Ruling 5b: not restored |
+| `swift`'s `block-raw-build` guard denies raw builds in every project the pack is enabled in | opt-in per project via the `.claude/build-via-xcode-mcp` marker | b14: a `harness new` project otherwise inherits a machine-wide denial of its only build path — the wrong pack boundary. Ruling 5d: kept; noted in project `CLAUDE.md` |
+
+Also from the run, not a page correction: `harness doctor --hook-collision` compares matchers
+per tool (an `A\|B` matcher contends with `B`) and honours each pack's `hooks/order.yaml`
+order-independence declaration (core 0.8.2); `harness --version` is read from `plugin.json`
+(core 0.8.3); the pack repos follow the same PR + squash-merge + signed-commit process as this
+repo, working in `.worktrees/slot1` on `wt/slot1`, and `main` is the published surface — the
+per-step tags are historical.
+
 ---
 
 **See also:** [§7 — the second review](07-second-review.md) ·
