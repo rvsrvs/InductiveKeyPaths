@@ -1,0 +1,23 @@
+# id	page	title	stops-for-human(always|never)
+a0	a0-freeze-grammar.md	Freeze the primitive set and the expression grammar	never
+a1	a1-pilot-eviction.md	Pilot: evict issue-compliance-check, in place	never
+b0	b0-harness-exec.md	Build and install harness exec (+ the 265-file re-shebang, gates, CLAUDE.md/AGENTS.md)	never
+b1	b1-break-edges.md	Break the nine cross-pack edges	never
+b2	b2-relocatability.md	Fix relocatability	never
+b3	b3-frontmatter-axes.md	Declare the axes; qualified-name sweep	never
+a2	a2-schema-and-gate.md	JSON Schema, WorkflowSpec skeleton, spec-gate.sh	never
+a3	a3-emitters.md	Write the emitters (goldens)	never
+b4	b4-repos-and-marketplace.md	Wire the two local repos to the pre-created GitHub repos; register the marketplace in both hosts	never
+b5	b5-prove-the-loop.md	Prove the loop with two throwaway packs	always
+b6	b6-doctor-and-split.md	harness doctor, pack split, sync	never
+b7	b7-extract-core.md	Extract core; tag; push; install --scope user; repoint the symlink	never
+b8	b8-migrate-hooks.md	Core hooks, inline handler, executable index, git hooks (project hook DELETION deferred to b8-final)	never
+b9	b9-extract-knowledge.md	Extract knowledge, with wiki-audit's A4 port and A5 evictions	always
+b10	b10-extract-remaining-packs.md	Extract standards, vcs, swift, meta, plan-lifecycle — each with its A4 ports, A5 evictions, hooks	never
+a4	a4-migrate-workflows.md	Corpus-wide finish: 13 specs, parity gate repointed, PRUNE_PREFIXES	never
+a5	a5-evict-remaining.md	Corpus-wide finish: census clean	never
+b11	b11-vendor-tier.md	Vendor tier — faithful forks (skipped if HR_PFW_UPSTREAM is absent)	never
+b12	b12-split-commands.md	Split commands out of skills (35 files)	never
+b13	b13-collapse-families.md	Namespace explicit families; the two forced collapses	always
+b14	b14-archetypes.md	harness new, the swiftui-app archetype, the sample project	never
+b8-final	b8-migrate-hooks.md	Delete every project-level hook declaration; untrack settings.local.json; verify single-fire	always

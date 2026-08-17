@@ -28,7 +28,7 @@ git worktree add .worktrees/wiki wt/wiki
 
 Prefer skills over MCP over Bash. Skills are project-local (`.claude/skills/`, never `~/.claude/skills/`). Prefer an approved executable from `.claude/scripts/INDEX.md` over a one-liner. Invoke `/bash-length` when reporting 300/50 hits or a driver/lib extract sketch.
 
-> **Bash-5 only (HARD).** Use brew bash 5 (`#!/opt/homebrew/bin/bash`; invoke `/opt/homebrew/bin/bash path/to/script.sh`). Never zsh, stock `/bin/bash` 3.2, or bare `bash` for project logic; never `mapfile`/`readarray` in the raw tool shell. Enforced by commit-gate + `block-zsh-hazards.sh`. **Scripting-language policy (deterministically enforced):** bash-5 only; JS harness-only (`.claude/workflows/*.js`); no Python/Perl; no bash-5-only builtins in the raw tool shell — see `coding-standards` → `bash/01-ScriptDevelopment.md` §5.1.5 and the policy guard/hook.
+> **Bash-5 only (HARD).** Every tracked shell script starts with `#!/usr/bin/env bash` **plus the bash-5 guard preamble, before any other executable line** — it re-execs under whatever bash 5 it can find and exits 78 if there is none, so the version is asserted at runtime instead of inferred from an interpreter path (a hook or MCP server can carry a stripped `PATH`). Invoke a script directly (`path/to/script.sh`) or wrap `/opt/homebrew/bin/bash path/to/script.sh`. Never zsh, stock `/bin/bash` 3.2, or bare `bash` for project logic; never `mapfile`/`readarray` in the raw tool shell. Enforced by commit-gate + `block-zsh-hazards.sh`. **Scripting-language policy (deterministically enforced):** bash-5 only; JS harness-only (`.claude/workflows/*.js`); no Python/Perl; no bash-5-only builtins in the raw tool shell — see `coding-standards` → `bash/01-ScriptDevelopment.md` §5.1.5 and the policy guard/hook.
 
 **Build/test** only via Xcode MCP (`BuildProject`, `RunAllTests`). Raw `swift build` / `xcodebuild` blocked by `block-raw-build.sh`. Macro re-record: MacroTesting §10.5.
 
@@ -70,7 +70,7 @@ Run `/coding-standards` for rules and the exception process.
 ## Tuist package wiring (App-track) — VERIFIED Tuist 4.203 / Swift 6.4 / Xcode 27
 
 > **HARD.** Three dependency kinds, one correct wiring each — reproduced on the live rig
-> (`.claude/skills/project-create/scripts/integration-test.sh` is the regression guard).
+> (the `swift:project:create` command's `scripts/integration-test.sh` is the regression guard).
 
 | Kind | Declare in | Target reference | `tuist install`? |
 |---|---|---|---|
@@ -89,9 +89,9 @@ Run `/coding-standards` for rules and the exception process.
 
 ## Portability enforcement
 
-`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: `.claude/skills/skill-creator/references/resource-resolution.md`. Classifier: `.claude/skills/skill-review/scripts/check-portability.sh`. Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
+`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: the `meta:skill:creator` command's `references/resource-resolution.md`. Classifier: `harness exec check-portability.sh` (`.claude/scripts/check-portability.sh`). Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
 
-**Deploying portable artifacts to user scope:** use `/portable-pack deploy` (copies manifest set to `~/.claude`); `/portable-pack deploy --dry-run` (preview); `/portable-pack deploy --verify` (drift/staleness check). See `.claude/skills/portable-pack/SKILL.md`.
+**Deploying portable artifacts to user scope:** packs deliver them — `claude plugin install <pack>@harness --scope user`. What plugins cannot carry (Grok workflows, rules, `INDEX.md`, `.githooks/`) is `harness sync`; `harness sync --dry-run` previews and `harness doctor --sync-drift` is the drift/staleness check. `/meta:portable-pack` is retired and now just says so. The **portable set** (never "manifest" — §7) is the live output of `harness exec check-portability.sh --list-portable`. A whole project from nothing: `harness new <archetype> <path>`.
 
 ## Plan and phase numbering
 
@@ -103,4 +103,4 @@ Plan labels are date-slugs (`plans/YYYY-MM-DD-kebab-title.md`); phases are Dewey
 - Verifiable goals before implementing.
 - Read `.claude/learnings.md` at implementation start; capture recurring lessons with `/learning-capture`.
 
-**Repeatable-process:** deterministic steps → scripts/CLIs; judgment → agents. See `coding-standards` → `context/01-ContextEngineering.md` and `workflow/01-WorkflowRouteDiscipline.md`. Too graphy → `/workflow-promote`; too deterministic → `/script-extract`.
+**Repeatable-process:** deterministic steps → scripts/CLIs; judgment → agents. See `coding-standards` → `context/01-ContextEngineering.md` and `workflow/01-WorkflowRouteDiscipline.md`. Too graphy → `/meta:workflow:promote`; too deterministic → `/script-extract`.

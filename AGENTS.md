@@ -71,9 +71,12 @@ handle repetition. Decision order: (1) use an existing brew-installable CLI if a
 (2) otherwise write a script in `scripts/`.
 
 **Scripting-language policy (deterministically enforced):** one policy, four facets —
-(1) brew bash-5 only (`#!/opt/homebrew/bin/bash`; **never** zsh, stock `/bin/bash` 3.2, or bare
-`bash` for project logic — the agent tool shell may *start* in zsh; re-enter brew bash 5
-immediately); (2) JavaScript is harness-only (`.claude/workflows/*.js`); (3) no Python/Perl or
+(1) bash-5 only — every tracked shell script starts with `#!/usr/bin/env bash` **plus the bash-5
+guard preamble, before any other executable line** (it re-execs under whatever bash 5 it can find
+and exits 78 if there is none, so the version is asserted at runtime rather than inferred from an
+interpreter path); **never** zsh, stock `/bin/bash` 3.2, or bare `bash` for project logic — the
+agent tool shell may *start* in zsh; re-enter brew bash 5 immediately;
+(2) JavaScript is harness-only (`.claude/workflows/*.js`); (3) no Python/Perl or
 other interpreters for scripting or ad-hoc commands; (4) no `mapfile`/`readarray` in the raw
 agent tool shell (wrap under `/opt/homebrew/bin/bash -c` or a script). Guard:
 `.claude/scripts/check-scripting-language-policy.sh` (git-commit) and
@@ -153,7 +156,7 @@ not skip the gate:
 ## Skill map
 
 Skills grouped by category (canonical groupings in
-`.claude/skills/skill-graph/references/categories.md`).
+the `meta:skill:graph` command's `references/categories.md`).
 
 ### plan — Plan Lifecycle
 
@@ -181,9 +184,8 @@ Skills grouped by category (canonical groupings in
 | `git-commit` | Pre-flight and create a commit (after code-review passes) |
 | `git-push` | Push commits to origin with divergence check |
 | `git-worktree` | Create/manage isolated worktrees for parallel work |
-| `gh-pr-create` | Open a pull request |
+| `gh-pr` | Open a pull request; gate a plan-final PR to merge-ready then STOP (Claude never merges); post-merge, push only the annotated tag ref on the master merge commit |
 | `gh-pr-review` | Gate CI status and code quality before merge |
-| `gh-pr-merge` | Gate a plan-final PR to merge-ready then STOP (Claude never merges); post-merge, the bot pushes only the annotated tag ref on the master merge commit |
 | `land-branch` | Push → PR → review → STOP at a merge-ready PR (final-phase landing; Claude never merges or pushes `master`) |
 
 ### issues — Bug / Issue Tracking
@@ -191,10 +193,8 @@ Skills grouped by category (canonical groupings in
 | Skill | When to invoke |
 |---|---|
 | `issue-create` | Create a kind:bug or kind:plan entry in the git-bug store |
-| `issue-review` | Show, annotate, label, or close a specific bug in the git-bug store |
-| `issue-triage` | Prioritize, categorize, or report on outstanding bugs at session start or after a land |
-| `issue-fix` | Fix, diagnose, or close a specific kind:bug entry by ID |
-| `issue-fix-sweep` | Process all open tagged bugs automatically in priority order |
+| `issue:review` | Show, annotate, label, or close a specific bug in the git-bug store |
+| `issue:triage` | Prioritize, categorize, or report on outstanding bugs at session start or after a land |
 
 ### review — Verification
 
@@ -215,10 +215,10 @@ Skills grouped by category (canonical groupings in
 
 | Skill | When to invoke |
 |---|---|
-| `project-create` | Scaffold a new Swift project from an archetype (macro, library, embedded, plugin, SwiftUI app) |
-| `project-add` | Add a target, dependency, or playground to an existing Package-track or App-track project |
-| `project-review` | Audit a project's folder structure and manifest hygiene against the canonical layout |
-| `project-distribute` | Build an XCFramework, compute its checksum, and emit a binary-distribution Package.swift snippet |
+| `project:create` | Scaffold a new Swift project from an archetype (macro, library, embedded, plugin, SwiftUI app) |
+| `project:add` | Add a target, dependency, or playground to an existing Package-track or App-track project |
+| `project:review` | Audit a project's folder structure and manifest hygiene against the canonical layout |
+| `project:distribute` | Build an XCFramework, compute its checksum, and emit a binary-distribution Package.swift snippet |
 
 ### orch — Orchestration
 
@@ -228,19 +228,16 @@ Skills grouped by category (canonical groupings in
 | `scout` | Distil ≥3 large reference docs before dispatching parallel agents |
 | `parallel-agents` | Fan out ≥2 independent research/review/exploration tasks |
 | `for-each` | Process a list one item at a time with fail-fast/resume |
-| `skill-creator` | Create or update one skill; owns four quality dimensions (trade-offs) |
-| `sdo-audit` | Audit a set of skill descriptions for SDO (WHEN-only) compliance |
-| `verification-loop` | Place a recurring manual check; then `/skill-creator` or `/workflow-promote` |
-| `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/scriptability/decomposition) |
-| `skill-review-sweep` | Review first-party skills one per turn with `--all` or an explicit name list |
-| `skill-graph` | Visualize/render the skill invocation graph |
+| `skill:creator` | Create, update, or audit a skill; owns four quality dimensions (trade-offs) |
+| `skill-review` | Gate enforceable skill rules (structure/SDO/body/resources/shape/complexity) |
+| `skill:graph` | Visualize/render the skill invocation graph |
 | `learning-capture` | Capture a recurring correction or non-obvious lesson for future sessions |
-| `session-audit` | Review skill and script usage at session end; identify missed skill invocations |
-| `session-refine` | Cross-session harness synthesis; propose and apply CRUD ops to memory and skill layers based on recurrence signals |
+| `session:audit` | Review skill and script usage at session end; identify missed skill invocations |
+| `session:refine` | Cross-session harness synthesis; propose and apply CRUD ops to memory and skill layers based on recurrence signals |
 | `workflow-create` | Scaffold a new `.claude/workflows/*.js` orchestration script |
-| `workflow-promote` | Promote a workflow-shaped skill to a workflow script |
+| `workflow:promote` | Promote a workflow-shaped skill to a workflow script |
 | `script-extract` | Extract a deterministic step-flow from a skill body into a script (dual of `workflow-promote`) |
-| `workflow-review` | Review a `.claude/workflows/*.js` script for correctness |
+| `workflow:review` | Review a `.claude/workflows/*.js` script for correctness |
 
 ### workflows — Orchestration scripts (`.claude/workflows/*.js`)
 
@@ -261,7 +258,6 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `inductive-keypath` | Add optic paths to a Swift struct/enum using this library |
 | `swift-testing-pro` | Write, review, or migrate Swift Testing code |
 | `swift-ownership-expert` | Write/review `~Escapable`, `~Copyable`, `@lifetime`, `Span`, borrowing/consuming; linear/affine/region APIs |
-| `xcode-build-expert` | Invoke Xcode builds, choose MCP vs xcodebuild, select schemes/destinations, archive for distribution, interpret build diagnostics, or navigate Apple platform SDK constraints |
 | `swift-syntax-expert` | Traverse a SwiftSyntax AST, implement SyntaxVisitor/SyntaxRewriter, construct syntax nodes, or preserve/modify trivia in source transformations |
 | `swift-macro-expert` | Declare a Swift macro role, implement an expansion entry point, emit diagnostics from a macro body, or set up a `@CompilerPlugin` module layout |
 | `swift-compiler-expert` | Work with Swift generics, existential/opaque types, ABI stability, symbol mangling, stdlib protocols, or diagnose generic constraint failures and missing conformances |
@@ -269,13 +265,12 @@ promoted, fan-out form of a same-named skill; `wiki-audit` is workflow-only.
 | `bash-length` | Report bash 300/50 file or function hits, or propose a driver/lib extract sketch |
 | `context-review` | Audit `CLAUDE.md`/`AGENTS.md`, skills, hooks, and allow-list for staleness |
 | `log-bug` | File a git-bug issue for an out-of-scope problem noticed during a phase |
-| `wiki-standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |
-| `wiki-ingest` | Ingest a URL/file/note into the wiki, or import existing notes into it |
-| `wiki-query` | Answer a question from wiki knowledge via two-stage hub-index routing |
+| `wiki:standards` | Create/review a wiki page; check naming, frontmatter, links, tags, type, or namespace |
+| `wiki:ingest` | Ingest a URL/file/note into the wiki, or import existing notes into it |
+| `wiki:query` | Answer a question from wiki knowledge via two-stage hub-index routing |
 | `wiki-lint` | Lint, prune, health-check, or report status of the wiki |
 | `wiki-maintenance` | Publish/push the wiki to GitHub; sync GitHub root hyphen slugs |
-| `obsidian-markdown` | Create/edit Obsidian-flavoured markdown |
-| `obsidian-cli` | Interact with an Obsidian vault from the CLI |
+| `obsidian` | Create/edit Obsidian-flavoured markdown; interact with a running Obsidian vault from the CLI |
 | `obsidian-defuddle` | Fetch/read/summarise a web page from a URL |
 | `x-reader` | Fetch and summarise an X (Twitter) post or article |
 
@@ -298,6 +293,5 @@ Used by `code-review` and other fan-out skills. Full dispatch rules live in the 
 ## Code review
 
 All code-review knowledge — the 10 review dimensions, scope tags, dispatch strategy, and the
-violation-report format — lives in the `code-review` skill. See
-`.claude/skills/code-review/SKILL.md` and its `references/dimensions.md`. Do not duplicate the
-dimension index here.
+violation-report format — lives in the `swift:code-review` skill. See its `SKILL.md` and `references/dimensions.md`.
+Do not duplicate the dimension index here.

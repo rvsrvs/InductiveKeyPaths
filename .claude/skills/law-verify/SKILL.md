@@ -3,6 +3,9 @@ name: law-verify
 description: This skill should be used when the user asks to verify optic laws (lens, prism, or algebra) against the current implementation.
 metadata:
   type: skill
+  tier: project
+  pack: project
+  invocation: discovered
 allowed-tools: [Agent]
 ---
 
@@ -56,7 +59,7 @@ Use the Agent tool with this prompt, substituting `<LAWS_FILE>` with the selecte
 > retry budget of 3 attempts to fix a transient setup error such as a missing import or wrong
 > type substitution), report that law as FAIL with the failure noted under "Likely cause" —
 > never report PASS for a law whose snippet did not execute. Absent positive proof, the
-> verdict is FAIL, not silence (see `coding-standards` →
+> verdict is FAIL, not silence (see `standards:coding-standards` →
 > `references/workflow/01-WorkflowRouteDiscipline.md` §17.3–17.4).
 
 Report the agent's verdict to the user.
@@ -66,8 +69,7 @@ Report the agent's verdict to the user.
 After this skill completes, run:
 
 ```bash
-REPO=$(git rev-parse --show-toplevel)
-/opt/homebrew/bin/bash "$REPO/.claude/scripts/session-subagent-audit.sh" \
+harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

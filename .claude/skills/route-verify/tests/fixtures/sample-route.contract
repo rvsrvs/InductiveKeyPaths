@@ -1,8 +1,0 @@
-# Route contract for sample-route.sh — one line per contract:
-#   <fn> | <positional args> | <expected label>
-# Blank lines and #-comments are ignored.
-route_after_validation |      | execute
-route_after_validation | E 1  | retry
-route_after_validation | E 2  | retry
-route_after_validation | E 3  | fail
-route_after_validation | E 99 | fail

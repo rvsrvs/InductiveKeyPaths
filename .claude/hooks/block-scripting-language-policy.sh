@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 # block-scripting-language-policy.sh — Claude Code PreToolUse guardrail.
 #
 # Enforces the scripting-language policy at authoring time (the commit-gate guard
@@ -17,14 +17,31 @@
 #       command re-enters `/opt/homebrew/bin/bash` (agent tool shell is often zsh;
 #       bash-5 builtins there fail silently or empty).
 #
-# The bash-5 shebang facet (a) is a whole-file property best checked at the commit
-# gate over the tracked set, not per keystroke, so it is not enforced here.
+# Facet (a) is now the bash-5 *guarantee*, not a hardcoded shebang: every tracked
+# shell script starts with `#!/usr/bin/env bash` and carries the re-exec guard
+# preamble before any other executable line, so it asserts bash 5 at runtime instead
+# of inferring it from an interpreter path (F6 — a hook or MCP server can carry a
+# stripped PATH with no /opt/homebrew/bin on it). That is a whole-file property best
+# checked at the commit gate over the tracked set, not per keystroke, so it is not
+# enforced here. Facet (d) is unchanged and orthogonal: it governs what the *raw
+# agent tool shell* may invoke, where no shebang and no guard is in play.
 #
 # Reads the hook payload on stdin and, on a match, emits a PreToolUse "deny" decision
 # on stdout; otherwise exits 0 (no opinion). A genuinely required exception goes
 # through the documented governance/ path, not around this hook.
 #
 # Modeled on block-raw-build.sh / block-master-push.sh.
+# Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
+if ((BASH_VERSINFO[0] < 5)); then
+    # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
+    for _b in $(command -v -a bash 2>/dev/null) /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [ -x "$_b" ] || continue
+        _v=$("$_b" -c 'echo ${BASH_VERSINFO[0]}' 2>/dev/null) || continue
+        [ "${_v:-0}" -ge 5 ] && exec "$_b" "$0" "$@"
+    done
+    echo "requires bash 5+ (found $BASH_VERSION; none on PATH or either Homebrew prefix)" >&2
+    exit 78
+fi
 set -euo pipefail
 
 input="$(cat)"
@@ -67,7 +84,7 @@ case "$tool" in
         interp_re='(^|&&|\|\||[;&|(`])[[:space:]]*(python3?|perl)([[:space:]]|$)'
         if printf '%s' "$unquoted" | grep -Eq "$interp_re"; then
             # shellcheck disable=SC2016
-            deny 'Python/Perl are not used for scripting or ad-hoc terminal commands in this project. Mechanism scripting is bash-5 only (`#!/opt/homebrew/bin/bash`); JavaScript is harness-only. If an interpreter is genuinely required, request a governance/ exception. See references/bash/01-ScriptDevelopment.md § Bash-Only Mechanism-Scripting Mandate.'
+            deny 'Python/Perl are not used for scripting or ad-hoc terminal commands in this project. Mechanism scripting is bash-5 only (`#!/usr/bin/env bash` + the bash-5 guard preamble); JavaScript is harness-only. If an interpreter is genuinely required, request a governance/ exception. See references/bash/01-ScriptDevelopment.md § Bash-Only Mechanism-Scripting Mandate.'
         fi
 
         # Facet (d): never zsh / never stock macOS bash 3.2 / never bare `bash`.
@@ -78,19 +95,19 @@ case "$tool" in
         zsh_re='(^|[;&|(`]|[[:space:]])(/bin/zsh|zsh)([[:space:]]|$)'
         if printf '%s' "$cmd" | grep -Eq "$zsh_re"; then
             # shellcheck disable=SC2016
-            deny 'zsh is forbidden for project mechanism and ad-hoc agent commands. The agent tool shell may start in zsh — re-enter brew bash 5 immediately (`/opt/homebrew/bin/bash -c '\''…'\''` or a checked-in script with `#!/opt/homebrew/bin/bash`). See CLAUDE.md → Bash-5 only.'
+            deny 'zsh is forbidden for project mechanism and ad-hoc agent commands. The agent tool shell may start in zsh — re-enter brew bash 5 immediately (`/opt/homebrew/bin/bash -c '\''…'\''` or run a checked-in script directly, which re-execs itself under bash 5 via its guard preamble). See CLAUDE.md → Bash-5 only.'
         fi
 
         bin_bash_re='(^|[;&|(`]|[[:space:]])/bin/bash([[:space:]]|$)'
         if printf '%s' "$cmd" | grep -Eq "$bin_bash_re"; then
             # shellcheck disable=SC2016
-            deny 'Stock macOS `/bin/bash` is 3.2 and is forbidden. Use `/opt/homebrew/bin/bash` (brew bash 5) or a script shebang `#!/opt/homebrew/bin/bash`. See CLAUDE.md → Bash-5 only.'
+            deny 'Stock macOS `/bin/bash` is 3.2 and is forbidden. Use `/opt/homebrew/bin/bash` (brew bash 5), or run a checked-in script directly — every one carries `#!/usr/bin/env bash` plus the bash-5 guard preamble and re-execs itself under bash 5. See CLAUDE.md → Bash-5 only.'
         fi
 
         bare_bash_re='(^|[;&|(`]|[[:space:]])bash([[:space:]]|$)'
         if printf '%s' "$stripped" | grep -Eq "$bare_bash_re"; then
             # shellcheck disable=SC2016
-            deny 'Bare `bash` is forbidden (PATH may resolve to stock 3.2). Invoke `/opt/homebrew/bin/bash` explicitly, or run a script via its brew-bash-5 shebang. See CLAUDE.md → Bash-5 only.'
+            deny 'Bare `bash` is forbidden (PATH may resolve to stock 3.2). Invoke `/opt/homebrew/bin/bash` explicitly, or run a checked-in script directly and let its bash-5 guard preamble re-exec it. See CLAUDE.md → Bash-5 only.'
         fi
 
         # bash-5-only builtins are unsafe in the raw tool shell (often zsh → empty array).
@@ -98,7 +115,7 @@ case "$tool" in
         if printf '%s' "$cmd" | grep -Eq "$mapfile_re"; then
             if ! printf '%s' "$cmd" | grep -Fq '/opt/homebrew/bin/bash'; then
                 # shellcheck disable=SC2016
-                deny '`mapfile`/`readarray` require brew bash 5. Do not run them in the raw agent tool shell (often zsh — silent empty array). Put the logic in a `#!/opt/homebrew/bin/bash` script or wrap: `/opt/homebrew/bin/bash -c '\''…'\''`. See CLAUDE.md → Bash-5 only.'
+                deny '`mapfile`/`readarray` require brew bash 5. Do not run them in the raw agent tool shell (often zsh — silent empty array). Put the logic in a checked-in script (its `#!/usr/bin/env bash` + guard preamble guarantees bash 5) or wrap: `/opt/homebrew/bin/bash -c '\''…'\''`. See CLAUDE.md → Bash-5 only.'
             fi
         fi
 

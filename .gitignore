@@ -2,6 +2,7 @@
 /.swiftpm
 /Package.resolved
 .claude/progress/
+.claude/WorkflowSpec/.build/
 .claude/settings.local.json
 .claude/wiki-forest/staging/
 .claude/wiki-forest/rehearsal/
@@ -9,3 +10,8 @@
 .obsidian/
 .worktrees/
 triage-*.md
+
+# The executable index is a `harness sync` artifact, not a repo artifact (F11): it is
+# merged from the index.yaml of whichever packs THIS checkout has installed.
+.claude/scripts/INDEX.md
+.githooks/
