@@ -34,6 +34,9 @@ Same pattern for commands: read `.claude/commands/<name>.md` and execute its ins
 | Commit | `git-commit` |
 | Push / PR / merge | `git-push`, `gh-pr-create`, `gh-pr-review`, `gh-pr-merge` |
 | New or review `PlanN.md` | `plan-create`, `plan-review`, `plan-brainstorm` |
+| Audit skill descriptions | `sdo-audit` |
+| Place a verification loop | `verification-loop` |
+| Review many first-party skills (`--all` or a name list) | `skill-review-sweep` |
 | Phase progress bookkeeping | `phase-ledger` |
 | Optic API usage | `inductive-keypath` |
 | Optic laws | `law-verify` |
@@ -51,9 +54,9 @@ Project workflows are dual-runtime. Contract: `.grok/workflows/README.md`.
 
 Detect: `harness exec detect-agent-harness --print` (or `AGENT_HARNESS=claude|grok`).
 
-Named ports: `plan-review`, `plan-implement`, `skill-review`, `wiki-audit` (same `meta.name`).
+Named ports: `plan-review`, `plan-implement`, `skill-review`, `wiki-audit`, `issue-fix` (same `meta.name`).
 
-Skills `plan-review`, `plan-implement`, `skill-review` (`--deep`), and `wiki-audit` include dual-dispatch steps. Prefer the Rhai port on Grok — do not hand-roll subagents when `.rhai` exists.
+Skills `plan-review`, `plan-implement`, `skill-review` (`--deep`), and `wiki-audit` include dual-dispatch steps. `skill-review-sweep` is a caller: it dual-dispatches the `skill-review` unit (no sweep workflow). Prefer the Rhai port on Grok — do not hand-roll subagents when `.rhai` exists.
 
 ## Skill steps that name Claude-only tools
 

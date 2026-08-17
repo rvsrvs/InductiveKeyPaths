@@ -44,8 +44,7 @@ bare token.
 | `wiki-audit` | `wiki-audit.js` | `wiki-audit.rhai` | `vault` (default `"."`) |
 | `workflow-create` | `workflow-create.js` | `workflow-create.rhai` | `intent` (required), `wrap` (optional bool) |
 | `issue-triage` | `issue-triage.js` | `issue-triage.rhai` | `date` (optional YYYY-MM-DD); `bugIds` (optional string[] — enables Mode 2 targeted re-triage); `all` (bool) |
-| `issue-fix` | `issue-fix.js` | `issue-fix.rhai` | `bugId` (required) |
-| `issue-fix-sweep` | `issue-fix-sweep.js` | `issue-fix-sweep.rhai` | (none — called by /issue-fix-sweep skill; returns `bugs[]` sorted P0→P3 + `totalCount`) |
+| `issue-fix` | `issue-fix.js` | `issue-fix.rhai` | `bugId` (required), `skillDir` (issue-fix skill dir), `projectDir` (subject-repo root) |
 | `stop-review-sweep` | `stop-review-sweep.js` | `stop-review-sweep.rhai` | `bugIds` (optional string[] — targets specific bugs; omit to sweep all open completeness STOP bugs) |
 | `issue-compliance-check` | `issue-compliance-check.js` | `issue-compliance-check.rhai` | `bugId` (required) |
 
@@ -123,13 +122,14 @@ Returns `{ bugId, action, reason, labelWritten }`.
 
 Returns `{ bugId, action, success, summary }`.  
 `action` — one of `fixed`, `closed-stale`, `closed-notapplicable`, `failed`, `error`.  
-Rhai: sequential Read → Assess → Fix → Record. Close/comment via `issue-review.sh`.  
-Build/test use `swift build` / targeted tests (no Xcode MCP). Commit via `git-commit` skill.
+Rhai: sequential Read → Assess → Fix → Record. Close/comment via `issue-review.sh`
+resolved from `args.skillDir`; close-verify via `plan-bug-enumerate.sh` from
+`args.projectDir`. Build/test use `swift build` / targeted tests (no Xcode MCP).
+Commit via `git-commit` skill.
 
-### issue-fix-sweep
-
-Returns `{ bugs: [{id, priority}], totalCount, untaggedCount }`.  
-The skill drives the per-bug `issue-fix` loop. Rhai: one read-only enumerate agent.
+The `/issue-fix-sweep` skill drives the per-bug loop and enumerates via
+`issue-fix-sweep/scripts/enumerate-bugs.sh`. There is no `issue-fix-sweep`
+workflow.
 
 ## Parity checklist (every port phase)
 

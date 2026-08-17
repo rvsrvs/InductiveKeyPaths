@@ -1,6 +1,126 @@
 # Changelog
 
+## [Plan 2026-08-14-skill-review-sweep — Phase 5] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-skill-review-sweep (skill-review-sweep).
+**Phase goal:** Create the plan-final commit on the feature branch. The annotated release tag is not created here.
+
+### Changed
+
+- `CHANGELOG.md` — this Phase 5 entry; Evolution-series row marked complete (awaiting land).
+
+### Build
+
+- Clean build ✓ — plan-final commit only. Release kind: patch (concrete version assigned at land). No annotated tag on this branch.
+
+## [Plan 2026-08-14-skill-review-sweep — Phase 4] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-skill-review-sweep (skill-review-sweep).
+**Phase goal:** Record docs, run `/skill-review` and `/context-review`, tighten `sweep-loop.md` only if a gap was found.
+
+### Changed
+
+- `enumerate-skills.sh` — missing `--done` file is an empty subtract so the first sweep turn does not fail.
+- `skill-creator/references/sweep-loop.md` — document that missing-checkpoint behavior.
+- `CHANGELOG.md` — Evolution-series row for this plan.
+- CLAUDE.md — no skill-map row added (AGENTS.md orch table is the catalog; CLAUDE.md stays a map).
+
+### Notes
+
+- **`/skill-review skill-review-sweep`:** Ready. Sequential-halt exception cited; recut scriptability + decomposition families kept. Applied the first-turn `--done` Must-fix.
+- **`/context-review` (inline):** no Agent dispatch in this harness. Must-fix dimensions on this diff: CLAUDE.md does not restate the sweep procedure; AGENTS.md orch row present; no stale skill names introduced. CLAUDE.md >100-line overage is pre-existing `f4f3fc5`.
+- **`--changed` kept** in Phase 1 (hermetic via `git -C`); no follow-up filed.
+- **Exports N/A:** no public Swift API; Vision/DocC unchanged.
+
+### Build
+
+- Clean build ✓ — `enumerate-skills.bats` 7/7. No Swift change.
+
+## [Plan 2026-08-14-skill-review-sweep — Phase 3] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-skill-review-sweep (skill-review-sweep).
+**Phase goal:** Make the skill discoverable and refresh local invocation graphs.
+
+### Changed
+
+- `AGENTS.md` — orch WHEN row for `skill-review-sweep` (kept `sdo-audit`, `verification-loop`, `bash-length`).
+- `.claude/skills/skill-graph/references/categories.md` — orch row; no new category.
+- `.claude/skills/skill-review/SKILL.md` — Related Skills points at the sweep.
+- `.grok/rules/02-skills.md` — caller mention and trigger row; no workflow README row.
+- Local graphs for `skill-review-sweep` and `skill-review` refreshed.
+
+### Build
+
+- Clean build ✓ — no Swift change. Catalog greps pass.
+
+## [Plan 2026-08-14-skill-review-sweep — Phase 2] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-skill-review-sweep (skill-review-sweep).
+**Phase goal:** Write the thin sweep wrap: checkpoint turn protocol, dual-dispatch `skill-review`, cite `sweep-loop.md`.
+
+### Added
+
+- `.claude/skills/skill-review-sweep/SKILL.md` — `--all` XOR names; checkpoint `.claude/checkpoints/skill-review-sweep.md`; dual-dispatch `skill-review` with `skillDir` pointing at the unit skill.
+
+### Build
+
+- Clean build ✓ — no Swift change. `skill-signals.sh skill-review-sweep` blocking set clean. Assumption: Phase 2 judge RED was verified on a stub description and not committed, because that stub fails the git-commit skill-signals gate.
+
+## [Plan 2026-08-14-skill-review-sweep — Phase 1] — 2026-08-14
+
+### Context
+
+**Plan series:** Plan 2026-08-14-skill-review-sweep (skill-review-sweep).
+**Phase goal:** Ship `enumerate-skills.sh` with bats that lock selection XOR, first-party exclusion, and `--done`.
+
+### Added
+
+- `.claude/skills/skill-review-sweep/scripts/enumerate-skills.sh` — `--all` XOR names; omit `pfw-*`, fixtures, and self; `--done` subtract; optional `--changed` / `--portable` / `--skip` on `--all` only.
+- `.claude/skills/skill-review-sweep/tests/enumerate-skills.bats` + `tests/run-tests.sh` — XOR, first-party skip, named fail-closed, `--done` order.
+
+### Build
+
+- Clean build ✓ — no Swift change. `enumerate-skills.bats` 6/6. `shellcheck` / `shfmt` / bash-length clean on the new enumerator.
+
 ## [Plan 2026-08-14-bash-length-backlog-wave-4 — PR review] — 2026-08-14
+
+## [issue-fix-sweep analog-pair wrap] — 2026-08-14
+
+### Context
+
+**Unplanned:** `issue-fix` / `issue-fix-sweep` are the template for later
+`*-sweep` skills. The sweep skill inlined enumeration, named a Claude-only
+completion envelope, and sat beside an enumerate-only workflow that never
+fanned out.
+
+### Changed
+
+- `issue-fix-sweep/scripts/enumerate-bugs.sh` + bats — P0→P3 tagged open-bug
+  list; `--priority` filter; comma-safe `priority:P*` match.
+- `issue-fix-sweep/SKILL.md` — harness-neutral one-bug-per-turn loop; dual-dispatch
+  `issue-fix`; enumerator script; consume-resume.
+- `skill-creator/references/sweep-loop.md` — reusable unit + sweep contract.
+- `issue-fix/SKILL.md` + `references/fix-protocol.md` — host-neutral build/test;
+  pass `skillDir` / `projectDir`.
+- `issue-fix.js` / `issue-fix.rhai` — resolve `issue-review.sh` and
+  `plan-bug-enumerate.sh` from args, not `git rev-parse`.
+- Retired `issue-fix-sweep.js` / `issue-fix-sweep.rhai` (altitude: enumerate-only
+  workflow). Catalog: `AGENTS.md`, `.grok/workflows/README.md`, workflow tests.
+- `.claude/workflows/tests/run-tests.sh` keeps the wave-4 `--dry-run` /
+  `--fixture` driver and `run-tests-*-lib.sh` split. Sweep-retirement and
+  `args.skillDir`/`args.projectDir` contracts live in those libs.
+
+---
+
+## [gh-pr-create --tag flag] — 2026-08-14
 
 ### Context
 
@@ -12712,6 +12832,7 @@ mixed-path algebra operators for any two `OpticPathTypes` conformers.
 | Plan `2026-08-14-bash-length-backlog-wave-3` | assigned at land (patch) | Bash Length Backlog Wave 3 | Complete (Phases 0–7 done; awaiting land) |
 | Plan `2026-08-14-bash-length-backlog-wave-4` | assigned at land (patch) | Bash Length Backlog Wave 4 | Complete (Phases 0–9 done; awaiting land) |
 | Plan `2026-08-13-portable-aiprompts-harness-mechanisms` | assigned at land (patch) | Portable AIPrompts harness mechanisms | Complete (Phases 1–8 done; awaiting land) |
+| Plan `2026-08-14-skill-review-sweep` | assigned at land (patch) | skill-review-sweep | Complete (Phases 1–5 done; awaiting land) |
 | Plan 4 | `0.4.0` | InductiveTraversal: Collection Focus | Not started |
 | Plan 5 | `0.5.0` | InductiveAffineTraversal: Mixed-Path Optics | Not started |
 | Plan 6 | `0.6.0` | Composition Lattice + Package Rename | Not started |
