@@ -32,7 +32,7 @@ Verified under stock `/bin/bash` 3.2, under `env -i PATH=/usr/bin:/bin`, and nor
 Homebrew assumption from the happy path, still covers Apple silicon and Intel when `PATH` is
 stripped, and still fails loudly when no bash 5 exists at all. Note the `exec` must forward `"$@"` or every script
 silently loses its arguments on the re-exec path — the failure mode this replaces is loud, and that
-one would not be. Do it before `core` is extracted, and add a `harness doctor` check that no `.sh`
+one would not be. Do it before `core` is extracted, and add a `cc-harness doctor` check that no `.sh`
 carries a hardcoded interpreter path.
 
 *Residual:* the QuillCode plan builds `quill-code` for Pi/aarch64. If a QuillCode agent ever runs
@@ -53,6 +53,6 @@ the shebangs, or the commit is rejected.
 → [§10.4](../10-language-policy.md#104-the-bash-5-guarantee-and-one-open-conflict) ·
 prerequisite for [B0](../05-steps/b0-harness-exec.md)
 
-**Leads to:** [Rec E — `harness doctor`](../03-recommendations/E-harness-cli.md) ·
+**Leads to:** [Rec E — `cc-harness doctor`](../03-recommendations/E-harness-cli.md) ·
 [Decisions — bash lookup settled](../04-decisions.md)
 **Audit:** [verified — 240 files, 829 refs; bash 5.3.15 present](../audit/01-verified-claims.md)

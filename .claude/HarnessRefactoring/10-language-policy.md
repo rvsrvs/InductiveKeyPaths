@@ -60,7 +60,7 @@ emits it (`-o json`), so it covers both columns and `jq` becomes unnecessary. Th
 | Language | Carries | Notes |
 |---|---|---|
 | **Markdown** | skills, commands, rules, references, plans, this package | By volume, most of the harness. `coding-standards/references/` alone is ~6,500 lines |
-| **bash 5** | the entire mechanism layer — 61 scripts + 44 libs, `bin/harness`, hook handlers | Where decisions get made ([Rec A, Move 1](03-recommendations/A-workflows-orchestrate.md)) |
+| **bash 5** | the entire mechanism layer — 61 scripts + 44 libs, `bin/cc-harness`, hook handlers | Where decisions get made ([Rec A, Move 1](03-recommendations/A-workflows-orchestrate.md)) |
 | **Swift** | the product, and QuillCode / `swift-acp` | Today it authors no *harness* tooling; the spec runner is where it would ([§5.1](04-decisions.md#51-settled)) |
 
 Bash 5 specifically, never `/bin/bash` — Apple ships 3.2, and the whole mechanism layer uses bash-5
@@ -138,7 +138,7 @@ so facet (a) becomes three greps:
 3. it appears **before any other executable line**.
 
 Clause 3 is what turns "never bash 3" from an intention into an enforced property. Add the same check
-to [`harness doctor`](05-steps/b6-doctor-and-split.md) so packs cannot regress it after extraction.
+to [`cc-harness doctor`](05-steps/b6-doctor-and-split.md) so packs cannot regress it after extraction.
 
 Every tracked shell file carries the hardcoded shebang today — **265** of them (241 `.sh` + 24
 extension-less; the 61 shared scripts are a subset), because the gate walks `git ls-files`. So
@@ -176,7 +176,7 @@ The point of writing the policy down is that widening it becomes an edit rather 
    failure re-entering by the front door.
 3. If first-party: amend `EXTRA_INTERP` / the facet list in
    `check-scripting-language-policy.sh`, and add a row to [§10.2](#102-what-each-first-party-language-is-actually-for).
-4. Add the toolchain probe to [`harness doctor`](05-steps/b6-doctor-and-split.md).
+4. Add the toolchain probe to [`cc-harness doctor`](05-steps/b6-doctor-and-split.md).
 
 ---
 

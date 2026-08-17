@@ -69,7 +69,7 @@ emitters/claude.sh  emitters/grok.sh bash 5 wrappers over workflow-emit, so Rec 
 
 **Where it lives.** During track A: `.claude/WorkflowSpec/` in InductiveKeyPath, next to
 `.claude/emitters/` and `.claude/schemas/` (no repo surgery — the whole point of track A). From
-[B7](../05-steps/b7-extract-core.md): `harness-core/WorkflowSpec/`, because `harness sync` runs
+[B7](../05-steps/b7-extract-core.md): `harness-core/WorkflowSpec/`, because `cc-harness sync` runs
 the emitters and is itself in `core` ([Rec G](G-repo-and-marketplace-topology.md)). The wrappers find
 the binary at `$(dirname "$0")/../WorkflowSpec/.build/release/workflow-emit` and build it if absent.
 QuillCode links the library as a **local package** from your `harness-core` clone
@@ -119,7 +119,7 @@ can see what it does *not* do.
 ## The provenance header — non-negotiable
 
 Every generated file opens with it. It is what makes "these are build outputs" enforceable rather than
-aspirational, and it is what [`harness doctor --sync-drift`](E-harness-cli.md) reads.
+aspirational, and it is what [`cc-harness doctor --sync-drift`](E-harness-cli.md) reads.
 
 ```text
 // GENERATED FROM issue-compliance-check.workflow.yaml — DO NOT EDIT
@@ -137,7 +137,7 @@ Three layers, cheapest first:
    `issue-compliance-check` *and* its spec. The emitter's acceptance test is that it reproduces both
    hand-written files. This is the reason A1 writes a spec nothing consumes yet — it is A3's fixture.
 3. **Run it.** [Rec A](A-workflows-orchestrate.md)'s bonus capability, cashed in: a runtime you
-   control means `harness doctor` can execute a workflow against **stub agents**. Current workflow
+   control means `cc-harness doctor` can execute a workflow against **stub agents**. Current workflow
    tests are source-contract only ("Not live agents"); this is the first real test surface the
    workflow layer would have. Add it once, after A4, and every subsequent spec edit is covered.
 
@@ -155,7 +155,7 @@ Three layers, cheapest first:
 ## What the emitter retires
 
 Say this out loud, because [Rec E](E-harness-cli.md) currently lists the parity gate as a permanent
-`harness doctor` input, and after A4 it cannot be:
+`cc-harness doctor` input, and after A4 it cannot be:
 
 `check-workflow-parity.sh` compares `meta.name`, `meta.description` and ordered phase titles across
 the two dialects. Once both come from one spec, name-parity is **vacuous** — it will pass by

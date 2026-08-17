@@ -10,6 +10,6 @@ nowhere to write.
 ---
 
 **Leads to:** [Rec B — the `vendor` tier](../03-recommendations/B-pack-repos.md) ·
-[Rec E — `harness vendor pull`](../03-recommendations/E-harness-cli.md) ·
+[Rec E — `cc-harness vendor pull`](../03-recommendations/E-harness-cli.md) ·
 [Decisions — fork and harden](../04-decisions.md)
 **Audit:** [verified — 20 skills, 4,767 lines, 0 executables, 20 symlinks](../audit/01-verified-claims.md)

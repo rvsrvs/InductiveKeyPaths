@@ -13,7 +13,7 @@ outright — the workflow dialect is a hybrid no off-the-shelf JS linter can par
 is the only available gate. An LLM editing a workflow today gets exactly one bit of feedback: does
 it parse. YAML + JSON Schema is a strict upgrade on precisely that axis.
 
-**The JSON Schema is the keystone.** Write it once; it powers everything below and `harness doctor`.
+**The JSON Schema is the keystone.** Write it once; it powers everything below and `cc-harness doctor`.
 
 | Layer | Tool | What it prevents |
 |---|---|---|
@@ -52,5 +52,5 @@ is what makes it *sufficient*.
 
 ---
 
-**Leads to:** [Rec E — `harness doctor` / `harness workflow`](E-harness-cli.md) ·
+**Leads to:** [Rec E — `cc-harness doctor` / `harness workflow`](E-harness-cli.md) ·
 [Decisions — authoring tooling settled](../04-decisions.md)

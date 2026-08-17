@@ -10,9 +10,9 @@ the pack is small — 8 skills, no workflows.
 **Action**
 
 1. Work on a **clone**, never the live repo ([Rec F](../03-recommendations/F-git-mechanics.md)).
-2. `harness pack split` the 8 skills plus `scripts/` (the 13 + 3 in
+2. `cc-harness pack split` the 8 skills plus `scripts/` (the 13 + 3 in
    [§9.6](../09-target-state.md#96-scripts--the-derived-assignment)), `scripts/lib/` (11),
-   `rules/{claude,grok,quill}.md`, `bin/harness`, and the track-A tooling — `emitters/`, `schemas/`,
+   `rules/{claude,grok,quill}.md`, `bin/cc-harness`, and the track-A tooling — `emitters/`, `schemas/`,
    `WorkflowSpec/` ([Rec G](../03-recommendations/G-repo-and-marketplace-topology.md)) — into
    `harness-core`. The `.build/` directory is gitignored and rebuilt on first use.
 3. Tag it. `claude plugin tag .` creates `core--v0.1.0` **and validates that `plugin.json` and the
@@ -21,7 +21,7 @@ the pack is small — 8 skills, no workflows.
 
 ```jsonc
 { "name": "core", "description": "Shared mechanism layer", "category": "development",
-  "source": { "source": "url", "url": "git@github.com:ComputeCycles/harness-core.git",
+  "source": { "source": "url", "url": "git@github.com:ComputeCycles/cc-harness-core.git",
               "sha": "<git -C $HR_WORK/harness-core rev-parse HEAD>" } }
 ```
 
@@ -33,16 +33,16 @@ what makes the pin reproducible, and the tag stays useful as a human-readable na
 commit. The repo is private, so the URL is the SSH form ([B4](b4-repos-and-marketplace.md)); push
 the commit **before** installing, or the marketplace fetch fails.
 
-5. **Repoint the symlink.** `bin/harness` has just left the InductiveKeyPath tree, so
-   `~/.local/bin/harness` now dangles:
+5. **Repoint the symlink.** `bin/cc-harness` has just left the InductiveKeyPath tree, so
+   `~/.local/bin/cc-harness` now dangles:
 
    ```bash
-   ln -sf $HR_WORK/harness-core/bin/harness ~/.local/bin/harness
-   harness --version
+   ln -sf $HR_WORK/harness-core/bin/cc-harness ~/.local/bin/cc-harness
+   cc-harness --version
    ```
 
    The clone, not the plugin cache: the cache path carries the version number and changes on every
-   `core` update. `harness doctor` warns if the clone's version and the installed pack's differ.
+   `core` update. `cc-harness doctor` warns if the clone's version and the installed pack's differ.
 6. Install and enable it. Scope is per pack ([§5.1](../04-decisions.md#51-settled)); `core` is the
    substrate for every project, so `--scope user` is the natural choice — the "done when" below shows
    it. In Grok: add `core` to `enabled` under `[plugins]` in `~/.grok/config.toml`
@@ -51,11 +51,11 @@ the commit **before** installing, or the marketplace fetch fails.
 **Done when**
 
 ```bash
-claude plugin install core@harness --scope user
+claude plugin install core@cc-harness --scope user
 claude plugin list | grep core
-harness exec --which check-portability.sh    # arm 3 now — resolving from the plugin cache
-harness doctor                               # still green with core out of the tree
-readlink ~/.local/bin/harness                # …/harness-core/bin/harness — not the old worktree path
+cc-harness exec --which check-portability.sh    # arm 3 now — resolving from the plugin cache
+cc-harness doctor                               # still green with core out of the tree
+readlink ~/.local/bin/cc-harness                # …/harness-core/bin/cc-harness — not the old worktree path
 ```
 
 Run the third command from a directory *outside* the InductiveKeyPath worktree as well: inside it,
@@ -68,7 +68,7 @@ arm 2, the old copies are still in `.claude/` and you have not actually extracte
 **Back out by**
 
 ```bash
-claude plugin uninstall core@harness
+claude plugin uninstall core@cc-harness
 git revert <the commit that deleted core's files from .claude/>
 ```
 

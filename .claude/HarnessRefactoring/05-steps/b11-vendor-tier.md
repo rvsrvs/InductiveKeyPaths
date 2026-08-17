@@ -29,16 +29,16 @@ rather than leaving it implied.
    happens, both copies are live and the model sees each skill twice.
 3. Harden opportunistically, not exhaustively — pick the skills you actually use, promote their
    deterministic rules to scripts with bats coverage, and leave the rest as faithful forks.
-4. `harness vendor pull <pack>` fetches upstream and shows the diff against your fork. It must
+4. `cc-harness vendor pull <pack>` fetches upstream and shows the diff against your fork. It must
    **never auto-merge**; the whole value of the fork is that upstream cannot silently un-harden you.
 
 **Done when**
 
 ```bash
 ls -l ~/.claude/skills/ | grep pfw          # no symlinks left
-claude plugin install vendor@harness --scope user
+claude plugin install vendor@cc-harness --scope user
 ls packs/vendor/*/upstream.lock | wc -l     # 20
-harness vendor pull vendor                  # shows a diff, changes nothing
+cc-harness vendor pull vendor                  # shows a diff, changes nothing
 ```
 
 **Back out by** — uninstall the pack and restore the symlinks (`ln -s ~/.pfw/skills/pfw-* ~/.claude/skills/`).
@@ -50,4 +50,4 @@ The upstream tree at `~/.pfw/skills/` is never modified, so this is always safe.
 
 **Reads:** [F8](../02-findings/08-third-party-skills.md) ·
 [Rec B — vendor tier](../03-recommendations/B-pack-repos.md#vendor-tier) ·
-[Rec E — `harness vendor pull`](../03-recommendations/E-harness-cli.md)
+[Rec E — `cc-harness vendor pull`](../03-recommendations/E-harness-cli.md)

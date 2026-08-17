@@ -27,7 +27,7 @@ find the system described, not an argument with a previous version of it.
 | **Resume work in a new session** | this page, then [the steps index](05-steps/README.md) — it names the next action |
 | **Run the whole thing unattended** | [autonomous run](05-steps/autonomous-run.md) — one linear order, the defaults, the escalation protocol, the setup you do once, and [the driver](05-steps/driver/README.md) |
 | **Do the next thing** | [A0 — freeze the grammar](05-steps/a0-freeze-grammar.md), then [A1 — the pilot](05-steps/a1-pilot-eviction.md) · [F2](02-findings/02-divergent-hand-ports.md) is why |
-| **Start the packaging track instead** | [B0 — build `harness exec`](05-steps/b0-harness-exec.md). Nothing else in track B is safe first |
+| **Start the packaging track instead** | [B0 — build `cc-harness exec`](05-steps/b0-harness-exec.md). Nothing else in track B is safe first |
 | **Understand why this refactor exists** | [F2](02-findings/02-divergent-hand-ports.md), [F9](02-findings/09-not-a-dag.md), [F10](02-findings/10-plugin-root-insufficient.md) — in that order |
 | **Know what the harness already does for you** | [§8 — native mechanisms](08-native-mechanisms.md). Read this before building anything |
 | **Know which language to write something in** | [§10 — language policy](10-language-policy.md). Markdown, Swift, bash 5 authored; interop dialects generated |
@@ -75,7 +75,7 @@ The [index](02-findings/README.md) has a one-line summary of all eleven.
 
 Two independent tracks. **A / H / I / J** are the workflow-spec track and need no repo surgery.
 **B / C / D / E / F / G** are the packaging track, all blocked on
-[Rec E — `harness exec`](03-recommendations/E-harness-cli.md).
+[Rec E — `cc-harness exec`](03-recommendations/E-harness-cli.md).
 The [index](03-recommendations/README.md) states each claim in one line.
 
 ### [Steps](05-steps/README.md) — 21 pages, two tracks

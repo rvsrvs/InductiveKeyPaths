@@ -109,7 +109,7 @@ Two consequences worth carrying into the sequence:
 
 - **Deferring `xcode-build-expert` leaves two prose cross-references** — `swift-macro-expert:33` and
   `swift-syntax-expert:30` both say "see `xcode-build-expert`". Prose, not executable, so nothing
-  breaks at runtime, but `harness doctor`'s dangling-reference sweep will flag them. Rewrite both to
+  breaks at runtime, but `cc-harness doctor`'s dangling-reference sweep will flag them. Rewrite both to
   point at the MCP path, or the sweep produces two permanent false positives. Its own two scripts
   (`detect-build-environment.sh`, `list-schemes.sh`, with bats coverage) have no external callers, so
   they leave with it cleanly. `swift` drops from 14 skills to 13 — and to **12** once
@@ -117,7 +117,7 @@ Two consequences worth carrying into the sequence:
 - **"Out of scope" is not "untouched."** `law-verify` and `vision-consistency-review` both call
   `.claude/scripts/session-subagent-audit.sh` through `git rev-parse --show-toplevel` — a **`core`**
   script. They still need the [§3.10](../02-findings/10-plugin-root-insufficient.md) rewrite to
-  `harness exec` in [step B2](../05-steps/b2-relocatability.md), or they break the moment `core` moves out
+  `cc-harness exec` in [step B2](../05-steps/b2-relocatability.md), or they break the moment `core` moves out
   of the repo. Staying in `.claude/` exempts a skill from *extraction*, never from *relocatability*.
 
 ## Family collapse

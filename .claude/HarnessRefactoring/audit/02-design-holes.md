@@ -34,8 +34,8 @@ plus 8 skills calling `core`'s `enforce-worktree-branch.sh` and the dual-dispatc
 `detect-agent-harness.sh` (adopted by 10 skills) through the same repo-relative form.
 
 **Resolution adopted:** `core` installs a `harness` shim on PATH; every cross-pack call becomes
-`harness exec <script> [args]`. Consequence: `harness` must exist before any extraction, so
-`harness doctor` / `harness exec` move ahead of the `core` extraction in the sequence.
+`cc-harness exec <script> [args]`. Consequence: `harness` must exist before any extraction, so
+`cc-harness doctor` / `cc-harness exec` move ahead of the `core` extraction in the sequence.
 
 ## H2 — The pack decomposition is not a DAG *(blocker)*
 
@@ -60,12 +60,12 @@ know  → vcs             (wiki-ingest → git-commit)
 `core → meta` and `core → plan-lifecycle` are the serious ones: `core` is defined as the substrate
 everything else sits on, and it currently calls *out* to two packs above it. The single largest
 cause is that `check-portability.sh` — the classifier the whole relocatability story runs on, and a
-declared input to `harness doctor` — lives inside the `skill-review` skill, i.e. in `meta`.
+declared input to `cc-harness doctor` — lives inside the `skill-review` skill, i.e. in `meta`.
 
 **Resolution:** move `check-portability.sh`, `decision-signals.sh` and `skill-signals.sh` into
 `core/scripts/` before extraction; break `core → plan-archive` by having `script-review` call
-`harness exec plan-index` only when `plan-lifecycle` is installed, or by moving `plan-index.sh` to
-core. The remaining 6 edges are legitimate upward calls and are satisfied by `harness exec`.
+`cc-harness exec plan-index` only when `plan-lifecycle` is installed, or by moving `plan-index.sh` to
+core. The remaining 6 edges are legitimate upward calls and are satisfied by `cc-harness exec`.
 
 ## H3 — Grok delivery re-vendors pack content per project
 
@@ -77,9 +77,9 @@ core. The remaining 6 edges are legitimate upward calls and are satisfied by `ha
 → mitigation recorded in [Rec B](../03-recommendations/B-pack-repos.md); tension noted in
 [Rec F](../03-recommendations/F-git-mechanics.md)
 
-`harness sync --grok` writes pack-owned `.rhai` into each consuming repo, which is the same
+`cc-harness sync --grok` writes pack-owned `.rhai` into each consuming repo, which is the same
 re-vendoring [§4.6](../03-recommendations/F-git-mechanics.md) forbids for packs. Adopted mitigation: a
-provenance header stamping source pack + version, a `harness doctor --sync-drift` check that fails
+provenance header stamping source pack + version, a `cc-harness doctor --sync-drift` check that fails
 when the installed pack version differs from the stamp, and `.grok/workflows/` gitignored so the
 pack stays the only source of truth.
 
@@ -99,7 +99,7 @@ rather than a tree walk, or it advertises tooling the project does not have; and
 `${CLAUDE_PROJECT_DIR}` (with a `git rev-parse` fallback — itself an H1 violation) to locate a file
 that, once the hook lives in `core/hooks/hooks.json`, will not be under `${CLAUDE_PLUGIN_ROOT}`.
 
-**Resolution:** the index becomes a `harness sync` artifact emitted from the installed pack set;
+**Resolution:** the index becomes a `cc-harness sync` artifact emitted from the installed pack set;
 `build-executable-index.sh` moves to `core` and takes the pack set as input instead of scanning.
 Folded into [step B8](../05-steps/b8-migrate-hooks.md) so the hook and its data source move
 together. Recorded as plan §3.11.

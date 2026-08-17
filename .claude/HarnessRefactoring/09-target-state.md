@@ -51,15 +51,15 @@ Grok's own docs: *"Grok reads the index from `.grok-plugin/marketplace.json`. **
 |---|---|
 | skills · commands · agents | plugin, both hosts |
 | hooks | plugin, both hosts (Grok requires `--trust` before hooks run) |
-| scripts | ride along inside the pack; reached by `harness exec` |
+| scripts | ride along inside the pack; reached by `cc-harness exec` |
 | **workflows — Claude** | **plugin**: the pack ships its generated `.js` in `workflows/`, loaded as `/<pack>:<name>` ([§8](08-native-mechanisms.md)) |
-| **workflows — Grok** | **`harness sync` — the one component that needs it** |
-| rules | `harness sync`, concatenated core-then-project |
-| executable index, git hooks | `harness sync` |
+| **workflows — Grok** | **`cc-harness sync` — the one component that needs it** |
+| rules | `cc-harness sync`, concatenated core-then-project |
+| executable index, git hooks | `cc-harness sync` |
 
 A Claude Code plugin carries all of the above including `workflows/`. A Grok plugin carries `skills/`,
 `commands/`, `agents/`, `hooks/hooks.json`, `.mcp.json` — **not workflows**; Grok discovers those from
-`<repo>/.grok/workflows/` and `~/.grok/workflows/`. So `harness sync` survives, but for one host's
+`<repo>/.grok/workflows/` and `~/.grok/workflows/`. So `cc-harness sync` survives, but for one host's
 workflows plus the three project-scope artifacts nothing else can write.
 
 And because `~/.grok/workflows/` is a **user scope**, sync runs once per machine rather than once per
@@ -73,7 +73,7 @@ project — which is what keeps it from being a re-vendoring problem. See
 ```mermaid
 graph TB
   subgraph SRC["What you author — 2 git repos"]
-    CORE["<b>harness-core</b><br/>separate repo, strict semver<br/>24 scripts · 8 skills · 3 hooks · 3 rules · bin/harness"]
+    CORE["<b>harness-core</b><br/>separate repo, strict semver<br/>24 scripts · 8 skills · 3 hooks · 3 rules · bin/cc-harness"]
     MONO["<b>harness</b><br/>monorepo + the marketplace index<br/>7 packs · archetypes"]
   end
   subgraph IDX[".claude-plugin/marketplace.json — one file, read by both hosts"]
@@ -166,20 +166,20 @@ harness/
 ```
 
 The emitters, schema and `WorkflowSpec` are **not** here — they are in `core`
-([Rec G](03-recommendations/G-repo-and-marketplace-topology.md)), because `harness sync` runs them and
+([Rec G](03-recommendations/G-repo-and-marketplace-topology.md)), because `cc-harness sync` runs them and
 the monorepo root is outside every installable pack.
 
 Each pack has the same internal shape:
 
 ```text
 packs/<name>/
-  .claude-plugin/plugin.json     + incl. "dependencies": ["core@harness", …]   (native — §8)
+  .claude-plugin/plugin.json     + incl. "dependencies": ["core@cc-harness", …]   (native — §8)
   skills/<skill>/SKILL.md        → discovered; may own references/ assets/ tests/
   commands/<name>.md             + explicit; flat, OR namespaced in a subdir (B13) — /<pack>:<sub>:<name>
   scripts/  scripts/lib/         → mechanism; serves both skills and commands
   workflows/<name>.workflow.yaml + A4 authors these
   workflows/<name>.js            + generated; Claude Code loads it from the pack as /<pack>:<name> (§8)
-  generated/grok/<name>.rhai     + generated; harness sync copies it into a .grok/workflows/ scope
+  generated/grok/<name>.rhai     + generated; cc-harness sync copies it into a .grok/workflows/ scope
   index.yaml                     + one record per executable — name · kind · whenToUse (F11)
   hooks/hooks.json               + the pack's own guards (B8): core 3 · vcs 1 · swift 2 · standards 1 · plan-lifecycle 1
 ```
@@ -200,7 +200,7 @@ graph LR
   EG["core/emitters/grok.sh"]
   JS["packs/&lt;pack&gt;/workflows/*.js<br/>generated, stamped, committed —<br/>installed with the pack, runs as /&lt;pack&gt;:&lt;name&gt;"]
   RHG["packs/&lt;pack&gt;/generated/grok/*.rhai<br/>generated, stamped, committed"]
-  RH["~/.grok/workflows/ or &lt;repo&gt;/.grok/workflows/<br/>← harness sync"]
+  RH["~/.grok/workflows/ or &lt;repo&gt;/.grok/workflows/<br/>← cc-harness sync"]
   QC["QuillCode<br/>runs the spec directly"]
   SPEC --> EC --> JS
   SPEC --> EG --> RHG --> RH
@@ -211,12 +211,12 @@ graph LR
 
 **Claude Code needs no sync.** A plugin ships workflow scripts in `workflows/`, namespaced by the
 plugin name ([§8](08-native-mechanisms.md)) — so the pack *is* the delivery. Only Grok Build lacks a
-plugin workflow surface, and that is the whole remaining reason `harness sync` writes workflows
+plugin workflow surface, and that is the whole remaining reason `cc-harness sync` writes workflows
 anywhere.
 
 Grok discovers workflows from **`<repo>/.grok/workflows/` (project)** and **`~/.grok/workflows/`
 (user)**, with built-ins winning over project and project over user. That user scope is the
-important one: `harness sync` can write **once per machine** to `~/.grok/workflows/` instead
+important one: `cc-harness sync` can write **once per machine** to `~/.grok/workflows/` instead
 of into every consuming repo.
 
 **Grok scope follows Claude:** a pack installed at user scope syncs its workflows to
@@ -224,7 +224,7 @@ of into every consuming repo.
 not a separate decision — it falls out of the install scope you choose per pack.
 
 Two rules keep it honest: every generated `.rhai` carries a provenance header naming its source pack
-and version, and `harness doctor --sync-drift` fails when the installed pack version differs from the
+and version, and `cc-harness doctor --sync-drift` fails when the installed pack version differs from the
 stamp.
 
 ---
@@ -313,8 +313,8 @@ graph TB
   subgraph U["User scope — once per machine"]
     UC["<b>~/.claude/</b><br/>CLAUDE.md · settings.json<br/>skills/ (pfw-* → vendor pack, B11)<br/>commands/ · hooks/"]
     UCACHE["~/.claude/plugins/cache/<br/>harness/&lt;pack&gt;/&lt;version&gt;/<br/><i>every pack lands here</i>"]
-    UG["<b>~/.grok/</b><br/>config.toml · settings.json<br/>plugins/ (auto-trusted)<br/><b>workflows/*.rhai</b> ← harness sync"]
-    UL["~/.local/bin/harness<br/>the symlink Grok + QuillCode need"]
+    UG["<b>~/.grok/</b><br/>config.toml · settings.json<br/>plugins/ (auto-trusted)<br/><b>workflows/*.rhai</b> ← cc-harness sync"]
+    UL["~/.local/bin/cc-harness<br/>the symlink Grok + QuillCode need"]
   end
   subgraph P["Project scope — checked in, shared with anyone who clones"]
     PC["<b>&lt;repo&gt;/.claude/</b><br/>settings.json → enabledPlugins<br/>skills/ — only the 3 project-local<br/>scripts/INDEX.md ← sync artifact"]
@@ -335,7 +335,7 @@ graph TB
 | `CLAUDE.md` | **=** | your global instructions; `core/rules/claude.md` does **not** replace it |
 | `settings.json` | **~** | gains `extraKnownMarketplaces`; Grok reads this file too |
 | `plugins/cache/harness/<pack>/<version>/` | **+** | where all 7 packs land. Internal layout — [§8](08-native-mechanisms.md) |
-| `plugins/installed_plugins.json` | **=** | `harness exec` arm 3 reads it |
+| `plugins/installed_plugins.json` | **=** | `cc-harness exec` arm 3 reads it |
 | `workflows/` | **=** | user-scope workflows exist ([§8](08-native-mechanisms.md)); nothing here uses the scope — packs carry theirs |
 | `skills/pfw-*` (20 symlinks) | **→** | broken and replaced by the `vendor` pack in [B11](05-steps/b11-vendor-tier.md) |
 | `commands/`, `hooks/` | **=** | untouched by this refactor |
@@ -344,10 +344,10 @@ graph TB
 
 | Path | State | Notes |
 |---|---|---|
-| `config.toml` | **~** | `[plugins] enabled = [...]` — packs are **off by default** in Grok, and Grok has no `dependencies` field, so enabling `plan-lifecycle` means also listing `core`, `standards`, `vcs`; `harness doctor` checks that the enabled set is closed under [Rec B](03-recommendations/B-pack-repos.md)'s graph |
+| `config.toml` | **~** | `[plugins] enabled = [...]` — packs are **off by default** in Grok, and Grok has no `dependencies` field, so enabling `plan-lifecycle` means also listing `core`, `standards`, `vcs`; `cc-harness doctor` checks that the enabled set is closed under [Rec B](03-recommendations/B-pack-repos.md)'s graph |
 | `settings.json` | **~** | or reuse `~/.claude/settings.json`; Grok accepts either |
 | `plugins/` | **+** | auto-trusted by Grok (project `.grok/plugins/` is not) |
-| `workflows/*.rhai` | **+** | **`harness sync` writes here for every user-scope pack.** The user-scope option in [§9.5](#95-workflows--the-one-component-that-still-needs-sync) |
+| `workflows/*.rhai` | **+** | **`cc-harness sync` writes here for every user-scope pack.** The user-scope option in [§9.5](#95-workflows--the-one-component-that-still-needs-sync) |
 | `bin/`, `bundled/`, `vendor/` | **=** | Grok's own; nothing of yours goes here |
 
 ### `<repo>/.claude/` — project scope, checked in
@@ -359,7 +359,7 @@ graph TB
 | `scripts/` | **→** | 61 + 44 → **0**; all move to packs ([§9.6](#96-scripts--the-derived-assignment)) |
 | `scripts/INDEX.md` | **~** | becomes a **sync artifact**, pack-set-relative, not a repo artifact ([F11](02-findings/11-executable-index.md)) |
 | `workflows/*.js` | **→** | 13 → 0 in-repo; each ships inside its pack and loads as `/<pack>:<name>` — nothing is written back here |
-| `bin/harness` | **→** | to `core/bin/`; the symlink target changes with it ([B7](05-steps/b7-extract-core.md)) |
+| `bin/cc-harness` | **→** | to `core/bin/`; the symlink target changes with it ([B7](05-steps/b7-extract-core.md)) |
 | `emitters/`, `schemas/`, `WorkflowSpec/` | **→** | written in A2–A3, move to `core` in B7 |
 | `settings.local.json` | **→** | declares an 8th hook and is **tracked**; hook moves to `swift`, file gets gitignored ([B8](05-steps/b8-migrate-hooks.md)) |
 | `hooks/post-merge`, `hooks/post-rebase` | **~** | **git** hooks, not Claude hooks → `plan-lifecycle`. `post-rebase` renamed `post-rewrite` (no such git hook exists) |
@@ -371,7 +371,7 @@ graph TB
 | Path | State | Notes |
 |---|---|---|
 | `rules/*.md` (5) | **→** | distilled into `core/rules/grok.md`; only project-specific overrides stay |
-| `workflows/*.rhai` (13) | **→** | tracked copies deleted as each pack extracts; re-materialised by `harness sync` into `~/.grok/workflows/` (user-scope packs) or back here, gitignored (project-scope packs) — [§9.5](#95-workflows--the-one-component-that-still-needs-sync) |
+| `workflows/*.rhai` (13) | **→** | tracked copies deleted as each pack extracts; re-materialised by `cc-harness sync` into `~/.grok/workflows/` (user-scope packs) or back here, gitignored (project-scope packs) — [§9.5](#95-workflows--the-one-component-that-still-needs-sync) |
 | `plugins/` | **+ ?** | only if you want a pack enabled for one project and not machine-wide |
 
 ### `<repo>/.claude/settings.local.json` — local scope
@@ -387,8 +387,8 @@ Nothing below exists today. This is the true scope of new work, separate from th
 
 | Artifact | Where | Step | Size |
 |---|---|---|---|
-| `bin/harness` — `exec` with 4 arms + `--which` | `core/bin/` | [B0](05-steps/b0-harness-exec.md) | 2–3 d |
-| `harness doctor`, `pack split`, `sync`, `graph`, `vendor pull` | `core/bin/` | [B6](05-steps/b6-doctor-and-split.md) | 3–5 d |
+| `bin/cc-harness` — `exec` with 4 arms + `--which` | `core/bin/` | [B0](05-steps/b0-harness-exec.md) | 2–3 d |
+| `cc-harness doctor`, `pack split`, `sync`, `graph`, `vendor pull` | `core/bin/` | [B6](05-steps/b6-doctor-and-split.md) | 3–5 d |
 | `schemas/workflow.json` | `core/schemas/` (`.claude/schemas/` until B7) | [A2](05-steps/a2-schema-and-gate.md) | 1 d |
 | `spec-gate.sh` | `core/scripts/` | [A2](05-steps/a2-schema-and-gate.md) | 1 d |
 | `WorkflowSpec/` (library, `workflow-emit`, `workflow-run`) + `emitters/{claude,grok}.sh` | `core/` (`.claude/` until B7) | [A2](05-steps/a2-schema-and-gate.md)–[A3](05-steps/a3-emitters.md) | 3–5 d |
@@ -411,7 +411,7 @@ statement in [§5.2](04-decisions.md#52-open).
 
 | | Item | Resolved at |
 |---|---|---|
-| probe | Is `dependencies` install genuinely transitive? The answer decides how much of `harness doctor` still needs writing | [B5](05-steps/b5-prove-the-loop.md) |
+| probe | Is `dependencies` install genuinely transitive? The answer decides how much of `cc-harness doctor` still needs writing | [B5](05-steps/b5-prove-the-loop.md) |
 | deferred | Install scope per pack — `--scope` is a per-install flag, so nothing is blocked; Grok follows Claude | each install |
 
 **Nothing blocks starting.** [A0](05-steps/a0-freeze-grammar.md), [A1](05-steps/a1-pilot-eviction.md)

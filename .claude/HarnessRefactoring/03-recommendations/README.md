@@ -5,10 +5,10 @@
 | Letter | Recommendation | The claim in one line | Answers |
 |---|---|---|---|
 | [A](A-workflows-orchestrate.md) | Workflows orchestrate, scripts decide, dialects are generated | Deterministic logic evicts to bash-emitting-JSON; one spec, per-host emitters; QuillCode is the reference impl | [F2](../02-findings/02-divergent-hand-ports.md) |
-| [B](B-pack-repos.md) | Runtime-neutral pack repos | 7 packs + project-local; plugins deliver Claude, `harness sync` delivers Grok; `vendor` tier for forks | [F4](../02-findings/04-six-clusters.md) [F5](../02-findings/05-shared-script-layer.md) [F8](../02-findings/08-third-party-skills.md) |
+| [B](B-pack-repos.md) | Runtime-neutral pack repos | 7 packs + project-local; plugins deliver Claude, `cc-harness sync` delivers Grok; `vendor` tier for forks | [F4](../02-findings/04-six-clusters.md) [F5](../02-findings/05-shared-script-layer.md) [F8](../02-findings/08-third-party-skills.md) |
 | [C](C-frontmatter-axes.md) | Three orthogonal frontmatter axes | `tier` / `pack` / `invocation` declared under `metadata:`; `RELOCATABLE` derived | [F3](../02-findings/03-portability-classifier.md) [F7](../02-findings/07-commands-as-skills.md) |
 | [D](D-command-split-and-collapse.md) | Command/skill split, then family collapse | 34 explicit · 1 both · 33 discovered · 3 out of scope/deferred; namespace explicit families, collapse only `discovered` ones | [F7](../02-findings/07-commands-as-skills.md) |
-| [E](E-harness-cli.md) | The `harness` CLI | `harness exec` is load-bearing, not convenience — everything is blocked on it | [F9](../02-findings/09-not-a-dag.md) [F10](../02-findings/10-plugin-root-insufficient.md) |
+| [E](E-harness-cli.md) | The `harness` CLI | `cc-harness exec` is load-bearing, not convenience — everything is blocked on it | [F9](../02-findings/09-not-a-dag.md) [F10](../02-findings/10-plugin-root-insufficient.md) |
 | [F](F-git-mechanics.md) | Git mechanics | `git filter-repo`, not `subtree split`; clone per pack; never re-vendor | — |
 | [G](G-repo-and-marketplace-topology.md) | Repo + marketplace topology | `core` separate + pinned by `ref`/`sha`; everything else mono; core owns the rules defaults | [F1](../02-findings/01-multi-runtime.md) |
 | [H](H-spec-format-and-grammar.md) | Bound the expression language | The container is arbitrary; the grammar is the risk. Compose a string, never decompose one | — |

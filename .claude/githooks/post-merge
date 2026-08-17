@@ -4,7 +4,7 @@
 #
 # THIS IS A GIT HOOK, NOT A CLAUDE HOOK — a fourth artifact class. A plugin cannot install
 # one: `.git/hooks/` is neither version-controlled nor a plugin surface. So the pack owns
-# this file and `harness sync` materialises it into `<repo>/.githooks/`, which
+# this file and `cc-harness sync` materialises it into `<repo>/.githooks/`, which
 # `core.hooksPath` points git at. It belongs to plan-lifecycle (it is about `plans/`), and
 # it lives in the working tree until B10 extracts that pack.
 #
@@ -31,10 +31,10 @@ REPO="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 warn_on_plan_index_drift() {
     [ -f "$REPO/plans/INDEX.md" ] || return 0
     command -v harness >/dev/null 2>&1 || return 0
-    harness exec plan-index.sh check >/dev/null 2>&1 && return 0
+    cc-harness exec plan-index.sh check >/dev/null 2>&1 && return 0
     printf '\n  ⚠  plans/INDEX.md may be out of sync with git tags.\n'
-    printf '     Preview:  harness exec plan-index.sh check\n'
-    printf '     Repair:   harness exec plan-index.sh repair\n\n'
+    printf '     Preview:  cc-harness exec plan-index.sh check\n'
+    printf '     Repair:   cc-harness exec plan-index.sh repair\n\n'
 }
 
 delegate_to_lefthook() {

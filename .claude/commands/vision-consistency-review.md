@@ -38,8 +38,8 @@ and the optional confirmation greps — lives in
 
 Update review criteria by editing `../scripts/references/vision-consistency-review/dispatch-prompt.md` only — it is the single
 source of truth for what gets checked. The deterministic prohibition/shape sweeps it points
-at are `harness exec consistency-greps.sh` (run from the repo root; hard-fails if a removed
-construct reappears). Extend `harness exec consistency-greps.sh` when a new invariant is worth gating.
+at are `cc-harness exec consistency-greps.sh` (run from the repo root; hard-fails if a removed
+construct reappears). Extend `cc-harness exec consistency-greps.sh` when a new invariant is worth gating.
 
 ## Reference Documents
 
@@ -56,7 +56,7 @@ construct reappears). Extend `harness exec consistency-greps.sh` when a new inva
 After this skill completes, run:
 
 ```bash
-harness exec session-subagent-audit.sh \
+cc-harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

@@ -16,7 +16,7 @@ Words that caused confusion, and what replaced them.
 | **emitter** | use | Per-host generator: spec → `.js` / `.rhai` |
 | **pack** | use | One versioned unit of skills+commands+scripts+workflows = one plugin |
 | **invocation class** | use | `explicit` (you type it) / `discovered` (model finds it) / `both`. Declared as `metadata.invocation`; emitted as `disable-model-invocation` on conversion |
-| **`harness exec`** | use | The cross-pack call form. `${CLAUDE_PLUGIN_ROOT}` resolves only the *calling* pack; `harness exec` resolves the owning one |
+| **`cc-harness exec`** | use | The cross-pack call form. `${CLAUDE_PLUGIN_ROOT}` resolves only the *calling* pack; `cc-harness exec` resolves the owning one |
 
 ## Runtime topology
 

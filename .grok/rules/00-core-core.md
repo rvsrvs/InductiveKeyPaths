@@ -1,6 +1,6 @@
 # Core rules — Grok Build
 
-Shipped by the `core` pack. `harness sync` writes this into a `.grok/rules/` scope as
+Shipped by the `core` pack. `cc-harness sync` writes this into a `.grok/rules/` scope as
 `00-core.md`, so it sorts before anything a project adds and the project layer extends rather
 than replaces it.
 
@@ -31,19 +31,19 @@ raw tool shell silently yield an empty array — never use them there.
 
 ## Resolution
 
-Same rule as Claude: reach another pack's mechanism through `harness exec <script>.sh`, never by
-path. `harness` is on `PATH` via `~/.local/bin/harness`, which is what makes this work in a host
+Same rule as Claude: reach another pack's mechanism through `cc-harness exec <script>.sh`, never by
+path. `harness` is on `PATH` via `~/.local/bin/cc-harness`, which is what makes this work in a host
 with no `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Workflows
 
 Grok has no plugin workflow surface: it discovers workflows from `<repo>/.grok/workflows/` and
 `~/.grok/workflows/`. Those `.rhai` files are **generated** from a pack's `*.workflow.yaml` and
-written by `harness sync` — never hand-edit one. Each carries a provenance header naming its
-source pack and version; `harness doctor --sync-drift` fails when the installed pack has moved on.
+written by `cc-harness sync` — never hand-edit one. Each carries a provenance header naming its
+source pack and version; `cc-harness doctor --sync-drift` fails when the installed pack has moved on.
 
 Packs are **off by default** in Grok and Grok has no `dependencies` field, so `[plugins] enabled`
-in `~/.grok/config.toml` must list a pack's dependencies too. `harness doctor` checks that the
+in `~/.grok/config.toml` must list a pack's dependencies too. `cc-harness doctor` checks that the
 enabled set is closed under the pack graph.
 
 ## Everything else

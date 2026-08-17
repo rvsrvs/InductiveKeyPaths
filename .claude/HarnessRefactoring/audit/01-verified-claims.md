@@ -29,7 +29,7 @@ each installed `marketplace.json`.
 
 "`plugin.json` has no dependency field" was checked by reading 40 installed manifests and observing
 that none carried one. That establishes that nobody *uses* the field — not that the schema lacks it.
-`claude plugin validate --strict` accepts `"dependencies": ["core@harness"]` silently while
+`claude plugin validate --strict` accepts `"dependencies": ["core@cc-harness"]` silently while
 warning on any genuinely unknown key, and rejects the object form with a type error. Full evidence in
 [§7](07-second-review.md#a1--pluginjson-does-have-a-dependencies-field-changes-the-design); the
 consequence is in [§8](../08-native-mechanisms.md).

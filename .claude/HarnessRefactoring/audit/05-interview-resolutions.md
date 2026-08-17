@@ -7,14 +7,14 @@ arrived at.
 
 | Question | Decision |
 |---|---|
-| Cross-pack resolution (H1) | `harness exec` shim installed by `core` |
+| Cross-pack resolution (H1) | `cc-harness exec` shim installed by `core` |
 | Grok delivery (H3) | Sync + provenance stamp + `doctor --sync-drift`; `.grok/workflows/` gitignored |
 | Hooks | All 5 into `core/hooks/hooks.json`; project declarations deleted in the same commit |
 | Frontmatter axes | Nested under `metadata:`; emit native `disable-model-invocation` on conversion |
 | Eviction sequencing | `issue-compliance-check` promoted to a step-0 pilot, in place |
 | Spec origin | **Authored** — `*.workflow.yaml` canonical; JS and Rhai both generated |
 | bash lookup | Probe `/opt/homebrew` then `/usr/local`, then fail 78 — survives a stripped `PATH` |
-| Rules ownership | `core` ships defaults, project appends; `harness sync` concatenates in that order |
+| Rules ownership | `core` ships defaults, project appends; `cc-harness sync` concatenates in that order |
 | `stop-review-sweep` | Live via the executable index (C6/H4) |
 | Spec expression grammar | Rhai-emittable, plus arithmetic and string concat; parsing stays in scripts |
 | Spec authoring tooling | JSON Schema + taplo + `spec-gate.sh` + `harness workflow` subcommands |
@@ -41,10 +41,10 @@ scope: `inductive-keypath` and `law-verify` are too project-specific to extract,
 Two consequences the decision carries, both recorded in plan §4.4:
 
 - Deferring `xcode-build-expert` orphans two *prose* cross-references (`swift-macro-expert:33`,
-  `swift-syntax-expert:30`). Nothing breaks at runtime, but `harness doctor`'s dangling-reference
+  `swift-syntax-expert:30`). Nothing breaks at runtime, but `cc-harness doctor`'s dangling-reference
   sweep will flag them permanently unless they are rewritten. Its own scripts have no external
   callers. `swift` drops 14 → 13.
 - Out-of-scope ≠ untouched. `law-verify` and `vision-consistency-review` both reach
   `.claude/scripts/session-subagent-audit.sh` — a `core` script — through `git rev-parse
-  --show-toplevel`. They still need the [step B2](../05-steps/b2-relocatability.md) `harness exec` rewrite
+  --show-toplevel`. They still need the [step B2](../05-steps/b2-relocatability.md) `cc-harness exec` rewrite
   or they break when `core` leaves the repo.

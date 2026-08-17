@@ -21,7 +21,7 @@ edges. Nine cross pack boundaries, and three of those form cycles:
 `core → meta` and `core → plan-lifecycle` are the ones that matter. `core` is defined as the
 substrate everything sits on, and it currently shells out to two packs *above* it. The single
 biggest cause: `check-portability.sh` — the classifier the entire relocatability story runs on, and
-a named input to `harness doctor` — lives inside the `skill-review` skill, i.e. in `meta`.
+a named input to `cc-harness doctor` — lives inside the `skill-review` skill, i.e. in `meta`.
 
 **Fix, before any extraction:** move `check-portability.sh`, `decision-signals.sh` and
 `skill-signals.sh` into `core/scripts/`. Break `core → plan-archive` either by moving
@@ -39,7 +39,7 @@ fourth invocation path the `invocation:` taxonomy does not currently model.
 ---
 
 **Leads to:** [Step B1 — break the nine edges](../05-steps/b1-break-edges.md) ·
-[Rec E — `harness doctor --cycles`](../03-recommendations/E-harness-cli.md) ·
+[Rec E — `cc-harness doctor --cycles`](../03-recommendations/E-harness-cli.md) ·
 [Rec B — the target graph is not yet true](../03-recommendations/B-pack-repos.md)
 **Audit:** [H2 — blocker, full edge list](../audit/02-design-holes.md#h2--the-pack-decomposition-is-not-a-dag-blocker) ·
 [C6 — the dead reference](../audit/03-corrected-facts.md#c6--one-dead-reference-and-one-false-alarm-i-raised)
