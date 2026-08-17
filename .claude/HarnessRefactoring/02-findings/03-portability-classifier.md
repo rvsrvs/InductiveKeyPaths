@@ -14,13 +14,13 @@ separately. Relocatability is derived; scope is declared.
 blind to the cross-skill and cross-pack refs that [§3.9](09-not-a-dag.md) shows are the actual
 extraction blocker. Any plan that treats "classifier clean" as "safe to extract" is reading a green
 light off the wrong instrument. `check-portability.sh` must also gain a `CROSS_PACK_REF` finding —
-and, since `harness doctor` consumes it, the script itself must move from `skills/skill-review/scripts/`
+and, since `cc-harness doctor` consumes it, the script itself must move from `skills/skill-review/scripts/`
 into `core/scripts/` (see [§3.9](09-not-a-dag.md)).
 
 ---
 
 **Leads to:** [Rec C — frontmatter axes](../03-recommendations/C-frontmatter-axes.md) (`RELOCATABLE` is the derived axis) ·
-[Rec E — `harness doctor`](../03-recommendations/E-harness-cli.md) ·
+[Rec E — `cc-harness doctor`](../03-recommendations/E-harness-cli.md) ·
 [Steps B1–B2](../05-steps/README.md)
 **Audit:** [C2 — the example was half wrong](../audit/03-corrected-facts.md#c2--33s-example-was-half-wrong) ·
 [verified — 42 project / 29 portable](../audit/01-verified-claims.md)

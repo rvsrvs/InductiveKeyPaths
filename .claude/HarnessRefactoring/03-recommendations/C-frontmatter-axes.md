@@ -5,7 +5,7 @@ Answers: [F3 — classifier measures the wrong axis](../02-findings/03-portabili
 [F7 — commands wearing skills' clothes](../02-findings/07-commands-as-skills.md)
 
 Declared **inside the existing `metadata:` block** (12 skills already carry one), not as new
-top-level keys. Nothing in Claude Code reads them — they exist for `harness doctor` — so they belong
+top-level keys. Nothing in Claude Code reads them — they exist for `cc-harness doctor` — so they belong
 in the block the schema already reserves for author-defined data:
 
 ```yaml

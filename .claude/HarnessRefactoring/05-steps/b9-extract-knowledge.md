@@ -15,27 +15,27 @@ dialect pair; if it moves as two hand-written files, you have exported
 1. Do `knowledge`'s share of [A5](a5-evict-remaining.md) *first* — evict its deterministic logic,
    then extract. Every extraction step should ship a behaviour improvement alongside its structural
    churn.
-2. `harness pack split` the 12 skills, `scripts/wiki-*.sh` (the 2 + 2 libs in
+2. `cc-harness pack split` the 12 skills, `scripts/wiki-*.sh` (the 2 + 2 libs in
    [§9.6](../09-target-state.md#96-scripts--the-derived-assignment)), and
    `workflows/wiki-audit.workflow.yaml` **with its generated `wiki-audit.js` beside it** into
    `packs/knowledge/` in the monorepo. The `.rhai` goes to `packs/knowledge/generated/grok/`. Then
    delete `.claude/workflows/wiki-audit.js` and `.grok/workflows/wiki-audit.rhai` from
    InductiveKeyPath in the *deletion* commit — Claude Code will load the pack's copy as
-   `/knowledge:wiki-audit`, and `harness sync` writes the Grok copy. Add `index.yaml`.
+   `/knowledge:wiki-audit`, and `cc-harness sync` writes the Grok copy. Add `index.yaml`.
 3. Marketplace entry uses the **relative path** form — `"source": "./packs/knowledge"` — which is the
    whole reason `core` went into a separate repo and everything else did not.
-4. Declare `"dependencies": ["core@harness", "vcs@harness"]` in its `plugin.json`. `vcs` is
-   not extracted yet ([B10](b10-extract-remaining-packs.md)) — expect `harness doctor` to flag the
+4. Declare `"dependencies": ["core@cc-harness", "vcs@cc-harness"]` in its `plugin.json`. `vcs` is
+   not extracted yet ([B10](b10-extract-remaining-packs.md)) — expect `cc-harness doctor` to flag the
    unmet edge until it is, and treat that as the check working.
 
 **Done when**
 
 ```bash
-claude plugin install knowledge@harness --scope project
-harness sync && ls .grok/workflows/wiki-audit.rhai         # emitted from the pack's spec (project scope → <repo>/.grok/)
+claude plugin install knowledge@cc-harness --scope project
+cc-harness sync && ls .grok/workflows/wiki-audit.rhai         # emitted from the pack's spec (project scope → <repo>/.grok/)
 head -3 .grok/workflows/wiki-audit.rhai                     # provenance stamp names pack + version
 git check-ignore -q .grok/workflows/wiki-audit.rhai         # the synced copy is ignored, by the .gitignore sync wrote
-harness doctor --sync-drift                                 # exits 0
+cc-harness doctor --sync-drift                                 # exits 0
 ls .claude/workflows/ | grep -c wiki-audit                  # 0 — the .js now ships in the pack
 ```
 

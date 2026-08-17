@@ -49,13 +49,13 @@ graph TD
     A0 --> A1 --> A2 --> A3 --> A4 --> A5
   end
   subgraph TB["Track B — packaging"]
-    B0["B0 · Build + install harness exec"]
+    B0["B0 · Build + install cc-harness exec"]
     B1["B1 · Break the 9 cross-pack edges"]
     B2["B2 · Fix relocatability"]
     B3["B3 · Declare axes + rename sweep"]
     B4["B4 · Repos + marketplace"]
     B5["B5 · Prove the loop"]
-    B6["B6 · harness doctor + pack split + sync"]
+    B6["B6 · cc-harness doctor + pack split + sync"]
     B7["B7 · Extract core"]
     B8["B8 · Migrate hooks"]
     B9["B9 · Extract knowledge"]
@@ -84,13 +84,13 @@ graph TD
 
 | Step | Title | Size | Blocking? |
 |---|---|---|---|
-| [B0](b0-harness-exec.md) | Build **and install** `harness exec` | 2–3 days | **everything** |
+| [B0](b0-harness-exec.md) | Build **and install** `cc-harness exec` | 2–3 days | **everything** |
 | [B1](b1-break-edges.md) | Break the nine cross-pack edges | 1–2 days | makes the DAG true |
 | [B2](b2-relocatability.md) | Fix relocatability | 2–3 days | |
 | [B3](b3-frontmatter-axes.md) | Declare `tier`/`pack`/`invocation`; rename sweep | 1–2 days | |
 | [B4](b4-repos-and-marketplace.md) | Create both repos and the marketplace | half a day | |
 | [B5](b5-prove-the-loop.md) | Prove the loop with two throwaway packs | half a day | **de-risks B7–B10** |
-| [B6](b6-doctor-and-split.md) | `harness doctor` + `harness pack split` + `harness sync` | 3–5 days | B8/B9 call `sync` |
+| [B6](b6-doctor-and-split.md) | `cc-harness doctor` + `cc-harness pack split` + `cc-harness sync` | 3–5 days | B8/B9 call `sync` |
 | [B7](b7-extract-core.md) | Extract `core`, pinned by `ref` + `sha` | 1–2 days | |
 | [B8](b8-migrate-hooks.md) | Migrate the 8 hook handlers, the 2 git hooks, and the executable index | 2–3 days | |
 | [B9](b9-extract-knowledge.md) | Extract `knowledge` | 1 day | joins track A |
@@ -105,7 +105,7 @@ graph TD
 | Old step | Now |
 |---|---|
 | 0 pilot | [A1](a1-pilot-eviction.md) |
-| 1 break edges **+ build `harness exec`** | split into [B0](b0-harness-exec.md) and [B1](b1-break-edges.md) |
+| 1 break edges **+ build `cc-harness exec`** | split into [B0](b0-harness-exec.md) and [B1](b1-break-edges.md) |
 | 2 relocatability | [B2](b2-relocatability.md) |
 | 3 declare axes | [B3](b3-frontmatter-axes.md) |
 | 4 repos + marketplace | [B4](b4-repos-and-marketplace.md) |

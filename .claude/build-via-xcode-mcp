@@ -6,7 +6,7 @@
 #
 # The guard is opt-in per project (B14) because the `swift` pack is installed at user scope:
 # a project whose only build path is the command line — a plain SwiftPM package, or anything
-# `harness new` scaffolds — must not inherit a redirect to an Xcode project it does not have.
+# `cc-harness new` scaffolds — must not inherit a redirect to an Xcode project it does not have.
 # Delete this file and raw builds are allowed here again.
 #
 # The one standing exemption is unaffected: `--package-path …/WorkflowSpec` is always

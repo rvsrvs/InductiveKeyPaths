@@ -13,7 +13,7 @@
 #
 # OPT-IN, per project (B14). "Use the Xcode MCP tools instead" is true of a project whose
 # canonical build path IS the Xcode MCP — it is false of a Swift package, of a Tuist project
-# nobody has opened in Xcode, and of every project `harness new` scaffolds, where the only
+# nobody has opened in Xcode, and of every project `cc-harness new` scaffolds, where the only
 # way to build anything is the command line this hook denies. A user-scope pack that denied
 # it everywhere would mean every new project needed manual repair before its first build,
 # which is exactly the wrong pack boundary B14 exists to catch. So the guard is inert unless

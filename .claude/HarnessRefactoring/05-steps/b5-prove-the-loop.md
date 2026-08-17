@@ -7,7 +7,7 @@ This is the cheapest possible test of the three things that can invalidate
 [B7](b7-extract-core.md)–[B10](b10-extract-remaining-packs.md). Two packs, not one: the one-skill
 case only tests `${CLAUDE_PLUGIN_ROOT}`, which was never the risk.
 
-**Precondition** — [B0](b0-harness-exec.md). You need a working `harness exec` to test arm 3 against.
+**Precondition** — [B0](b0-harness-exec.md). You need a working `cc-harness exec` to test arm 3 against.
 [B4](b4-repos-and-marketplace.md) is *not* a precondition — see below.
 
 ## You do not need the marketplace for this
@@ -22,7 +22,7 @@ claude plugin init tp-b --description "throwaway pack B" --with hooks
 mkdir -p ~/.claude/skills/tp-a/scripts ~/.claude/skills/tp-a/bin ~/.claude/skills/tp-a/workflows
 printf '#!/usr/bin/env bash\necho "A-script ran from $0"\n' > ~/.claude/skills/tp-a/scripts/hello.sh
 chmod +x ~/.claude/skills/tp-a/scripts/hello.sh
-cp "$REPO/.claude/bin/harness" ~/.claude/skills/tp-a/bin/harness
+cp "$REPO/.claude/bin/cc-harness" ~/.claude/skills/tp-a/bin/cc-harness
 # a pack-shipped workflow — the Claude-side delivery path Rec B relies on (§8)
 cat > ~/.claude/skills/tp-a/workflows/hello.js <<'JS'
 export const meta = { name: 'hello', description: 'throwaway pack-shipped workflow' }
@@ -45,10 +45,10 @@ resolving **from the installed set, not your source tree**:
 
 ```bash
 echo "$PATH" | tr ':' '\n' | grep -n 'tp-a'          # <pack>/bin is on PATH — appended, so a high position number
-which harness                                         # ~/.local/bin/harness — the symlink wins; that is expected (§8)
+which harness                                         # ~/.local/bin/cc-harness — the symlink wins; that is expected (§8)
 "$(echo "$PATH" | tr ':' '\n' | grep tp-a)/harness" --version   # and the pack's own copy also runs
-harness exec --which hello.sh                         # arm 3: cross-pack, from the installed set
-harness exec hello.sh                                 # actually runs
+cc-harness exec --which hello.sh                         # arm 3: cross-pack, from the installed set
+cc-harness exec hello.sh                                 # actually runs
 ```
 
 Then, still in the session: type `/tp-a:` and confirm `hello` is offered — that is the pack-shipped
@@ -73,7 +73,7 @@ That last one is the open question from
 `dependencies` is a real, validated field, and the docs now say Claude Code "auto-installs required
 plugins and enables them transitively" ([§8](../08-native-mechanisms.md)) — this is where you
 confirm it against a marketplace install rather than a `@skills-dir` load, and the answer decides
-whether [`harness doctor`](b6-doctor-and-split.md) needs a Claude-side unmet-dependency check (it
+whether [`cc-harness doctor`](b6-doctor-and-split.md) needs a Claude-side unmet-dependency check (it
 keeps the Grok-side one either way).
 
 **Back out by**

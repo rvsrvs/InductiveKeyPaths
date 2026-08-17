@@ -26,7 +26,7 @@ Extraction breaks it in three places at once:
    `${CLAUDE_PLUGIN_ROOT}` points at core's cache, where a project-specific index cannot live.
 
 **Fix: each pack declares its own entries.** A pack ships `index.yaml` — one record per executable,
-carrying `name`, `kind` and `whenToUse` — and `harness sync` merges the installed set and renders
+carrying `name`, `kind` and `whenToUse` — and `cc-harness sync` merges the installed set and renders
 `.claude/scripts/INDEX.md`. The index becomes a **sync artifact**, not a repo artifact.
 
 Declaring beats scanning here. Today's `build-executable-index.sh` parses `meta.whenToUse` out of
@@ -46,6 +46,6 @@ while the harness only answers to `/meta:stop-review-sweep`.
 
 **Leads to:** [Decisions — executable index](../04-decisions.md#51-settled) ·
 [Step B8](../05-steps/b8-migrate-hooks.md) ·
-[Rec E — `harness sync`](../03-recommendations/E-harness-cli.md)
+[Rec E — `cc-harness sync`](../03-recommendations/E-harness-cli.md)
 **Audit:** [H4 — the full write-up](../audit/02-design-holes.md#h4--the-executable-index-does-not-survive-extraction-found-while-checking-c6) ·
 [C6 — `stop-review-sweep` is not dead](../audit/03-corrected-facts.md#c6--one-dead-reference-and-one-false-alarm-i-raised)

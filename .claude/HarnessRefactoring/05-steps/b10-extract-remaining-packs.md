@@ -16,7 +16,7 @@ For each pack, in order, as its own commit pair:
 1. Evict that pack's deterministic logic first ([A5](a5-evict-remaining.md)).
 2. Emit any workflow pairs it owns ([A3](a3-emitters.md)) — `plan-lifecycle` owns 8 of the 13, `meta`
    owns 4. This is the bulk of [A4](a4-migrate-workflows.md), and it lands here.
-3. `harness pack split` → `packs/<name>/`, relative-path source form.
+3. `cc-harness pack split` → `packs/<name>/`, relative-path source form.
 4. Declare `dependencies` per [Rec B's table](../03-recommendations/B-pack-repos.md):
    `standards` → core; `vcs` → core, standards; `swift` → core, standards; `meta` → core, standards;
    `plan-lifecycle` → core, standards, vcs. Ship each pack's hook(s) in the same commit
@@ -27,7 +27,7 @@ For each pack, in order, as its own commit pair:
    the `plan-lifecycle` commit.
 6. **Cross-pack workflow callers.** [C5](../audit/03-corrected-facts.md#c5--no-workflow-straddles-a-pack-is-false)
    — every workflow has one owning pack, but callers cross packs (`plan-implement` is called from
-   `vcs`, `core` and four `meta` skills). Those dispatches also go through `harness exec`, and must
+   `vcs`, `core` and four `meta` skills). Those dispatches also go through `cc-harness exec`, and must
    fail loudly when the owning pack is not installed rather than silently falling back to an ad-hoc
    subagent.
 
@@ -35,8 +35,8 @@ For each pack, in order, as its own commit pair:
 
 ```bash
 claude plugin list                       # core, knowledge, standards, vcs, swift, meta, plan-lifecycle
-harness doctor                           # green — including --cycles and the dangling sweep
-harness graph --mermaid                  # matches Rec B's target graph exactly
+cc-harness doctor                           # green — including --cycles and the dangling sweep
+cc-harness graph --mermaid                  # matches Rec B's target graph exactly
 ls .claude/skills/                       # only inductive-keypath, law-verify, vision-consistency-review
 ls .claude/workflows/ .grok/workflows/   # no tracked .js/.rhai left; only synced (ignored) .rhai
 ```

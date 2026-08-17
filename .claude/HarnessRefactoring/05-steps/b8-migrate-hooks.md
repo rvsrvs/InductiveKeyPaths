@@ -50,7 +50,7 @@ its `jq` to `yq` while you are there ([§10](../10-language-policy.md)).
 
 **What you give up, knowingly:** ordering across packs. Within one `hooks.json` the order is yours;
 across five it is not. None of these eight depends on running before another — they are independent
-guards that each either deny or exit 0 — so this costs nothing today. Add a `harness doctor` check
+guards that each either deny or exit 0 — so this costs nothing today. Add a `cc-harness doctor` check
 that no two packs register handlers on the same event *and* matcher, so the day it starts to matter
 you find out then rather than later.
 
@@ -80,15 +80,15 @@ right now:
    is not a drop-in: it receives rewritten-commit pairs on stdin, and it fires after
    `commit --amend` as well as after a rebase. The existing body was written for a hook that never
    ran, so it has never been exercised at all.
-2. **Install via `core.hooksPath`.** Packs own the sources; `harness sync` materialises them into a
+2. **Install via `core.hooksPath`.** Packs own the sources; `cc-harness sync` materialises them into a
    project-local `.githooks/`; a one-time `git config core.hooksPath .githooks` points git at it.
    Same shape as the `.grok/workflows/` sync, so one mechanism covers both and
-   `harness doctor --sync-drift` covers both.
+   `cc-harness doctor --sync-drift` covers both.
    - **Know what this costs:** `core.hooksPath` *replaces* `.git/hooks` wholesale. Any other tool
      that installs a git hook (a future `husky`, a vendor SDK) silently stops working. Have
-     `harness doctor` warn when `.git/hooks/` holds a non-`.sample` file, so that failure is visible.
+     `cc-harness doctor` warn when `.git/hooks/` holds a non-`.sample` file, so that failure is visible.
    - **Worktrees:** `.git/hooks` resolves to the *common* dir and is shared across worktrees, but
-     `core.hooksPath` is an ordinary config key. `harness sync` should set it when unset and leave a
+     `core.hooksPath` is an ordinary config key. `cc-harness sync` should set it when unset and leave a
      foreign value alone.
 3. A plugin **cannot** install a git hook — `.git/hooks/` is neither version-controlled nor a plugin
    surface. That is why sync does it rather than the pack.
@@ -107,7 +107,7 @@ take the installed pack set as input; the catalog must become pack-set-relative 
 tooling the project does not have; and `surface-executable-index.sh` resolves `${CLAUDE_PROJECT_DIR}`
 to find an index that cannot live under `${CLAUDE_PLUGIN_ROOT}`. The hook and its data source move
 together, or SessionStart silently surfaces nothing. Concretely: each pack gains an `index.yaml`
-(`name`, `kind`, `whenToUse` per executable), `harness sync` merges them into
+(`name`, `kind`, `whenToUse` per executable), `cc-harness sync` merges them into
 `<repo>/.claude/scripts/INDEX.md` in pack-dependency order, and the hook reads that file via
 `${CLAUDE_PROJECT_DIR}` — which is *correct* here, because the index is a project-scope sync artifact.
 Workflow entries are written qualified (`/meta:stop-review-sweep`), because that is the name the
@@ -128,7 +128,7 @@ find $HR_WORK/harness/packs $HR_WORK/harness-core -name hooks.json | wc -l   # 5
 # git hooks
 git config --get core.hooksPath                           # .githooks
 ls .githooks/                                             # post-merge  post-rewrite
-harness doctor --sync-drift                               # exits 0
+cc-harness doctor --sync-drift                               # exits 0
 ls "$(git rev-parse --git-common-dir)/hooks/" | grep -v '\.sample$'   # empty — nothing stale left
 ```
 

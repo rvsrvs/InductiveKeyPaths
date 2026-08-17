@@ -1,6 +1,6 @@
 # B1 · Break the nine cross-pack edges
 
-*Track B, step 1. Was the first half of sequence step 1; the `harness exec` half became
+*Track B, step 1. Was the first half of sequence step 1; the `cc-harness exec` half became
 [B0](b0-harness-exec.md).* Up: [Steps](README.md) · [Map](../README.md)
 
 [Rec B's target graph](../03-recommendations/B-pack-repos.md#the-target-graph) is a **target**, not a
@@ -8,7 +8,7 @@ description. [F9](../02-findings/09-not-a-dag.md) records nine cross-pack edges,
 `core` calling out to two packs above it. Nothing below is safe until the graph is actually true.
 
 **Precondition** — [B0](b0-harness-exec.md), because the fix for six of the nine edges is
-`harness exec`.
+`cc-harness exec`.
 
 **Action**
 
@@ -16,24 +16,24 @@ description. [F9](../02-findings/09-not-a-dag.md) records nine cross-pack edges,
    `decision-signals.sh`, `skill-signals.sh` move from `skills/skill-review/scripts/` (i.e. `meta`)
    into `core/scripts/` — which, before extraction, **means `.claude/scripts/`**: that directory *is*
    `core/scripts/` in the working tree ([§9.6](../09-target-state.md#96-scripts--the-derived-assignment)),
-   and `harness exec` arm 2 already searches it. This single move kills `core → meta` twice over and
+   and `cc-harness exec` arm 2 already searches it. This single move kills `core → meta` twice over and
    is why [F3](../02-findings/03-portability-classifier.md) also asks for it.
 2. **`core → plan-archive`.** Either move `plan-index.sh` into `core`, or make `script-review` call
-   `harness exec plan-index.sh` only when `plan-lifecycle` is installed. Prefer the second: it keeps
+   `cc-harness exec plan-index.sh` only when `plan-lifecycle` is installed. Prefer the second: it keeps
    `core` free of methodology.
 3. **The remaining six** are legitimate upward or sibling calls, of three kinds, each with its own
    rewrite:
    - *executable* (`vcs → meta`: `git-commit` → `skill-signals.sh`; `knowledge → vcs`:
-     `wiki-ingest` → `markdown-gate.sh`) → `harness exec <script>`;
+     `wiki-ingest` → `markdown-gate.sh`) → `cc-harness exec <script>`;
    - *reference doc* (`meta → swift`: `workflow-review` → `coding-standards/references/workflow/…`)
-     → `harness exec resolve-coding-standard.sh <name>`, the resolver the `standards` pack ships
+     → `cc-harness exec resolve-coding-standard.sh <name>`, the resolver the `standards` pack ships
      ([Rec E](../03-recommendations/E-harness-cli.md));
    - *prose* ("see skill X" — `session-audit` → `issue-create`, `plan-review` → `skill-review`,
      `phase-implement` ↔ `swift-project-rules`, `code-review` → `issue-create`) → the qualified name
      `<pack>:<skill>` in [B3](b3-frontmatter-axes.md)'s sweep. Nothing to execute; the edge stays,
      legitimately, as a name.
 4. **Reissue the dual-dispatch template** in `.grok/workflows/README.md`, adopted by 10 skills:
-   `HARNESS=$(harness exec detect-agent-harness --print)`.
+   `HARNESS=$(cc-harness exec detect-agent-harness --print)`.
 5. **Fix the one dangling reference** — `skill-creator/SKILL.md` points at
    `.claude/skills/skill-name`, which does not exist ([C6](../audit/03-corrected-facts.md#c6--one-dead-reference-and-one-false-alarm-i-raised)).
 6. **Rewrite the two `xcode-build-expert` prose cross-references** (`swift-macro-expert:33`,

@@ -89,9 +89,9 @@ Run `/coding-standards` for rules and the exception process.
 
 ## Portability enforcement
 
-`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: the `meta:skill:creator` command's `references/resource-resolution.md`. Classifier: `harness exec check-portability.sh` (`.claude/scripts/check-portability.sh`). Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
+`.claude/` artifacts must locate their own resources via the per-kind mechanism (not via `$(git rev-parse --show-toplevel)/.claude/…`). Rulebook: the `meta:skill:creator` command's `references/resource-resolution.md`. Classifier: `cc-harness exec check-portability.sh` (`.claude/scripts/check-portability.sh`). Gate rules in `coding-standards`, `script-review`, `workflow-review`, and the `portability` rule family in `skill-review`.
 
-**Deploying portable artifacts to user scope:** packs deliver them — `claude plugin install <pack>@harness --scope user`. What plugins cannot carry (Grok workflows, rules, `INDEX.md`, `.githooks/`) is `harness sync`; `harness sync --dry-run` previews and `harness doctor --sync-drift` is the drift/staleness check. `/meta:portable-pack` is retired and now just says so. The **portable set** (never "manifest" — §7) is the live output of `harness exec check-portability.sh --list-portable`. A whole project from nothing: `harness new <archetype> <path>`.
+**Deploying portable artifacts to user scope:** packs deliver them — `claude plugin install <pack>@cc-harness --scope user`. What plugins cannot carry (Grok workflows, rules, `INDEX.md`, `.githooks/`) is `cc-harness sync`; `cc-harness sync --dry-run` previews and `cc-harness doctor --sync-drift` is the drift/staleness check. `/meta:portable-pack` is retired and now just says so. The **portable set** (never "manifest" — §7) is the live output of `cc-harness exec check-portability.sh --list-portable`. A whole project from nothing: `cc-harness new <archetype> <path>`.
 
 ## Plan and phase numbering
 

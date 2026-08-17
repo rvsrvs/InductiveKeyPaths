@@ -27,7 +27,7 @@ sections for what to do, read here for what was checked, what was wrong, and how
 
 | Hole | Became | Changed |
 |---|---|---|
-| H1 | [F10](../02-findings/10-plugin-root-insufficient.md) | [Rec E](../03-recommendations/E-harness-cli.md) — `harness exec` precedes extraction |
+| H1 | [F10](../02-findings/10-plugin-root-insufficient.md) | [Rec E](../03-recommendations/E-harness-cli.md) — `cc-harness exec` precedes extraction |
 | H2 | [F9](../02-findings/09-not-a-dag.md) | [step B1](../05-steps/b1-break-edges.md) inserted |
 | H3 | mitigation in [Rec B](../03-recommendations/B-pack-repos.md) | two sync rules; largely dissolved by user-scope sync (rev 5) |
 | H4 | [F11](../02-findings/11-executable-index.md) | [step B8](../05-steps/b8-migrate-hooks.md) widened |

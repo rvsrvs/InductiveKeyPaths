@@ -19,7 +19,7 @@ Copy into each skill that launches a named workflow:
 
 1. Detect host (or set `AGENT_HARNESS=claude|grok`):
 
-   `HARNESS=$(harness exec detect-agent-harness --print)`
+   `HARNESS=$(cc-harness exec detect-agent-harness --print)`
 
 2. **Claude** (`HARNESS=claude`): require `.claude/workflows/<name>.js`; invoke Claude `Workflow` tool with `name` + args.
 
@@ -27,7 +27,7 @@ Copy into each skill that launches a named workflow:
 
 4. **Missing file for host:** fail-closed with the expected path; do not emulate with ad-hoc subagents when a port exists.
 
-Detect helper: `detect-agent-harness.sh`, resolved by `harness exec` (working tree, then the
+Detect helper: `detect-agent-harness.sh`, resolved by `cc-harness exec` (working tree, then the
 installed pack set) — without `--print` prints `HARNESS=<token>`; with `--print` prints only the
 bare token.
 

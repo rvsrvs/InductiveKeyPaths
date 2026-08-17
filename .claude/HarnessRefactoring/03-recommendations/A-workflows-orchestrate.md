@@ -25,7 +25,7 @@ capability problem: author to the **ceiling**, let weaker hosts degrade explicit
 | Grok Build | emitted target | `pipeline` → sequential, recorded in generated header |
 
 **Bonus capability:** a runtime you control means specs become executable outside any agent harness.
-Current workflow tests are source-contract only ("Not live agents"). `harness doctor` could actually
+Current workflow tests are source-contract only ("Not live agents"). `cc-harness doctor` could actually
 *run* a workflow against stub agents — the first real test surface the workflow layer would have.
 
 ## The primitive set

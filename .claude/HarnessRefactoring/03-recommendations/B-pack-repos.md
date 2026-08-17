@@ -67,7 +67,7 @@ that owns a hierarchy should own the check on it, and that is what keeps the edg
 `core` — the pack everything depends on — carries no workflow obligation.
 
 **Declare this graph natively.** The `Depends on` column goes into each pack's `plugin.json` as
-`"dependencies": ["core@harness", …]` — a real, validated field, not the `requires:` convention
+`"dependencies": ["core@cc-harness", …]` — a real, validated field, not the `requires:` convention
 the first draft invented ([§8](../08-native-mechanisms.md)).
 
 ## Cross-pack workflow callers
@@ -81,7 +81,7 @@ the first draft invented ([§8](../08-native-mechanisms.md)).
 | `issue-fix` | plan-lifecycle | `session-audit`, `skill-creator` (meta) |
 
 Same resolution problem as [§3.10](../02-findings/10-plugin-root-insufficient.md), one layer up —
-cross-pack workflow dispatch also goes through `harness exec`, which fails loudly when the owning
+cross-pack workflow dispatch also goes through `cc-harness exec`, which fails loudly when the owning
 pack is not installed rather than silently falling back to ad-hoc subagents.
 
 ## The target graph
@@ -129,11 +129,11 @@ prerequisite work, not a description — it is why the
 **Plugins deliver almost everything, to both hosts.** Skills, commands, agents and hooks are pack
 components that Claude Code and Grok Build each install natively from the same pack and the same
 marketplace index ([§9.1](../09-target-state.md#91-one-pack-both-hosts)). Scripts ride along inside
-the pack and are reached by `harness exec`. **On the Claude side, so do workflows:** the pack ships
+the pack and are reached by `cc-harness exec`. **On the Claude side, so do workflows:** the pack ships
 its generated `.js` in `workflows/` and Claude Code loads them as `/<pack>:<name>`
 ([§8](../08-native-mechanisms.md)) — no sync, no project-tree write.
 
-**`harness sync` covers what plugins cannot: Grok workflows, rules, the executable index, and git
+**`cc-harness sync` covers what plugins cannot: Grok workflows, rules, the executable index, and git
 hooks.** `portable-pack`'s deploy machinery (manifest walk, write-scope fence, provenance stamp,
 2 bats suites) is **retargeted, not retired** — it becomes that sync, and it is built in
 [B6](../05-steps/b6-doctor-and-split.md) because [B8](../05-steps/b8-migrate-hooks.md) and
@@ -145,7 +145,7 @@ runs once per machine rather than writing pack-owned content into every consumin
 what keeps it clear of the re-vendoring [§4.6](F-git-mechanics.md) forbids. Two rules keep it honest:
 
 1. **Provenance stamp.** Every generated `.rhai` carries a header naming its source pack and version.
-2. **Drift detection.** `harness doctor --sync-drift` fails when the installed pack version differs
+2. **Drift detection.** `cc-harness doctor --sync-drift` fails when the installed pack version differs
    from the stamp — otherwise a pack upgrade silently leaves every project's Grok half stale, and the
    parity gate keeps reporting green against last month's workflows.
 Synced files under project-scope `.grok/workflows/` are gitignored by pattern (the sync writes a

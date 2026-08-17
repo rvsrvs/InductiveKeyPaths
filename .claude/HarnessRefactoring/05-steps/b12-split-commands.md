@@ -29,7 +29,7 @@ convention — emit it, or `metadata.invocation` is documentation nothing checks
 # every explicit skill has become a command, and says so
 grep -rl 'disable-model-invocation: true' packs/*/commands/ | wc -l      # 34
 grep -rL 'argument-hint' packs/*/commands/                               # empty
-harness doctor                                                           # invocation check green
+cc-harness doctor                                                           # invocation check green
 ```
 
 **Back out by** — per pack. `git mv` in reverse; no history rewriting is involved at this point.

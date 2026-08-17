@@ -10,7 +10,7 @@ assume it does not and you rebuild what the harness already gives you. One table
 --strict`, `claude --plugin-dir … plugin details`, a live session's `PATH`, and the published docs
 (`code.claude.com/docs/en/{plugins,plugins-reference,skills,workflows,hooks}.md`). The **Status**
 column is the important one: *documented* means you may rely on it; *empirical* means it works today,
-was found by observation, and needs a [`harness doctor`](05-steps/b6-doctor-and-split.md) assertion
+was found by observation, and needs a [`cc-harness doctor`](05-steps/b6-doctor-and-split.md) assertion
 so a Claude Code upgrade fails loudly rather than silently.
 
 ## The table
@@ -18,10 +18,10 @@ so a Claude Code upgrade fails loudly rather than silently.
 | Mechanism | Status | What it gives you | Consequence for this plan |
 |---|---|---|---|
 | `plugin.json` **`dependencies`** | **documented** | array of `plugin@marketplace`; "auto-installs required plugins and enables them transitively"; `claude plugin prune` removes orphans | **`requires:` convention deleted** — see below; [B5](05-steps/b5-prove-the-loop.md) observes the transitivity |
-| **`<pack>/bin` on `PATH`** | documented (**order empirical: appended**) | "executables added to the Bash tool's `PATH` while the plugin is enabled" — at the *end* of `PATH`, after `~/.local/bin` | `core/bin/harness` is the fallback; the `~/.local/bin` symlink is the primary route — see below |
+| **`<pack>/bin` on `PATH`** | documented (**order empirical: appended**) | "executables added to the Bash tool's `PATH` while the plugin is enabled" — at the *end* of `PATH`, after `~/.local/bin` | `core/bin/cc-harness` is the fallback; the `~/.local/bin` symlink is the primary route — see below |
 | **plugin `workflows/`** | **documented** | a plugin ships workflow scripts in `workflows/` (or the `workflows` manifest field); runs as `/<plugin>:<meta.name>` | **Claude-side workflows need no sync** — the pack carries them ([§9.5](09-target-state.md#95-workflows--the-one-component-that-still-needs-sync)) |
 | `~/.claude/workflows/` | documented | user-scope workflows; project `.claude/workflows/` wins on a name clash | a third place a workflow can live; nothing here uses it |
-| `${CLAUDE_PLUGIN_ROOT}` | documented | the *calling* pack's cache dir; substituted in plugin skills and `hooks.json` — **unset outside a plugin** | hooks only; skill refs use `harness exec` ([B2](05-steps/b2-relocatability.md)) |
+| `${CLAUDE_PLUGIN_ROOT}` | documented | the *calling* pack's cache dir; substituted in plugin skills and `hooks.json` — **unset outside a plugin** | hooks only; skill refs use `cc-harness exec` ([B2](05-steps/b2-relocatability.md)) |
 | `${CLAUDE_SKILL_DIR}` | documented | the calling skill's dir, substituted in skill content and `allowed-tools`, for project *and* plugin skills | own-resource refs; 9 skills already use it |
 | `<plugin>:<name>` addressing | documented | skills, commands **and workflows** are namespaced by pack | **renames the whole invocation surface** — see below |
 | `disable-model-invocation: true` | documented | the native form of `invocation: explicit`; applies to skills and commands alike (merged in 2.1+) | emit it in [B12](05-steps/b12-split-commands.md) |
@@ -35,7 +35,7 @@ so a Claude Code upgrade fails loudly rather than silently.
 | `claude plugin tag` | documented | tags `name--vX.Y.Z`, checks manifest vs marketplace entry | use it in [B7](05-steps/b7-extract-core.md) |
 | `claude plugin marketplace add\|list\|remove` | documented | **non-interactive** — no `/plugin` session needed | drives [B4](05-steps/b4-repos-and-marketplace.md) |
 | `~/.claude/skills/<name>` → `<name>@skills-dir` | documented | a pack auto-loads with no marketplace at all | the dev loop for [B5](05-steps/b5-prove-the-loop.md) |
-| plugin cache layout | **internal** | `~/.claude/plugins/cache/<marketplace>/<pack>/<version>/` | `harness exec` arm 3 depends on it — assert it |
+| plugin cache layout | **internal** | `~/.claude/plugins/cache/<marketplace>/<pack>/<version>/` | `cc-harness exec` arm 3 depends on it — assert it |
 | `installed_plugins.json` | **internal** | the installed set, `"version": 2` | same |
 | marketplace `source` forms | verified | `"./rel/path"` · `git-subdir` · `url` | [§7.1](06-reference-schemas.md#71-marketplacejson--at-repoclaude-pluginmarketplacejson) |
 | **Grok reads `.claude-plugin/`** | **verified** | `grok plugin validate` / `marketplace add` accept Claude's manifests | **one pack, both hosts** — [§9.1](09-target-state.md#91-one-pack-both-hosts) |
@@ -52,7 +52,7 @@ Nothing in the shipped marketplaces uses this field, which makes it easy to conc
 exist. It does:
 
 ```text
-$ claude plugin validate <plugin with "dependencies": ["core@harness"]> --strict
+$ claude plugin validate <plugin with "dependencies": ["core@cc-harness"]> --strict
 ✔ Validation passed
 
 $ claude plugin validate <plugin with "dependencies": {"core": "^1.0.0"}> --strict
@@ -67,7 +67,7 @@ strings**, and `claude plugin prune|autoremove` exists to "remove auto-installed
 no longer needed" — so installation is meant to be transitive.
 
 So declare the [Rec B](03-recommendations/B-pack-repos.md) graph in the manifests rather than by
-convention, and `harness doctor` needs no Claude-side unmet-requires check. The docs (plugins
+convention, and `cc-harness doctor` needs no Claude-side unmet-requires check. The docs (plugins
 reference, `dependencies`) say Claude Code "auto-installs required plugins and enables them
 transitively"; [B5](05-steps/b5-prove-the-loop.md) is where you watch it happen. Grok Build has no
 equivalent field — packs are enabled one at a time in `~/.grok/config.toml` — so `doctor` keeps a
@@ -92,18 +92,18 @@ Bash tool's `PATH` while the plugin is enabled"). A live session's `PATH`, numbe
 ```
 
 — for three plugins, **none of which ship a `bin/` directory at all**. Claude Code speculatively adds
-`<installPath>/bin` for every installed plugin, **at the end**. So `core/bin/harness` works with zero
+`<installPath>/bin` for every installed plugin, **at the end**. So `core/bin/cc-harness` works with zero
 sysadmin — but only as a fallback: `~/.local/bin` (34) beats it, and so does anything else you have on
 `PATH` named `harness`.
 
 Three caveats, all load-bearing:
 
 1. The **order** is undocumented — appended in builds 2.1.223–2.1.229. Do not rely on the pack copy
-   winning; assert in [`harness doctor`](05-steps/b6-doctor-and-split.md) that the *first* `harness`
+   winning; assert in [`cc-harness doctor`](05-steps/b6-doctor-and-split.md) that the *first* `harness`
    on `PATH` matches the installed `core` version, whichever copy it is.
 2. It is **Claude-Code-only**. Grok Build and QuillCode get no such injection, and
    [F1](02-findings/01-multi-runtime.md)'s whole point is that this is a multi-runtime system. The
-   dual-dispatch template (`HARNESS=$(harness exec detect-agent-harness --print)`) would fail under
+   dual-dispatch template (`HARNESS=$(cc-harness exec detect-agent-harness --print)`) would fail under
    Grok. [B0](05-steps/b0-harness-exec.md) therefore installs a `~/.local/bin` symlink as the
    **primary** route, and [B7](05-steps/b7-extract-core.md) repoints it at the `harness-core`
    clone (not the versioned cache path, which changes on every update).

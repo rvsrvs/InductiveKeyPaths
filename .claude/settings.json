@@ -61,6 +61,6 @@
     ]
   },
   "enabledPlugins": {
-    "plan-lifecycle@harness": true
+    "plan-lifecycle@cc-harness": true
   }
 }

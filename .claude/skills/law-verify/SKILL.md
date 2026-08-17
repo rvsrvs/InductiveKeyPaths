@@ -69,7 +69,7 @@ Report the agent's verdict to the user.
 After this skill completes, run:
 
 ```bash
-harness exec session-subagent-audit.sh \
+cc-harness exec session-subagent-audit.sh \
   --since-minutes 90 --sidechains
 ```
 

@@ -1,6 +1,6 @@
-# B6 · `harness doctor` and `harness pack split`
+# B6 · `cc-harness doctor` and `cc-harness pack split`
 
-*Track B, step 6. Was sequence step 6, minus the duplicated `harness exec` — that is
+*Track B, step 6. Was sequence step 6, minus the duplicated `cc-harness exec` — that is
 [B0](b0-harness-exec.md).* Up: [Steps](README.md) · [Map](../README.md)
 
 **Precondition** — [B5](b5-prove-the-loop.md), because B5 tells you how much `doctor` has to do.
@@ -8,7 +8,7 @@ If `dependencies` turns out to be genuinely transitive, the unmet-requires check
 
 **Action**
 
-`harness doctor` is an aggregate, not new logic — `check-portability.sh`, `check-workflow-parity.sh`,
+`cc-harness doctor` is an aggregate, not new logic — `check-portability.sh`, `check-workflow-parity.sh`,
 a dangling-reference sweep, an invocation check and the cycle check. Build these:
 
 | Check | Why | Source |
@@ -29,7 +29,7 @@ marked in bold are the ones that convert an undocumented convention into a loud 
 silent one.
 
 Also in this step, because [B8](b8-migrate-hooks.md) and [B9](b9-extract-knowledge.md) call it:
-**`harness sync`**, which is `portable-pack`'s `deploy.sh` retargeted (manifest walk, write-scope
+**`cc-harness sync`**, which is `portable-pack`'s `deploy.sh` retargeted (manifest walk, write-scope
 fence, provenance stamp, its 2 bats suites). Its jobs, all idempotent: (1) run `emitters/grok.sh` over
 every installed pack's specs and write the `.rhai` into `~/.grok/workflows/` for user-scope packs or
 `<repo>/.grok/workflows/` for project-scope packs, maintaining a `.gitignore` there listing exactly the
@@ -38,17 +38,17 @@ every installed pack's `index.yaml` into `.claude/scripts/INDEX.md`; (4) materia
 set `core.hooksPath` when unset. Claude-side workflows are **not** a sync job — the pack ships them.
 `sync` builds `workflow-emit` on demand ([Rec J](../03-recommendations/J-emitter-implementation.md)).
 
-`harness pack split` shells out to `git filter-repo` — repeated `--path` args, because packs span
+`cc-harness pack split` shells out to `git filter-repo` — repeated `--path` args, because packs span
 multiple non-adjacent directories ([Rec F](../03-recommendations/F-git-mechanics.md)). Do **not** use
 `git subtree split`; it takes exactly one prefix.
 
 **Done when**
 
 ```bash
-harness doctor                      # exits 0 on the current tree
-harness doctor --cycles             # exits 0; deliberately re-add a core→meta ref and it exits 1
-harness pack split --dry-run 'skills/wiki-*' /tmp/throwaway-knowledge   # lists the right paths
-harness sync --dry-run              # lists what it would write, writes nothing, exits 0
+cc-harness doctor                      # exits 0 on the current tree
+cc-harness doctor --cycles             # exits 0; deliberately re-add a core→meta ref and it exits 1
+cc-harness pack split --dry-run 'skills/wiki-*' /tmp/throwaway-knowledge   # lists the right paths
+cc-harness sync --dry-run              # lists what it would write, writes nothing, exits 0
 ```
 
 **Back out by** — additive; nothing consumes `doctor` until you wire it into a gate.

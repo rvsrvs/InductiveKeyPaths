@@ -38,7 +38,7 @@ is worse ergonomics for no safety gain. **The line is parsing, not producing** â
 string, never decompose one.
 
 That grammar is the 27 productions below â€” trivially emittable to both JS and Rhai, and validatable by
-`harness doctor` without a bespoke parser. It also makes the emitter's job mechanical rather than
+`cc-harness doctor` without a bespoke parser. It also makes the emitter's job mechanical rather than
 clever, which is what makes the "N hosts, one source" claim survive contact.
 
 ## Productions

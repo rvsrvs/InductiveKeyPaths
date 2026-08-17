@@ -18,7 +18,7 @@
    vacuous. Repoint `check-workflow-parity.sh` to **regenerate-and-diff**: emit from the spec, diff
    against the committed output, fail on any difference. That is a real gate, and it is the same
    script's call sites.
-   [Rec E](../03-recommendations/E-harness-cli.md) lists the gate as a permanent `harness doctor`
+   [Rec E](../03-recommendations/E-harness-cli.md) lists the gate as a permanent `cc-harness doctor`
    input — this is the step that makes that listing true rather than vestigial.
 
 Order, from the census's per-file rows (regex / member-op counts today): `session-refine` 0/0 ·

@@ -20,7 +20,7 @@ Citations of the form **SR-A1**, **SR-B3** elsewhere in the package resolve to t
 | A3 the "44 skills" overstatement | [F10](../02-findings/10-plugin-root-insufficient.md) corrected at source |
 | A4 empty marketplace warns | [B4](../05-steps/b4-repos-and-marketplace.md) |
 | A5 commands may nest | [§8](../08-native-mechanisms.md) · [B13](../05-steps/b13-collapse-families.md) |
-| B1 `harness exec` built twice | [B0](../05-steps/b0-harness-exec.md) hoisted out |
+| B1 `cc-harness exec` built twice | [B0](../05-steps/b0-harness-exec.md) hoisted out |
 | B2 dev-vs-installed resolution | [B0](../05-steps/b0-harness-exec.md) — four arms |
 | B3 no emitter in the sequence | [Rec J](../03-recommendations/J-emitter-implementation.md) · [A3](../05-steps/a3-emitters.md) |
 | B5 `vendor` in no step | [B11](../05-steps/b11-vendor-tier.md) |
@@ -35,11 +35,11 @@ Citations of the form **SR-A1**, **SR-B3** elsewhere in the package resolve to t
 ### A1 — `plugin.json` **does** have a `dependencies` field *(changes the design)*
 
 [§7.2](../06-reference-schemas.md) said "**No dependency field exists** — `requires: [core]` is your
-convention, enforced by `harness doctor`", and [§1](01-verified-claims.md) marked it ✅ verified
+convention, enforced by `cc-harness doctor`", and [§1](01-verified-claims.md) marked it ✅ verified
 "across 40 installed manifests". That verified nobody *uses* the field, not that the schema lacks it.
 
 ```text
-$ claude plugin validate <plugin with "dependencies": ["core@harness"]> --strict
+$ claude plugin validate <plugin with "dependencies": ["core@cc-harness"]> --strict
 ✔ Validation passed
 
 $ claude plugin validate <plugin with "dependencies": {"core": "^1.0.0"}> --strict
@@ -132,10 +132,10 @@ stands; the supporting claim did not. The `git-subdir` **field shape** in §7.1 
 
 ## B · Sequencing holes
 
-### B1 — `harness exec` is built twice, and step 5 needs it before step 6 builds it *(blocker)*
+### B1 — `cc-harness exec` is built twice, and step 5 needs it before step 6 builds it *(blocker)*
 
-The old sequence said all of: step 1 "break the edges **and build `harness exec`**"; step 5 "prove the
-loop … via `harness exec`"; step 6 "**build `harness exec`**, `doctor` and `pack split`"; and
+The old sequence said all of: step 1 "break the edges **and build `cc-harness exec`**"; step 5 "prove the
+loop … via `cc-harness exec`"; step 6 "**build `cc-harness exec`**, `doctor` and `pack split`"; and
 [Rec E](../03-recommendations/E-harness-cli.md) "build order: exec, then doctor, then split — all
 three before the first extraction". Four statements, three orderings, and step 1 was two unrelated
 days of work wearing one number.
@@ -143,16 +143,16 @@ days of work wearing one number.
 **Applied:** hoisted into [B0](../05-steps/b0-harness-exec.md); the old step 1 keeps only the edge
 work; step 6 keeps only `doctor` and `pack split`.
 
-### B2 — `harness exec` has a chicken-and-egg problem with `core`, and it is never addressed *(blocker)*
+### B2 — `cc-harness exec` has a chicken-and-egg problem with `core`, and it is never addressed *(blocker)*
 
-`harness exec` resolves a script to "whichever pack owns it". No pack exists until
+`cc-harness exec` resolves a script to "whichever pack owns it". No pack exists until
 [B7](../05-steps/b7-extract-core.md). [B2](../05-steps/b2-relocatability.md) rewrites every cross-pack
 call site to that form, four steps earlier. Between them — weeks — every rewritten call site resolves
 to nothing and the tree is unusable. This was the single worst stranding risk in the package.
 
 **Applied:** [B0](../05-steps/b0-harness-exec.md) specifies four resolution arms —
-`$HARNESS_DEV_ROOT`, the enclosing worktree, the installed pack set, then a loud failure naming the
-owning pack — plus `harness exec --which`. Arms 1–2 carry the tree through the gap and remain the
+`$CC_HARNESS_DEV_ROOT`, the enclosing worktree, the installed pack set, then a loud failure naming the
+owning pack — plus `cc-harness exec --which`. Arms 1–2 carry the tree through the gap and remain the
 way you develop a pack after extraction.
 
 ### B3 — **no emitter appears anywhere in the sequence** *(largest incompleteness)*

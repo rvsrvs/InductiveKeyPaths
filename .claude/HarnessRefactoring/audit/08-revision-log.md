@@ -23,12 +23,12 @@ Full write-up: [§7](07-second-review.md). Summary of what changed in the design
 | Was | Is | Evidence |
 |---|---|---|
 | "`plugin.json` has no dependency field; `requires:` is your convention" | `dependencies` is a native array of `plugin@marketplace` | `claude plugin validate --strict` accepts it and warns on genuinely unknown keys |
-| "`core` installs a `harness` shim on PATH" (no mechanism) | `core/bin/harness`; Claude Code prepends `<pack>/bin` automatically, and a `~/.local/bin` symlink covers Grok and QuillCode | three plugin `bin/` dirs observed on `PATH`, none of which ship one |
+| "`core` installs a `harness` shim on PATH" (no mechanism) | `core/bin/cc-harness`; Claude Code prepends `<pack>/bin` automatically, and a `~/.local/bin` symlink covers Grok and QuillCode | three plugin `bin/` dirs observed on `PATH`, none of which ship one |
 | "44 skills need a cross-pack ref" | ~26 call sites | 44 is F5's `git rev-parse` count; cross-pack is a subset |
 | "`plugins: []` is valid and installable" | loads, but fails `--strict` | `⚠ plugins: Marketplace has no plugins defined` |
 | "a command is a single flat file and cannot own a directory" | it cannot own an *adjacent resource directory*; subdirectories namespace it | `commands/wiki/lint.md` → `/wiki:lint`, validated |
 | "every real-world entry pins both `ref` and `sha`" | `sha` is universal; `ref` is a `git-subdir` convention | 82/83 `git-subdir` carry both; 150/150 `url` carry `sha` alone |
-| sequence built `harness exec` in two different steps | one step, [B0](../05-steps/b0-harness-exec.md), first | — |
+| sequence built `cc-harness exec` in two different steps | one step, [B0](../05-steps/b0-harness-exec.md), first | — |
 | no emitter anywhere in the sequence | [Rec J](../03-recommendations/J-emitter-implementation.md) + steps A0–A4 | — |
 | `metadata.pack` had no value for project-local skills | `project` added | — |
 | 15 linear steps | two tracks, one page per step, each with a "done when" command | — |
@@ -41,10 +41,10 @@ citation.
 **Was:** [F1](../02-findings/01-multi-runtime.md) held that "Claude Code plugins … have no concept of
 `.grok/`. A plugin-only architecture silently drops the Rhai half and breaks parity", and
 [Rec B](../03-recommendations/B-pack-repos.md) built a split delivery model on it — plugins for
-Claude, `harness sync` for Grok.
+Claude, `cc-harness sync` for Grok.
 
 **Is:** Grok Build has a native plugin and marketplace system that reads Claude's manifests. One
-pack, one marketplace index, both hosts. `harness sync` survives only for workflows and rules.
+pack, one marketplace index, both hosts. `cc-harness sync` survives only for workflows and rules.
 
 **Evidence:**
 
@@ -134,10 +134,10 @@ change delivery mechanics — and the numbers had drifted between pages after re
 | Was | Is | Evidence |
 |---|---|---|
 | "`<pack>/bin` is **prepended** to `PATH`; empirical" | On `PATH` is **documented** ("executables added to the Bash tool's `PATH` while the plugin is enabled"); the order is **appended** — positions 36–40 of 40 in a live session, after `~/.local/bin` at 34. The `~/.local/bin` symlink is therefore the primary route on this machine and `core/bin` the fallback | `echo "$PATH" \| tr ':' '\n' \| grep -n plugins`; docs `plugins.md` |
-| "a plugin — in either host — does **not** carry workflows; `harness sync` delivers them" | **Claude Code plugins ship `workflows/`**, namespaced `/<plugin>:<meta.name>`; `~/.claude/workflows/` is a documented user scope. Only Grok lacks a plugin workflow surface. Claude-side sync is deleted; the pack's `workflows/` holds spec + generated `.js`, `generated/grok/` holds the `.rhai` | docs `workflows.md` § "Distribute a workflow in a plugin"; Grok `09-plugins.md` component list has no workflows |
+| "a plugin — in either host — does **not** carry workflows; `cc-harness sync` delivers them" | **Claude Code plugins ship `workflows/`**, namespaced `/<plugin>:<meta.name>`; `~/.claude/workflows/` is a documented user scope. Only Grok lacks a plugin workflow surface. Claude-side sync is deleted; the pack's `workflows/` holds spec + generated `.js`, `generated/grok/` holds the `.rhai` | docs `workflows.md` § "Distribute a workflow in a plugin"; Grok `09-plugins.md` component list has no workflows |
 | "`commands/wiki/lint.md` → `/wiki:lint`, verified" | `→ /<pack>:wiki:lint`; **every** `.md` under `commands/` becomes an entry with `:`-joined path segments; `claude plugin details` does not list nested commands (or workflows), so `validate`/`details` are not evidence of loading — a live session is | this session's own skill list contains `create-plan:references:phase-gate` from `~/.claude/commands/create-plan/references/phase-gate.md`; `--plugin-dir` probe: flat command counted, nested one not |
 | "`dependencies` transitivity is unverified" | Documented: "auto-installs required plugins and enables them transitively". Still to be *observed* in B5. Grok has no such field, so `doctor` keeps a Grok-side check | docs `plugins-reference.md` |
-| (unstated) `enabledPlugins` behaviour | Documented: it enables an installed plugin, does **not** install (as of 2.1.195). `harness new` must script `marketplace add` + `install` | docs `discover-plugins.md` |
+| (unstated) `enabledPlugins` behaviour | Documented: it enables an installed plugin, does **not** install (as of 2.1.195). `cc-harness new` must script `marketplace add` + `install` | docs `discover-plugins.md` |
 | "`hide-from-slash-command-tool` — documented" | Present in the shipped marketplace corpus, absent from the docs → *corpus only* | docs `skills.md` frontmatter reference |
 | `--strict` requirements | `plugin.json` needs `author`; `marketplace.json` needs `description`, or `--strict` fails | validator probe |
 
@@ -149,13 +149,13 @@ change delivery mechanics — and the numbers had drifted between pages after re
   `.claude/{emitters,schemas,WorkflowSpec}/` during track A; moved in B7. `sync` builds
   `workflow-emit` on demand ([Rec G](../03-recommendations/G-repo-and-marketplace-topology.md),
   [Rec J](../03-recommendations/J-emitter-implementation.md)).
-- **`harness sync` was needed at B8/B9 and built at B14.** Now built in B6 with `doctor` and `split`;
+- **`cc-harness sync` was needed at B8/B9 and built at B14.** Now built in B6 with `doctor` and `split`;
   B14 only retires the `portable-pack` skill.
 - **Same-pack cross-skill refs were to be rewritten to `${CLAUDE_PLUGIN_ROOT}` in B2** — which is
   unset until a pack is a plugin (B7+), so the tree would have been broken for weeks, the exact
-  stranding SR-B2 fixed for the cross-pack class. Now `harness exec` for both classes;
+  stranding SR-B2 fixed for the cross-pack class. Now `cc-harness exec` for both classes;
   `${CLAUDE_SKILL_DIR}` for own-resource; `${CLAUDE_PLUGIN_ROOT}` only in `hooks.json`.
-- **The `~/.local/bin` symlink pointed at the worktree copy of `bin/harness` forever.** B7 repoints it
+- **The `~/.local/bin` symlink pointed at the worktree copy of `bin/cc-harness` forever.** B7 repoints it
   at the `harness-core` clone; `doctor` checks version agreement.
 - **`standards` was in no extraction step.** B10 now extracts it first.
 - **Hyphenated step ids** (`write-label.ok`) are ambiguous once `-` is subtraction. Ids and arg names
@@ -226,13 +226,13 @@ and the toolchain did another; the operator ruled on each on 2026-08-17. Full co
 | Was | Is | Evidence / ruling |
 |---|---|---|
 | `core` marketplace entry is `git-subdir` + `"path": "."`, pinned by `ref` + `sha` ([§7.1](../06-reference-schemas.md), [B7](../05-steps/b7-extract-core.md)) | `core` is a whole repo → `url` form, pinned by `sha` alone; `git-subdir` with `.` installs an **empty** pack and Grok rejects it | b7: Claude Code writes sparse pattern `/*` + `!/*/` for path `.`; corrected in both pages |
-| `harness sync` writes; `--dry-run` previews (usage text) — but the code defaulted to dry-run and only an undocumented `--apply` wrote | default writes (core 0.8.4); `--apply` is a no-op alias; archetype post step is bare `harness sync` | b14 flag; ruling 5a. Every other verb acts by default |
+| `cc-harness sync` writes; `--dry-run` previews (usage text) — but the code defaulted to dry-run and only an undocumented `--apply` wrote | default writes (core 0.8.4); `--apply` is a no-op alias; archetype post step is bare `cc-harness sync` | b14 flag; ruling 5a. Every other verb acts by default |
 | the merged `.claude/scripts/INDEX.md` carries an `approved` column | no `approved` column: shipping in a released pack *is* the approval; "approved-first" ordering is pack-dependency order | b8: `index.yaml` shape is `{name, kind, whenToUse}`; the 12 `approved: no` rows were not approval decisions. Ruling 5b: not restored |
-| `swift`'s `block-raw-build` guard denies raw builds in every project the pack is enabled in | opt-in per project via the `.claude/build-via-xcode-mcp` marker | b14: a `harness new` project otherwise inherits a machine-wide denial of its only build path — the wrong pack boundary. Ruling 5d: kept; noted in project `CLAUDE.md` |
+| `swift`'s `block-raw-build` guard denies raw builds in every project the pack is enabled in | opt-in per project via the `.claude/build-via-xcode-mcp` marker | b14: a `cc-harness new` project otherwise inherits a machine-wide denial of its only build path — the wrong pack boundary. Ruling 5d: kept; noted in project `CLAUDE.md` |
 
-Also from the run, not a page correction: `harness doctor --hook-collision` compares matchers
+Also from the run, not a page correction: `cc-harness doctor --hook-collision` compares matchers
 per tool (an `A\|B` matcher contends with `B`) and honours each pack's `hooks/order.yaml`
-order-independence declaration (core 0.8.2); `harness --version` is read from `plugin.json`
+order-independence declaration (core 0.8.2); `cc-harness --version` is read from `plugin.json`
 (core 0.8.3); the pack repos follow the same PR + squash-merge + signed-commit process as this
 repo, working in `.worktrees/slot1` on `wt/slot1`, and `main` is the published surface — the
 per-step tags are historical.

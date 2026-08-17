@@ -12,12 +12,12 @@ All verified against `~/.claude/plugins/marketplaces/` on 2026-08-15 — see
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "harness",
   "version": "1.0.0",
-  "description": "Swift project harness packs",
+  "description": "Swift project cc-harness packs",
   "owner": { "name": "Van Simmons" },
   "plugins": [
     { "name": "core", "description": "Shared mechanism layer", "category": "development",
       "source": { "source": "url",
-                  "url": "git@github.com:ComputeCycles/harness-core.git",
+                  "url": "git@github.com:ComputeCycles/cc-harness-core.git",
                   "sha": "30287f5e3f122a646d1ac5ca3ab96e130c52a3ad" } },
     { "name": "plan-lifecycle", "description": "Plan/phase/issue methodology",
       "category": "development", "source": "./packs/plan-lifecycle" }
@@ -44,7 +44,7 @@ follow-up PR after every `core` release.
   "version": "1.0.0",
   "description": "Plan, phase and issue lifecycle skills and workflows",
   "author": { "name": "Van Simmons" },
-  "dependencies": ["core@harness", "vcs@harness"]
+  "dependencies": ["core@cc-harness", "vcs@cc-harness"]
 }
 ```
 
@@ -64,18 +64,18 @@ validator: `author` on a `plugin.json`, and `description` on a `marketplace.json
 ```jsonc
 {
   "enabledPlugins": {
-    "core@harness": true,
-    "standards@harness": true,
-    "vcs@harness": true,
-    "swift@harness": true,
-    "plan-lifecycle@harness": true
+    "core@cc-harness": true,
+    "standards@cc-harness": true,
+    "vcs@cc-harness": true,
+    "swift@cc-harness": true,
+    "plan-lifecycle@cc-harness": true
   }
 }
 ```
 
 This *enables*; it does not *install*. A machine that has never installed a pack ignores the entry
 until `claude plugin marketplace add` + `claude plugin install` have run there (documented, as of
-2.1.195). `harness new` ([B14](05-steps/b14-archetypes.md)) scripts that bootstrap.
+2.1.195). `cc-harness new` ([B14](05-steps/b14-archetypes.md)) scripts that bootstrap.
 
 ## 7.4 `hooks/hooks.json`
 
@@ -152,7 +152,7 @@ rejects an unquoted expression rather than letting the parser produce a confusin
 
 `run:` names the script relative to the pack (`scripts/<name>.sh`); it is the *printer* that decides
 how that resolves on each host — a repo-relative path while the workflow lives in `.claude/`, and
-`harness exec <name>.sh` once it ships in a pack ([B9](05-steps/b9-extract-knowledge.md)+). Keeping
+`cc-harness exec <name>.sh` once it ships in a pack ([B9](05-steps/b9-extract-knowledge.md)+). Keeping
 the spec free of `harness` is what lets track A run without [B0](05-steps/b0-harness-exec.md).
 
 Companion script `scripts/issue-compliance-eval.sh` emits one JSON object:

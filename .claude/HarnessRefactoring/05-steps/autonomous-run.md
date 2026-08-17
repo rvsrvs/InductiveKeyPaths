@@ -33,15 +33,15 @@ corpus-wide finish.
 |---|---|---|---|---|
 | 1 | **A0** | [a0](a0-freeze-grammar.md) | the closed production list in Rec H | no |
 | 2 | **A1** | [a1](a1-pilot-eviction.md) | the pilot: `issue-compliance-check` evicted, in place | no |
-| 3 | **B0** | [b0](b0-harness-exec.md) | 265 shebangs + both gates + CLAUDE.md/AGENTS.md; `.claude/bin/harness`; the `~/.local/bin` symlink | no |
+| 3 | **B0** | [b0](b0-harness-exec.md) | 265 shebangs + both gates + CLAUDE.md/AGENTS.md; `.claude/bin/cc-harness`; the `~/.local/bin` symlink | no |
 | 4 | **B1** | [b1](b1-break-edges.md) | the nine edges | no |
-| 5 | **B2** | [b2](b2-relocatability.md) | 44 rewrites to `${CLAUDE_SKILL_DIR}` / `harness exec` | no |
+| 5 | **B2** | [b2](b2-relocatability.md) | 44 rewrites to `${CLAUDE_SKILL_DIR}` / `cc-harness exec` | no |
 | 6 | **B3** | [b3](b3-frontmatter-axes.md) | axes on all 71 + the qualified-name sweep | no |
 | 7 | **A2** | [a2](a2-schema-and-gate.md) | `.claude/schemas/workflow.json`, `.claude/WorkflowSpec/` skeleton, `spec-gate.sh` | no |
 | 8 | **A3** | [a3](a3-emitters.md) | `.claude/emitters/{claude,grok}.sh`, goldens | no |
 | 9 | **B4** | [b4](b4-repos-and-marketplace.md) | the two local repos wired to the pre-created GitHub repos; marketplace registered in both hosts | no (repos pre-exist — §6) |
 | 10 | **B5** | [b5](b5-prove-the-loop.md) | throwaway packs; arm 3; `dependencies` transitivity observed | **yes** — one live-session check (§3) |
-| 11 | **B6** | [b6](b6-doctor-and-split.md) | `harness doctor`, `pack split`, `sync` | no |
+| 11 | **B6** | [b6](b6-doctor-and-split.md) | `cc-harness doctor`, `pack split`, `sync` | no |
 | 12 | **B7** | [b7](b7-extract-core.md) | `core` extracted, tagged, pushed, installed at user scope; symlink repointed | no |
 | 13 | **B8** | [b8](b8-migrate-hooks.md) | core's 3 handlers, the inline handler, index rework, git hooks; **project hook deletion deferred to step 22** (§4) | no |
 | 14 | **B9** | [b9](b9-extract-knowledge.md) | `knowledge` — with `wiki-audit`'s A4 port and A5 evictions | **yes** — live-session check |
@@ -51,7 +51,7 @@ corpus-wide finish.
 | 18 | **B11** | [b11](b11-vendor-tier.md) | vendor tier — faithful forks only (§2) | no |
 | 19 | **B12** | [b12](b12-split-commands.md) | 35 command files | no |
 | 20 | **B13** | [b13](b13-collapse-families.md) | namespacing + the two forced collapses | **yes** — live-session check |
-| 21 | **B14** | [b14](b14-archetypes.md) | `harness new`, the `swiftui-app` archetype, **the sample project** at `$HR_WORK/sample-project` | no |
+| 21 | **B14** | [b14](b14-archetypes.md) | `cc-harness new`, the `swiftui-app` archetype, **the sample project** at `$HR_WORK/sample-project` | no |
 | 22 | **B8-final** | [b8](b8-migrate-hooks.md) §"Then, for both kinds" | delete every project-level hook declaration; untrack `settings.local.json`; verify single-fire | **yes** — you confirm before it fires (§4) |
 
 The join the steps index marks — A3 before B9 — is honoured by position (8 < 14).
@@ -66,14 +66,14 @@ disagree; do not leave them to the agent.
 | Choice | Where the page defers | Default for the run |
 |---|---|---|
 | Install scope per pack | [§5.2 #2](../04-decisions.md#52-open), B7, B9, B10, B11 | `core`, `standards`, `vcs`, `meta`, `swift`, `knowledge`, `vendor` → **`--scope user`**; `plan-lifecycle` → **`--scope project`** in InductiveKeyPath and in the sample project. Grok follows: `~/.grok/config.toml` enables the user-scope packs; `plan-lifecycle` is enabled per project |
-| `core → plan-archive` edge | B1 step 2 | the **conditional call** (`script-review` calls `harness exec plan-index.sh` only when `plan-lifecycle` is installed) — keeps `core` free of methodology |
+| `core → plan-archive` edge | B1 step 2 | the **conditional call** (`script-review` calls `cc-harness exec plan-index.sh` only when `plan-lifecycle` is installed) — keeps `core` free of methodology |
 | Vendor hardening | B11 step 3 | **faithful forks only, zero hardening.** Every `pfw-*` gets `upstream.lock` + an empty `hardening/NOTES.md`; nothing is promoted to a script. If `~/.pfw/skills/` is absent at setup (§6.2), **B11 is skipped** and marked so in the state dir |
 | Which `obsidian-*` merge | Rec D, B13 | merge `obsidian-cli` + `obsidian-markdown` into `obsidian`; keep `obsidian-defuddle` |
-| Archetypes | B14 | exactly one: `swiftui-app.yaml` = enable `core standards vcs meta swift knowledge` at user scope, `plan-lifecycle` at project scope, scaffold via the existing `project-create` skill's SwiftUI-app archetype, run `harness sync`, write `.claude/settings.json` `enabledPlugins` |
-| Sample project | B14 | `$HR_WORK/sample-project`, name `HarnessSample`, created by `harness new swiftui-app`; must `swift build` (or `tuist generate` + `xcodebuild`, whichever the archetype uses) clean |
-| The `harness` CLI's shape beyond `exec` | Rec E | as listed in Rec E, bash 5 + `yq`, one file `bin/harness` dispatching to `libexec/harness-<verb>.sh` so no file exceeds the 300-line gate |
+| Archetypes | B14 | exactly one: `swiftui-app.yaml` = enable `core standards vcs meta swift knowledge` at user scope, `plan-lifecycle` at project scope, scaffold via the existing `project-create` skill's SwiftUI-app archetype, run `cc-harness sync`, write `.claude/settings.json` `enabledPlugins` |
+| Sample project | B14 | `$HR_WORK/sample-project`, name `HarnessSample`, created by `cc-harness new swiftui-app`; must `swift build` (or `tuist generate` + `xcodebuild`, whichever the archetype uses) clean |
+| The `harness` CLI's shape beyond `exec` | Rec E | as listed in Rec E, bash 5 + `yq`, one file `bin/cc-harness` dispatching to `libexec/cc-harness-<verb>.sh` so no file exceeds the 300-line gate |
 | `index.yaml` shape | F11 | `entries: [{name, kind: script\|workflow, whenToUse}]`, unqualified names, merged in pack-dependency order |
-| Archetype/`harness new` YAML | B14 | `name`, `packs: {user: [...], project: [...]}`, `scaffold: <project-create archetype>`, `post: [harness sync]` |
+| Archetype/`cc-harness new` YAML | B14 | `name`, `packs: {user: [...], project: [...]}`, `scaffold: <project-create archetype>`, `post: [cc-harness sync]` |
 | Emitted JS/Rhai style | Rec J | naïve, one statement per spec step, provenance header first, degradation note second |
 | Commit identity in the pack repos | — | the bot's `HR_BOT_NAME` / `HR_BOT_EMAIL` (§6.3); commit messages `"<step>: <page title>"` |
 | Xcode-build-expert cross-refs | Rec D, B1 step 6 | rewrite both to "use the Xcode MCP build tools" — no link target |
@@ -92,8 +92,8 @@ for installed plugins' commands), and a step's own session cannot restart itself
 
 | Step | The live check | Substitute the agent runs | What you check on return |
 |---|---|---|---|
-| B5 | `/tp-a:` offers `hello`; hook from `tp-b` fires; `<pack>/bin` on `PATH` | files present in `~/.claude/skills/tp-a/`; `claude --plugin-dir ~/.claude/skills/tp-a plugin details tp-a` lists the skill; a `claude -p 'run echo hi'` subprocess shows the `tp-b` hook's output in its transcript; `harness exec --which hello.sh` resolves via arm 3 | one line: type `/tp-a:` |
-| B9 | `/knowledge:` offers `wiki-audit`; Grok lists it | `~/.claude/plugins/cache/harness/knowledge/<ver>/workflows/wiki-audit.js` exists and is stamped; `grok -p 'list workflows'` names it after `harness sync` | one line: type `/knowledge:` |
+| B5 | `/tp-a:` offers `hello`; hook from `tp-b` fires; `<pack>/bin` on `PATH` | files present in `~/.claude/skills/tp-a/`; `claude --plugin-dir ~/.claude/skills/tp-a plugin details tp-a` lists the skill; a `claude -p 'run echo hi'` subprocess shows the `tp-b` hook's output in its transcript; `cc-harness exec --which hello.sh` resolves via arm 3 | one line: type `/tp-a:` |
+| B9 | `/knowledge:` offers `wiki-audit`; Grok lists it | `~/.claude/plugins/cache/harness/knowledge/<ver>/workflows/wiki-audit.js` exists and is stamped; `grok -p 'list workflows'` names it after `cc-harness sync` | one line: type `/knowledge:` |
 | B13 | `/knowledge:wiki:` offers four entries | the four files exist under `commands/wiki/`; `claude plugin validate --strict` clean | one line: type `/knowledge:wiki:` |
 | B7, B10, B14 | "hooks fire exactly once" | a `claude -p` subprocess that trips each guard once and greps its transcript for exactly one denial | nothing |
 
@@ -123,9 +123,9 @@ every hook handler, `settings.json`, the `PATH` shim. Four rules keep it from lo
    confirmation first. Until then both project hooks and pack hooks fire — the double-fire the plan
    warns about — which is annoying but safe; the reverse (deleting project hooks before the pack
    hooks are proven) is not.
-4. **`~/.local/bin/harness` is never left dangling.** B0 creates it → worktree copy; B7 repoints it →
-   `$HR_WORK/harness-core/bin/harness` **before** the deletion commit; every step's session runs
-   `harness --version` first and refuses to start if it fails, writing a needs-human file instead.
+4. **`~/.local/bin/cc-harness` is never left dangling.** B0 creates it → worktree copy; B7 repoints it →
+   `$HR_WORK/harness-core/bin/cc-harness` **before** the deletion commit; every step's session runs
+   `cc-harness --version` first and refuses to start if it fails, writing a needs-human file instead.
 
 And one rule about *your* home directory: the run installs into `~/.claude` and `~/.grok` (that is
 the point), but it never deletes anything there that it did not create, except the 20 `pfw-*`
@@ -196,7 +196,7 @@ when stuck.
 
 Give the run a GitHub identity that is not yours, and confirm it can push to both repos without a
 prompt. **State on this machine, 2026-08-16:** the bot is `rvsrvs-reduced`; the repos are
-`ComputeCycles/harness` and `ComputeCycles/harness-core` (private, empty); the bot's SSH key is
+`ComputeCycles/cc-harness` and `ComputeCycles/cc-harness-core` (private, empty); the bot's SSH key is
 `/Users/rvs/.ssh-reduced/rvsrvs-reduced` and is also its commit-signing key. Two things the preflight
 found and you should know:
 
@@ -296,7 +296,7 @@ tools outside Bash/Edit.
 2. `ls $HR_WORK/state/*/DONE` — which steps completed; `cat $HR_WORK/state/*/DECISIONS.md` — what
    the agent decided that no page fixed.
 3. `claude plugin list`, `grok plugin list`, `cat ~/.grok/config.toml`, `ls ~/.grok/workflows/`,
-   `readlink ~/.local/bin/harness`, `harness doctor` — the machine state.
+   `readlink ~/.local/bin/cc-harness`, `cc-harness doctor` — the machine state.
 4. `cd $HR_WORK/sample-project && claude` — the sample project, with `plan-lifecycle` at project
    scope and the rest at user scope. Type `/` and look.
 5. `git -C $HR_REPO log --oneline | head -40` — one commit pair per extraction, revertible per pack.

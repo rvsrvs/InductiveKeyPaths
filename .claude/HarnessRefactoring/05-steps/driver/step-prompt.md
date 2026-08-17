@@ -23,7 +23,7 @@ a decision or an action only the operator can take, write a precise question for
 
 # What to do, in order
 
-1. `source {{ENV_FILE}}`. For steps b1 and later, run `harness --version` — it must work; if it does not, that is a NEEDS-HUMAN, not something to work around. Confirm `git -C "$HR_REPO" status --porcelain` is empty; if not, stop and write NEEDS-HUMAN.md describing what is dirty.
+1. `source {{ENV_FILE}}`. For steps b1 and later, run `cc-harness --version` — it must work; if it does not, that is a NEEDS-HUMAN, not something to work around. Confirm `git -C "$HR_REPO" status --porcelain` is empty; if not, stop and write NEEDS-HUMAN.md describing what is dirty.
 2. Read autonomous-run.md §1–§5, then the step page in full, then every page the step page's "Reads:" line links. Where they disagree, autonomous-run.md wins.
 3. Carry out the step's **Action** items in order, exactly as written, applying autonomous-run.md §2's defaults wherever the page defers a choice. Any choice neither the page nor §2 fixes: decide it, append it to `{{STATE_DIR}}/DECISIONS.md` as `## <what> — <choice> — <why>`, and continue.
 4. Commit as you go, in `$HR_REPO` and in the pack repos, following the commit discipline the step page states (one workflow per commit in A4; two-commit extraction pairs in B7–B10; and so on). The pack repos carry repo-local git config (identity, SSH key, signing) set once in B4 — plain `git commit`/`git push` inside them uses the bot; do not pass `-c user.*` overrides. Push the pack repos after the step's commits.
@@ -46,7 +46,7 @@ Do not write DONE; the operator's answer decides.
 
 - b0: disable `block-scripting-language-policy.sh` via `.claude/settings.local.json` for the duration
   of the 265-file rewrite; restore it before writing DONE.
-- Never leave `~/.local/bin/harness` dangling — repoint before deleting the target.
+- Never leave `~/.local/bin/cc-harness` dangling — repoint before deleting the target.
 - Never delete anything under `~/.claude` or `~/.grok` that this run did not create (the pfw-*
   symlinks were removed by the operator at setup).
 - b8: do not delete project-level hook declarations — that is step `b8-final`.

@@ -34,7 +34,7 @@ for `obsidian-*` (merge 2, keep `defuddle`).
 **Done when**
 
 ```bash
-harness doctor                     # description-competition check green for discovered families
+cc-harness doctor                     # description-competition check green for discovered families
 claude plugin list                 # enabledPlugins still resolves — no pack was renamed
 ls $HR_WORK/harness/packs/*/commands/*/ 2>/dev/null   # namespaced families
 ```

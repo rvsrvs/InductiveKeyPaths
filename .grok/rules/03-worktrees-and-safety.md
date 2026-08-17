@@ -21,7 +21,7 @@ Before implementation in a `.worktrees/*` tree (product law in `CLAUDE.md` / `AG
 ```
 
 PR create / land surfaces must run under the non-admin bot via
-`harness exec ensure-bot-gh.sh` (see the `vcs:gh-pr-create` skill) — not the maintainer `gh` account.
+`cc-harness exec ensure-bot-gh.sh` (see the `vcs:gh-pr-create` skill) — not the maintainer `gh` account.
 
 ## Git and shared-state actions
 
