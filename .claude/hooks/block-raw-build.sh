@@ -10,6 +10,14 @@
 # Snapshot re-recording needs no exception: it runs through the MCP RunAllTests
 # tool (the suite records missing snapshots by default; MACRO_TESTING_RECORD
 # forces full/never modes) — never a raw `xcodebuild`. See 10-Recording.md §10.5.
+#
+# OPT-IN, per project (B14). "Use the Xcode MCP tools instead" is true of a project whose
+# canonical build path IS the Xcode MCP — it is false of a Swift package, of a Tuist project
+# nobody has opened in Xcode, and of every project `harness new` scaffolds, where the only
+# way to build anything is the command line this hook denies. A user-scope pack that denied
+# it everywhere would mean every new project needed manual repair before its first build,
+# which is exactly the wrong pack boundary B14 exists to catch. So the guard is inert unless
+# the project asks for it, by having .claude/build-via-xcode-mcp.
 # Re-exec under bash 5+ if PATH resolved an older bash (hooks/MCP can carry a stripped PATH).
 if ((BASH_VERSINFO[0] < 5)); then
     # shellcheck disable=SC2016  # ${BASH_VERSINFO[0]} expands in the probed shell, not here.
@@ -24,6 +32,11 @@ fi
 set -euo pipefail
 
 input="$(cat)"
+
+# The opt-in marker. CLAUDE_PROJECT_DIR is what Claude Code exports; the payload's `cwd` is
+# the fallback for a runtime that does not. No marker → no opinion, and the build runs.
+project_dir="${CLAUDE_PROJECT_DIR:-$(printf '%s' "$input" | jq -r '.cwd // ""')}"
+[[ -n "$project_dir" && -f "$project_dir/.claude/build-via-xcode-mcp" ]] || exit 0
 
 # Extract the Bash command; empty for non-Bash tools (then we have no opinion).
 cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // ""')"

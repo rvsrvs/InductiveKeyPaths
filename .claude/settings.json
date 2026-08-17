@@ -122,8 +122,8 @@
   },
   "enabledPlugins": {
     "plan-lifecycle@harness": true,
-    "core@harness": true,
+    "vcs@harness": true,
     "standards@harness": true,
-    "vcs@harness": true
+    "core@harness": true
   }
 }
