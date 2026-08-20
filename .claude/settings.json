@@ -56,6 +56,13 @@
       "Bash(brew install*)",
       "Bash(mmdc *)",
       "Bash(npx -y @mermaid-js/mermaid-cli*)",
+      "Bash(cc-harness --version)",
+      "Bash(cc-harness exec *)",
+      "Bash(cd * && cc-harness exec *)",
+      "Bash(cc-harness doctor*)",
+      "Bash(cd * && cc-harness doctor*)",
+      "Bash(cc-harness sync --dry-run*)",
+      "Bash(cc-harness graph*)",
       "Workflow(plan-implement)",
       "Workflow(plan-review)"
     ]
