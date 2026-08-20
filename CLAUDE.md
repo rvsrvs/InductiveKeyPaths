@@ -34,17 +34,14 @@ Prefer skills over MCP over Bash. Skills are project-local (`.claude/skills/`, n
 
 **Worktree path discipline:** `git rev-parse --show-toplevel` before any `.claude/` read/write — never use the main-repo path from a worktree.
 
-**Session start (MANDATORY in a `.worktrees/*` tree; recommended everywhere).** Run in order:
+**Session start (MANDATORY in a `.worktrees/*` tree; recommended everywhere).** Run:
 
 ```bash
-# 1) Branch pin — first action in any .worktrees/* tree
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
-
-# 2) Agent Swift AST CLIs (butler, swiftastlinttool) when doing Swift / agent AST work
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-agent-swift-tools.sh"
+# Branch pin — first action in any .worktrees/* tree
+cc-harness exec enforce-worktree-branch.sh --preflight --rebase
 ```
 
-Step 1 non-zero → **HALT**. Never switch/rebase/reset yourself to “fix” it. Step 2 non-zero → install missing tools (script prints hints) before relying on AST preflight. Assigned branches:
+Non-zero → **HALT**. Never switch/rebase/reset yourself to “fix” it. Assigned branches:
 
 | Worktree directory | Branch |
 |---|---|

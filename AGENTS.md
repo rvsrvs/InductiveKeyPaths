@@ -31,18 +31,15 @@ and links into the wiki for deep process detail.
   and read/write `.claude/` files using that root. The main repo and each worktree have separate
   copies; never derive a path from the main repo while operating in a worktree.
 
-**Session start (MANDATORY in a `.worktrees/*` tree; recommended everywhere).** Run in order:
+**Session start (MANDATORY in a `.worktrees/*` tree; recommended everywhere).** Run:
 
 ```bash
-# 1) Branch pin — first action in any .worktrees/* tree
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/enforce-worktree-branch.sh" --preflight --rebase
+# Branch pin — first action in any .worktrees/* tree
+cc-harness exec enforce-worktree-branch.sh --preflight --rebase
 
-# 2) Agent Swift AST CLIs (butler, swiftastlinttool) when doing Swift / agent AST work
-bash "$(git rev-parse --show-toplevel)/.claude/scripts/check-agent-swift-tools.sh"
 ```
 
-Step 1 non-zero → **HALT**. Never switch/rebase/reset yourself to “fix” it. Step 2 non-zero →
-install missing tools (script prints hints) before relying on AST preflight.
+Non-zero → **HALT**. Never switch/rebase/reset yourself to “fix” it.
 
 | Worktree directory | Branch |
 |---|---|
