@@ -15,3 +15,4 @@ triage-*.md
 # merged from the index.yaml of whichever packs THIS checkout has installed.
 .claude/scripts/INDEX.md
 .githooks/
+/.vscode/launch.json
