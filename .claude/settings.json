@@ -1,8 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bash .claude/skills/phase-implement/scripts/parse-args.sh *)",
-      "Bash(cd * && bash .claude/skills/phase-implement/scripts/parse-args.sh *)",
       "mcp__xcode-tools__XcodeRead",
       "mcp__xcode-tools__XcodeGrep",
       "mcp__xcode-tools__XcodeGlob",
@@ -26,8 +24,6 @@
       "Bash(markdownlint-cli2 *)",
       "Bash(vale *)",
       "Bash(git rev-list *)",
-      "Bash(bash .claude/skills/plan-implement/scripts/parse-args.sh *)",
-      "Bash(cd * && bash .claude/skills/plan-implement/scripts/parse-args.sh *)",
       "Bash(git add*)",
       "Bash(cd * && git add*)",
       "Bash(git commit*)",
@@ -46,11 +42,8 @@
       "Bash(cd * && gh pr *)",
       "Bash(gh auth status*)",
       "Bash(gh repo view*)",
-      "Bash(bash .claude/scripts/*)",
-      "Bash(bash \"$(git rev-parse --show-toplevel)/.claude/scripts/*)",
-      "Bash(bash \"$(git rev-parse --show-toplevel)/.claude/skills/*)",
-      "Bash(cd * && bash .claude/scripts/*)",
-      "Bash(bash .claude/skills/*/tests/run-tests.sh*)",
+      "Bash(bash .claude/scripts/consistency-greps.sh*)",
+      "Bash(bash \"$(git rev-parse --show-toplevel)/.claude/scripts/consistency-greps.sh*)",
       "Bash(bats *)",
       "Bash(brew info*)",
       "Bash(brew install*)",
